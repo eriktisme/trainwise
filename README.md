@@ -1,7 +1,8 @@
 # TrainWise
 
-TrainWise is a mobile-first training app.
-The product brief is still to come; this repository holds the foundation it will be built on.
+TrainWise is a personal multi-sport endurance training coach on your phone.
+It tells an athlete what to train today and why, tracks completed workouts from Intervals.icu, and adapts the plan when life gets in the way, with running, cycling, strength and recovery treated as one system.
+The product brief, [`PRODUCT.md`](PRODUCT.md), holds what it is for, the first athlete and events it is built around, and its non-negotiables.
 
 ## What you will find here
 

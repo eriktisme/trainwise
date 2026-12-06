@@ -4,8 +4,9 @@ A router, not a manual. Find your task and follow the pointer.
 
 ## What this is
 
-TrainWise, a mobile-first training app: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, and shared configuration in `packages/`.
+TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, and shared configuration in `packages/`.
 Turborepo, pnpm, TypeScript, oxlint and oxfmt, Vitest, Maestro, Docker Compose, Alchemy.
+What it is for, who it serves first and what it must never do are in [`PRODUCT.md`](PRODUCT.md): read it before deciding what a feature does.
 The default branch is `master`.
 
 ## Commands
@@ -29,6 +30,7 @@ Use these rather than composing your own shell.
 
 | Task                   | Read first                                                                   |
 | ---------------------- | ---------------------------------------------------------------------------- |
+| Deciding what to build | `PRODUCT.md`, sections 16 to 18                                              |
 | Changing the backend   | `backend/README.md` and `backend/AGENTS.md`                                  |
 | Changing the app       | `mobile/README.md` and `mobile/AGENTS.md`                                    |
 | Deploying              | `backend/README.md`, under Deploying                                         |
