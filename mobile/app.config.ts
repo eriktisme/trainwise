@@ -54,7 +54,9 @@ export default (): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-secure-store',
-    '@clerk/expo',
+    // Sign in with Apple needs a signed build, even on the simulator, and there is no Apple team yet.
+    // Turn it back on with the team: the App Store requires it beside Google sign-in.
+    ['@clerk/expo', { appleSignIn: false }],
     '@clerk/expo-native-components',
     // Uploads source maps on an EAS build when SENTRY_AUTH_TOKEN is set; skipped otherwise.
     [

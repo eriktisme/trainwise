@@ -44,7 +44,9 @@ The app reads these at build time, from the environment or `mobile/.env`, which 
 
 ## Signing in
 
-People sign in with Clerk's native screens, `AuthView`, which offer what the Clerk dashboard enables, such as Sign in with Apple, Google and email.
+People sign in with Clerk's native screens, `AuthView`, which offer what the Clerk dashboard enables, such as Google and email.
+Sign in with Apple is off until there is an Apple Developer team: its entitlement needs a signed build, even on the simulator.
+To turn it on, set `ios.appleTeamId` and remove `appleSignIn: false` from the Clerk plugin in `app.config.ts`; the App Store requires it beside Google.
 The root layout shows `sign-in` to anyone signed out and the `(app)` group to anyone signed in, so no signed-in screen checks for itself.
 `useApi` in `src/api/client.ts` calls the API with the person's current Clerk session token.
 
