@@ -1,9 +1,8 @@
 # Someone who has not signed in opens the app to the sign-in screen. Run with `pnpm --filter mobile e2e` against a running simulator build.
 appId: dev.trainwise.app
 ---
-# Clerk keeps the session in the Keychain, which clearState leaves alone on iOS.
-- clearKeychain
-- launchApp:
-    clearState: true
-- assertVisible:
-    id: sign-in
+- runFlow: subflows/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: sign-in
+    timeout: 30000

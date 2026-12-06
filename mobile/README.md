@@ -23,7 +23,7 @@ pnpm --filter mobile android   # the same on an Android emulator
 pnpm --filter mobile start     # only the bundler, for a development build already installed
 ```
 
-To run the end-to-end flows, install [Maestro](https://maestro.dev), start the app on a simulator, then:
+To run the end-to-end flows, install [Maestro](https://maestro.dev), start the app on a simulator and the backend with `pnpm env:start backend`, then:
 
 ```bash
 pnpm --filter mobile e2e
@@ -61,3 +61,5 @@ Native components need a development build, so sign-in does not work in Expo Go.
 
 - **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm check` runs.
 - **Screens and journeys** are Maestro flows in `maestro`, run on a simulator.
+  Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
+  `sign-in.yaml` signs in as one of Clerk's test addresses, so it sends no email, and needs the Clerk instance to sign people in with an email code alone.

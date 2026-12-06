@@ -39,7 +39,9 @@ export default function Home() {
         >
           TrainWise
         </Text>
-        <Text className="text-base text-muted">{connection ?? ' '}</Text>
+        <Text testID="connection" className="text-base text-muted">
+          {connection ?? ' '}
+        </Text>
       </View>
     </View>
   )
