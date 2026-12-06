@@ -28,17 +28,18 @@ Use these rather than composing your own shell.
 
 ## Where to look
 
-| Task                   | Read first                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| Deciding what to build | `PRODUCT.md`, sections 16 to 18                                              |
-| Changing the backend   | `backend/README.md` and `backend/AGENTS.md`                                  |
-| Changing the app       | `mobile/README.md` and `mobile/AGENTS.md`                                    |
-| Deploying              | `backend/README.md`, under Deploying                                         |
-| Running services       | `@evandam93/dev-env`'s [README](https://github.com/eriktisme/dev-env#readme) |
-| Anything a person sees | `.claude/skills/visual-craft/SKILL.md`                                       |
-| A new screen or flow   | `.claude/skills/design-then-build/SKILL.md`                                  |
-| Words a person reads   | `.claude/skills/writing-docs/SKILL.md`                                       |
-| Naming a domain idea   | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
+| Task                              | Read first                                                                   |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| Deciding what to build            | `PRODUCT.md`, sections 16 to 18                                              |
+| Changing the backend              | `backend/README.md` and `backend/AGENTS.md`                                  |
+| Changing the app                  | `mobile/README.md` and `mobile/AGENTS.md`                                    |
+| Deploying                         | `backend/README.md`, under Deploying                                         |
+| Running services                  | `@evandam93/dev-env`'s [README](https://github.com/eriktisme/dev-env#readme) |
+| Anything a person sees            | `.claude/skills/visual-craft/SKILL.md`                                       |
+| A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
+| Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
+| Naming a domain idea              | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
+| The owner's goals, the build plan | `.private/` in the main checkout, below                                      |
 
 ## Done means
 
@@ -59,6 +60,7 @@ A pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint
 
 - **Never invent a result.** Every number comes from a command that ran. Label reasoning as reasoning.
 - **Never commit anything private.** No secrets, keys or people's details, in code, docs or commit messages. `pnpm secrets:check` catches the common keys, not all of them.
+- **Never copy `.private/` into git, a worktree or a doc.** It holds the owner's personal goals and the build plan, and lives only in the main checkout, where `.git/info/exclude` keeps it out of git. From a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../.private`.
 - **Never push to `master`.**
 - **Never make a package depend on an app.** `pnpm check` enforces it, and fails on any workspace missing its `turbo.json` tag.
 - **Never assume a port.** Ask `pnpm env:info --json`.

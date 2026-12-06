@@ -9,7 +9,7 @@
 > Section 20 was addressed to the session that followed discovery; what still holds from it is that an important product or architectural decision is never made silently, but asked.
 > Everything else stands as written.
 > When code and this brief disagree, raise it rather than quietly following either.
-> The first athlete's own goals, baseline and interruptions are in `.private/goals.md`, kept out of git; read it when a decision depends on them.
+> The first athlete's own goals, baseline and interruptions are in `.private/goals.md` in the main checkout, kept out of git; [`AGENTS.md`](AGENTS.md) says how to reach it from a worktree. Read it when a decision depends on them.
 
 ## 1. Product vision
 
@@ -52,7 +52,7 @@ The architecture should allow additional endurance sports later.
 ### The first season
 
 The first athlete trains for two Goal Events less than two weeks apart: a marathon with Priority A, then a long cycling sportive with Priority B.
-Their events, targets, baseline and planned interruptions are in `.private/goals.md`, which stays out of git.
+Their events, targets, baseline and planned interruptions are in `.private/goals.md` in the main checkout, which stays out of git.
 
 TrainWise should attempt to find the best preparation strategy for both events, using simulations to evaluate different approaches.
 
