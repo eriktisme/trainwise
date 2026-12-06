@@ -54,7 +54,7 @@ A pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint
 5. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
 6. Open a pull request whose description follows `.github/pull_request_template.md`. The owner merges it.
    Write it to a file and pass it with `gh pr create --body-file`, in plain paragraphs, since GitHub shows every line break.
-   Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): log a set offline`, because a squash merge makes the title the commit on `master`.
+   Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
 
 ## Never do
 

@@ -6,6 +6,7 @@ These are the rules that cost the most when missed.
 - **New behaviour goes into a bounded context, `domain/contexts/<name>/`, in its `domain`, `app`, `adapters` or `queries` layer.**
   The domain layer is plain TypeScript with no I/O; ports are declared in `app` and implemented in `adapters`.
   Another context or a Worker reaches a context only through its `index.ts`.
+- **Contexts, types, tables and functions take their names from `GLOSSARY.md`.** A planned session is a `Workout` and a recorded one an `Activity`, so a name never makes a reader guess which is meant. A new domain idea gets its glossary entry, through `.claude/skills/domain-modeling/SKILL.md`, before it gets code.
 - **A repository is bound to one user when it is made.** No port method takes a user ID, so one person's data cannot be read with another's session.
 - **Every row the app creates gets its ID on the phone, as a UUIDv7, and every write the app sends is idempotent.** The app retries whatever it sent while offline, so a write that arrives twice must change nothing the second time.
 - **Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`,** from `tsconfig.aliases.json`.
