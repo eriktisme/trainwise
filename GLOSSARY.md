@@ -64,12 +64,22 @@ _Avoid_: absence, break, exception
 
 ## Training
 
+**Sport**:
+The kind of training a **Workout** or **Activity** is: running, cycling, strength or mobility.
+Every **Sport** adds to the same **Training Load**.
+_Avoid_: discipline, activity type
+
+**Workout Template**:
+A reusable kind of **Workout**, such as threshold intervals, whose count, duration and intensity the **Training Engine** sets for a given day.
+Every **Workout** comes from a **Workout Template**.
+_Avoid_: preset, session type
+
 **Workout**:
 A session the **Athlete** is meant to do on a given day, with its structure and intensity, as part of a **Week**.
 _Avoid_: planned workout, session, training
 
 **Activity**:
-A session the **Athlete** actually did, recorded by a device and imported from a provider such as Intervals.icu.
+A session the **Athlete** actually did, recorded by a device and imported from a **Provider**.
 It may match a **Workout**, or have none.
 _Avoid_: completed workout, ride, run, session
 
@@ -109,3 +119,18 @@ _Avoid_: algorithm, planner, engine
 **Coach**:
 The AI the **Athlete** talks to, which explains, suggests and asks, but never overrides the **Training Engine**.
 _Avoid_: assistant, chatbot, AI
+
+## Data
+
+**Provider**:
+An outside service that holds the **Athlete**'s data or receives their **Workouts**, Intervals.icu first.
+Everything imported keeps which **Provider** it came from.
+_Avoid_: integration, source, platform
+
+**Synthetic Athlete**:
+A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.
+_Avoid_: test user, fake athlete, persona
+
+**Simulation**:
+A reproducible run of a **Synthetic Athlete**'s season, for testing the **Training Engine** and the **Coach**.
+_Avoid_: scenario, replay
