@@ -9,7 +9,7 @@ It runs as a development build rather than in Expo Go, because the native module
 
 - `src/app`, the screens, one file per route, with `_layout.tsx` as the root that starts Sentry and Clerk.
 - `src/api`, how the app calls the API as the signed-in person.
-- `src/global.css`, every colour the app draws, as light and dark theme tokens.
+- `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
 - `app.config.ts`, the app's name, identifiers and native configuration, from which Expo generates the `ios` and `android` projects.
 

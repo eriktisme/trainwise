@@ -75,6 +75,6 @@ hover, is often enough - as long as the affordance is discoverable.
 
 ## In this repo
 
-Type tokens live in the token layer and are documented in the brand book. The
-brand book's type page is the reference for what exists; if a size you want is not
-there, that is a token request.
+The type scale lives in `mobile/src/global.css`, as `text-xs` to `text-4xl`, each
+size with its line height, and Tailwind's own sizes are cleared. If a size you
+want is not there, that is a token request.

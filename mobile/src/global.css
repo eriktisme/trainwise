@@ -2,22 +2,144 @@
 @import 'uniwind';
 
 /*
- * Every colour the app draws. Screens name these tokens, such as
- * `bg-background` or `text-muted`, and never a raw colour. Neutral until the
- * brand is chosen; every theme defines the same variables.
+ * The Quiet design system: neutral greys and one blue, so the numbers and
+ * the words carry a screen and colour marks the one next step. Screens name
+ * these tokens, such as `bg-surface`, `text-muted` or `rounded-lg`, and
+ * never a raw colour, size or length.
+ */
+
+/*
+ * Every colour the app draws. Every theme defines the same variables.
+ * Values are hex, as the owner chose them on the design canvas.
  */
 @layer theme {
   :root {
     @variant light {
-      --color-background: oklch(1 0 0);
-      --color-foreground: oklch(0.21 0 0);
-      --color-muted: oklch(0.55 0 0);
+      --color-background: #ffffff;
+      --color-surface: #f4f4f5;
+      --color-border: #e4e4e7;
+      --color-foreground: #18181b;
+      --color-muted: #5f5f67;
+
+      /* The one next step, and the text that sits on it. */
+      --color-accent: #1d4ed8;
+      --color-accent-foreground: #ffffff;
+      --color-accent-soft: #eef3ff;
+
+      /*
+       * State, never emphasis. positive-soft is derived: the same lightness
+       * and relative chroma as caution-soft has to caution, at positive's hue.
+       */
+      --color-positive: #15803d;
+      --color-positive-soft: #eaf9ec;
+      --color-caution: #b45309;
+      --color-caution-soft: #fef3e2;
+
+      /* A sheet over the screen, a surface raised inside it, and the dimmed backdrop behind it. */
+      --color-sheet: #ffffff;
+      --color-sheet-raised: #f4f4f5;
+      --color-sheet-border: #e4e4e7;
+      --color-scrim: #5b5b63;
+
+      /* One colour per sport, checked for colour blindness side by side. */
+      --color-run: #2563eb;
+      --color-ride: #ea580c;
+      --color-strength: #9333ea;
+
+      /* Training zones 1 to 5 as one scale, each with the text it needs. */
+      --color-zone-1: #dbe6fe;
+      --color-zone-2: #a9c1fb;
+      --color-zone-3: #6f96f2;
+      --color-zone-4: #3b6ae0;
+      --color-zone-5: #1e3fa8;
+      --color-zone-1-foreground: #18181b;
+      --color-zone-2-foreground: #18181b;
+      --color-zone-3-foreground: #18181b;
+      --color-zone-4-foreground: #ffffff;
+      --color-zone-5-foreground: #ffffff;
     }
 
     @variant dark {
-      --color-background: oklch(0.15 0 0);
-      --color-foreground: oklch(0.98 0 0);
-      --color-muted: oklch(0.71 0 0);
+      --color-background: #0f0f11;
+      --color-surface: #1c1c20;
+      --color-border: #2e2e34;
+      --color-foreground: #f4f4f5;
+      --color-muted: #a1a1aa;
+
+      --color-accent: #8ab0ff;
+      --color-accent-foreground: #0b1220;
+      --color-accent-soft: #18223a;
+
+      --color-positive: #4ade80;
+      --color-positive-soft: #15271a;
+      --color-caution: #fbbf24;
+      --color-caution-soft: #2a2110;
+
+      /* Dark shows depth with lighter surfaces, as shadows barely show on it. */
+      --color-sheet: #18181c;
+      --color-sheet-raised: #24242a;
+      --color-sheet-border: #33333a;
+      --color-scrim: #050506;
+
+      --color-run: #5b8def;
+      --color-ride: #ea6a12;
+      --color-strength: #a855f7;
+
+      --color-zone-1: #1b2747;
+      --color-zone-2: #26407a;
+      --color-zone-3: #3b63b8;
+      --color-zone-4: #6f96f2;
+      --color-zone-5: #a9c1fb;
+      --color-zone-1-foreground: #f4f4f5;
+      --color-zone-2-foreground: #f4f4f5;
+      --color-zone-3-foreground: #f4f4f5;
+      --color-zone-4-foreground: #0b1220;
+      --color-zone-5-foreground: #0b1220;
     }
   }
+}
+
+/*
+ * Type, spacing and corners, the same in both themes. Tailwind's own type
+ * and corner scales are cleared, so a screen can only reach these steps.
+ */
+@theme {
+  /*
+   * Inter, built into the app by the expo-font plugin in app.config.ts as one
+   * family, so `font-medium` and `font-bold` pick the matching face.
+   */
+  --font-sans: Inter;
+
+  /* The type scale, in px, each size with its line height. */
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px; /* captions */
+  --text-sm--line-height: 18px;
+  --text-md: 14px;
+  --text-md--line-height: 20px;
+  --text-base: 15px; /* body */
+  --text-base--line-height: 22px;
+  --text-lg: 17px; /* section headings */
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 26px;
+  --text-2xl: 22px; /* headings and the number that matters */
+  --text-2xl--line-height: 28px;
+  --text-3xl: 26px;
+  --text-3xl--line-height: 32px;
+  --text-4xl: 28px; /* screen titles */
+  --text-4xl--line-height: 34px;
+
+  /* Every gap is a multiple of 4px: `p-4` is 16px, `gap-2` is 8px. */
+  --spacing: 4px;
+
+  /* Corners. `rounded-full` is built in, for pills and round buttons. */
+  --radius-*: initial;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
 }

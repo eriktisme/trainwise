@@ -35,11 +35,11 @@ export default function Home() {
       <View className="flex-1 items-center justify-center gap-2 px-8">
         <Text
           accessibilityRole="header"
-          className="text-4xl font-bold text-foreground"
+          className="font-sans text-4xl font-bold text-foreground"
         >
           TrainWise
         </Text>
-        <Text testID="connection" className="text-base text-muted">
+        <Text testID="connection" className="font-sans text-base text-muted">
           {connection ?? ' '}
         </Text>
       </View>

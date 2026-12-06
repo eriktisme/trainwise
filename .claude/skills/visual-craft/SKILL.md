@@ -15,7 +15,9 @@ That file maps each vague symptom onto the specific, mechanical thing that is wr
 ## Before anything: colour lives in one place
 
 `mobile/src/global.css` holds every real colour value, as Tailwind theme tokens that Uniwind reads, and everything else names a semantic token.
-TrainWise's brand is not chosen yet, so the token set is small; it grows by adding tokens there, never by writing a colour in a component.
+TrainWise uses the Quiet design system: neutral greys and one blue accent, set in Inter.
+Its tokens live in `global.css`: the colours in light and dark, and the type, spacing and corner scales.
+The set grows by adding tokens there, never by writing a colour in a component.
 
 Do not mix a shade, reach for a hex value, or "just darken it a bit".
 Use the nearest existing token.
