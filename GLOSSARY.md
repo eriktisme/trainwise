@@ -67,6 +67,7 @@ _Avoid_: schedule, capacity
 **Interruption**:
 A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, illness, injury or surgery.
 An illness, injury or surgery may carry a medical restriction, which no **Target** overrides.
+On screen it is called time off, a plainer word for the person reading it; code and the Coach's tools say Interruption.
 _Avoid_: absence, break, exception
 
 ## Training
