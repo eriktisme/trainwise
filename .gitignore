@@ -31,3 +31,6 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 *.pem
+
+# Personal goals and plans, kept on this machine only.
+.private/

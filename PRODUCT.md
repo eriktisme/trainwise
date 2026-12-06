@@ -9,6 +9,7 @@
 > Section 20 was addressed to the session that followed discovery; what still holds from it is that an important product or architectural decision is never made silently, but asked.
 > Everything else stands as written.
 > When code and this brief disagree, raise it rather than quietly following either.
+> The first athlete's own goals, baseline and interruptions are in `.private/goals.md`, kept out of git; read it when a decision depends on them.
 
 ## 1. Product vision
 
@@ -48,36 +49,14 @@ The initial supported sports are:
 
 The architecture should allow additional endurance sports later.
 
-### Current athletic objectives
+### The first season
 
-Two target events define the initial product requirements.
-
-**Primary event: Rotterdam Marathon**
-
-- Date: 11 April 2027.
-- First marathon.
-- Minimum target: Sub-4 hours.
-- Stretch target: 3:20.
-- Focus: Running endurance, marathon-specific fitness, running economy and sustainable progression.
-
-**Secondary event: Mallorca 312**
-
-- Date: 24 April 2027.
-- Distance: 312 km.
-- Target: Complete the event in approximately 12 hours.
-- Focus: Long-duration endurance, climbing capacity, sustained effort and fuelling.
-
-The events are only 13 days apart.
-
-This creates a significant multi-event training challenge.
-
-### Event prioritisation
-
-Rotterdam is the primary event.
+The first athlete trains for two Goal Events less than two weeks apart: a marathon with Priority A, then a long cycling sportive with Priority B.
+Their events, targets, baseline and planned interruptions are in `.private/goals.md`, which stays out of git.
 
 TrainWise should attempt to find the best preparation strategy for both events, using simulations to evaluate different approaches.
 
-However, if preparing for Mallorca 312 compromises the Rotterdam objective, Rotterdam takes priority.
+However, if preparing for the secondary event compromises the primary objective, the primary event takes priority.
 
 The system should explicitly communicate the trade-offs and risks.
 
@@ -85,58 +64,10 @@ The system should explicitly communicate the trade-offs and risks.
 
 ## 3. Initial athlete baseline
 
-The following data comes from the athlete's Strava statistics screenshots, captured on 6 December 2026.
-
-### Running
-
-Recent four-week averages:
-
-- Distance: 25.8 km/week.
-- Duration: 2h 31m/week.
-- Activities: 3/week.
-- Elevation: 157 m/week.
-
-Performance benchmarks:
-
-- 5K: 22:45.
-- 10K: 46:59.
-- Half marathon: 1:56:52.
-- Total 2026 distance: 653.2 km.
-
-### Cycling
-
-Recent four-week averages:
-
-- Distance: 115.9 km/week.
-- Duration: 4h 12m/week.
-- Activities: 2/week.
-- Elevation: 1,029 m/week.
-
-Performance benchmarks:
-
-- Longest recent ride: 200.6 km.
-- Biggest recorded climb: 515 m.
-- 100 km: 3:28:26.
-- 180 km: 7:40:08.
-- Total 2026 distance: 5,378 km.
-
-### Combined training
-
-- Approximately 6h 43m per week.
-- Approximately five activities per week.
-- Potential additional training capacity: four hours per week.
-- Potential total: approximately 10h 43m per week.
-
-The athlete can accommodate double training days.
-
-These are initial estimates, not permanent training constraints.
+The athlete's starting numbers are initial estimates, not permanent training constraints.
 TrainWise should establish a more complete baseline after importing historical Intervals.icu data.
 
-### Strength training
-
-Currently performs one or two gym sessions per week.
-
-TrainWise should incorporate these sessions into the overall training plan and account for their contribution to fatigue and recovery.
+Strength sessions the athlete already does should be incorporated into the overall training plan, accounting for their contribution to fatigue and recovery.
 
 ---
 
@@ -181,7 +112,7 @@ The system should dynamically adjust the emphasis between sports.
 
 For example, during marathon-specific preparation, running may receive greater priority while cycling maintains aerobic fitness.
 
-After Rotterdam, the training emphasis can shift towards Mallorca 312, subject to appropriate recovery.
+After the primary event, the training emphasis can shift towards the secondary event, subject to appropriate recovery.
 
 ### 4.3 Workout generation
 
@@ -397,11 +328,9 @@ Support:
 
 The athlete can enter these manually, with optional calendar integration later.
 
-### Known January 2027 interruption
+### Planned medical interruptions
 
-The athlete has an operation scheduled in January 2027 and expects approximately two weeks without training during recovery.
-
-TrainWise must:
+When the athlete has surgery or another planned medical interruption, TrainWise must:
 
 - Represent this as a planned training interruption.
 - Respect medical recovery guidance.
@@ -473,8 +402,6 @@ It must:
 ---
 
 ## 8. Strength and mobility
-
-The athlete currently performs one or two gym sessions per week.
 
 TrainWise should incorporate adaptive strength and mobility training.
 
@@ -569,8 +496,6 @@ The first version should support:
 - Structured workout delivery where supported.
 
 ### Garmin
-
-The athlete owns a Garmin watch.
 
 Garmin integration is a future capability.
 
@@ -813,7 +738,7 @@ Example questions:
 
 - What if I increase cycling by two hours per week?
 - What if I miss a week of training?
-- What if I prioritise Rotterdam?
+- What if I prioritise my primary event?
 - What if I add another gym session?
 - What happens if I reduce training volume?
 - Can I realistically achieve both event goals?
@@ -1009,5 +934,3 @@ The ultimate objective is to build a reliable, explainable and genuinely useful 
 - **Product:** TrainWise
 - **Repository:** trainwise
 - **Initial focus:** Running + Cycling
-- **Primary event:** Rotterdam Marathon, 11 April 2027
-- **Secondary event:** Mallorca 312, 24 April 2027
