@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/*
+ * Every colour the app draws. Screens name these tokens, such as
+ * `bg-background` or `text-muted`, and never a raw colour. Neutral until the
+ * brand is chosen; every theme defines the same variables.
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --color-background: oklch(1 0 0);
+      --color-foreground: oklch(0.21 0 0);
+      --color-muted: oklch(0.55 0 0);
+    }
+
+    @variant dark {
+      --color-background: oklch(0.15 0 0);
+      --color-foreground: oklch(0.98 0 0);
+      --color-muted: oklch(0.71 0 0);
+    }
+  }
+}

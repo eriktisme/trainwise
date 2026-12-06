@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+    # A draft runs nothing; marking it ready starts the checks.
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [master]
+
+# A new commit on a pull request makes its running checks worthless; on master every commit finishes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # A pull request runs only the tasks its changes reach, from the merge base
+  # with master; master runs everything, which also fills the remote cache.
+  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  # Only master writes to the remote cache, so a pull request cannot leave an
+  # artifact that master would later restore instead of building.
+  TURBO_CACHE: ${{ github.event_name == 'pull_request' && 'local:rw,remote:r' || 'local:rw,remote:rw' }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  checks:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, type-check, tests]
+    steps:
+      # Every commit, so turbo finds the merge base, but no file contents beyond the ones checked out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - if: matrix.task == 'lint'
+        run: pnpm format:check && pnpm secrets:check && pnpm boundaries
+      - id: affected
+        run: echo "tasks=$(.github/scripts/affected-tasks.sh "$TASK" | xargs)" >> "$GITHUB_OUTPUT"
+        env:
+          TASK: ${{ matrix.task }}
+      - if: steps.affected.outputs.tasks != ''
+        run: pnpm exec turbo run $TASKS
+        env:
+          TASKS: ${{ steps.affected.outputs.tasks }}
+      - if: steps.affected.outputs.tasks == ''
+        run: echo "This change reaches no $TASK task."
+        env:
+          TASK: ${{ matrix.task }}

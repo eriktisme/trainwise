@@ -1,0 +1,10 @@
+# The workflow pins every action to a commit, so this keeps the pins current, once a month in one pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

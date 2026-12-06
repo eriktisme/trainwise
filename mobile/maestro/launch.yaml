@@ -1,0 +1,6 @@
+# The app opens to its home screen. Run with `pnpm --filter mobile e2e` against a running simulator build.
+appId: dev.trainwise.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: TrainWise

@@ -1,0 +1,7 @@
+{
+  "extends": ["@repo/config/tsconfig/base.json", "./tsconfig.aliases.json"],
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["domain", "tests", "*.ts"]
+}

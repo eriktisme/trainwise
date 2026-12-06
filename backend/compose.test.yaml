@@ -1,0 +1,13 @@
+# Test data is thrown away after every file, so durability is traded for speed.
+services:
+  postgres:
+    command:
+      [
+        'postgres',
+        '-c',
+        'fsync=off',
+        '-c',
+        'synchronous_commit=off',
+        '-c',
+        'full_page_writes=off',
+      ]

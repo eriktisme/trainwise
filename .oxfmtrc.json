@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "endOfLine": "lf",
+  "printWidth": 80,
+  "proseWrap": "preserve",
+  "quoteProps": "as-needed",
+  "semi": false,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "useTabs": false,
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "node_modules",
+    ".turbo",
+    ".dev-env",
+    ".wrangler",
+    ".alchemy",
+    ".expo",
+    "worker-configuration.d.ts",
+    "mobile/src/uniwind-types.d.ts",
+    "backend/domain/db/migrations/meta"
+  ]
+}

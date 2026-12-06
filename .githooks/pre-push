@@ -1,0 +1,22 @@
+#!/bin/sh
+# Checks what this push changes before it leaves the machine, because a line in
+# AGENTS.md is a step an agent can skip and a hook is not. `pnpm check` and CI
+# still run everything.
+set -eu
+
+git fetch --quiet origin master || true
+base=$(git merge-base HEAD origin/master)
+
+# Added, copied, modified and renamed files; a deleted file has nothing to check.
+changed=$(git diff --name-only --diff-filter=ACMR "$base" HEAD)
+code=$(printf '%s\n' "$changed" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' || true)
+
+if [ -n "$changed" ]; then
+  # oxfmt skips what it cannot format, such as images.
+  printf '%s\n' "$changed" | xargs pnpm exec oxfmt --check --no-error-on-unmatched-pattern
+fi
+pnpm --silent secrets:check
+if [ -n "$code" ]; then
+  printf '%s\n' "$code" | xargs pnpm exec oxlint --quiet
+fi
+TURBO_SCM_BASE="$base" pnpm exec turbo run type-check --affected --output-logs=errors-only

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "globalDependencies": [
+    ".github/actions/**",
+    ".github/scripts/**",
+    ".github/workflows/**",
+    ".nvmrc",
+    ".oxlintrc.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "tsconfig.json"
+  ],
+  "boundaries": {
+    "tags": {
+      "package": {
+        "dependencies": {
+          "deny": ["app"]
+        }
+      }
+    }
+  },
+  "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "lint": {
+      "dependsOn": ["transit"]
+    },
+    "type-check": {
+      "dependsOn": ["transit"]
+    },
+    "tests": {
+      "dependsOn": ["transit"]
+    },
+    "tests:integration": {
+      "dependsOn": ["transit"],
+      "cache": false,
+      "passThroughEnv": ["INTEGRATION_LANES"]
+    },
+    "tests:integration:affected": {
+      "dependsOn": ["transit"],
+      "cache": false,
+      "passThroughEnv": ["INTEGRATION_LANES"]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tags": ["app"],
+  "tasks": {
+    "types": {
+      "inputs": ["src/global.css"],
+      "outputs": ["src/uniwind-types.d.ts"]
+    },
+    "lint": {
+      "dependsOn": ["transit", "types"]
+    },
+    "type-check": {
+      "dependsOn": ["transit", "types"]
+    }
+  }
+}

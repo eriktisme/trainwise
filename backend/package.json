@@ -1,0 +1,42 @@
+{
+  "name": "backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cloud:deploy": "alchemy deploy --stage prod",
+    "cloud:destroy": "alchemy destroy --stage prod",
+    "cloud:plan": "alchemy plan --stage prod",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx domain/db/migrate-local.ts",
+    "lint": "oxlint .",
+    "tests": "vitest run --config vitest.unit.ts",
+    "tests:integration": "vitest run --config vitest.integration.ts",
+    "tests:integration:affected": "dev-env affected backend",
+    "type-check": "tsc --noEmit && tsc --noEmit -p workers/api",
+    "types": "wrangler types --strict-vars false -c workers/api/wrangler.json workers/api/worker-configuration.d.ts"
+  },
+  "dependencies": {
+    "@sentry/cloudflare": "catalog:",
+    "drizzle-orm": "catalog:",
+    "hono": "catalog:",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/neon": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@evandam93/dev-env": "catalog:",
+    "@repo/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "alchemy": "catalog:",
+    "drizzle-kit": "catalog:",
+    "effect": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

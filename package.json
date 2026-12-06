@@ -1,0 +1,36 @@
+{
+  "name": "trainwise-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "boundaries": "turbo boundaries",
+    "check": "pnpm format:check && pnpm secrets:check && turbo run lint type-check tests && pnpm boundaries",
+    "env:info": "dev-env info",
+    "env:reset": "dev-env reset",
+    "env:start": "dev-env start",
+    "env:stop": "dev-env stop",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "turbo run lint",
+    "prepare": "git config core.hooksPath .githooks",
+    "secrets:check": "tsx packages/config/src/check-secrets.ts",
+    "tests": "turbo run tests",
+    "tests:integration": "turbo run tests:integration --concurrency=1",
+    "tests:integration:affected": "turbo run tests:integration:affected --concurrency=1",
+    "type-check": "turbo run type-check"
+  },
+  "devDependencies": {
+    "@evandam93/dev-env": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tsx": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

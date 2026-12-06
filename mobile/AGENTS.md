@@ -1,0 +1,13 @@
+# Mobile
+
+`README.md` has what is here.
+These are the rules that cost the most when missed.
+
+- **Expo changes every SDK release, so do not trust remembered APIs.** Read the `expo` version in `package.json`, then the matching docs at `https://docs.expo.dev/versions/v<major>.0.0/`, or start from `https://docs.expo.dev/llms.txt`.
+- **Add a dependency with `pnpm exec expo install <package>`,** which picks the version this SDK supports, then pin that exact version in `package.json`. Run `pnpm doctor` after.
+- **Never create or edit `ios/` or `android/`.** Expo generates them from `app.config.ts` and config plugins.
+- **A library with native code needs a new development build,** `pnpm ios` or `pnpm android`, before the app can use it.
+- **Routes live in `src/app` and nothing else does.** Components, hooks and logic sit outside it, beside the feature they serve.
+- **Every colour is a token from `src/global.css`,** named through `className`, such as `bg-background`. Every theme defines the same variables.
+- **The app works offline.** A screen reads from the phone's own database and never waits on the network to show or save what a person did.
+- **Logic a person would notice lives in plain TypeScript with a Vitest spec,** and every journey has a Maestro flow. Vitest does not render components here.

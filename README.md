@@ -1,0 +1,61 @@
+# TrainWise
+
+TrainWise is a mobile-first training app.
+The product brief is still to come; this repository holds the foundation it will be built on.
+
+## What you will find here
+
+- **A mobile app**, in `mobile/`: Expo and React Native, with Expo Router for screens and Uniwind for Tailwind styling.
+- **A backend**, in `backend/`: an API on Cloudflare Workers, Postgres on Neon behind Hyperdrive, and the Alchemy stack that deploys them.
+- **Shared configuration**, in `packages/`: the TypeScript and Vitest settings every workspace extends, and the repository's own checks.
+
+## The stack, and why
+
+| Choice                                                 | Why                                                                                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Expo and React Native                                  | One TypeScript codebase for iOS and Android that shares types with the backend, with native modules such as Apple Health. |
+| Offline-first: SQLite on the phone, synced to Postgres | A workout is logged in a gym with poor signal, so a write never waits on the network.                                     |
+| Cloudflare Workers, Hono, Neon Postgres, Drizzle       | The API answers near the person, and Postgres keeps the data relational.                                                  |
+| Alchemy                                                | The cloud set-up is TypeScript, in the same repository and type-checked with the code it deploys.                         |
+| Clerk                                                  | Sign in with Apple and Google on the phone, verified on the Worker.                                                       |
+| Sentry                                                 | Crashes and errors from the phone and the Workers in one place.                                                           |
+| Vitest and Maestro                                     | Vitest for logic, on both sides; Maestro flows for the app on a simulator.                                                |
+
+The foundation does not yet include sign-in, sync, Apple Health or Health Connect, push notifications, Live Activities or wearable integrations.
+They are decided, and each arrives with the first feature that needs it.
+TrainWise serves individual people: each person owns their own data, and there are no organizations.
+
+## Running it
+
+You need Node 24, pnpm and Docker.
+For the app on a simulator, Xcode or Android Studio too.
+
+```bash
+pnpm install
+pnpm env:start backend   # Postgres and the API, on ports of their own
+pnpm env:info --json     # where each service is running
+pnpm --filter mobile ios # builds the app and opens it in the iOS simulator
+pnpm env:stop
+```
+
+Each checkout gets its own ports, through [`@evandam93/dev-env`](https://github.com/eriktisme/dev-env), so several can run side by side.
+
+To check a change:
+
+```bash
+pnpm check                         # formatting, keys, lint, types and unit tests
+pnpm tests:integration:affected    # the backend scenarios your change reaches, in Docker
+```
+
+To deploy the backend, follow [`backend/README.md`](backend/README.md#deploying).
+
+## How it is laid out
+
+| Path                     | What it holds                                                        |
+| ------------------------ | -------------------------------------------------------------------- |
+| `mobile/`                | The Expo app                                                         |
+| `backend/domain/`        | The heart of the backend: its bounded contexts, database and logging |
+| `backend/workers/`       | Every Worker                                                         |
+| `backend/tests/`         | The end-to-end scenarios                                             |
+| `backend/alchemy.run.ts` | The cloud set-up                                                     |
+| `packages/config/`       | Shared TypeScript and Vitest settings, and the repository's checks   |

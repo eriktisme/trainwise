@@ -1,0 +1,8 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../.oxlintrc.json"],
+  "rules": {
+    // expo-status-bar takes its style as a string, such as "auto".
+    "react/style-prop-object": ["error", { "allow": ["StatusBar"] }]
+  }
+}

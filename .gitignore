@@ -1,0 +1,33 @@
+node_modules/
+.turbo/
+.dev-env/
+.wrangler/
+worker-configuration.d.ts
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+# Wrangler's local secrets.
+.dev.vars
+.dev.vars.*
+.DS_Store
+.claude/worktrees/
+.claude/settings.local.json
+# Alchemy's local state and build output; production state lives in Cloudflare.
+.alchemy/
+# Expo, Metro and the native projects Expo generates from app.config.ts.
+.expo/
+dist/
+mobile/ios/
+mobile/android/
+mobile/src/uniwind-types.d.ts
+expo-env.d.ts
+.metro-health-check*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem

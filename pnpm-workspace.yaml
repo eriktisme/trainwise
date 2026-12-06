@@ -1,0 +1,47 @@
+packages:
+  - backend
+  - mobile
+  - packages/*
+
+allowBuilds:
+  # Downloads the CLI that uploads the mobile app's source maps to Sentry.
+  '@sentry/cli': true
+  esbuild: false
+  sharp: false
+  workerd: false
+
+# Versions shared by more than one workspace. The mobile app pins its own
+# React and Expo versions, which follow the Expo SDK rather than this list.
+catalog:
+  '@alchemy.run/cloudflare': 2.0.0-beta.88
+  '@alchemy.run/neon': 2.0.0-beta.88
+  '@cloudflare/workers-types': 5.20261203.1
+  '@effect/platform-node': 4.2.0
+  '@evandam93/dev-env': 0.4.0
+  '@sentry/cloudflare': 11.23.0
+  '@types/node': ^24.0.0
+  '@types/pg': 8.23.1
+  alchemy: 2.0.0-beta.88
+  drizzle-kit: 0.31.11
+  drizzle-orm: 0.45.4
+  effect: 4.2.0
+  hono: 4.13.23
+  oxfmt: 0.81.0
+  oxlint: 1.96.0
+  oxlint-tsgolint: 7.0.2009
+  pg: 8.23.1
+  tsx: 4.23.15
+  turbo: 2.11.14
+  typescript: 7.0.2
+  vitest: 5.1.2
+  wrangler: 4.171.0
+  zod: 4.6.7
+
+minimumReleaseAgeExclude:
+  - '@turbo/darwin-64@2.11.14'
+  - '@turbo/darwin-arm64@2.11.14'
+  - '@turbo/linux-64@2.11.14'
+  - '@turbo/linux-arm64@2.11.14'
+  - '@turbo/windows-64@2.11.14'
+  - '@turbo/windows-arm64@2.11.14'
+  - turbo@2.11.14
