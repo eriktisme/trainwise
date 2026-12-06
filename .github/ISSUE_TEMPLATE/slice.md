@@ -8,6 +8,7 @@ labels: []
 Write for someone reading it for the first time.
 Use GLOSSARY.md's words, explain a term before using it, and use plain paragraphs: GitHub shows every line break.
 Add the stage's milestone and a lane label: lane: app or lane: backend.
+Set what it waits on with GitHub's blocked-by relationship, not in the text.
 -->
 
 ## What the athlete gets
@@ -33,7 +34,3 @@ Add the stage's milestone and a lane label: lane: app or lane: backend.
 ## Before you start
 
 <!-- What to read first: the design board, the READMEs, the glossary terms. -->
-
-## Depends on
-
-<!-- #n, or Nothing. -->
