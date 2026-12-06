@@ -129,6 +129,15 @@ _Avoid_: algorithm, planner, engine
 The AI the **Athlete** talks to, which explains, suggests and asks, but never overrides the **Training Engine**.
 _Avoid_: assistant, chatbot, AI
 
+**Insight**:
+Something the **Coach** noticed that the **Athlete** should know, such as rising **Fatigue** or a **Threshold** that may have moved.
+_Avoid_: alert, tip, observation
+
+**Notification**:
+How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
+Most **Insights** never become one.
+_Avoid_: alert, push, message
+
 ## Data
 
 **Provider**:
@@ -143,12 +152,3 @@ _Avoid_: test user, fake athlete, persona
 **Simulation**:
 A reproducible run of a **Synthetic Athlete**'s season, for testing the **Training Engine** and the **Coach**.
 _Avoid_: scenario, replay
-
-**Insight**:
-Something the **Coach** noticed that the **Athlete** should know, such as rising **Fatigue** or a **Threshold** that may have moved.
-_Avoid_: alert, tip, observation
-
-**Notification**:
-How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
-Most **Insights** never become one.
-_Avoid_: alert, push, message
