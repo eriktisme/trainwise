@@ -10,5 +10,5 @@ These are the rules that cost the most when missed.
 - **Routes live in `src/app` and nothing else does.** Components, hooks and logic sit outside it, beside the feature they serve.
 - **Screens, components and the words on them use `GLOSSARY.md`'s terms.** The app, the backend and the coach must call a thing by the same name, or a person sees a Workout in one place and a session in another.
 - **Every colour is a token from `src/global.css`,** named through `className`, such as `bg-background`. Every theme defines the same variables.
-- **The app works offline.** A screen reads from the phone's own database and never waits on the network to show or save what a person did.
+- **The app works offline.** A screen reads from the phone's own database, so today's workout and the plan open with no signal, and nothing a person enters, such as a check-in or an approval, waits on the network to save.
 - **Logic a person would notice lives in plain TypeScript with a Vitest spec,** and every journey has a Maestro flow. Vitest does not render components here.

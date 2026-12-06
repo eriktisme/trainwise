@@ -17,15 +17,15 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 
 ## The stack, and why
 
-| Choice                                                 | Why                                                                                                                       |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Expo and React Native                                  | One TypeScript codebase for iOS and Android that shares types with the backend, with native modules such as Apple Health. |
-| Offline-first: SQLite on the phone, synced to Postgres | A workout is logged in a gym with poor signal, so a write never waits on the network.                                     |
-| Cloudflare Workers, Hono, Neon Postgres, Drizzle       | The API answers near the person, and Postgres keeps the data relational.                                                  |
-| Alchemy                                                | The cloud set-up is TypeScript, in the same repository and type-checked with the code it deploys.                         |
-| Clerk                                                  | Sign in with Apple and Google on the phone, verified on the Worker.                                                       |
-| Sentry                                                 | Crashes and errors from the phone and the Workers in one place.                                                           |
-| Vitest and Maestro                                     | Vitest for logic, on both sides; Maestro flows for the app on a simulator.                                                |
+| Choice                                                 | Why                                                                                                                                                       |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Expo and React Native                                  | One TypeScript codebase for iOS and Android that shares types with the backend, with native modules such as Apple Health.                                 |
+| Offline-first: SQLite on the phone, synced to Postgres | Today's workout, the plan and the workout player must work out on a run or ride with no signal, and a check-in or an approval never waits on the network. |
+| Cloudflare Workers, Hono, Neon Postgres, Drizzle       | The API answers near the person, and Postgres keeps the data relational.                                                                                  |
+| Alchemy                                                | The cloud set-up is TypeScript, in the same repository and type-checked with the code it deploys.                                                         |
+| Clerk                                                  | Sign in with Apple and Google on the phone, verified on the Worker.                                                                                       |
+| Sentry                                                 | Crashes and errors from the phone and the Workers in one place.                                                                                           |
+| Vitest and Maestro                                     | Vitest for logic, on both sides; Maestro flows for the app on a simulator.                                                                                |
 
 The foundation does not yet include sign-in, sync, the Intervals.icu connection, Apple Health or Health Connect, push notifications, Live Activities or wearable integrations.
 They are decided, and each arrives with the first feature that needs it.
