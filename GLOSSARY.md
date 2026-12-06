@@ -14,6 +14,16 @@ The identity a person signs in with, and nothing more.
 Each **User** has exactly one **Athlete**.
 _Avoid_: account, athlete
 
+## Goals
+
+**Goal Event**:
+A dated occasion the **Athlete** trains towards, such as a marathon or a long sportive, with a **Priority**.
+_Avoid_: event, race, target event, objective
+
+**Priority**:
+How much a **Goal Event** may shape training when it competes with another: A, B or C, with A winning.
+_Avoid_: importance, rank
+
 ## Training
 
 **Workout**:
