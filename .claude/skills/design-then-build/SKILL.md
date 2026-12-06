@@ -1,6 +1,6 @@
 ---
 name: design-then-build
-description: "Proposes two or three alternative designs for a mobile screen or flow on a design canvas, built on the app's tokens and checked with visual-craft, lets Erik pick or mix them through the question prompt, and only then builds the chosen one. Use when asked to propose, explore or rethink how a screen or flow in the TrainWise app should work, such as logging a set or starting a workout, before any component code is written. Not for a small fix to a screen whose direction is settled."
+description: "Proposes two or three alternative designs for a mobile screen or flow on a design canvas, built on the app's tokens and checked with visual-craft, lets Erik pick or mix them through the question prompt, and only then builds the chosen one. Use when asked to propose, explore or rethink how a screen or flow in the TrainWise app should work, such as today's Workout, approving a Proposal or a Check-in, before any component code is written. Not for a small fix to a screen whose direction is settled."
 ---
 
 # Design, then build
@@ -19,9 +19,9 @@ Pictures are cheap to throw away, so the alternatives are drawn first and the co
 ## 2. Draw the alternatives
 
 - Start a design canvas with the Artifact tool's quickstart, intent `design`, and draw two or three options that differ in how they work, not only in how they look.
-  Name each by its idea, such as "one set per card" or "a running list with a sticky timer", so they can be mixed in words.
+  Name each by its idea, such as "today first, then the week" or "the plan as a timeline", so they can be mixed in words.
 - Draw each on a phone frame, 320 points wide first and then a large phone, in both themes.
-- Draw the hard states beside the happy one: offline, a rest timer running, an empty history.
+- Draw the hard states beside the happy one: offline, a sync that failed, an empty history.
 - Give each screen and each sheet at most one filled button, for the step a person most likely takes next, within reach of the thumb.
 - Run the visual-craft checks against each option before showing it.
 
@@ -34,6 +34,6 @@ Pictures are cheap to throw away, so the alternatives are drawn first and the co
 ## 4. Build the chosen one
 
 - Build it under `mobile/src`, with routes in `src/app` and everything else beside the feature it serves.
-- Put the logic a person would notice, such as how a rest timer counts or how a set is validated, in plain TypeScript with a Vitest spec, and see each spec fail once against broken code before you call it done.
+- Put the logic a person would notice, such as which Activity matches which Workout or how a Readiness range is worded, in plain TypeScript with a Vitest spec, and see each spec fail once against broken code before you call it done.
 - Add or extend a Maestro flow in `mobile/maestro` for the journey, and run it on a simulator.
 - Take simulator screenshots in both themes, compare them with the chosen option, and say where the build departs from the canvas and why.
