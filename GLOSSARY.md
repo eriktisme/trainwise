@@ -53,6 +53,15 @@ A "what if" explored on a copy of the **Season Plan**, which never changes the r
 It may lead to a **Proposal**.
 _Avoid_: simulation, alternative plan
 
+**Availability**:
+When and how much the **Athlete** can usually train: preferred days and times, hours per **Week**, double days and gym access.
+_Avoid_: schedule, capacity
+
+**Interruption**:
+A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, illness, injury or surgery.
+An illness, injury or surgery may carry a medical restriction, which no **Target** overrides.
+_Avoid_: absence, break, exception
+
 ## Training
 
 **Workout**:
@@ -63,3 +72,40 @@ _Avoid_: planned workout, session, training
 A session the **Athlete** actually did, recorded by a device and imported from a provider such as Intervals.icu.
 It may match a **Workout**, or have none.
 _Avoid_: completed workout, ride, run, session
+
+**Missed Workout**:
+A **Workout** with no matching **Activity**, as opposed to one that is completed or partly completed.
+_Avoid_: skipped workout, failed workout
+
+**Resolution**:
+How the **Coach** answers a **Missed Workout**: skip it, replace it or reschedule it.
+A **Resolution** that changes the **Season Plan** is a **Proposal**.
+_Avoid_: fix, adjustment, catch-up
+
+## Condition
+
+**Training Load**:
+How much an **Activity** stressed the **Athlete**, combining its duration and intensity across every sport.
+_Avoid_: stress score, TSS, volume
+
+**Fitness**, **Fatigue** and **Form**:
+The long-term and short-term build-up of **Training Load**, and the difference between them.
+_Avoid_: CTL, ATL, TSB, freshness
+
+**Check-in**:
+The **Athlete**'s quick answer about how they feel, such as energy, soreness, motivation and readiness, asked only when it changes a decision.
+_Avoid_: questionnaire, survey, wellness log
+
+**Readiness**:
+The judgement of how ready the **Athlete** is to train today, combining **Form**, **Check-ins** and wellness data such as sleep and heart-rate variability.
+_Avoid_: form, recovery score
+
+## Coaching
+
+**Training Engine**:
+The rules-based part of TrainWise that calculates **Training Load**, builds and checks **Workouts** and **Season Plans**, and enforces safety limits.
+_Avoid_: algorithm, planner, engine
+
+**Coach**:
+The AI the **Athlete** talks to, which explains, suggests and asks, but never overrides the **Training Engine**.
+_Avoid_: assistant, chatbot, AI
