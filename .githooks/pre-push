@@ -5,7 +5,13 @@
 set -eu
 
 git fetch --quiet origin master || true
-base=$(git merge-base HEAD origin/master)
+if git rev-parse --quiet --verify origin/master >/dev/null; then
+  base=$(git merge-base HEAD origin/master)
+else
+  # The first push to a new remote has no master to compare with, so every
+  # file is checked, against git's empty tree.
+  base=$(git hash-object -t tree /dev/null)
+fi
 
 # Added, copied, modified and renamed files; a deleted file has nothing to check.
 changed=$(git diff --name-only --diff-filter=ACMR "$base" HEAD)
@@ -16,7 +22,13 @@ if [ -n "$changed" ]; then
   printf '%s\n' "$changed" | xargs pnpm exec oxfmt --check --no-error-on-unmatched-pattern
 fi
 pnpm --silent secrets:check
+if git rev-parse --quiet --verify origin/master >/dev/null; then
+  TURBO_SCM_BASE="$base" pnpm exec turbo run type-check --affected --output-logs=errors-only
+else
+  pnpm exec turbo run type-check --output-logs=errors-only
+fi
+# After type-check, whose turbo graph generates each Worker's
+# worker-configuration.d.ts that oxlint's type-aware rules read.
 if [ -n "$code" ]; then
   printf '%s\n' "$code" | xargs pnpm exec oxlint --quiet
 fi
-TURBO_SCM_BASE="$base" pnpm exec turbo run type-check --affected --output-logs=errors-only

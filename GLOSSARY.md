@@ -1,0 +1,179 @@
+# TrainWise
+
+The words TrainWise uses for its own ideas, so that a conversation, the [product brief](PRODUCT.md), the app and the code all mean the same thing by them.
+
+Each entry says what the word means.
+Words in bold have their own entry.
+The words after _Avoid_ are ones people often use for the same idea; use the bold word instead, so nobody has to guess whether two words mean two things.
+
+## People
+
+**Athlete**:
+The person TrainWise coaches, who owns their **Workouts** and **Activities**.
+_Avoid_: user, client, member
+
+**Athlete Profile**:
+What TrainWise currently knows about the **Athlete**'s abilities, such as their **Thresholds**, **Zones**, recent training and strengths and weaknesses, each with how sure it is.
+_Avoid_: athlete model, performance model
+
+**User**:
+The identity a person signs in with, and nothing more.
+Each **User** has exactly one **Athlete**.
+_Avoid_: account, athlete
+
+## Goals
+
+**Goal Event**:
+A dated occasion the **Athlete** trains towards, such as a marathon or a long sportive, with a **Priority**.
+_Avoid_: event, race, target event, objective
+
+**Priority**:
+How much a **Goal Event** may shape training when it competes with another: A, B or C, with A winning.
+_Avoid_: importance, rank
+
+**Target**:
+The result the **Athlete** aims for at a **Goal Event**, such as a finish time or simply finishing.
+Each **Goal Event** has one minimum **Target** and may have a stretch **Target**.
+_Avoid_: goal, A-goal, aim
+
+## Planning
+
+**Season Plan**:
+All the training the **Athlete** is meant to do towards their **Goal Events**, made of **Phases**.
+It is what the **Athlete** approves, and only a **Proposal** they accept changes it.
+_Avoid_: plan, training plan, programme, schedule
+
+**Phase**:
+A stretch of the **Season Plan** with one purpose: Base, Build, Peak, Taper or Recovery, made of **Weeks**.
+_Avoid_: block, mesocycle, period
+
+**Week**:
+Seven days of a **Phase** and the **Workouts** planned in them.
+_Avoid_: weekly plan, microcycle
+
+**Proposal**:
+A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**.
+_Avoid_: recommendation, suggestion, plan change
+
+**Scenario**:
+A "what if" explored on a copy of the **Season Plan**, which never changes the real one.
+It may lead to a **Proposal**.
+_Avoid_: simulation, alternative plan
+
+**Availability**:
+When and how much the **Athlete** can usually train: preferred days and times, hours per **Week**, double days and gym access.
+_Avoid_: schedule, capacity
+
+**Interruption**:
+A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, illness, injury or surgery.
+An illness, injury or surgery may carry a medical restriction, which no **Target** overrides.
+_Avoid_: absence, break, exception
+
+## Training
+
+**Sport**:
+The kind of training a **Workout** or **Activity** is: running, cycling, strength or mobility.
+Every **Sport** adds to the same **Training Load**.
+_Avoid_: discipline, activity type
+
+**Workout Template**:
+A reusable kind of **Workout**, such as threshold intervals, whose count, duration and intensity the **Training Engine** sets for a given day.
+Every **Workout** comes from a **Workout Template**.
+_Avoid_: preset, session type
+
+**Workout**:
+A session the **Athlete** is meant to do on a given day, with its structure and intensity, as part of a **Week**.
+_Avoid_: planned workout, session, training
+
+**Activity**:
+A session the **Athlete** actually did, recorded by a device and imported from a **Provider**.
+It may match a **Workout**, or have none.
+_Avoid_: completed workout, ride, run, session
+
+**Missed Workout**:
+A **Workout** with no matching **Activity**, as opposed to one that is completed or partly completed.
+_Avoid_: skipped workout, failed workout
+
+**Resolution**:
+How the **Coach** answers a **Missed Workout**: skip it, replace it or reschedule it.
+A **Resolution** that changes the **Season Plan** is a **Proposal**.
+_Avoid_: fix, adjustment, catch-up
+
+## Condition
+
+**Training Load**:
+How much an **Activity** stressed the **Athlete**, combining its duration and intensity across every sport.
+_Avoid_: TSS (training stress score), volume
+
+**Fitness**:
+The **Training Load** the **Athlete** has built up over the last several weeks, which rises slowly with steady training.
+_Avoid_: CTL, chronic training load
+
+**Fatigue**:
+The **Training Load** of the last week or so, which rises quickly after hard days and fades with rest.
+_Avoid_: ATL, acute training load, tiredness
+
+**Form**:
+**Fitness** minus **Fatigue**: positive when the **Athlete** is fresh, negative after a hard block.
+_Avoid_: TSB, freshness
+
+**Threshold**:
+The hardest effort the **Athlete** can sustain in a **Sport**, as a pace, a power or a heart rate.
+It changes only through a **Proposal**, never from one **Activity** alone.
+_Avoid_: FTP (functional threshold power), LTHR (lactate threshold heart rate), max
+
+**Zone**:
+A band of intensity, set as a share of a **Threshold**, that a **Workout** targets and an **Activity** is measured in.
+_Avoid_: level, intensity band
+
+**Check-in**:
+The **Athlete**'s quick answer about how they feel, such as energy, soreness, motivation and readiness, asked only when it changes a decision.
+_Avoid_: questionnaire, survey, wellness log
+
+**Readiness**:
+The judgement of how ready the **Athlete** is to train today, combining **Form**, **Check-ins** and wellness data such as sleep and heart-rate variability.
+_Avoid_: form, recovery score
+
+## Coaching
+
+**Training Engine**:
+The rules-based part of TrainWise that calculates **Training Load**, builds and checks **Workouts** and **Season Plans**, and enforces safety limits.
+_Avoid_: algorithm, planner, engine
+
+**Coach**:
+The AI the **Athlete** talks to, which explains, suggests and asks, but never overrides the **Training Engine**.
+_Avoid_: assistant, chatbot, AI
+
+**Insight**:
+Something the **Coach** noticed that the **Athlete** should know, such as rising **Fatigue** or a **Threshold** that may have moved.
+_Avoid_: alert, tip, observation
+
+**Notification**:
+How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
+Most **Insights** never become one.
+_Avoid_: alert, push, message
+
+## Data
+
+**Provider**:
+A service or store outside TrainWise that holds the **Athlete**'s data or receives their **Workouts**: Intervals.icu first, and later the phone's own health store, Apple Health or Health Connect.
+Everything imported keeps which **Provider** it came from.
+_Avoid_: integration, source, platform
+
+**Import**:
+The first full copy of everything a **Provider** holds for the **Athlete**, history included.
+Running it again never creates duplicates.
+_Avoid_: backfill, historical sync, migration
+
+**Sync**:
+Every later copy of what changed at a **Provider** since the last one, whether the **Provider** announced it, a schedule ran it or the **Athlete** asked for it.
+Like an **Import**, it is safe to repeat.
+_Avoid_: refresh, update, pull
+
+**Synthetic Athlete**:
+A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.
+_Avoid_: test user, fake athlete, persona
+
+**Simulation**:
+A reproducible run of a **Synthetic Athlete**'s season, for testing the **Training Engine** and the **Coach**.
+_Avoid_: scenario, replay

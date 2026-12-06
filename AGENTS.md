@@ -4,8 +4,9 @@ A router, not a manual. Find your task and follow the pointer.
 
 ## What this is
 
-TrainWise, a mobile-first training app: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, and shared configuration in `packages/`.
+TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, and shared configuration in `packages/`.
 Turborepo, pnpm, TypeScript, oxlint and oxfmt, Vitest, Maestro, Docker Compose, Alchemy.
+What it is for, who it serves first and what it must never do are in [`PRODUCT.md`](PRODUCT.md): read it before deciding what a feature does.
 The default branch is `master`.
 
 ## Commands
@@ -27,15 +28,18 @@ Use these rather than composing your own shell.
 
 ## Where to look
 
-| Task                   | Read first                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| Changing the backend   | `backend/README.md` and `backend/AGENTS.md`                                  |
-| Changing the app       | `mobile/README.md` and `mobile/AGENTS.md`                                    |
-| Deploying              | `backend/README.md`, under Deploying                                         |
-| Running services       | `@evandam93/dev-env`'s [README](https://github.com/eriktisme/dev-env#readme) |
-| Anything a person sees | `.claude/skills/visual-craft/SKILL.md`                                       |
-| A new screen or flow   | `.claude/skills/design-then-build/SKILL.md`                                  |
-| Words a person reads   | `.claude/skills/writing-docs/SKILL.md`                                       |
+| Task                              | Read first                                                                   |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| Deciding what to build            | `PRODUCT.md`, sections 16 to 18                                              |
+| Changing the backend              | `backend/README.md` and `backend/AGENTS.md`                                  |
+| Changing the app                  | `mobile/README.md` and `mobile/AGENTS.md`                                    |
+| Deploying                         | `backend/README.md`, under Deploying                                         |
+| Running services                  | `@evandam93/dev-env`'s [README](https://github.com/eriktisme/dev-env#readme) |
+| Anything a person sees            | `.claude/skills/visual-craft/SKILL.md`                                       |
+| A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
+| Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
+| Naming a domain idea              | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
+| The owner's goals, the build plan | `.private/` in the main checkout, below                                      |
 
 ## Done means
 
@@ -50,12 +54,13 @@ A pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint
 5. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
 6. Open a pull request whose description follows `.github/pull_request_template.md`. The owner merges it.
    Write it to a file and pass it with `gh pr create --body-file`, in plain paragraphs, since GitHub shows every line break.
-   Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): log a set offline`, because a squash merge makes the title the commit on `master`.
+   Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
 
 ## Never do
 
 - **Never invent a result.** Every number comes from a command that ran. Label reasoning as reasoning.
 - **Never commit anything private.** No secrets, keys or people's details, in code, docs or commit messages. `pnpm secrets:check` catches the common keys, not all of them.
+- **Never copy `.private/` into git, a worktree or a doc.** It holds the owner's personal goals and the build plan, and lives only in the main checkout, where `.git/info/exclude` keeps it out of git. From a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../.private`.
 - **Never push to `master`.**
 - **Never make a package depend on an app.** `pnpm check` enforces it, and fails on any workspace missing its `turbo.json` tag.
 - **Never assume a port.** Ask `pnpm env:info --json`.
