@@ -15,6 +15,16 @@ appId: dev.trainwise.app
     visible: Check your email
     timeout: 15000
 - inputText: '424242'
+# Signing up also asks for a name, which the Clerk instance requires; signing in does not.
+- runFlow:
+    when:
+      visible: Profile details
+    commands:
+      - tapOn: First name
+      - inputText: Maestro
+      - tapOn: Last name
+      - inputText: Test
+      - tapOn: Continue
 # Home asks the API who is signed in; Connected means it accepted the Clerk session.
 - extendedWaitUntil:
     visible:
