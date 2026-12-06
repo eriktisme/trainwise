@@ -372,6 +372,8 @@ Monitor:
 
 Start with available Intervals.icu data and subjective feedback.
 
+Later, add the phone's own health data, from Apple Health on iOS and Health Connect on Android, as a second source of wellness data behind Intervals.icu.
+
 Garmin integration is a future capability.
 
 ### Daily check-ins
@@ -497,6 +499,19 @@ The first version should support:
 - Training zones.
 - Wellness data where available.
 - Structured workout delivery where supported.
+
+### Phone health data: Apple Health and Health Connect
+
+Apple Health on iOS and Health Connect on Android are stores on the phone where apps and watches write health data, such as sleep, resting heart rate, heart-rate variability, steps and workouts.
+They are a second source of wellness data, not a replacement for Intervals.icu.
+
+- **What they add.** Wellness data for athletes whose watch does not reach Intervals.icu, such as an Apple Watch, which writes sleep, resting heart rate and heart-rate variability to Apple Health itself.
+- **What they lack.** Workouts there are summaries: no detailed heart-rate trace, no power and no intervals, and from Garmin no GPS. Intervals.icu stays the source for activities.
+- **Garmin through the phone.** The Garmin Connect app writes some of its data to both stores, but not all of it: on iOS it does not share heart-rate variability, and what it shares with Health Connect is not fully documented. Garmin data that reaches Intervals.icu directly is more complete.
+- **Collected on the phone.** Apple Health can only be read on the iPhone, and iOS limits when an app may read it in the background, so the app collects this data and sends it to TrainWise.
+- **Duplicates and conflicts.** The same night's sleep can arrive from Intervals.icu and from the phone. TrainWise keeps both with where each came from, prefers Intervals.icu, and flags a real disagreement rather than silently picking one.
+
+These findings come from published reports in December 2026, not from testing on a device; validate them before building on them, as with Garmin below.
 
 ### Garmin
 
@@ -801,6 +816,7 @@ Suggested progression:
 ### Phase 4 - Recovery and intelligence
 
 - Wellness tracking.
+- Apple Health and Health Connect as a second source of wellness data.
 - Adaptive check-ins.
 - Recovery analysis.
 - Performance progression.

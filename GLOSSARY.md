@@ -156,7 +156,7 @@ _Avoid_: alert, push, message
 ## Data
 
 **Provider**:
-An outside service that holds the **Athlete**'s data or receives their **Workouts**, Intervals.icu first.
+A service or store outside TrainWise that holds the **Athlete**'s data or receives their **Workouts**: Intervals.icu first, and later the phone's own health store, Apple Health or Health Connect.
 Everything imported keeps which **Provider** it came from.
 _Avoid_: integration, source, platform
 
