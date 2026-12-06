@@ -16,7 +16,7 @@ attention. Fix any difference.
 Reach for these in order. The first two are almost always enough.
 
 1. **Colour** - a muted foreground for supporting text, the full foreground for
-   the thing that matters. This repo gives you `text-muted-foreground` and
+   the thing that matters. This repo gives you `text-muted` and
    `text-foreground`; that pair does most hierarchy work on its own.
 2. **Weight** - `font-medium` or `font-semibold` on the primary, normal on the
    rest.

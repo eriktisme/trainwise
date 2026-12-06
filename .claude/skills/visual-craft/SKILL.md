@@ -28,12 +28,13 @@ A screen laid out on a large phone sprawls, because the space is there to fill.
 Start at 320 points wide, where the constraints are real, then widen it and relax only what felt cramped.
 
 **Design for a thumb and a glance.**
-TrainWise is used mid-workout: one hand, sweaty, between sets.
+TrainWise is opened on the go: before a run, on a treadmill or a trainer with sweaty hands, and in a glance at the plan between meetings.
+During a Workout the watch records and the phone is the reference, so it must be read in a second without a second hand.
 Primary actions sit in reach of the thumb at the bottom of the screen, touch targets are at least 44 points, and the number that matters right now is readable at arm's length.
 
 **Get the hierarchy right before you reach for a semantic colour.**
-If a page only works once something is `text-destructive` or uses the accent, the ranking underneath it is wrong.
-Weight, spacing and `text-muted-foreground` should carry it, so state colour means state rather than emphasis.
+If a page only works once something wears a status colour or the accent, the ranking underneath it is wrong.
+Weight, spacing and `text-muted` should carry it, so state colour means state rather than emphasis.
 
 **Choose a value by elimination, not by feel.**
 Guess the step you think is right, then compare it with the step on each side.
