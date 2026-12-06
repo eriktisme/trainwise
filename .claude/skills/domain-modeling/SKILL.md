@@ -17,12 +17,14 @@ Its decision records are left out: here the reason for a choice lives in a comme
 - **Challenge against the glossary.**
   When a word conflicts with `GLOSSARY.md`, say so at once: "The glossary defines an Activity as a recorded session, but you mean a planned one. Which is it?"
 - **Sharpen fuzzy words.**
-  When a word is vague or used two ways, propose one precise term: "Do you mean the Season Plan or this week's Training Week?"
+  When a word is vague or used two ways, propose one precise term: "Do you mean the whole Season Plan, or just this Week?"
 - **Test with concrete scenarios.**
   Invent a specific case that forces a boundary, such as "Erik rides 40 km on a day with a planned 10 km run: is that a missed Workout, a replaced one, or neither?"
 - **Check the code and the brief.**
   When Erik says how something works, check whether `PRODUCT.md` and the code agree, and raise any contradiction rather than picking a side.
 - **Ask through the question prompt, one decision per question,** with your recommended term first.
+- **Write for a person, not an agent.**
+  Anyone should understand an entry without having read the code or this conversation, so spell out abbreviations and keep each definition in everyday words.
 
 ## Writing GLOSSARY.md
 

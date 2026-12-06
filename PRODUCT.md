@@ -2,14 +2,17 @@
 
 **Product discovery handoff | December 2026**
 
-> **How to read this brief.**
-> It is the product requirements baseline: what TrainWise is for, who it serves first, and what it must never do.
-> It was written before the technical foundation, so two sections have since moved on.
-> The technical decisions that section 17 leaves open are made, and the [README](README.md#the-stack-and-why) records them and why.
-> Section 20 was addressed to the session that followed discovery; what still holds from it is that an important product or architectural decision is never made silently, but asked.
-> Everything else stands as written.
-> When code and this brief disagree, raise it rather than quietly following either.
-> The first athlete's own goals, baseline and interruptions are in `.private/goals.md` in the main checkout, kept out of git; [`AGENTS.md`](AGENTS.md) says how to reach it from a worktree. Read it when a decision depends on them.
+This brief says what TrainWise is for, who it serves first and what it must never do.
+It came out of product discovery in December 2026, before any code was written.
+
+Two sections have moved on since then:
+
+- **Section 17** lists technical choices it left open. They have been made, and the [README](README.md#the-stack-and-why) explains them.
+- **Section 20** gave instructions to the next working session. The one that still holds: important product and technical decisions are asked, never made quietly.
+
+The rest stands as written.
+Words such as Goal Event, Workout and Activity have one meaning each, set out in the [glossary](GLOSSARY.md).
+The first athlete's own events, numbers and planned time off are kept out of the repository, in a private notes folder (`.private/goals.md`).
 
 ## 1. Product vision
 
@@ -51,8 +54,8 @@ The architecture should allow additional endurance sports later.
 
 ### The first season
 
-The first athlete trains for two Goal Events less than two weeks apart: a marathon with Priority A, then a long cycling sportive with Priority B.
-Their events, targets, baseline and planned interruptions are in `.private/goals.md` in the main checkout, which stays out of git.
+The first athlete is training for two events less than two weeks apart: a marathon, which comes first, and then a long cycling event.
+The details are in the private notes, `.private/goals.md`.
 
 TrainWise should attempt to find the best preparation strategy for both events, using simulations to evaluate different approaches.
 
@@ -832,8 +835,8 @@ The simulator should support development and testing as early as useful.
 
 ## 17. Technical decisions intentionally left open
 
-> Since made: see the [README](README.md#the-stack-and-why).
-> Kept here as the brief's record of what it asked to be evaluated.
+> These choices have since been made: the [README](README.md#the-stack-and-why) explains them.
+> The list stays as a record of what discovery asked to be weighed.
 
 This product discovery session focused on product requirements.
 
@@ -907,8 +910,8 @@ It should provide genuine value before advanced AI agents and predictive modelli
 
 ## 20. Instructions for the next Claude session
 
-> Addressed to the session after discovery.
-> What still holds: ask about an important product or architectural decision rather than making it silently.
+> These were instructions for the working session that followed discovery, and that work is done.
+> The one that still holds: ask about an important product or technical decision rather than making it quietly.
 
 Use this document as the product requirements baseline for TrainWise.
 

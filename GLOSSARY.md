@@ -1,7 +1,10 @@
 # TrainWise
 
-The language of TrainWise, a personal multi-sport endurance training coach.
-Each term means one thing, in conversation, in [`PRODUCT.md`](PRODUCT.md) and in the code.
+The words TrainWise uses for its own ideas, so that a conversation, the [product brief](PRODUCT.md), the app and the code all mean the same thing by them.
+
+Each entry says what the word means.
+Words in bold have their own entry.
+The words after _Avoid_ are ones people often use for the same idea; use the bold word instead, so nobody has to guess whether two words mean two things.
 
 ## People
 
@@ -96,16 +99,24 @@ _Avoid_: fix, adjustment, catch-up
 
 **Training Load**:
 How much an **Activity** stressed the **Athlete**, combining its duration and intensity across every sport.
-_Avoid_: stress score, TSS, volume
+_Avoid_: TSS (training stress score), volume
 
-**Fitness**, **Fatigue** and **Form**:
-The long-term and short-term build-up of **Training Load**, and the difference between them.
-_Avoid_: CTL, ATL, TSB, freshness
+**Fitness**:
+The **Training Load** the **Athlete** has built up over the last several weeks, which rises slowly with steady training.
+_Avoid_: CTL, chronic training load
+
+**Fatigue**:
+The **Training Load** of the last week or so, which rises quickly after hard days and fades with rest.
+_Avoid_: ATL, acute training load, tiredness
+
+**Form**:
+**Fitness** minus **Fatigue**: positive when the **Athlete** is fresh, negative after a hard block.
+_Avoid_: TSB, freshness
 
 **Threshold**:
 The hardest effort the **Athlete** can sustain in a **Sport**, as a pace, a power or a heart rate.
 It changes only through a **Proposal**, never from one **Activity** alone.
-_Avoid_: FTP, LTHR, threshold pace, max
+_Avoid_: FTP (functional threshold power), LTHR (lactate threshold heart rate), max
 
 **Zone**:
 A band of intensity, set as a share of a **Threshold**, that a **Workout** targets and an **Activity** is measured in.
