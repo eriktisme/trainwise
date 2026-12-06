@@ -38,6 +38,7 @@ Use these rather than composing your own shell.
 | Anything a person sees | `.claude/skills/visual-craft/SKILL.md`                                       |
 | A new screen or flow   | `.claude/skills/design-then-build/SKILL.md`                                  |
 | Words a person reads   | `.claude/skills/writing-docs/SKILL.md`                                       |
+| Naming a domain idea   | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
 
 ## Done means
 
