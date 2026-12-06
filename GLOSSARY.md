@@ -3,6 +3,17 @@
 The language of TrainWise, a personal multi-sport endurance training coach.
 Each term means one thing, in conversation, in [`PRODUCT.md`](PRODUCT.md) and in the code.
 
+## People
+
+**Athlete**:
+The person TrainWise coaches, who owns their **Workouts** and **Activities**.
+_Avoid_: user, client, member
+
+**User**:
+The identity a person signs in with, and nothing more.
+Each **User** has exactly one **Athlete**.
+_Avoid_: account, athlete
+
 ## Training
 
 **Workout**:
