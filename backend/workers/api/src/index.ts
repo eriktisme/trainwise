@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 
 import { connect } from '@/domain/db/connection'
 import { errorIdentity, log } from '@/domain/platform/log'
+import { checkSession, type Session } from '@/domain/platform/session'
 
 const SERVICE = 'api'
 
@@ -21,6 +22,32 @@ const databaseUrlOf = (env: ApiEnv): string => {
 }
 
 const app = new Hono<{ Bindings: ApiEnv }>()
+
+/*
+ * Everything under /v1 belongs to a signed-in person. A request without a
+ * current Clerk session is refused before any route runs.
+ */
+const v1 = new Hono<{
+  Bindings: ApiEnv
+  Variables: { session: Session }
+}>()
+
+v1.use(async (c, next) => {
+  const check = await checkSession(c.req.header('Authorization'), {
+    jwtKey: c.env.CLERK_JWT_KEY,
+    issuer: c.env.CLERK_ISSUER,
+  })
+  if (!check.ok) {
+    log({ service: SERVICE, event: 'session refused', reason: check.reason })
+    return c.json({ error: 'unauthenticated' }, 401)
+  }
+  c.set('session', check.session)
+  return next()
+})
+
+v1.get('/me', (c) => c.json({ userId: c.var.session.userId }))
+
+app.route('/v1', v1)
 
 /*
  * Ready means the database answers, so a deploy or a local start that cannot

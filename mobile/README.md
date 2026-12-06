@@ -7,7 +7,8 @@ It runs as a development build rather than in Expo Go, because the native module
 
 ## What you will find
 
-- `src/app`, the screens, one file per route, with `_layout.tsx` as the root that starts Sentry.
+- `src/app`, the screens, one file per route, with `_layout.tsx` as the root that starts Sentry and Clerk.
+- `src/api`, how the app calls the API as the signed-in person.
 - `src/global.css`, every colour the app draws, as light and dark theme tokens.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
 - `app.config.ts`, the app's name, identifiers and native configuration, from which Expo generates the `ios` and `android` projects.
@@ -32,12 +33,27 @@ pnpm --filter mobile e2e
 
 The app reads these at build time, from the environment or `mobile/.env`, which git ignores:
 
-| Variable                 | What it is                                                        |
-| ------------------------ | ----------------------------------------------------------------- |
-| `EXPO_PUBLIC_SENTRY_DSN` | Where crashes are reported; without it, nothing is sent           |
-| `SENTRY_ORG`             | The Sentry organization an EAS build uploads source maps to       |
-| `SENTRY_PROJECT`         | The Sentry project an EAS build uploads source maps to            |
-| `SENTRY_AUTH_TOKEN`      | The token for that upload, kept as an EAS secret, never committed |
+| Variable                            | What it is                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` | The Clerk instance people sign in to; required, the app will not start without it        |
+| `EXPO_PUBLIC_API_URL`               | The API a store build talks to; in development, this checkout's local API is found alone |
+| `EXPO_PUBLIC_SENTRY_DSN`            | Where crashes are reported; without it, nothing is sent                                  |
+| `SENTRY_ORG`                        | The Sentry organization an EAS build uploads source maps to                              |
+| `SENTRY_PROJECT`                    | The Sentry project an EAS build uploads source maps to                                   |
+| `SENTRY_AUTH_TOKEN`                 | The token for that upload, kept as an EAS secret, never committed                        |
+
+## Signing in
+
+People sign in with Clerk's native screens, `AuthView`, which offer what the Clerk dashboard enables, such as Sign in with Apple, Google and email.
+The root layout shows `sign-in` to anyone signed out and the `(app)` group to anyone signed in, so no signed-in screen checks for itself.
+`useApi` in `src/api/client.ts` calls the API with the person's current Clerk session token.
+
+The Clerk instance needs, once, in its dashboard:
+
+1. **Native applications**: the Native API turned on, and the app registered as `dev.trainwise.app`.
+2. **API keys**: the publishable key, which goes in `mobile/.env` as `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`.
+
+Native components need a development build, so sign-in does not work in Expo Go.
 
 ## Testing
 

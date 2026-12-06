@@ -17,10 +17,11 @@ flowchart LR
 
 - `workers/api`, the API Worker.
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
+  Everything under `/v1` is for a signed-in person, and `GET /v1/me` names who that is.
 - `domain/contexts`, where each bounded context will live, in its `domain`, `app`, `adapters` and `queries` layers.
   None exists yet; the first feature adds the first.
 - `domain/db`, the Drizzle schema, the connection a Worker opens per request, and the committed migrations.
-- `domain/platform`, what every context shares: the one log shape, and `errorIdentity`, which names an error without its message.
+- `domain/platform`, what every context shares: the one log shape, `errorIdentity`, which names an error without its message, and `checkSession`, which says who a request is from.
 - `tests/scenarios`, the end-to-end scenarios, which drive the running Workers against a real Postgres in Docker.
 
 ## Running it
@@ -34,6 +35,21 @@ pnpm env:stop
 ```
 
 Locally there is no Hyperdrive: dev-env passes the Worker `DATABASE_URL`, the address of the environment's own Postgres.
+
+## Sessions
+
+The app signs people in with Clerk and sends each request its Clerk session token.
+The API accepts a token only when Clerk signed it, for TrainWise's Clerk instance, and it has not expired; anything else gets a 401.
+It checks the signature against Clerk's public key, so no request waits on a call to Clerk.
+
+The API needs two values, in `backend/.env` locally, which git ignores, and in the environment of a deploy:
+
+```bash
+CLERK_ISSUER=https://<instance>.clerk.accounts.dev   # the Frontend API URL, on the dashboard's API keys page
+CLERK_JWT_KEY="-----BEGIN PUBLIC KEY-----..."        # API keys, Show JWT public key, PEM
+```
+
+The tests never reach Clerk: `tests/clerk.ts` makes a key pair per run and signs tokens shaped like Clerk's.
 
 ## Changing the database
 
@@ -56,7 +72,7 @@ pnpm exec alchemy profile edit --add Cloudflare   # OAuth in the browser, or an 
 pnpm exec alchemy profile edit --add Neon         # a Neon API key
 ```
 
-To report the Worker's errors to Sentry, put its DSN in `backend/.env`, which git ignores:
+Put the production Clerk instance's values in `backend/.env`, as [Sessions](#sessions) describes, and, to report the Worker's errors to Sentry, its DSN:
 
 ```bash
 SENTRY_DSN=https://...

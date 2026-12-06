@@ -1,9 +1,27 @@
+import { existsSync } from 'node:fs'
+
 import { defineManifest } from '@evandam93/dev-env'
 
 import { migrateLocal } from './domain/db/migrate-local'
 
 const localDatabase = (address: string) =>
   `postgres://postgres:local-only@${address}/postgres`
+
+/*
+ * A developer's own Clerk development instance, from backend/.env, which git
+ * ignores, so a phone signed in to it reaches the local API. A test passes
+ * its own stand-in's key and issuer as settings instead, and never reads it.
+ */
+const ENV_FILE = `${import.meta.dirname}/.env`
+
+const developerClerk = (): Record<string, string> => {
+  if (!existsSync(ENV_FILE)) return {}
+  process.loadEnvFile(ENV_FILE)
+  return {
+    CLERK_JWT_KEY: process.env.CLERK_JWT_KEY ?? '',
+    CLERK_ISSUER: process.env.CLERK_ISSUER ?? '',
+  }
+}
 
 export default defineManifest({
   // What every test environment is built from without importing it.
@@ -20,8 +38,14 @@ export default defineManifest({
       configs: ['workers/api/wrangler.json'],
       sources: ['workers/api'],
       readinessPath: '/health',
-      bindings: async ({ addressOf }) => ({
+      bindings: async ({ addressOf, settings }) => ({
         DATABASE_URL: localDatabase(await addressOf('backend', 'postgres')),
+        ...(settings.clerkJwtKey === undefined
+          ? developerClerk()
+          : {
+              CLERK_JWT_KEY: settings.clerkJwtKey,
+              CLERK_ISSUER: settings.clerkIssuer ?? '',
+            }),
       }),
     },
   },

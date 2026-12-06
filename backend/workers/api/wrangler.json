@@ -4,10 +4,14 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true
+  },
   "vars": {
     "ENVIRONMENT": "local",
     "DATABASE_URL": "",
-    "SENTRY_DSN": ""
+    "SENTRY_DSN": "",
+    "CLERK_JWT_KEY": "",
+    "CLERK_ISSUER": ""
   }
 }

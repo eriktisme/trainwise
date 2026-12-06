@@ -43,6 +43,9 @@ export default Alchemy.Stack(
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
         SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
+        // Required: without them the API refuses every signed-in request.
+        CLERK_JWT_KEY: Config.String('CLERK_JWT_KEY'),
+        CLERK_ISSUER: Config.String('CLERK_ISSUER'),
       },
     })
 

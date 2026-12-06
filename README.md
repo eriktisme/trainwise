@@ -27,7 +27,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 | Sentry                                                 | Crashes and errors from the phone and the Workers in one place.                                                                                           |
 | Vitest and Maestro                                     | Vitest for logic, on both sides; Maestro flows for the app on a simulator.                                                                                |
 
-The foundation does not yet include sign-in, sync, the Intervals.icu connection, Apple Health or Health Connect, push notifications, Live Activities or wearable integrations.
+Sign-in is in place. The foundation does not yet include sync, the Intervals.icu connection, Apple Health or Health Connect, push notifications, Live Activities or wearable integrations.
 They are decided, and each arrives with the first feature that needs it.
 TrainWise serves individual people: each person owns their own data, and there are no organizations.
 
