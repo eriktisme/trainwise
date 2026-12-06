@@ -102,6 +102,15 @@ _Avoid_: stress score, TSS, volume
 The long-term and short-term build-up of **Training Load**, and the difference between them.
 _Avoid_: CTL, ATL, TSB, freshness
 
+**Threshold**:
+The hardest effort the **Athlete** can sustain in a **Sport**, as a pace, a power or a heart rate.
+It changes only through a **Proposal**, never from one **Activity** alone.
+_Avoid_: FTP, LTHR, threshold pace, max
+
+**Zone**:
+A band of intensity, set as a share of a **Threshold**, that a **Workout** targets and an **Activity** is measured in.
+_Avoid_: level, intensity band
+
 **Check-in**:
 The **Athlete**'s quick answer about how they feel, such as energy, soreness, motivation and readiness, asked only when it changes a decision.
 _Avoid_: questionnaire, survey, wellness log
@@ -134,3 +143,12 @@ _Avoid_: test user, fake athlete, persona
 **Simulation**:
 A reproducible run of a **Synthetic Athlete**'s season, for testing the **Training Engine** and the **Coach**.
 _Avoid_: scenario, replay
+
+**Insight**:
+Something the **Coach** noticed that the **Athlete** should know, such as rising **Fatigue** or a **Threshold** that may have moved.
+_Avoid_: alert, tip, observation
+
+**Notification**:
+How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
+Most **Insights** never become one.
+_Avoid_: alert, push, message
