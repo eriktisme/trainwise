@@ -1,7 +1,6 @@
 import { UserButton } from '@clerk/expo/native-components'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { type ApiResult, useApi } from '@/api/client'
 
@@ -27,7 +26,7 @@ export default function Home() {
   }, [api])
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <View className="flex-1 bg-background pt-safe pb-safe">
       <View className="flex-row justify-end px-4 py-2">
         <View className="size-11">
           <UserButton />
@@ -42,6 +41,6 @@ export default function Home() {
         </Text>
         <Text className="text-base text-muted">{connection ?? ' '}</Text>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }

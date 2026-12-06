@@ -5,6 +5,8 @@ import { tokenCache } from '@clerk/expo/token-cache'
 import * as Sentry from '@sentry/react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { SafeAreaListener } from 'react-native-safe-area-context'
+import { Uniwind } from 'uniwind'
 
 // No DSN in development, so nothing local reaches Sentry.
 Sentry.init({
@@ -45,10 +47,16 @@ function Routes() {
 
 function Layout() {
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <Routes />
-      <StatusBar style="auto" />
-    </ClerkProvider>
+    // Hands Uniwind the screen's safe area, so any View can use pt-safe and the like.
+    <SafeAreaListener
+      onChange={({ insets }) => Uniwind.updateInsets(insets)}
+      style={{ flex: 1 }}
+    >
+      <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+        <Routes />
+        <StatusBar style="auto" />
+      </ClerkProvider>
+    </SafeAreaListener>
   )
 }
 
