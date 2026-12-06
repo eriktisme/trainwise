@@ -1,6 +1,46 @@
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
+
 import type { ExpoConfig } from 'expo/config'
 
 const BUNDLE_ID = 'dev.trainwise.app'
+
+interface DevEnvInfo {
+  readonly environments: readonly {
+    readonly target: string
+    readonly mode: string
+    readonly services: Readonly<Record<string, { readonly url?: string }>>
+  }[]
+}
+
+/*
+ * Where the app finds the API. A build for the stores sets
+ * EXPO_PUBLIC_API_URL; in development it is this checkout's local API, which
+ * dev-env keeps on the same port across restarts, so nothing is copied by
+ * hand. The simulator reaches the Mac's loopback address directly.
+ */
+const apiUrl = (): string | undefined => {
+  if (process.env.EXPO_PUBLIC_API_URL !== undefined)
+    return process.env.EXPO_PUBLIC_API_URL
+  try {
+    const root = join(__dirname, '..')
+    const info = JSON.parse(
+      execFileSync(
+        join(root, 'node_modules/.bin/dev-env'),
+        ['info', '--json'],
+        {
+          cwd: root,
+          encoding: 'utf8',
+        }
+      )
+    ) as DevEnvInfo
+    return info.environments.find(
+      ({ target, mode }) => target === 'backend' && mode === 'dev'
+    )?.services.api?.url
+  } catch {
+    return undefined
+  }
+}
 
 export default (): ExpoConfig => ({
   name: 'TrainWise',
@@ -13,6 +53,11 @@ export default (): ExpoConfig => ({
   android: { package: BUNDLE_ID },
   plugins: [
     'expo-router',
+    'expo-secure-store',
+    // Sign in with Apple needs a signed build, even on the simulator, and there is no Apple team yet.
+    // Turn it back on with the team: the App Store requires it beside Google sign-in.
+    ['@clerk/expo', { appleSignIn: false }],
+    '@clerk/expo-native-components',
     // Uploads source maps on an EAS build when SENTRY_AUTH_TOKEN is set; skipped otherwise.
     [
       '@sentry/react-native/expo',
@@ -22,5 +67,6 @@ export default (): ExpoConfig => ({
       },
     ],
   ],
+  extra: { apiUrl: apiUrl() },
   experiments: { typedRoutes: true },
 })

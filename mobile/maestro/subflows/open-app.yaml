@@ -1,0 +1,20 @@
+# Opens the app signed out, as a person who has just installed it.
+appId: dev.trainwise.app
+---
+# Clerk keeps the session in the Keychain, which clearState leaves alone on iOS.
+- clearKeychain
+- launchApp:
+    clearState: true
+# A development build forgets its bundler with its state, and opens Expo's launcher instead.
+- runFlow:
+    when:
+      visible: DEVELOPMENT SERVERS
+    commands:
+      # The same flags `expo run:ios` passes: no first-run introduction and no floating menu button over the app.
+      - openLink: exp+trainwise://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_onboarding=1&__expo_disable_fab=1
+# ...and opens its development menu over the app on the first launch after that.
+- runFlow:
+    when:
+      visible: Toggle element inspector
+    commands:
+      - tapOn: Close

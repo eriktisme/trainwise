@@ -17,6 +17,7 @@
     "types": "wrangler types --strict-vars false -c workers/api/wrangler.json workers/api/worker-configuration.d.ts"
   },
   "dependencies": {
+    "@clerk/backend": "catalog:",
     "@sentry/cloudflare": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
@@ -34,6 +35,7 @@
     "alchemy": "catalog:",
     "drizzle-kit": "catalog:",
     "effect": "catalog:",
+    "jose": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",

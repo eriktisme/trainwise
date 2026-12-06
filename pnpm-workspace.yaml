@@ -6,6 +6,8 @@ packages:
 allowBuilds:
   # Downloads the CLI that uploads the mobile app's source maps to Sentry.
   '@sentry/cli': true
+  browser-tabs-lock: false
+  core-js: false
   esbuild: false
   sharp: false
   workerd: false
@@ -15,6 +17,7 @@ allowBuilds:
 catalog:
   '@alchemy.run/cloudflare': 2.0.0-beta.88
   '@alchemy.run/neon': 2.0.0-beta.88
+  '@clerk/backend': 3.36.2
   '@cloudflare/workers-types': 5.20261203.1
   '@effect/platform-node': 4.2.0
   '@evandam93/dev-env': 0.4.0
@@ -26,6 +29,7 @@ catalog:
   drizzle-orm: 0.45.4
   effect: 4.2.0
   hono: 4.13.23
+  jose: 6.3.0
   oxfmt: 0.81.0
   oxlint: 1.96.0
   oxlint-tsgolint: 7.0.2009
@@ -45,3 +49,5 @@ minimumReleaseAgeExclude:
   - '@turbo/windows-64@2.11.14'
   - '@turbo/windows-arm64@2.11.14'
   - turbo@2.11.14
+  - '@clerk/backend@3.36.2'
+  - '@clerk/expo@4.18.4'
