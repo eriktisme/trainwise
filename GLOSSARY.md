@@ -12,6 +12,10 @@ The words after _Avoid_ are ones people often use for the same idea; use the bol
 The person TrainWise coaches, who owns their **Workouts** and **Activities**.
 _Avoid_: user, client, member
 
+**Athlete Profile**:
+What TrainWise currently knows about the **Athlete**'s abilities, such as their **Thresholds**, **Zones**, recent training and strengths and weaknesses, each with how sure it is.
+_Avoid_: athlete model, performance model
+
 **User**:
 The identity a person signs in with, and nothing more.
 Each **User** has exactly one **Athlete**.
@@ -155,6 +159,16 @@ _Avoid_: alert, push, message
 An outside service that holds the **Athlete**'s data or receives their **Workouts**, Intervals.icu first.
 Everything imported keeps which **Provider** it came from.
 _Avoid_: integration, source, platform
+
+**Import**:
+The first full copy of everything a **Provider** holds for the **Athlete**, history included.
+Running it again never creates duplicates.
+_Avoid_: backfill, historical sync, migration
+
+**Sync**:
+Every later copy of what changed at a **Provider** since the last one, whether the **Provider** announced it, a schedule ran it or the **Athlete** asked for it.
+Like an **Import**, it is safe to repeat.
+_Avoid_: refresh, update, pull
 
 **Synthetic Athlete**:
 A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.
