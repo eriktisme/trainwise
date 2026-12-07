@@ -1,0 +1,179 @@
+import { dayNumber, WEEKDAYS } from './days'
+import type {
+  Availability,
+  EnduranceSport,
+  GoalEvent,
+  Interruption,
+  Restriction,
+} from './inputs'
+import { type Reason, reason } from './plan'
+import {
+  DAY_BEFORE_EVENT_MOST_MINUTES,
+  isMedical,
+  RESTRICTED_MOST_MINUTES,
+  restartDays,
+  runningRestAfter,
+} from './rules'
+
+/** What one day allows, before a Week is filled. */
+export interface DayRule {
+  readonly n: number
+  /** Workouts the day may hold: none, one, or two on a double day. */
+  readonly slots: number
+  readonly sports: readonly EnduranceSport[]
+  readonly hard: boolean
+  readonly long: boolean
+  readonly strength: boolean
+  readonly mostMinutes: number | null
+  readonly events: readonly GoalEvent[]
+  /** Under an Interruption, so it counts towards the restart. */
+  readonly interrupted: boolean
+  /** Nothing at all may be planned, because of an Interruption. */
+  readonly off: boolean
+  /** Why a Workout on this day is shaped as it is. */
+  readonly reasons: readonly Reason[]
+}
+
+const RESTRICTED_SPORTS: Readonly<
+  Record<Exclude<Restriction, 'no-training'>, readonly EnduranceSport[]>
+> = {
+  // Running is out, and a Restriction plans only easy work, so it leaves easy cycling.
+  'no-running': ['cycling'],
+  'easy-only': ['running', 'cycling'],
+  'easy-cycling-only': ['cycling'],
+}
+
+const covers = (interruption: Interruption, n: number): boolean =>
+  dayNumber(interruption.startsOn) <= n &&
+  (interruption.endsOn === null || n <= dayNumber(interruption.endsOn))
+
+export interface CalendarInput {
+  readonly startsOn: number
+  readonly availability: Availability
+  readonly interruptions: readonly Interruption[]
+  readonly goalEvents: readonly GoalEvent[]
+  readonly sports: readonly EnduranceSport[]
+}
+
+export const dayRule = (input: CalendarInput, n: number): DayRule => {
+  const { availability, interruptions, goalEvents, sports } = input
+  const weekday = WEEKDAYS[(((n + 3) % 7) + 7) % 7]
+  const preferred = availability.preferredDays.some((d) => d.day === weekday)
+  const double = preferred && availability.doubleDays.some((d) => d === weekday)
+  let slots = n < input.startsOn ? 0 : preferred ? (double ? 2 : 1) : 0
+  let allowed: readonly EnduranceSport[] = sports
+  let hard = true
+  let long = true
+  let strength = availability.gymAccess
+  let mostMinutes: number | null = null
+  let interrupted = false
+  let off = false
+  const reasons: Reason[] = []
+
+  const covering = interruptions.filter((each) => covers(each, n))
+  if (covering.length > 0) {
+    interrupted = true
+    const untilCleared = covering.find((each) => each.endsOn === null)
+    const stopping = covering.find(
+      (each) => each.restriction === null || each.restriction === 'no-training'
+    )
+    if (untilCleared !== undefined || stopping !== undefined) off = true
+    else {
+      for (const each of covering) {
+        const only =
+          RESTRICTED_SPORTS[
+            each.restriction as Exclude<Restriction, 'no-training'>
+          ]
+        allowed = allowed.filter((sport) => only.includes(sport))
+        reasons.push(
+          reason('restriction', {
+            interruption: each.id,
+            restriction: each.restriction ?? '',
+          })
+        )
+      }
+      hard = false
+      long = false
+      strength = false
+      mostMinutes = RESTRICTED_MOST_MINUTES
+      slots = Math.min(slots, 1)
+    }
+  } else {
+    for (const each of interruptions) {
+      if (each.endsOn === null) continue
+      const end = dayNumber(each.endsOn)
+      const length = end - dayNumber(each.startsOn) + 1
+      const easyDays = restartDays(each, length)
+      if (n > end && n <= end + easyDays) {
+        hard = false
+        if (isMedical(each)) strength = false
+        reasons.push(
+          reason('easy-restart', { interruption: each.id, days: easyDays })
+        )
+      }
+    }
+  }
+
+  const events = goalEvents.filter((event) => dayNumber(event.date) === n)
+  if (events.length > 0) slots = 0
+  for (const event of goalEvents) {
+    const date = dayNumber(event.date)
+    const before = date - n
+    const after = n - date
+    const major = event.priority !== 'C'
+    if (before === 1) {
+      hard = false
+      long = false
+      strength = false
+      mostMinutes = Math.min(
+        mostMinutes ?? DAY_BEFORE_EVENT_MOST_MINUTES,
+        DAY_BEFORE_EVENT_MOST_MINUTES
+      )
+      reasons.push(
+        reason('around-goal-event', { goalEvent: event.id, days: -1 })
+      )
+    } else if (before === 2 && major) {
+      hard = false
+      long = false
+      reasons.push(
+        reason('around-goal-event', { goalEvent: event.id, days: -2 })
+      )
+    }
+    const easyAfter = event.priority === 'A' ? 3 : 1
+    if (after >= 1 && after <= runningRestAfter(event)) {
+      allowed = allowed.filter((sport) => sport !== 'running')
+      if (after > easyAfter)
+        reasons.push(
+          reason('around-goal-event', { goalEvent: event.id, days: after })
+        )
+    }
+    if (after >= 1 && after <= easyAfter) {
+      hard = false
+      long = false
+      strength = false
+      reasons.push(
+        reason('around-goal-event', { goalEvent: event.id, days: after })
+      )
+    }
+  }
+
+  if (off) {
+    slots = 0
+    allowed = []
+  }
+  if (allowed.length === 0 && !strength) slots = 0
+
+  return {
+    n,
+    slots,
+    sports: allowed,
+    hard: hard && !off,
+    long: long && !off,
+    strength: strength && !off,
+    mostMinutes,
+    events,
+    interrupted,
+    off,
+    reasons,
+  }
+}

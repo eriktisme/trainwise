@@ -1,0 +1,41 @@
+/** A calendar date in the Athlete's own time zone, as YYYY-MM-DD. */
+export type Day = string
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export const WEEKDAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+] as const
+
+export type Weekday = (typeof WEEKDAYS)[number]
+
+/** Days since 1970-01-01, so dates add and compare as whole numbers. */
+export const dayNumber = (day: Day): number => {
+  const parsed = Date.parse(`${day}T00:00:00Z`)
+  if (Number.isNaN(parsed)) throw new Error(`${day} is not a calendar date.`)
+  return Math.round(parsed / DAY_MS)
+}
+
+export const dayOf = (n: number): Day =>
+  new Date(n * DAY_MS).toISOString().slice(0, 10)
+
+// 1970-01-01 was a Thursday, so it is day 3 of its week.
+export const weekdayIndex = (n: number): number => (((n + 3) % 7) + 7) % 7
+
+export const mondayOf = (n: number): number => n - weekdayIndex(n)
+
+export const SHORT_WEEKDAYS = [
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+] as const

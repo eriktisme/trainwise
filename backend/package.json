@@ -37,6 +37,7 @@
     "alchemy": "catalog:",
     "drizzle-kit": "catalog:",
     "effect": "catalog:",
+    "fast-check": "4.11.0",
     "jose": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

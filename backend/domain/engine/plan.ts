@@ -1,0 +1,172 @@
+import type { Day } from './days'
+import type { EnduranceSport } from './inputs'
+import type { Intensity } from './intensity'
+import type { TemplateName } from './templates'
+
+/** Why the engine decided something, as a stable code and its numbers, so Stage 2 can word it for the Athlete. */
+export interface Reason {
+  readonly code: ReasonCode
+  readonly params: Readonly<Record<string, string | number>>
+}
+
+export type ReasonCode =
+  // The season
+  | 'goal-event-in-the-past'
+  | 'no-goal-event'
+  | 'no-sport-known'
+  | 'anchored-on-lower-priority'
+  | 'a-events-compete'
+  | 'a-events-same-week'
+  | 'recovery-cut-short'
+  | 'taper-cut-short'
+  | 'event-during-recovery'
+  | 'until-cleared'
+  // A Phase
+  | 'worked-back-from'
+  | 'short-preparation'
+  // A Week
+  | 'started-from-history'
+  | 'no-recent-training'
+  | 'progression'
+  | 'recovery-week'
+  | 'peak-hold'
+  | 'taper'
+  | 'after-goal-event'
+  | 'b-event-mini-taper'
+  | 'ramp-capped'
+  | 'interruption'
+  | 'restart-capped'
+  | 'hard-sessions-reduced'
+  | 'hard-share-capped'
+  | 'rest-already-taken'
+  | 'strength-no-room'
+  | 'trimmed-to-ceiling'
+  | 'trimmed-to-availability'
+  // A Workout
+  | 'goal-event'
+  | 'hard-session'
+  | 'long-session'
+  | 'easy-session'
+  | 'strength-on-hard-day'
+  | 'strength-away-from-key-days'
+  | 'restriction'
+  | 'easy-restart'
+  | 'around-goal-event'
+  | 'work-capped'
+  | 'no-threshold'
+
+export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
+
+export type WeekKind =
+  | 'loading'
+  | 'recovery'
+  | 'peak'
+  | 'taper'
+  | 'event'
+  | 'after-event'
+  | 'b-event'
+
+export interface Range {
+  readonly low: number
+  readonly high: number
+}
+
+export interface ZoneLabel {
+  readonly kind: 'power' | 'pace' | 'heart-rate'
+  /** Counted from 1, easiest first. */
+  readonly number: number
+  readonly name: string | null
+}
+
+export interface Targets {
+  readonly power: Range | null
+  /** Seconds per kilometre, `low` the fastest and `high` the slowest. */
+  readonly pace: Range | null
+  readonly heartRate: Range | null
+  /** The Athlete's own Zone the band sits in, by power for cycling and pace for running when known. */
+  readonly zone: ZoneLabel | null
+}
+
+export interface Step {
+  readonly kind: 'warm-up' | 'work' | 'recovery' | 'cool-down' | 'steady'
+  readonly minutes: number
+  readonly intensity: Intensity
+  readonly targets: Targets
+}
+
+export interface IntervalSet {
+  readonly repeats: number
+  readonly work: Step
+  readonly recovery: Step | null
+}
+
+export interface EnduranceWorkout {
+  readonly kind: 'easy' | 'long' | 'hard'
+  readonly date: Day
+  readonly sport: EnduranceSport
+  readonly template: TemplateName
+  readonly minutes: number
+  readonly trainingLoad: number
+  readonly warmUp: Step | null
+  readonly main: Step | IntervalSet
+  readonly coolDown: Step | null
+  readonly reasons: readonly Reason[]
+}
+
+export interface StrengthWorkout {
+  readonly kind: 'strength'
+  readonly date: Day
+  readonly sport: 'strength'
+  readonly template: TemplateName
+  readonly minutes: number
+  readonly trainingLoad: number
+  readonly exercises: readonly string[]
+  readonly reasons: readonly Reason[]
+}
+
+/** The Goal Event itself: it has no template or planned Training Load, since the Athlete races it. */
+export interface GoalEventWorkout {
+  readonly kind: 'goal-event'
+  readonly date: Day
+  readonly sport: EnduranceSport
+  readonly goalEventId: string
+  readonly reasons: readonly Reason[]
+}
+
+export type Workout = EnduranceWorkout | StrengthWorkout | GoalEventWorkout
+
+export interface Week {
+  /** Its Monday. */
+  readonly startsOn: Day
+  readonly kind: WeekKind
+  /** The most Training Load the Week may hold, from the load limit. */
+  readonly ceiling: number
+  /** The Training Load the Week aimed for. */
+  readonly target: number
+  /** The Training Load of its Workouts, Goal Events left out. */
+  readonly trainingLoad: number
+  readonly minutes: number
+  readonly workouts: readonly Workout[]
+  readonly reasons: readonly Reason[]
+}
+
+export interface Phase {
+  readonly kind: PhaseKind
+  readonly startsOn: Day
+  readonly endsOn: Day
+  readonly weeks: readonly Week[]
+  readonly reasons: readonly Reason[]
+}
+
+export interface SeasonPlan {
+  readonly engineVersion: string
+  readonly startsOn: Day
+  readonly phases: readonly Phase[]
+  /** What the season gives up, such as a recovery cut short between two A events. */
+  readonly tradeOffs: readonly Reason[]
+}
+
+export const reason = (
+  code: ReasonCode,
+  params: Readonly<Record<string, string | number>> = {}
+): Reason => ({ code, params })

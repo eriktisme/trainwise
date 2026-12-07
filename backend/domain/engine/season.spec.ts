@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  codesOf,
+  goalEvent,
+  input,
+  trainingOf,
+  weeksOf,
+  workoutsOf,
+} from './examples'
+import { planSeason } from './plan-season'
+
+const phasesOf = (plan: ReturnType<typeof planSeason>) =>
+  plan.phases.map((phase) => `${phase.kind} ${phase.weeks.length}`)
+
+describe('the Phases of a season', () => {
+  it('works back from the A Goal Event: Base, Build, Peak, Taper, then Recovery', () => {
+    const plan = planSeason(input())
+
+    expect(phasesOf(plan)).toEqual([
+      'base 5',
+      'build 8',
+      'peak 2',
+      'taper 2',
+      'recovery 1',
+    ])
+    const taper = plan.phases[3]
+    expect(taper?.weeks.at(-1)?.workouts.at(-1)).toMatchObject({
+      kind: 'goal-event',
+      goalEventId: 'half',
+      date: '2027-05-02',
+    })
+  })
+
+  it('tapers three Weeks for a marathon, two for a half marathon and one for a 10 km', () => {
+    const taperOf = (distanceMeters: number) =>
+      planSeason(
+        input({ goalEvents: [goalEvent({ distanceMeters })] })
+      ).phases.find((phase) => phase.kind === 'taper')?.weeks.length
+
+    expect([taperOf(42_195), taperOf(21_097), taperOf(10_000)]).toEqual([
+      3, 2, 1,
+    ])
+  })
+
+  it('gives a recovery Week after every three loading Weeks of Base and Build', () => {
+    const plan = planSeason(input())
+    const kinds = plan.phases
+      .filter((phase) => phase.kind === 'base' || phase.kind === 'build')
+      .flatMap((phase) => phase.weeks.map((week) => week.kind))
+
+    expect(kinds.slice(0, 8)).toEqual([
+      'loading',
+      'loading',
+      'loading',
+      'recovery',
+      'loading',
+      'loading',
+      'loading',
+      'recovery',
+    ])
+  })
+
+  it('lightens the Week of a B Goal Event inside the season, and anchors one after the last A on its own build', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [
+          goalEvent(),
+          goalEvent({
+            id: 'b-ten',
+            date: '2027-03-14',
+            distanceMeters: 10_000,
+            priority: 'B',
+          }),
+          goalEvent({
+            id: 'b-ride',
+            date: '2027-08-01',
+            sport: 'cycling',
+            distanceMeters: 120_000,
+            priority: 'B',
+          }),
+        ],
+      })
+    )
+    const bWeek = weeksOf(plan).find((week) => week.startsOn === '2027-03-08')
+
+    expect(bWeek?.kind).toBe('b-event')
+    expect(codesOf(bWeek?.reasons ?? [])).toContain('b-event-mini-taper')
+    expect(plan.tradeOffs).toContainEqual({
+      code: 'anchored-on-lower-priority',
+      params: { goalEvent: 'b-ride', priority: 'B' },
+    })
+    expect(phasesOf(plan).slice(-3)).toEqual([
+      'peak 2',
+      'taper 1',
+      'recovery 1',
+    ])
+  })
+
+  it('shows the trade-off rather than refusing when two A Goal Events are too close to recover and taper between', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [
+          goalEvent({
+            id: 'marathon',
+            date: '2027-04-25',
+            distanceMeters: 42_195,
+          }),
+          goalEvent({
+            id: 'ride',
+            date: '2027-05-06',
+            sport: 'cycling',
+            distanceMeters: 200_000,
+          }),
+        ],
+      })
+    )
+
+    expect(plan.tradeOffs).toEqual(
+      expect.arrayContaining([
+        {
+          code: 'recovery-cut-short',
+          params: { goalEvent: 'marathon', weeks: 1, wanted: 2 },
+        },
+        {
+          code: 'taper-cut-short',
+          params: { goalEvent: 'ride', weeks: 1, wanted: 2 },
+        },
+        {
+          code: 'a-events-compete',
+          params: { first: 'marathon', second: 'ride', daysApart: 11 },
+        },
+      ])
+    )
+    expect(
+      workoutsOf(plan).filter((w) => w.kind === 'goal-event')
+    ).toHaveLength(2)
+  })
+
+  it('plans no running for a week after a marathon', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [
+          goalEvent({
+            id: 'marathon',
+            date: '2027-04-25',
+            distanceMeters: 42_195,
+          }),
+        ],
+      })
+    )
+    const week = trainingOf(plan).filter(
+      (w) => w.date > '2027-04-25' && w.date <= '2027-05-02'
+    )
+
+    expect(week.length).toBeGreaterThan(0)
+    expect(week.filter((w) => w.sport === 'running')).toEqual([])
+  })
+
+  it('plans twelve Weeks of Base from the Sport trained most when there is no Goal Event', () => {
+    const plan = planSeason(input({ goalEvents: [] }))
+
+    expect(phasesOf(plan)).toEqual(['base 12'])
+    expect(codesOf(plan.tradeOffs)).toContain('no-goal-event')
+  })
+})

@@ -1,0 +1,152 @@
+import type { PlannedSport } from './inputs'
+import type { Intensity } from './intensity'
+
+export type WorkoutKind = 'easy' | 'long' | 'hard' | 'strength'
+
+export interface IntervalShape {
+  readonly kind: 'intervals'
+  readonly warmUpMinutes: number
+  readonly coolDownMinutes: number
+  readonly work: Intensity
+  /** Fewest and most repeats, from a phase's first week to its last. */
+  readonly repeats: readonly [number, number]
+  readonly workMinutes: readonly [number, number]
+  readonly recoveryMinutes: number
+  /** The most of a Week's minutes in this Sport the work may take, or null for no limit. */
+  readonly workShareCap: number | null
+}
+
+export interface SteadyShape {
+  readonly kind: 'steady'
+  readonly intensity: Intensity
+}
+
+export interface StrengthShape {
+  readonly kind: 'strength'
+  readonly minutes: number
+  readonly exercises: readonly string[]
+}
+
+export interface WorkoutTemplate {
+  readonly name: string
+  readonly sport: PlannedSport
+  readonly kind: WorkoutKind
+  readonly shape: IntervalShape | SteadyShape | StrengthShape
+}
+
+const steady = (
+  name: string,
+  sport: PlannedSport,
+  kind: 'easy' | 'long'
+): WorkoutTemplate => ({
+  name,
+  sport,
+  kind,
+  shape: { kind: 'steady', intensity: 'endurance' },
+})
+
+const intervals = (
+  name: string,
+  sport: PlannedSport,
+  shape: Omit<IntervalShape, 'kind' | 'warmUpMinutes' | 'coolDownMinutes'>
+): WorkoutTemplate => ({
+  name,
+  sport,
+  kind: 'hard',
+  shape: {
+    kind: 'intervals',
+    warmUpMinutes: 15,
+    coolDownMinutes: 10,
+    ...shape,
+  },
+})
+
+/** Every Workout comes from one of these; the README gives the coaching basis of each. */
+export const TEMPLATES = {
+  'easy-run': steady('easy-run', 'running', 'easy'),
+  'long-run': steady('long-run', 'running', 'long'),
+  'tempo-run': intervals('tempo-run', 'running', {
+    work: 'tempo',
+    repeats: [1, 1],
+    workMinutes: [20, 35],
+    recoveryMinutes: 0,
+    workShareCap: 0.1,
+  }),
+  'threshold-run': intervals('threshold-run', 'running', {
+    work: 'threshold',
+    repeats: [3, 5],
+    workMinutes: [6, 8],
+    recoveryMinutes: 2,
+    workShareCap: 0.1,
+  }),
+  'vo2max-run': intervals('vo2max-run', 'running', {
+    work: 'vo2max',
+    repeats: [4, 6],
+    workMinutes: [3, 3],
+    recoveryMinutes: 3,
+    workShareCap: 0.08,
+  }),
+  'race-pace-run': intervals('race-pace-run', 'running', {
+    work: 'tempo',
+    repeats: [2, 3],
+    workMinutes: [10, 15],
+    recoveryMinutes: 2,
+    workShareCap: 0.2,
+  }),
+  'endurance-ride': steady('endurance-ride', 'cycling', 'easy'),
+  'long-ride': steady('long-ride', 'cycling', 'long'),
+  'sweet-spot-ride': intervals('sweet-spot-ride', 'cycling', {
+    work: 'sweet-spot',
+    repeats: [2, 3],
+    workMinutes: [12, 20],
+    recoveryMinutes: 5,
+    workShareCap: null,
+  }),
+  'threshold-ride': intervals('threshold-ride', 'cycling', {
+    work: 'threshold',
+    repeats: [2, 3],
+    workMinutes: [8, 15],
+    recoveryMinutes: 5,
+    workShareCap: null,
+  }),
+  'vo2max-ride': intervals('vo2max-ride', 'cycling', {
+    work: 'vo2max',
+    repeats: [4, 5],
+    workMinutes: [4, 4],
+    recoveryMinutes: 4,
+    workShareCap: null,
+  }),
+  'strength-endurance': {
+    name: 'strength-endurance',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 45,
+      exercises: [
+        'back squat 3x6',
+        'romanian deadlift 3x6',
+        'split squat 3x8 each leg',
+        'calf raise 3x12',
+        'plank 3x40s',
+      ],
+    },
+  },
+  'strength-maintenance': {
+    name: 'strength-maintenance',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 30,
+      exercises: [
+        'back squat 2x5',
+        'romanian deadlift 2x5',
+        'calf raise 2x12',
+        'plank 2x40s',
+      ],
+    },
+  },
+} as const satisfies Record<string, WorkoutTemplate>
+
+export type TemplateName = keyof typeof TEMPLATES
