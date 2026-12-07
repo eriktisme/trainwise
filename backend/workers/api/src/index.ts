@@ -5,6 +5,7 @@ import { type Context, Hono } from 'hono'
 import { currentAthlete, signIn } from '@/domain/contexts/athletes'
 import { type AthleteScope, connect } from '@/domain/db/connection'
 import { errorIdentity, log } from '@/domain/platform/log'
+import { scrubEvent } from '@/domain/platform/sentry'
 import { checkSession, type Session } from '@/domain/platform/session'
 
 const SERVICE = 'api'
@@ -105,6 +106,8 @@ export default Sentry.withSentry(
     // Empty locally, so nothing local reaches Sentry.
     dsn: env.SENTRY_DSN,
     environment: env.ENVIRONMENT,
+    // No SQL, parameters or person's data leaves for Sentry.
+    beforeSend: (event, hint) => scrubEvent(event, hint.originalException),
   }),
   app
 )
