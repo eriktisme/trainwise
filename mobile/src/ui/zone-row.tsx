@@ -15,23 +15,26 @@ interface ZoneRowProps {
 /**
  * One zone in a list: its chip, its name when the chip does not already say
  * it, and the band it covers, read aloud once as words. At the accessibility
- * text sizes the band moves under the name.
+ * text sizes the chip, name and band each take a line.
  */
 export function ZoneRow({ band, last = false }: ZoneRowProps) {
   const { fontScale } = useWindowDimensions()
+  const stacked = stacks(fontScale)
   return (
     <View
       accessible
       accessibilityLabel={`${band.spokenName}, ${band.spokenRange}`}
-      className={`min-h-9 flex-row items-center gap-2.5 py-1.5 ${last ? '' : 'border-b border-border'}`}
+      className={`min-h-9 py-1.5 ${stacked ? 'gap-1' : 'flex-row items-center gap-2.5'} ${last ? '' : 'border-b border-border'}`}
     >
       <ZoneChip shade={band.shade} badge={band.badge} />
-      <View
-        className={`flex-1 gap-0.5 ${stacks(fontScale) ? '' : 'flex-row items-center'}`}
+      {band.name === null ? null : (
+        <Text className={stacked ? '' : 'flex-1'}>{band.name}</Text>
+      )}
+      <Text
+        className={`font-semibold tabular-nums ${stacked || band.name !== null ? '' : 'ml-auto'}`}
       >
-        <Text className="flex-1">{band.name ?? ''}</Text>
-        <Text className="font-semibold tabular-nums">{band.range}</Text>
-      </View>
+        {band.range}
+      </Text>
     </View>
   )
 }

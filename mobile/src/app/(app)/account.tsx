@@ -1,6 +1,7 @@
 import { useAuth } from '@clerk/expo'
 import { router } from 'expo-router'
-import { useWindowDimensions, View } from 'react-native'
+import { ScrollView, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useIntervals } from '@/providers/intervals'
 import { stacks } from '@/ui/layout'
@@ -17,10 +18,16 @@ export default function AccountSheet() {
   const { signOut } = useAuth()
   const { state } = useIntervals()
   const name = useAccountName()
-  const { fontScale } = useWindowDimensions()
+  const { fontScale, height } = useWindowDimensions()
+  const { top } = useSafeAreaInsets()
 
   return (
-    <View testID="account-menu" className="gap-4 bg-sheet px-4 pt-6 pb-4">
+    // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls.
+    <ScrollView
+      testID="account-menu"
+      style={{ maxHeight: height - top }}
+      contentContainerClassName="gap-4 bg-sheet px-4 pt-6 pb-4"
+    >
       <View
         className={`gap-3 ${stacks(fontScale) ? '' : 'flex-row items-center'}`}
       >
@@ -54,6 +61,6 @@ export default function AccountSheet() {
           last
         />
       </View>
-    </View>
+    </ScrollView>
   )
 }
