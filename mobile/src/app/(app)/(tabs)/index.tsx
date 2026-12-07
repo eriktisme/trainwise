@@ -40,7 +40,8 @@ export default function Home() {
           />
         }
         ListHeaderComponent={
-          <View className="gap-0.5 pt-5 pb-4">
+          // pt-4, as the 44-point avatar centres the title 4 points lower than on other tabs.
+          <View className="gap-0.5 pt-4 pb-4">
             <View className="flex-row items-center justify-between">
               <Text variant="title">Activities</Text>
               <View className="size-11">
