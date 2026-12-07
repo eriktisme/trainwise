@@ -32,7 +32,7 @@ const MESSAGES: Record<AvailabilityRefusal | InterruptionRefusal, string> = {
     'Only illness, injury or surgery can run until you are cleared, so give this time off an end date.',
   'ends later':
     'Ending time off cannot make it last longer; change its dates instead.',
-  'not found': 'This time off is no longer there.',
+  'not found': "This time off isn't saved, so it can't be changed or ended.",
   'already exists': 'This time off already exists.',
 }
 
