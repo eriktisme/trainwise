@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { canCarry, type SportThresholds } from './thresholds'
+import { canCarry, sameThresholds, type SportThresholds } from './thresholds'
 
 const RIDE: SportThresholds = {
   sport: 'cycling',
@@ -32,5 +32,30 @@ describe('canCarry', () => {
 
   it('refuses a resting heart rate that is not a whole number of beats', () => {
     expect(canCarry({ restingHeartRate: 47.5, sports: [] })).toBe(false)
+  })
+})
+
+describe('sameThresholds', () => {
+  it('finds nothing new in the same Thresholds, whatever order their Sports arrive in', () => {
+    const run = { ...RIDE, sport: 'running' as const }
+
+    expect(
+      sameThresholds(
+        { restingHeartRate: 48, sports: [run, RIDE] },
+        { restingHeartRate: 48, sports: [RIDE, run] }
+      )
+    ).toBe(true)
+  })
+
+  it('finds a change in any value, and in Thresholds held for the first time', () => {
+    const held = { restingHeartRate: 48, sports: [RIDE] }
+
+    expect(
+      sameThresholds(held, {
+        restingHeartRate: 48,
+        sports: [{ ...RIDE, thresholdPower: 261 }],
+      })
+    ).toBe(false)
+    expect(sameThresholds(undefined, held)).toBe(false)
   })
 })

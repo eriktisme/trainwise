@@ -96,14 +96,22 @@ const versionsOf = async (userId: string) =>
     [userId]
   )
 
+// The local wait before a change drafts is 2 seconds; this burst lasts as long, so no single wait covers it.
+const BETWEEN_CHANGES_MS = 1000
+
+const pause = () =>
+  new Promise((resolve) => setTimeout(resolve, BETWEEN_CHANGES_MS))
+
 describe('a burst of changes', () => {
-  it('makes one Draft, from the last of them', async () => {
+  it('makes one Draft, from the last of them, even when it lasts longer than the wait', async () => {
     const away = uuidv7()
 
     await send('user_changes_a_lot', [availability])
+    await pause()
     await send('user_changes_a_lot', [
       command('addInterruption', busy(away, 13)),
     ])
+    await pause()
     await send('user_changes_a_lot', [
       command('changeInterruption', busy(away, 20)),
     ])
