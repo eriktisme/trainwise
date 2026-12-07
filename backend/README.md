@@ -97,7 +97,7 @@ A test environment always uses the fake one, whatever `backend/.env` says, becau
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.
 Seven are planned: `athletes`, `planning`, `training`, `wellness`, `coaching`, `providers` and `sync`.
-Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md), [`training`](domain/contexts/training/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md) exist.
+Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md), [`planning`](domain/contexts/planning/README.md), [`training`](domain/contexts/training/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md) exist.
 
 A change the Athlete makes in the app arrives as a Command, which `sync` hands to the context that owns it.
 [Adding a Command](domain/contexts/sync/README.md#adding-a-command) shows the five places a new one touches.

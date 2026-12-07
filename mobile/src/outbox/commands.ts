@@ -8,4 +8,8 @@ import type { Applies } from './replay'
 export const COMMAND_APPLIES = {
   // It changes nothing TrainWise sends the phone.
   noop: () => undefined,
+  // The phone keeps no Goal Events until their screen, #31, gives them a table.
+  addGoalEvent: () => undefined,
+  changeGoalEvent: () => undefined,
+  removeGoalEvent: () => undefined,
 } satisfies Applies

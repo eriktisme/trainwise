@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
+
 /**
  * Every Command the app may send, by name, with the shape of its payload.
  * A context adds its own here, and the API refuses a name it does not list.
@@ -10,6 +12,9 @@ export const COMMAND_PAYLOADS = {
     /** What the local API does with it, so a test can ask for each answer. */
     outcome: z.enum(['accept', 'refuse', 'fail']),
   }),
+  addGoalEvent: AddGoalEvent,
+  changeGoalEvent: ChangeGoalEvent,
+  removeGoalEvent: RemoveGoalEvent,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS
