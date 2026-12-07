@@ -94,6 +94,7 @@ export const interruptions = athletesSchema
         'interruptions_ends_after_start',
         sql`${table.endsOn} >= ${table.startsOn}`
       ),
+      // The list mirrors MEDICAL_TYPES in domain/interruption.ts; change both together.
       check(
         'interruptions_medical_only',
         sql`${table.type} in ('illness', 'injury', 'surgery') or (${table.restriction} is null and ${table.endsOn} is not null)`

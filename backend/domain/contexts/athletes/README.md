@@ -32,6 +32,7 @@ Nothing here rebuilds a plan; the Training Engine reads these when it plans.
 - **Availability is set as a whole.** `setAvailability` replaces it, so the phone sends everything the Athlete sees on the screen.
   It is refused without a preferred day, with a day or time listed twice, with a preferred day that has no time of day, or with a double day that is not a preferred day.
   Hours come in half-hour steps, from half an hour to 40.
+  Recovery days, which `PRODUCT.md` lists under recurring availability, are left for a later change.
 - **Interruptions may overlap.** A holiday can fall during an injury, and each keeps its own restriction; the Training Engine follows the strictest one on any day.
   Refusing the overlap would make the Athlete cut one Interruption in two to describe what happened.
 - **Restrictions are a closed list**, so the Training Engine can honour every one: `no-training`, `no-running`, `easy-only` and `easy-cycling-only`.
@@ -50,6 +51,8 @@ An Interruption's ID is made on the phone, so a repeated add finds it already th
 An ID another Athlete's Interruption holds is refused as `already exists`, the reason the `sync` context gives any record whose ID is taken.
 A repeated set, change or end asks for what is already stored and writes nothing.
 An older command arriving after a newer one, such as a change that is retried once a later change has landed, would undo the later one; the ledger in `sync` stops that, since it never runs a Command ID twice.
+One phone's Commands keep the order the Athlete made them in, since the phone sends them in that order and the API stops at the first that fails.
+Two phones are not ordered against each other: whichever phone's change arrives last wins, such as an Availability set on a tablet replacing one set earlier on a phone.
 
 ### Health data
 
