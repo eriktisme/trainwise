@@ -22,8 +22,8 @@ export type CommandPayload<N extends CommandName> = z.infer<
 export const Command = z.object({
   /** A UUIDv7 made on the phone, so a Command sent twice is recognised and handled once. */
   id: z.uuid(),
-  /** One of `COMMAND_PAYLOADS`' names; a string here, since an older or newer app may send another. */
-  name: z.string().min(1),
+  /** One of `COMMAND_PAYLOADS`' names; any word here, since an older or newer app may send another. */
+  name: z.string().regex(/^[A-Za-z]{1,64}$/),
   /** Checked against the named Command's own shape by the API, which refuses one that does not fit. */
   payload: z.unknown(),
   /** When the Athlete made the change on the phone, as an ISO 8601 time in UTC. */
@@ -74,4 +74,5 @@ export const COMMAND_REFUSALS = {
   unknownCommand: 'unknown command',
   invalidPayload: 'invalid payload',
   alreadyExists: 'already exists',
+  cannotBeSaved: 'cannot be saved',
 } as const

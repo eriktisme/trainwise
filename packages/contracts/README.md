@@ -34,11 +34,13 @@ A phone that loses signal halfway carries on from the last page it stored, so th
 An Update brings TrainWise's changes to the phone; a Command, as [`GLOSSARY.md`](../../GLOSSARY.md) names it, carries one change the Athlete made the other way.
 The app saves the change on the phone at once and keeps its Command in an outbox until it has signal.
 
-A Command has an `id`, a UUIDv7 made on the phone, a `name` from `COMMAND_PAYLOADS`, a `payload` of that name's shape, and `createdAt`, when the Athlete made it.
+A Command has an `id`, a UUIDv7 made on the phone, a `name` from `COMMAND_PAYLOADS`, at most 64 letters, a `payload` of that name's shape, and `createdAt`, when the Athlete made it.
 `POST /v1/commands` takes `{ commands }`, up to `COMMAND_BATCH_LIMIT`, in the order they were made, and answers `{ answers }`, one per Command and in the same order:
 
 - `{ id, status: 'accepted' }`, or
 - `{ id, status: 'refused', reason, message }`: `reason` for code, such as `invalid payload`, and `message` one sentence the app shows the Athlete.
+
+The refusals any Command may get are in `COMMAND_REFUSALS`; a context's handler adds its own.
 
 The same Command sent again gets the same answer and changes nothing, so the app may always send again when it is not sure an answer arrived.
 When a Command fails with an error rather than a refusal, the answers stop before it, and the app sends it and the rest again later.
