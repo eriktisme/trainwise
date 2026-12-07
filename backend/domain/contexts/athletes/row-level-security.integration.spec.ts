@@ -274,7 +274,11 @@ describe('everything the Worker can reach', () => {
           case when command = 'UPDATE' then with_check end as update_check
         from applying
       )
-      select name, 'a view, materialized view or foreign table that is not security_invoker' as reason
+      select r.name, 'a rule, which runs as the table owner' as reason
+        from reachable r join pg_rewrite w on w.ev_class = r.oid
+        where w.rulename <> '_RETURN'
+      union all
+      select name, 'a view, materialized view or foreign table that is not security_invoker'
         from reachable
         where relkind in ('v', 'm', 'f')
           and not (relkind = 'v' and coalesce(reloptions, '{}') && array['security_invoker=true', 'security_invoker=on'])
@@ -343,5 +347,25 @@ describe('everything the Worker can reach', () => {
     `)
 
     expect(offenders).toEqual([])
+  })
+
+  it('keeps athletes.current_athlete_id() as 0003_athletes_access.sql made it', async () => {
+    const [definition] = await asOwner(`
+      select trim(regexp_replace(p.prosrc, '\\s+', ' ', 'g')) as body,
+        p.proconfig as config, p.prosecdef as security_definer,
+        p.provolatile as volatility,
+        p.proowner = c.relowner as owned_by_table_owner
+      from pg_proc p, pg_class c
+      where p.oid = 'athletes.current_athlete_id()'::regprocedure
+        and c.oid = 'athletes.athletes'::regclass
+    `)
+
+    expect(definition).toEqual({
+      body: "SELECT id FROM athletes.athletes WHERE user_id = nullif(current_setting('app.user_id', true), '')",
+      config: ['search_path=pg_catalog, pg_temp'],
+      security_definer: true,
+      volatility: 's',
+      owned_by_table_owner: true,
+    })
   })
 })
