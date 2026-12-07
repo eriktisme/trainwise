@@ -1,0 +1,172 @@
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lt,
+  notExists,
+  sql,
+} from 'drizzle-orm'
+import { v7 as uuidv7 } from 'uuid'
+
+import type {
+  AthleteScope,
+  Connection,
+  Transaction,
+} from '@/domain/db/connection'
+
+import { handledMessages, messages } from './tables'
+
+/** Every kind of message a producer may record; #15 and #16 add the real ones. */
+export const MESSAGE_TYPES = ['noop'] as const
+
+export type MessageType = (typeof MESSAGE_TYPES)[number]
+
+/** IDs and plain values only: a message waits in Cloudflare's queue for days, so it never carries a person's data. */
+export type Payload = Readonly<Record<string, string | number | boolean | null>>
+
+/** A message as the queue carries it; its type is a string, since an older or newer Worker may have sent it. */
+export interface QueuedMessage {
+  readonly id: string
+  readonly type: string
+  readonly athleteId: string
+  readonly payload: Payload
+}
+
+export type Handler = (message: QueuedMessage, tx: Transaction) => Promise<void>
+
+// In the transaction of the change it announces; the relay is asked for only once that commits.
+export const recordMessage = async (
+  { tx, athleteId, relayAfterCommit }: AthleteScope,
+  message: { readonly type: MessageType; readonly payload: Payload }
+): Promise<void> => {
+  // Only the columns the API may write; Drizzle's insert would name every column, even as default.
+  await tx.execute(sql`
+    insert into ${messages} (id, athlete_id, type, payload)
+    values (${uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify(message.payload)}::jsonb)
+  `)
+  relayAfterCommit()
+}
+
+const RELAY_BATCH = 100
+
+// A crash between sending and committing sends a batch again, which handleOnce makes harmless.
+export const relayWaiting = async (
+  connection: Connection,
+  send: (batch: readonly QueuedMessage[]) => Promise<void>
+): Promise<number> => {
+  let relayed = 0
+  for (;;) {
+    const sent = await connection.asRelay(async (tx) => {
+      const waiting = await tx
+        .select({
+          id: messages.id,
+          type: messages.type,
+          athleteId: messages.athleteId,
+          payload: messages.payload,
+        })
+        .from(messages)
+        .where(isNull(messages.relayedAt))
+        .orderBy(messages.id)
+        .limit(RELAY_BATCH)
+        .for('update', { skipLocked: true })
+      if (waiting.length === 0) return 0
+      await send(
+        waiting.map((row) => ({ ...row, payload: row.payload as Payload }))
+      )
+      await tx
+        .update(messages)
+        .set({ relayedAt: sql`now()` })
+        .where(
+          inArray(
+            messages.id,
+            waiting.map((row) => row.id)
+          )
+        )
+      return waiting.length
+    })
+    relayed += sent
+    if (sent < RELAY_BATCH) return relayed
+  }
+}
+
+// One transaction, so a handler that fails leaves no record and is retried.
+export const handleOnce = (
+  connection: Connection,
+  message: QueuedMessage,
+  handle: Handler
+): Promise<'handled' | 'duplicate'> =>
+  connection.asRelay(async (tx) => {
+    const [claimed] = await tx
+      .insert(handledMessages)
+      .values({ messageId: message.id })
+      .onConflictDoNothing({ target: handledMessages.messageId })
+      .returning({ id: handledMessages.messageId })
+    if (claimed === undefined) {
+      await tx
+        .update(handledMessages)
+        .set({ duplicates: sql`${handledMessages.duplicates} + 1` })
+        .where(eq(handledMessages.messageId, message.id))
+      return 'duplicate'
+    }
+    await handle(message, tx)
+    return 'handled'
+  })
+
+export const markDead = (connection: Connection, id: string): Promise<void> =>
+  connection.asRelay(async (tx) => {
+    await tx
+      .update(messages)
+      .set({ deadAt: sql`now()` })
+      .where(eq(messages.id, id))
+  })
+
+const isHandled = (tx: Transaction) =>
+  tx
+    .select({ id: handledMessages.messageId })
+    .from(handledMessages)
+    .where(eq(handledMessages.messageId, messages.id))
+
+// Duplicates stop once the queue's 4-day retention ends; a message never handled stays until resendLost finds it.
+export const forgetHandled = (
+  connection: Connection,
+  before: Date
+): Promise<{ readonly messages: number; readonly handled: number }> =>
+  connection.asRelay(async (tx) => {
+    const forgotten = await tx
+      .delete(messages)
+      .where(
+        and(
+          lt(messages.relayedAt, before),
+          isNull(messages.deadAt),
+          exists(isHandled(tx))
+        )
+      )
+      .returning({ id: messages.id })
+    const handled = await tx
+      .delete(handledMessages)
+      .where(lt(handledMessages.handledAt, before))
+      .returning({ id: handledMessages.messageId })
+    return { messages: forgotten.length, handled: handled.length }
+  })
+
+// Relayed long ago yet neither handled nor dead: the queue lost it, so it is sent again.
+export const resendLost = (
+  connection: Connection,
+  relayedBefore: Date
+): Promise<readonly string[]> =>
+  connection.asRelay(async (tx) => {
+    const lost = await tx
+      .update(messages)
+      .set({ relayedAt: null })
+      .where(
+        and(
+          lt(messages.relayedAt, relayedBefore),
+          isNull(messages.deadAt),
+          notExists(isHandled(tx))
+        )
+      )
+      .returning({ type: messages.type })
+    return lost.map((message) => message.type)
+  })

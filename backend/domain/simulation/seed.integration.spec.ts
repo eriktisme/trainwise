@@ -20,7 +20,9 @@ let ownerUrl: string
 let connection: Connection
 
 beforeAll(async () => {
-  environment = await startTestEnvironment('backend', { without: ['api'] })
+  environment = await startTestEnvironment('backend', {
+    without: ['api', 'jobs'],
+  })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
   connection = await connect(database.workerUrl)

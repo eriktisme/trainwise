@@ -1,0 +1,46 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "trainwise-jobs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "triggers": {
+    "crons": ["0 * * * *", "30 3 * * *"]
+  },
+  "queues": {
+    "producers": [{ "binding": "MESSAGES", "queue": "trainwise-messages" }],
+    "consumers": [
+      {
+        "queue": "trainwise-messages",
+        "max_batch_size": 10,
+        "max_batch_timeout": 0,
+        "max_retries": 3,
+        "retry_delay": 0,
+        "dead_letter_queue": "trainwise-dead-letters"
+      },
+      {
+        "queue": "trainwise-dead-letters",
+        "max_batch_size": 10,
+        "max_batch_timeout": 0,
+        "max_retries": 3,
+        "retry_delay": 0
+      }
+    ]
+  },
+  "workflows": [
+    {
+      "name": "trainwise-nightly-run",
+      "binding": "NIGHTLY_RUN",
+      "class_name": "NightlyRun"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "local",
+    "DATABASE_URL": "",
+    "SENTRY_DSN": "",
+    "DEAD_LETTER_QUEUE": "trainwise-dead-letters"
+  }
+}

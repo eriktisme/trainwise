@@ -7,6 +7,9 @@ export interface LogEntry {
   readonly route?: string
   readonly status?: number
   readonly ms?: number
+  readonly messageId?: string
+  readonly messageType?: string
+  readonly count?: number
 }
 
 export const log = (entry: LogEntry): void => {

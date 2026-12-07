@@ -16,6 +16,9 @@ export const localOwnerUrl = (address: string): string =>
 export const localWorkerUrl = (address: string): string =>
   `postgres://trainwise_worker:${LOCAL_PASSWORD}@${address}/postgres`
 
+export const localJobsUrl = (address: string): string =>
+  `postgres://trainwise_jobs_worker:${LOCAL_PASSWORD}@${address}/postgres`
+
 const withClient = async (
   url: string,
   use: (client: Client) => Promise<unknown>
@@ -34,13 +37,14 @@ export const migrateLocal = (ownerUrl: string): Promise<void> =>
     migrate(drizzle(client), { migrationsFolder: MIGRATIONS })
   )
 
-// A database made before local-worker-login.sql existed has the login without this password.
+// A database made before local-worker-login.sql named a login has that login without this password.
 export const setLocalWorkerPassword = (ownerUrl: string): Promise<void> =>
-  withClient(ownerUrl, (client) =>
-    client.query(
-      `ALTER ROLE trainwise_worker PASSWORD ${client.escapeLiteral(LOCAL_PASSWORD)}`
-    )
-  )
+  withClient(ownerUrl, async (client) => {
+    for (const login of ['trainwise_worker', 'trainwise_jobs_worker'])
+      await client.query(
+        `ALTER ROLE ${login} PASSWORD ${client.escapeLiteral(LOCAL_PASSWORD)}`
+      )
+  })
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const url = process.env.DATABASE_URL

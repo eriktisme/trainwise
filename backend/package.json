@@ -13,8 +13,8 @@
     "tests": "vitest run --config vitest.unit.ts",
     "tests:integration": "vitest run --config vitest.integration.ts",
     "tests:integration:affected": "dev-env affected backend",
-    "type-check": "tsc --noEmit && tsc --noEmit -p workers/api",
-    "types": "wrangler types --strict-vars false -c workers/api/wrangler.json workers/api/worker-configuration.d.ts"
+    "type-check": "tsc --noEmit && tsc --noEmit -p workers/api && tsc --noEmit -p workers/jobs",
+    "types": "wrangler types --strict-vars false -c workers/api/wrangler.json workers/api/worker-configuration.d.ts && wrangler types --strict-vars false -c workers/jobs/wrangler.json workers/jobs/worker-configuration.d.ts"
   },
   "dependencies": {
     "@clerk/backend": "catalog:",

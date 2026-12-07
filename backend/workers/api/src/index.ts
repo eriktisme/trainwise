@@ -5,6 +5,7 @@ import { type Context, Hono } from 'hono'
 import { currentAthlete, signIn } from '@/domain/contexts/athletes'
 import { activitiesStoredAfter } from '@/domain/contexts/training'
 import { type AthleteScope, connect } from '@/domain/db/connection'
+import { recordMessage } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { checkSession, type Session } from '@/domain/platform/session'
@@ -18,7 +19,11 @@ const SERVICE = 'api'
  * through Cloudflare's pool. Locally there is no Hyperdrive: dev-env passes
  * DATABASE_URL, the address of the environment's own Postgres.
  */
-export type ApiEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
+export type ApiEnv = Env & {
+  readonly HYPERDRIVE?: Hyperdrive
+  // The jobs Worker's Relay entrypoint, reached without a public URL.
+  readonly JOBS: { readonly relay: () => Promise<number> }
+}
 
 const databaseUrlOf = (env: ApiEnv): string => {
   const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
@@ -36,6 +41,11 @@ type V1 = { Bindings: ApiEnv; Variables: { session: Session } }
  */
 const v1 = new Hono<V1>()
 
+// Only locally, for the tests: anyone signed in could fill a deployed outbox with it.
+v1.use('/noop', async (c, next) =>
+  c.env.ENVIRONMENT === 'local' ? next() : c.json({ error: 'not found' }, 404)
+)
+
 v1.use(async (c, next) => {
   const check = await checkSession(c.req.header('Authorization'), {
     jwtKey: c.env.CLERK_JWT_KEY,
@@ -49,12 +59,34 @@ v1.use(async (c, next) => {
   return next()
 })
 
+// A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
+const nudgeRelay = (c: Context<V1>): void => {
+  c.executionCtx.waitUntil(
+    c.env.JOBS.relay().then(
+      () => {},
+      async (error: unknown) => {
+        log({
+          service: SERVICE,
+          event: 'relay nudge failed',
+          reason: errorIdentity(error),
+        })
+        Sentry.captureException(error, {
+          contexts: { [ROUTE_CONTEXT]: { pattern: 'relay nudge' } },
+        })
+        await Sentry.flush(2000)
+      }
+    )
+  )
+}
+
 // A fault thrown by `work` rolls back everything the request wrote.
 const asSignedInAthlete = async <T>(
   c: Context<V1>,
   work: (scope: AthleteScope) => Promise<T>
 ): Promise<T> => {
-  const connection = await connect(databaseUrlOf(c.env))
+  const connection = await connect(databaseUrlOf(c.env), {
+    relay: () => nudgeRelay(c),
+  })
   try {
     return await connection.asUser(c.var.session.userId, async (user) =>
       work(await signIn(user))
@@ -103,6 +135,13 @@ v1.get('/updates', async (c) => {
       hasMore: stored.hasMore,
     })
   )
+})
+
+v1.post('/noop', async (c) => {
+  await asSignedInAthlete(c, (athlete) =>
+    recordMessage(athlete, { type: 'noop', payload: {} })
+  )
+  return c.body(null, 202)
 })
 
 app.route('/v1', v1)

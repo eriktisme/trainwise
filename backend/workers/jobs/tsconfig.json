@@ -1,0 +1,8 @@
+{
+  "extends": ["@repo/config/tsconfig/base.json", "../../tsconfig.aliases.json"],
+  "compilerOptions": {
+    "types": ["./worker-configuration.d.ts"]
+  },
+  "include": ["src", "../../domain"],
+  "exclude": ["../../domain/**/*.spec.ts", "../../domain/db/migrate-local.ts"]
+}

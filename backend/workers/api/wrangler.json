@@ -13,5 +13,12 @@
     "SENTRY_DSN": "",
     "CLERK_JWT_KEY": "",
     "CLERK_ISSUER": ""
-  }
+  },
+  "services": [
+    {
+      "binding": "JOBS",
+      "service": "trainwise-jobs",
+      "entrypoint": "Relay"
+    }
+  ]
 }

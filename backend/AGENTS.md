@@ -12,7 +12,11 @@ These are the rules that cost the most when missed.
 - **Every table carries `athlete_id`, policies per command for `trainwise_api` that call `athletes.current_athlete_id()`, only the grants the code uses, and `FORCE ROW LEVEL SECURITY`.** Copy the pattern in `README.md`; the row-level security spec fails on a table without them.
 - **A query across athletes runs as `trainwise_jobs`, and each of its policies leaves Synthetic Athletes out** through `athletes.real_athlete_ids()`, so made-up training is never counted as real; the row-level security spec fails on a table without one.
 - **A policy never trusts an Athlete ID the code sets.** It derives the Athlete from `app.user_id` through `athletes.current_athlete_id()`.
-- **A Worker connects as `trainwise_worker`, never as the owner.** The owner bypasses row-level security; only migrations use it.
+- **A Worker connects as its own login, `trainwise_worker` or `trainwise_jobs_worker`, never as the owner.** The owner bypasses row-level security; only migrations use it.
+- **The jobs Worker's login inherits nothing, and each transaction takes one role with `SET LOCAL ROLE`.** A new role, grant or membership gets its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.
+- **No rule or trigger on an app table.** Either runs as the table's owner, past every grant and policy, so `domain/db/roles.integration.spec.ts` refuses both.
+- **A message is recorded with `recordMessage` in the transaction of the change it announces, and carries IDs, never a person's data.** It waits in Cloudflare's queue for days. Never call the jobs Worker's relay from inside a transaction: `connect` asks for it once the transaction commits, so a relay never sends a message that could still roll back.
+- **A handler's writes happen only in the transaction `handleOnce` gives it.** Only those are done once; a call to another service from a handler must be safe to repeat.
 - **Every row the app creates gets its ID on the phone, as a UUIDv7, and every write the app sends is idempotent.** The app retries whatever it sent while offline, so a write that arrives twice must change nothing the second time.
 - **Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`,** from `tsconfig.aliases.json`.
 - **A Worker's name, compatibility settings and variable names live in its `wrangler.json`.** `alchemy.run.ts` reads them from there, so the local environment and the deploy cannot drift. A binding added to one is added to the other in the same change.

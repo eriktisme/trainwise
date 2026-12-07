@@ -4,6 +4,7 @@ import { defineManifest } from '@evandam93/dev-env'
 
 import { connect } from './domain/db/connection'
 import {
+  localJobsUrl,
   localOwnerUrl,
   localWorkerUrl,
   migrateLocal,
@@ -80,6 +81,19 @@ export default defineManifest({
   },
   services: {
     postgres: { kind: 'compose', engine: 'postgres' },
+    // Its own process, so its Cron Triggers answer on its own port; started first, for the API's binding to it.
+    jobs: {
+      kind: 'worker',
+      configs: ['workers/jobs/wrangler.json'],
+      sources: ['workers/jobs'],
+      readinessPath: '/health',
+      bindings: async ({ addressOf, settings }) => ({
+        DATABASE_URL: localJobsUrl(await addressOf('backend', 'postgres')),
+        ...(settings.sentryDsn === undefined
+          ? {}
+          : { SENTRY_DSN: settings.sentryDsn }),
+      }),
+    },
     api: {
       kind: 'worker',
       configs: ['workers/api/wrangler.json'],
@@ -87,6 +101,9 @@ export default defineManifest({
       readinessPath: '/health',
       bindings: async ({ addressOf, settings }) => ({
         DATABASE_URL: localWorkerUrl(await addressOf('backend', 'postgres')),
+        ...(settings.sentryDsn === undefined
+          ? {}
+          : { SENTRY_DSN: settings.sentryDsn }),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()
           : {
