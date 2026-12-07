@@ -20,7 +20,7 @@ import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
 
-// Neon.Role would add the login to neon_superuser.
+// Neon.Role would add the login to neon_superuser. Call it with an id: without one, every call shares the id SetWorkerPassword and only one runs.
 const SetWorkerPassword = Alchemy.Action(
   'SetWorkerPassword',
   (input: {
@@ -66,7 +66,7 @@ export default Alchemy.Stack(
       migrations: './domain/db/migrations',
     })
 
-    const workerPassword = yield* SetWorkerPassword({
+    const workerPassword = yield* SetWorkerPassword('worker-login-password', {
       owner: database.origin,
       role: WORKER_ROLE,
       password: (yield* Alchemy.Random('worker-database-password')).text,
@@ -86,7 +86,7 @@ export default Alchemy.Stack(
     })
 
     // The jobs Worker logs in as its own role, through its own pool.
-    const jobsPassword = yield* SetWorkerPassword({
+    const jobsPassword = yield* SetWorkerPassword('jobs-login-password', {
       owner: database.origin,
       role: JOBS_ROLE,
       password: (yield* Alchemy.Random('jobs-database-password')).text,
