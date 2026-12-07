@@ -10,7 +10,7 @@ It starts with what `GET /v1/me` answers, and grows one shape at a time as endpo
 
 ## What you will find
 
-- `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers.
+- `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
 - `src/index.ts`: everything the package exports.
 
 ## Using it

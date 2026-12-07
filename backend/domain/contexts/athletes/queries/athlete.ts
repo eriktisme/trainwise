@@ -10,7 +10,11 @@ export const currentAthlete = async ({
   athleteId,
 }: AthleteScope): Promise<Athlete> => {
   const [row] = await tx
-    .select({ id: athletes.id, createdAt: athletes.createdAt })
+    .select({
+      id: athletes.id,
+      synthetic: athletes.synthetic,
+      createdAt: athletes.createdAt,
+    })
     .from(athletes)
     .where(eq(athletes.id, athleteId))
   if (row === undefined)

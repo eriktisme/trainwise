@@ -66,6 +66,7 @@ v1.get('/me', async (c) => {
   return c.json(
     Athlete.parse({
       id: athlete.id,
+      synthetic: athlete.synthetic,
       createdAt: athlete.createdAt.toISOString(),
     })
   )
