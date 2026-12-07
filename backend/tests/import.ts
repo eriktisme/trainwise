@@ -17,7 +17,7 @@ import {
 } from '@/tests/fake-intervals/app'
 import { approveAt, inMemory } from '@/tests/intervals'
 
-const URL_ = 'https://intervals.example'
+const FAKE_URL = 'https://intervals.example'
 const KEY = 'ab'.repeat(32)
 const REDIRECT = 'https://api.example/providers/intervals/return'
 export const ATHLETE = '01a24f65-eb1b-7129-9456-831b75cb23b9'
@@ -27,7 +27,7 @@ const issuedToken = async (
   fetcher: ReturnType<typeof inMemory>
 ): Promise<string> => {
   const secrets = await webCryptoSecrets(KEY)
-  const api = httpIntervals({ url: URL_, ...FAKE_CLIENT }, fetcher)
+  const api = httpIntervals({ url: FAKE_URL, ...FAKE_CLIENT }, fetcher)
   const verifier = secrets.newVerifier()
   const back = await approveAt(
     api.authorizeUrl({
@@ -117,7 +117,7 @@ export const importHarness = async ({ retries = 3 } = {}) => {
         pausedUntil.push(at)
       },
     },
-    intervals: httpIntervalsActivities(URL_, fetcher, () => clock.getTime()),
+    intervals: httpIntervalsActivities(FAKE_URL, fetcher, () => clock.getTime()),
     secrets,
     asAthlete: async (work) =>
       work({
@@ -159,7 +159,7 @@ export const importHarness = async ({ retries = 3 } = {}) => {
 
   const fake = async (path: string, body?: unknown) =>
     (
-      await fetcher(`${URL_}${path}`, {
+      await fetcher(`${FAKE_URL}${path}`, {
         method: body === undefined ? 'GET' : 'POST',
         body: body === undefined ? undefined : JSON.stringify(body),
         headers: { 'Content-Type': 'application/json' },
