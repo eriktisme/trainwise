@@ -31,7 +31,7 @@ describe('an Activity on its own screen', () => {
     expect(activityFacts(run)).toEqual([
       { label: 'Time', value: '56 min' },
       { label: 'Distance', value: '10.7 km' },
-      { label: 'Pace', value: '5:15 /km' },
+      { label: 'Pace', value: '5:15\u00a0/\u2060km' },
       { label: 'Average heart rate', value: '152 bpm' },
       { label: 'Load', value: '81' },
     ])
