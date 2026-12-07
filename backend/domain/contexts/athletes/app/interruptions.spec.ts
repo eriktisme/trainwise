@@ -85,6 +85,23 @@ describe('an Interruption until cleared', () => {
 })
 
 describe('adding, changing and ending', () => {
+  it.each(['illness', 'injury', 'surgery'] as const)(
+    'lets %s carry a restriction and run until cleared',
+    async (type) => {
+      const { port, rows } = inMemory()
+
+      const answer = await addInterruption(port, {
+        ...injury,
+        type,
+        endsOn: null,
+        restriction: 'no-training',
+      })
+
+      expect(answer).toEqual({ outcome: 'accepted' })
+      expect(rows.get(injury.id)?.type).toBe(type)
+    }
+  )
+
   it('lets two Interruptions overlap, such as a holiday during an injury', async () => {
     const { port, rows } = inMemory()
 

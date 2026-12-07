@@ -96,6 +96,11 @@ describe('setting Availability', () => {
       'day without time',
     ],
     [
+      'a double day listed twice',
+      { doubleDays: ['saturday', 'saturday'] },
+      'listed twice',
+    ],
+    [
       'a double day that is not preferred',
       { doubleDays: ['sunday'] },
       'double day not preferred',
