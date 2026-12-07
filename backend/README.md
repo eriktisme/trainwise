@@ -127,7 +127,7 @@ pnpm tests:integration:affected   # the specs your changes since master reach
 pnpm tests:integration            # every spec
 ```
 
-CI runs them in its `integration` job: on a pull request, the specs its changes reach, from the merge base with master, and on master, every spec.
+CI runs them in its `integration tests` job: on a pull request, the specs its changes reach, from the merge base with master, and on master, every spec.
 The job, install included, is stopped after 5 minutes.
 
 ### Keeping them fast

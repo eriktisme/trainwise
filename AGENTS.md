@@ -44,8 +44,8 @@ Use these rather than composing your own shell.
 
 ## Done means
 
-CI is the gate: a pull request merges only once its `CI passed` check is green.
-That check covers formatting, keys, boundaries, lint, type-check, the unit tests and the backend integration tests the change reaches, and on `master` all of them.
+CI is the gate: a pull request merges only once every CI check is green.
+The checks cover formatting, keys, boundaries, lint, type-check, the unit tests and the backend integration tests the change reaches, and on `master` all of them.
 Don't run every check locally; CI does that.
 It starts no simulator, so the Maestro flows below are on you.
 
@@ -54,10 +54,10 @@ It starts no simulator, so the Maestro flows below are on you.
 3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
 4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
 5. Push. The pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.
-6. Open a pull request, ready for review rather than a draft, so CI runs, whose description follows `.github/pull_request_template.md`.
+6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
    Write it to a file and pass it with `gh pr create --body-file`, in plain paragraphs, since GitHub shows every line break.
    Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
-7. Wait for `CI passed` to turn green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
+7. Wait for every CI check to be green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
 
 ## Never do
 
