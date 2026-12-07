@@ -215,6 +215,8 @@ CREATE POLICY activities_across ON training.activities FOR SELECT TO trainwise_j
   USING (athlete_id IN (SELECT athletes.real_athlete_ids()));
 ```
 
+It also reads three columns of `providers.imports`, `athlete_id`, `status` and `advanced_at`, under the same kind of policy, so the hourly sweep can find a stalled Import without seeing anything else about it, as [`providers`](domain/contexts/providers/README.md#importing-history) explains.
+
 `athletes.real_athlete_ids()` runs as its caller, so the role's policy on `athletes.athletes` filters it as well, and either one alone keeps Synthetic Athletes out.
 The row-level security spec holds `trainwise_jobs` to the same catalogue checks as the Worker, and fails on:
 
@@ -265,7 +267,7 @@ A crash after sending and before the commit sends those messages again on the ne
 
 A relay starts in two ways.
 Right after a request's transaction commits, if it recorded a message, the API asks the jobs Worker to relay, so the message reaches its handler without waiting for the hour.
-And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed.
+And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed, then marks failed any Import that has not moved on for 2 hours.
 
 The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` entrypoint, so the jobs Worker needs no public address.
 `recordMessage` only marks the request's transaction, and `connect` asks for the relay once that transaction commits, never inside it, so a relay never sees a message whose change could still roll back.
@@ -321,8 +323,9 @@ When a job must act for an Athlete, or read across them, the login is granted th
 That keeps the rule that a query across athletes runs as `trainwise_jobs` alone, so a job that forgets a filter cannot mix one Athlete's rows with everyone's.
 
 The Import is the first such job, so the login also holds `trainwise_jobs` and `trainwise_api`, both with `INHERIT FALSE`.
-`asRealAthlete` in `athletes` finds the Athlete's User in a transaction of its own as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens the Athlete's transaction with `Connection.asUser`, which for this login starts with `SET LOCAL ROLE trainwise_api` before naming the User in `app.user_id`.
+`asRealAthlete` in `athletes` finds the Athlete's User in a transaction of its own as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens the Athlete's transaction, which for this login starts with `SET LOCAL ROLE trainwise_api` before naming the User in `app.user_id`.
 So a job acting for an Athlete is held to exactly the policies a request from them is, and cannot act for a Synthetic Athlete at all.
+The jobs login's connection has no `asUser`, so the type checker refuses jobs code that acts for a User any other way.
 
 `domain/outbox/row-level-security.integration.spec.ts` proves this through the code and logins the Workers use.
 `domain/db/roles.integration.spec.ts` reads the catalogue as the owner, so a change fails it even where no test reads the object:

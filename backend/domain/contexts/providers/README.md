@@ -52,7 +52,8 @@ sequenceDiagram
   API-->>Jobs: relay, after commit
   Jobs->>WF: starts the instance named after the Connection
   loop one step per page, newest first
-    WF->>Budget: may I send one?
+    WF->>Budget: reserve a time for one request
+    WF->>WF: sleeps until that time
     WF->>ICU: GET /api/v1/athlete/{id}/activities
     WF->>WF: stores the page through training, and moves the progress on
   end
@@ -62,19 +63,28 @@ sequenceDiagram
   Its handler starts the `HistoryImport` Workflow on the jobs Worker, with an instance ID made of the Athlete's ID and when they connected, so a second delivery of the message finds the instance already there and a retried `PUT` that finds the Connection already made records nothing.
   Connecting again after a disconnect starts a new Import for the new Connection.
   A Synthetic Athlete has no Intervals.icu account, so connecting one starts nothing, and the Workflow could not act for one anyway, as below.
-- **Paging.** Intervals.icu lists Activities newest first between two local times, both included, with `oldest`, `newest` and `limit`, and gives no total.
+- **Paging.** Intervals.icu lists Activities between two local times, both included, with `oldest`, `newest` and `limit`, and gives no total.
+  Its [API docs](https://intervals.icu/api/v1/docs) say `listActivities` answers "in desc date order", by the Athlete's local start time, so a trip to another time zone can list an Activity out of UTC order but never out of local order.
+  The Import checks every page is newest first by local time, and fails rather than guess where the next page starts if it is not.
   Each page asks for 500, with only the 11 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity.
   An Athlete who trained twice a day for 5 years has about 3,650 Activities, so 8 requests.
-  The next page ends at the earliest start of the one before and skips the Activities already seen at that very time, so nothing is lost when two start together.
+  The next page ends at the earliest local start on the one before and skips the Activities already seen at that very time, so nothing is lost when two start together.
   A page shorter than 500 is the last.
+- **Strava stubs.** Intervals.icu's API answers an Activity it got from Strava with an empty stub, which carries `source: "STRAVA"` or a `_note`, with no time or data.
+  The Import skips each stub by those marks, never by what is missing, and pages on from the earliest time among the rest.
+  A full page with no usable time at all fails the Import, since it could not tell where to go on.
 - **Once each.** Each Activity is stored through [`training`](../training/README.md)'s `recordActivitiesFrom`, under its Intervals.icu ID, which a unique index keeps to one copy per Athlete.
   Fetching a page again, or importing again after a reconnect, adds nothing; the progress counts every Activity the Import brought in, new or already there.
-  An Activity whose type TrainWise has no Sport for yet, such as a swim, is skipped, as is one Intervals.icu lists without its data, which it does for Activities it got from Strava.
+  An Activity whose type TrainWise has no Sport for yet, such as a swim, is skipped.
 - **Retries.** Each page is a Workflow step, retried on its own up to 8 times, 15 seconds apart and doubling, so a page that fails is asked for again and the pages before it never are.
   Once a page has run out of retries, the progress says `failed` rather than running for ever, and the Workflow reports the error to Sentry.
   A token Intervals.icu no longer accepts, such as after the Athlete removed TrainWise there, also ends it as `failed`.
-- **Progress.** `providers.imports` holds one row per Athlete and Provider: whether it is `running`, `done` or `failed`, how many Activities it has brought in, when the Connection began and when it finished.
+  A 429 is no failure: the page waits and tries again, up to `TRIES_PER_PAGE`, 10, after which the Import fails rather than wait for ever.
+- **Stalled.** An Import whose progress has not moved for 2 hours, such as one whose Workflow was lost, is marked `failed` by a sweep the jobs Worker runs every hour, with its relay.
+  The sweep reads `providers.imports` across athletes as `trainwise_jobs`, which may see only `athlete_id`, `status` and `advanced_at`, and only for real Athletes, then marks each stalled one in its Athlete's own transaction.
+- **Progress.** `providers.imports` holds one row per Athlete and Provider: whether it is `running`, `done` or `failed`, how many Activities it has brought in, when the Connection began, when it last moved on in `advanced_at` and when it finished.
   It moves on in the same transaction that stores each page, so the count never runs ahead of the Activities.
+  `pages` counts the pages stored, and a page moves the count on only when it is the next one, so a step that is retried after its page was stored never counts it twice.
   The app reads it on every page of an Update, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
 - **Acting for the Athlete.** The jobs Worker's login looks up the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then works in that User's transaction as `trainwise_api`, with the same policies a request from them meets, through `asRealAthlete` in [`athletes`](../athletes/README.md).
 - **Disconnecting.** Each page's transaction holds the Connection with `FOR SHARE` from before it opens the token until the page is stored, so a disconnect waits for at most one page, and the token is never sent once the disconnect commits.
@@ -93,13 +103,17 @@ Intervals.icu limits the requests one app sends, across all its Athletes, accord
 | A rolling 15 minutes | An eighth of the daily limit, at least 2,500                 | 2,000                        |
 | A second             | About 10 from one address                                    | 5                            |
 
-Every Import asks one Durable Object, `IntervalsBudget`, before each request, so the limits hold however many Imports run at once.
-It keeps when each request of the last day went out, in its own SQLite, and answers either yes or how long to wait; the Workflow then sleeps that long and asks again.
+Every Import asks one Durable Object, `IntervalsBudget`, for a time to send each request, so the limits hold however many Imports run at once.
+It reserves the earliest time that fits every window, at least a fifth of a second after the last one it gave, so Imports that ask together each get their own time and never ask twice.
+The Workflow sleeps until that time once, then sends.
+The budget keeps only a count per minute for the last quarter hour and per quarter hour for the last day, so it stays small whatever the traffic, and it counts a minute or quarter in full while any of it is inside the window, so it never lets through too many.
 The daily figure assumes the smallest allowance, 5,000, and leaves 1,000 for the requests that do not ask the budget, such as connecting and disconnecting in the API.
 A Workflow's own timer, not a held request, does the waiting, so a waiting Import costs nothing.
 
 When Intervals.icu still answers 429, the Import waits as long as its `Retry-After` says, a minute when it says nothing, and tells the budget, which holds every other Import back as long.
 One Athlete's Import takes about a request per 500 Activities, so the daily figure allows hundreds of Imports a day.
+
+The budget is per environment: Intervals.icu counts requests per OAuth client, so staging and production need separate OAuth clients, or they share one budget without either knowing.
 
 ## Disconnecting
 
@@ -119,7 +133,7 @@ No log line, Sentry event or response carries a token: log lines take only the f
 ## Background jobs
 
 The Import and every later Sync need the token from a background job.
-A job that works for one Athlete runs in that Athlete's scope, as a request does, and reads the token through this context, so `trainwise_jobs`, the role for queries across athletes, holds nothing on `providers.connections` or `providers.imports`.
+A job that works for one Athlete runs in that Athlete's scope, as a request does, and reads the token through this context, so `trainwise_jobs`, the role for queries across athletes, holds nothing on `providers.connections`, and on `providers.imports` only `SELECT` on `athlete_id`, `status` and `advanced_at` of real Athletes, for the [stalled sweep](#importing-history).
 That keeps every Athlete's tokens out of reach of a query that looks across athletes.
 If a Sync ever needs to find the Athletes a webhook names, by their Intervals.icu ID, the narrowest grant is `SELECT` on `athlete_id` and `provider_athlete_id` alone, never on the token.
 
@@ -129,16 +143,17 @@ If a Sync ever needs to find the Athletes a webhook names, by their Intervals.ic
 Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
 One Intervals.icu account may be connected to several Athletes, so `provider_athlete_id` is not unique, and a webhook that names it reaches every Athlete connected to that account.
 The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on both, each with its own policy on `athletes.current_athlete_id()`.
+`trainwise_jobs` reads three columns of `providers.imports`, as [Background jobs](#background-jobs) says.
 
 ## Entry points
 
 `index.ts` exports `startConnectingIntervals`, `finishConnectingIntervals`, `disconnectIntervals`, `intervalsConnectionOf`, which answers the Connection without its token, and `appReturnUrl`, for the return.
-For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, and `decideRequest` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object decides with.
+For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
 
 ## Testing
 
 Nothing here ever calls the real Intervals.icu.
 `tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
-A test sets how many it holds, fails the next requests with a status such as 429, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
+A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
 The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
 The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.
