@@ -1,4 +1,4 @@
-# A person signs in with an emailed code, and lands on their Activities.
+# A person signs in with an emailed code, connects Intervals.icu if they have not, and lands on their Activities.
 # A `+clerk_test` address is one of Clerk's test addresses: in a development instance, no email is sent and the code is always 424242.
 # The first run signs the address up, and every later run signs it in; both ask for the same code.
 appId: dev.trainwise.app
@@ -25,6 +25,20 @@ appId: dev.trainwise.app
       - tapOn: Last name
       - inputText: Test
       - tapOn: Continue
+# An Athlete who has not connected Intervals.icu is sent to connect it first, here against the fake Intervals.icu.
+- extendedWaitUntil:
+    visible:
+      id: connect-intervals|last-updated
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: connect-intervals
+    commands:
+      - tapOn:
+          id: connect
+      - runFlow: subflows/at-intervals.yaml
+      - tapOn: Approve
 # Home reads from the phone's database, and says when it last fetched what changed.
 - extendedWaitUntil:
     visible:

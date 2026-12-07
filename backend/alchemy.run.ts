@@ -176,6 +176,11 @@ export default Alchemy.Stack(
         CLERK_ISSUER: Config.String('CLERK_ISSUER'),
         // Asks the jobs Worker to relay once a request's transaction commits.
         JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
+        INTERVALS_URL: 'https://intervals.icu',
+        INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
+        INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),
+        // Seals Intervals.icu tokens at rest; replacing it means every Athlete connects again.
+        PROVIDER_TOKEN_KEY: (yield* Alchemy.Random('provider-token-key')).text,
       },
       domain: 'api.trainwise.dev',
       // One public address, so the zone's security rules see every request.

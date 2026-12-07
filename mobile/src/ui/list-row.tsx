@@ -12,6 +12,7 @@ interface ListRowProps {
   readonly value?: string
   /** Makes the row open something, and shows a chevron to say so. */
   readonly onPress?: () => void
+  readonly testID?: string
 }
 
 /**
@@ -19,7 +20,13 @@ interface ListRowProps {
  * accessibility text sizes the value moves under the title instead of
  * squeezing it.
  */
-export function ListRow({ title, detail, value, onPress }: ListRowProps) {
+export function ListRow({
+  title,
+  detail,
+  value,
+  onPress,
+  testID,
+}: ListRowProps) {
   const { fontScale } = useWindowDimensions()
   const content = (
     <>
@@ -45,9 +52,15 @@ export function ListRow({ title, detail, value, onPress }: ListRowProps) {
   )
   const row = 'min-h-11 flex-row items-center gap-3 border-b border-border py-3'
 
-  if (onPress === undefined) return <View className={row}>{content}</View>
+  if (onPress === undefined)
+    return (
+      <View testID={testID} className={row}>
+        {content}
+      </View>
+    )
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={[title, detail, value]
         .filter((part) => part !== undefined)

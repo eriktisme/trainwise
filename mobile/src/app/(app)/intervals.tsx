@@ -1,0 +1,113 @@
+import { startTransition, useActionState } from 'react'
+import { Alert, View } from 'react-native'
+
+import { formatDate } from '@/format/format'
+import { type IntervalsState, useIntervals } from '@/providers/intervals'
+import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { Screen } from '@/ui/screen'
+import { ErrorState, LoadingState } from '@/ui/states'
+import { Text } from '@/ui/text'
+
+type Action = 'connect' | 'disconnect' | 'recheck'
+
+/** Whether Intervals.icu is connected, and the way to disconnect it, or connect it again. */
+export default function IntervalsScreen() {
+  const { state, connect, disconnect, recheck } = useIntervals()
+  const [failed, act, busy] = useActionState(
+    async (_: boolean, action: Action) =>
+      (await { connect, disconnect, recheck }[action]()) !== undefined,
+    false
+  )
+
+  return (
+    <View testID="intervals" className="flex-1 bg-background">
+      <Screen title="Intervals.icu" back="Home">
+        {failed ? (
+          <ErrorState
+            title="Intervals.icu did not answer"
+            message="Nothing changed. This is usually brief, so try again in a minute."
+          />
+        ) : null}
+        <Connection
+          state={state}
+          busy={busy}
+          act={(action) => startTransition(() => act(action))}
+        />
+        <Text variant="caption">
+          TrainWise only reads. It never changes anything in Intervals.icu.
+        </Text>
+      </Screen>
+    </View>
+  )
+}
+
+function Connection({
+  state,
+  busy,
+  act,
+}: {
+  readonly state: IntervalsState
+  readonly busy: boolean
+  readonly act: (action: Action) => void
+}) {
+  if (state.status === 'checking' || (busy && state.status === 'unknown'))
+    return <LoadingState label="Checking Intervals.icu" />
+  // Without an answer the connection may well be fine, so offering to connect would mislead.
+  if (state.status === 'unknown')
+    return (
+      <View testID="could-not-check">
+        <ErrorState
+          title="Could not check"
+          message="TrainWise could not reach its server to see whether Intervals.icu is connected. Nothing has changed."
+          onRetry={() => act('recheck')}
+        />
+      </View>
+    )
+
+  const connected = state.status === 'connected'
+  const confirmDisconnect = () =>
+    Alert.alert(
+      'Disconnect Intervals.icu?',
+      'TrainWise stops reading your training, forgets its access, and is removed from the apps you have authorised in Intervals.icu. Your training there stays as it is.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Disconnect',
+          style: 'destructive',
+          onPress: () => act('disconnect'),
+        },
+      ]
+    )
+
+  return (
+    <Card>
+      <View className="gap-1">
+        <Text variant="heading">
+          {connected ? 'Connected' : 'Not connected'}
+        </Text>
+        <Text variant="caption">
+          {connected
+            ? `Since ${formatDate(new Date(state.connectedAt))}`
+            : 'TrainWise reads your training history from Intervals.icu.'}
+        </Text>
+      </View>
+      {busy ? (
+        <LoadingState label="Waiting for Intervals.icu" />
+      ) : connected ? (
+        <Button
+          testID="disconnect"
+          label="Disconnect Intervals.icu"
+          variant="outline"
+          onPress={confirmDisconnect}
+        />
+      ) : (
+        <Button
+          testID="connect"
+          label="Connect Intervals.icu"
+          onPress={() => act('connect')}
+        />
+      )}
+    </Card>
+  )
+}

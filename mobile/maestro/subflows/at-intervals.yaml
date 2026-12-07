@@ -1,0 +1,11 @@
+# Waits for Intervals.icu's page in the sign-in sheet, past iOS's question about signing in with it.
+appId: dev.trainwise.app
+---
+- runFlow:
+    when:
+      visible: Continue
+    commands:
+      - tapOn: Continue
+- extendedWaitUntil:
+    visible: Approve
+    timeout: 15000

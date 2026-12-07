@@ -107,6 +107,24 @@ The Clerk instance needs, once, in its dashboard:
 
 Native components need a development build, so sign-in does not work in Expo Go.
 
+## Connecting Intervals.icu
+
+Every Activity reaches TrainWise from Intervals.icu, so setup starts there: a signed-in Athlete who has not connected it sees only `connect-intervals`, the first step of setup, until they do.
+`src/providers/connected-stack.tsx` holds the tabs and the Intervals.icu screen behind that step, and a Synthetic Athlete, whose training is made up, is never held there.
+With no answer from the API, such as with no signal, nothing is held back, and after 4 seconds it stops waiting.
+It asks again when the Athlete comes back to the app.
+
+Connect opens Intervals.icu in the system's sign-in sheet, `openAuthSessionAsync` from `expo-web-browser`, which on iOS is `ASWebAuthenticationSession`.
+Intervals.icu returns to the API, which sends the sheet on to `trainwise://connect-intervals`; the sheet catches that link, closes, and the app hands the code to the API, which finishes connecting on the server, as [`providers`](../backend/domain/contexts/providers/README.md) describes.
+The phone never holds an Intervals.icu token.
+Closing the sheet, saying no, or an error each bring the connect screen back with why, and Try again.
+
+`trainwise://intervals` shows whether Intervals.icu is connected and since when, and disconnects it.
+Home links to it, under the title.
+With no answer from the API it says it could not check, with Try again, rather than offering to connect.
+
+The local API talks to a fake Intervals.icu, whose consent page has Approve and Deny, so `maestro/connect-intervals.yaml` connects and disconnects with no account anywhere.
+
 ## State and effects
 
 The app never calls React's `useState`, `useEffect`, `useLayoutEffect` or `useInsertionEffect`, and lint fails on any use of them, inline disables included.
@@ -201,6 +219,7 @@ A phone can run an older build for weeks and then jump several versions, so a mi
   Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
   It expects the bundler on port 8081; when another checkout already has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.
   `sign-in.yaml` signs in as one of Clerk's test addresses, so it sends no email, and needs the Clerk instance to sign people in with an email code alone.
+  It then connects Intervals.icu against the local API's fake one, if the Athlete has not, so every flow after it starts on Home.
 - **The building blocks** show together in the gallery, which a development build opens at `trainwise://gallery` and a release build never reaches.
   `gallery.yaml` photographs it page by page in the light and the dark theme.
   `pnpm --filter mobile e2e:gallery` takes those pictures at the default text size and again at iOS's largest accessibility size, into `mobile/screenshots`, then sets the simulator back.

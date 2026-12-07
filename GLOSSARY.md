@@ -162,6 +162,11 @@ A service or store outside TrainWise that holds the **Athlete**'s data or receiv
 Everything imported keeps which **Provider** it came from.
 _Avoid_: integration, source, platform
 
+**Connection**:
+The **Athlete**'s permission for TrainWise to read their data at a **Provider**, which they give at the **Provider** and can take back at any time.
+Without one, nothing is imported from that **Provider**.
+_Avoid_: link, authorization, account
+
 **Import**:
 The first full copy of everything a **Provider** holds for the **Athlete**, history included.
 Running it again never creates duplicates.

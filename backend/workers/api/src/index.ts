@@ -1,8 +1,23 @@
-import { Athlete, UpdatePage } from '@repo/contracts'
+import {
+  Athlete,
+  ConnectIntervals,
+  type IntervalsConnection,
+  IntervalsRefusal,
+  UpdatePage,
+} from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono } from 'hono'
 
 import { currentAthlete, signIn } from '@/domain/contexts/athletes'
+import {
+  appReturnUrl,
+  type Connection,
+  disconnectIntervals,
+  finishConnectingIntervals,
+  intervalsConnectionOf,
+  type ProvidersSettings,
+  startConnectingIntervals,
+} from '@/domain/contexts/providers'
 import { activitiesStoredAfter } from '@/domain/contexts/training'
 import { type AthleteScope, connect } from '@/domain/db/connection'
 import { recordMessage } from '@/domain/outbox'
@@ -144,7 +159,86 @@ v1.post('/noop', async (c) => {
   return c.body(null, 202)
 })
 
+const providersSettings = (env: ApiEnv): ProvidersSettings => ({
+  intervals: {
+    url: env.INTERVALS_URL,
+    clientId: env.INTERVALS_CLIENT_ID,
+    clientSecret: env.INTERVALS_CLIENT_SECRET,
+  },
+  tokenKey: env.PROVIDER_TOKEN_KEY,
+})
+
+// Intervals.icu returns the browser here, so it is the address registered with it.
+const RETURN_PATH = '/providers/intervals/return'
+
+const redirectUriOf = (c: Context): string =>
+  `${new URL(c.req.url).origin}${RETURN_PATH}`
+
+const statusOf = (connection: Connection | undefined): IntervalsConnection =>
+  connection === undefined
+    ? { status: 'not connected' }
+    : { status: 'connected', connectedAt: connection.connectedAt.toISOString() }
+
+v1.get('/providers/intervals', async (c) =>
+  c.json(statusOf(await asSignedInAthlete(c, intervalsConnectionOf)))
+)
+
+v1.post('/providers/intervals/authorize', async (c) => {
+  const authorizeUrl = await asSignedInAthlete(c, (athlete) =>
+    startConnectingIntervals(
+      athlete,
+      providersSettings(c.env),
+      redirectUriOf(c)
+    )
+  )
+  return c.json({ authorizeUrl })
+})
+
+v1.put('/providers/intervals', async (c) => {
+  const request = ConnectIntervals.safeParse(
+    await c.req.json().catch(() => null)
+  )
+  if (!request.success) return c.json({ error: 'invalid' }, 400)
+  const connecting = await asSignedInAthlete(c, (athlete) =>
+    finishConnectingIntervals(athlete, providersSettings(c.env), {
+      ...request.data,
+      redirectUri: redirectUriOf(c),
+    })
+  )
+  if (connecting.outcome === 'connected')
+    return c.json(statusOf(connecting.connection))
+  return c.json(
+    IntervalsRefusal.parse({ error: connecting.outcome }),
+    connecting.outcome === 'unavailable' ? 502 : 409
+  )
+})
+
+v1.delete('/providers/intervals', async (c) => {
+  const disconnecting = await disconnectIntervals(
+    (work) => asSignedInAthlete(c, work),
+    providersSettings(c.env)
+  )
+  if (
+    disconnecting.outcome === 'disconnected' &&
+    disconnecting.revocation !== 'revoked'
+  )
+    log({
+      service: SERVICE,
+      event: 'intervals revocation skipped',
+      reason:
+        disconnecting.revocation === 'unopenable'
+          ? 'token did not open'
+          : 'intervals unavailable',
+      route: c.req.routePath,
+    })
+  return c.json(statusOf(undefined))
+})
+
 app.route('/v1', v1)
+
+app.get(RETURN_PATH, (c) =>
+  c.redirect(appReturnUrl(new URL(c.req.url).searchParams), 302)
+)
 
 /*
  * Ready means the database answers, so a deploy or a local start that cannot

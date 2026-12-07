@@ -21,6 +21,7 @@ flowchart LR
   jobs --> nightly[[NightlyRun Workflow]]
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
+  api -->|OAuth| icu[Intervals.icu]
 ```
 
 ## What you will find
@@ -66,11 +67,36 @@ CLERK_JWT_KEY="-----BEGIN PUBLIC KEY-----..."        # API keys, Show JWT public
 
 The tests never reach Clerk: `tests/clerk.ts` makes a key pair per run and signs tokens shaped like Clerk's.
 
+## Intervals.icu
+
+Athletes connect their Intervals.icu account through OAuth, as [`providers`](domain/contexts/providers/README.md) describes.
+TrainWise is registered with Intervals.icu as an OAuth app, at `https://intervals.icu/oauth/apply`, signed in as the Athlete who owns it.
+It starts as Pending and works only once Intervals.icu approves it; its management page then shows the client ID and secret.
+Its redirect URIs are the API's return address, one per place the API runs:
+
+```text
+https://api.trainwise.dev/providers/intervals/return
+http://127.0.0.1/providers/intervals/return   # local; Intervals.icu ignores the port on a loopback address
+```
+
+The API needs three values:
+
+```bash
+INTERVALS_CLIENT_ID=...       # the app's management page
+INTERVALS_CLIENT_SECRET=...   # the same page; a secret, never committed
+PROVIDER_TOKEN_KEY=...        # seals stored tokens; Alchemy makes it deployed, and dev-env locally
+```
+
+Locally the API talks to a fake Intervals.icu, the `intervals` Worker that `pnpm env:start backend` starts from `tests/fake-intervals`, so a phone connects with no app registered.
+It stays on the fake one even when `backend/.env` holds `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET` for a deploy, so a copied `.env` never sends local work to the real Intervals.icu.
+To use the real one locally, also add `INTERVALS=real` to `backend/.env` and restart the backend.
+A test environment always uses the fake one, whatever `backend/.env` says, because the manifest's `testSettings` mark it as a test.
+
 ## Contexts
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.
 Seven are planned: `athletes`, `planning`, `training`, `wellness`, `coaching`, `providers` and `sync`.
-Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md) and [`training`](domain/contexts/training/README.md) exist.
+Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md), [`training`](domain/contexts/training/README.md) and [`providers`](domain/contexts/providers/README.md) exist.
 
 A context lives in `domain/contexts/<name>/`, in four layers:
 
@@ -340,6 +366,8 @@ Put the production Clerk instance's values in `backend/.env`, as [Sessions](#ses
 SENTRY_DSN=https://...
 ```
 
+Put the Intervals.icu app's `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET` there too, as [Intervals.icu](#intervalsicu) describes.
+
 Alchemy's record of what is deployed holds secrets, such as the owner's connection details and `trainwise_worker`'s password, so it encrypts each one with a passphrase before writing it.
 Make one once, keep it in a password manager, and put it in `backend/.env` on every machine that deploys:
 
@@ -391,6 +419,7 @@ Everything else is a unit test, without Docker:
 
 An integration test never reaches the network.
 Clerk, Intervals.icu and Claude are faked at their HTTP boundary, as `tests/clerk.ts` fakes Clerk with a key pair made for each run, so a test fails because the code is wrong and never because a service is down.
+Intervals.icu's stand-in, `tests/fake-intervals`, runs as the `intervals` Worker, which a spec that does not need it names in its `without`.
 
 ### Running them
 
