@@ -8,11 +8,11 @@ It is the first part of the simulation laboratory the [product brief](../../../P
 
 ## The roster
 
-| Key             | Who they are                                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| `two-event`     | A first marathon and a 300 km ride 13 days apart, on 7 to 11 hours a week, gym twice, two weeks off for surgery |
-| `novice`        | A first half marathon on 3 to 4 hours a week, running easy days too hard                                        |
-| `time-crunched` | Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions                             |
+| Key             | Who they are                                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `two-event`     | An early-summer 10 km race (A) and a late-summer 180 km sportive (B) about 10 weeks apart, on 6 to 9 hours a week, gym once, two weeks off ill |
+| `novice`        | A first half marathon on 3 to 4 hours a week, running easy days too hard                                                                       |
+| `time-crunched` | Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions                                                            |
 
 Their numbers are invented.
 The Goal Events are only the shape of their training for now: no Goal Event is stored until Goal Events exist.

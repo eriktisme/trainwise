@@ -36,76 +36,68 @@ const share = (hours: number, part: number): number =>
 const twoEvent: SyntheticAthlete = {
   key: 'two-event',
   description:
-    'A first marathon and a 300 km ride 13 days apart, on 7 to 11 hours a week, with two weeks off for surgery',
+    'An early-summer 10 km race and a late-summer 180 km sportive about 10 weeks apart, on 6 to 9 hours a week, with two weeks off ill',
   body: {
-    thresholdPaceSecondsPerKm: 285,
-    thresholdPowerWatts: 265,
-    thresholdHeartRate: 168,
+    thresholdPaceSecondsPerKm: 255,
+    thresholdPowerWatts: 290,
+    thresholdHeartRate: 174,
   },
   weekOf: (week, weeks) => {
-    const surgery = weeks - 8
-    if (week === surgery || week === surgery + 1) return []
+    const illness = weeks - 12
+    if (week === illness || week === illness + 1) return []
     const progress = week / Math.max(1, weeks - 1)
-    const recovery = week % 4 === 3 || week === surgery + 2
-    // Kept inside 7.4 to 10.4, so day-to-day noise stays within 7 to 11 hours.
-    const hours = clamp((7 + 4 * progress) * (recovery ? 0.8 : 1), 7.4, 10.4)
-    const endurance = hours - 1.5
+    const recovery = week % 3 === 2 || week === illness + 2
+    // Kept inside 6.4 to 8.55, so day-to-day noise stays within 6 to 9 hours.
+    const hours = clamp((6 + 3 * progress) * (recovery ? 0.85 : 1), 6.4, 8.55)
+    const endurance = hours - 0.75
     return [
       {
-        day: 0,
-        startHour: 18,
+        day: 1,
+        startHour: 6,
+        sport: 'running',
+        name: 'Track intervals',
+        minutes: share(endurance, 0.13),
+        intensity: 0.95,
+      },
+      {
+        day: 2,
+        startHour: 19,
+        sport: 'strength',
+        name: 'Strength',
+        minutes: 45,
+        intensity: 0.65,
+      },
+      {
+        day: 3,
+        startHour: 6,
+        sport: 'cycling',
+        name: 'Tempo ride',
+        minutes: share(endurance, 0.17),
+        intensity: 0.82,
+      },
+      {
+        day: 4,
+        startHour: 12,
         sport: 'running',
         name: 'Easy run',
         minutes: share(endurance, 0.12),
         intensity: 0.7,
       },
       {
-        day: 1,
-        startHour: 7,
-        sport: 'strength',
-        name: 'Strength',
-        minutes: 45,
-        intensity: 0.65,
-      },
-      {
-        day: 2,
-        startHour: 18,
-        sport: 'running',
-        name: 'Threshold intervals',
-        minutes: share(endurance, 0.14),
-        intensity: 0.92,
-      },
-      {
-        day: 3,
-        startHour: 18,
-        sport: 'cycling',
-        name: 'Endurance ride',
-        minutes: share(endurance, 0.18),
-        intensity: 0.68,
-      },
-      {
-        day: 4,
-        startHour: 7,
-        sport: 'strength',
-        name: 'Strength',
-        minutes: 45,
-        intensity: 0.65,
-      },
-      {
         day: 5,
-        startHour: 8,
-        sport: 'running',
-        name: 'Long run',
-        minutes: share(endurance, 0.22),
-        intensity: 0.74,
+        startHour: 9,
+        sport: 'cycling',
+        name: 'Long ride',
+        minutes: share(endurance, 0.4),
+        intensity: 0.65,
       },
       {
         day: 6,
-        startHour: 8,
-        sport: 'cycling',
-        name: 'Long ride',
-        minutes: share(endurance, 0.34),
-        intensity: 0.66,
+        startHour: 10,
+        sport: 'running',
+        name: 'Long run',
+        minutes: share(endurance, 0.18),
+        intensity: 0.73,
       },
     ]
   },

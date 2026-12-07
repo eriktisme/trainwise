@@ -49,26 +49,26 @@ describe('a simulated season', () => {
     }
   })
 
-  it('keeps the two-event athlete on 7 to 11 hours a week, apart from two weeks off for surgery', () => {
+  it('keeps the two-event athlete on 6 to 9 hours a week, apart from two weeks off ill', () => {
     const hours = weeklyHours(seasonOf('two-event'))
 
     const off = hours.flatMap((total, week) => (total === 0 ? [week] : []))
     expect(off).toHaveLength(2)
     expect(off[1]).toBe((off[0] ?? 0) + 1)
     for (const total of hours.filter((week) => week > 0)) {
-      expect(total).toBeGreaterThanOrEqual(7)
-      expect(total).toBeLessThanOrEqual(11)
+      expect(total).toBeGreaterThanOrEqual(6)
+      expect(total).toBeLessThanOrEqual(9)
     }
   })
 
-  it('gives the two-event athlete runs, rides and two gym sessions a week', () => {
+  it('gives the two-event athlete runs, rides and one gym session a week', () => {
     const season = seasonOf('two-event')
     const strength = season.filter((a) => a.sport === 'strength')
 
     expect(new Set(season.map((a) => a.sport))).toEqual(
       new Set(['running', 'cycling', 'strength'])
     )
-    expect(strength).toHaveLength(2 * (WEEKS - 3) + 1)
+    expect(strength).toHaveLength(WEEKS - 3 + 1)
   })
 
   it('keeps the novice on 3 to 4 hours a week, running and never riding', () => {
