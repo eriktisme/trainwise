@@ -16,6 +16,7 @@ export interface LocalSentry {
 export interface SentEvent {
   readonly raw: string
   readonly event: {
+    readonly transaction?: string
     readonly exception?: {
       readonly values?: readonly {
         readonly type?: string
