@@ -12,6 +12,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/ui`, the building blocks every screen is made from, such as `Screen`, `Text`, `Button` and the tab bar, and `src/app/gallery.tsx`, a screen that shows them all in development builds.
 - `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
 - `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
+- `src/outbox`, the outbox that keeps each change the Athlete makes until TrainWise answers it, described under [Sending changes](#sending-changes).
 - `src/activities`, how an Activity reads on screen.
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
@@ -200,7 +201,45 @@ Each page is stored with its cursor in one transaction, so a phone that loses si
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
-The app only reads in Stage 1; sending changes made on the phone arrives with the outbox in Stage 2.
+A change the Athlete makes is saved on the phone at once and sent later, as [Sending changes](#sending-changes) describes.
+
+### Sending changes
+
+An Athlete can add time off or set a goal at a trailhead with no signal, so nothing they change waits on the network.
+The screen writes the change to the phone's own tables, where it shows straight away, and adds a Command to the outbox, the `outbox` table, in the same transaction.
+A Command is the change as TrainWise's API understands it, named in [`@repo/contracts`](../packages/contracts/README.md#commands), such as `addGoalEvent`, with an ID made on the phone.
+
+`src/outbox/send.ts` sends the outbox whenever it can: once the database is ready, after every change, each time the app comes to the front and when the phone gets signal back.
+It sends the oldest Commands first, 50 at a time, and before each Update, so an Update never brings back what a waiting change replaced.
+Only one send runs at a time, and a change saved during one goes out in another round straight after it, so a Command is never in two requests at once.
+A send that finds no signal or a failing API tries again after 2 seconds, then 4, doubling to at most 5 minutes; it starts over at 2 seconds once a send works.
+The same Command sent twice is still harmless, because the API remembers every Command ID it has answered.
+
+Each answer is stored as it arrives, in one transaction per batch.
+An accepted Command leaves the outbox.
+A refused one stays, marked refused with TrainWise's reason, and `ChangesNotice` on Home shows it as "A change was not saved", with the reason, until the Athlete dismisses it.
+When TrainWise answers fewer Commands than were sent, one of them failed with an error, so the rest stay in the outbox and go again, in the same order, on the next try.
+
+The outbox is a table in the phone database, so it survives the app closing, the phone restarting and an app update, whose migrations keep its rows.
+It is deleted with the database when the Athlete signs out, waiting changes included; nothing yet warns them first.
+
+A screen saves a change like this:
+
+```ts
+saveChange(db, (tx) => {
+  const goalEvent = { id: newId(), name, on, priority }
+  tx.insert(goalEvents).values(goalEvent).run()
+  addCommand(tx, {
+    id: newId(),
+    name: 'addGoalEvent',
+    payload: goalEvent,
+    createdAt: new Date(),
+  })
+})
+```
+
+`newId` makes a UUIDv7 from the phone's secure random source, for the Command and for any record it creates.
+A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change.
 
 ### Changing the tables
 
