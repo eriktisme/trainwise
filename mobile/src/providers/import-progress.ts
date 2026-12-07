@@ -34,6 +34,6 @@ export const describeImport = (
   return {
     kind: 'failed',
     title: 'Not all your training came in',
-    message: `${activities(progress.activities)} came in before Intervals.icu stopped answering. Disconnect and connect it again to bring in the rest.`,
+    message: `Bringing in your training stopped after ${activities(progress.activities)}. Disconnect Intervals.icu and connect it again to bring in the rest.`,
   }
 }

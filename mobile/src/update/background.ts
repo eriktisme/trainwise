@@ -5,78 +5,83 @@ import { callApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 
-import {
-  type UpdateOutcome,
-  followsImport,
-  readImportProgress,
-  runUpdate,
-} from './update'
+import { coalesced, nextFollow, type Seen } from './follow'
+import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
 
-const running = new WeakMap<Database, Promise<UpdateOutcome>>()
+const updaters = new WeakMap<Database, () => Promise<UpdateOutcome>>()
 const followed = new WeakSet<Database>()
-const nextFollow = new WeakMap<Database, ReturnType<typeof setTimeout>>()
-
-// Often enough that the count on Home keeps moving, and well inside the API's 60 Updates a minute.
-const FOLLOW_IMPORT_MS = 5000
+const following = new WeakMap<Database, ReturnType<typeof setTimeout>>()
+const seen = new WeakMap<Database, Seen>()
 
 /*
  * While an Import runs and the app is in front, Updates come every few
  * seconds, so its progress and the Activities it stores arrive as it goes.
  */
-const followImport = (db: Database): void => {
+const followImport = (db: Database, outcome: UpdateOutcome): void => {
   if (
     !followed.has(db) ||
-    nextFollow.has(db) ||
-    AppState.currentState !== 'active' ||
-    !followsImport(readImportProgress(db))
+    following.has(db) ||
+    AppState.currentState !== 'active'
   )
     return
-  nextFollow.set(
+  const next = nextFollow({
+    progress: readImportProgress(db),
+    outcome,
+    seen: seen.get(db),
+    now: Date.now(),
+  })
+  if (next === undefined) {
+    seen.delete(db)
+    return
+  }
+  seen.set(db, next.seen)
+  following.set(
     db,
     setTimeout(() => {
-      nextFollow.delete(db)
+      following.delete(db)
       void updateNow(db)
-    }, FOLLOW_IMPORT_MS)
+    }, next.afterMs)
   )
 }
 
+const update = async (db: Database): Promise<UpdateOutcome> => {
+  // The outbox goes first, so this Update already brings what TrainWise made of the changes just sent.
+  const sent = await sendNow(db)
+  const updated = await runUpdate({
+    db,
+    fetchPage: (cursor) =>
+      callApi(
+        cursor === null
+          ? '/v1/updates'
+          : `/v1/updates?cursor=${encodeURIComponent(cursor)}`,
+        UpdatePage
+      ),
+  })
+  if (sent.ok && updated.ok) caughtUp(db)
+  // A failed send has already asked for a retry; a failed Update after a send that worked asks here.
+  else if (
+    sent.ok &&
+    !updated.ok &&
+    (updated.reason === 'offline' || updated.reason === 'failed')
+  )
+    retryLater(db)
+  followImport(db, updated)
+  return updated
+}
+
 /**
- * Updates the phone's database now. Asking while an Update is running joins
- * it, so a pull to refresh and the app coming to the front never fetch the
- * same page twice.
+ * Updates the phone's database now. Asking while an Update is running runs
+ * one more right after it, so a change made meanwhile, such as connecting
+ * Intervals.icu, is never missed, and a pull to refresh and the app coming to
+ * the front together still fetch each page only twice at most.
  */
 export const updateNow = (db: Database): Promise<UpdateOutcome> => {
-  const current = running.get(db)
-  if (current !== undefined) return current
-  // The outbox goes first, so this Update already brings what TrainWise made of the changes just sent.
-  const next = sendNow(db)
-    .then(async (sent) => {
-      const updated = await runUpdate({
-        db,
-        fetchPage: (cursor) =>
-          callApi(
-            cursor === null
-              ? '/v1/updates'
-              : `/v1/updates?cursor=${encodeURIComponent(cursor)}`,
-            UpdatePage
-          ),
-      })
-      if (sent.ok && updated.ok) caughtUp(db)
-      // A failed send has already asked for a retry; a failed Update after a send that worked asks here.
-      else if (
-        sent.ok &&
-        !updated.ok &&
-        (updated.reason === 'offline' || updated.reason === 'failed')
-      )
-        retryLater(db)
-      return updated
-    })
-    .finally(() => {
-      running.delete(db)
-      followImport(db)
-    })
-  running.set(db, next)
-  return next
+  let updater = updaters.get(db)
+  if (updater === undefined) {
+    updater = coalesced(() => update(db))
+    updaters.set(db, updater)
+  }
+  return updater()
 }
 
 /**
@@ -94,7 +99,8 @@ export const updateInBackground = (db: Database): void => {
   onClose(db, () => {
     subscription.remove()
     followed.delete(db)
-    clearTimeout(nextFollow.get(db))
-    nextFollow.delete(db)
+    clearTimeout(following.get(db))
+    following.delete(db)
+    seen.delete(db)
   })
 }

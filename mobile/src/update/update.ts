@@ -79,13 +79,6 @@ export const readImportProgress = (
 ): typeof schema.importProgress.$inferSelect | undefined =>
   db.select().from(schema.importProgress).get()
 
-/** Whether the phone should ask again soon, to follow an Import that is still running. */
-export const followsImport = (
-  progress:
-    | Pick<typeof schema.importProgress.$inferSelect, 'status'>
-    | undefined
-): boolean => progress?.status === 'running'
-
 /**
  * Stores one page of changes and its cursor together, so a phone that loses
  * signal between pages carries on from the last page it stored. The last page
@@ -159,7 +152,9 @@ export const runUpdate = async ({
   // Only these: one accepted while the Update runs may come after the pages it fetches.
   const settled = acceptedIds(db)
   const fail = (failure: Failure): Failure => {
-    writeUpdateState(db, { failure: failure.reason })
+    // Slowing down is not a failure to show: the next Update simply comes later.
+    if (failure.reason !== 'rate limited')
+      writeUpdateState(db, { failure: failure.reason })
     return failure
   }
   for (;;) {

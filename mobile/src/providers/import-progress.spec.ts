@@ -28,7 +28,7 @@ describe('describeImport', () => {
     expect(describeImport({ status: 'failed', activities: 412 })).toMatchObject(
       {
         kind: 'failed',
-        message: expect.stringContaining('412 Activities came in'),
+        message: expect.stringContaining('412 Activities'),
       }
     )
   })
