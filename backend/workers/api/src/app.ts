@@ -1,0 +1,300 @@
+import {
+  Athlete,
+  ConnectIntervals,
+  type IntervalsConnection,
+  IntervalsRefusal,
+  UpdatePage,
+} from '@repo/contracts'
+import * as Sentry from '@sentry/cloudflare'
+import { type Context, Hono, type MiddlewareHandler } from 'hono'
+
+import { currentAthlete, signIn } from '@/domain/contexts/athletes'
+import {
+  appReturnUrl,
+  type Connection,
+  disconnectIntervals,
+  finishConnectingIntervals,
+  intervalsConnectionOf,
+  type ProvidersSettings,
+  startConnectingIntervals,
+} from '@/domain/contexts/providers'
+import { activitiesStoredAfter } from '@/domain/contexts/training'
+import { type AthleteScope, connect } from '@/domain/db/connection'
+import { recordMessage } from '@/domain/outbox'
+import { errorIdentity, log } from '@/domain/platform/log'
+import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
+import { checkSession, type Session } from '@/domain/platform/session'
+
+import wrangler from '../wrangler.json' with { type: 'json' }
+import { decodeCursor, encodeCursor } from './update-cursor'
+
+const SERVICE = 'api'
+
+/*
+ * Deployed, Alchemy binds HYPERDRIVE, whose connection string reaches Neon
+ * through Cloudflare's pool. Locally there is no Hyperdrive: dev-env passes
+ * DATABASE_URL, the address of the environment's own Postgres.
+ */
+export type ApiEnv = Env & {
+  readonly HYPERDRIVE?: Hyperdrive
+  // The jobs Worker's Relay entrypoint, reached without a public URL.
+  readonly JOBS: { readonly relay: () => Promise<number> }
+}
+
+const databaseUrlOf = (env: ApiEnv): string => {
+  const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
+  if (url === '') throw new Error('The API has no database to reach.')
+  return url
+}
+
+export const app = new Hono<{ Bindings: ApiEnv }>()
+
+type V1 = { Bindings: ApiEnv; Variables: { session: Session } }
+
+/*
+ * Everything under /v1 belongs to a signed-in person. A request without a
+ * current Clerk session is refused before any route runs.
+ */
+const v1 = new Hono<V1>()
+
+// Only locally, for the tests: anyone signed in could fill a deployed outbox with it.
+v1.use('/noop', async (c, next) =>
+  c.env.ENVIRONMENT === 'local' ? next() : c.json({ error: 'not found' }, 404)
+)
+
+v1.use(async (c, next) => {
+  const check = await checkSession(c.req.header('Authorization'), {
+    jwtKey: c.env.CLERK_JWT_KEY,
+    issuer: c.env.CLERK_ISSUER,
+  })
+  if (!check.ok) {
+    log({ service: SERVICE, event: 'session refused', reason: check.reason })
+    return c.json({ error: 'unauthenticated' }, 401)
+  }
+  c.set('session', check.session)
+  return next()
+})
+
+type Budget = {
+  [K in keyof ApiEnv]-?: ApiEnv[K] extends RateLimit ? K : never
+}[keyof ApiEnv]
+
+/*
+ * Counts a route's requests per signed-in User, so one account cannot run up
+ * costs for everyone. The binding cannot say when its window ends, so
+ * Retry-After is its whole period.
+ */
+const withinBudget =
+  (budget: Budget): MiddlewareHandler<V1> =>
+  async (c, next) => {
+    const { success } = await c.env[budget].limit({
+      key: c.var.session.userId,
+    })
+    if (success) return next()
+    log({ service: SERVICE, event: 'budget spent', reason: budget })
+    const period =
+      wrangler.ratelimits.find(({ name }) => name === budget)?.simple.period ??
+      60
+    return c.json({ error: 'rate limited' }, 429, {
+      'Retry-After': String(period),
+    })
+  }
+
+// 60 pages of 100 Activities a minute outpaces any history import, and stops a client stuck in a loop.
+const updatesBudget = withinBudget('UPDATES_LIMIT')
+
+// Connecting takes two requests; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled by Intervals.icu.
+const intervalsBudget = withinBudget('INTERVALS_LIMIT')
+
+// A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
+const nudgeRelay = (c: Context<V1>): void => {
+  c.executionCtx.waitUntil(
+    c.env.JOBS.relay().then(
+      () => {},
+      async (error: unknown) => {
+        log({
+          service: SERVICE,
+          event: 'relay nudge failed',
+          reason: errorIdentity(error),
+        })
+        Sentry.captureException(error, {
+          contexts: { [ROUTE_CONTEXT]: { pattern: 'relay nudge' } },
+        })
+        await Sentry.flush(2000)
+      }
+    )
+  )
+}
+
+// A fault thrown by `work` rolls back everything the request wrote.
+const asSignedInAthlete = async <T>(
+  c: Context<V1>,
+  work: (scope: AthleteScope) => Promise<T>
+): Promise<T> => {
+  const connection = await connect(databaseUrlOf(c.env), {
+    relay: () => nudgeRelay(c),
+  })
+  try {
+    return await connection.asUser(c.var.session.userId, async (user) =>
+      work(await signIn(user))
+    )
+  } finally {
+    c.executionCtx.waitUntil(connection.close())
+  }
+}
+
+v1.get('/me', async (c) => {
+  const athlete = await asSignedInAthlete(c, currentAthlete)
+  return c.json(
+    Athlete.parse({
+      id: athlete.id,
+      synthetic: athlete.synthetic,
+      createdAt: athlete.createdAt.toISOString(),
+    })
+  )
+})
+
+// About 20 KB of Activities, so a page arrives quickly on a weak signal.
+const UPDATE_PAGE_SIZE = 100
+
+// One page of an Update: what changed for the signed-in Athlete after the cursor.
+v1.get('/updates', updatesBudget, async (c) => {
+  const after = decodeCursor(c.req.query('cursor'))
+  if (!after.ok) return c.json({ error: 'invalid cursor' }, 400)
+  const stored = await asSignedInAthlete(c, (scope) =>
+    activitiesStoredAfter(scope, after.position, UPDATE_PAGE_SIZE)
+  )
+  return c.json(
+    UpdatePage.parse({
+      activities: {
+        changed: stored.activities.map((activity) => ({
+          id: activity.id,
+          sport: activity.sport,
+          name: activity.name,
+          startedAt: activity.startedAt.toISOString(),
+          durationSeconds: activity.durationSeconds,
+          distanceMeters: activity.distanceMeters,
+        })),
+        // Activities are never removed yet, so nothing is.
+        removed: [],
+      },
+      cursor: encodeCursor(stored.position),
+      hasMore: stored.hasMore,
+    })
+  )
+})
+
+v1.post('/noop', async (c) => {
+  await asSignedInAthlete(c, (athlete) =>
+    recordMessage(athlete, { type: 'noop', payload: {} })
+  )
+  return c.body(null, 202)
+})
+
+const providersSettings = (env: ApiEnv): ProvidersSettings => ({
+  intervals: {
+    url: env.INTERVALS_URL,
+    clientId: env.INTERVALS_CLIENT_ID,
+    clientSecret: env.INTERVALS_CLIENT_SECRET,
+  },
+  tokenKey: env.PROVIDER_TOKEN_KEY,
+})
+
+// Intervals.icu returns the browser here, so it is the address registered with it.
+const RETURN_PATH = '/providers/intervals/return'
+
+const redirectUriOf = (c: Context): string =>
+  `${new URL(c.req.url).origin}${RETURN_PATH}`
+
+const statusOf = (connection: Connection | undefined): IntervalsConnection =>
+  connection === undefined
+    ? { status: 'not connected' }
+    : { status: 'connected', connectedAt: connection.connectedAt.toISOString() }
+
+v1.get('/providers/intervals', async (c) =>
+  c.json(statusOf(await asSignedInAthlete(c, intervalsConnectionOf)))
+)
+
+v1.post('/providers/intervals/authorize', intervalsBudget, async (c) => {
+  const authorizeUrl = await asSignedInAthlete(c, (athlete) =>
+    startConnectingIntervals(
+      athlete,
+      providersSettings(c.env),
+      redirectUriOf(c)
+    )
+  )
+  return c.json({ authorizeUrl })
+})
+
+v1.put('/providers/intervals', intervalsBudget, async (c) => {
+  const request = ConnectIntervals.safeParse(
+    await c.req.json().catch(() => null)
+  )
+  if (!request.success) return c.json({ error: 'invalid' }, 400)
+  const connecting = await asSignedInAthlete(c, (athlete) =>
+    finishConnectingIntervals(athlete, providersSettings(c.env), {
+      ...request.data,
+      redirectUri: redirectUriOf(c),
+    })
+  )
+  if (connecting.outcome === 'connected')
+    return c.json(statusOf(connecting.connection))
+  return c.json(
+    IntervalsRefusal.parse({ error: connecting.outcome }),
+    connecting.outcome === 'unavailable' ? 502 : 409
+  )
+})
+
+v1.delete('/providers/intervals', intervalsBudget, async (c) => {
+  const disconnecting = await disconnectIntervals(
+    (work) => asSignedInAthlete(c, work),
+    providersSettings(c.env)
+  )
+  if (
+    disconnecting.outcome === 'disconnected' &&
+    disconnecting.revocation !== 'revoked'
+  )
+    log({
+      service: SERVICE,
+      event: 'intervals revocation skipped',
+      reason:
+        disconnecting.revocation === 'unopenable'
+          ? 'token did not open'
+          : 'intervals unavailable',
+      route: c.req.routePath,
+    })
+  return c.json(statusOf(undefined))
+})
+
+app.route('/v1', v1)
+
+app.get(RETURN_PATH, (c) =>
+  c.redirect(appReturnUrl(new URL(c.req.url).searchParams), 302)
+)
+
+/*
+ * Ready means the database answers, so a deploy or a local start that cannot
+ * reach Postgres never reports healthy.
+ */
+app.get('/health', async (c) => {
+  const connection = await connect(databaseUrlOf(c.env))
+  try {
+    await connection.ping()
+  } finally {
+    c.executionCtx.waitUntil(connection.close())
+  }
+  return c.json({ status: 'ok' })
+})
+
+app.onError((error, c) => {
+  log({
+    service: SERVICE,
+    event: 'request failed',
+    route: c.req.routePath,
+    reason: errorIdentity(error),
+  })
+  Sentry.captureException(error, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+  })
+  return c.json({ error: 'internal' }, 500)
+})
