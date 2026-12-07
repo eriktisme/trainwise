@@ -27,13 +27,14 @@ export interface QueuedMessage {
 
 export type Handler = (message: QueuedMessage, tx: Transaction) => Promise<void>
 
-// The same transaction as the change it announces, so a rolled-back change leaves no message.
+// In the transaction of the change it announces; the relay is asked for only once that commits.
 export const recordMessage = async (
-  { tx, athleteId }: AthleteScope,
+  { tx, athleteId, relayAfterCommit }: AthleteScope,
   message: { readonly type: MessageType; readonly payload: Payload }
 ): Promise<void> => {
   // No returning(): the API may add messages but never read them.
   await tx.insert(messages).values({ id: uuidv7(), athleteId, ...message })
+  relayAfterCommit()
 }
 
 const RELAY_BATCH = 100

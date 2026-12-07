@@ -17,6 +17,13 @@ export interface UserScope {
 export interface AthleteScope {
   readonly tx: Transaction
   readonly athleteId: string
+  /** Asks for the outbox to be relayed once this transaction commits; recordMessage calls it. */
+  readonly relayAfterCommit: () => void
+}
+
+export interface ConnectOptions {
+  /** Called once a transaction that asked for it has committed, and never inside one. */
+  readonly relay?: () => void
 }
 
 export interface Connection {
@@ -39,7 +46,10 @@ const guarded = (tx: Transaction, isOpen: () => boolean): Transaction =>
     },
   })
 
-export const connect = async (url: string): Promise<Connection> => {
+export const connect = async (
+  url: string,
+  options: ConnectOptions = {}
+): Promise<Connection> => {
   const client = new Client({ connectionString: url })
   await client.connect()
   const db = drizzle(client, { schema })
@@ -69,13 +79,24 @@ export const connect = async (url: string): Promise<Connection> => {
     ping: async () => {
       await db.execute(sql`select 1`)
     },
-    asUser: (userId, work) =>
-      inTransaction(
+    asUser: async (userId, work) => {
+      let relay = false
+      const relayAfterCommit = () => {
+        relay = true
+      }
+      const result = await inTransaction(
         // Transaction-local, so it never reaches the next transaction on a pooled connection.
         sql`select set_config('app.user_id', ${userId}, true)`,
         (tx) =>
-          work({ tx, userId, forAthlete: (athleteId) => ({ tx, athleteId }) })
-      ),
+          work({
+            tx,
+            userId,
+            forAthlete: (athleteId) => ({ tx, athleteId, relayAfterCommit }),
+          })
+      )
+      if (relay) options.relay?.()
+      return result
+    },
     asRelay: (work) => inTransaction(sql`set local role trainwise_relay`, work),
     close: () => client.end(),
   }

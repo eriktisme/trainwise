@@ -81,22 +81,7 @@ export default defineManifest({
   },
   services: {
     postgres: { kind: 'compose', engine: 'postgres' },
-    api: {
-      kind: 'worker',
-      configs: ['workers/api/wrangler.json'],
-      sources: ['workers/api'],
-      readinessPath: '/health',
-      bindings: async ({ addressOf, settings }) => ({
-        DATABASE_URL: localWorkerUrl(await addressOf('backend', 'postgres')),
-        ...(settings.clerkJwtKey === undefined
-          ? developerClerk()
-          : {
-              CLERK_JWT_KEY: settings.clerkJwtKey,
-              CLERK_ISSUER: settings.clerkIssuer ?? '',
-            }),
-      }),
-    },
-    // A process of its own: its queues, Workflow and Cron Triggers stay inside it.
+    // Its own process, so its Cron Triggers answer on its own port; started first, for the API's binding to it.
     jobs: {
       kind: 'worker',
       configs: ['workers/jobs/wrangler.json'],
@@ -107,6 +92,24 @@ export default defineManifest({
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
+      }),
+    },
+    api: {
+      kind: 'worker',
+      configs: ['workers/api/wrangler.json'],
+      sources: ['workers/api'],
+      readinessPath: '/health',
+      bindings: async ({ addressOf, settings }) => ({
+        DATABASE_URL: localWorkerUrl(await addressOf('backend', 'postgres')),
+        ...(settings.sentryDsn === undefined
+          ? {}
+          : { SENTRY_DSN: settings.sentryDsn }),
+        ...(settings.clerkJwtKey === undefined
+          ? developerClerk()
+          : {
+              CLERK_JWT_KEY: settings.clerkJwtKey,
+              CLERK_ISSUER: settings.clerkIssuer ?? '',
+            }),
       }),
     },
   },

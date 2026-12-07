@@ -80,25 +80,6 @@ export default Alchemy.Stack(
       caching: { disabled: true },
     })
 
-    const api = yield* Cloudflare.Worker('api', {
-      main: `./workers/api/${wrangler.main}`,
-      compatibility: {
-        date: wrangler.compatibility_date,
-        flags: wrangler.compatibility_flags,
-      },
-      env: {
-        HYPERDRIVE: hyperdrive,
-        ENVIRONMENT: 'production',
-        DATABASE_URL: '',
-        SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
-        CLERK_JWT_KEY: Config.String('CLERK_JWT_KEY'),
-        CLERK_ISSUER: Config.String('CLERK_ISSUER'),
-      },
-      domain: 'api.trainwise.dev',
-      // One public address, so the zone's security rules see every request.
-      workersDev: false,
-    })
-
     // The jobs Worker logs in as its own role, through its own pool.
     const jobsPassword = yield* SetWorkerPassword({
       owner: database.origin,
@@ -125,13 +106,15 @@ export default Alchemy.Stack(
     const deadLetters = yield* Cloudflare.Queues.Queue('dead-letters')
     const [workflow] = jobsWrangler.workflows
     const [delivery, deadLettering] = jobsWrangler.queues.consumers
+    const [relayBinding] = wrangler.services
     if (
       workflow === undefined ||
       delivery === undefined ||
-      deadLettering === undefined
+      deadLettering === undefined ||
+      relayBinding === undefined
     )
       throw new Error(
-        'workers/jobs/wrangler.json has lost its Workflow or a queue consumer.'
+        "A wrangler.json has lost the jobs Workflow, a queue consumer or the API's binding to the jobs Worker."
       )
 
     const jobs = yield* Cloudflare.Worker('jobs', {
@@ -175,6 +158,27 @@ export default Alchemy.Stack(
       queueId: deadLetters.queueId,
       scriptName: jobs.workerName,
       settings: settingsOf(deadLettering),
+    })
+
+    const api = yield* Cloudflare.Worker('api', {
+      main: `./workers/api/${wrangler.main}`,
+      compatibility: {
+        date: wrangler.compatibility_date,
+        flags: wrangler.compatibility_flags,
+      },
+      env: {
+        HYPERDRIVE: hyperdrive,
+        ENVIRONMENT: 'production',
+        DATABASE_URL: '',
+        SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
+        CLERK_JWT_KEY: Config.String('CLERK_JWT_KEY'),
+        CLERK_ISSUER: Config.String('CLERK_ISSUER'),
+        // Asks the jobs Worker to relay once a request's transaction commits.
+        JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
+      },
+      domain: 'api.trainwise.dev',
+      // One public address, so the zone's security rules see every request.
+      workersDev: false,
     })
 
     return { apiUrl: api.url }

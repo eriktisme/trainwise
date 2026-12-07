@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/cloudflare'
 import {
+  WorkerEntrypoint,
   WorkflowEntrypoint,
   type WorkflowEvent,
   type WorkflowStep,
@@ -119,10 +120,22 @@ const deadLetters = async (
   })
 }
 
+const relay = async (env: JobsEnv, by: string): Promise<number> => {
+  const relayed = await withConnection(env, (connection) =>
+    relayWaiting(connection, async (messages) => {
+      await env.MESSAGES.sendBatch(
+        messages.map((body) => ({ body, contentType: 'json' }))
+      )
+    })
+  )
+  log({ service: SERVICE, event: `messages relayed ${by}`, count: relayed })
+  return relayed
+}
+
 const handler = {
   /*
-   * Only /health, which a deploy and the local environment wait for. The
-   * deployed Worker has no public URL, so nothing else can reach it.
+   * Only /health, which the local environment waits for. Deployed, the Worker
+   * has no public URL, so nothing can call it.
    */
   fetch: async (request, env) => {
     if (new URL(request.url).pathname !== '/health')
@@ -136,14 +149,7 @@ const handler = {
     if (run === undefined)
       throw new Error('A Cron Trigger has no run in schedule.ts.')
     if (run === 'relay') {
-      const relayed = await withConnection(env, (connection) =>
-        relayWaiting(connection, async (messages) => {
-          await env.MESSAGES.sendBatch(
-            messages.map((body) => ({ body, contentType: 'json' }))
-          )
-        })
-      )
-      log({ service: SERVICE, event: 'messages relayed', count: relayed })
+      await relay(env, 'hourly')
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.
@@ -166,6 +172,17 @@ const sentryOptions = (env: JobsEnv) => ({
 })
 
 export default Sentry.withSentry(sentryOptions, handler)
+
+/*
+ * What the API calls through its service binding once a transaction that
+ * recorded a message has committed, so a message waits for no Cron Trigger.
+ * A failure is the caller's to report; the hourly run picks the message up.
+ */
+export class Relay extends WorkerEntrypoint<JobsEnv> {
+  async relay(): Promise<number> {
+    return relay(this.env, 'on request')
+  }
+}
 
 /** What runs once a night, each step retried on its own; #16 adds the nightly Sync. */
 class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
