@@ -20,6 +20,15 @@ export const Restriction = z.enum([
 
 export type Restriction = z.infer<typeof Restriction>
 
+// Bounds no real Interruption reaches, so whatever passes them the database can store.
+const EARLIEST_DATE = '2000-01-01'
+const LATEST_DATE = '2999-12-31'
+
+/** An ISO 8601 calendar date, such as 2027-04-11, in 2000 to 2999. */
+const Day = z.iso
+  .date()
+  .refine((date) => date >= EARLIEST_DATE && date <= LATEST_DATE)
+
 /**
  * A dated period that limits training, as `GLOSSARY.md` defines it. On screen
  * it is called time off. It holds no notes: an illness, injury or surgery is
@@ -30,9 +39,9 @@ export const Interruption = z.object({
   id: z.uuid(),
   type: InterruptionType,
   /** The first day it limits training. */
-  startsOn: z.iso.date(),
+  startsOn: Day,
   /** The last day it limits training, or null while it runs until cleared. */
-  endsOn: z.iso.date().nullable(),
+  endsOn: Day.nullable(),
   restriction: Restriction.nullable(),
 })
 
@@ -50,7 +59,7 @@ export type ChangeInterruption = z.infer<typeof ChangeInterruption>
 /** Gives an Interruption its last day, or an earlier one, such as the day an injury was cleared. */
 export const EndInterruption = z.object({
   id: z.uuid(),
-  endsOn: z.iso.date(),
+  endsOn: Day,
 })
 
 export type EndInterruption = z.infer<typeof EndInterruption>
