@@ -31,10 +31,7 @@ export const integrationConfig = defineConfig({
      */
     setupFiles: ['@evandam93/dev-env/lane-slot'],
     fileParallelism: false,
-    /*
-     * A test that passes on its second try hides a fault in the code or the
-     * test, so a flaky test fails the run, and is fixed or deleted that day.
-     */
+    // A retry hides a flaky test; fix or delete it instead.
     retry: 0,
     hookTimeout: 180_000,
     testTimeout: 180_000,

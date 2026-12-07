@@ -22,12 +22,11 @@ export default defineConfig({
       ...[integrationConfig.test?.globalSetup ?? []].flat(),
       scenario('lanes.ts'),
     ],
-    // After the lane slot is held, so the budget's clock never counts the wait for one.
     setupFiles: [
       ...[integrationConfig.test?.setupFiles ?? []].flat(),
       scenario('budget.ts'),
     ],
-    // budget.ts's afterAll runs after every hook of the spec only in this order.
+    // budget.ts's afterAll must run after the spec's own.
     sequence: { hooks: 'stack' },
     fileParallelism: true,
     maxWorkers: LANES,

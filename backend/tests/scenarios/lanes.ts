@@ -7,10 +7,6 @@ import type { TestProject } from 'vitest/node'
 
 const START_LANE = fileURLToPath(new URL('./start-lane.ts', import.meta.url))
 
-/*
- * dev-env affected passes the files it chose; a run without them runs every
- * file, so it gets every lane.
- */
 const lanesFor = (maxWorkers: number): number => {
   const files = process.argv.filter((arg) =>
     arg.endsWith('.integration.spec.ts')
@@ -18,12 +14,7 @@ const lanesFor = (maxWorkers: number): number => {
   return files === 0 ? maxWorkers : Math.min(maxWorkers, files)
 }
 
-/*
- * Starts every lane before the first file runs, so the containers a lane's
- * files share are started once, here, and not inside the first file's
- * budget (see budget.ts). Files leave their lane running for the next file,
- * so the run removes every lane once it ends.
- */
+// Starts the lanes here so no file's budget pays for it, and removes them at the end.
 export default async function lanes(
   project: TestProject
 ): Promise<() => Promise<void>> {

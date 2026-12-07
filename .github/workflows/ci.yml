@@ -58,20 +58,15 @@ jobs:
         env:
           TASK: ${{ matrix.task }}
 
-  # On a pull request, only the specs its changes reach, as dev-env affected
-  # decides from the merge base with master; on master, every spec. It runs on
-  # every ready pull request, with no path filter, so its required check always
-  # reports: when no spec is reached, dev-env says so and the job passes.
+  # No path filter: a required check must always report.
   integration:
     name: integration tests
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # The whole job, install included, stays under 5 minutes; past that it is too slow to wait for.
     timeout-minutes: 5
     env:
-      # dev-env gives a lane to every 3 cores, which on this runner is one, so
-      # the second of the two lanes would wait. The runner runs nothing else.
-      DEV_ENV_LANE_SLOTS: '2'
+      # Two lanes on this 2-core runner pushed a file past its budget.
+      INTEGRATION_LANES: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

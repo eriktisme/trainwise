@@ -24,7 +24,7 @@ const developerClerk = (): Record<string, string> => {
 }
 
 export default defineManifest({
-  // What every test environment is built from without importing it, and what runs every spec.
+  // What every test environment is built from without importing it.
   shared: [
     'domain/db/migrations/**',
     'tests/scenarios/budget.ts',
