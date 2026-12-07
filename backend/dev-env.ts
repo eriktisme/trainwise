@@ -4,6 +4,7 @@ import { defineManifest } from '@evandam93/dev-env'
 
 import { connect } from './domain/db/connection'
 import {
+  localJobsUrl,
   localOwnerUrl,
   localWorkerUrl,
   migrateLocal,
@@ -93,6 +94,19 @@ export default defineManifest({
               CLERK_JWT_KEY: settings.clerkJwtKey,
               CLERK_ISSUER: settings.clerkIssuer ?? '',
             }),
+      }),
+    },
+    // A process of its own: its queues, Workflow and Cron Triggers stay inside it.
+    jobs: {
+      kind: 'worker',
+      configs: ['workers/jobs/wrangler.json'],
+      sources: ['workers/jobs'],
+      readinessPath: '/health',
+      bindings: async ({ addressOf, settings }) => ({
+        DATABASE_URL: localJobsUrl(await addressOf('backend', 'postgres')),
+        ...(settings.sentryDsn === undefined
+          ? {}
+          : { SENTRY_DSN: settings.sentryDsn }),
       }),
     },
   },

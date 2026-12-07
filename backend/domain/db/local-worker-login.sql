@@ -1,2 +1,3 @@
--- Local only: lets the Worker answer /health before a test has migrated its database.
+-- Local only: lets the Workers answer /health before a test has migrated its database.
 CREATE ROLE trainwise_worker LOGIN NOBYPASSRLS PASSWORD 'local-only';
+CREATE ROLE trainwise_jobs_worker LOGIN NOBYPASSRLS NOINHERIT PASSWORD 'local-only';

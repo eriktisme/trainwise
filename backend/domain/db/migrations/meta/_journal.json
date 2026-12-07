@@ -64,6 +64,20 @@
       "when": 1796636456377,
       "tag": "0008_activities_stored_order",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796645211406,
+      "tag": "0009_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796645213118,
+      "tag": "0010_outbox_access",
+      "breakpoints": true
     }
   ]
 }

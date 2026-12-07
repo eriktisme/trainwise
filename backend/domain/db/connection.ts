@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { type SQL, sql } from 'drizzle-orm'
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
 
@@ -25,6 +25,8 @@ export interface Connection {
     userId: string,
     work: (scope: UserScope) => Promise<T>
   ) => Promise<T>
+  /** For the jobs Worker's login, which holds nothing until a transaction takes the relay's role. */
+  readonly asRelay: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>
   readonly close: () => Promise<void>
 }
 
@@ -42,36 +44,39 @@ export const connect = async (url: string): Promise<Connection> => {
   await client.connect()
   const db = drizzle(client, { schema })
   let busy = false
+  const inTransaction = async <T>(
+    first: SQL,
+    work: (tx: Transaction) => Promise<T>
+  ): Promise<T> => {
+    // Two calls at once would share one transaction.
+    if (busy) throw new Error('A connection runs one transaction at a time.')
+    busy = true
+    let open = true
+    try {
+      return await db.transaction(async (raw) => {
+        await raw.execute(first)
+        try {
+          return await work(guarded(raw, () => open))
+        } finally {
+          open = false
+        }
+      })
+    } finally {
+      busy = false
+    }
+  }
   return {
     ping: async () => {
       await db.execute(sql`select 1`)
     },
-    asUser: async (userId, work) => {
-      // Two calls at once would share one transaction.
-      if (busy) throw new Error('A connection runs one transaction at a time.')
-      busy = true
-      let open = true
-      try {
-        return await db.transaction(async (raw) => {
-          // Transaction-local, so it never reaches the next transaction on a pooled connection.
-          await raw.execute(
-            sql`select set_config('app.user_id', ${userId}, true)`
-          )
-          const tx = guarded(raw, () => open)
-          try {
-            return await work({
-              tx,
-              userId,
-              forAthlete: (athleteId) => ({ tx, athleteId }),
-            })
-          } finally {
-            open = false
-          }
-        })
-      } finally {
-        busy = false
-      }
-    },
+    asUser: (userId, work) =>
+      inTransaction(
+        // Transaction-local, so it never reaches the next transaction on a pooled connection.
+        sql`select set_config('app.user_id', ${userId}, true)`,
+        (tx) =>
+          work({ tx, userId, forAthlete: (athleteId) => ({ tx, athleteId }) })
+      ),
+    asRelay: (work) => inTransaction(sql`set local role trainwise_relay`, work),
     close: () => client.end(),
   }
 }

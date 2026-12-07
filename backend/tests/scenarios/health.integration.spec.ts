@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 let environment: TestEnvironment
 
 beforeAll(async () => {
-  environment = await startTestEnvironment('backend', { without: [] })
+  environment = await startTestEnvironment('backend', { without: ['jobs'] })
 })
 
 const apiUrl = (): string => {
