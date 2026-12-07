@@ -16,8 +16,8 @@ const running = new WeakMap<Database, Promise<UpdateOutcome>>()
 const followed = new WeakSet<Database>()
 const nextFollow = new WeakMap<Database, ReturnType<typeof setTimeout>>()
 
-// Often enough that a count climbing on Home looks alive, and few enough that an Import of hours costs little.
-const FOLLOW_IMPORT_MS = 3000
+// Often enough that the count on Home keeps moving, and well inside the API's 60 Updates a minute.
+const FOLLOW_IMPORT_MS = 5000
 
 /*
  * While an Import runs and the app is in front, Updates come every few

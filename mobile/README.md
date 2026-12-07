@@ -204,7 +204,7 @@ The file goes only when the app is removed.
 
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
-Each page also carries the Import as it stands, which the phone keeps in `import_progress`, a table of one row, and while it says running the phone asks for another Update every 3 seconds as long as the app is in front, so the count and the Activities arrive as the Import stores them.
+Each page also carries the Import as it stands, which the phone keeps in `import_progress`, a table of one row, and while it says running the phone asks for another Update every 5 seconds as long as the app is in front, so the count and the Activities arrive as the Import stores them.
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
