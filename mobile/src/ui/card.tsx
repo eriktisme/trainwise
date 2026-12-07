@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react'
+import { createContext, type ReactNode } from 'react'
 import { View } from 'react-native'
+
+/** Whether content sits inside a Card, so it can allow for the card's inset. */
+export const InCard = createContext(false)
 
 /**
  * A group of related content on the screen's background, such as the last
@@ -8,8 +11,10 @@ import { View } from 'react-native'
  */
 export function Card({ children }: { readonly children: ReactNode }) {
   return (
-    <View className="gap-3 rounded-2xl border border-border p-4">
-      {children}
-    </View>
+    <InCard value>
+      <View className="gap-3 rounded-2xl border border-border p-4">
+        {children}
+      </View>
+    </InCard>
   )
 }

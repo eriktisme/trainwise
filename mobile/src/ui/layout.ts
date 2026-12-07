@@ -10,11 +10,24 @@ const ACCESSIBILITY_SIZES = 1.75
 
 /*
  * The narrowest a stat tile can be at the default text size and still hold a
- * seven-character value, such as 82.4 km or 3:05:12, in its 20-point type
- * with its padding, and the gap between tiles. Both are in points.
+ * seven-character value, such as 82.4 km (about 78 points in its 20-point
+ * type), with its padding, and the gap between tiles. All are in points.
  */
-const TILE_WIDTH = 108
+const TILE_WIDTH = 100
 const TILE_GAP = 8
+
+/*
+ * What the edges take from the window's width: a Screen's padding on both
+ * sides, and a Card's padding and hairline border on both sides inside it.
+ * They match `px-4` in screen.tsx and `border p-4` in card.tsx.
+ */
+const SCREEN_INSET = 32
+const CARD_INSET = 34
+
+/** The width a row of tiles has on a window this wide, on the screen or in a card. */
+export function rowWidth(windowWidth: number, inCard: boolean): number {
+  return windowWidth - SCREEN_INSET - (inCard ? CARD_INSET : 0)
+}
 
 /** Whether side-by-side parts, such as a label and its value, should stack instead. */
 export function stacks(fontScale: number): boolean {
