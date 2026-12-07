@@ -357,7 +357,7 @@ A migration never drops or renames what the live code still reads, and none is e
 
 A person deploys by starting the Deploy workflow, `.github/workflows/deploy.yml`, from `master`: on GitHub, Actions, Deploy, Run workflow.
 Nothing deploys on its own, since a deploy costs money and changes what athletes use, and no laptop deploys, so every deploy runs the same way from the same commit history.
-The workflow runs `alchemy deploy --stage prod --yes`, which applies the plan without asking and repairs drift, anything changed in Cloudflare or Neon by hand since the last deploy.
+The workflow runs `alchemy deploy --stage prod --detect-drift --yes`, which first looks for drift, anything changed in Cloudflare or Neon by hand since the last deploy, and puts it back, then applies the plan without asking.
 It then waits for `GET https://api.trainwise.dev/health` to answer.
 Two deploys never run at once: a second waits for the first.
 
@@ -368,7 +368,7 @@ Every other stage, such as `alchemy deploy --stage staging`, gets its own copy o
 
 A deploy runs migrations before the new Workers go live, so a migration that breaks the live code breaks production in between, and phones keep running old app versions for weeks.
 So the database only ever changes in a way the live code survives, as [Changing the database](#changing-the-database) describes.
-Going back means running the workflow on an earlier commit's code, by reverting on `master` and deploying; a migration is never run backwards.
+Going back means running the workflow on an earlier commit's code, by reverting on `master` and deploying; a migration is never run backwards, and a revert keeps any migration file that has already run.
 For data a deploy has damaged, Neon's point-in-time restore is the last resort.
 
 ### Setting it up
@@ -398,6 +398,7 @@ And these variables, which are not secret:
 Secrets reach only the deploy step, never the install before it, so no dependency's install script can read them.
 
 The Cloudflare token gets only the permission groups `alchemy.run.ts` needs, scoped to the one account and the `trainwise.dev` zone.
+`alchemy provider cloudflare token` grants its zone permissions on every zone the account holds, so once it is made, edit the token in the Cloudflare dashboard, under My Profile, API Tokens, and narrow its zone resources to `trainwise.dev`.
 The list below is read from what `alchemy.run.ts` and Alchemy's state store create; the first deploy confirms it, since a missing one fails the deploy with Cloudflare's error:
 
 - Account: Workers Scripts, Hyperdrive, Queues and Secrets Store, all Edit, and Account Settings Read.

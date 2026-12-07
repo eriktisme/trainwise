@@ -1,3 +1,29 @@
+diff --git a/lib/Connect.js b/lib/Connect.js
+index f6bdc8169a0d306cf0f40be3e55b3f8f17042de2..3ef817f53ec61972ce3caf8171de0af49abcda70 100644
+--- a/lib/Connect.js
++++ b/lib/Connect.js
+@@ -22,8 +22,8 @@ export const connectEnvKeys = (database) => {
+ export const connectEnv = (database) => {
+     const keys = connectEnvKeys(database);
+     return {
+-        [keys.pooledConnectionString]: database.pooledConnectionUri.pipe(Output.map(Redacted.make)),
+-        [keys.directConnectionString]: database.connectionUri.pipe(Output.map(Redacted.make)),
++        [keys.pooledConnectionString]: database.pooledConnectionUri,
++        [keys.directConnectionString]: database.connectionUri,
+     };
+ };
+ const isFunction = (host) => host?.Type === "Neon.Function";
+@@ -54,8 +54,8 @@ export const ConnectHttp = Layer.effect(Connect, Effect.gen(function* () {
+             const mode = host?.Mode ?? (yield* defaultProviderMode);
+             const injected = mode === "local" ? Output.literal(false) : injectedScope(host, database);
+             yield* context.set(keys.injected, injected);
+-            yield* context.set(keys.pooledConnectionString, Output.all(injected, database.pooledConnectionUri).pipe(Output.map(([sameBranch, uri]) => (sameBranch ? "" : Redacted.make(uri)))));
+-            yield* context.set(keys.directConnectionString, Output.all(injected, database.connectionUri).pipe(Output.map(([sameBranch, uri]) => (sameBranch ? "" : Redacted.make(uri)))));
++            yield* context.set(keys.pooledConnectionString, Output.all(injected, database.pooledConnectionUri).pipe(Output.map(([sameBranch, uri]) => (sameBranch ? "" : uri))));
++            yield* context.set(keys.directConnectionString, Output.all(injected, database.connectionUri).pipe(Output.map(([sameBranch, uri]) => (sameBranch ? "" : uri))));
+         }
+         const connection = (key, injectedKey) => Effect.gen(function* () {
+             const injected = yield* context.get(keys.injected);
 diff --git a/lib/Project.d.ts b/lib/Project.d.ts
 index 5b186b4828591b3385f69ed961dd2164d8ace210..c2c2d09b59915c6f256eeebe729f67eec3cb0f0b 100644
 --- a/lib/Project.d.ts
@@ -46,6 +72,37 @@ index 01fc1178a0be121b6f9270cd5ad3d665221eeb72..5cc610ef8c2d2ade781c10d2a2dee3d2
          origin: parsePostgresOrigin(conn.uri),
          pooledOrigin: parsePostgresOrigin(conn.pooled),
          historyRetentionSeconds: project.history_retention_seconds ?? 86400,
+diff --git a/src/Connect.ts b/src/Connect.ts
+index bf68bfc3556a95432907f79bd55a23536852f347..f235876115680cad6fb8ada8db036e80c52f3cac 100644
+--- a/src/Connect.ts
++++ b/src/Connect.ts
+@@ -84,8 +84,8 @@ export const connectEnvKeys = (database: Pick<Branch | Project, "FQN">) => {
+ export const connectEnv = (database: Branch | Project) => {
+   const keys = connectEnvKeys(database);
+   return {
+-    [keys.pooledConnectionString]: database.pooledConnectionUri.pipe(Output.map(Redacted.make)),
+-    [keys.directConnectionString]: database.connectionUri.pipe(Output.map(Redacted.make)),
++    [keys.pooledConnectionString]: database.pooledConnectionUri,
++    [keys.directConnectionString]: database.connectionUri,
+   };
+ };
+ 
+@@ -144,13 +144,13 @@ export const ConnectHttp = Layer.effect(
+         yield* context.set(
+           keys.pooledConnectionString,
+           Output.all(injected, database.pooledConnectionUri).pipe(
+-            Output.map(([sameBranch, uri]) => (sameBranch ? "" : Redacted.make(uri))),
++            Output.map(([sameBranch, uri]) => (sameBranch ? "" : uri)),
+           ),
+         );
+         yield* context.set(
+           keys.directConnectionString,
+           Output.all(injected, database.connectionUri).pipe(
+-            Output.map(([sameBranch, uri]) => (sameBranch ? "" : Redacted.make(uri))),
++            Output.map(([sameBranch, uri]) => (sameBranch ? "" : uri)),
+           ),
+         );
+       }
 diff --git a/src/Project.ts b/src/Project.ts
 index bf3c8c68600a50b763952f5fb5c786a411ed002f..a176c85b4ad7a2bf87b1ae4959294499b632e9c2 100644
 --- a/src/Project.ts
