@@ -41,6 +41,11 @@ type V1 = { Bindings: ApiEnv; Variables: { session: Session } }
  */
 const v1 = new Hono<V1>()
 
+// Only locally, for the tests: anyone signed in could fill a deployed outbox with it.
+v1.use('/noop', async (c, next) =>
+  c.env.ENVIRONMENT === 'local' ? next() : c.json({ error: 'not found' }, 404)
+)
+
 v1.use(async (c, next) => {
   const check = await checkSession(c.req.header('Authorization'), {
     jwtKey: c.env.CLERK_JWT_KEY,
@@ -54,11 +59,7 @@ v1.use(async (c, next) => {
   return next()
 })
 
-/*
- * After the response, so a request never waits on it or fails with it. A lost
- * nudge only delays a message until the hourly relay, so it is reported, not
- * retried.
- */
+// A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
 const nudgeRelay = (c: Context<V1>): void => {
   c.executionCtx.waitUntil(
     c.env.JOBS.relay().then(
@@ -136,14 +137,7 @@ v1.get('/updates', async (c) => {
   )
 })
 
-/*
- * Records a message whose handler does nothing, so the way from a request to
- * the jobs Worker can be tried before #15 adds the first real one. Never
- * deployed, since anyone signed in could fill the outbox with it.
- */
 v1.post('/noop', async (c) => {
-  if (c.env.ENVIRONMENT === 'production')
-    return c.json({ error: 'not found' }, 404)
   await asSignedInAthlete(c, (athlete) =>
     recordMessage(athlete, { type: 'noop', payload: {} })
   )
