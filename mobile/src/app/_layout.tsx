@@ -34,19 +34,22 @@ function Routes() {
   if (!isLoaded) return null
 
   return (
+    // Each guard names where a closed route leads. Left to itself, Expo
+    // Router falls back to a route of its own choosing, which put a
+    // signed-out person on the gallery rather than sign-in.
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isSignedIn}>
+      <Stack.Protected guard={isSignedIn} redirectTo="/sign-in">
         <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={!isSignedIn}>
+      <Stack.Protected guard={!isSignedIn} redirectTo="/">
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
       {/*
        * The component gallery, signed in or not, in development builds only.
        * Metro sets `__DEV__` to false in a release build, so the guard
-       * closes and Expo Router sends a link to /gallery to the first screen.
+       * closes and a link to /gallery lands on the first screen instead.
        */}
-      <Stack.Protected guard={__DEV__}>
+      <Stack.Protected guard={__DEV__} redirectTo="/">
         <Stack.Screen name="gallery" />
       </Stack.Protected>
     </Stack>
