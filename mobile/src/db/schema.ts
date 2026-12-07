@@ -9,19 +9,27 @@ import {
   text,
 } from 'drizzle-orm/sqlite-core'
 
-/** The Activities the API has sent, as `@repo/contracts` shapes them. */
+const activityColumns = () => ({
+  id: text('id').primaryKey(),
+  sport: text('sport').$type<Sport>().notNull(),
+  name: text('name').notNull(),
+  startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
+  durationSeconds: integer('duration_seconds').notNull(),
+  distanceMeters: real('distance_meters'),
+})
+
+/** The Activities screens show: what TrainWise confirmed, with the Athlete's unsent changes on top. */
 export const activities = sqliteTable(
   'activities',
-  {
-    id: text('id').primaryKey(),
-    sport: text('sport').$type<Sport>().notNull(),
-    name: text('name').notNull(),
-    startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
-    durationSeconds: integer('duration_seconds').notNull(),
-    distanceMeters: real('distance_meters'),
-  },
+  activityColumns(),
   // Screens list Activities newest first.
   (table) => [index('activities_started_at').on(table.startedAt)]
+)
+
+/** The Activities as TrainWise last confirmed them, from Updates, which `activities` is rebuilt from. */
+export const confirmedActivities = sqliteTable(
+  'confirmed_activities',
+  activityColumns()
 )
 
 /** How far the phone's last Update got, in a single row. */
@@ -35,8 +43,43 @@ export const updateState = sqliteTable(
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
     /** Why the last Update failed, or null when it worked. */
     failure: text('failure', {
-      enum: ['not configured', 'offline', 'signed out', 'failed'],
+      enum: ['not configured', 'offline', 'signed out', 'rejected', 'failed'],
     }),
   },
   (table) => [check('update_state_one_row', sql`${table.id} = 1`)]
+)
+
+/**
+ * The outbox: Commands the Athlete made on this phone, in the order they made
+ * them, until TrainWise answers. An accepted one stays until an Update brings
+ * its result; a refused one stays, with its reason, until the Athlete has
+ * seen it.
+ */
+export const outbox = sqliteTable('outbox', {
+  // The order the phone sends them in, which a UUIDv7 alone does not fix within a millisecond.
+  position: integer('position').primaryKey({ autoIncrement: true }),
+  id: text('id').notNull().unique(),
+  name: text('name').notNull(),
+  payload: text('payload', { mode: 'json' }).$type<unknown>().notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  status: text('status', { enum: ['waiting', 'accepted', 'refused'] })
+    .notNull()
+    .default('waiting'),
+  reason: text('reason'),
+  message: text('message'),
+  /** Sends that failed while this Command was first in line, not counting having no signal. */
+  failures: integer('failures').notNull().default(0),
+})
+
+/**
+ * The last answer TrainWise gave about the Athlete's Connection to
+ * Intervals.icu, in a single row, so Home can still say it with no signal.
+ */
+export const intervalsConnection = sqliteTable(
+  'intervals_connection',
+  {
+    id: integer('id').primaryKey(),
+    status: text('status', { enum: ['connected', 'not connected'] }).notNull(),
+  },
+  (table) => [check('intervals_connection_one_row', sql`${table.id} = 1`)]
 )

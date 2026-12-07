@@ -1,0 +1,179 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import {
+  Athlete,
+  type Command,
+  CommandAnswers,
+  type CommandAnswer,
+} from '@repo/contracts'
+import { Client } from 'pg'
+import { v7 as uuidv7 } from 'uuid'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
+
+const clerk = await localClerk()
+let environment: TestEnvironment
+let ownerUrl: string
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: ['jobs', 'intervals'],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
+})
+
+const api = (path: string) => {
+  const url = environment.services.api?.url
+  if (url === undefined) throw new Error('The API is not running.')
+  return `${url}${path}`
+}
+
+const noop = (outcome: 'accept' | 'refuse' | 'fail', id = uuidv7()) =>
+  ({
+    id,
+    name: 'noop',
+    payload: { outcome },
+    createdAt: new Date().toISOString(),
+  }) satisfies Command
+
+const send = async (
+  userId: string,
+  commands: readonly Command[]
+): Promise<CommandAnswer[]> => {
+  const response = await fetch(api('/v1/commands'), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ commands }),
+  })
+  expect(response.status).toBe(200)
+  return CommandAnswers.parse(await response.json()).answers
+}
+
+const athleteOf = async (userId: string): Promise<string> => {
+  const response = await fetch(api('/v1/me'), {
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+  })
+  return Athlete.parse(await response.json()).id
+}
+
+// The noop Command records one outbox message each time it is accepted, which only the owner can read.
+const messagesOf = async (userId: string): Promise<number> => {
+  const [row] = await asOwner(
+    ownerUrl,
+    'select count(*)::int as count from outbox.messages where athlete_id = $1',
+    [await athleteOf(userId)]
+  )
+  return Number(row?.count)
+}
+
+describe('a Command', () => {
+  it('sent twice changes things once and gets the same answer', async () => {
+    const user = 'user_commands_twice'
+    const first = noop('accept')
+
+    const once = await send(user, [first])
+    const again = await send(user, [first])
+
+    expect(once).toEqual([{ id: first.id, status: 'accepted' }])
+    expect(again).toEqual(once)
+    expect(await messagesOf(user)).toBe(1)
+  })
+
+  it('sent while another send of it is still being handled waits for that answer, and changes nothing more', async () => {
+    const user = 'user_commands_at_once'
+    const athleteId = await athleteOf(user)
+    const second = noop('accept')
+    // Stands in for the first send, holding its claim open in a transaction not yet committed.
+    const first = new Client({ connectionString: ownerUrl })
+    await first.connect()
+    await first.query('begin')
+    await first.query(
+      `insert into sync.handled_commands (athlete_id, command_id, name, outcome) values ($1, $2, 'noop', 'accepted')`,
+      [athleteId, second.id]
+    )
+
+    const atOnce = send(user, [second])
+    const waited = await Promise.race([
+      atOnce.then(() => false),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 300)),
+    ])
+    await first.query('commit')
+    await first.end()
+
+    expect(waited).toBe(true)
+    expect(await atOnce).toEqual([{ id: second.id, status: 'accepted' }])
+    expect(await messagesOf(user)).toBe(0)
+  })
+
+  it('refused comes back with its reason, and leaves nothing it wrote', async () => {
+    const user = 'user_commands_refused'
+    const refusal = noop('refuse')
+
+    const answers = await send(user, [refusal])
+
+    expect(answers).toEqual([
+      {
+        id: refusal.id,
+        status: 'refused',
+        reason: 'asked to refuse',
+        message: 'TrainWise refused this change, as it asked.',
+      },
+    ])
+    expect(await messagesOf(user)).toBe(0)
+  })
+
+  it("is one Athlete's own, so another sending its ID neither sees its answer nor is stopped by it", async () => {
+    const refusal = noop('refuse')
+    await send('user_commands_owner', [refusal])
+
+    const answers = await send('user_commands_other', [
+      noop('accept', refusal.id),
+    ])
+
+    expect(answers).toEqual([{ id: refusal.id, status: 'accepted' }])
+  })
+
+  it('that fails keeps those before it and stops those after it, so order holds', async () => {
+    const user = 'user_commands_order'
+    const before = noop('accept')
+
+    const answers = await send(user, [before, noop('fail'), noop('accept')])
+
+    expect(answers).toEqual([{ id: before.id, status: 'accepted' }])
+    expect(await messagesOf(user)).toBe(1)
+  })
+
+  it('is refused to someone signed out', async () => {
+    const response = await fetch(api('/v1/commands'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ commands: [noop('accept')] }),
+    })
+
+    expect(response.status).toBe(401)
+  })
+
+  it('named with more than 64 letters, or anything but letters, is turned away', async () => {
+    const statusOf = async (name: string) => {
+      const response = await fetch(api('/v1/commands'), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${await clerk.sessionToken('user_commands_names')}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ commands: [{ ...noop('accept'), name }] }),
+      })
+      return response.status
+    }
+
+    expect(await statusOf('a'.repeat(65))).toBe(400)
+    expect(await statusOf('noop\n')).toBe(400)
+    expect(await statusOf('a'.repeat(64))).toBe(200)
+  })
+})

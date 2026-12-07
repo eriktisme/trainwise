@@ -12,6 +12,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/ui`, the building blocks every screen is made from, such as `Screen`, `Text`, `Button` and the tab bar, and `src/app/gallery.tsx`, a screen that shows them all in development builds.
 - `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
 - `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
+- `src/outbox`, the outbox that keeps each change the Athlete makes until TrainWise answers it, described under [Sending changes](#sending-changes).
 - `src/activities`, how an Activity reads on screen.
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
@@ -120,7 +121,8 @@ The phone never holds an Intervals.icu token.
 Closing the sheet, saying no, or an error each bring the connect screen back with why, and Try again.
 
 `trainwise://intervals` shows whether Intervals.icu is connected and since when, and disconnects it.
-Home links to it, under the title.
+Home links to it, under the title, saying Connected or Not connected.
+Each answer is kept in the phone's database, `intervals_connection`, so with no signal Home says the last one it had, and nothing if it never had one.
 With no answer from the API it says it could not check, with Try again, rather than offering to connect.
 
 The local API talks to a fake Intervals.icu, whose consent page has Approve and Deny, so `maestro/connect-intervals.yaml` connects and disconnects with no account anywhere.
@@ -192,15 +194,70 @@ When the app is translated, this module is the one place to change, by passing t
 TrainWise is opened at a trailhead or in a basement gym, so every screen reads from a database on the phone rather than from the API, and shows what the phone last had when there is no signal.
 
 The database is SQLite, through expo-sqlite, with Drizzle describing its tables in `src/db/schema.ts`.
-Each signed-in person gets their own file, and it is closed and deleted when they sign out, so someone else signing in on the same phone never sees it.
-If a person is signed out while the app is closed, their file stays until the app is reinstalled; nothing yet removes it at the next start.
+Each signed-in person gets their own file, `src/db/databases.ts` names it after them, so someone else signing in on the same phone opens a different one and never sees it.
+Signing out closes the file and stops everything tied to it, so nothing is sent or fetched and no retry is left waiting, but keeps it on the phone.
+Signing back in as the same person opens it again, and the changes still waiting in its outbox send.
+The file goes only when the app is removed.
 
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
-The app only reads in Stage 1; sending changes made on the phone arrives with the outbox in Stage 2.
+A change the Athlete makes is saved on the phone at once and sent later, as [Sending changes](#sending-changes) describes.
+
+### Sending changes
+
+An Athlete can add time off or set a goal at a trailhead with no signal, so nothing they change waits on the network.
+The screen saves the change as a Command: the change as TrainWise's API understands it, named in [`@repo/contracts`](../packages/contracts/README.md#commands), such as `addGoalEvent`, with an ID made on the phone.
+`saveChange` applies the Command to the phone's own tables, where it shows straight away, and adds it to the outbox, the `outbox` table, in the same transaction.
+
+`src/outbox/send.ts` sends the outbox whenever it can: once the database is ready, after every change, each time the app comes to the front and when the phone gets signal back.
+It sends the oldest Commands first, 50 at a time, and before each Update, so that Update already brings what TrainWise made of them.
+Only one send runs at a time, and a change saved during one goes out in another round straight after it, so a Command is never in two requests at once.
+A send that finds no signal or a failing API, a 5xx, tries again after 2 seconds, then 4, doubling to at most 5 minutes; it starts over at 2 seconds once a send works.
+Signed out or a request TrainWise rejects, any other 4xx, waits for the next start or the app coming to the front instead, since trying sooner cannot help.
+Each retry runs a whole Update, which sends first, so the line under a screen's title catches up as soon as the changes go through.
+The same Command sent twice is still harmless, because the API remembers every Command ID it has answered.
+
+Each answer is stored as it arrives, in one transaction per batch.
+An accepted Command stays in the outbox, still applied, until the next Update brings TrainWise's own result.
+A refused one stays, marked refused with TrainWise's reason, and `ChangesNotice` on Home shows it as "A change was not saved", with the reason, until the Athlete dismisses it.
+When TrainWise answers fewer Commands than were sent, one of them failed with an error, so the rest stay in the outbox and go again, in the same order, on the next try.
+Each failed send, but not having no signal, counts against the first waiting Command, since it holds the rest back.
+After 5, or at once when TrainWise rejects the request, `ChangesNotice` shows it as "A change could not be sent", in place of the count waiting, saying how many changes wait behind it, with Discard to let them go.
+
+The outbox is a table in the phone database, so it survives the app closing, the phone restarting and an app update, whose migrations keep its rows.
+
+#### What screens show
+
+A table a Command can change comes in two: the one screens read, such as `activities`, and a confirmed copy, such as `confirmed_activities`, holding only what TrainWise sent in Updates.
+What screens show is always the confirmed copy with every Command TrainWise has not yet confirmed applied on top, in the order the Athlete made them: the waiting ones, and the accepted ones whose result no Update has brought yet.
+`rebuild` in `src/outbox/replay.ts` makes it so, by copying the confirmed rows back and applying those Commands again.
+It runs in the same transaction as whatever changed the picture: an Update page, a refusal, or discarding a stuck change.
+So a refused change disappears from the screen, an Update never overwrites a change still waiting, and an accepted change stays on screen until the Update with TrainWise's own version replaces it.
+
+A confirmed copy per table was chosen over a confirmed value per row because rebuilding is then plain SQL, the same for every table, and a screen's queries never change.
+It rebuilds a whole table rather than only the rows a Command touched, which is simpler and quick at one Athlete's size; with nothing waiting, an Update page writes both copies and nothing is rebuilt.
+
+#### Adding a Command to the app
+
+For #23, #24 and every screen after them, once the API has the Command, as [the sync context](../backend/domain/contexts/sync/README.md#adding-a-command) shows:
+
+1. **The apply**, in `src/outbox/commands.ts`: what the Command does to the phone's tables, next to its name, written so running it again over the same rows gives the same result.
+   Type-check fails while a name in `COMMAND_PAYLOADS` has none.
+2. **The tables**, if the Command changes a table no Command has changed before: give it a confirmed copy in `src/db/schema.ts`, have `storePage` write Updates into the copy, add the pair to `REPLAYED` in `src/outbox/replay.ts`, and copy the rows over in the migration.
+3. **The screen** saves it:
+
+   ```ts
+   saveChange(db, {
+     name: 'addGoalEvent',
+     payload: { id: newId(), name, on, priority },
+   })
+   ```
+
+`newId` makes a UUIDv7 from the phone's secure random source, for any record a Command creates; `saveChange` makes the Command's own ID.
+A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change.
 
 ### Changing the tables
 

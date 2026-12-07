@@ -8,8 +8,10 @@ import { describeActivity } from '@/activities/describe'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities } from '@/db/schema'
-import { type IntervalsState, useIntervals } from '@/providers/intervals'
+import { activities, intervalsConnection } from '@/db/schema'
+import { ChangesNotice } from '@/outbox/changes-notice'
+import { useIntervals } from '@/providers/intervals'
+import { connectionLabel, rememberedConnection } from '@/providers/remembered'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { updateNow } from '@/update/background'
 import { ListRow } from '@/ui/list-row'
@@ -20,16 +22,13 @@ const readActivities = (db: Database) =>
   db.select().from(activities).orderBy(desc(activities.startedAt)).all()
 
 const TABLES = [activities]
-
-const connectionLabel: Partial<Record<IntervalsState['status'], string>> = {
-  connected: 'Connected',
-  'not connected': 'Not connected',
-}
+const CONNECTION_TABLES = [intervalsConnection]
 
 export default function Home() {
   const rows = useLiveQuery(readActivities, TABLES)
   const db = useDatabase()
   const { state } = useIntervals()
+  const remembered = useLiveQuery(rememberedConnection, CONNECTION_TABLES)
   const [, refresh, isRefreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)
@@ -57,10 +56,11 @@ export default function Home() {
               </View>
             </View>
             <LastUpdatedLine />
+            <ChangesNotice />
             <ListRow
               testID="intervals-link"
               title="Intervals.icu"
-              value={connectionLabel[state.status]}
+              value={connectionLabel(state.status, remembered)}
               onPress={() => router.push('/intervals')}
             />
           </View>

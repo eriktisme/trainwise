@@ -10,8 +10,10 @@ import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
+import { type Database, onClose } from '@/db/database'
 
 import { approvalOf, type NotConnected, RETURN_URL } from './approval'
+import { rememberConnection } from './remembered'
 
 export type IntervalsState =
   | { readonly status: 'checking' }
@@ -132,6 +134,17 @@ const disconnect = async (sessionId: string): Promise<'failed' | undefined> => {
   if (!disconnected.ok) return 'failed'
   settle(sessionId, await checkInTime())
   return undefined
+}
+
+/** Keeps each answer in the phone's database until it closes, so Home can say the last one with no signal. */
+export const rememberIntervals = (db: Database): void => {
+  const remember = () => {
+    if (state.status === 'connected' || state.status === 'not connected')
+      rememberConnection(db, state.status)
+  }
+  remember()
+  listeners.add(remember)
+  onClose(db, () => listeners.delete(remember))
 }
 
 /** The Athlete's Connection to Intervals.icu; each action answers why it failed, or nothing. */

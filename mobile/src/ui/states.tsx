@@ -86,13 +86,20 @@ interface ErrorStateProps {
   /** What it means for them and what to do about it. */
   readonly message: string
   readonly onRetry?: () => void
+  /** Another way out than trying again, such as dismissing what was refused. */
+  readonly action?: { readonly label: string; readonly onPress: () => void }
 }
 
 /**
  * Something that failed, marked by an icon and words as well as its colour,
  * with what to do next.
  */
-export function ErrorState({ title, message, onRetry }: ErrorStateProps) {
+export function ErrorState({
+  title,
+  message,
+  onRetry,
+  action,
+}: ErrorStateProps) {
   return (
     <View className="gap-3 rounded-2xl bg-caution-soft p-4">
       <View className="flex-row gap-2">
@@ -109,6 +116,13 @@ export function ErrorState({ title, message, onRetry }: ErrorStateProps) {
       </View>
       {onRetry === undefined ? null : (
         <Button label="Try again" onPress={onRetry} variant="outline" />
+      )}
+      {action === undefined ? null : (
+        <Button
+          label={action.label}
+          onPress={action.onPress}
+          variant="outline"
+        />
       )}
     </View>
   )

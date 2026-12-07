@@ -13,16 +13,19 @@ const context = {
 } as unknown as ExecutionContext
 
 // An invalid body answers 400 before the database, so whatever the limiter decides is all that varies.
-const connectWith = async (limit: () => Promise<RateLimitOutcome>) => {
+const sendWith = async (
+  limit: () => Promise<RateLimitOutcome>,
+  { method, path, budget }: { method: string; path: string; budget: string }
+) => {
   const env = {
     ENVIRONMENT: 'production',
     CLERK_JWT_KEY: clerk.jwtKey,
     CLERK_ISSUER: clerk.issuer,
-    INTERVALS_LIMIT: { limit },
+    [budget]: { limit },
   } as unknown as ApiEnv
   const response = await worker.fetch(
-    new Request('http://api.test/v1/providers/intervals', {
-      method: 'PUT',
+    new Request(`http://api.test${path}`, {
+      method,
       headers: {
         Authorization: `Bearer ${await clerk.sessionToken('user_budgeted')}`,
       },
@@ -34,6 +37,13 @@ const connectWith = async (limit: () => Promise<RateLimitOutcome>) => {
   return response.status
 }
 
+const connectWith = (limit: () => Promise<RateLimitOutcome>) =>
+  sendWith(limit, {
+    method: 'PUT',
+    path: '/v1/providers/intervals',
+    budget: 'INTERVALS_LIMIT',
+  })
+
 describe('a budget', () => {
   it('turns a request away once spent, and lets it through when the limiter fails', async () => {
     expect(await connectWith(async () => ({ success: false }))).toBe(429)
@@ -42,5 +52,17 @@ describe('a budget', () => {
         throw new Error('rate limiting unavailable')
       })
     ).toBe(400)
+  })
+
+  it('covers sending Commands', async () => {
+    const commandsWith = (limit: () => Promise<RateLimitOutcome>) =>
+      sendWith(limit, {
+        method: 'POST',
+        path: '/v1/commands',
+        budget: 'COMMANDS_LIMIT',
+      })
+
+    expect(await commandsWith(async () => ({ success: false }))).toBe(429)
+    expect(await commandsWith(async () => ({ success: true }))).toBe(400)
   })
 })

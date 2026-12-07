@@ -183,6 +183,12 @@ Each screen says when the last one finished.
 Where a **Sync** brings data into TrainWise from a **Provider**, an **Update** brings it from TrainWise to the phone.
 _Avoid_: sync, refresh, pull, fetch
 
+**Command**:
+One change the **Athlete** made on the phone, such as adding a **Goal Event**, saved there at once and sent to TrainWise once there is signal, where it is accepted or refused with a reason.
+Where an **Update** brings TrainWise's changes to the phone, a **Command** carries the **Athlete**'s change to TrainWise.
+On screen it is called a change, a plainer word for the person reading it; code says Command.
+_Avoid_: sync, mutation, write, upload, edit
+
 **Synthetic Athlete**:
 A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.
 _Avoid_: test user, fake athlete, persona
