@@ -25,7 +25,10 @@ Delete the note at the end.
 ## 1. Cloudflare: the account ID
 
 1. Open the [Cloudflare dashboard](https://dash.cloudflare.com) and pick the account that holds `trainwise.dev`.
-2. Copy the Account ID from the account's home page, in the right-hand column, or from the address bar: it is the long hex string after `dash.cloudflare.com/`.
+2. Press `Cmd + K`, type `Copy account ID`, and pick the result.
+   Or open the `trainwise.dev` domain's Overview page, where the API section near the bottom shows the Account ID with a copy button.
+
+[Cloudflare's guide](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/) shows both.
 
 Note it as `CLOUDFLARE_ACCOUNT_ID`.
 
@@ -38,19 +41,17 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 3. Name it `trainwise-deploy`.
 4. Add these permissions, one row each:
 
-   | Type    | Permission           | Access |
-   | ------- | -------------------- | ------ |
-   | Account | Workers Scripts      | Edit   |
-   | Account | Hyperdrive           | Edit   |
-   | Account | Queues               | Edit   |
-   | Account | Secrets Store        | Edit   |
-   | Account | Account Settings     | Read   |
-   | Zone    | Workers Routes       | Edit   |
-   | Zone    | DNS                  | Edit   |
-   | Zone    | SSL and Certificates | Edit   |
-   | Zone    | Zone WAF             | Edit   |
-   | Zone    | Bot Management       | Edit   |
-   | Zone    | Zone                 | Read   |
+   | Type    | Permission       | Access |
+   | ------- | ---------------- | ------ |
+   | Account | Workers Scripts  | Edit   |
+   | Account | Hyperdrive       | Edit   |
+   | Account | Queues           | Edit   |
+   | Account | Secrets Store    | Edit   |
+   | Account | Account Settings | Read   |
+   | Zone    | Workers Routes   | Edit   |
+   | Zone    | Zone WAF         | Edit   |
+   | Zone    | Bot Management   | Edit   |
+   | Zone    | Zone             | Read   |
 
 5. Under Account Resources, choose Include and the TrainWise account.
 6. Under Zone Resources, choose Include, Specific zone, and `trainwise.dev`.
@@ -61,7 +62,9 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 
 Note it as `CLOUDFLARE_API_TOKEN`.
 
-The permission list is worked out from what `alchemy.run.ts` creates, and the first deploy is what proves it.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs neither DNS nor SSL permissions.
+The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
 
 ## 3. Cloudflare: check the zone's security rules
@@ -76,9 +79,13 @@ If both are empty, there is nothing to do.
 
 ## 4. Neon: an API key
 
-1. Open the [Neon console](https://console.neon.tech), then Account settings, then API keys.
-2. Create a new personal API key named `trainwise-deploy`, and copy it.
-   Neon shows it only once.
+1. Open the [Neon console](https://console.neon.tech) and switch to the organization the project should live in.
+2. Open the organization's Settings, then API keys, and create a new organization API key named `trainwise-deploy`.
+   You need to be an admin of the organization.
+3. Copy it: Neon shows it only once.
+
+Use an organization key, not a personal one: with a personal key, [Neon's API](https://api-docs.neon.tech/reference/createproject) needs to be told which organization a new project belongs to, and `alchemy.run.ts` does not say.
+An organization key belongs to one organization, so the project lands there.
 
 Note it as `NEON_API_KEY`.
 You do not create a project: the deploy creates it, in the EU (Frankfurt), with Postgres 17.
@@ -96,7 +103,9 @@ Athletes connect Intervals.icu through TrainWise's OAuth app, and the deploy wil
 
 3. Wait until it is approved.
    Until then it shows as Pending and has no working ID or secret.
-4. Once approved, its management page shows the client ID and the client secret.
+4. Once approved, it shows up on your Intervals.icu settings page, under your apps; Manage App shows the client ID and the client secret, and lets you edit the redirect URIs.
+
+The steps follow the Intervals.icu developer's [OAuth support post](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759).
 
 Note them as `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET`.
 
@@ -106,13 +115,14 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
 
 1. In the [Clerk dashboard](https://dashboard.clerk.com), open the TrainWise application and switch to Production.
    If there is no production instance yet, create one, with `trainwise.dev` as its domain.
-2. Clerk lists DNS records to add, under Domains.
-   Add each one in Cloudflare, in the `trainwise.dev` zone's DNS records, with the proxy turned off (DNS only, the grey cloud), as Clerk asks.
+2. Clerk lists DNS records to add, under Domains, as [its production guide](https://clerk.com/docs/guides/development/deployment/production) describes.
+   Add each one in Cloudflare, in the `trainwise.dev` zone's DNS records, with the proxy turned off (DNS only, the grey cloud).
+   Clerk checks each record by looking it up, and a proxied record answers with Cloudflare's addresses instead, so the check fails.
 3. Wait until Clerk shows every record as verified.
    This can take from minutes to a few hours.
 4. Open API keys.
    Copy the Frontend API URL, which for production should be `https://clerk.trainwise.dev`, and note it as `CLERK_ISSUER`.
-5. On the same page, choose Show JWT public key, pick PEM, and save it to a file, `clerk-jwt.pem`, outside the repository.
+5. On the same page, choose Show JWT public key, and copy the PEM Public Key into a file, `clerk-jwt.pem`, outside the repository, as [Clerk's manual JWT verification guide](https://clerk.com/docs/guides/sessions/manual-jwt-verification) shows.
    It begins `-----BEGIN PUBLIC KEY-----`, and it becomes `CLERK_JWT_KEY`.
 
 ## 7. The state passphrase
@@ -132,7 +142,7 @@ If it is ever lost, nothing can read the secrets in the record again, and every 
 
 ## 8. Sentry, optional
 
-To see the Workers' errors in Sentry, open the Sentry project's settings, Client Keys (DSN), and copy the DSN.
+To see the Workers' errors in Sentry, open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes.
 Note it as `SENTRY_DSN`.
 Without it, the Workers report errors nowhere but their own logs.
 
@@ -157,7 +167,7 @@ gh variable set CLERK_JWT_KEY --env production < /path/to/clerk-jwt.pem
 gh variable set SENTRY_DSN --env production   # only if you did step 8
 ```
 
-The JWT key comes from its file, so its line breaks survive.
+With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from the prompt or from standard input, so the JWT key comes from its file and keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
