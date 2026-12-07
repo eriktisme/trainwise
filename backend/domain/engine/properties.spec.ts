@@ -1,0 +1,391 @@
+import * as fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+
+import { dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
+import { THRESHOLDS, trainingOf, weeksOf, workoutsOf } from './examples'
+import type { GoalEvent, Interruption, PlanInput } from './inputs'
+import type { SeasonPlan, Week } from './plan'
+import { historyLoads, planSeason } from './plan-season'
+import { EASY_MOST_MINUTES, FLOOR_LOAD } from './rules'
+
+// Leap days and the weeks clocks change in Europe and the United States, which a calendar bug would trip on.
+const AWKWARD_DAYS = [
+  '2028-02-29',
+  '2032-02-29',
+  '2027-03-14',
+  '2027-03-28',
+  '2027-10-31',
+  '2027-11-07',
+  '2028-03-26',
+  '2028-10-29',
+  '2027-12-27',
+]
+
+const startsOn = fc.oneof(
+  fc
+    .integer({ min: dayNumber('2024-01-01'), max: dayNumber('2035-12-31') })
+    .map(dayOf),
+  fc.constantFrom(...AWKWARD_DAYS)
+)
+
+const inputs: fc.Arbitrary<PlanInput> = startsOn.chain((first) => {
+  const start = dayNumber(first)
+  const day = (from: number, to: number) =>
+    fc.integer({ min: from, max: to }).map((n) => dayOf(start + n))
+  return fc.record({
+    startsOn: fc.constant(first),
+    goalEvents: fc.array(
+      fc.record<GoalEvent>({
+        id: fc.uuid(),
+        name: fc.constant('Goal Event'),
+        date: day(-10, 300),
+        sport: fc.constantFrom('running', 'cycling'),
+        distanceMeters: fc.constantFrom(
+          5_000,
+          10_000,
+          21_097,
+          42_195,
+          100_000,
+          180_000
+        ),
+        priority: fc.constantFrom('A', 'B', 'C'),
+        minimumTarget: fc.constant({ kind: 'finish' as const }),
+        stretchTarget: fc.constant(null),
+      }),
+      { maxLength: 4 }
+    ),
+    availability: fc
+      .record({
+        hoursPerWeek: fc
+          .integer({ min: 1, max: 40 })
+          .map((half) => half / 2 + 0.5),
+        days: fc.subarray([...WEEKDAYS], { minLength: 1 }),
+        doubles: fc.subarray([...WEEKDAYS]),
+        gymAccess: fc.boolean(),
+      })
+      .map(({ hoursPerWeek, days, doubles, gymAccess }) => ({
+        hoursPerWeek,
+        preferredDays: days.map((each) => ({
+          day: each,
+          times: ['morning' as const],
+        })),
+        doubleDays: doubles.filter((each) => days.includes(each)),
+        gymAccess,
+      })),
+    interruptions: fc.array(
+      fc
+        .record({
+          id: fc.uuid(),
+          type: fc.constantFrom(
+            'holiday',
+            'travel',
+            'illness',
+            'injury',
+            'surgery',
+            'busy'
+          ),
+          easeBack: fc.boolean(),
+          from: fc.integer({ min: -30, max: 250 }),
+          length: fc.integer({ min: 0, max: 40 }),
+          untilCleared: fc.boolean(),
+          restriction: fc.constantFrom(
+            null,
+            'no-training',
+            'no-running',
+            'easy-only',
+            'easy-cycling-only'
+          ),
+        })
+        .map(
+          ({
+            id,
+            type,
+            from,
+            length,
+            untilCleared,
+            restriction,
+            easeBack,
+          }): Interruption => {
+            const medical =
+              type === 'illness' || type === 'injury' || type === 'surgery'
+            return {
+              id,
+              type,
+              startsOn: dayOf(start + from),
+              endsOn:
+                medical && untilCleared ? null : dayOf(start + from + length),
+              restriction: medical ? restriction : null,
+              ...(type === 'busy' ? { easeBack } : {}),
+            }
+          }
+        ),
+      { maxLength: 3 }
+    ),
+    thresholds: fc.constantFrom(THRESHOLDS, [], THRESHOLDS.slice(1)),
+    recentActivities: fc.array(
+      fc.record({
+        on: day(-34, -1),
+        sport: fc.constantFrom('running', 'cycling', 'strength', 'mobility'),
+        trainingLoad: fc.integer({ min: 0, max: 250 }),
+      }),
+      { maxLength: 30 }
+    ),
+  })
+})
+
+const shuffled = <T>(items: readonly T[]): fc.Arbitrary<T[]> =>
+  fc.shuffledSubarray([...items], {
+    minLength: items.length,
+    maxLength: items.length,
+  })
+
+/** The same inputs, and the same inputs with every list in another order. */
+const reordered = inputs.chain((input) =>
+  fc
+    .record({
+      goalEvents: shuffled(input.goalEvents),
+      interruptions: shuffled(input.interruptions),
+      recentActivities: shuffled(input.recentActivities),
+      thresholds: shuffled(input.thresholds),
+      preferredDays: shuffled(input.availability.preferredDays),
+    })
+    .map(({ preferredDays, ...lists }): [PlanInput, PlanInput] => [
+      input,
+      {
+        ...input,
+        ...lists,
+        availability: { ...input.availability, preferredDays },
+      },
+    ])
+)
+
+const covers = (each: Interruption, date: string) =>
+  each.startsOn <= date && (each.endsOn === null || date <= each.endsOn)
+
+const doneOf = (week: Week): number =>
+  Number(
+    week.reasons.find((each) => each.code === 'already-done')?.params
+      .trainingLoad ?? 0
+  )
+
+const plannedEvents = (input: PlanInput, plan: SeasonPlan): GoalEvent[] => {
+  const ids = new Set(
+    workoutsOf(plan).flatMap((w) =>
+      w.kind === 'goal-event' ? [w.goalEventId] : []
+    )
+  )
+  return input.goalEvents.filter((event) => ids.has(event.id))
+}
+
+// A fixed seed in CI; ENGINE_SEED=random, or a number, for an occasional wider search.
+const seed = process.env.ENGINE_SEED
+const RUNS = {
+  numRuns: 500,
+  ...(seed === 'random'
+    ? {}
+    : { seed: seed === undefined ? 25 : Number(seed) }),
+}
+
+describe('whatever the inputs', () => {
+  it('plans nothing inside an Interruption that stops training, no Goal Event inside any, and only easy, allowed Workouts under a Restriction', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        for (const workout of workoutsOf(planSeason(input))) {
+          const covering = input.interruptions.filter((each) =>
+            covers(each, workout.date)
+          )
+          if (covering.length === 0) continue
+          expect(
+            covering.some(
+              (each) =>
+                each.endsOn === null ||
+                each.restriction === null ||
+                each.restriction === 'no-training'
+            )
+          ).toBe(false)
+          expect(workout.kind).toBe('easy')
+          if (workout.kind !== 'easy') continue
+          const short = covering.some(
+            (each) => each.restriction !== 'easy-only'
+          )
+          expect(workout.minutes).toBeLessThanOrEqual(
+            short ? 45 : EASY_MOST_MINUTES[workout.sport]
+          )
+          if (short) expect(workout.sport).toBe('cycling')
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('never lets a Week rise more than 10% over the busiest of the four before it, nor its limit below two easy hours', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const weeks = weeksOf(planSeason(input))
+        const loads = [
+          ...historyLoads(input),
+          ...weeks.map((week) => week.trainingLoad),
+        ]
+        weeks.forEach((week, i) => {
+          const busiest = Math.max(...loads.slice(i, i + 4))
+          expect(week.trainingLoad).toBeLessThanOrEqual(
+            Math.max(1.1 * busiest, FLOOR_LOAD, doneOf(week))
+          )
+          expect(week.ceiling).toBeGreaterThanOrEqual(FLOOR_LOAD)
+        })
+      }),
+      RUNS
+    )
+  })
+
+  it('keeps hard days, long days and Goal Events apart, and the opener before its Goal Event', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const plan = planSeason(input)
+        const workouts = workoutsOf(plan)
+        const daysOf = (kind: string) =>
+          new Set(
+            workouts
+              .filter((w) => w.kind === kind)
+              .map((w) => dayNumber(w.date))
+          )
+        const hard = [...daysOf('hard')].toSorted((a, b) => a - b)
+        const long = daysOf('long')
+        const events = daysOf('goal-event')
+        hard
+          .slice(1)
+          .forEach((n, i) =>
+            expect(n - (hard[i] ?? 0)).toBeGreaterThanOrEqual(2)
+          )
+        for (const n of hard) {
+          expect(events.has(n - 1) || events.has(n + 1)).toBe(false)
+          expect(long.has(n - 1)).toBe(false)
+        }
+        for (const week of weeksOf(plan).filter((w) => w.kind === 'event')) {
+          const event = week.workouts.findLast((w) => w.kind === 'goal-event')
+          for (const w of week.workouts)
+            if (w.kind === 'hard' && event !== undefined)
+              expect(w.date < event.date).toBe(true)
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('plans no running in the days after a running Goal Event', () => {
+    const restAfter = (event: GoalEvent) =>
+      event.priority === 'C'
+        ? 1
+        : event.distanceMeters >= 42_000
+          ? 7
+          : event.distanceMeters >= 21_000
+            ? 4
+            : 2
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const plan = planSeason(input)
+        const races = plannedEvents(input, plan).filter(
+          (event) => event.sport === 'running'
+        )
+        for (const workout of trainingOf(plan)) {
+          if (workout.sport !== 'running') continue
+          for (const race of races) {
+            const after = dayNumber(workout.date) - dayNumber(race.date)
+            expect(after >= 1 && after <= restAfter(race)).toBe(false)
+          }
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('restarts easy: nothing hard after time off, and nothing long or strength after an illness, injury or surgery', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const workouts = trainingOf(planSeason(input))
+        for (const each of input.interruptions) {
+          if (each.endsOn === null) continue
+          const end = dayNumber(each.endsOn)
+          const medical =
+            each.type !== 'holiday' &&
+            each.type !== 'travel' &&
+            each.type !== 'busy'
+          const length = end - dayNumber(each.startsOn) + 1
+          const eases = each.type !== 'busy' || each.easeBack === true
+          const days = medical ? 7 : eases && length >= 3 ? 3 : 0
+          for (const workout of workouts) {
+            const after = dayNumber(workout.date) - end
+            if (after < 1 || after > days) continue
+            expect(workout.kind).not.toBe('hard')
+            if (medical) expect(workout.kind).not.toMatch(/long|strength/)
+          }
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('plans no long session before a B race in its Week', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const plan = planSeason(input)
+        const races = plannedEvents(input, plan).filter(
+          (event) => event.priority === 'B'
+        )
+        for (const workout of trainingOf(plan)) {
+          if (workout.kind !== 'long') continue
+          const n = dayNumber(workout.date)
+          for (const race of races) {
+            const day = dayNumber(race.date)
+            expect(n < day && n >= day - weekdayIndex(day)).toBe(false)
+          }
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('stays within the Athlete’s days, double days, hours and gym', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const { availability } = input
+        const plan = planSeason(input)
+        for (const week of weeksOf(plan)) {
+          expect(week.minutes).toBeLessThanOrEqual(
+            availability.hoursPerWeek * 60
+          )
+          expect(week.trainingLoad).toBeLessThanOrEqual(
+            Math.max(week.ceiling, doneOf(week))
+          )
+        }
+        const perDay = new Map<string, number>()
+        for (const workout of trainingOf(plan)) {
+          const weekday = WEEKDAYS[weekdayIndex(dayNumber(workout.date))]
+          expect(
+            availability.preferredDays.some((d) => d.day === weekday)
+          ).toBe(true)
+          expect(workout.date >= input.startsOn).toBe(true)
+          if (workout.kind === 'strength')
+            expect(availability.gymAccess).toBe(true)
+          perDay.set(workout.date, (perDay.get(workout.date) ?? 0) + 1)
+        }
+        for (const [date, count] of perDay) {
+          const weekday = WEEKDAYS[weekdayIndex(dayNumber(date))]
+          expect(count).toBeLessThanOrEqual(
+            availability.doubleDays.some((d) => d === weekday) ? 2 : 1
+          )
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('gives the same plan for the same inputs, in whatever order the lists arrive', () => {
+    fc.assert(
+      fc.property(reordered, ([input, again]) => {
+        expect(planSeason(again)).toEqual(planSeason(input))
+      }),
+      RUNS
+    )
+  })
+})

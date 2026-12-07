@@ -1,0 +1,24 @@
+import type { PlanInput } from '@/domain/engine'
+
+import novice from './inputs/novice.json'
+import timeCrunched from './inputs/time-crunched.json'
+import twoAEvents from './inputs/two-a-events.json'
+import twoEvent from './inputs/two-event.json'
+
+/*
+ * The Synthetic Athletes' seasons as the engine sees them, frozen as data:
+ * their bodies became Thresholds and Zones, a simulated month their recent
+ * Training Load, and each has the Goal Events, Availability and Interruptions
+ * its roster entry describes. All of it is made up. Frozen, so a change to the
+ * simulator never changes a golden plan; only an engine change does.
+ */
+export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
+  // A 10 km race (A) and a 180 km sportive (B) ten weeks apart, gym once, two weeks off ill.
+  'two-event': twoEvent as PlanInput,
+  // A first half marathon on 3.5 hours a week, with a week's holiday.
+  novice: novice as PlanInput,
+  // Little and changing time, a 100 km sportive (B) and a 10 km race (C), and a sore foot that rules out running.
+  'time-crunched': timeCrunched as PlanInput,
+  // The two-event athlete aiming at a marathon and a 200 km ride eleven days later, both A.
+  'two-a-events': twoAEvents as PlanInput,
+}

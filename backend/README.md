@@ -39,6 +39,7 @@ flowchart LR
 - `domain/outbox`, the outbox every context records its messages in, and how the jobs Worker relays and handles them.
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
 - `domain/simulation`, the Synthetic Athletes and their simulated seasons, described in [its README](domain/simulation/README.md).
+- `domain/engine`, the Training Engine: a pure library, outside the contexts, that builds a Season Plan from Goal Events, Availability, Interruptions, Zones and recent Training Load, described in [its README](domain/engine/README.md).
 - `domain/platform`, what every context shares: the one log shape, `errorIdentity`, which names an error without its message, and `checkSession`, which says who a request is from.
 - `tests/scenarios`, the end-to-end scenarios, which drive the running Workers against a real Postgres in Docker.
 
@@ -491,7 +492,7 @@ Only what needs real Postgres or the Worker runtime:
 
 Everything else is a unit test, without Docker:
 
-- The Training Engine and its golden scenarios.
+- The Training Engine and its [golden scenarios](domain/engine/README.md#golden-scenarios).
 - Every validation branch and error case of a use case, through its port with an in-memory adapter.
 - Contract schemas.
 - Mapping a provider's payload, from a recorded fixture.
@@ -543,6 +544,7 @@ A test that passes on a second try hides a fault in the code or in the test, so 
 | `domain/outbox`     | The outbox, its relay and handling once            |
 | `domain/db`         | The connection, the migrations and the local login |
 | `domain/simulation` | The Synthetic Athletes and their seasons           |
+| `domain/engine`     | The Training Engine, which builds Season Plans     |
 | `domain/platform`   | Logging and what else every context shares         |
 | `workers/api`       | The API Worker and its `wrangler.json`             |
 | `workers/jobs`      | The jobs Worker and its `wrangler.json`            |
