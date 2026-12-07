@@ -2,7 +2,11 @@ import { existsSync } from 'node:fs'
 
 import { defineManifest } from '@evandam93/dev-env'
 
-import { localDatabaseUrl, migrateLocal } from './domain/db/migrate-local'
+import {
+  localOwnerUrl,
+  localWorkerUrl,
+  migrateLocal,
+} from './domain/db/migrate-local'
 
 /*
  * A developer's own Clerk development instance, from backend/.env, which git
@@ -22,11 +26,16 @@ const developerClerk = (): Record<string, string> => {
 
 export default defineManifest({
   // What every test environment is built from without importing it.
-  shared: ['domain/db/migrations/**', '/packages/config/**', 'turbo.json'],
+  shared: [
+    'domain/db/migrations/**',
+    'domain/db/local-worker-login.sql',
+    '/packages/config/**',
+    'turbo.json',
+  ],
   // Runs before the Workers start on every dev start; a test file migrates its own empty database.
   setup: async ({ ports }) => {
     if (ports.postgres === undefined) throw new Error('Postgres has no port.')
-    await migrateLocal(localDatabaseUrl(`127.0.0.1:${ports.postgres}`))
+    await migrateLocal(localOwnerUrl(`127.0.0.1:${ports.postgres}`))
   },
   services: {
     postgres: { kind: 'compose' },
@@ -36,7 +45,7 @@ export default defineManifest({
       sources: ['workers/api'],
       readinessPath: '/health',
       bindings: async ({ addressOf, settings }) => ({
-        DATABASE_URL: localDatabaseUrl(await addressOf('backend', 'postgres')),
+        DATABASE_URL: localWorkerUrl(await addressOf('backend', 'postgres')),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()
           : {

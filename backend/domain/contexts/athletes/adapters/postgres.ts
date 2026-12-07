@@ -43,9 +43,7 @@ export const postgresAthleteProfiles = ({
   tx,
   athleteId,
 }: AthleteScope): AthleteProfiles => ({
-  add: async (profile) => {
-    if (profile.athleteId !== athleteId)
-      throw new Error('An Athlete Profile was added for another Athlete.')
+  addEmpty: async () => {
     await tx.insert(athleteProfiles).values({ athleteId })
   },
 })

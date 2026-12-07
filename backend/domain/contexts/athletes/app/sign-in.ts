@@ -1,12 +1,13 @@
-import { emptyProfile, type Athlete } from '../domain/athlete'
+import type { Athlete } from '../domain/athlete'
 import type { AthleteProfiles, UsersAthlete } from './ports'
 
 export interface SignInPorts<Bound> {
   readonly usersAthlete: UsersAthlete
   /** Binds what follows to the Athlete, and opens their Athlete Profiles. */
-  readonly bindTo: (
-    athlete: Athlete
-  ) => Promise<{ readonly bound: Bound; readonly profiles: AthleteProfiles }>
+  readonly bindTo: (athlete: Athlete) => {
+    readonly bound: Bound
+    readonly profiles: AthleteProfiles
+  }
   readonly newAthleteId: () => string
   readonly now: () => Date
 }
@@ -25,7 +26,7 @@ export const signIn = async <Bound>(
     id: ports.newAthleteId(),
     createdAt: ports.now(),
   })
-  const { bound, profiles } = await ports.bindTo(athlete)
-  if (outcome === 'added') await profiles.add(emptyProfile(athlete))
+  const { bound, profiles } = ports.bindTo(athlete)
+  if (outcome === 'added') await profiles.addEmpty()
   return bound
 }

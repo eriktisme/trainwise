@@ -1,6 +1,6 @@
 {
-  "id": "6adf4b1c-7920-4d59-a7dd-3690343dc40a",
-  "prevId": "91638de5-fb64-4e87-a415-cbab7657834f",
+  "id": "61039045-52f1-4a12-9f89-69c16d2e429b",
+  "prevId": "23eb3d98-fff1-44b2-b3c8-e0b5d0dcc2f1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -41,19 +41,9 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {
-        "athlete_profiles_own": {
-          "name": "athlete_profiles_own",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "trainwise_api"
-          ],
-          "using": "\"athletes\".\"athlete_profiles\".\"athlete_id\" = nullif(current_setting('app.athlete_id', true), '')::uuid"
-        }
-      },
+      "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "athletes.athletes": {
       "name": "athletes",
@@ -90,19 +80,9 @@
           ]
         }
       },
-      "policies": {
-        "athletes_own": {
-          "name": "athletes_own",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "trainwise_api"
-          ],
-          "using": "\"athletes\".\"athletes\".\"id\" = nullif(current_setting('app.athlete_id', true), '')::uuid or \"athletes\".\"athletes\".\"user_id\" = nullif(current_setting('app.user_id', true), '')"
-        }
-      },
+      "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     }
   },
   "enums": {},

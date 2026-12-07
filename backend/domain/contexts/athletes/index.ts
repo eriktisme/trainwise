@@ -18,8 +18,8 @@ export { currentAthlete } from './queries/athlete'
 export const signIn = (user: UserScope): Promise<AthleteScope> =>
   signInWith({
     usersAthlete: postgresUsersAthlete(user),
-    bindTo: async (athlete) => {
-      const bound = await user.forAthlete(athlete.id)
+    bindTo: (athlete) => {
+      const bound = user.forAthlete(athlete.id)
       return { bound, profiles: postgresAthleteProfiles(bound) }
     },
     // Made here, not on the phone: no request from the app makes an Athlete.

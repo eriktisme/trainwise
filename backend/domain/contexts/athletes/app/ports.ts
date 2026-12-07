@@ -1,4 +1,4 @@
-import type { Athlete, AthleteProfile } from '../domain/athlete'
+import type { Athlete } from '../domain/athlete'
 
 export type FoundOrAdded =
   | { readonly outcome: 'found'; readonly athlete: Athlete }
@@ -15,5 +15,6 @@ export interface UsersAthlete {
 
 /** The Athlete Profile of the one Athlete it was made for. */
 export interface AthleteProfiles {
-  readonly add: (profile: AthleteProfile) => Promise<void>
+  /** Adds the Athlete's Athlete Profile, which holds nothing yet. */
+  readonly addEmpty: () => Promise<void>
 }

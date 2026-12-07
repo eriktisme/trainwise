@@ -4,8 +4,40 @@ import * as Alchemy from 'alchemy'
 import * as Config from 'effect/Config'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
+import * as Redacted from 'effect/Redacted'
+import { Client } from 'pg'
 
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
+
+const WORKER_ROLE = 'trainwise_worker'
+
+/*
+ * Gives trainwise_worker, the login the Worker connects as, its password. The
+ * migrations make the role in SQL, without one, because Neon's API makes every
+ * role it creates a member of neon_superuser, which bypasses row-level
+ * security. This runs as the owner after the migrations, whenever the password
+ * changes, and hands the password on so Hyperdrive is made only after it.
+ * Not yet run against Neon: the first deploy is its first test.
+ */
+const SetWorkerPassword = Alchemy.Action(
+  'SetWorkerPassword',
+  (input: {
+    readonly ownerUri: string
+    readonly password: Redacted.Redacted
+  }) =>
+    Effect.tryPromise(async () => {
+      const client = new Client({ connectionString: input.ownerUri })
+      await client.connect()
+      try {
+        await client.query(
+          `ALTER ROLE ${WORKER_ROLE} WITH LOGIN PASSWORD ${client.escapeLiteral(Redacted.value(input.password))}`
+        )
+      } finally {
+        await client.end()
+      }
+      return input.password
+    })
+)
 
 /*
  * The cloud set-up: one Neon project, Hyperdrive in front of it, and the API
@@ -28,8 +60,21 @@ export default Alchemy.Stack(
       migrations: './domain/db/migrations',
     })
 
+    const workerPassword = yield* SetWorkerPassword({
+      ownerUri: database.connectionUri,
+      password: (yield* Alchemy.Random('worker-database-password')).text,
+    })
+
+    // The Worker reaches Neon as trainwise_worker, never as the owner.
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connection('hyperdrive', {
-      origin: database.origin,
+      origin: {
+        scheme: 'postgres',
+        host: database.origin.host,
+        port: database.origin.port,
+        database: database.origin.database,
+        user: WORKER_ROLE,
+        password: workerPassword,
+      },
       // A cached read could answer one athlete with a result read for
       // another, behind the back of row-level security, so nothing is cached.
       caching: { disabled: true },

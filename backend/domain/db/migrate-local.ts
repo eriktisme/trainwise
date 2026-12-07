@@ -8,20 +8,30 @@ export const MIGRATIONS = fileURLToPath(
   new URL('./migrations', import.meta.url)
 )
 
-/*
- * The address of a dev environment's own Postgres, as the Worker is given it
- * locally. It logs in as the server's superuser, which bypasses row-level
- * security, so the Worker reaches data only through `asUser`, as deployed.
- */
-export const localDatabaseUrl = (address: string): string =>
-  `postgres://postgres:local-only@${address}/postgres`
+const LOCAL_PASSWORD = 'local-only'
 
 /*
- * Applies the committed migrations to a local database. Deployed, Alchemy
- * applies the same folder to the Neon branch before the Worker is updated.
+ * A dev environment's own Postgres, logged in as its owner, the server's
+ * superuser, which runs the migrations, as neondb_owner does deployed.
  */
-export const migrateLocal = async (url: string): Promise<void> => {
-  const client = new Client({ connectionString: url })
+export const localOwnerUrl = (address: string): string =>
+  `postgres://postgres:${LOCAL_PASSWORD}@${address}/postgres`
+
+/*
+ * The same Postgres as the Worker reaches it, logged in as trainwise_worker,
+ * which row-level security holds to the signed-in athlete, as deployed. The
+ * login and its password come from local-worker-login.sql.
+ */
+export const localWorkerUrl = (address: string): string =>
+  `postgres://trainwise_worker:${LOCAL_PASSWORD}@${address}/postgres`
+
+/*
+ * Applies the committed migrations to a local database, as its owner.
+ * Deployed, Alchemy applies the same folder to Neon before the Worker is
+ * updated.
+ */
+export const migrateLocal = async (ownerUrl: string): Promise<void> => {
+  const client = new Client({ connectionString: ownerUrl })
   await client.connect()
   try {
     await migrate(drizzle(client), { migrationsFolder: MIGRATIONS })

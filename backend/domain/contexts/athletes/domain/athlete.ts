@@ -16,7 +16,3 @@ export interface Athlete {
 export interface AthleteProfile {
   readonly athleteId: string
 }
-
-export const emptyProfile = (athlete: Athlete): AthleteProfile => ({
-  athleteId: athlete.id,
-})
