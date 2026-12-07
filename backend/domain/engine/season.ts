@@ -139,7 +139,9 @@ export const timelineOf = (
   startsOn: number,
   events: readonly GoalEvent[],
   sportWithoutEvents: EnduranceSport
-): Timeline & { readonly focus: (frame: WeekFrame) => EnduranceSport } => {
+): Timeline & {
+  readonly anchorSport: (frame: WeekFrame) => EnduranceSport
+} => {
   const start = mondayOf(startsOn)
   const tradeOffs: Reason[] = []
   const { anchors, reasons } = anchorsOf(events)
@@ -157,7 +159,7 @@ export const timelineOf = (
         },
       ]),
       tradeOffs,
-      focus: () => sportWithoutEvents,
+      anchorSport: () => sportWithoutEvents,
     }
   }
 
@@ -296,6 +298,6 @@ export const timelineOf = (
   return {
     weeks: marked,
     tradeOffs,
-    focus: (frame) => frame.anchor?.sport ?? sportWithoutEvents,
+    anchorSport: (frame) => frame.anchor?.sport ?? sportWithoutEvents,
   }
 }

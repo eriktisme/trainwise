@@ -34,7 +34,7 @@ import { TEMPLATES, type IntervalShape, type TemplateName } from './templates'
 export interface WeekRequest {
   /** Monday first. */
   readonly days: readonly DayRule[]
-  readonly focus: EnduranceSport
+  readonly anchorSport: EnduranceSport
   readonly shares: Readonly<Partial<Record<EnduranceSport, number>>>
   /** The anchor Goal Event, which sets how long a long session may grow. */
   readonly anchor: GoalEvent | null
@@ -319,7 +319,7 @@ const spreadOrder = (
 }
 
 export const fillWeek = (request: WeekRequest): FilledWeek => {
-  const { days, shares, focus } = request
+  const { days, shares, anchorSport } = request
   const reasons: Reason[] = []
   const sports = (Object.keys(shares) as EnduranceSport[]).filter(
     (sport) =>
@@ -340,10 +340,10 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
   const longDays = new Map<number, EnduranceSport>()
   if (request.longSessions)
     for (const sport of sports.toSorted(
-      (a, b) => Number(b === focus) - Number(a === focus)
+      (a, b) => Number(b === anchorSport) - Number(a === anchorSport)
     )) {
       if (
-        sport !== focus &&
+        sport !== anchorSport &&
         estimate * shareOf(sport) < OTHER_LONG_FROM_MINUTES
       )
         continue
@@ -589,7 +589,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
       .toSorted(
         (a, b) =>
           nominalLeft[b] / sessionsLeft[b] - nominalLeft[a] / sessionsLeft[a] ||
-          Number(b === focus) - Number(a === focus)
+          Number(b === anchorSport) - Number(a === anchorSport)
       )[0]
     if (sport === undefined) continue
     nominalLeft[sport] -= nominalLeft[sport] / sessionsLeft[sport]

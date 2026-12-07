@@ -38,12 +38,12 @@ The Season Plan that comes back holds Phases, each made of Weeks, each holding W
 
 ## The season
 
-The season is worked back from the Goal Events that matter most, which the code calls anchors.
-Every A Goal Event is an anchor.
+The season is worked back from its Anchors: each Anchor is the Goal Event a stretch of the Season Plan is built towards, as [`GLOSSARY.md`](../../../GLOSSARY.md) defines it.
+Every A Goal Event is an Anchor.
 A B or C Goal Event after the last A becomes one too, so a season that ends on a B sportive still builds towards it.
 Without any Goal Event the engine plans 12 Weeks of Base in the Sport the Athlete trained most.
 
-From each anchor backwards come its Taper, then up to 2 Weeks of Peak, up to 8 of Build, and Base with whatever is left.
+From each Anchor backwards come its Taper, then up to 2 Weeks of Peak, up to 8 of Build, and Base with whatever is left.
 After it comes a Recovery phase.
 
 | Goal Event                     | Taper Weeks, its own Week included | Recovery Weeks after |
@@ -53,8 +53,8 @@ After it comes a Recovery phase.
 | A shorter A run                | 1                                  | 1                    |
 | An A ride of 150 km or more    | 2                                  | 1                    |
 | A shorter A ride               | 1                                  | 1                    |
-| B, as an anchor                | 1                                  | 1                    |
-| C, as an anchor                | 1                                  | none                 |
+| B, as an Anchor                | 1                                  | 1                    |
+| C, as an Anchor                | 1                                  | none                 |
 
 Taper Weeks aim for 80%, 65% and 45% of the training level for three Weeks, 70% and 50% for two, and 55% for one, keeping the hard sessions while cutting the easy volume.
 That follows the meta-analysis by Bosquet and others (2007), where a taper of about two weeks that cut volume by 41 to 60% and kept intensity and frequency gave the best results, and Mujika and Padilla (2003).
@@ -78,25 +78,25 @@ A loading Week aims 7% above it, a Peak Week holds it, and recovery, taper and B
 Then the Week is filled, in this order:
 
 1. **Long sessions** on the weekend where the Athlete has it: the long run on Sunday and the long ride on Saturday, or the nearest preferred day.
-   The Sport of the anchor gets one wherever a day allows it, but not in its Goal Event's Week or in Recovery; the other Sport gets one once it has 150 minutes in the Week.
+   The Sport of the Anchor gets one wherever a day allows it, but not in its Goal Event's Week or in Recovery; the other Sport gets one once it has 150 minutes in the Week.
    A long run takes 30% of the Week's running, or 40% below 5 hours of running, since a runner on little time needs a larger share to reach the distance (Daniels' _Running Formula_ keeps it near 25 to 30% for higher mileage; beginner half-marathon plans let it reach 40% and more).
    It grows to at most 90 minutes for a 10 km, 120 for a half marathon and 180 for a marathon, and a long ride to 210, or 330 for a ride of 150 km or more; in the other Sport, to 75 minutes running or 150 riding.
 2. **Hard sessions**, counted across running and cycling together: 1 in Base, 2 in Build, Peak and the Taper Weeks before the Goal Event's own, 1 opener in that Week, 1 in a recovery Week or a B Goal Event's Week, and none in Recovery.
    Below 4 hours a Week it is never more than 1.
-   With both Sports, the first goes to the anchor's Sport and the second to the other.
+   With both Sports, the first goes to the Anchor's Sport and the second to the other.
    This keeps the hard work to one or two sessions in five to eight, near the 80 to 20 split of easy to hard that Seiler and Kjerland (2006) found in well-trained endurance athletes, which Stöggl and Sperlich (2014) and the review by Kenneally and others (2018) support.
    Base is pyramidal, with tempo and sweet spot work, and Build and Peak polarised, with threshold and VO2max intervals.
 3. **Keeping hard days apart.** Hard days have at least one day between them, across both Sports, across the end of a Week, and around a Goal Event, which counts as a hard day.
    Where the days do not allow that, the Week gets fewer hard sessions and says so (`hard-sessions-reduced`).
    Hard days also keep away from the long sessions where the days allow.
 4. **Most of the Week stays easy.** Hard sessions hold at most 40% of the Week's target Training Load; the last ones go until they do (`hard-share-capped`).
-5. **Strength**, with gym access: once a Week, 45 minutes in Base and Build loading Weeks, 30 minutes otherwise, and none in an anchor's Goal Event Week or Recovery.
+5. **Strength**, with gym access: once a Week, 45 minutes in Base and Build loading Weeks, 30 minutes otherwise, and none in an Anchor's Goal Event Week or Recovery.
    It goes on a hard day that has room for two sessions, which keeps hard days hard, or else on an easy day that is not the day before a hard or long session or a Goal Event, so it does not spoil the sessions that matter (Rønnestad and Mujika, 2014).
    Without such a day the Week has none (`strength-no-room`).
 6. **Easy sessions** on the remaining preferred days, spread as far from the busy days as they go, then on the second half of double days.
    Easy runs last 30 to 75 minutes and easy rides 30 to 120.
 
-The Sports share the endurance minutes 60 to 40 between the anchor's Sport and the other one when the other has a Goal Event of its own, and 75 to 25 when it only keeps aerobic fitness, as section 4.2 of the brief describes for marathon preparation.
+The Sports share the endurance minutes 60 to 40 between the Anchor's Sport and the other one when the other has a Goal Event of its own, and 75 to 25 when it only keeps aerobic fitness, as section 4.2 of the brief describes for marathon preparation.
 An Athlete plans only the Sports of their Goal Events and of their recent Activities, so a runner who never rides gets no rides.
 
 Workouts land only on preferred days, at most one a day and two on a double day, and a Week never asks for more than the Athlete's hours, scaled down when time off takes some of their days.
@@ -203,7 +203,7 @@ All of them are unit tests, with no database.
 | `inputs.ts`      | The engine's own input types                                            |
 | `plan.ts`        | The Season Plan's types and the reason codes                            |
 | `rules.ts`       | Every number the engine decides with                                    |
-| `season.ts`      | Phases and Weeks, worked back from the anchors                          |
+| `season.ts`      | Phases and Weeks, worked back from the Anchors                          |
 | `calendar.ts`    | What each day allows, from Availability, Interruptions and Goal Events  |
 | `week.ts`        | Filling one Week                                                        |
 | `plan-season.ts` | The season Week by Week, with the training level and the load limit     |

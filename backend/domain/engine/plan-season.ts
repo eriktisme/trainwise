@@ -69,28 +69,29 @@ const busiestSport = (
 }
 
 const sharesFor = (
-  focus: EnduranceSport,
+  anchorSport: EnduranceSport,
   sports: readonly EnduranceSport[],
   input: PlanInput
 ): Partial<Record<EnduranceSport, number>> => {
-  if (!sports.includes(focus) || sports.length === 1)
+  if (!sports.includes(anchorSport) || sports.length === 1)
     return Object.fromEntries(sports.map((sport) => [sport, 1]))
-  const other = sports.find((sport) => sport !== focus) as EnduranceSport
+  const other = sports.find((sport) => sport !== anchorSport) as EnduranceSport
   const otherShare = input.goalEvents.some((event) => event.sport === other)
     ? OTHER_SHARE_WITH_EVENT
     : OTHER_SHARE_WITHOUT_EVENT
-  return { [focus]: 1 - otherShare, [other]: otherShare }
+  return { [anchorSport]: 1 - otherShare, [other]: otherShare }
 }
 
 const hardTemplatesFor = (
   frame: WeekFrame,
-  focus: EnduranceSport,
+  anchorSport: EnduranceSport,
   sports: readonly EnduranceSport[],
   wanted: number
 ): TemplateName[] => {
-  const ordered = [focus, ...sports.filter((sport) => sport !== focus)].filter(
-    (sport) => sports.includes(sport)
-  )
+  const ordered = [
+    anchorSport,
+    ...sports.filter((sport) => sport !== anchorSport),
+  ].filter((sport) => sports.includes(sport))
   const lists = ordered.map((sport) =>
     hardTemplatesOf(sport, frame.phase, frame.anchor)
   )
@@ -217,7 +218,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
     if (wish > ceiling)
       reasons.push(reason('ramp-capped', { ceiling, busiest }))
 
-    const focus = timeline.focus(frame)
+    const anchorSport = timeline.anchorSport(frame)
     const eventsInWeek = days.flatMap((d) => d.events)
     const racesInWeek = eventsInWeek.filter(
       (event) => event.priority === 'C' && event.id !== frame.anchor?.id
@@ -229,11 +230,11 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
     const usablePreferred = days.filter((d) => d.slots > 0).length
     const filled = fillWeek({
       days,
-      focus,
-      shares: sharesFor(focus, sports, input),
+      anchorSport,
+      shares: sharesFor(anchorSport, sports, input),
       anchor: frame.anchor,
       longSessions: kind !== 'event' && kind !== 'after-event',
-      hardTemplates: hardTemplatesFor(frame, focus, sports, wanted),
+      hardTemplates: hardTemplatesFor(frame, anchorSport, sports, wanted),
       strength: input.availability.gymAccess
         ? strengthFor(frame.phase, kind)
         : null,

@@ -51,6 +51,10 @@ _Avoid_: block, mesocycle, period
 Seven days of a **Phase** and the **Workouts** planned in them.
 _Avoid_: weekly plan, microcycle
 
+**Anchor**:
+The **Goal Event** a stretch of the **Season Plan** is built towards: an A event, or a B or C event after the last A.
+_Avoid_: target event, key event, focus event
+
 **Proposal**:
 A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**.
 _Avoid_: recommendation, suggestion, plan change
