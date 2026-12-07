@@ -70,3 +70,16 @@ export const outbox = sqliteTable('outbox', {
   /** Sends that failed while this Command was first in line, not counting having no signal. */
   failures: integer('failures').notNull().default(0),
 })
+
+/**
+ * The last answer TrainWise gave about the Athlete's Connection to
+ * Intervals.icu, in a single row, so Home can still say it with no signal.
+ */
+export const intervalsConnection = sqliteTable(
+  'intervals_connection',
+  {
+    id: integer('id').primaryKey(),
+    status: text('status', { enum: ['connected', 'not connected'] }).notNull(),
+  },
+  (table) => [check('intervals_connection_one_row', sql`${table.id} = 1`)]
+)

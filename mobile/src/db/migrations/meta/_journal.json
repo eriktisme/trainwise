@@ -29,6 +29,13 @@
       "when": 1796652379275,
       "tag": "0003_confirmed",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796653645778,
+      "tag": "0004_intervals_connection",
+      "breakpoints": true
     }
   ]
 }

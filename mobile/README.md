@@ -121,7 +121,8 @@ The phone never holds an Intervals.icu token.
 Closing the sheet, saying no, or an error each bring the connect screen back with why, and Try again.
 
 `trainwise://intervals` shows whether Intervals.icu is connected and since when, and disconnects it.
-Home links to it, under the title.
+Home links to it, under the title, saying Connected or Not connected.
+Each answer is kept in the phone's database, `intervals_connection`, so with no signal Home says the last one it had, and nothing if it never had one.
 With no answer from the API it says it could not check, with Try again, rather than offering to connect.
 
 The local API talks to a fake Intervals.icu, whose consent page has Approve and Deny, so `maestro/connect-intervals.yaml` connects and disconnects with no account anywhere.
