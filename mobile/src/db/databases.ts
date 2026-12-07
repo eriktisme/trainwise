@@ -1,0 +1,68 @@
+/** One person's file, freshly opened: `ready` settles once its tables match this build. */
+export interface OpenedFile<Db> {
+  readonly db: Db
+  readonly ready: Promise<unknown>
+  readonly close: () => void
+}
+
+interface Entry<Db> {
+  readonly file: OpenedFile<Db>
+  readonly ready: Promise<Db>
+  readonly onClose: (() => void)[]
+}
+
+// One file per person, so someone signing in on a phone another person used never sees their data.
+export const fileName = (userId: string): string => `trainwise-${userId}.db`
+
+/**
+ * The phone's databases, one file per person, each opened once while they
+ * are signed in. Closing one stops the work tied to it and keeps the file,
+ * so the same person signing in again finds their changes still waiting.
+ */
+export const phoneDatabases = <Db>(open: (name: string) => OpenedFile<Db>) => {
+  const opened = new Map<string, Entry<Db>>()
+
+  const close = (userId: string): void => {
+    const entry = opened.get(userId)
+    if (entry === undefined) return
+    opened.delete(userId)
+    entry.onClose.forEach((stop) => stop())
+    entry.file.close()
+  }
+
+  return {
+    /** The person's database, opened once; `onReady` runs once it matches this build's tables. */
+    open: (userId: string, onReady: (db: Db) => void): Promise<Db> => {
+      const existing = opened.get(userId)
+      if (existing !== undefined) return existing.ready
+      const file = open(fileName(userId))
+      const entry: Entry<Db> = {
+        file,
+        onClose: [],
+        ready: file.ready.then(
+          () => {
+            if (opened.get(userId) === entry) onReady(file.db)
+            return file.db
+          },
+          (error: unknown) => {
+            // Forgotten, so trying again opens again rather than repeating this failure.
+            if (opened.get(userId) === entry) close(userId)
+            throw error
+          }
+        ),
+      }
+      opened.set(userId, entry)
+      return entry.ready
+    },
+    close,
+    /** Runs `stop` when the database closes, or at once if it already has, for work tied to it such as sending. */
+    onClose: (db: Db, stop: () => void): void => {
+      for (const entry of opened.values())
+        if (entry.file.db === db) {
+          entry.onClose.push(stop)
+          return
+        }
+      stop()
+    },
+  }
+}

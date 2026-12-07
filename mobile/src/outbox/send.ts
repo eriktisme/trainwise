@@ -8,7 +8,7 @@ import { addNetworkStateListener } from 'expo-network'
 import { v7 as uuidv7 } from 'uuid'
 
 import { callApi } from '@/api/client'
-import { type Database, onDelete } from '@/db/database'
+import { type Database, onClose } from '@/db/database'
 
 import { type SendOutcome, saveCommand } from './outbox'
 import { createSender, type Sender } from './sender'
@@ -30,7 +30,7 @@ const senderOf = (db: Database): Sender => {
         }),
     })
     senders.set(db, sender)
-    onDelete(db, sender.stop)
+    onClose(db, sender.stop)
   }
   return sender
 }
@@ -60,7 +60,7 @@ export const saveChange = <N extends CommandName>(
 
 /**
  * Retries a failed send with `retry`, and runs it when the phone gets signal
- * back, until the database is deleted. `retry` must send the outbox, and
+ * back, until the database closes. `retry` must send the outbox, and
  * call `retryLater` or `caughtUp` once it knows how the rest went.
  */
 export const sendInBackground = (db: Database, retry: () => void): void => {
@@ -68,5 +68,5 @@ export const sendInBackground = (db: Database, retry: () => void): void => {
   const network = addNetworkStateListener(({ isInternetReachable }) => {
     if (isInternetReachable === true) retry()
   })
-  onDelete(db, () => network.remove())
+  onClose(db, () => network.remove())
 }

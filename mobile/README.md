@@ -193,8 +193,10 @@ When the app is translated, this module is the one place to change, by passing t
 TrainWise is opened at a trailhead or in a basement gym, so every screen reads from a database on the phone rather than from the API, and shows what the phone last had when there is no signal.
 
 The database is SQLite, through expo-sqlite, with Drizzle describing its tables in `src/db/schema.ts`.
-Each signed-in person gets their own file, and it is closed and deleted when they sign out, so someone else signing in on the same phone never sees it.
-If a person is signed out while the app is closed, their file stays until the app is reinstalled; nothing yet removes it at the next start.
+Each signed-in person gets their own file, `src/db/databases.ts` names it after them, so someone else signing in on the same phone opens a different one and never sees it.
+Signing out closes the file and stops everything tied to it, so nothing is sent or fetched and no retry is left waiting, but keeps it on the phone.
+Signing back in as the same person opens it again, and the changes still waiting in its outbox send.
+The file goes only when the app is removed.
 
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.

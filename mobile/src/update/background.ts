@@ -2,7 +2,7 @@ import { UpdatePage } from '@repo/contracts'
 import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
-import { type Database, onDelete } from '@/db/database'
+import { type Database, onClose } from '@/db/database'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 
 import { type UpdateOutcome, runUpdate } from './update'
@@ -48,7 +48,7 @@ export const updateNow = (db: Database): Promise<UpdateOutcome> => {
 /**
  * Sends the outbox and updates now, each time the app comes back to the
  * front, when the phone gets signal back, and when a failed send is retried,
- * until the database is deleted.
+ * until the database closes.
  */
 export const updateInBackground = (db: Database): void => {
   sendInBackground(db, () => void updateNow(db))
@@ -56,5 +56,5 @@ export const updateInBackground = (db: Database): void => {
   const subscription = AppState.addEventListener('change', (state) => {
     if (state === 'active') void updateNow(db)
   })
-  onDelete(db, () => subscription.remove())
+  onClose(db, () => subscription.remove())
 }

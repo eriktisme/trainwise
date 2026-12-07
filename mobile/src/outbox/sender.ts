@@ -33,7 +33,7 @@ export interface Sender {
    * call `retryLater` or `caughtUp` once it knows how the rest went.
    */
   readonly retryWith: (retry: () => void) => void
-  /** Stops for good, once the database is deleted: no timer fires and nothing is sent or stored. */
+  /** Stops for good, once the database closes: no timer fires and nothing is sent or stored. */
   readonly stop: () => void
 }
 
@@ -52,7 +52,7 @@ export const createSender = ({
   let retry: (() => void) | undefined
   let stopped = false
 
-  // Answers that arrive after the database is gone are dropped; TrainWise answers them again next time.
+  // Answers that arrive after the database closes are dropped; TrainWise answers them again next time.
   const postUnlessStopped: Post = async (commands) => {
     if (stopped) return STOPPED
     const result = await post(commands)
