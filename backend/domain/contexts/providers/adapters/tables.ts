@@ -10,7 +10,7 @@ import {
 import { PROVIDERS } from '../domain/connection'
 import { IMPORT_STATUSES } from '../domain/import'
 
-// Grants, policies and FORCE are in 0012_providers_access.sql and 0020_imports_access.sql, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the providers_access and imports_access migrations, which drizzle-kit cannot write.
 export const providersSchema = pgSchema('providers')
 
 export const provider = providersSchema.enum('provider', PROVIDERS)

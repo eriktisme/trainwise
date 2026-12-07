@@ -89,7 +89,7 @@ export const fakeHistory = (
           ? { icu_average_watts: 190 + (index % 30) }
           : {}),
         icu_training_load: Math.round(moving / 45),
-      } as FakeActivity,
+      },
     }
   })
   // As Intervals.icu sorts: by local start time, newest first.
@@ -100,12 +100,6 @@ export const fakeHistory = (
   return shape.unordered === true && first !== undefined && second !== undefined
     ? [second, first, ...rest]
     : sorted
-}
-
-interface FakeActivity {
-  readonly id: string
-  readonly start_date_local?: string
-  readonly [field: string]: unknown
 }
 
 interface Failure {

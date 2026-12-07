@@ -299,6 +299,28 @@ describe('the API', () => {
   })
 })
 
+describe('reading across athletes', () => {
+  // trainwise_jobs is read-only; of an Import it sees only what finding a stalled one needs, never a Connection.
+  it('only reads, and of an Import only its Athlete, status and when it last moved', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_jobs', APP_SCHEMAS)
+    )
+
+    expect(
+      privileges.filter(({ privilege }) => privilege !== 'SELECT')
+    ).toEqual([])
+    expect(
+      privileges.filter(({ table }) => table.startsWith('providers.'))
+    ).toEqual([
+      {
+        table: 'providers.imports',
+        privilege: 'SELECT',
+        columns: 'advanced_at, athlete_id, status',
+      },
+    ])
+  })
+})
+
 describe('the relay', () => {
   it('holds only what relaying, handling and forgetting messages need', async () => {
     const privileges = await query(

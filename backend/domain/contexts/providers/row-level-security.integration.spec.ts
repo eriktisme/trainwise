@@ -3,9 +3,10 @@ import { sql } from 'drizzle-orm'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn } from '@/domain/contexts/athletes'
+import { addSyntheticAthlete, signIn } from '@/domain/contexts/athletes'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 
 import { recordActivitiesFrom } from '@/domain/contexts/training'
 
@@ -128,10 +129,10 @@ describe('Imports', () => {
     const answer = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
       return {
-        imports: await tx.execute(
+        imports: await tx.execute<{ athlete_id: string }>(
           sql`select athlete_id from providers.imports`
         ),
-        activities: await tx.execute(
+        activities: await tx.execute<{ id: string }>(
           sql`select id from training.activities where provider_activity_id = 'i1'`
         ),
       }
@@ -144,17 +145,17 @@ describe('Imports', () => {
   it('cannot be moved forward, or deleted, for another Athlete', async () => {
     const changed = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
-      const updated = await tx.execute(
+      const updated = await tx.execute<{ athlete_id: string }>(
         sql`update providers.imports set activities = 99 where athlete_id = ${first} returning athlete_id`
       )
-      const deleted = await tx.execute(
+      const deleted = await tx.execute<{ athlete_id: string }>(
         sql`delete from providers.imports where athlete_id = ${first} returning athlete_id`
       )
       return [...updated.rows, ...deleted.rows]
     })
     const [kept] = await connection
       .asUser('user_first', async (user) =>
-        (await signIn(user)).tx.execute(
+        (await signIn(user)).tx.execute<{ activities: number }>(
           sql`select activities from providers.imports`
         )
       )
@@ -164,14 +165,32 @@ describe('Imports', () => {
     expect(kept).toEqual({ activities: 0 })
   })
 
-  it('cannot be read by a query across athletes', async () => {
+  it('are read across athletes only for real ones, and only as far as finding a stalled one needs', async () => {
+    const synthetic = await connection.asUser(
+      'user_synthetic',
+      async (user) => {
+        const added = await addSyntheticAthlete(user)
+        if (added.outcome === 'real athlete') throw new Error('Not synthetic.')
+        return added.bound.athleteId
+      }
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into providers.imports (athlete_id, provider, connected_at, status) values ($1, 'intervals.icu', now(), 'running')`,
+      [synthetic]
+    )
     const client = new Client({ connectionString: ownerUrl })
     await client.connect()
     try {
       await client.query('begin')
       await client.query('set local role trainwise_jobs')
-      const refused = client.query('select athlete_id from providers.imports')
+      const { rows } = await client.query(
+        'select athlete_id, status, advanced_at from providers.imports'
+      )
+      await client.query('savepoint before_refusal')
+      const refused = client.query('select connected_at from providers.imports')
 
+      expect(rows.map((row) => row.athlete_id)).toEqual([first])
       await expect(refused).rejects.toMatchObject({
         code: INSUFFICIENT_PRIVILEGE,
       })

@@ -1,0 +1,372 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ef3b361f-3bad-41de-a573-b5a7bd335d82",
+  "prevIds": [
+    "f5355de5-ed98-4a47-996d-c24243683fac"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "providers",
+        "import_status"
+      ],
+      "writes": [
+        "s|enum|providers.import_status",
+        "n|enum|providers.import_status",
+        "e|enum|providers.import_status",
+        "n|type|providers.import_status"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "providers",
+        "imports"
+      ],
+      "writes": [
+        "s|tbl|providers.imports",
+        "n|tbl|providers.imports",
+        "e|tbl|providers.imports",
+        "n|rel|providers.imports",
+        "n|type|providers.imports",
+        "n|rel|providers.imports_pkey"
+      ],
+      "reads": [
+        "n|sch|providers",
+        "n|enum|providers.provider",
+        "n|enum|providers.import_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "provider"
+      ],
+      "writes": [
+        "s|col|training.activities.provider",
+        "n|col|training.activities.provider",
+        "e|col|training.activities.provider"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "provider_activity_id"
+      ],
+      "writes": [
+        "s|col|training.activities.provider_activity_id",
+        "n|col|training.activities.provider_activity_id",
+        "e|col|training.activities.provider_activity_id"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "activities",
+        "activities_athlete_provider_activity"
+      ],
+      "writes": [
+        "s|idx|training.activities_athlete_provider_activity",
+        "n|idx|training.activities_athlete_provider_activity",
+        "e|idx|training.activities_athlete_provider_activity",
+        "n|rel|training.activities_athlete_provider_activity"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training",
+        "n|col|training.activities.athlete_id",
+        "n|col|training.activities.provider",
+        "n|col|training.activities.provider_activity_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "training",
+        "activities"
+      ],
+      "writes": [
+        "s|ck|training.activities.activities_provider_with_its_id",
+        "n|ck|training.activities.activities_provider_with_its_id",
+        "e|ck|training.activities.activities_provider_with_its_id",
+        "n|con|training.activities.activities_provider_with_its_id"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training",
+        "n|col|training.activities.provider",
+        "n|col|training.activities.provider_activity_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "imports",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "import_status",
+        "values": [
+          "running",
+          "done",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "provider",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "provider_activity_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "provider",
+        "type": "provider",
+        "typeSchema": "providers",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "connected_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "status",
+        "type": "import_status",
+        "typeSchema": "providers",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "activities",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "pages",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "advanced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "finished_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "activities_athlete_provider_activity",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "provider",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "provider_activity_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "imports",
+        "name": "imports_pkey",
+        "columns": [
+          "athlete_id",
+          "provider"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "activities_provider_with_its_id",
+        "value": "(\"provider\" is null) = (\"provider_activity_id\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

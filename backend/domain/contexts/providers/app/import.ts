@@ -161,8 +161,8 @@ const importPage = async (
       return { kind: 'end', end: 'failed' }
     }
     const { fresh, next } = turned
-    const activities = fresh.flatMap((listed) => {
-      const activity = activityFromIntervals(listed)
+    const activities = fresh.flatMap((each) => {
+      const activity = activityFromIntervals(each)
       return activity === undefined ? [] : [activity]
     })
     await athlete.record(activities)

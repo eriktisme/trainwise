@@ -79,7 +79,7 @@ const measured = (value: number | undefined): number | null =>
 
 // Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require.
 const isStravaStub = (listed: IntervalsActivity): boolean =>
-  listed.source === 'STRAVA' || listed._note !== undefined
+  listed.source === 'STRAVA' || Object.hasOwn(listed, '_note')
 
 /**
  * An Intervals.icu Activity as TrainWise keeps it, or undefined for one it
