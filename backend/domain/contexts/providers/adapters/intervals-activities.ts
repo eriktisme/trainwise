@@ -19,6 +19,8 @@ const ListedActivity = z.object({
   average_heartrate: z.number().optional(),
   icu_average_watts: z.number().optional(),
   icu_training_load: z.number().optional(),
+  source: z.string().optional(),
+  _note: z.string().optional(),
 })
 
 const Page = z.array(ListedActivity)

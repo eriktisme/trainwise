@@ -14,6 +14,10 @@ export interface Import {
   readonly status: ImportStatus
   /** Activities brought in so far, whether new or already stored. */
   readonly activities: number
+  /** Pages counted in so far, so a page retried after it was counted is not counted twice. */
+  readonly pages: number
+  /** When it started or last counted a page in, so one that stopped moving can be called failed. */
+  readonly advancedAt: Date
   readonly finishedAt: Date | null
 }
 
@@ -31,6 +35,9 @@ export interface IntervalsActivity {
   readonly average_heartrate?: number
   readonly icu_average_watts?: number
   readonly icu_training_load?: number
+  /** STRAVA for an Activity Intervals.icu got from Strava, which its API lists as an empty stub. */
+  readonly source?: string
+  readonly _note?: string
 }
 
 /** The fields the Import asks for, so a page of 500 is about 100 KB rather than megabytes. */
@@ -46,6 +53,7 @@ export const INTERVALS_ACTIVITY_FIELDS: readonly (keyof IntervalsActivity)[] = [
   'average_heartrate',
   'icu_average_watts',
   'icu_training_load',
+  'source',
 ]
 
 // Intervals.icu's activity types for each Sport TrainWise knows; anything else, such as a swim, waits for its Sport.
@@ -69,14 +77,18 @@ const SPORT_OF: Readonly<Record<string, Sport>> = {
 const measured = (value: number | undefined): number | null =>
   value === undefined || !(value > 0) ? null : Math.round(value)
 
+// Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require.
+const isStravaStub = (listed: IntervalsActivity): boolean =>
+  listed.source === 'STRAVA' || listed._note !== undefined
+
 /**
  * An Intervals.icu Activity as TrainWise keeps it, or undefined for one it
- * cannot: a Sport it does not know yet, or one Intervals.icu lists without its
- * data, as it does for Activities it got from Strava.
+ * cannot: a Strava stub, or a Sport it does not know yet.
  */
 export const activityFromIntervals = (
   listed: IntervalsActivity
 ): ProviderActivity | undefined => {
+  if (isStravaStub(listed)) return undefined
   const sport = Object.hasOwn(SPORT_OF, listed.type ?? '')
     ? SPORT_OF[listed.type ?? '']
     : undefined
@@ -120,7 +132,20 @@ export interface PageCursor {
 
 export const FIRST_PAGE: PageCursor = { newest: null, seen: [] }
 
-/** The page's Activities not yet seen, and where the next page starts, or null when this was the last. */
+/** A page the Import cannot page on from, which asking again would not change. */
+export class UnreadablePage extends Error {
+  constructor(reason: string) {
+    super(`A page of Activities from Intervals.icu ${reason}.`)
+    this.name = 'UnreadablePage'
+  }
+}
+
+/**
+ * The page's Activities not yet seen, and where the next page starts, or null
+ * when this was the last. Throws UnreadablePage for a page that is not newest
+ * first by local start time, which the paging relies on, or a full page with
+ * no local start time to page on from.
+ */
 export const turnPage = (
   cursor: PageCursor,
   page: readonly IntervalsActivity[]
@@ -128,17 +153,18 @@ export const turnPage = (
   readonly fresh: readonly IntervalsActivity[]
   readonly next: PageCursor | null
 } => {
-  const seen = new Set(cursor.seen)
-  const fresh = page.filter((activity) => !seen.has(activity.id))
-  // The earliest start, rather than the last one listed, so the order within a page cannot lose an Activity.
-  const oldest = page
+  const times = page
     .map((activity) => activity.start_date_local)
     .filter((at) => at !== undefined)
-    .toSorted()
-    .at(0)
+  if (times.some((at, index) => index > 0 && at > (times[index - 1] ?? at)))
+    throw new UnreadablePage('is not newest first')
+  const seen = new Set(cursor.seen)
+  const fresh = page.filter((activity) => !seen.has(activity.id))
   // A short page is the last; so is a full one with nothing new, which would otherwise repeat forever.
-  if (page.length < PAGE_SIZE || fresh.length === 0 || oldest === undefined)
+  if (page.length < PAGE_SIZE || fresh.length === 0)
     return { fresh, next: null }
+  const oldest = times.at(-1)
+  if (oldest === undefined) throw new UnreadablePage('has no start time')
   const atOldest = page
     .filter((activity) => activity.start_date_local === oldest)
     .map((activity) => activity.id)

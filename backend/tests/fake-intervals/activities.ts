@@ -7,45 +7,105 @@ const TYPES = ['Run', 'Ride', 'WeightTraining', 'Run', 'Yoga', 'VirtualRide']
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+const HOUR_MS = 60 * 60 * 1000
+
 // Intervals.icu writes the Athlete's local time without a zone; the fake Athlete lives at UTC+1.
-const localTime = (at: Date) => {
-  const local = new Date(at.getTime() + 60 * 60 * 1000)
+const localTime = (at: Date, offsetHours = 1) => {
+  const local = new Date(at.getTime() + offsetHours * HOUR_MS)
   return `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}T${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}:${pad(local.getUTCSeconds())}`
 }
 
-/** The fake Athlete's history, newest first, the same every time for the same count. */
-export const fakeHistory = (count: number, now = Date.now()) => {
+/** Real histories hold what the paging must cope with: Activities from Strava and a trip to another time zone. */
+export interface HistoryShape {
+  /** Every so many is from Strava, which Intervals.icu's API lists as a stub with no time or data. */
+  readonly stravaEvery?: number
+  /** And these, by position, such as the last of a page. */
+  readonly stravaAt?: readonly number[]
+  /** Activities this far back, by position, were recorded at UTC-6, so they sort by local time out of UTC order. */
+  readonly travel?: { readonly from: number; readonly to: number }
+  /** Lists the two newest the wrong way round, which Intervals.icu never should. */
+  readonly unordered?: boolean
+}
+
+const isStrava = (index: number, shape: HistoryShape) =>
+  (shape.stravaEvery !== undefined && index % shape.stravaEvery === 0) ||
+  (shape.stravaAt?.includes(index) ?? false)
+
+/** How many of the fake history the Import can keep: all but the Strava stubs. */
+export const importable = (count: number, shape: HistoryShape = {}) =>
+  Array.from({ length: count }, (_, index) => index).filter(
+    (index) => !isStrava(index, shape)
+  ).length
+
+/** The fake Athlete's history, newest first by local start time, the same every time for the same count. */
+export const fakeHistory = (
+  count: number,
+  now = Date.now(),
+  shape: HistoryShape = {}
+) => {
   const day = 24 * 60 * 60 * 1000
   const lastMidnight = Math.floor(now / day) * day
-  return Array.from({ length: count }, (_, index) => {
+  const listed = Array.from({ length: count }, (_, index) => {
     const type = TYPES[index % TYPES.length] ?? 'Run'
     const start = new Date(
       lastMidnight -
         Math.floor(index / 2) * day -
-        (index % 2 === 0 ? 6 : 10) * 60 * 60 * 1000
+        (index % 2 === 0 ? 6 : 10) * HOUR_MS
     )
+    const travelling =
+      shape.travel !== undefined &&
+      index >= shape.travel.from &&
+      index < shape.travel.to
+    const local = localTime(start, travelling ? -6 : 1)
+    const id = `i${900000 - index}`
+    if (isStrava(index, shape))
+      return {
+        local,
+        activity: {
+          id,
+          source: 'STRAVA',
+          _note: 'STRAVA activities are not available via the API',
+        },
+      }
     const moving = 1800 + (index % 7) * 600
     const endurance = type === 'Run' || type.endsWith('Ride')
     return {
-      id: `i${900000 - index}`,
-      start_date: start.toISOString().replace('.000Z', 'Z'),
-      start_date_local: localTime(start),
-      type,
-      name: `${type === 'WeightTraining' ? 'Strength' : type} ${count - index}`,
-      moving_time: moving,
-      elapsed_time: moving + 120,
-      ...(endurance
-        ? {
-            distance: type === 'Run' ? moving * 3.1 : moving * 8.4,
-            average_heartrate: 138 + (index % 11),
-          }
-        : {}),
-      ...(type.endsWith('Ride')
-        ? { icu_average_watts: 190 + (index % 30) }
-        : {}),
-      icu_training_load: Math.round(moving / 45),
+      local,
+      activity: {
+        id,
+        start_date: start.toISOString().replace('.000Z', 'Z'),
+        start_date_local: local,
+        type,
+        name: `${type === 'WeightTraining' ? 'Strength' : type} ${count - index}`,
+        moving_time: moving,
+        elapsed_time: moving + 120,
+        ...(endurance
+          ? {
+              distance: type === 'Run' ? moving * 3.1 : moving * 8.4,
+              average_heartrate: 138 + (index % 11),
+            }
+          : {}),
+        ...(type.endsWith('Ride')
+          ? { icu_average_watts: 190 + (index % 30) }
+          : {}),
+        icu_training_load: Math.round(moving / 45),
+      } as FakeActivity,
     }
   })
+  // As Intervals.icu sorts: by local start time, newest first.
+  const sorted = listed
+    .toSorted((a, b) => (a.local < b.local ? 1 : a.local > b.local ? -1 : 0))
+    .map((entry) => ({ ...entry.activity, local: entry.local }))
+  const [first, second, ...rest] = sorted
+  return shape.unordered === true && first !== undefined && second !== undefined
+    ? [second, first, ...rest]
+    : sorted
+}
+
+interface FakeActivity {
+  readonly id: string
+  readonly start_date_local?: string
+  readonly [field: string]: unknown
 }
 
 interface Failure {
@@ -125,11 +185,9 @@ export const addFakeActivities = (
     const limit = Number(c.req.query('limit') ?? history.length)
     const fields = (c.req.query('fields') ?? '').split(',').filter(Boolean)
     const page = history
-      .filter(
-        (activity) => newest === null || activity.start_date_local <= newest
-      )
+      .filter((activity) => newest === null || activity.local <= newest)
       .slice(0, limit)
-      .map((activity) =>
+      .map(({ local: _local, ...activity }) =>
         fields.length === 0
           ? activity
           : Object.fromEntries(
@@ -143,8 +201,10 @@ export const addFakeActivities = (
   })
 
   app.post('/_fake/history', async (c) => {
-    const { count } = await c.req.json<{ count: number }>()
-    history = fakeHistory(count)
+    const { count, ...shape } = await c.req.json<
+      { count: number } & HistoryShape
+    >()
+    history = fakeHistory(count, Date.now(), shape)
     return c.json({ count })
   })
   app.post('/_fake/activities/fail', async (c) => {

@@ -6,6 +6,7 @@ import {
   type IntervalsActivity,
   PAGE_SIZE,
   turnPage,
+  UnreadablePage,
 } from './import'
 
 const listed = (id: string, local: string): IntervalsActivity => ({
@@ -47,8 +48,17 @@ describe('an Activity from Intervals.icu', () => {
         moving_time: 1800,
       })
     ).toBeUndefined()
-    // As Intervals.icu lists an Activity it got from Strava.
-    expect(activityFromIntervals({ id: 'i2', type: 'Run' })).toBeUndefined()
+    // As Intervals.icu lists an Activity it got from Strava, even with a time and a type.
+    expect(
+      activityFromIntervals({
+        id: 'i2',
+        start_date: '2026-11-02T06:30:00Z',
+        start_date_local: '2026-11-02T07:30:00',
+        type: 'Run',
+        moving_time: 1800,
+        source: 'STRAVA',
+      })
+    ).toBeUndefined()
   })
 })
 
@@ -73,5 +83,44 @@ describe('the next page', () => {
     expect(first.next?.newest).toBe('2026-11-06T07:00:00')
     expect(second.fresh.map((activity) => activity.id)).toEqual(['older'])
     expect(second.next).toBeNull()
+  })
+})
+
+describe('a page that cannot be paged on from', () => {
+  const fullPage = (localOf: (index: number) => string | undefined) =>
+    Array.from({ length: PAGE_SIZE }, (_, index): IntervalsActivity => ({
+      id: `i${index}`,
+      start_date_local: localOf(index),
+      source: 'STRAVA',
+    }))
+
+  it('is refused rather than taken as the end, when a full page has no start time', () => {
+    expect(() =>
+      turnPage(
+        FIRST_PAGE,
+        fullPage(() => undefined)
+      )
+    ).toThrow(UnreadablePage)
+  })
+
+  it('pages on from a full page of Strava stubs, which carry no data but still have a time', () => {
+    const turned = turnPage(
+      FIRST_PAGE,
+      fullPage(
+        (index) =>
+          `2026-10-${String(30 - Math.floor(index / 20)).padStart(2, '0')}T07:00:00`
+      )
+    )
+
+    expect(turned.next?.newest).toBe('2026-10-06T07:00:00')
+  })
+
+  it('is refused when it is not newest first by local start time', () => {
+    expect(() =>
+      turnPage(FIRST_PAGE, [
+        listed('a', '2026-11-02T07:00:00'),
+        listed('b', '2026-11-03T07:00:00'),
+      ])
+    ).toThrow(UnreadablePage)
   })
 })
