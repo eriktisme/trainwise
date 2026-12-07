@@ -1,5 +1,6 @@
 export { Activity, Sport } from './activities'
 export { Athlete } from './athletes'
+export { ImportProgress } from './imports'
 export {
   Command,
   COMMAND_BATCH_LIMIT,
