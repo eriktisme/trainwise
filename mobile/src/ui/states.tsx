@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { AccessibilityInfo, ActivityIndicator, View } from 'react-native'
 
 import { Button } from './button'
@@ -29,20 +29,36 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
   )
 }
 
+/*
+ * Whether Reduce Motion is on, read as a subscription to the system setting.
+ * iOS only answers asynchronously, so the last answer is kept here and
+ * every subscriber is told when it changes; until the first answer, motion
+ * counts as allowed.
+ */
+let reduceMotion = false
+
+function subscribeToReduceMotion(onChange: () => void): () => void {
+  const update = (enabled: boolean) => {
+    reduceMotion = enabled
+    onChange()
+  }
+  void AccessibilityInfo.isReduceMotionEnabled().then(update)
+  const subscription = AccessibilityInfo.addEventListener(
+    'reduceMotionChanged',
+    update
+  )
+  return () => subscription.remove()
+}
+
 /**
  * Something on its way, with words for what it is. With Reduce Motion on,
  * the spinner stands still and the words carry it.
  */
 export function LoadingState({ label }: { readonly label: string }) {
-  const [reduceMotion, setReduceMotion] = useState(false)
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion)
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotion
-    )
-    return () => subscription.remove()
-  }, [])
+  const stillness = useSyncExternalStore(
+    subscribeToReduceMotion,
+    () => reduceMotion
+  )
 
   return (
     <View
@@ -53,7 +69,7 @@ export function LoadingState({ label }: { readonly label: string }) {
       className="min-h-11 flex-row items-center gap-3"
     >
       <ActivityIndicator
-        animating={!reduceMotion}
+        animating={!stillness}
         hidesWhenStopped={false}
         colorClassName="accent-muted"
       />

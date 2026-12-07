@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, startTransition, useActionState } from 'react'
 import { useColorScheme, View } from 'react-native'
 import { ScopedTheme } from 'uniwind'
 
@@ -19,6 +19,15 @@ const THEMES = ['Light', 'Dark'] as const
 const RANGES = ['6 weeks', '3 months', '1 year'] as const
 
 const nothing = () => undefined
+
+// A choice the person makes replaces the last one.
+const choose = <T,>(_: T, next: T): T => next
+
+// Runs an action from a control's change handler, as React expects of actions.
+const act =
+  <T,>(action: (value: T) => void) =>
+  (value: T) =>
+    startTransition(() => action(value))
 
 function Section({
   title,
@@ -46,11 +55,15 @@ function Section({
  */
 export default function Gallery() {
   const system = useColorScheme()
-  const [theme, setTheme] = useState<(typeof THEMES)[number]>(
+  const [theme, chooseTheme] = useActionState(
+    choose<(typeof THEMES)[number]>,
     system === 'dark' ? 'Dark' : 'Light'
   )
-  const [range, setRange] = useState<(typeof RANGES)[number]>('3 months')
-  const [tab, setTab] = useState<Tab>('home')
+  const [range, chooseRange] = useActionState(
+    choose<(typeof RANGES)[number]>,
+    '3 months'
+  )
+  const [tab, chooseTab] = useActionState(choose<Tab>, 'home')
   const dark = theme === 'Dark'
 
   return (
@@ -61,7 +74,7 @@ export default function Gallery() {
           <SegmentedControl
             options={THEMES}
             value={theme}
-            onChange={setTheme}
+            onChange={act(chooseTheme)}
           />
 
           <Section title="Text">
@@ -154,7 +167,7 @@ export default function Gallery() {
             <SegmentedControl
               options={RANGES}
               value={range}
-              onChange={setRange}
+              onChange={act(chooseRange)}
             />
           </Section>
 
@@ -180,7 +193,7 @@ export default function Gallery() {
             The tab bar sits below.
           </Text>
         </Screen>
-        <TabBar current={tab} onSelect={setTab} />
+        <TabBar current={tab} onSelect={act(chooseTab)} />
       </View>
     </ScopedTheme>
   )

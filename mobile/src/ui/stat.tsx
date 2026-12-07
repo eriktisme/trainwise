@@ -1,4 +1,9 @@
-import { Children, type ReactNode, useState } from 'react'
+import {
+  Children,
+  type ReactNode,
+  startTransition,
+  useActionState,
+} from 'react'
 import { Text, useWindowDimensions, View } from 'react-native'
 
 import { itemsPerRow, rows } from './layout'
@@ -46,12 +51,18 @@ interface StatGridProps {
 export function StatGrid({ columns, children }: StatGridProps) {
   const window = useWindowDimensions()
   // Until the grid has been measured, it guesses the phone's full width.
-  const [width, setWidth] = useState(window.width)
+  const [width, measure] = useActionState(
+    (_: number, measured: number) => measured,
+    window.width
+  )
   const perRow = itemsPerRow(width, window.fontScale, columns)
   const tiles = Children.toArray(children)
   return (
     <View
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      onLayout={(event) => {
+        const measured = event.nativeEvent.layout.width
+        startTransition(() => measure(measured))
+      }}
       className="gap-2"
     >
       {rows(tiles, perRow).map((row, index) => (
