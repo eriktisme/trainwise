@@ -1,8 +1,12 @@
 import type {
   GoalEventSport,
+  InterruptionType,
+  PreferredDay,
   Priority,
+  Restriction,
   Sport,
   ThresholdSport,
+  Weekday,
   Zone,
 } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
@@ -81,7 +85,14 @@ export const updateState = sqliteTable(
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
     /** Why the last Update failed, or null when it worked. */
     failure: text('failure', {
-      enum: ['not configured', 'offline', 'signed out', 'rejected', 'failed'],
+      enum: [
+        'not configured',
+        'offline',
+        'signed out',
+        'rate limited',
+        'rejected',
+        'failed',
+      ],
     }),
   },
   (table) => [check('update_state_one_row', sql`${table.id} = 1`)]
@@ -167,4 +178,52 @@ export const athleteProfile = sqliteTable(
     }).notNull(),
   },
   (table) => [check('athlete_profile_one_row', sql`${table.id} = 1`)]
+)
+
+const availabilityColumns = () => ({
+  id: integer('id').primaryKey(),
+  hoursPerWeek: real('hours_per_week').notNull(),
+  preferredDays: text('preferred_days', { mode: 'json' })
+    .$type<PreferredDay[]>()
+    .notNull(),
+  doubleDays: text('double_days', { mode: 'json' })
+    .$type<Weekday[]>()
+    .notNull(),
+  gymAccess: integer('gym_access', { mode: 'boolean' }).notNull(),
+})
+
+/** When and how much the Athlete can usually train, in a single row, with their unsent change on top. */
+export const availability = sqliteTable(
+  'availability',
+  availabilityColumns(),
+  (table) => [check('availability_one_row', sql`${table.id} = 1`)]
+)
+
+/** The Availability as TrainWise last confirmed it, which `availability` is rebuilt from. */
+export const confirmedAvailability = sqliteTable(
+  'confirmed_availability',
+  availabilityColumns(),
+  (table) => [check('confirmed_availability_one_row', sql`${table.id} = 1`)]
+)
+
+// Only type, dates and restriction: an illness, injury or surgery is health data.
+const interruptionColumns = () => ({
+  id: text('id').primaryKey(),
+  type: text('type').$type<InterruptionType>().notNull(),
+  /** Calendar days, YYYY-MM-DD, which compare as text. */
+  startsOn: text('starts_on').notNull(),
+  /** Null while it runs until cleared. */
+  endsOn: text('ends_on'),
+  restriction: text('restriction').$type<Restriction>(),
+  /** A busy period only: whether training eases back in once it ends. */
+  easeBack: integer('ease_back', { mode: 'boolean' }).notNull().default(false),
+})
+
+/** The Athlete's time off, Interruptions in code, with their unsent changes on top. */
+export const interruptions = sqliteTable('interruptions', interruptionColumns())
+
+/** The Interruptions as TrainWise last confirmed them, which `interruptions` is rebuilt from. */
+export const confirmedInterruptions = sqliteTable(
+  'confirmed_interruptions',
+  interruptionColumns()
 )

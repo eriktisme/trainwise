@@ -29,7 +29,7 @@ const arrivedSince = (connectedAt: string | undefined) => {
 }
 
 /**
- * The second and last step of setup, shown once, right after connecting:
+ * The second step of setup, shown once, right after connecting:
  * the Thresholds Intervals.icu holds, for the Athlete to check while their
  * history arrives, since every Zone is set from them.
  */
@@ -53,7 +53,7 @@ export default function CheckThresholdsScreen() {
       testID="thresholds-look-right"
       // With no thresholds on screen there is nothing to confirm, only to move past.
       label={lines.length === 0 ? 'Carry on' : 'These look right'}
-      onPress={() => router.replace('/')}
+      onPress={() => router.replace('/setup-availability')}
     />
   )
 
@@ -63,7 +63,7 @@ export default function CheckThresholdsScreen() {
       className="flex-1 bg-background pt-safe pb-safe"
     >
       <ScrollView contentContainerClassName="gap-4 px-4 pt-5 pb-4">
-        <StepProgress step={2} of={2} />
+        <StepProgress step={2} of={3} />
         <ImportNotice />
         <Text variant="title">Check your thresholds</Text>
         <Text variant="caption">

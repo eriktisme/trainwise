@@ -135,7 +135,6 @@ export const formatRecentDay = (at: Date, now: Date): string => {
 export const MINUS = '\u2212'
 
 /** "+3", "−7" or "0"; with `decimals`, such as 1, "+0.6". */
-
 export const formatChange = (n: number, decimals = 0): string => {
   const rounded = Number(n.toFixed(decimals))
   if (rounded === 0) return '0'
@@ -143,3 +142,28 @@ export const formatChange = (n: number, decimals = 0): string => {
   const digits = decimals === 0 ? group(size) : size.toFixed(decimals)
   return `${rounded > 0 ? '+' : MINUS}${digits}`
 }
+
+/** "2 h", "6.5 h": hours in the half-hour steps a week is planned in. */
+export const formatHours = (hours: number): string =>
+  `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`
+
+// The year only when it is not the one the person is in.
+const dayAndMonth = (at: Date, today: Date) =>
+  `${at.getDate()} ${MONTHS[at.getMonth()]}${yearUnlike(at, today)}`
+
+/**
+ * "3 to 17 March", "28 March to 4 April" or "28 December 2026 to 4 January
+ * 2027": a span of days, saying the month and year once where they repeat.
+ */
+export const formatDays = (from: Date, to: Date, today: Date): string => {
+  const sameYear = from.getFullYear() === to.getFullYear()
+  if (sameYear && from.getMonth() === to.getMonth())
+    return `${from.getDate()} to ${dayAndMonth(to, today)}`
+  if (sameYear && to.getFullYear() === today.getFullYear())
+    return `${dayAndMonth(from, today)} to ${dayAndMonth(to, today)}`
+  return `${formatDate(from)} to ${formatDate(to)}`
+}
+
+/** "3 March", or "3 March 2027" in another year than today's. */
+export const formatDayOfYear = (at: Date, today: Date): string =>
+  dayAndMonth(at, today)

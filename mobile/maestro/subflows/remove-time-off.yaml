@@ -1,0 +1,12 @@
+# Removes the time off whose screen is open, through its confirmation, and waits for the list.
+appId: dev.trainwise.app
+---
+- scrollUntilVisible:
+    element:
+      id: remove-time-off
+- tapOn:
+    id: remove-time-off
+- tapOn: Remove
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000

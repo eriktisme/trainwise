@@ -14,13 +14,13 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
 - **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete, and `thresholdsOf` and `mirrorThresholds`.
-  For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the four Commands of the same names, which the API's registry runs.
+  For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the five Commands of the same names, which the API's registry runs.
 
 ## Availability and Interruptions
 
 A plan has to fit the Athlete's life, so the Training Engine needs to know when they can usually train and when they cannot.
 Availability says how much and when an Athlete can usually train: hours a week, preferred days with the times of day that suit them, the days with room for two sessions, and whether they can get to a gym.
-An Interruption is a dated period that limits training below that, such as a holiday or an injury.
+An Interruption is a dated period that limits training below that, such as a holiday, a busy week at work or an injury.
 The app calls it time off; the code says Interruption, as [`GLOSSARY.md`](../../../../GLOSSARY.md) does.
 
 The app sends each change as a Command, as the [`sync` context](../sync/README.md) describes, with the payloads [`@repo/contracts`](../../../../packages/contracts/README.md) gives.
@@ -37,11 +37,17 @@ Nothing here rebuilds a plan; the Training Engine reads these when it plans.
   Refusing the overlap would make the Athlete cut one Interruption in two to describe what happened.
 - **Restrictions are a closed list**, so the Training Engine can honour every one: `no-training`, `no-running`, `easy-only` and `easy-cycling-only`.
   Only an illness, injury or surgery may carry one, and it may carry none; no Goal Event or Target overrides it.
-- **Only an illness, injury or surgery may run until cleared.** It has no last day until the Athlete ends it, however much time passes; a holiday or travel always has dates.
+- **Types are a closed list too**: `holiday`, `travel`, `busy`, `illness`, `injury` and `surgery`.
+  A busy period is time that work, family or the rest of life takes; like a holiday or travel, it has dates and never a restriction.
+- **Only a busy period may ease back in afterwards.** The Athlete chooses it, off by default, and the Training Engine then keeps the first days back easy, as it always does after an illness, injury or surgery, or a holiday or travel of 3 days or more.
+  A change that leaves the choice out keeps the stored one, and the check `interruptions_ease_back_busy` refuses it on any other type.
+- **Only an illness, injury or surgery may run until cleared.** It has no last day until the Athlete ends it, however much time passes; a holiday, travel or a busy period always has dates.
 - **Ending is not removing.** `endInterruption` gives an Interruption its last day and keeps it, so the Training Engine and the Coach still see that training was limited then.
   An end may be in the past, since an Athlete often says they were cleared after the fact, but never before the start.
   Ending only shortens: a later last day is a change, which `changeInterruption` makes.
-  Nothing removes an Interruption yet; one added by mistake is changed.
+- **Removing is for a mistake.** `removeInterruption` deletes the row, so time off added by error leaves no trace, health data included.
+  It deletes rather than keeps a tombstone because the Update sends every Interruption whole, so a phone drops one that stops arriving, and a repeat of the add that made it is answered from the `sync` ledger rather than run again.
+  Removing what the Athlete holds about themselves altogether is erasure, which comes later.
 - **Dates are calendar days** in the Athlete's own time zone, as the phone sends them, and are never compared with today on the server, which knows neither the Athlete's time zone nor how long a command waited on an offline phone.
 
 ### Commands arriving twice

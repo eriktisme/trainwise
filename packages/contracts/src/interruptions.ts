@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const InterruptionType = z.enum([
   'holiday',
   'travel',
+  'busy',
   'illness',
   'injury',
   'surgery',
@@ -43,6 +44,12 @@ export const Interruption = z.object({
   /** The last day it limits training, or null while it runs until cleared. */
   endsOn: Day.nullable(),
   restriction: Restriction.nullable(),
+  /**
+   * A busy period only: whether training eases back in once it ends. A
+   * payload that leaves it out adds false, or keeps the stored value on a
+   * change; an Update always sends it.
+   */
+  easeBack: z.boolean().optional(),
 })
 
 export type Interruption = z.infer<typeof Interruption>
@@ -64,11 +71,17 @@ export const EndInterruption = z.object({
 
 export type EndInterruption = z.infer<typeof EndInterruption>
 
+/** Takes an Interruption away for good, such as one added by mistake. */
+export const RemoveInterruption = z.object({ id: z.uuid() })
+
+export type RemoveInterruption = z.infer<typeof RemoveInterruption>
+
 /** Why the API refused to add, change or end an Interruption. */
 export const InterruptionRefusal = z.enum([
   'ends before start',
   'restriction needs medical type',
   'until cleared needs medical type',
+  'ease back in needs busy',
   'ends later',
   'not found',
   'already exists',

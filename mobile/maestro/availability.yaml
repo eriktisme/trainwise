@@ -1,0 +1,69 @@
+# An Athlete says when they can train in setup's third step, lands on Home, and finds it kept in the editor, opened from the account menu.
+# The step is opened by its link, as the connect-intervals flow reaches it the way a new Athlete does.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- openLink: trainwise://setup-availability
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible:
+      id: setup-availability
+    timeout: 15000
+- assertVisible: Step 3 of 3
+# Another run may have saved some already, so each tap makes sure rather than toggles.
+# iOS reports a checkbox's state in its value, such as "checkbox, checked", not as Maestro's `checked`.
+- runFlow:
+    when:
+      visible:
+        id: tuesday-evening
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: tuesday-evening
+- runFlow:
+    when:
+      visible:
+        id: saturday-morning
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: saturday-morning
+- scrollUntilVisible:
+    element:
+      id: double-saturday
+- runFlow:
+    when:
+      visible:
+        id: double-saturday
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: double-saturday
+- scrollUntilVisible:
+    element:
+      id: save-availability
+- tapOn:
+    id: save-availability
+# Saved on the phone at once, so Home opens with or without signal.
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+    timeout: 15000
+- tapOn:
+    id: account
+- tapOn:
+    id: open-availability
+- extendedWaitUntil:
+    visible: When you can train
+    timeout: 15000
+- assertVisible:
+    id: tuesday-evening
+    text: 'checkbox, checked'
+- assertVisible:
+    id: saturday-morning
+    text: 'checkbox, checked'
+- tapOn: Back to Home

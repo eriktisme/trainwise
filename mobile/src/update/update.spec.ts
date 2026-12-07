@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 
+import { describeLastUpdated } from './last-updated'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
@@ -192,7 +193,9 @@ describe('runUpdate', () => {
     const outcome = await runUpdate({ db, fetchPage })
 
     expect(outcome).toEqual({ ok: false, reason: 'rate limited' })
-    expect(updateState(db)?.failure).toBeNull()
+    expect(
+      describeLastUpdated(updateState(db), new Date(Date.now() + 1000))
+    ).not.toMatch(/could not|offline/i)
   })
 
   it('stops when a page promises more without moving on', async () => {

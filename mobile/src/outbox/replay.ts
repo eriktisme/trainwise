@@ -31,6 +31,8 @@ const REPLAYED: readonly {
 }[] = [
   { shown: schema.activities, confirmed: schema.confirmedActivities },
   { shown: schema.goalEvents, confirmed: schema.confirmedGoalEvents },
+  { shown: schema.availability, confirmed: schema.confirmedAvailability },
+  { shown: schema.interruptions, confirmed: schema.confirmedInterruptions },
 ]
 
 const columnsOf = (table: SQLiteTable) =>

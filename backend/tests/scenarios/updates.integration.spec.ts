@@ -1,5 +1,12 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { UpdatePage } from '@repo/contracts'
+import {
+  type Availability,
+  type Command,
+  CommandAnswers,
+  type Interruption,
+  UpdatePage,
+} from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
@@ -64,14 +71,18 @@ beforeAll(async () => {
   }
 })
 
+const apiUrl = (): string => {
+  const url = environment.services.api?.url
+  if (url === undefined) throw new Error('The API is not running.')
+  return url
+}
+
 const page = async (
   userId: string,
   cursor: string | null
 ): Promise<UpdatePage> => {
-  const url = environment.services.api?.url
-  if (url === undefined) throw new Error('The API is not running.')
   const query = cursor === null ? '' : `?cursor=${encodeURIComponent(cursor)}`
-  const response = await fetch(`${url}/v1/updates${query}`, {
+  const response = await fetch(`${apiUrl()}/v1/updates${query}`, {
     headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
   })
   expect(response.status).toBe(200)
@@ -131,5 +142,79 @@ describe('an Update', () => {
     expect(ids([resumed])).toEqual(ids([second]))
     expect(caughtUp.activities.changed).toEqual([])
     expect(caughtUp.hasMore).toBe(false)
+  })
+})
+
+// Sends Commands as the phone does, and expects TrainWise to accept each.
+const send = async (
+  userId: string,
+  ...changes: Pick<Command, 'name' | 'payload'>[]
+): Promise<void> => {
+  const response = await fetch(`${apiUrl()}/v1/commands`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      commands: changes.map((change) => ({
+        ...change,
+        id: uuidv7(),
+        createdAt: new Date().toISOString(),
+      })),
+    }),
+  })
+  const { answers } = CommandAnswers.parse(await response.json())
+  expect(answers.map(({ status }) => status)).toEqual(
+    changes.map(() => 'accepted')
+  )
+}
+
+describe('an Update to a phone with nothing on it', () => {
+  it('brings back when the Athlete can train and their time off, none they removed and none of anyone else', async () => {
+    const availability: Availability = {
+      hoursPerWeek: 6.5,
+      preferredDays: [
+        { day: 'tuesday', times: ['evening'] },
+        { day: 'saturday', times: ['morning', 'midday'] },
+      ],
+      doubleDays: ['saturday'],
+      gymAccess: false,
+    }
+    const timeOff: Interruption = {
+      id: uuidv7(),
+      type: 'injury',
+      startsOn: '2026-03-02',
+      endsOn: null,
+      restriction: 'no-running',
+      easeBack: false,
+    }
+    const mistake: Interruption = {
+      id: uuidv7(),
+      type: 'busy',
+      startsOn: '2026-04-06',
+      endsOn: '2026-04-12',
+      restriction: null,
+      easeBack: true,
+    }
+    await send(
+      'user_updates_time_off',
+      { name: 'setAvailability', payload: availability },
+      { name: 'addInterruption', payload: timeOff },
+      {
+        name: 'endInterruption',
+        payload: { id: timeOff.id, endsOn: '2026-03-20' },
+      },
+      { name: 'addInterruption', payload: mistake },
+      { name: 'removeInterruption', payload: { id: mistake.id } }
+    )
+
+    const [first] = await everyPage('user_updates_time_off')
+    const [someoneElse] = await everyPage('user_updates_no_time_off')
+
+    expect(first?.availability).toEqual(availability)
+    expect(first?.interruptions).toEqual([{ ...timeOff, endsOn: '2026-03-20' }])
+    expect(someoneElse?.availability).toBeNull()
+    expect(someoneElse?.interruptions).toEqual([])
   })
 })

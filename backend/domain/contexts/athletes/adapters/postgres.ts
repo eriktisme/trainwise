@@ -113,10 +113,17 @@ export const postgresAthletesInterruptions = ({
       )
     return own === undefined ? 'taken' : 'already-added'
   },
-  replace: async ({ id, type, startsOn, endsOn, restriction }) => {
+  replace: async ({ id, type, startsOn, endsOn, restriction, easeBack }) => {
     await tx
       .update(interruptions)
-      .set({ type, startsOn, endsOn, restriction })
+      .set({ type, startsOn, endsOn, restriction, easeBack })
+      .where(
+        and(eq(interruptions.id, id), eq(interruptions.athleteId, athleteId))
+      )
+  },
+  remove: async (id) => {
+    await tx
+      .delete(interruptions)
       .where(
         and(eq(interruptions.id, id), eq(interruptions.athleteId, athleteId))
       )

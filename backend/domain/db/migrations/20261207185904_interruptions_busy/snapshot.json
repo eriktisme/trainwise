@@ -1,0 +1,105 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "62f59f58-005e-4baa-8bc8-498ad324f3e5",
+  "prevIds": [
+    "d01cb1d1-9ea4-42c2-b081-b1cb42fef630"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "athletes",
+        "interruption_type"
+      ],
+      "writes": [
+        "s|enum|athletes.interruption_type"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "interruptions",
+        "ease_back"
+      ],
+      "writes": [
+        "s|col|athletes.interruptions.ease_back",
+        "n|col|athletes.interruptions.ease_back",
+        "e|col|athletes.interruptions.ease_back"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "interruptions"
+      ],
+      "writes": [
+        "s|ck|athletes.interruptions.interruptions_ease_back_busy",
+        "n|ck|athletes.interruptions.interruptions_ease_back_busy",
+        "e|ck|athletes.interruptions.interruptions_ease_back_busy",
+        "n|con|athletes.interruptions.interruptions_ease_back_busy"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes",
+        "n|col|athletes.interruptions.type",
+        "n|col|athletes.interruptions.ease_back"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "ease_back",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_ease_back_busy",
+        "value": "\"type\"::text = 'busy' or not \"ease_back\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"athletes\",\"interruption_type\"]",
+      "set": {
+        "values": [
+          "holiday",
+          "travel",
+          "busy",
+          "illness",
+          "injury",
+          "surgery"
+        ]
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ export const INTERRUPTION = {
   startsOn: interruptions.startsOn,
   endsOn: interruptions.endsOn,
   restriction: interruptions.restriction,
+  easeBack: interruptions.easeBack,
 }
 
 /** Every Interruption, ended or not, in the order they start. */

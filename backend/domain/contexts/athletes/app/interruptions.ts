@@ -1,6 +1,7 @@
 import {
   ended,
   type Interruption,
+  type InterruptionChange,
   type InterruptionEnd,
   type InterruptionRefusal,
   sameInterruption,
@@ -24,10 +25,14 @@ export const addInterruption = async (
 
 export const changeInterruption = async (
   interruptions: AthletesInterruptions,
-  changed: Interruption
+  change: InterruptionChange
 ): Promise<Answer> => {
-  const current = await interruptions.find(changed.id)
+  const current = await interruptions.find(change.id)
   if (current === undefined) return refused('not found')
+  const changed = {
+    ...change,
+    easeBack: change.easeBack ?? current.easeBack,
+  }
   const refusal = whyRefused(changed)
   if (refusal !== undefined) return refused(refusal)
   if (!sameInterruption(current, changed)) await interruptions.replace(changed)
@@ -43,5 +48,20 @@ export const endInterruption = async (
   const next = ended(current, endsOn)
   if (typeof next === 'string') return refused(next)
   if (!sameInterruption(current, next)) await interruptions.replace(next)
+  return accepted
+}
+
+/**
+ * Takes an Interruption away for good, such as one added by mistake. The
+ * Update sends every Interruption whole, so a phone drops it without a
+ * tombstone, and the health data goes with the row.
+ */
+export const removeInterruption = async (
+  interruptions: AthletesInterruptions,
+  { id }: { readonly id: string }
+): Promise<Answer> => {
+  const current = await interruptions.find(id)
+  if (current === undefined) return refused('not found')
+  await interruptions.remove(id)
   return accepted
 }

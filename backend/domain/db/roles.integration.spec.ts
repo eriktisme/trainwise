@@ -269,7 +269,8 @@ describe('the API', () => {
   })
 
   // An update that could set athlete_id or id would move a row to another Athlete.
-  it('can read, add and change Availability and Interruptions, but never move or remove one', async () => {
+  // An Interruption may be removed, since the Update sends them whole; Availability never is.
+  it('can read, add and change Availability and Interruptions, and remove an Interruption, but never move one', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
     )
@@ -296,6 +297,11 @@ describe('the API', () => {
       },
       {
         table: 'athletes.interruptions',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.interruptions',
         privilege: 'INSERT',
         columns: 'every column',
       },
@@ -307,7 +313,7 @@ describe('the API', () => {
       {
         table: 'athletes.interruptions',
         privilege: 'UPDATE',
-        columns: 'ends_on, restriction, starts_on, type',
+        columns: 'ease_back, ends_on, restriction, starts_on, type',
       },
     ])
   })

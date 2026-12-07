@@ -6,6 +6,7 @@ import {
   AddInterruption,
   ChangeInterruption,
   EndInterruption,
+  RemoveInterruption,
 } from './interruptions'
 
 /**
@@ -25,6 +26,7 @@ export const COMMAND_PAYLOADS = {
   addInterruption: AddInterruption,
   changeInterruption: ChangeInterruption,
   endInterruption: EndInterruption,
+  removeInterruption: RemoveInterruption,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

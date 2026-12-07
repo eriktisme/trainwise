@@ -9,10 +9,10 @@ import { ErrorState, LoadingState } from '@/ui/states'
 import { StepProgress } from '@/ui/step-progress'
 import { Text } from '@/ui/text'
 
-// Setup ends after the Thresholds in Stage 1; saying when you can train comes with Availability.
 const SETUP = [
   'Connect Intervals.icu',
   'Check your thresholds while your history comes in',
+  'Say when you can train',
 ]
 
 const WHY_NOT: Record<NotConnected, { title: string; message: string }> = {
@@ -59,7 +59,7 @@ export default function ConnectIntervalsScreen() {
               the training you have really done.
             </Text>
             <NumberedSteps
-              title="Two steps, about two minutes"
+              title="Three steps, about three minutes"
               steps={SETUP}
               current={1}
             />

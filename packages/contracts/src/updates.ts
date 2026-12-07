@@ -2,7 +2,9 @@ import { z } from 'zod'
 
 import { Activity } from './activities'
 import { GoalEvent } from './goal-events'
+import { Availability } from './availability'
 import { ImportProgress } from './imports'
+import { Interruption } from './interruptions'
 import { Thresholds } from './thresholds'
 
 /** What changed in one kind of record: records to add or replace, and IDs to remove. */
@@ -29,6 +31,16 @@ export const UpdatePage = z.object({
    * Absent from an older API, which leaves what the phone has.
    */
   goalEvents: z.array(GoalEvent).optional(),
+  /**
+   * The Athlete's Availability, whole on every page, since it is one small
+   * record; null until they first set it, and absent from an older API.
+   */
+  availability: Availability.nullable().optional(),
+  /**
+   * Every Interruption, ended or not, whole on every page, since an Athlete
+   * has few, so one they removed stops arriving; absent from an older API.
+   */
+  interruptions: z.array(Interruption).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

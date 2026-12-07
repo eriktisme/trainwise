@@ -2,6 +2,9 @@ import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
+import { useAvailability } from '@/availability/availability-form'
+import { useFirstUpdate } from '@/update/first-update'
+
 import { useIntervals } from './intervals'
 
 // Nothing to coach from without Intervals.icu, so a real Athlete must connect it first; with no answer, nothing is held back.
@@ -9,20 +12,33 @@ export function ConnectedStack() {
   const { state } = useIntervals()
   // The sheet's own background shows below its content, over the home indicator.
   const sheet = useCSSVariable('--color-sheet')
+  const firstUpdate = useFirstUpdate()
+  const availability = useAvailability()
   if (state.status === 'checking')
     return <View className="flex-1 bg-background" />
   const mustConnect = state.status === 'not connected' && state.required
+  // No plan fits without it; asked only once the first Update shows none was saved, so a reinstall is never sent back.
+  const mustSayWhen =
+    state.status === 'connected' &&
+    firstUpdate === 'done' &&
+    availability === undefined
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!mustConnect} redirectTo="/connect-intervals">
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="intervals" />
-        <Stack.Screen name="goal-events" />
-        <Stack.Screen name="goal-event" />
-        {/* Development builds only; a release build's link to /changes lands on Home. */}
-        <Stack.Protected guard={__DEV__} redirectTo="/">
-          <Stack.Screen name="changes" />
+        <Stack.Protected guard={!mustSayWhen} redirectTo="/setup-availability">
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="intervals" />
+          <Stack.Screen name="goal-events" />
+          <Stack.Screen name="goal-event" />
+          <Stack.Screen name="availability" />
+          <Stack.Screen name="time-off/index" />
+          <Stack.Screen name="time-off/add" />
+          <Stack.Screen name="time-off/[id]" />
+          {/* Development builds only; a release build's link to /changes lands on Home. */}
+          <Stack.Protected guard={__DEV__} redirectTo="/">
+            <Stack.Screen name="changes" />
+          </Stack.Protected>
         </Stack.Protected>
         <Stack.Screen name="profile" />
         <Stack.Screen
@@ -38,8 +54,13 @@ export function ConnectedStack() {
             contentStyle: { backgroundColor: String(sheet) },
           }}
         />
+        {/* The last step of setup, so swiping back cannot skip it. */}
+        <Stack.Screen
+          name="setup-availability"
+          options={{ gestureEnabled: false }}
+        />
       </Stack.Protected>
-      {/* Connecting leads on to checking the Thresholds, the second step of setup, once. */}
+      {/* Connecting leads on to checking the Thresholds, the second step of setup, once; its button leads on to the third. */}
       <Stack.Protected guard={mustConnect} redirectTo="/check-thresholds">
         <Stack.Screen name="connect-intervals" />
       </Stack.Protected>

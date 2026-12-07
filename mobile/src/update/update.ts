@@ -1,10 +1,12 @@
 import type {
   Activity,
+  Availability,
   ImportProgress,
+  Interruption,
   Thresholds,
   UpdatePage,
 } from '@repo/contracts'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
@@ -64,6 +66,45 @@ const replaceThresholds = (
         setAt: sport.setAt === null ? null : new Date(sport.setAt),
       })
       .run()
+}
+
+const AVAILABILITY_ID = 1
+
+const sameRows = (a: readonly unknown[], b: readonly unknown[]) =>
+  JSON.stringify(a) === JSON.stringify(b)
+
+// Whole on every page; the same as the phone holds is left alone, so no screen redraws for nothing.
+const replaceAvailability = (
+  tx: PhoneDatabase,
+  availability: Availability | null
+): void => {
+  const rows =
+    availability === null ? [] : [{ id: AVAILABILITY_ID, ...availability }]
+  const held = tx.select().from(schema.confirmedAvailability).all()
+  if (sameRows(held, rows)) return
+  for (const table of [schema.confirmedAvailability, schema.availability]) {
+    tx.delete(table).run()
+    for (const row of rows) tx.insert(table).values(row).run()
+  }
+}
+
+const replaceInterruptions = (
+  tx: PhoneDatabase,
+  interruptions: readonly Interruption[]
+): void => {
+  // Hermes has no toSorted, so a copy is sorted in place.
+  const rows = [...interruptions]
+  rows.sort((a, b) => (a.id < b.id ? -1 : 1))
+  const held = tx
+    .select()
+    .from(schema.confirmedInterruptions)
+    .orderBy(asc(schema.confirmedInterruptions.id))
+    .all()
+  if (sameRows(held, rows)) return
+  for (const table of [schema.confirmedInterruptions, schema.interruptions]) {
+    tx.delete(table).run()
+    for (const row of rows) tx.insert(table).values(row).run()
+  }
 }
 
 const readUpdateState = (db: PhoneDatabase) =>
@@ -142,7 +183,7 @@ export const storePage = (
 ): void => {
   db.transaction((tx) => {
     const pending = hasPending(tx)
-    // Into both, so with nothing pending the shown table needs no rebuild.
+    // Into both, so with nothing pending the shown tables need no rebuild.
     for (const table of [schema.confirmedActivities, schema.activities]) {
       for (const activity of page.activities.changed) {
         const row = toRow(activity)
@@ -160,6 +201,11 @@ export const storePage = (
     if (page.goalEvents !== undefined)
       for (const table of [schema.confirmedGoalEvents, schema.goalEvents])
         replaceGoalEvents(tx, table, page.goalEvents)
+    // Absent from an API older than them, which leaves what the phone has.
+    if (page.availability !== undefined)
+      replaceAvailability(tx, page.availability)
+    if (page.interruptions !== undefined)
+      replaceInterruptions(tx, page.interruptions)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(
@@ -200,9 +246,7 @@ export const runUpdate = async ({
   // Only these: one accepted while the Update runs may come after the pages it fetches.
   const settled = acceptedIds(db)
   const fail = (failure: Failure): Failure => {
-    // Slowing down is not a failure to show: the next Update simply comes later.
-    if (failure.reason !== 'rate limited')
-      writeUpdateState(db, { failure: failure.reason })
+    writeUpdateState(db, { failure: failure.reason })
     return failure
   }
   for (;;) {

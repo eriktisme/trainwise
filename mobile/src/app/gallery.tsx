@@ -21,6 +21,7 @@ import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ChoiceList } from '@/ui/choice-list'
+import { Choice, ChoiceGrid } from '@/ui/choice'
 import { DateField } from '@/ui/date-field'
 import { ListRow } from '@/ui/list-row'
 import { NumberedSteps } from '@/ui/numbered-steps'
@@ -31,6 +32,8 @@ import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { StepProgress } from '@/ui/step-progress'
+import { Stepper } from '@/ui/stepper'
+import { SwitchRow } from '@/ui/switch-row'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -84,6 +87,19 @@ const PRIORITIES = [
     detail: 'A short taper, but training carries on around it.',
   },
 ] as const
+const KINDS = [
+  'Holiday',
+  'Travel',
+  'Busy',
+  'Illness',
+  'Injury',
+  'Surgery',
+] as const
+const LIMITS = [
+  'No training at all',
+  'No running',
+  'Easy cycling only',
+] as const
 
 const nothing = () => undefined
 
@@ -132,6 +148,16 @@ export default function Gallery() {
   )
   const [tab, chooseTab] = useActionState(choose<Tab>, 'home')
   const [priority, choosePriority] = useActionState(choose<'A' | 'B'>, 'B')
+  const [kind, chooseKind] = useActionState(
+    choose<(typeof KINDS)[number]>,
+    'Injury'
+  )
+  const [limit, chooseLimit] = useActionState(
+    choose<(typeof LIMITS)[number]>,
+    'No running'
+  )
+  const [hours, chooseHours] = useActionState(choose<number>, 6.5)
+  const [gym, chooseGym] = useActionState(choose<boolean>, true)
   const dark = theme === 'Dark'
 
   return (
@@ -314,13 +340,53 @@ export default function Gallery() {
             />
           </Section>
 
+          <Section title="Choices">
+            <ChoiceGrid
+              items={KINDS}
+              columns={3}
+              keyOf={(each) => each}
+              render={(each) => (
+                <Choice
+                  kind="radio"
+                  label={each}
+                  selected={kind === each}
+                  onPress={() => act(chooseKind)(each)}
+                />
+              )}
+            />
+            <ChoiceList
+              label="What your doctor allows"
+              choices={LIMITS.map((each) => ({ value: each, title: each }))}
+              value={limit}
+              onChange={act(chooseLimit)}
+            />
+          </Section>
+
+          <Section title="Stepper and switch">
+            <Stepper
+              label="Hours a week"
+              value={`${hours} h`}
+              canDecrease={hours > 0.5}
+              canIncrease={hours < 40}
+              onDecrease={() => act(chooseHours)(hours - 0.5)}
+              onIncrease={() => act(chooseHours)(hours + 0.5)}
+            />
+            <SwitchRow
+              label="I can get to a gym"
+              detail="So strength sessions can use weights and machines."
+              value={gym}
+              onChange={act(chooseGym)}
+            />
+          </Section>
+
           <Section title="Setup steps">
-            <StepProgress step={1} of={2} />
+            <StepProgress step={1} of={3} />
             <NumberedSteps
-              title="Two steps, about two minutes"
+              title="Three steps, about three minutes"
               steps={[
                 'Connect Intervals.icu',
                 'Check your thresholds while your history comes in',
+                'Say when you can train',
               ]}
               current={1}
             />

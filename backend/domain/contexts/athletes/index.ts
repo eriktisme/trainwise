@@ -9,6 +9,7 @@ import {
   addInterruption as addInterruptionWith,
   changeInterruption as changeInterruptionWith,
   endInterruption as endInterruptionWith,
+  removeInterruption as removeInterruptionWith,
 } from './app/interruptions'
 import type { Outcome } from './app/outcome'
 import { type SignInPorts, signIn as signInWith } from './app/sign-in'
@@ -102,6 +103,12 @@ export const endInterruption = (
   end: InterruptionEnd
 ): Promise<Outcome<InterruptionRefusal>> =>
   endInterruptionWith(postgresAthletesInterruptions(athlete), end)
+
+export const removeInterruption = (
+  athlete: AthleteScope,
+  removal: { readonly id: string }
+): Promise<Outcome<InterruptionRefusal>> =>
+  removeInterruptionWith(postgresAthletesInterruptions(athlete), removal)
 
 /** The Commands this context owns, for the API's registry. */
 export const athletesCommands = athletesCommandsWith<AthleteScope>({

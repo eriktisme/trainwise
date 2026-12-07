@@ -36,8 +36,9 @@ export const describeLastUpdated = (
 ): string => {
   const updatedAt = state?.updatedAt ?? null
   const failure = state?.failure ?? null
+  // Slowing down is not a failure to show: the next Update simply comes later.
   const problem =
-    failure === null
+    failure === null || failure === 'rate limited'
       ? undefined
       : failure === 'offline'
         ? 'Offline'
