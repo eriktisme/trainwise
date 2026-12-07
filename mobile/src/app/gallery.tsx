@@ -3,6 +3,7 @@ import { type ReactNode, startTransition, useActionState } from 'react'
 import { useColorScheme, View } from 'react-native'
 import { ScopedTheme } from 'uniwind'
 
+import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ListRow } from '@/ui/list-row'
@@ -17,8 +18,27 @@ import { StepProgress } from '@/ui/step-progress'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
+import { ZoneRow } from '@/ui/zone-row'
+import { zoneBandsOf } from '@/thresholds/describe'
 
 const THEMES = ['Light', 'Dark'] as const
+
+const GALLERY_BANDS = zoneBandsOf({
+  sport: 'cycling',
+  thresholdPace: null,
+  thresholdPower: 248,
+  thresholdHeartRate: null,
+  maxHeartRate: null,
+  paceZones: [],
+  powerZones: [
+    { name: 'Recovery', upTo: 55 },
+    { name: 'Endurance', upTo: 75 },
+    { name: 'Zone 5a', upTo: 120 },
+    { name: null, upTo: null },
+  ],
+  heartRateZones: [],
+  setAt: null,
+})
 const RANGES = ['6 weeks', '3 months', '1 year'] as const
 
 const nothing = () => undefined
@@ -121,6 +141,20 @@ export default function Gallery() {
               <Stat label="Fatigue" value="52" detail="last 7 days" />
               <Stat label="Form" value="−4" detail="slightly tired" />
             </StatGrid>
+            <StatGrid columns={2}>
+              <Stat
+                label="Threshold power"
+                value="248 W"
+                hint="Opens Intervals.icu, where you can change it"
+                onPress={nothing}
+              />
+              <Stat
+                label="Threshold heart rate"
+                value="163 bpm"
+                hint="Opens Intervals.icu, where you can change it"
+                onPress={nothing}
+              />
+            </StatGrid>
           </Section>
 
           <Section title="List rows">
@@ -137,7 +171,7 @@ export default function Gallery() {
               />
               <ListRow
                 title="Threshold intervals"
-                detail={`${sportLabel.running} · 50 min · Zone 4`}
+                detail={`${sportLabel.running} · 50 min · zone 4`}
                 value="Today"
               />
               <ListRow
@@ -145,6 +179,21 @@ export default function Gallery() {
                 detail="Half marathon: likely 1:52, range 1:48 to 1:58"
                 onPress={nothing}
               />
+              <ListRow
+                title="Run threshold pace"
+                detail="Set 12 October 2026"
+                value="4:38 /km"
+                strong
+                onPress={nothing}
+                last
+              />
+            </View>
+          </Section>
+
+          <Section title="Avatar">
+            <View className="flex-row gap-3">
+              <Avatar initials="EV" />
+              <Avatar initials="M" />
             </View>
           </Section>
 
@@ -156,11 +205,22 @@ export default function Gallery() {
               <SportDot sport="mobility" />
             </View>
             <View className="flex-row flex-wrap gap-2">
-              <ZoneChip zone={1} />
-              <ZoneChip zone={2} />
-              <ZoneChip zone={3} />
-              <ZoneChip zone={4} />
-              <ZoneChip zone={5} />
+              <ZoneChip shade={1} badge="Z1" />
+              <ZoneChip shade={2} badge="Z2" />
+              <ZoneChip shade={3} badge="Z3" />
+              <ZoneChip shade={4} badge="Z4" />
+              <ZoneChip shade={5} badge="Z5" />
+              <ZoneChip shade={6} badge="Z6" />
+              <ZoneChip shade={7} badge="Z7" />
+            </View>
+            <View>
+              {GALLERY_BANDS.map((band, index) => (
+                <ZoneRow
+                  key={band.badge}
+                  band={band}
+                  last={index === GALLERY_BANDS.length - 1}
+                />
+              ))}
             </View>
           </Section>
 

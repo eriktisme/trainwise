@@ -1,0 +1,66 @@
+import { useAuth } from '@clerk/expo'
+import { router } from 'expo-router'
+import { ScrollView, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { useIntervals } from '@/providers/intervals'
+import { stacks } from '@/ui/layout'
+import { ListRow } from '@/ui/list-row'
+import { Text } from '@/ui/text'
+
+import { AccountAvatar, useAccountName } from '@/account/account-avatar'
+
+/**
+ * The account menu, a sheet over Home that the avatar opens: the Athlete's
+ * profile, their Intervals.icu connection, and signing out.
+ */
+export default function AccountSheet() {
+  const { signOut } = useAuth()
+  const { state } = useIntervals()
+  const name = useAccountName()
+  const { fontScale, height } = useWindowDimensions()
+  const { top } = useSafeAreaInsets()
+
+  return (
+    // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls.
+    <ScrollView
+      testID="account-menu"
+      style={{ maxHeight: height - top }}
+      contentContainerClassName="gap-4 bg-sheet px-4 pt-6 pb-4"
+    >
+      <View
+        className={`gap-3 ${stacks(fontScale) ? '' : 'flex-row items-center'}`}
+      >
+        <AccountAvatar />
+        <View className="flex-1 gap-0.5">
+          <Text variant="heading">{name.title}</Text>
+          {name.detail === undefined ? null : (
+            <Text variant="caption">{name.detail}</Text>
+          )}
+        </View>
+      </View>
+      <View>
+        <ListRow
+          testID="open-profile"
+          title="Your profile"
+          detail="Thresholds and zones"
+          onPress={() => router.replace('/profile')}
+        />
+        <ListRow
+          testID="open-intervals"
+          title="Intervals.icu"
+          value={state.status === 'connected' ? 'Connected' : undefined}
+          onPress={() => router.replace('/intervals')}
+        />
+        <ListRow
+          testID="sign-out"
+          title="Sign out"
+          hint="Signs you out of TrainWise on this phone"
+          onPress={() => void signOut()}
+          ends="action"
+          last
+        />
+      </View>
+    </ScrollView>
+  )
+}

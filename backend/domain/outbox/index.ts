@@ -8,7 +8,7 @@ import {
   notExists,
   sql,
 } from 'drizzle-orm'
-import { v7 as uuidv7 } from 'uuid'
+import { v5 as uuidv5, v7 as uuidv7 } from 'uuid'
 
 import type {
   AnyConnection,
@@ -19,7 +19,11 @@ import type {
 import { handledMessages, messages } from './tables'
 
 /** Every kind of message a producer may record; #16 adds the Sync's. */
-export const MESSAGE_TYPES = ['noop', 'intervals connected'] as const
+export const MESSAGE_TYPES = [
+  'noop',
+  'intervals connected',
+  'sync thresholds',
+] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]
 
@@ -36,15 +40,28 @@ export interface QueuedMessage {
 
 export type Handler = (message: QueuedMessage, tx: Transaction) => Promise<void>
 
+// Fixed, so the same name always gives the same message ID.
+const MESSAGE_NAMESPACE = '6f1c2b8e-3d4a-5b6c-9d7e-8f9a0b1c2d3e'
+
+/** A message ID made from a name, such as `sync-thresholds:{athleteId}:{day}`, so recording it twice adds one message. */
+export const messageIdFor = (name: string): string =>
+  uuidv5(name, MESSAGE_NAMESPACE)
+
 // In the transaction of the change it announces; the relay is asked for only once that commits.
 export const recordMessage = async (
   { tx, athleteId, relayAfterCommit }: AthleteScope,
-  message: { readonly type: MessageType; readonly payload: Payload }
+  message: {
+    readonly type: MessageType
+    readonly payload: Payload
+    /** From messageIdFor, for a message that must be recorded at most once. */
+    readonly id?: string
+  }
 ): Promise<void> => {
   // Only the columns the API may write; Drizzle's insert would name every column, even as default.
   await tx.execute(sql`
     insert into ${messages} (id, athlete_id, type, payload)
-    values (${uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify(message.payload)}::jsonb)
+    values (${message.id ?? uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify(message.payload)}::jsonb)
+    on conflict do nothing
   `)
   relayAfterCommit()
 }

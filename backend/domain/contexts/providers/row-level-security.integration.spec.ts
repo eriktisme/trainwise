@@ -105,16 +105,20 @@ describe('Connections', () => {
     })
   })
 
-  it('cannot be read by a query across athletes', async () => {
+  it('tell a query across athletes who is connected, never a token', async () => {
     const client = new Client({ connectionString: ownerUrl })
     await client.connect()
     try {
       await client.query('begin')
       await client.query('set local role trainwise_jobs')
-      const refused = client.query(
+      const { rows } = await client.query(
         'select athlete_id from providers.connections'
       )
+      const refused = client.query(
+        'select sealed_access_token from providers.connections'
+      )
 
+      expect(rows.length).toBeGreaterThan(0)
       await expect(refused).rejects.toMatchObject({
         code: INSUFFICIENT_PRIVILEGE,
       })

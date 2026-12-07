@@ -1,4 +1,8 @@
-import { asRealAthlete, currentAthlete } from '@/domain/contexts/athletes'
+import {
+  asRealAthlete,
+  currentAthlete,
+  type Thresholds,
+} from '@/domain/contexts/athletes'
 import { recordActivitiesFrom } from '@/domain/contexts/training'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { recordMessage } from '@/domain/outbox'
@@ -26,12 +30,16 @@ import {
   postgresAthletesImports,
   stalledImports,
 } from './adapters/imports-postgres'
+import { syncThresholds } from './app/sync-thresholds'
+import { httpIntervalsAthlete } from './adapters/intervals-athlete'
 import { postgresAthletesConnections } from './adapters/postgres'
 import { webCryptoSecrets } from './adapters/secrets'
 import { connectionOf } from './queries/connection'
 
 export type { Connecting } from './app/connect'
 export type { Disconnecting, Revocation } from './app/disconnect'
+export type { SyncingThresholds } from './app/sync-thresholds'
+export { athletesConnectedToIntervals } from './queries/connected'
 export type { Connection, Provider } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
 export type { ImportEnd, RequestBudget, Steps } from './app/import'
@@ -54,7 +62,7 @@ export interface ProvidersSettings {
 /** A message's payload when an Athlete connects Intervals.icu, which starts the Import. */
 export type IntervalsConnected = { readonly connectedAt: string }
 
-// A new Connection starts its Import in the same transaction, so the two commit together or not at all.
+// A new Connection starts its Import and asks for its Thresholds in the same transaction, so they commit together or not at all.
 const startingImports = (athlete: AthleteScope): AthletesConnections => {
   const connections = postgresAthletesConnections(athlete)
   return {
@@ -70,6 +78,7 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
         connectedAt: connection.connectedAt.toISOString(),
       }
       await recordMessage(athlete, { type: 'intervals connected', payload })
+      await recordMessage(athlete, { type: 'sync thresholds', payload: {} })
     },
   }
 }
@@ -199,3 +208,33 @@ export const failStalledImports = async (
       failed += 1
   return failed
 }
+/**
+ * Copies a real Athlete's Thresholds and Zones from Intervals.icu. It reads
+ * the token as the Athlete through asRealAthlete in a short transaction,
+ * asks the request budget, asks Intervals.icu with no transaction open, then
+ * has `mirror` write what it said. A Synthetic Athlete, whom asRealAthlete
+ * never acts for, is never asked about. Connecting, the nightly run and,
+ * later, Intervals.icu's SPORT_SETTINGS_UPDATED webhook all end here.
+ */
+export const syncIntervalsThresholds = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget,
+  mirror: (thresholds: Thresholds) => Promise<void>
+) =>
+  syncThresholds({
+    athleteId,
+    connections: {
+      find: (provider) =>
+        asRealAthlete(connection, athleteId, (athlete) =>
+          postgresAthletesConnections(athlete).find(provider)
+        ),
+    },
+    intervals: httpIntervalsAthlete(settings.intervalsUrl),
+    secrets: await webCryptoSecrets(settings.tokenKey),
+    mirror,
+    budget,
+    now: Date.now,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  })

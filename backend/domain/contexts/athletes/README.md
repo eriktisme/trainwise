@@ -4,16 +4,16 @@ Who TrainWise coaches: it turns the identity a person signs in with into their A
 
 A User, the Clerk identity, has exactly one Athlete, and everything else a person owns belongs to that Athlete.
 The Athlete is made on the User's first signed-in request, with an empty Athlete Profile, so no request ever arrives for a User without one and the app needs no separate sign-up call.
-Later slices fill the Athlete Profile with Thresholds, Zones and what TrainWise learns about the Athlete's training.
+The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and Zones](#thresholds-and-zones) describes; later slices add what TrainWise learns about their training.
 
 - **Making the Athlete.** `signIn` adds the Athlete with `ON CONFLICT DO NOTHING` on the unique User, then reads it if it was already there.
   When two first requests arrive together, Postgres makes the second wait for the first and then add nothing, so a User never gets two Athletes.
 - **Synthetic Athletes.** `addSyntheticAthlete` makes the User's Athlete a [Synthetic Athlete](../../simulation/README.md), flagged as made up, or finds the one already made.
   The flag is set when the Athlete is made and never changes, since no role may update the table, and a User whose Athlete is real is refused, so a person's own training is never flagged or mixed with made-up data.
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
-- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
+- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
-- **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, and `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete.
+- **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete, and `thresholdsOf` and `mirrorThresholds`.
   For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the four Commands of the same names, which the API's registry runs.
 
 ## Availability and Interruptions
@@ -60,3 +60,24 @@ An illness, injury or surgery is health data, so an Interruption keeps only its 
 Neither table is granted to `trainwise_jobs`, so no query across athletes can read them, until a later change needs it and adds a policy that leaves Synthetic Athletes out.
 A refusal names its reason and nothing of the Interruption, and an error reaches the logs and Sentry only by its class and code, as [Errors and Sentry](../../../README.md#errors-and-sentry) explains, so neither carries an Interruption's details.
 A failed Command is reported by its name, such as `addInterruption`, and the `sync` ledger keeps each Command's answer, never its payload.
+
+## Thresholds and Zones
+
+Every Workout will be set in Zones, so the Athlete must be able to trust that TrainWise's Thresholds and Zones are the ones they set themselves.
+They are the threshold pace, the threshold power and the threshold and maximum heart rates for running and cycling, the resting heart rate, and the Zones of each, as pace, power and heart rate.
+
+**The rule: TrainWise never changes a Threshold or a Zone itself. It only mirrors what Intervals.icu holds.**
+An Athlete changes one by changing it in Intervals.icu, and the next Sync copies it, as [`providers`](../providers/README.md#thresholds-and-zones) describes.
+Stage 3 adds suggestions from recent training, which change a Threshold only once the Athlete approves the Proposal; until then nothing else writes them.
+
+The database holds TrainWise to it.
+Only `trainwise_mirror` may write `athletes.sport_thresholds` and the Profile's `resting_heart_rate` and `thresholds_mirrored_at`, and only the jobs Worker's login may take that role, so no request can change a Threshold whatever its code does.
+The API's role reads them, for the [Update](../../../../packages/contracts/README.md#updates), and `domain/db/roles.integration.spec.ts` fails if it is ever granted more.
+
+- **Whole, every time.** `mirrorThresholds` replaces everything at once with what Intervals.icu said, and drops a Sport it no longer has, so TrainWise never holds a mix of old and new.
+- **Exactly as Intervals.icu keeps them.** The threshold pace is in metres per second, and a Zone is the top of its band: percent of the threshold pace or power, or beats per minute for heart rate.
+  The top Zone has no ceiling, which is null, where Intervals.icu writes 999.
+  There are as many Zones as the Athlete set there, seven by Intervals.icu's defaults, rather than a fixed five.
+- **One row per Sport.** `athletes.sport_thresholds` holds a row each for running and cycling, with the Zones of each kind as a whole list, since a Zone means nothing apart from its neighbours.
+  The resting heart rate belongs to the Athlete rather than a Sport, so it is on `athletes.athlete_profiles`, with `thresholds_mirrored_at`, which is null until the first copy arrives.
+- **Synthetic Athletes** get Thresholds made from their body, with Intervals.icu's default Zones, as [the simulation](../../simulation/README.md) describes.

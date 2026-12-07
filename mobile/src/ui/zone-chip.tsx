@@ -1,30 +1,38 @@
 import { Text, View } from 'react-native'
 
-export type Zone = 1 | 2 | 3 | 4 | 5
-
 // Written out in full, so Tailwind finds every class in the source.
-const ZONES: Record<Zone, { readonly box: string; readonly label: string }> = {
-  1: { box: 'bg-zone-1', label: 'text-zone-1-foreground' },
-  2: { box: 'bg-zone-2', label: 'text-zone-2-foreground' },
-  3: { box: 'bg-zone-3', label: 'text-zone-3-foreground' },
-  4: { box: 'bg-zone-4', label: 'text-zone-4-foreground' },
-  5: { box: 'bg-zone-5', label: 'text-zone-5-foreground' },
+const SHADES = [
+  { box: 'bg-zone-1', label: 'text-zone-1-foreground' },
+  { box: 'bg-zone-2', label: 'text-zone-2-foreground' },
+  { box: 'bg-zone-3', label: 'text-zone-3-foreground' },
+  { box: 'bg-zone-4', label: 'text-zone-4-foreground' },
+  { box: 'bg-zone-5', label: 'text-zone-5-foreground' },
+  { box: 'bg-zone-6', label: 'text-zone-6-foreground' },
+  { box: 'bg-zone-7', label: 'text-zone-7-foreground' },
+] as const
+
+interface ZoneChipProps {
+  /** Its place, numbered from 1, easiest first. */
+  readonly shade: number
+  /** What it says, such as "Z2" or "Z5a". */
+  readonly badge: string
 }
 
 /**
- * A Zone as a pill that darkens with intensity and always carries its
- * number, so the shade is a help rather than the message.
+ * A zone as a pill that darkens with intensity and always carries its
+ * badge, so the shade is a help rather than the message. Seven shades cover
+ * Intervals.icu's default zones; any beyond share the darkest. The row it
+ * sits in says its name, so the chip itself is not read aloud.
  */
-export function ZoneChip({ zone }: { readonly zone: Zone }) {
-  const { box, label } = ZONES[zone]
+export function ZoneChip({ shade, badge }: ZoneChipProps) {
+  const { box, label } =
+    SHADES[Math.min(Math.max(shade, 1), SHADES.length) - 1] ?? SHADES[0]
   return (
     <View
-      accessible
-      accessibilityLabel={`Zone ${zone}`}
-      className={`self-start rounded-full px-2 py-0.5 ${box}`}
+      className={`min-w-10 items-center self-start rounded-full px-2 py-0.5 ${box}`}
     >
       <Text className={`font-sans text-xs font-semibold ${label}`}>
-        Z{zone}
+        {badge}
       </Text>
     </View>
   )

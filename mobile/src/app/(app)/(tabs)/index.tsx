@@ -1,9 +1,9 @@
-import { UserButton } from '@clerk/expo/native-components'
 import { desc } from 'drizzle-orm'
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
-import { FlatList, RefreshControl, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, View } from 'react-native'
 
+import { AccountAvatar } from '@/account/account-avatar'
 import { describeActivity } from '@/activities/describe'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
@@ -52,9 +52,16 @@ export default function Home() {
           <View className="gap-0.5 pt-4 pb-4">
             <View className="flex-row items-center justify-between">
               <Text variant="title">Activities</Text>
-              <View className="size-11">
-                <UserButton />
-              </View>
+              <Pressable
+                testID="account"
+                accessibilityRole="button"
+                accessibilityLabel="Account"
+                accessibilityHint="Opens your profile, Intervals.icu and signing out"
+                onPress={() => router.push('/account')}
+                className="rounded-full active:opacity-70"
+              >
+                <AccountAvatar />
+              </Pressable>
             </View>
             <LastUpdatedLine />
             <ChangesNotice />

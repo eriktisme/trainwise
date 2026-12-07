@@ -9,6 +9,7 @@ import { importHarness } from '@/tests/import'
 import { approveAt, inMemory } from '@/tests/intervals'
 
 import { httpIntervals } from './adapters/intervals'
+import { httpIntervalsAthlete } from './adapters/intervals-athlete'
 import { webCryptoSecrets } from './adapters/secrets'
 import {
   type ConnectPorts,
@@ -16,6 +17,7 @@ import {
   startConnecting,
 } from './app/connect'
 import { disconnect } from './app/disconnect'
+import { syncThresholds } from './app/sync-thresholds'
 import { INTERVALS, type StoredConnection } from './domain/connection'
 import { PAGE_SIZE } from './domain/import'
 
@@ -155,5 +157,90 @@ describe('the Import', () => {
       expect(everything).not.toContain(each.token)
       expect(everything).not.toContain(each.held.connection?.sealedAccessToken)
     }
+  })
+})
+
+describe('a Sync of Thresholds', () => {
+  it('never puts the token in a log line or a Sentry event, whether Intervals.icu answers oddly or saving fails', async () => {
+    const intervals = fakeIntervals()
+    const reachIntervals = inMemory(intervals)
+    const secrets = await webCryptoSecrets('cd'.repeat(32))
+    let saved: StoredConnection | undefined
+    const connectPorts: ConnectPorts = {
+      athleteId: ATHLETE,
+      connections: {
+        find: async () => saved,
+        save: async (connection) => {
+          saved = connection
+        },
+        take: async () => saved,
+      },
+      intervals: httpIntervals(
+        { url: 'https://intervals.example', ...FAKE_CLIENT },
+        reachIntervals
+      ),
+      secrets,
+      now: () => new Date(),
+    }
+    const back = await approveAt(
+      await startConnecting(connectPorts, REDIRECT),
+      reachIntervals
+    )
+    await finishConnecting(connectPorts, {
+      code: back.searchParams.get('code') ?? '',
+      state: back.searchParams.get('state') ?? '',
+      redirectUri: REDIRECT,
+    })
+    const syncWith = (
+      fetcher: typeof fetch,
+      mirror: () => Promise<void> = async () => {}
+    ) =>
+      syncThresholds({
+        athleteId: ATHLETE,
+        connections: { find: async () => saved },
+        intervals: httpIntervalsAthlete('https://intervals.example', fetcher),
+        secrets,
+        mirror,
+        budget: { reserve: async () => Date.now(), pauseUntil: async () => {} },
+        now: Date.now,
+        sleep: async () => {},
+      }).then(
+        (syncing) => {
+          log({ service: 'jobs', event: `thresholds ${syncing.outcome}` })
+          return undefined
+        },
+        (error: unknown) => {
+          log({
+            service: 'jobs',
+            event: 'message failed',
+            reason: errorIdentity(error),
+          })
+          return scrubEvent(eventOf(error as Error, lines), error)
+        }
+      )
+
+    const oddAnswer = await syncWith(async () =>
+      Response.json({ sportSettings: 'not a list' })
+    )
+    const failedMirror = await syncWith(reachIntervals, () =>
+      Promise.reject(
+        new DrizzleQueryError(
+          'update "athletes"."sport_thresholds" set "threshold_power" = $1',
+          [248],
+          new Error('connection terminated')
+        )
+      )
+    )
+
+    const { issued } = (await (
+      await reachIntervals('https://intervals.example/_fake/tokens')
+    ).json()) as { issued: string[] }
+    const [token] = issued
+    expect(token).toBeDefined()
+    expect(oddAnswer).toBeDefined()
+    expect(failedMirror).toBeDefined()
+    const everything = JSON.stringify({ lines, oddAnswer, failedMirror })
+    expect(everything).not.toContain(token)
+    expect(everything).not.toContain(saved?.sealedAccessToken)
   })
 })

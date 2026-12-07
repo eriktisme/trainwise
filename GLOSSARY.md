@@ -130,7 +130,7 @@ _Avoid_: TSB, freshness
 
 **Threshold**:
 The hardest effort the **Athlete** can sustain in a **Sport**, as a pace, a power or a heart rate.
-It changes only through a **Proposal**, never from one **Activity** alone.
+TrainWise changes it only through a **Proposal**, never from one **Activity** alone; the **Athlete** may change it at their **Provider**, which TrainWise follows.
 _Avoid_: FTP (functional threshold power), LTHR (lactate threshold heart rate), max
 
 **Zone**:

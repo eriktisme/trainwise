@@ -4,8 +4,17 @@ import { Client, type QueryResultRow } from 'pg'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn } from '@/domain/contexts/athletes'
-import { connect, type Connection } from '@/domain/db/connection'
+import {
+  mirrorThresholds,
+  signIn,
+  thresholdsOf,
+} from '@/domain/contexts/athletes'
+import {
+  actForUser,
+  connect,
+  type Connection,
+  type JobsConnection,
+} from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 
 // None of these queries filters by athlete: they are the buggy ones row-level security exists for.
@@ -13,6 +22,7 @@ let environment: TestEnvironment
 let ownerUrl: string
 let workerUrl: string
 let connection: Connection
+let jobs: JobsConnection
 let first: string
 let second: string
 
@@ -24,6 +34,7 @@ beforeAll(async () => {
   ownerUrl = database.ownerUrl
   workerUrl = database.workerUrl
   connection = await connect(database.workerUrl)
+  jobs = await connect(database.jobsUrl, { login: 'jobs' })
   first = await connection.asUser(
     'user_first',
     async (user) => (await signIn(user)).athleteId
@@ -36,7 +47,25 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await connection.close()
+  await jobs.close()
 })
+
+const THRESHOLDS = {
+  restingHeartRate: 50,
+  sports: [
+    {
+      sport: 'cycling' as const,
+      thresholdPace: null,
+      thresholdPower: 250,
+      thresholdHeartRate: 160,
+      maxHeartRate: 180,
+      paceZones: [],
+      powerZones: [{ name: 'Endurance', upTo: null }],
+      heartRateZones: [],
+      setAt: null,
+    },
+  ],
+}
 
 const idsOf = (result: { rows: Record<string, unknown>[] }): unknown[] =>
   result.rows.map((row) => row.id)
@@ -82,6 +111,32 @@ describe('row-level security', () => {
 
     expect(idsOf(answers.athletes)).toEqual([second])
     expect(idsOf(answers.profiles)).toEqual([second])
+  })
+
+  it("never shows one athlete another's Thresholds, nor lets their mirror write them", async () => {
+    await jobs[actForUser]('user_first', (user) =>
+      mirrorThresholds(user.forAthlete(first), THRESHOLDS, new Date())
+    )
+
+    const seen = await connection.asUser('user_second', async (user) => {
+      const scope = await signIn(user)
+      return {
+        unfiltered: await scope.tx.execute<{ id: string }>(
+          sql`select athlete_id as id from athletes.sport_thresholds`
+        ),
+        theirs: await thresholdsOf({ ...scope, athleteId: first }),
+      }
+    })
+    const written = await jobs[actForUser]('user_second', async (user) => {
+      await user.tx.execute(sql`set local role trainwise_mirror`)
+      return user.tx.execute<{ athlete_id: string }>(
+        sql`update athletes.sport_thresholds set threshold_power = 1 where athlete_id = ${first} returning athlete_id`
+      )
+    })
+
+    expect(seen.unfiltered.rows).toEqual([])
+    expect(seen.theirs).toBeUndefined()
+    expect(written.rows).toEqual([])
   })
 
   it('refuses a second athlete adding an Athlete for another User', async () => {

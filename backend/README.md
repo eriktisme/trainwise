@@ -25,6 +25,7 @@ flowchart LR
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
   api -->|OAuth| icu[Intervals.icu]
+  jobs -->|Thresholds| icu
 ```
 
 ## What you will find
@@ -55,7 +56,7 @@ pnpm env:stop
 
 Locally there is no Hyperdrive: dev-env passes each Worker `DATABASE_URL`, the address of the environment's own Postgres, logged in as `trainwise_worker` for the API and `trainwise_jobs_worker` for the jobs Worker.
 
-The first start also gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of Activities each, so the app has training to show without anyone's real data.
+The first start also gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of Activities and their Thresholds and Zones each, so the app has training to show without anyone's real data.
 
 ## Sessions
 
@@ -227,7 +228,7 @@ The row-level security spec holds `trainwise_jobs` to the same catalogue checks 
 - membership in any other role, or a SECURITY DEFINER function it can call;
 - `athletes.real_athlete_ids()` changed from what `0006_synthetic_athletes_access.sql` made: its body, SECURITY INVOKER, no `SET`, and its owner.
 
-The jobs Worker's login holds the role the way it holds the relay's, never inherited, as [Background work](#background-work) describes, and today uses it only to find the User of the Athlete a job acts for.
+The jobs Worker's login holds the role the way it holds the relay's, never inherited, as [Background work](#background-work) describes, and uses it to find the User of the Athlete a job acts for and, for the nightly run, which Athletes are connected.
 The spec in `domain/simulation` proves the policies with `SET ROLE`.
 
 ### Behind Hyperdrive
@@ -253,7 +254,7 @@ User, tags, extra data, the log entry, the fingerprint, request headers, the bod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-It handles two kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, and `noop`, which does nothing and exists for the tests; #16 adds the Sync's.
+It handles three kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, and `noop`, which does nothing and exists for the tests; #16 adds the Sync's.
 
 ### The outbox
 
@@ -290,29 +291,34 @@ A handler that calls another service, such as Intervals.icu, must make that call
 
 ### When a message keeps failing
 
-The queue retries a failing message 3 times, then moves it to the `dead-letters` queue.
-The jobs Worker consumes that queue too: it sets the message's `dead_at` in Postgres and reports a `MessageDeadLettered` error to Sentry, named by the message's type and never by its IDs, through the same scrubbing as the API's errors.
+A handler throws `RetryLater` for a failure that passes, such as Intervals.icu rate limiting or not answering.
+The queue retries it up to 20 times, each after a wait that is never zero: as long as the Provider's `Retry-After` asks, or else a backoff that doubles from a minute up to an hour, so the tries span about a day.
+It is logged as `message delayed`, and only once the queue gives up does it move to the `dead-letters` queue.
+Any other failure, such as a bug or a message type no handler knows, is retried a second later, and after 4 tries the jobs Worker sets it aside as dead itself.
+Either way, the jobs Worker, which consumes the `dead-letters` queue too, sets the message's `dead_at` in Postgres and reports a `MessageDeadLettered` error to Sentry, named by the message's type and never by its IDs, through the same scrubbing as the API's errors.
 A dead message stays in `outbox.messages` until someone has looked at it; clearing its `relayed_at` and `dead_at` sends it again.
 
-Both queues hand a batch over at once, with `max_batch_timeout` at 0, and retry at once, with `retry_delay` at 0.
-That suits a handful of messages a day; a provider's rate limit may later call for a delay.
+Both queues hand a batch over at once, with `max_batch_timeout` at 0; every retry names its own delay, and `retry_delay`, 60 seconds, covers any that does not.
 
 ### The nightly run
 
 The Cron Trigger `30 3 * * *`, in UTC, starts the `NightlyRun` Workflow, one instance per night, named after its date.
 A Workflow retries each step on its own, so a long job with several steps does not start again from the beginning when one step fails.
-A second trigger on the same night finds that night's instance and starts nothing; #16 adds the nightly Sync.
+A second trigger on the same night finds that night's instance and starts nothing; #16 adds the nightly Sync of Activities.
 
 Its first step forgets messages handled more than 14 days ago, with their handled records, since a duplicate can only arrive while a message is still in the queue, which keeps it 4 days.
 It forgets only a message with a handled record, so a message that was relayed and never handled is not lost silently.
-Its second step looks for such messages: relayed more than a day ago, neither handled nor dead.
-The queue would have handed one over and retried it within minutes, so it was lost, for instance because the queue let it expire, or because the dead-letter consumer failed to mark it dead.
+Its second step looks for such messages: relayed more than two days ago, neither handled nor dead.
+The queue would have handed one over and finished retrying it within about a day, so it was lost, for instance because the queue let it expire, or because the dead-letter consumer failed to mark it dead.
 The step clears its `relayed_at`, so the next relay sends it again, and reports a `MessageLost` error to Sentry, named by the message's type and never by its IDs.
+Its third step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
+It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
+Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
 
 ### The jobs Worker's login and roles
 
 The jobs Worker logs in as `trainwise_jobs_worker`, through a Hyperdrive of its own, so its login and the API's never share a pool or a password.
-The login can log in and holds nothing else: it is `NOINHERIT`, and is granted `trainwise_relay` with `INHERIT FALSE`.
+The login can log in and holds nothing else: it is `NOINHERIT`, and is granted `trainwise_relay`, `trainwise_jobs`, `trainwise_api` and `trainwise_mirror`, each with `INHERIT FALSE`.
 Each transaction takes the one role it needs with `SET LOCAL ROLE`, which `Connection.asRelay` does, so a transaction never holds two roles' privileges at once, and `RESET ROLE` leaves it with nothing.
 
 `trainwise_relay` reaches only the `outbox` schema: it reads and deletes messages, sets their `relayed_at` and `dead_at`, and reads, adds, counts and deletes handled records.
@@ -327,18 +333,23 @@ The Import is the first such job, so the login also holds `trainwise_jobs` and `
 `asRealAthlete` in `athletes` finds the Athlete's User in a transaction of its own as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens the Athlete's transaction, which for this login starts with `SET LOCAL ROLE trainwise_api` before naming the User in `app.user_id`.
 So a job acting for an Athlete is held to exactly the policies a request from them is, and cannot act for a Synthetic Athlete at all.
 The jobs login's connection has no `asUser`, so the type checker refuses jobs code that acts for a User any other way.
+`trainwise_mirror` writes an Athlete's Thresholds and Zones, which no other role may, and reads only the IDs it needs to find their rows, as [`athletes`](domain/contexts/athletes/README.md#thresholds-and-zones) explains.
+The login holds it with `INHERIT FALSE` too, and `mirrorThresholds` takes it with `SET LOCAL ROLE` inside the Athlete's transaction, after `asRealAthlete` has named their User, so the write is held to that one Athlete.
+Seeding gives Synthetic Athletes their Thresholds the same way, acting for each one's User directly, since `asRealAthlete` refuses a Synthetic Athlete by design.
 
 `domain/outbox/row-level-security.integration.spec.ts` proves this through the code and logins the Workers use.
 `domain/db/roles.integration.spec.ts` reads the catalogue as the owner, so a change fails it even where no test reads the object:
 
-- a role, a login, or a role that can bypass row-level security, other than the five it names;
-- a membership between them other than the four the Workers need, or one the jobs Worker's login inherits;
+- a role, a login, or a role that can bypass row-level security, other than the six it names;
+- a membership between them other than the five the Workers need, or one the jobs Worker's login inherits;
 - a table without row-level security, forced, even one no role is granted;
-- a grant to anyone but `trainwise_api`, `trainwise_jobs` and `trainwise_relay`, or to `PUBLIC`;
+- a grant to anyone but `trainwise_api`, `trainwise_jobs`, `trainwise_mirror` and `trainwise_relay`, or to `PUBLIC`;
 - a rule, other than a view's own, or a trigger, on any table in the app's schemas, since either runs as the table's owner and would act past every grant and policy;
 - a login or role with settings of its own, such as a `search_path`;
 - an outbox privilege `trainwise_api` holds beyond adding the four columns above;
-- a privilege `trainwise_relay` holds beyond the ones listed above, a function it can call, a role it holds, a schema it may use other than `outbox`, or anything it may create.
+- a privilege `trainwise_relay` holds beyond the ones listed above, a function it can call, a role it holds, a schema it may use other than `outbox`, or anything it may create;
+- any write `trainwise_api` holds on Thresholds and Zones;
+- a privilege `trainwise_mirror` holds beyond writing them, a policy of its own not scoped to its Athlete, a function it can call other than `athletes.current_athlete_id()`, a role it holds, or a schema it may use other than `athletes`.
 
 Postgres gives every role `USAGE` on `public`, so the schema guard reads only what is granted to `trainwise_relay` itself; there it can read and call nothing.
 

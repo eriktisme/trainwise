@@ -3,10 +3,12 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -14,6 +16,8 @@ import {
 
 import type { PreferredDay, Weekday } from '../domain/availability'
 import { INTERRUPTION_TYPES, RESTRICTIONS } from '../domain/interruption'
+
+import { THRESHOLD_SPORTS, type Zone } from '../domain/thresholds'
 
 // Policies, grants and FORCE are in the _access migrations: drizzle-kit cannot write the function they call.
 export const athletesSchema = pgSchema('athletes')
@@ -36,6 +40,11 @@ export const athleteProfiles = athletesSchema
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    restingHeartRate: integer('resting_heart_rate'),
+    // Null until the Thresholds were first copied from a Provider.
+    thresholdsMirroredAt: timestamp('thresholds_mirrored_at', {
+      withTimezone: true,
+    }),
   })
   .enableRLS()
 
@@ -100,5 +109,32 @@ export const interruptions = athletesSchema
         sql`${table.type} in ('illness', 'injury', 'surgery') or (${table.restriction} is null and ${table.endsOn} is not null)`
       ),
     ]
+  )
+  .enableRLS()
+
+export const thresholdSport = athletesSchema.enum(
+  'threshold_sport',
+  THRESHOLD_SPORTS
+)
+
+export const sportThresholds = athletesSchema
+  .table(
+    'sport_thresholds',
+    {
+      athleteId: uuid('athlete_id')
+        .notNull()
+        .references(() => athletes.id),
+      sport: thresholdSport('sport').notNull(),
+      thresholdPace: doublePrecision('threshold_pace'),
+      thresholdPower: integer('threshold_power'),
+      thresholdHeartRate: integer('threshold_heart_rate'),
+      maxHeartRate: integer('max_heart_rate'),
+      // Whole lists, as the Provider keeps them, since a Zone means nothing apart from its neighbours.
+      paceZones: jsonb('pace_zones').$type<Zone[]>().notNull(),
+      powerZones: jsonb('power_zones').$type<Zone[]>().notNull(),
+      heartRateZones: jsonb('heart_rate_zones').$type<Zone[]>().notNull(),
+      setAt: timestamp('set_at', { withTimezone: true }),
+    },
+    (table) => [primaryKey({ columns: [table.athleteId, table.sport] })]
   )
   .enableRLS()

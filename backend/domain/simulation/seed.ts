@@ -1,9 +1,17 @@
-import { addSyntheticAthlete } from '@/domain/contexts/athletes'
+import {
+  addSyntheticAthlete,
+  mirrorThresholds,
+} from '@/domain/contexts/athletes'
 import { type NewActivity, recordActivities } from '@/domain/contexts/training'
-import type { Connection } from '@/domain/db/connection'
+import {
+  actForUser,
+  type Connection,
+  type JobsConnection,
+} from '@/domain/db/connection'
 
 import { ROSTER, type SyntheticAthlete } from './roster'
 import { simulateSeason } from './season'
+import { syntheticThresholds } from './thresholds'
 
 type Key = SyntheticAthlete['key']
 
@@ -56,16 +64,23 @@ export const seasonFor = (
 
 export type Seeded = 'added' | 'already synthetic' | 'real athlete'
 
-// Through the Worker's login, so row-level security holds as it does for a request.
+export interface SeedConnections {
+  /** The API Worker's login, which adds the Athlete and their season. */
+  readonly worker: Connection
+  /** The jobs Worker's login, the only one that may take trainwise_mirror and write Thresholds. */
+  readonly jobs: JobsConnection
+}
+
+// Through the Workers' logins, so row-level security holds as it does for a request and a job.
 export const seedSyntheticAthletes = async (
-  connection: Connection,
+  connections: SeedConnections,
   users: Readonly<Record<Key, string>>,
   options: { readonly seed: string; readonly endsOn: Date }
 ): Promise<Record<Key, Seeded>> => {
   const outcomes = {} as Record<Key, Seeded>
   for (const athlete of ROSTER) {
     const userId = users[athlete.key]
-    outcomes[athlete.key] = await connection.asUser(userId, async (user) => {
+    const seeded = await connections.worker.asUser(userId, async (user) => {
       const added = await addSyntheticAthlete(user)
       if (added.outcome === 'added') {
         const season = seasonFor(athlete, userId, options)
@@ -75,8 +90,23 @@ export const seedSyntheticAthletes = async (
             `Only ${recorded} of the ${athlete.key} season's ${season.length} Activities were new; their IDs are already taken.`
           )
       }
-      return added.outcome
+      return added.outcome === 'real athlete'
+        ? { outcome: added.outcome }
+        : { outcome: added.outcome, athleteId: added.bound.athleteId }
     })
+    // Every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
+    if (seeded.athleteId !== undefined) {
+      const athleteId = seeded.athleteId
+      // Directly as the User, since asRealAthlete, the way in for every job, refuses a Synthetic Athlete by design.
+      await connections.jobs[actForUser](userId, (user) =>
+        mirrorThresholds(
+          user.forAthlete(athleteId),
+          syntheticThresholds(athlete.body, options.endsOn),
+          options.endsOn
+        )
+      )
+    }
+    outcomes[athlete.key] = seeded.outcome
   }
   return outcomes
 }

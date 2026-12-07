@@ -1,4 +1,4 @@
-import type { Activity, UpdatePage } from '@repo/contracts'
+import type { Activity, Thresholds, UpdatePage } from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { desc } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
@@ -272,5 +272,94 @@ describe('the Import on the phone', () => {
     await runUpdate({ db, fetchPage })
 
     expect(readImportProgress(db)).toMatchObject({ activities: 500 })
+  })
+})
+
+const THRESHOLDS: Thresholds = {
+  restingHeartRate: 48,
+  mirroredAt: '2026-12-07T03:30:00.000Z',
+  sports: [
+    {
+      sport: 'cycling',
+      thresholdPace: null,
+      thresholdPower: 248,
+      thresholdHeartRate: 163,
+      maxHeartRate: 182,
+      paceZones: [],
+      powerZones: [
+        { name: 'Recovery', upTo: 55 },
+        { name: null, upTo: null },
+      ],
+      heartRateZones: [{ name: null, upTo: 182 }],
+      setAt: '2026-09-03T18:12:00.000Z',
+    },
+  ],
+}
+
+const withThresholds = (
+  cursor: string,
+  thresholds: Thresholds | null | undefined
+): ApiResult<UpdatePage> => ({
+  ok: true,
+  data: { ...page(cursor, {}), thresholds },
+})
+
+const thresholdsOnPhone = (db: PhoneDatabase) => ({
+  profile: db.select().from(schema.athleteProfile).all(),
+  sports: db.select().from(schema.sportThresholds).all(),
+})
+
+describe('runUpdate, for Thresholds and Zones', () => {
+  it('keeps them exactly as the API sent them, so the profile opens with no signal', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(withThresholds('c1', THRESHOLDS))
+
+    await runUpdate({ db, fetchPage })
+
+    expect(thresholdsOnPhone(db)).toEqual({
+      profile: [
+        {
+          id: 1,
+          restingHeartRate: 48,
+          thresholdsMirroredAt: new Date('2026-12-07T03:30:00Z'),
+        },
+      ],
+      sports: [
+        {
+          ...THRESHOLDS.sports[0],
+          setAt: new Date('2026-09-03T18:12:00Z'),
+        },
+      ],
+    })
+  })
+
+  it('replaces them whole, dropping a Sport Intervals.icu no longer has', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      withThresholds('c1', THRESHOLDS),
+      withThresholds('c2', {
+        ...THRESHOLDS,
+        mirroredAt: '2026-12-08T03:30:00.000Z',
+        sports: [],
+      })
+    )
+
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+
+    expect(thresholdsOnPhone(db).sports).toEqual([])
+  })
+
+  it('keeps what it has when an older API sends none', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      withThresholds('c1', THRESHOLDS),
+      withThresholds('c2', undefined)
+    )
+
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+
+    expect(thresholdsOnPhone(db).sports).toHaveLength(1)
   })
 })

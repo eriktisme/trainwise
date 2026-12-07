@@ -12,7 +12,7 @@ import {
   syntheticUsers,
 } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
-import { migratedDatabase } from '@/tests/database'
+import { migratedDatabase, withSeedConnections } from '@/tests/database'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -32,13 +32,15 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
-  const connection = await connect(database.workerUrl)
-  try {
-    await seedSyntheticAthletes(
-      connection,
+  await withSeedConnections(database, (connections) =>
+    seedSyntheticAthletes(
+      connections,
       syntheticUsers(`two-event=${SEEDED}`),
       SEASON
     )
+  )
+  const connection = await connect(database.workerUrl)
+  try {
     await connection.asUser(SEEDED, async (user) =>
       recordActivitiesFrom(
         await signIn(user),

@@ -46,6 +46,17 @@ export { currentAthlete } from './queries/athlete'
 export { availabilityOf } from './queries/availability'
 export { interruptionsOf } from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
+export type {
+  MirroredThresholds,
+  SportThresholds,
+  ThresholdSport,
+  Thresholds,
+  Zone,
+} from './domain/thresholds'
+export { THRESHOLD_SPORTS } from './domain/thresholds'
+export { thresholdsOf } from './queries/thresholds'
+/** The only way a Threshold or Zone changes: copied whole from a Provider, as trainwise_mirror. */
+export { mirrorThresholdsIn as mirrorThresholds } from './adapters/thresholds'
 
 const portsFor = (user: UserScope): SignInPorts<AthleteScope> => ({
   usersAthlete: postgresUsersAthlete(user),

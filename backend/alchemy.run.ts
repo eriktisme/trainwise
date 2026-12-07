@@ -147,7 +147,7 @@ export default Alchemy.Stack(
       }
     )
 
-    // Seals Intervals.icu tokens at rest; the API seals them and the jobs Worker opens them for the Import.
+    // Seals Intervals.icu tokens at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
     const providerTokenKey = (yield* Alchemy.Random('provider-token-key')).text
 
     const messages = yield* Cloudflare.Queues.Queue('messages')
@@ -196,6 +196,7 @@ export default Alchemy.Stack(
         DATABASE_URL: '',
         SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
         DEAD_LETTER_QUEUE: deadLetters.queueName,
+        // Reads with each Athlete's own token, so it needs no client secret.
         INTERVALS_URL: 'https://intervals.icu',
         PROVIDER_TOKEN_KEY: providerTokenKey,
       },

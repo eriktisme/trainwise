@@ -1,4 +1,9 @@
-import type { Activity, ImportProgress, UpdatePage } from '@repo/contracts'
+import type {
+  Activity,
+  ImportProgress,
+  Thresholds,
+  UpdatePage,
+} from '@repo/contracts'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
@@ -23,6 +28,39 @@ const toRow = (activity: Activity): typeof schema.activities.$inferInsert => ({
   durationSeconds: activity.durationSeconds,
   distanceMeters: activity.distanceMeters,
 })
+
+const ATHLETE_PROFILE_ID = 1
+
+// Whole on every page, so the phone holds exactly what TrainWise copied from Intervals.icu.
+const replaceThresholds = (
+  db: PhoneDatabase,
+  thresholds: Thresholds | null
+): void => {
+  const held = db.select().from(schema.athleteProfile).get()
+  // The same copy as the phone holds; rewriting it would only redraw every screen that shows it.
+  if (
+    thresholds !== null &&
+    held?.thresholdsMirroredAt.getTime() === Date.parse(thresholds.mirroredAt)
+  )
+    return
+  db.delete(schema.sportThresholds).run()
+  db.delete(schema.athleteProfile).run()
+  if (thresholds === null) return
+  db.insert(schema.athleteProfile)
+    .values({
+      id: ATHLETE_PROFILE_ID,
+      restingHeartRate: thresholds.restingHeartRate,
+      thresholdsMirroredAt: new Date(thresholds.mirroredAt),
+    })
+    .run()
+  for (const sport of thresholds.sports)
+    db.insert(schema.sportThresholds)
+      .values({
+        ...sport,
+        setAt: sport.setAt === null ? null : new Date(sport.setAt),
+      })
+      .run()
+}
 
 const readUpdateState = (db: PhoneDatabase) =>
   db
@@ -112,6 +150,8 @@ export const storePage = (
       if (page.activities.removed.length > 0)
         tx.delete(table).where(inArray(table.id, page.activities.removed)).run()
     }
+    // Absent from an API older than Thresholds, which leaves what the phone has; read only, so outside the rebuild.
+    if (page.thresholds !== undefined) replaceThresholds(tx, page.thresholds)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

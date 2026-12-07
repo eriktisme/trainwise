@@ -44,11 +44,18 @@ export const formatDistance = (meters: number): string => {
   return `${group(Math.round(meters / 1000))} km`
 }
 
-/** "4:38 /km", to the nearest second. */
-export const formatPace = (secondsPerKilometre: number): string => {
+// A no-break space and a word joiner, so a line never breaks inside " /km".
+const PER_KILOMETRE = '\u00a0/\u2060km'
+
+/** "4:38", minutes and seconds of a pace, to the nearest second. */
+const formatPaceClock = (secondsPerKilometre: number): string => {
   const seconds = Math.round(secondsPerKilometre)
-  return `${Math.floor(seconds / 60)}:${pad(seconds % 60)} /km`
+  return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`
 }
+
+/** "4:38 /km", to the nearest second. */
+export const formatPace = (secondsPerKilometre: number): string =>
+  `${formatPaceClock(secondsPerKilometre)}${PER_KILOMETRE}`
 
 /** "07:05", on the 24-hour clock, in the phone's time zone. */
 export const formatTime = (at: Date): string =>
@@ -61,3 +68,25 @@ export const formatDay = (at: Date): string =>
 /** "7 December 2026", for a date that needs its year. */
 export const formatDate = (at: Date): string =>
   `${at.getDate()} ${MONTHS[at.getMonth()]} ${at.getFullYear()}`
+
+/** "245 W", to the nearest watt. */
+export const formatPower = (watts: number): string => `${Math.round(watts)} W`
+
+/** "171 bpm", to the nearest beat. */
+export const formatHeartRate = (beatsPerMinute: number): string =>
+  `${Math.round(beatsPerMinute)} bpm`
+
+/** "4:38 /km", from a speed in metres per second, as Intervals.icu keeps a threshold pace. */
+export const formatPaceOfSpeed = (metresPerSecond: number): string =>
+  formatPace(1000 / metresPerSecond)
+
+/** "5:17–5:59 /km", faster first, each to the nearest second. */
+export const formatPaceRange = (
+  fasterSecondsPerKilometre: number,
+  slowerSecondsPerKilometre: number
+): string =>
+  `${formatPaceClock(fasterSecondsPerKilometre)}–${formatPace(slowerSecondsPerKilometre)}`
+
+/** "136–186 W", each to the nearest watt. */
+export const formatPowerRange = (lowWatts: number, highWatts: number): string =>
+  `${Math.round(lowWatts)}–${formatPower(highWatts)}`

@@ -44,4 +44,5 @@ export {
   InterruptionType,
   Restriction,
 } from './interruptions'
+export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
 export { UpdatePage } from './updates'
