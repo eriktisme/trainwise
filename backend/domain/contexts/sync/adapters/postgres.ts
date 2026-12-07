@@ -1,5 +1,5 @@
 import { COMMAND_REFUSALS } from '@repo/contracts'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -7,13 +7,32 @@ import { type CommandOutcome, refused } from '../domain/command'
 import type { CommandLedger, CommandTransaction } from '../app/ports'
 import { handledCommands } from './tables'
 
-const UNIQUE_VIOLATION = '23505'
-
-const isUniqueViolation = (error: unknown): boolean => {
-  for (let cause = error; cause instanceof Error; cause = cause.cause)
-    if (Reflect.get(cause, 'code') === UNIQUE_VIOLATION) return true
-  return false
+interface PostgresError {
+  readonly code: string
+  readonly constraint?: string
 }
+
+// Drizzle wraps the driver's error, so the SQLSTATE sits somewhere down the causes.
+const postgresErrorOf = (error: unknown): PostgresError | undefined => {
+  for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    const code: unknown = Reflect.get(cause, 'code')
+    const constraint: unknown = Reflect.get(cause, 'constraint')
+    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code))
+      return {
+        code,
+        constraint: typeof constraint === 'string' ? constraint : undefined,
+      }
+  }
+  return undefined
+}
+
+// Only a primary key: another unique index says something other than "this ID is taken".
+const isTakenId = ({ code, constraint }: PostgresError): boolean =>
+  code === '23505' && constraint?.endsWith('_pkey') === true
+
+// Data (22) and integrity (23) errors come from what the Command carried, so sending it again cannot help.
+const isFromTheCommand = ({ code }: PostgresError): boolean =>
+  code.startsWith('22') || code.startsWith('23')
 
 // Thrown only to roll a refused handler's writes back to its savepoint.
 class Refusal extends Error {
@@ -23,7 +42,7 @@ class Refusal extends Error {
   }
 }
 
-const postgresCommandLedger = ({
+export const postgresCommandLedger = ({
   tx,
   athleteId,
 }: AthleteScope): CommandLedger => {
@@ -59,7 +78,7 @@ const postgresCommandLedger = ({
       throw new Error('A handled Command has no answer.')
     },
     settle: async (commandId, outcome) => {
-      await tx
+      const settled = await tx
         .update(handledCommands)
         .set(
           outcome.status === 'accepted'
@@ -70,7 +89,10 @@ const postgresCommandLedger = ({
                 message: outcome.message,
               }
         )
-        .where(thisCommand(commandId))
+        .where(and(thisCommand(commandId), isNull(handledCommands.outcome)))
+        .returning({ commandId: handledCommands.commandId })
+      if (settled.length !== 1)
+        throw new Error('A Command was settled without a claim.')
     },
   }
 }
@@ -88,11 +110,18 @@ export const postgresCommandTransaction = (
       })
     } catch (error) {
       if (error instanceof Refusal) return error.outcome
+      const postgres = postgresErrorOf(error)
       // Even another Athlete's record, which row-level security hides, holds its ID.
-      if (isUniqueViolation(error))
+      if (postgres !== undefined && isTakenId(postgres))
         return refused(
           COMMAND_REFUSALS.alreadyExists,
           'Something with the same ID is already saved, so this change was not.'
+        )
+      // Never the error's own words, which can carry SQL and another Athlete's values.
+      if (postgres !== undefined && isFromTheCommand(postgres))
+        return refused(
+          COMMAND_REFUSALS.cannotBeSaved,
+          'TrainWise could not save this change as it was made.'
         )
       throw error
     }
