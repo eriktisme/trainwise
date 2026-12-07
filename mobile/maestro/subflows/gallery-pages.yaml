@@ -11,8 +11,10 @@ appId: dev.trainwise.app
     commands:
       - takeScreenshot: gallery-${THEME}-${SIZE || 'default'}-${output.page}
       - evalScript: ${output.page = output.page + 1}
+      # An explicit swipe near the left edge: Maestro's `direction: UP` sometimes leaves the gallery where it was.
       - swipe:
-          direction: UP
+          start: 10%, 85%
+          end: 10%, 30%
       - waitForAnimationToEnd
 - takeScreenshot: gallery-${THEME}-${SIZE || 'default'}-${output.page}
 - assertVisible:
