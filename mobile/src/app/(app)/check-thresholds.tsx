@@ -51,7 +51,8 @@ export default function CheckThresholdsScreen() {
   const done = (
     <Button
       testID="thresholds-look-right"
-      label="These look right"
+      // With no thresholds on screen there is nothing to confirm, only to move past.
+      label={lines.length === 0 ? 'Carry on' : 'These look right'}
       onPress={() => router.replace('/')}
     />
   )
@@ -107,10 +108,12 @@ export default function CheckThresholdsScreen() {
             ))}
           </View>
         )}
-        <Text variant="caption">
-          Tap one to change it in Intervals.icu. TrainWise copies them from
-          Intervals.icu each night.
-        </Text>
+        {lines.length === 0 ? null : (
+          <Text variant="caption">
+            Tap one to change it in Intervals.icu. TrainWise copies them from
+            Intervals.icu each night.
+          </Text>
+        )}
         {pinned ? null : done}
       </ScrollView>
       {pinned ? <View className="px-4 pt-2 pb-4">{done}</View> : null}

@@ -111,7 +111,7 @@ describe('thresholdLinesOf', () => {
     expect(
       thresholdLinesOf(RUN).map(({ label, value }) => [label, value])
     ).toEqual([
-      ['Threshold pace', '4:38 /km'],
+      ['Threshold pace', '4:38\u00a0/\u2060km'],
       ['Threshold heart rate', '171 bpm'],
     ])
   })
@@ -122,7 +122,7 @@ describe('thresholdsToCheck', () => {
     expect(
       thresholdsToCheck([RUN, RIDE]).map(({ label, value }) => [label, value])
     ).toEqual([
-      ['Run threshold pace', '4:38 /km'],
+      ['Run threshold pace', '4:38\u00a0/\u2060km'],
       ['Ride threshold power', '248 W'],
       ['Run threshold heart rate', '171 bpm'],
       ['Ride threshold heart rate', '163 bpm'],

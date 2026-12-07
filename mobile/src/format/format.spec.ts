@@ -9,6 +9,7 @@ import {
   formatHeartRate,
   formatPace,
   formatPaceOfSpeed,
+  formatPaceRange,
   formatPower,
   formatTime,
 } from './format'
@@ -54,12 +55,12 @@ describe('formatDistance', () => {
 
 describe('formatPace', () => {
   it('shows minutes and two-digit seconds per kilometre', () => {
-    expect(formatPace(278)).toBe('4:38 /km')
-    expect(formatPace(305)).toBe('5:05 /km')
+    expect(formatPace(278)).toBe('4:38\u00a0/\u2060km')
+    expect(formatPace(305)).toBe('5:05\u00a0/\u2060km')
   })
 
   it('rounds to the nearest second, carrying into the minute', () => {
-    expect(formatPace(299.6)).toBe('5:00 /km')
+    expect(formatPace(299.6)).toBe('5:00\u00a0/\u2060km')
   })
 })
 
@@ -83,10 +84,22 @@ describe('formatDate', () => {
   })
 })
 
+describe('formatPaceRange', () => {
+  it('shows the faster end first, with the unit once', () => {
+    expect(formatPaceRange(269, 277)).toBe('4:29–4:37\u00a0/\u2060km')
+  })
+
+  it('never lets a line break split "/km" from its time', () => {
+    for (const pace of [formatPace(278), formatPaceRange(269, 277)]) {
+      expect(pace).not.toMatch(/ |\/km/)
+    }
+  })
+})
+
 describe('formatPaceOfSpeed', () => {
   it('turns a speed in metres per second into a pace per kilometre', () => {
-    expect(formatPaceOfSpeed(1000 / 278)).toBe('4:38 /km')
-    expect(formatPaceOfSpeed(4)).toBe('4:10 /km')
+    expect(formatPaceOfSpeed(1000 / 278)).toBe('4:38\u00a0/\u2060km')
+    expect(formatPaceOfSpeed(4)).toBe('4:10\u00a0/\u2060km')
   })
 })
 

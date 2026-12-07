@@ -44,11 +44,18 @@ export const formatDistance = (meters: number): string => {
   return `${group(Math.round(meters / 1000))} km`
 }
 
-/** "4:38 /km", to the nearest second. */
-export const formatPace = (secondsPerKilometre: number): string => {
+// A no-break space and a word joiner, so a line never breaks inside " /km".
+const PER_KILOMETRE = '\u00a0/\u2060km'
+
+/** "4:38", minutes and seconds of a pace, to the nearest second. */
+const formatPaceClock = (secondsPerKilometre: number): string => {
   const seconds = Math.round(secondsPerKilometre)
-  return `${Math.floor(seconds / 60)}:${pad(seconds % 60)} /km`
+  return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`
 }
+
+/** "4:38 /km", to the nearest second. */
+export const formatPace = (secondsPerKilometre: number): string =>
+  `${formatPaceClock(secondsPerKilometre)}${PER_KILOMETRE}`
 
 /** "07:05", on the 24-hour clock, in the phone's time zone. */
 export const formatTime = (at: Date): string =>
@@ -78,7 +85,7 @@ export const formatPaceRange = (
   fasterSecondsPerKilometre: number,
   slowerSecondsPerKilometre: number
 ): string =>
-  `${formatPace(fasterSecondsPerKilometre).replace(' /km', '')}–${formatPace(slowerSecondsPerKilometre)}`
+  `${formatPaceClock(fasterSecondsPerKilometre)}–${formatPace(slowerSecondsPerKilometre)}`
 
 /** "136–186 W", each to the nearest watt. */
 export const formatPowerRange = (lowWatts: number, highWatts: number): string =>

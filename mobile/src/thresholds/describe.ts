@@ -4,6 +4,7 @@ import {
   formatHeartRate,
   formatPace,
   formatPaceOfSpeed,
+  formatPaceRange,
   formatPower,
 } from '@/format/format'
 import { sportLabel } from '@/ui/sport'
@@ -71,8 +72,6 @@ const minutesAndSeconds = (seconds: number) => {
     : `${plural(minutes, 'minute')} ${plural(rest, 'second')}`
 }
 
-const mmss = (seconds: number) => formatPace(seconds).replace(' /km', '')
-
 const describeBand = (
   kind: Kind,
   from: number | null,
@@ -84,16 +83,16 @@ const describeBand = (
       return { range: 'any pace', spokenRange: 'any pace' }
     if (from === null)
       return {
-        range: `${mmss(to ?? 0)} /km and slower`,
+        range: `${formatPace(to ?? 0)} and slower`,
         spokenRange: `${minutesAndSeconds(to ?? 0)} per kilometre and slower`,
       }
     if (to === null)
       return {
-        range: `${mmss(from)} /km and faster`,
+        range: `${formatPace(from)} and faster`,
         spokenRange: `${minutesAndSeconds(from)} per kilometre and faster`,
       }
     return {
-      range: `${mmss(to)}–${mmss(from)} /km`,
+      range: formatPaceRange(to, from),
       spokenRange: `${minutesAndSeconds(to)} to ${minutesAndSeconds(from)} per kilometre`,
     }
   }
