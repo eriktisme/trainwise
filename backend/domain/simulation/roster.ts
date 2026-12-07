@@ -1,3 +1,4 @@
+import type { Availability } from '@/domain/contexts/athletes'
 import type { Sport } from '@/domain/contexts/training'
 
 import { between, type Random } from './random'
@@ -26,6 +27,8 @@ export interface SyntheticAthlete {
   readonly key: 'two-event' | 'novice' | 'time-crunched'
   readonly description: string
   readonly body: Body
+  /** When they can train, as the golden scenarios in domain/engine give it, so their Season Plan can be drafted. */
+  readonly availability: Availability
   readonly weekOf: (week: number, weeks: number, random: Random) => Session[]
 }
 
@@ -45,6 +48,19 @@ const twoEvent: SyntheticAthlete = {
     thresholdHeartRate: 174,
     maxHeartRate: 190,
     restingHeartRate: 46,
+  },
+  availability: {
+    hoursPerWeek: 7.5,
+    preferredDays: [
+      { day: 'tuesday', times: ['morning'] },
+      { day: 'wednesday', times: ['evening'] },
+      { day: 'thursday', times: ['morning'] },
+      { day: 'friday', times: ['midday'] },
+      { day: 'saturday', times: ['morning'] },
+      { day: 'sunday', times: ['morning'] },
+    ],
+    doubleDays: ['wednesday'],
+    gymAccess: true,
   },
   weekOf: (week, weeks) => {
     const illness = weeks - 12
@@ -118,6 +134,17 @@ const novice: SyntheticAthlete = {
     maxHeartRate: 195,
     restingHeartRate: 58,
   },
+  availability: {
+    hoursPerWeek: 3.5,
+    preferredDays: [
+      { day: 'tuesday', times: ['evening'] },
+      { day: 'thursday', times: ['evening'] },
+      { day: 'saturday', times: ['morning'] },
+      { day: 'sunday', times: ['evening'] },
+    ],
+    doubleDays: [],
+    gymAccess: false,
+  },
   weekOf: (week, weeks) => {
     const hours = clamp(3.2 + 0.6 * (week / Math.max(1, weeks - 1)), 3.2, 3.8)
     return [
@@ -167,6 +194,18 @@ const timeCrunched: SyntheticAthlete = {
     thresholdHeartRate: 172,
     maxHeartRate: 188,
     restingHeartRate: 52,
+  },
+  availability: {
+    hoursPerWeek: 4.5,
+    preferredDays: [
+      { day: 'monday', times: ['morning'] },
+      { day: 'wednesday', times: ['morning'] },
+      { day: 'thursday', times: ['midday'] },
+      { day: 'saturday', times: ['morning'] },
+      { day: 'sunday', times: ['morning'] },
+    ],
+    doubleDays: ['saturday'],
+    gymAccess: true,
   },
   weekOf: (_week, _weeks, random) => {
     const hours = between(random, 3, 9)

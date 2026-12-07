@@ -2,6 +2,7 @@ import {
   and,
   eq,
   exists,
+  gt,
   inArray,
   isNull,
   lt,
@@ -23,6 +24,7 @@ export const MESSAGE_TYPES = [
   'noop',
   'intervals connected',
   'sync thresholds',
+  'season plan inputs changed',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]
@@ -67,6 +69,31 @@ export const recordMessage = async (
 }
 
 const RELAY_BATCH = 100
+
+/**
+ * Whether a later message of the same type for the same Athlete waits or was
+ * handled, so a burst of changes is handled once, by its last message. IDs
+ * from recordMessage are UUIDv7s, which order by when they were made.
+ */
+export const hasLater = (
+  connection: AnyConnection,
+  message: QueuedMessage
+): Promise<boolean> =>
+  connection.asRelay(async (tx) => {
+    const [later] = await tx
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.athleteId, message.athleteId),
+          eq(messages.type, message.type),
+          gt(messages.id, message.id),
+          isNull(messages.deadAt)
+        )
+      )
+      .limit(1)
+    return later !== undefined
+  })
 
 // A crash between sending and committing sends a batch again, which handleOnce makes harmless.
 export const relayWaiting = async (

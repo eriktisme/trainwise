@@ -14,6 +14,7 @@ import {
   type JobsConnection,
 } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 
 import { syntheticAthlete } from './roster'
 import { seasonFor, seedSyntheticAthletes, syntheticUsers } from './seed'
@@ -112,6 +113,38 @@ describe('seeding the Synthetic Athletes', () => {
         },
       ])
     }
+  })
+
+  it('gives each Synthetic Athlete an approved Season Plan from their Availability, once', async () => {
+    const users = syntheticUsers(undefined)
+    await seed(users)
+    await seed(users)
+
+    const plans = await asOwner(
+      ownerUrl,
+      `select a.user_id, count(v.id)::int as versions,
+              count(p.version_id)::int as approved,
+              max(v.engine_input -> 'availability' ->> 'hoursPerWeek') as hours
+       from athletes.athletes a
+       join planning.season_plan_versions v on v.athlete_id = a.id
+       left join planning.season_plan_approvals p on p.version_id = v.id
+       where a.user_id = any($1) group by a.user_id order by a.user_id`,
+      [Object.values(users)]
+    )
+
+    expect(plans).toEqual(
+      Object.entries(users)
+        .map(([key, userId]) => ({
+          user_id: userId,
+          versions: 1,
+          approved: 1,
+          hours: String(
+            syntheticAthlete(key as keyof typeof users).availability
+              .hoursPerWeek
+          ),
+        }))
+        .toSorted((a, b) => (a.user_id < b.user_id ? -1 : 1))
+    )
   })
 
   it('gives a test account named after the defaults were seeded a full season of its own', async () => {

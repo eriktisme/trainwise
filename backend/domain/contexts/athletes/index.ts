@@ -54,7 +54,7 @@ export type {
   Thresholds,
   Zone,
 } from './domain/thresholds'
-export { THRESHOLD_SPORTS } from './domain/thresholds'
+export { sameThresholds, THRESHOLD_SPORTS } from './domain/thresholds'
 export { thresholdsOf } from './queries/thresholds'
 /** The only way a Threshold or Zone changes: copied whole from a Provider, as trainwise_mirror. */
 export { mirrorThresholdsIn as mirrorThresholds } from './adapters/thresholds'
