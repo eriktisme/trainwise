@@ -1,0 +1,56 @@
+import { View } from 'react-native'
+import Svg, { Path } from 'react-native-svg'
+import { withUniwind } from 'uniwind'
+
+// Lets `colorClassName`, such as `accent-muted`, set the colour the strokes draw in.
+const TintedSvg = withUniwind(Svg)
+
+/* Outline icons on a 24-point grid, drawn as the design canvas draws them. */
+const PATHS = {
+  home: 'M3 11l9-7 9 7M5 10v10h14V10',
+  plan: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  coach: 'M4 5h16v11H9l-5 4z',
+  analytics: 'M5 20V11M12 20V5M19 20v-6',
+  back: 'M15 6l-6 6 6 6',
+  forward: 'M9 6l6 6-6 6',
+  caution:
+    'M12 9v4M12 17h.01M10.3 4.2L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 4.2a2 2 0 00-3.4 0z',
+} as const
+
+export type IconName = keyof typeof PATHS
+
+interface IconProps {
+  readonly name: IconName
+  /** The icon's size, such as `size-5`. */
+  readonly className: string
+  /** The icon's colour, as an accent class such as `accent-muted`. */
+  readonly colorClassName: string
+}
+
+/**
+ * An icon always sits beside words that say the same thing, so VoiceOver and
+ * TalkBack skip it.
+ */
+export function Icon({ name, className, colorClassName }: IconProps) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className={className}
+    >
+      <TintedSvg
+        width="100%"
+        height="100%"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        colorClassName={colorClassName}
+      >
+        <Path d={PATHS[name]} />
+      </TintedSvg>
+    </View>
+  )
+}

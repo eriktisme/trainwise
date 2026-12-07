@@ -1,0 +1,62 @@
+import { Pressable, Text, View } from 'react-native'
+
+import { Icon, type IconName } from './icon'
+
+export type Tab = 'home' | 'plan' | 'coach' | 'analytics'
+
+const TABS: readonly {
+  readonly tab: Tab
+  readonly label: string
+  readonly icon: IconName
+}[] = [
+  { tab: 'home', label: 'Home', icon: 'home' },
+  { tab: 'plan', label: 'Plan', icon: 'plan' },
+  { tab: 'coach', label: 'Coach', icon: 'coach' },
+  { tab: 'analytics', label: 'Analytics', icon: 'analytics' },
+]
+
+interface TabBarProps {
+  readonly current: Tab
+  readonly onSelect: (tab: Tab) => void
+}
+
+/**
+ * The four tabs along the bottom of the app, in reach of the thumb. It draws
+ * the bar; the app shell decides what each tab opens.
+ */
+export function TabBar({ current, onSelect }: TabBarProps) {
+  return (
+    <View
+      accessibilityRole="tablist"
+      className="flex-row border-t border-border bg-background px-1 pt-1.5 pb-safe-or-2"
+    >
+      {TABS.map(({ tab, label, icon }) => {
+        const selected = tab === current
+        return (
+          <Pressable
+            key={tab}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected }}
+            onPress={() => onSelect(tab)}
+            className="min-h-12 flex-1 items-center justify-center gap-0.5 active:opacity-70"
+          >
+            <Icon
+              name={icon}
+              className="size-5.5"
+              colorClassName={selected ? 'accent-accent' : 'accent-muted'}
+            />
+            <Text
+              // iOS keeps tab labels near their size at every text size; four
+              // labels side by side on a 320-point phone fit up to 1.2 times.
+              maxFontSizeMultiplier={1.2}
+              className={`font-sans text-xs ${selected ? 'font-semibold text-accent' : 'font-medium text-muted'}`}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
