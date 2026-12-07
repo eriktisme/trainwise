@@ -5,6 +5,7 @@ import {
   CommandAnswers,
   type CommandAnswer,
 } from '@repo/contracts'
+import { Client } from 'pg'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -54,40 +55,60 @@ const send = async (
   return CommandAnswers.parse(await response.json()).answers
 }
 
-// The noop Command records one outbox message each time it is accepted, which only the owner can read.
-const messagesOf = async (userId: string): Promise<number> => {
+const athleteOf = async (userId: string): Promise<string> => {
   const response = await fetch(api('/v1/me'), {
     headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
   })
-  const { id } = Athlete.parse(await response.json())
+  return Athlete.parse(await response.json()).id
+}
+
+// The noop Command records one outbox message each time it is accepted, which only the owner can read.
+const messagesOf = async (userId: string): Promise<number> => {
   const [row] = await asOwner(
     ownerUrl,
     'select count(*)::int as count from outbox.messages where athlete_id = $1',
-    [id]
+    [await athleteOf(userId)]
   )
   return Number(row?.count)
 }
 
 describe('a Command', () => {
-  it('sent twice, even at once, changes things once and gets the same answer', async () => {
+  it('sent twice changes things once and gets the same answer', async () => {
     const user = 'user_commands_twice'
     const first = noop('accept')
-    const second = noop('accept')
 
     const once = await send(user, [first])
     const again = await send(user, [first])
-    const atOnce = await Promise.all([
-      send(user, [second]),
-      send(user, [second]),
-    ])
 
+    expect(once).toEqual([{ id: first.id, status: 'accepted' }])
     expect(again).toEqual(once)
-    expect(atOnce[0]).toEqual(atOnce[1])
-    expect([...once, ...atOnce[0]].map(({ status }) => status)).toEqual([
-      'accepted',
-      'accepted',
+    expect(await messagesOf(user)).toBe(1)
+  })
+
+  it('sent while another send of it is still being handled waits for that answer, and changes nothing more', async () => {
+    const user = 'user_commands_at_once'
+    const athleteId = await athleteOf(user)
+    const second = noop('accept')
+    // Stands in for the first send, holding its claim open in a transaction not yet committed.
+    const first = new Client({ connectionString: ownerUrl })
+    await first.connect()
+    await first.query('begin')
+    await first.query(
+      `insert into sync.handled_commands (athlete_id, command_id, name, outcome) values ($1, $2, 'noop', 'accepted')`,
+      [athleteId, second.id]
+    )
+
+    const atOnce = send(user, [second])
+    const waited = await Promise.race([
+      atOnce.then(() => false),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 300)),
     ])
-    expect(await messagesOf(user)).toBe(2)
+    await first.query('commit')
+    await first.end()
+
+    expect(waited).toBe(true)
+    expect(await atOnce).toEqual([{ id: second.id, status: 'accepted' }])
+    expect(await messagesOf(user)).toBe(0)
   })
 
   it('refused comes back with its reason, and leaves nothing it wrote', async () => {
@@ -136,5 +157,23 @@ describe('a Command', () => {
     })
 
     expect(response.status).toBe(401)
+  })
+
+  it('named with more than 64 letters, or anything but letters, is turned away', async () => {
+    const statusOf = async (name: string) => {
+      const response = await fetch(api('/v1/commands'), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${await clerk.sessionToken('user_commands_names')}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ commands: [{ ...noop('accept'), name }] }),
+      })
+      return response.status
+    }
+
+    expect(await statusOf('a'.repeat(65))).toBe(400)
+    expect(await statusOf('noop\n')).toBe(400)
+    expect(await statusOf('a'.repeat(64))).toBe(200)
   })
 })
