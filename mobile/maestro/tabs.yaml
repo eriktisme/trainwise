@@ -12,7 +12,10 @@ appId: dev.trainwise.app
     id: tab-coach
 - tapOn:
     id: tab-analytics
-- assertVisible: No analytics yet
+- extendedWaitUntil:
+    visible:
+      id: fitness-and-fatigue
+    timeout: 30000
 - tapOn:
     id: tab-home
 - assertVisible:

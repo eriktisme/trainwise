@@ -10,6 +10,10 @@ A measure a device did not record, such as the distance of a strength session, i
 - **Recording from a Provider.** `recordActivitiesFrom` stores Activities a Provider sent, with which Provider and the Provider's own ID for each, and gives each its UUIDv7 here.
   A unique index on the Athlete, the Provider and that ID keeps one copy of each, so the [Import](../providers/README.md#importing-history) fetching the same page twice, or running again after a reconnect, changes nothing, and an Activity already stored keeps the ID the phone has.
 - **Reading.** `activitiesOf` answers every Activity of the Athlete a transaction is for, oldest first.
+- **Fitness, Fatigue and Form.** They come from Training Load alone, so the app works them out from the Activities on the phone, where they open offline and move as soon as an Activity arrives.
+  The model is the one Intervals.icu uses: each day, Fitness moves towards that day's total Training Load by 1 - e^(-1/42) of the gap, an exponentially weighted average over about 42 days, and Fatigue by 1 - e^(-1/7), over about 7 days.
+  Both start from nothing before the Athlete's first Activity, and Form is Fitness minus Fatigue.
+  The [mobile README](../../../../mobile/README.md#fitness-and-fatigue) has where the code is.
 - **Updates.** `activitiesStoredAfter` answers a page of the Athlete's Activities in the order TrainWise stored them, after a position in that order, for the phone's Update.
   Since an Activity is never changed or removed, what changed since the phone last asked is what was stored after the last Activity it was given, so a page never lists a removal.
   The position keeps the storing time to the microsecond, as text, because a JavaScript `Date` drops the microseconds and a position would then repeat a row forever.

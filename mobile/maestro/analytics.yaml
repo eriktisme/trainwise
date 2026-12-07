@@ -1,0 +1,35 @@
+# Analytics shows Fitness and Fatigue, and hours per week by Sport, over a range the Athlete picks, each also as a table.
+# Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: tab-analytics
+- extendedWaitUntil:
+    visible:
+      id: trend-chart
+    timeout: 60000
+- assertVisible: 'Fitness (rose|fell|held) .*'
+# The table holds the same values, a row a week, and swaps back.
+- tapOn:
+    text: Show as a table
+    index: 0
+- assertVisible:
+    id: fitness-table
+- assertNotVisible:
+    id: trend-chart
+- tapOn: Show as a chart
+- assertVisible:
+    id: trend-chart
+# A longer range redraws both charts.
+- tapOn: 1 year
+- assertVisible: 'Fitness (rose|fell|held) .*over 1 year.*|Fitness .* since .*'
+- scrollUntilVisible:
+    element:
+      id: hours-chart
+- assertVisible: 'An average of .* a week over 52 weeks.*'
+- tapOn:
+    text: Show as a table
+    index: 0
+- assertVisible:
+    id: hours-table
