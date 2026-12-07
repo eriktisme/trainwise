@@ -238,6 +238,50 @@ describe('the API', () => {
       },
     ])
   })
+
+  // An update that could set athlete_id or id would move a row to another Athlete.
+  it('can read, add and change Availability and Interruptions, but never move or remove one', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
+    )
+
+    expect(
+      privileges.filter(({ table }) =>
+        ['athletes.availabilities', 'athletes.interruptions'].includes(table)
+      )
+    ).toEqual([
+      {
+        table: 'athletes.availabilities',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.availabilities',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.availabilities',
+        privilege: 'UPDATE',
+        columns: 'double_days, gym_access, minutes_per_week, preferred_days',
+      },
+      {
+        table: 'athletes.interruptions',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.interruptions',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.interruptions',
+        privilege: 'UPDATE',
+        columns: 'ends_on, restriction, starts_on, type',
+      },
+    ])
+  })
 })
 
 describe('the relay', () => {
