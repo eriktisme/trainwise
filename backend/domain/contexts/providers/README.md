@@ -103,7 +103,7 @@ Intervals.icu limits the requests one app sends, across all its Athletes, accord
 | A rolling 15 minutes | An eighth of the daily limit, at least 2,500                 | 2,000                        |
 | A second             | About 10 from one address                                    | 5                            |
 
-Every Import asks one Durable Object, `IntervalsBudget`, for a time to send each request, so the limits hold however many Imports run at once.
+Every Import and every Sync of Thresholds asks one Durable Object, `IntervalsBudget`, for a time to send each request, so the limits hold however many run at once.
 It reserves the earliest time that fits every window, at least a fifth of a second after the last one it gave, so Imports that ask together each get their own time and never ask twice.
 The Workflow sleeps until that time once, then sends.
 The budget keeps only a count per minute for the last quarter hour and per quarter hour for the last day, so it stays small whatever the traffic, and it counts a minute or quarter in full while any of it is inside the window, so it never lets through too many.
@@ -152,9 +152,10 @@ A Sync runs from a `sync thresholds` message, in three cases:
 - **When Intervals.icu says they changed.** #16 adds the `SPORT_SETTINGS_UPDATED` webhook, which only needs to record the same message for each Athlete it names.
 
 The message carries only the Athlete's ID.
-Its handler finds their User as `trainwise_jobs`, which never finds a Synthetic Athlete, and reads the token as the Athlete with `trainwise_api`, in one short transaction.
-It asks Intervals.icu with no transaction open, so a slow answer holds no connection, then writes as `trainwise_mirror` in the transaction `handleOnce` gives it, which marks the message handled.
-If Intervals.icu rate limits or does not answer, the handler throws `RetryLater`, and the queue tries again after the `Retry-After` it gave, or a growing delay, as [When a message keeps failing](../../../README.md#when-a-message-keeps-failing) describes.
+Its handler reads the token as the Athlete through `asRealAthlete`, in one short transaction, so a Synthetic Athlete is never asked about and nothing is fetched or written for one.
+It reserves a time with the same `IntervalsBudget` every Import asks, waits for it if that is a few seconds away, and otherwise leaves the wait to the queue.
+It asks Intervals.icu with no transaction open, so a slow answer holds no connection, then writes through `asRealAthlete` again, where `mirrorThresholds` takes `trainwise_mirror`, and only then marks the message handled; copying twice writes the same rows.
+If Intervals.icu answers 429, the handler tells the budget to hold every request back as long, as an Import does, and throws `RetryLater`; for that, a 5xx or no answer, the queue tries again after the `Retry-After` it gave, or a growing delay, as [When a message keeps failing](../../../README.md#when-a-message-keeps-failing) describes.
 
 ## Background jobs
 

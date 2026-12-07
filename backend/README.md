@@ -311,7 +311,7 @@ Its second step looks for such messages: relayed more than two days ago, neither
 The queue would have handed one over and finished retrying it within about a day, so it was lost, for instance because the queue let it expire, or because the dead-letter consumer failed to mark it dead.
 The step clears its `relayed_at`, so the next relay sends it again, and reports a `MessageLost` error to Sentry, named by the message's type and never by its IDs.
 Its third step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
-It finds them and their Users in two queries as `trainwise_jobs`, which leaves Synthetic Athletes out, and records the messages a hundred to a transaction, acting as each Athlete in turn with `trainwise_api`, since only an Athlete may add their own.
+It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
 Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
 
 ### The jobs Worker's login and roles
@@ -319,7 +319,6 @@ Each message's ID is made from the Athlete and the night's date, so a retried st
 The jobs Worker logs in as `trainwise_jobs_worker`, through a Hyperdrive of its own, so its login and the API's never share a pool or a password.
 The login can log in and holds nothing else: it is `NOINHERIT`, and is granted `trainwise_relay`, `trainwise_jobs`, `trainwise_api` and `trainwise_mirror`, each with `INHERIT FALSE`.
 Each transaction takes the one role it needs with `SET LOCAL ROLE`, which `Connection.asRelay` does, so a transaction never holds two roles' privileges at once, and `RESET ROLE` leaves it with nothing.
-A handler may move from one role to the next inside its transaction, as the Sync of Thresholds does, and each move also sets or clears the User it acts for.
 
 `trainwise_relay` reaches only the `outbox` schema: it reads and deletes messages, sets their `relayed_at` and `dead_at`, and reads, adds, counts and deletes handled records.
 It moves every Athlete's messages, Synthetic Athletes' too, because handling one is not counting it.
