@@ -1,5 +1,6 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
 import { sql } from 'drizzle-orm'
+import { Client } from 'pg'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -21,6 +22,7 @@ import { migratedDatabase } from '@/tests/database'
 const INSUFFICIENT_PRIVILEGE = '42501'
 
 let connection: Connection
+let ownerUrl: string
 
 // What the sync context tells a handler about the Command it runs.
 const made = () => ({ id: uuidv7(), createdAt: new Date() })
@@ -32,7 +34,7 @@ const marathon = (): GoalEvent => ({
   sport: 'running',
   distanceMeters: 42_195,
   priority: 'A',
-  minimumTarget: { kind: 'time', seconds: 14_400 },
+  minimumTarget: { kind: 'time', seconds: 15_300 },
   stretchTarget: { kind: 'time', seconds: 13_500 },
 })
 
@@ -47,7 +49,9 @@ beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     without: ['api', 'jobs', 'intervals'],
   })
-  connection = await connect((await migratedDatabase(environment)).workerUrl)
+  const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
+  connection = await connect(database.workerUrl)
 })
 
 afterAll(async () => {
@@ -133,5 +137,36 @@ describe('Goal Events', () => {
     })
     expect(addForFirst).toBe(INSUFFICIENT_PRIVILEGE)
     expect(firstsAfter).toContainEqual(event)
+  })
+
+  // A policy added for a later read must not let anyone change what they can see.
+  it('are changed only by their athlete, even where a policy lets a second one see them', async () => {
+    const event = marathon()
+    await asFirst((athlete) => addGoalEvent(athlete, event, made()))
+    const owner = new Client({ connectionString: ownerUrl })
+    await owner.connect()
+
+    try {
+      await owner.query('begin')
+      await owner.query(
+        'create policy goal_events_see_all on planning.goal_events for select to trainwise_api using (true)'
+      )
+      await owner.query('set local role trainwise_api')
+      await owner.query("select set_config('app.user_id', 'user_second', true)")
+      const seen = await owner.query(
+        'select id from planning.goal_events where id = $1',
+        [event.id]
+      )
+      const updated = await owner.query(
+        "update planning.goal_events set name = 'Taken' where id = $1 returning id",
+        [event.id]
+      )
+
+      expect(seen.rows).toEqual([{ id: event.id }])
+      expect(updated.rows).toEqual([])
+    } finally {
+      await owner.query('rollback')
+      await owner.end()
+    }
   })
 })
