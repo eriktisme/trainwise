@@ -101,7 +101,15 @@ Each table gets only the privileges the code uses, and a policy per command with
 An Athlete is added and read but never changed, so no request can move its Athlete to another User.
 
 `domain/contexts/athletes/row-level-security.integration.spec.ts` proves all of this through the code and login the Worker uses locally, with queries that deliberately forget to filter.
-It also reads the catalogue, so any table the API can reach without row-level security, forced, and a policy, or with an `athlete_id` no policy names, fails it.
+It also reads the catalogue as the owner, so a mistake fails it even where no test reads the object:
+
+- a table `trainwise_worker` can reach without row-level security, forced;
+- a command it is granted on a table without a policy, or with any permissive policy applying to it whose expression is anything but `athlete_id = (SELECT athletes.current_athlete_id())`, or, on `athletes.athletes` only, the `app.user_id` match;
+- `TRUNCATE` or `TRIGGER` granted, which row-level security does not hold;
+- a view, materialized view or foreign table it can read, unless the view is `security_invoker`;
+- a SECURITY DEFINER function it can call other than `athletes.current_athlete_id()`.
+
+`0001_roles.sql` also revokes `EXECUTE` from `PUBLIC` on every function the owner makes from then on, since Postgres grants it by default.
 
 ### The pattern a new context copies
 
@@ -127,13 +135,16 @@ It assumes one login, the owner, runs every migration: the login that creates a 
 A second login running them fails with "permission denied to grant role".
 
 Deployed, `alchemy.run.ts` generates a password for `trainwise_worker`, sets it with `ALTER ROLE` as the owner after the migrations, and points Hyperdrive at that login rather than the owner.
-The role is made in SQL, not with Alchemy's `Neon.Role`, because Alchemy's documentation says every role Neon's API makes is a member of `neon_superuser`, which bypasses row-level security.
-Locally, Postgres makes the login with its local password when its data directory is first made (`domain/db/local-worker-login.sql`), so the Worker can answer `/health` before any migration runs; a local database made before this change needs `pnpm env:reset backend`.
+It sends Postgres the password's SCRAM-SHA-256 verifier, computed by `domain/db/scram-verifier.ts`, never the password, so neither Neon's logs nor `pg_stat_statements` can keep it.
+The role is made in SQL, not with Alchemy's `Neon.Role`, because Alchemy's documentation says every role Neon's API makes is a member of `neon_superuser`.
+Membership alone does not bypass row-level security, since `BYPASSRLS` is not inherited, but a member can `SET ROLE neon_superuser`, which does.
+Locally, Postgres makes the login with its local password when its data directory is first made (`domain/db/local-worker-login.sql`), so the Worker can answer `/health` before any migration runs.
+A local database made before that file existed has the login without the password, so every `pnpm env:start backend` sets it again as the owner.
 
 None of the Neon side has run yet; it is reasoning until the first deploy:
 
 - that `neondb_owner` may `CREATE ROLE` and `GRANT trainwise_api TO trainwise_worker` on Postgres 17, and set a role's password with `ALTER ROLE`;
-- whether `neondb_owner` bypasses row-level security, which only matters to `athletes.current_athlete_id()`, and is covered either way by the `athletes_resolve` policy that lets the owner read the signed-in User's Athlete;
+- whether `neondb_owner` bypasses row-level security, which only matters to `athletes.current_athlete_id()`, and is covered either way because `athletes_select` also applies to the owner;
 - that Alchemy runs the password step after the migrations and before Hyperdrive, which follows from Hyperdrive taking the step's output as its password.
 
 Jobs that span athletes, such as a nightly pass over every athlete's Activities, will need their own login, logged each time it is used.
@@ -154,7 +165,8 @@ A cached answer is keyed by the query, not by the settings, so a query that forg
 ### Errors and Sentry
 
 A database error's message holds the SQL and its parameters, such as a Clerk user ID or an Athlete's ID.
-Before an error report leaves for Sentry, `scrubEvent` in `domain/platform/sentry.ts` cuts it down to each error's class and code, as a log line is, and drops the request's headers, body and query string.
+Before an error report leaves for Sentry, `scrubEvent` in `domain/platform/sentry.ts` keeps only a list of fields: each error's class and code, as a log line names it, its stack frames without local variables, the request's method and route pattern, such as `/v1/athletes/:id`, and, of each breadcrumb, only its category, level and time.
+User, tags, extra data, the log entry, the fingerprint, request headers, the body and the real path are all dropped, since Sentry's console integration turns every log line into a breadcrumb.
 
 ## Changing the database
 
@@ -184,6 +196,16 @@ Put the production Clerk instance's values in `backend/.env`, as [Sessions](#ses
 ```bash
 SENTRY_DSN=https://...
 ```
+
+Alchemy's record of what is deployed holds secrets, such as the owner's connection details and `trainwise_worker`'s password, so it encrypts each one with a passphrase before writing it.
+Make one once, keep it in a password manager, and put it in `backend/.env` on every machine that deploys:
+
+```bash
+ALCHEMY_STATE_PASSPHRASE=$(openssl rand -base64 32)   # run once, then paste the value
+```
+
+Without it a deploy stops; losing it loses every secret in the record, which a deploy would then have to make again.
+Neon's own record of the project still keeps its connection string as a plain value, which Alchemy's `Neon.Project` decides, not this repository.
 
 Then:
 
