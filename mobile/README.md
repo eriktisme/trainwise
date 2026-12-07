@@ -29,6 +29,50 @@ To run the end-to-end flows, install [Maestro](https://maestro.dev), start the a
 pnpm --filter mobile e2e
 ```
 
+### On your own iPhone
+
+A development build goes on your own iPhone with a free Apple ID, so you can use TrainWise in real training before it is in the App Store.
+Apple lets a build signed this way run for 7 days, so you reinstall it once a week.
+
+Once, on the Mac and the phone:
+
+1. In Xcode, open Settings, then Apple Accounts, and add your Apple ID.
+   It shows as a Personal Team.
+2. Select that team, choose Manage Certificates, and add an Apple Development certificate.
+3. Plug the iPhone into the Mac, unlock it and tap Trust.
+4. On the iPhone, open Settings, Privacy & Security, Developer Mode, turn it on and restart.
+   After the restart, tap Turn On.
+   The switch only appears once the phone has been connected to Xcode.
+
+Then, with the phone plugged in and on the same Wi-Fi as the Mac:
+
+```bash
+pnpm --filter mobile ios --device   # pick the iPhone from the list, and the Personal Team if asked
+```
+
+Expo registers the phone and the app with your Personal Team, builds the app, installs it and starts the bundler.
+The first time, iOS will not open an app from a developer it does not know.
+Open Settings, General, VPN & Device Management, tap your Apple ID under Developer App, and trust it.
+When TrainWise asks to find devices on your local network, allow it: that is how it reaches the bundler on the Mac.
+
+Sign in as you would on the simulator: sign-in talks to Clerk over the internet, not to the Mac.
+The line under the title on the home screen reads Offline on the phone, because the local API listens only on the Mac's own loopback address, which dev-env chooses, and setting `EXPO_PUBLIC_API_URL` to the Mac's network address does not change that.
+If Google sign-in fails on the phone but works on the simulator, set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
+
+Each week, when the app stops opening, plug the phone in and build it again:
+
+```bash
+pnpm --filter mobile exec expo prebuild --clean --platform ios
+pnpm --filter mobile ios --device
+```
+
+The first command regenerates `ios` without a team, because Expo only lets Xcode renew the expired profile when the native project has none.
+For the same reason, leave `ios.appleTeamId` unset in `app.config.ts` while signing with a free Apple ID.
+
+A free Apple ID cannot use TestFlight or the App Store, Sign in with Apple, or push notifications, according to Apple's [supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios).
+It signs up to 3 devices, 3 apps on each and 10 app identifiers in a week.
+That table lists HealthKit as available to a free Apple ID, so a paid account waits until the app needs one of the things above.
+
 ## Settings
 
 The app reads these at build time, from the environment or `mobile/.env`, which git ignores:
