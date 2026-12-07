@@ -1,12 +1,4 @@
-import type { Sport } from '@repo/contracts'
-
-// Running and cycling read as Run and Ride on screen.
-const SPORT: Record<Sport, string> = {
-  running: 'Run',
-  cycling: 'Ride',
-  strength: 'Strength',
-  mobility: 'Mobility',
-}
+import { type Sport, sportLabel } from '@/ui/sport-dot'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = [
@@ -46,7 +38,7 @@ export const describeActivity = (activity: {
   readonly distanceMeters: number | null
 }): string =>
   [
-    SPORT[activity.sport],
+    sportLabel[activity.sport],
     `${DAYS[activity.startedAt.getDay()]} ${activity.startedAt.getDate()} ${MONTHS[activity.startedAt.getMonth()]}`,
     formatDuration(activity.durationSeconds),
     ...(activity.distanceMeters === null || activity.distanceMeters === 0

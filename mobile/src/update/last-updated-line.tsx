@@ -1,8 +1,7 @@
-import { Text } from 'react-native'
-
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { updateState } from '@/db/schema'
+import { Text } from '@/ui/text'
 
 import { describeLastUpdated } from './last-updated'
 
@@ -17,7 +16,7 @@ export function LastUpdatedLine() {
   const line = useLiveQuery(readLine, TABLES)
 
   return (
-    <Text testID="last-updated" className="font-sans text-sm text-muted">
+    <Text testID="last-updated" variant="caption">
       {line}
     </Text>
   )

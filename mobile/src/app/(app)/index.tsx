@@ -1,7 +1,7 @@
 import { UserButton } from '@clerk/expo/native-components'
 import { desc } from 'drizzle-orm'
 import { startTransition, useActionState } from 'react'
-import { FlatList, RefreshControl, Text, View } from 'react-native'
+import { FlatList, RefreshControl, View } from 'react-native'
 
 import { describeActivity } from '@/activities/format'
 import type { Database } from '@/db/database'
@@ -10,6 +10,9 @@ import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { updateNow } from '@/update/background'
+import { ListRow } from '@/ui/list-row'
+import { EmptyState } from '@/ui/states'
+import { Text } from '@/ui/text'
 
 const readActivities = (db: Database) =>
   db.select().from(activities).orderBy(desc(activities.startedAt)).all()
@@ -29,7 +32,7 @@ export default function Home() {
         testID="activities"
         data={rows}
         keyExtractor={(row) => row.id}
-        contentContainerClassName="grow pb-safe"
+        contentContainerClassName="px-4 pb-safe"
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -37,14 +40,9 @@ export default function Home() {
           />
         }
         ListHeaderComponent={
-          <View className="gap-1 px-4 pt-2 pb-4">
+          <View className="gap-0.5 pt-5 pb-4">
             <View className="flex-row items-center justify-between">
-              <Text
-                accessibilityRole="header"
-                className="font-sans text-4xl font-bold text-foreground"
-              >
-                Activities
-              </Text>
+              <Text variant="title">Activities</Text>
               <View className="size-11">
                 <UserButton />
               </View>
@@ -52,33 +50,16 @@ export default function Home() {
             <LastUpdatedLine />
           </View>
         }
-        ItemSeparatorComponent={Separator}
         renderItem={({ item }) => (
-          <View accessible className="gap-0.5 px-4 py-3">
-            <Text className="font-sans text-base font-medium text-foreground">
-              {item.name}
-            </Text>
-            <Text className="font-sans text-sm text-muted">
-              {describeActivity(item)}
-            </Text>
-          </View>
+          <ListRow title={item.name} detail={describeActivity(item)} />
         )}
         ListEmptyComponent={
-          <View className="flex-1 items-center justify-center gap-1 px-8 pb-16">
-            <Text className="font-sans text-lg font-semibold text-foreground">
-              No Activities yet
-            </Text>
-            <Text className="text-center font-sans text-base text-muted">
-              Activities you record show up here, and stay here when you have no
-              signal.
-            </Text>
-          </View>
+          <EmptyState
+            title="No Activities yet"
+            message="Activities you record show up here, and stay here when you have no signal."
+          />
         }
       />
     </View>
   )
-}
-
-function Separator() {
-  return <View className="ml-4 h-px bg-border" />
 }

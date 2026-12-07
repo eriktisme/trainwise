@@ -1,10 +1,11 @@
 import { useAuth } from '@clerk/expo'
 import { type ErrorBoundaryProps, Stack } from 'expo-router'
 import { Suspense, use } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { View } from 'react-native'
 
 import { DatabaseContext } from '@/db/context'
 import { phoneDatabase } from '@/db/database'
+import { ErrorState } from '@/ui/states'
 import { updateInBackground } from '@/update/background'
 
 // Every screen here is for a signed-in person; the root layout keeps everyone else out.
@@ -31,19 +32,12 @@ function WithDatabase({ userId }: { readonly userId: string }) {
 
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
-    <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
-      <Text className="text-center font-sans text-base text-foreground">
-        TrainWise could not open its data on this phone.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void retry()}
-        className="min-h-11 justify-center px-4"
-      >
-        <Text className="font-sans text-base font-medium text-accent">
-          Try again
-        </Text>
-      </Pressable>
+    <View className="flex-1 justify-center bg-background px-4">
+      <ErrorState
+        title="Your data did not open"
+        message="TrainWise could not open what it keeps on this phone. Trying again usually works; if not, restart the app."
+        onRetry={() => void retry()}
+      />
     </View>
   )
 }
