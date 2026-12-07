@@ -49,15 +49,13 @@ describe('an Activity on its own screen', () => {
 
   it('gives a ride its power and no pace', () => {
     expect(
-      activityFacts({ ...run, sport: 'cycling', averagePower: 167.5 }).map(
-        ({ label }) => label
-      )
+      activityFacts({ ...run, sport: 'cycling', averagePower: 167.5 })
     ).toEqual([
-      'Time',
-      'Distance',
-      'Average heart rate',
-      'Average power',
-      'Load',
+      { label: 'Time', value: '56 min' },
+      { label: 'Distance', value: '10.7 km' },
+      { label: 'Average heart rate', value: '152 bpm' },
+      { label: 'Average power', value: '168 W' },
+      { label: 'Load', value: '81' },
     ])
   })
 
