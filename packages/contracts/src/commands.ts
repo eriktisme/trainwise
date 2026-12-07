@@ -1,6 +1,12 @@
 import { z } from 'zod'
 
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
+import { SetAvailability } from './availability'
+import {
+  AddInterruption,
+  ChangeInterruption,
+  EndInterruption,
+} from './interruptions'
 
 /**
  * Every Command the app may send, by name, with the shape of its payload.
@@ -15,6 +21,10 @@ export const COMMAND_PAYLOADS = {
   addGoalEvent: AddGoalEvent,
   changeGoalEvent: ChangeGoalEvent,
   removeGoalEvent: RemoveGoalEvent,
+  setAvailability: SetAvailability,
+  addInterruption: AddInterruption,
+  changeInterruption: ChangeInterruption,
+  endInterruption: EndInterruption,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

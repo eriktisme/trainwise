@@ -13,6 +13,10 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it.
 - `src/goal-events.ts`: the payloads of the Commands that add, change and remove a Goal Event, with its `Priority` and `Target`, as [Goal Events](#goal-events) describes.
+- `src/availability.ts`: `Availability`, when and how much the Athlete can usually train, `SetAvailability`, the payload of the command that replaces it, and `AvailabilityRefusal`, why the API refused one.
+- `src/interruptions.ts`: `Interruption`, a dated period that limits training, which the app shows as time off, the payloads `AddInterruption`, `ChangeInterruption` and `EndInterruption`, and `InterruptionRefusal`.
+  `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`.
+  An Interruption carries its type, dates and restriction and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
 - `src/commands.ts`: `Command`, one change the Athlete made on the phone, `COMMAND_PAYLOADS`, each Command's name and the shape of its payload, and what `POST /v1/commands` takes and answers.
@@ -76,5 +80,6 @@ The API and the app both import it.
 ## Rules
 
 - Times travel as ISO 8601 strings in UTC, since JSON has no date type.
+- Calendar days, such as an Interruption's first and last day, travel as `YYYY-MM-DD` in the Athlete's own time zone, with no time.
 - IDs travel as UUIDs, and a record the app makes gets its ID on the phone, as [`backend/AGENTS.md`](../../backend/AGENTS.md) says.
 - Names come from [`GLOSSARY.md`](../../GLOSSARY.md), as everywhere else.

@@ -120,6 +120,20 @@
       "when": 1796650771891,
       "tag": "0016_planning_access",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796656006784,
+      "tag": "0017_availability",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796656007580,
+      "tag": "0018_availability_access",
+      "breakpoints": true
     }
   ]
 }
