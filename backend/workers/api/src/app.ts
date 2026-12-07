@@ -255,6 +255,9 @@ v1.get('/updates', updatesBudget, async (c) => {
           startedAt: activity.startedAt.toISOString(),
           durationSeconds: activity.durationSeconds,
           distanceMeters: activity.distanceMeters,
+          trainingLoad: activity.trainingLoad,
+          averageHeartRate: activity.averageHeartRate,
+          averagePower: activity.averagePower,
         })),
         // Activities are never removed yet, so nothing is.
         removed: [],
