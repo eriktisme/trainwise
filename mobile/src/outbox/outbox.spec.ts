@@ -61,7 +61,7 @@ const offline = async (): Promise<ApiResult<CommandAnswers>> => ({
   reason: 'offline',
 })
 
-const failing = async (): Promise<ApiResult<CommandAnswers>> => ({
+const serverError = async (): Promise<ApiResult<CommandAnswers>> => ({
   ok: false,
   reason: 'failed',
 })
@@ -162,9 +162,9 @@ describe('the outbox', () => {
     for (const n of [1, 2]) add(db, n)
 
     for (let n = 0; n < 10; n++) await sendWaiting({ db, post: offline })
-    for (let n = 0; n < 4; n++) await sendWaiting({ db, post: failing })
+    for (let n = 0; n < 4; n++) await sendWaiting({ db, post: serverError })
     const before = readOutbox(db)
-    await sendWaiting({ db, post: failing })
+    await sendWaiting({ db, post: serverError })
 
     expect(before).toMatchObject({ waiting: 2, stuck: null })
     expect(readOutbox(db)).toMatchObject({ waiting: 1, stuck: commandId(1) })

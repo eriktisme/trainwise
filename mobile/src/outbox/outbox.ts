@@ -161,14 +161,14 @@ export const readOutbox = (db: PhoneDatabase) => {
     .orderBy(asc(schema.outbox.position))
     .get()
   const stuck = head !== undefined && head.failures >= STUCK_AFTER
-  const waiting =
+  const unsent =
     db
       .select({ count: count() })
       .from(schema.outbox)
       .where(eq(schema.outbox.status, 'waiting'))
       .get()?.count ?? 0
   return {
-    waiting: stuck ? waiting - 1 : waiting,
+    waiting: stuck ? unsent - 1 : unsent,
     stuck: stuck ? head.id : null,
     refused: db
       .select({ id: schema.outbox.id, message: schema.outbox.message })

@@ -76,7 +76,10 @@ export const createSender = ({
       (outcome) => {
         running = undefined
         // Signed out, not configured or rejected waits for the next start instead.
-        if (!outcome.ok && (outcome.reason === 'offline' || outcome.reason === 'failed'))
+        if (
+          !outcome.ok &&
+          (outcome.reason === 'offline' || outcome.reason === 'failed')
+        )
           retryLater()
         // With a retry that does more than send, that retry says when it has caught up.
         else if (outcome.ok && retry === undefined) caughtUp()

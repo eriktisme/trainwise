@@ -46,7 +46,9 @@ const api = (answer?: (commands: readonly Command[]) => Result) => {
   const post = (commands: readonly Command[]): Promise<Result> => {
     sent.push(commands.map(({ id }) => id))
     if (answer !== undefined) return Promise.resolve(answer(commands))
-    return new Promise((resolve) => held.push(() => resolve(accepted(commands))))
+    return new Promise((resolve) =>
+      held.push(() => resolve(accepted(commands)))
+    )
   }
   const release = async () => {
     held.splice(0).forEach((resolve) => resolve())
