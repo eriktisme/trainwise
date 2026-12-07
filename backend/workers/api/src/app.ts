@@ -100,7 +100,7 @@ const withinBudget =
     })
   }
 
-// 60 pages of 100 Activities a minute outpaces any history import, and stops a client stuck in a loop.
+// 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 const updatesBudget = withinBudget('UPDATES_LIMIT')
 
 // Connecting takes two requests; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled by Intervals.icu.

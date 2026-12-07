@@ -412,7 +412,7 @@ No rule challenges a request or filters by country: the app and Intervals.icu ca
 
 `edge.spec.ts` fails when the API registers a route the allowlist would block, so a new route without its entry fails a test rather than production.
 The Cloudflare side is reasoning from Alchemy's source and Cloudflare's documentation until the first deploy proves it.
-The token a deploy uses needs `Zone WAF: Edit` for the rules and `Bot Management: Edit` for Bot Fight Mode, besides what the Workers need.
+The token a deploy uses needs `Zone WAF: Edit` for the rules and `Bot Management: Edit` for Bot Fight Mode, besides what the Workers need, by the names in Cloudflare's list of token permissions.
 
 ### Budgets in the Worker
 
@@ -423,7 +423,7 @@ Each costly operation has a budget per signed-in athlete, counted by a Workers R
 | `UPDATES_LIMIT`   | `GET /v1/updates`                                        | 60 a minute |
 | `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu, three routes | 10 a minute |
 
-60 pages of 100 Activities a minute outpaces any history import, and stops an app stuck in a loop from keeping Neon awake.
+60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.
 
 An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the binding does not say when its window ends.
