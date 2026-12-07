@@ -1,0 +1,199 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "63420ab2-170a-4b20-8b85-6013c5f2e3e0",
+  "prevIds": [
+    "ebce0c8a-9e34-49b5-b75e-39428877004d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "providers"
+      ],
+      "writes": [
+        "s|sch|providers",
+        "n|sch|providers",
+        "e|sch|providers"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "providers",
+        "provider"
+      ],
+      "writes": [
+        "s|enum|providers.provider",
+        "n|enum|providers.provider",
+        "e|enum|providers.provider",
+        "n|type|providers.provider"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "providers",
+        "connections"
+      ],
+      "writes": [
+        "s|tbl|providers.connections",
+        "n|tbl|providers.connections",
+        "e|tbl|providers.connections",
+        "n|rel|providers.connections",
+        "n|type|providers.connections",
+        "n|rel|providers.connections_athlete_id_provider_pk"
+      ],
+      "reads": [
+        "n|sch|providers",
+        "n|enum|providers.provider"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "providers",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "connections",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "provider",
+        "values": [
+          "intervals.icu"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "provider",
+        "type": "provider",
+        "typeSchema": "providers",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "provider_athlete_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "scope",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "sealed_access_token",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "connected_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "connections_athlete_id_provider_pk",
+        "columns": [
+          "athlete_id",
+          "provider"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

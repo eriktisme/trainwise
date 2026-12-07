@@ -1,0 +1,503 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c0553998-678b-4b9e-9898-e5dab674b4fc",
+  "prevIds": [
+    "25df5c13-da4b-41af-951e-e34ed706b9c8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "athletes",
+        "interruption_type"
+      ],
+      "writes": [
+        "s|enum|athletes.interruption_type",
+        "n|enum|athletes.interruption_type",
+        "e|enum|athletes.interruption_type",
+        "n|type|athletes.interruption_type"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "athletes",
+        "restriction"
+      ],
+      "writes": [
+        "s|enum|athletes.restriction",
+        "n|enum|athletes.restriction",
+        "e|enum|athletes.restriction",
+        "n|type|athletes.restriction"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "availabilities"
+      ],
+      "writes": [
+        "s|tbl|athletes.availabilities",
+        "n|tbl|athletes.availabilities",
+        "e|tbl|athletes.availabilities",
+        "n|rel|athletes.availabilities",
+        "n|type|athletes.availabilities",
+        "n|rel|athletes.availabilities_pkey"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "interruptions"
+      ],
+      "writes": [
+        "s|tbl|athletes.interruptions",
+        "n|tbl|athletes.interruptions",
+        "e|tbl|athletes.interruptions",
+        "n|rel|athletes.interruptions",
+        "n|type|athletes.interruptions",
+        "n|rel|athletes.interruptions_pkey"
+      ],
+      "reads": [
+        "n|sch|athletes",
+        "n|enum|athletes.interruption_type",
+        "n|enum|athletes.restriction"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "athletes",
+        "interruptions",
+        "interruptions_athlete_starts_on"
+      ],
+      "writes": [
+        "s|idx|athletes.interruptions_athlete_starts_on",
+        "n|idx|athletes.interruptions_athlete_starts_on",
+        "e|idx|athletes.interruptions_athlete_starts_on",
+        "n|rel|athletes.interruptions_athlete_starts_on"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes",
+        "n|col|athletes.interruptions.athlete_id",
+        "n|col|athletes.interruptions.starts_on"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "availabilities"
+      ],
+      "writes": [
+        "s|fk|athletes.availabilities.availabilities_athlete_id_athletes_id_fk",
+        "n|fk|athletes.availabilities.availabilities_athlete_id_athletes_id_fk",
+        "e|fk|athletes.availabilities.availabilities_athlete_id_athletes_id_fk",
+        "n|con|athletes.availabilities.availabilities_athlete_id_athletes_id_fk"
+      ],
+      "reads": [
+        "n|tbl|athletes.availabilities",
+        "n|sch|athletes",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|athletes.availabilities.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "interruptions"
+      ],
+      "writes": [
+        "s|fk|athletes.interruptions.interruptions_athlete_id_athletes_id_fk",
+        "n|fk|athletes.interruptions.interruptions_athlete_id_athletes_id_fk",
+        "e|fk|athletes.interruptions.interruptions_athlete_id_athletes_id_fk",
+        "n|con|athletes.interruptions.interruptions_athlete_id_athletes_id_fk"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|athletes.interruptions.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "availabilities",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "interruptions",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "interruption_type",
+        "values": [
+          "holiday",
+          "travel",
+          "illness",
+          "injury",
+          "surgery"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "restriction",
+        "values": [
+          "no-training",
+          "no-running",
+          "easy-only",
+          "easy-cycling-only"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "minutes_per_week",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "preferred_days",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "double_days",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "gym_access",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "type",
+        "type": "interruption_type",
+        "typeSchema": "athletes",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "restriction",
+        "type": "restriction",
+        "typeSchema": "athletes",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_athlete_starts_on",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "starts_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "availabilities_athlete_id_athletes_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_athlete_id_athletes_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "availabilities_pkey",
+        "columns": [
+          "athlete_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "availabilities",
+        "name": "availabilities_minutes_per_week",
+        "value": "\"athletes\".\"availabilities\".\"minutes_per_week\" between 30 and 2400 and \"athletes\".\"availabilities\".\"minutes_per_week\" % 30 = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_ends_after_start",
+        "value": "\"athletes\".\"interruptions\".\"ends_on\" >= \"athletes\".\"interruptions\".\"starts_on\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_medical_only",
+        "value": "\"athletes\".\"interruptions\".\"type\" in ('illness', 'injury', 'surgery') or (\"athletes\".\"interruptions\".\"restriction\" is null and \"athletes\".\"interruptions\".\"ends_on\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

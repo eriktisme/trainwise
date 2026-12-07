@@ -1,20 +1,20 @@
 // This file is required for Expo/React Native SQLite migrations - https://orm.drizzle.team/quick-sqlite/expo
 
-import journal from './meta/_journal.json';
-import m0000 from './0000_first.sql';
-import m0001 from './0001_outbox.sql';
-import m0002 from './0002_outbox_failures.sql';
-import m0003 from './0003_confirmed.sql';
-import m0004 from './0004_intervals_connection.sql';
+import m0000 from './20261207093450_first/migration.sql';
+import m0001 from './20261207125427_outbox/migration.sql';
+import m0002 from './20261207140325_outbox_failures/migration.sql';
+import m0003 from './20261207140619_confirmed/migration.sql';
+import m0004 from './20261207142725_intervals_connection/migration.sql';
+import m0005 from './20261207151637_drizzle_v1_snapshot/migration.sql';
 
   export default {
-    journal,
     migrations: {
-      m0000,
-m0001,
-m0002,
-m0003,
-m0004
-    }
+      "20261207093450_first": m0000,
+"20261207125427_outbox": m0001,
+"20261207140325_outbox_failures": m0002,
+"20261207140619_confirmed": m0003,
+"20261207142725_intervals_connection": m0004,
+"20261207151637_drizzle_v1_snapshot": m0005
+}
   }
   
