@@ -6,6 +6,7 @@ import {
   hoursRows,
   type TimedActivity,
   weeklyHours,
+  weekReadout,
 } from './hours'
 
 // Monday 7 December 2026, in the week that is the last one shown.
@@ -29,6 +30,8 @@ const activities = [
   did('running', 9, 70),
   // Before the two weeks, so in none of them.
   did('cycling', 29 - 30, 300),
+  // Planned for next week, after the last one shown.
+  did('running', 15, 45),
 ]
 
 describe('weeklyHours', () => {
@@ -73,7 +76,7 @@ describe('the hours chart summary', () => {
 
 describe('the hours table', () => {
   it('has a row a week, newest first, with every Sport and the total', () => {
-    expect(hoursRows(weeklyHours(activities, 2, today))).toEqual([
+    expect(hoursRows(weeklyHours(activities, 2, today), today)).toEqual([
       {
         week: 'Mon 7 Dec',
         sports: ['2 h 00', '0 min', '0 min', '0 min'],
@@ -85,5 +88,43 @@ describe('the hours table', () => {
         total: '3 h 30',
       },
     ])
+  })
+})
+
+describe('the hours chart readout', () => {
+  const weeks = weeklyHours(activities, 2, today)
+
+  it('gives the week pressed by Sport and in all, and calls the last one this week', () => {
+    const [last, current] = weeks
+    expect(last && weekReadout(last, today)).toBe(
+      'Week of Mon 30 Nov: Run 1 h 00 · Ride 2 h 00 · Strength 30 min · 3 h 30 in all'
+    )
+    expect(current && weekReadout(current, today)).toBe(
+      'This week: Run 2 h 00 · 2 h 00 in all'
+    )
+  })
+})
+
+describe('weeklyHours across a clock change', () => {
+  // Europe/Amsterdam, as the unit specs run, moves its clocks forward on Sunday 29 March 2026.
+  it('keeps the Sunday after the change in its own week, and the Monday in the next', () => {
+    const weeks = weeklyHours(
+      [
+        {
+          sport: 'running',
+          startedAt: new Date(2026, 2, 29, 23, 30),
+          durationSeconds: 600,
+        },
+        {
+          sport: 'running',
+          startedAt: new Date(2026, 2, 30, 0, 30),
+          durationSeconds: 1200,
+        },
+      ],
+      2,
+      new Date(2026, 2, 31)
+    )
+
+    expect(weeks.map(({ total }) => total)).toEqual([600, 1200])
   })
 })

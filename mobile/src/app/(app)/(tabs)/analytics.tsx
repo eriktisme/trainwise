@@ -17,7 +17,7 @@ import { ChartTable } from '@/charts/chart-table'
 import { HoursChart } from '@/charts/hours-chart'
 import { Legend } from '@/charts/legend'
 import { TrendChart } from '@/charts/trend-chart'
-import { conditionByDay } from '@/condition/condition'
+import { type Condition, conditionOf } from '@/condition/condition'
 import {
   conditionRows,
   daysSince,
@@ -25,36 +25,30 @@ import {
   spanOf,
   trendChartLabel,
 } from '@/condition/describe'
+import {
+  LOADS_PENDING,
+  readTraining,
+  TRAINING_TABLES,
+} from '@/condition/training'
 import type { Database } from '@/db/database'
-import { useToday } from '@/format/today'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, updateState } from '@/db/schema'
+import { updateState } from '@/db/schema'
+import { useToday } from '@/format/today'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { SPORT_FILLS, sportLabel } from '@/ui/sport'
-
-const readActivities = (db: Database) =>
-  db
-    .select({
-      sport: activities.sport,
-      startedAt: activities.startedAt,
-      durationSeconds: activities.durationSeconds,
-      trainingLoad: activities.trainingLoad,
-    })
-    .from(activities)
-    .all()
+import { Text } from '@/ui/text'
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 
-const TABLES = [activities]
 const UPDATE_TABLES = [updateState]
 
 const choose = (_: Range, next: Range): Range => next
 
 export default function Analytics() {
-  const rows = useLiveQuery(readActivities, TABLES)
+  const rows = useLiveQuery(readTraining, TRAINING_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const [range, chooseRange] = useActionState(choose, '3 months')
   const state = screenState(rows.length > 0, update)
@@ -68,7 +62,8 @@ export default function Analytics() {
             value={range}
             onChange={(next) => startTransition(() => chooseRange(next))}
           />
-          <Charts rows={rows} range={range} />
+          {/* Keyed by range, so a day or week pressed in one range is not carried into another. */}
+          <Charts key={range} rows={rows} range={range} />
         </>
       ) : (
         <NotYet
@@ -88,14 +83,13 @@ function Charts({
   rows,
   range,
 }: {
-  readonly rows: ReturnType<typeof readActivities>
+  readonly rows: ReturnType<typeof readTraining>
   readonly range: Range
 }) {
   const today = useToday()
   const weeks = RANGE_WEEKS[range]
   const start = rangeStart(weeks, today)
-  const shown = daysSince(conditionByDay(rows, today), start)
-  const span = spanOf(shown, start, range)
+  const days = conditionOf(rows, today)
   const hours = weeklyHours(rows, weeks, today)
   const trained = SPORTS.filter((sport) =>
     hours.some((week) => week.seconds[sport] > 0)
@@ -103,30 +97,19 @@ function Charts({
 
   return (
     <View className="gap-5 pt-1">
-      <ChartSection
-        testID="fitness-and-fatigue"
-        title="Fitness and fatigue"
-        summary={describeTrend(shown, span) ?? ''}
-        legend={
-          <Legend
-            items={[
-              { label: 'Fitness', color: 'bg-fitness', mark: 'line' },
-              { label: 'Fatigue', color: 'bg-fatigue', mark: 'dashed' },
-            ]}
-          />
-        }
-        chart={<TrendChart days={shown} label={trendChartLabel(shown, span)} />}
-        table={
-          <ChartTable
-            testID="fitness-table"
-            columns={['Day', 'Fitness', 'Fatigue', 'Form']}
-            rows={conditionRows(shown).map((row) => ({
-              label: row.day,
-              values: [row.fitness, row.fatigue, row.form],
-            }))}
-          />
-        }
-      />
+      {days === undefined ? (
+        <View testID="fitness-and-fatigue" className="gap-2">
+          <Text variant="heading">Fitness and fatigue</Text>
+          <Text testID="loads-pending">{LOADS_PENDING}</Text>
+        </View>
+      ) : (
+        <FitnessAndFatigue
+          shown={daysSince(days, start)}
+          start={start}
+          range={range}
+          today={today}
+        />
+      )}
       <ChartSection
         testID="hours-by-sport"
         title="Hours per week, by sport"
@@ -140,7 +123,14 @@ function Charts({
             }))}
           />
         }
-        chart={<HoursChart weeks={hours} label={hoursChartLabel(hours)} />}
+        chart={
+          <HoursChart
+            weeks={hours}
+            label={hoursChartLabel(hours)}
+            today={today}
+            sports={trained}
+          />
+        }
         table={
           <ChartTable
             testID="hours-table"
@@ -149,7 +139,7 @@ function Charts({
               ...trained.map((sport) => sportLabel[sport]),
               'Total',
             ]}
-            rows={hoursRows(hours, trained).map((row) => ({
+            rows={hoursRows(hours, today, trained).map((row) => ({
               label: row.week,
               values: [...row.sports, row.total],
             }))}
@@ -157,5 +147,51 @@ function Charts({
         }
       />
     </View>
+  )
+}
+
+function FitnessAndFatigue({
+  shown,
+  start,
+  range,
+  today,
+}: {
+  readonly shown: readonly Condition[]
+  readonly start: Date
+  readonly range: Range
+  readonly today: Date
+}) {
+  const span = spanOf(shown, start, range)
+  return (
+    <ChartSection
+      testID="fitness-and-fatigue"
+      title="Fitness and fatigue"
+      summary={describeTrend(shown, span) ?? ''}
+      legend={
+        <Legend
+          items={[
+            { label: 'Fitness', color: 'bg-fitness', mark: 'line' },
+            { label: 'Fatigue', color: 'bg-fatigue', mark: 'dashed' },
+          ]}
+        />
+      }
+      chart={
+        <TrendChart
+          days={shown}
+          label={trendChartLabel(shown, span)}
+          today={today}
+        />
+      }
+      table={
+        <ChartTable
+          testID="fitness-table"
+          columns={['Day', 'Fitness', 'Fatigue', 'Form', 'Week’s top Fatigue']}
+          rows={conditionRows(shown).map((row) => ({
+            label: row.day,
+            values: [row.fitness, row.fatigue, row.form, row.peakFatigue],
+          }))}
+        />
+      }
+    />
   )
 }

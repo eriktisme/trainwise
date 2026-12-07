@@ -152,7 +152,7 @@ describe('formatRecentDay', () => {
 describe('formatChange', () => {
   it('signs a rise and a fall, and leaves no change unsigned', () => {
     expect(formatChange(3.4)).toBe('+3')
-    expect(formatChange(-6.8)).toBe('-7')
+    expect(formatChange(-6.8)).toBe('\u22127')
     expect(formatChange(0.3)).toBe('0')
   })
 

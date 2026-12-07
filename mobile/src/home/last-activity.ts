@@ -38,8 +38,9 @@ const sameDay = (a: Date, b: Date) =>
   startOfDay(a).getTime() === startOfDay(b).getTime()
 
 /**
- * The note under the last Activity's numbers, such as "Training load 142,
- * the hardest day this week. Average power 168 W, average heart rate 152 bpm."
+ * The note under the last Activity's numbers, such as "The hardest day this
+ * week. Average power 168 W, average heart rate 152 bpm." The load itself is
+ * in a tile above, so it is not said twice.
  */
 export const lastActivityNote = (
   activity: ActivityFacts,
@@ -62,9 +63,7 @@ export const lastActivityNote = (
       activity.startedAt >= monday &&
       days.size > 1 &&
       [...days].every((day) => loadOn(new Date(day)) <= own)
-    sentences.push(
-      `Training load ${formatCount(activity.trainingLoad)}${hardest ? ', the hardest day this week' : ''}.`
-    )
+    if (hardest) sentences.push('The hardest day this week.')
   }
   const measured = [
     ...(activity.averagePower === null

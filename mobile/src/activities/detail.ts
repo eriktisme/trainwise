@@ -22,11 +22,11 @@ export interface ActivityFacts {
   readonly averagePower: number | null
 }
 
-/** The line above an Activity's name, such as "Run · Wednesday 14 January · 18:05". */
-export const activityEyebrow = (activity: ActivityFacts): string =>
+/** The line above an Activity's name, such as "Run · Wednesday 14 January · 18:05", with the year when it is not this year's. */
+export const activityEyebrow = (activity: ActivityFacts, today: Date): string =>
   [
     sportLabel[activity.sport],
-    formatLongDay(activity.startedAt),
+    formatLongDay(activity.startedAt, today),
     formatTime(activity.startedAt),
   ].join(' · ')
 
@@ -73,8 +73,16 @@ export const activityFacts = (activity: ActivityFacts): readonly Fact[] => [
     : [{ label: 'Load', value: formatCount(activity.trainingLoad) }]),
 ]
 
-// A tenth while small, so an easy session's +0.6 does not read as nothing.
-const change = (n: number) => formatChange(n, Math.abs(n) < 10 ? 1 : 0)
+// A tenth while small, so an easy session's 0.6 does not read as nothing.
+const amount = (n: number) => Number(n.toFixed(Math.abs(n) < 10 ? 1 : 0))
+
+const shownAdded = (n: number) =>
+  amount(n) === 0
+    ? 'almost unchanged'
+    : formatChange(amount(n), Math.abs(n) < 10 ? 1 : 0)
+
+const spokenAdded = (n: number) =>
+  amount(n) === 0 ? 'almost nothing' : String(amount(n))
 
 /** What the Activity did to Fitness and Fatigue on its day, as shown and as VoiceOver reads it. */
 export const activityEffect = (
@@ -84,7 +92,7 @@ export const activityEffect = (
     return undefined
   const { fitness, fatigue } = effectOf(activity.trainingLoad)
   return {
-    shown: `Fitness ${change(fitness)} · Fatigue ${change(fatigue)}`,
-    spoken: `It added ${change(fitness).slice(1)} to your Fitness and ${change(fatigue).slice(1)} to your Fatigue.`,
+    shown: `Fitness ${shownAdded(fitness)} · Fatigue ${shownAdded(fatigue)}`,
+    spoken: `It added ${spokenAdded(fitness)} to your Fitness and ${spokenAdded(fatigue)} to your Fatigue.`,
   }
 }

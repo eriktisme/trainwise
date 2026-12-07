@@ -116,7 +116,7 @@ export default function Home() {
               <>
                 <LastActivity activity={last} all={rows} today={today} />
                 <ThisWeek all={rows} today={today} />
-                <Condition all={rows} today={today} />
+                <Condition today={today} />
                 {/* Goal events go here once they reach the phone, in #31. */}
                 <Text variant="heading" className="pt-2">
                   Recent activities
@@ -129,7 +129,7 @@ export default function Home() {
           <ListRow
             testID="activity-row"
             title={item.name}
-            detail={describeActivity(item)}
+            detail={describeActivity(item, today)}
             onPress={() => router.push(`/activity/${item.id}`)}
           />
         )}

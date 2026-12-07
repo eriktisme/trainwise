@@ -19,7 +19,12 @@ const run: ActivityFacts = {
 
 describe('an Activity on its own screen', () => {
   it('says its Sport, day and start above its name', () => {
-    expect(activityEyebrow(run)).toBe('Run · Wednesday 14 January · 18:05')
+    expect(activityEyebrow(run, new Date(2026, 0, 20))).toBe(
+      'Run · Wednesday 14 January · 18:05'
+    )
+    expect(activityEyebrow(run, new Date(2027, 0, 20))).toBe(
+      'Run · Wednesday 14 January 2026 · 18:05'
+    )
   })
 
   it('shows what the device measured, in the format every screen uses', () => {
@@ -66,5 +71,14 @@ describe('an Activity on its own screen', () => {
       spoken: 'It added 1.9 to your Fitness and 11 to your Fatigue.',
     })
     expect(activityEffect({ ...run, trainingLoad: null })).toBeUndefined()
+  })
+
+  it('says a tiny load added almost nothing, rather than an empty number', () => {
+    // 2 × 0.0235 = 0.05, which rounds to 0.0; 2 × 0.1331 = 0.27.
+    expect(activityEffect({ ...run, trainingLoad: 2 })).toEqual({
+      shown: 'Fitness almost unchanged · Fatigue +0.3',
+      spoken:
+        'It added almost nothing to your Fitness and 0.3 to your Fatigue.',
+    })
   })
 })

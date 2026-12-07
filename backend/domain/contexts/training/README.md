@@ -13,6 +13,9 @@ A measure a device did not record, such as the distance of a strength session, i
 - **Fitness, Fatigue and Form.** They come from Training Load alone, so the app works them out from the Activities on the phone, where they open offline and move as soon as an Activity arrives.
   The model is the one Intervals.icu uses: each day, Fitness moves towards that day's total Training Load by 1 - e^(-1/42) of the gap, an exponentially weighted average over about 42 days, and Fatigue by 1 - e^(-1/7), over about 7 days.
   Both start from nothing before the Athlete's first Activity, and Form is Fitness minus Fatigue.
+  While any Activity's Training Load is unknown, as after an older API, the app shows neither, since a guess would show the wrong numbers.
+  Form is read by its share of Fitness, in Intervals.icu's zones: above +20% transition, +5% to +20% fresh, -10% to +5% grey zone, -30% to -10% optimal, and below -30% high risk.
+  Intervals.icu publishes no page of these bounds; the fresh and optimal bands and the -30% edge are as its users and its developer give them on the [Intervals.icu forum](https://forum.intervals.icu/t/zones-of-form-in-fitness-chart/3623), with transition and grey zone the bands either side.
   The [mobile README](../../../../mobile/README.md#fitness-and-fatigue) has where the code is.
 - **Updates.** `activitiesStoredAfter` answers a page of the Athlete's Activities in the order TrainWise stored them, after a position in that order, for the phone's Update.
   Since an Activity is never changed or removed, what changed since the phone last asked is what was stored after the last Activity it was given, so a page never lists a removal.

@@ -19,6 +19,14 @@ export const mondayOf = (at: Date): Date => {
   return addDays(day, -((day.getDay() + 6) % 7))
 }
 
+// Calendar days, counted in UTC from each local date, so a clock change never makes a day 23 or 25 hours.
+const daysBetween = (from: Date, to: Date) =>
+  Math.round(
+    (Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) -
+      Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) /
+      86_400_000
+  )
+
 /** The Monday `weeks` weeks back, counting this week as the last. */
 export const rangeStart = (weeks: number, today: Date): Date =>
   addDays(mondayOf(today), -7 * (weeks - 1))
@@ -56,17 +64,14 @@ export const weeklyHours = (
   weeks: number,
   today: Date
 ): readonly WeekHours[] => {
+  const first = rangeStart(weeks, today)
   const starts = Array.from({ length: weeks }, (_, index) =>
-    addDays(rangeStart(weeks, today), 7 * index)
+    addDays(first, 7 * index)
   )
   const seconds = starts.map(none)
   for (const activity of activities) {
-    const index = starts.findIndex(
-      (start, at) =>
-        activity.startedAt >= start &&
-        activity.startedAt < (starts[at + 1] ?? addDays(start, 7))
-    )
-    const week = seconds[index]
+    if (activity.startedAt < first) continue
+    const week = seconds[Math.floor(daysBetween(first, activity.startedAt) / 7)]
     if (week !== undefined) week[activity.sport] += activity.durationSeconds
   }
   return starts.map((start, index) => {
@@ -128,14 +133,34 @@ export interface HoursRow {
 /** The chart as a table: one row a week, newest first, a column for each of `sports`. */
 export const hoursRows = (
   weeks: readonly WeekHours[],
+  today: Date,
   sports: readonly Sport[] = SPORTS
 ): readonly HoursRow[] =>
   // Newest first, read from the end, as Hermes has no toReversed.
   weeks.map((_, index) => {
     const week = weeks[weeks.length - 1 - index] ?? _
     return {
-      week: formatDay(week.start),
+      week: formatDay(week.start, today),
       sports: sports.map((sport) => formatDuration(week.seconds[sport])),
       total: formatDuration(week.total),
     }
   })
+
+/** What the hours chart reads out for the week pressed, or this one, such as "This week: Run 4 h 18 · Ride 3 h · 7 h 18 in all". */
+export const weekReadout = (
+  week: WeekHours,
+  today: Date,
+  sports: readonly Sport[] = SPORTS
+): string => {
+  const thisWeek = week.start.getTime() === mondayOf(today).getTime()
+  const parts = sports
+    .filter((sport) => week.seconds[sport] > 0)
+    .map(
+      (sport) => `${sportLabel[sport]} ${formatDuration(week.seconds[sport])}`
+    )
+  return `${thisWeek ? 'This week' : `Week of ${formatDay(week.start, today)}`}: ${
+    parts.length === 0
+      ? 'no training'
+      : `${parts.join(' · ')} · ${formatDuration(week.total)} in all`
+  }`
+}

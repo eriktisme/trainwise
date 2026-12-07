@@ -29,17 +29,17 @@ describe("Home's last Activity", () => {
   it('says when it was the hardest day of the week, then what the device measured', () => {
     const easy = { startedAt: new Date(2026, 11, 7, 7, 0), trainingLoad: 40 }
     expect(lastActivityNote(ride, [easy, ride], today)).toBe(
-      'Training load 142, the hardest day this week. Average power 168 W, average heart rate 132 bpm.'
+      'The hardest day this week. Average power 168 W, average heart rate 132 bpm.'
     )
   })
 
-  it('does not call the only day of the week the hardest', () => {
+  it('does not repeat the load the card already shows, nor call the only day of the week the hardest', () => {
     expect(
       lastActivityNote(
         { ...ride, averagePower: null, averageHeartRate: null },
         [ride],
         today
       )
-    ).toBe('Training load 142.')
+    ).toBeUndefined()
   })
 })

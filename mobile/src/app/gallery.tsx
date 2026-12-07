@@ -66,7 +66,7 @@ const SAMPLE_ACTIVITIES = Array.from({ length: 42 }, (_, day) => ({
   trainingLoad: day % 7 === 6 ? 0 : 40 + (day % 4) * 25,
 }))
 const SAMPLE_DAYS = daysSince(
-  conditionByDay(SAMPLE_ACTIVITIES, SAMPLE_TODAY),
+  conditionByDay(SAMPLE_ACTIVITIES, SAMPLE_TODAY) ?? [],
   rangeStart(6, SAMPLE_TODAY)
 )
 const SAMPLE_WEEKS = weeklyHours(SAMPLE_ACTIVITIES, 6, SAMPLE_TODAY)
@@ -360,6 +360,7 @@ export default function Gallery() {
                 <TrendChart
                   days={SAMPLE_DAYS}
                   label={trendChartLabel(SAMPLE_DAYS, 'over 6 weeks')}
+                  today={SAMPLE_TODAY}
                 />
               }
               table={
@@ -375,6 +376,8 @@ export default function Gallery() {
             <HoursChart
               weeks={SAMPLE_WEEKS}
               label={hoursChartLabel(SAMPLE_WEEKS)}
+              today={SAMPLE_TODAY}
+              sports={['running', 'cycling', 'strength']}
             />
             {SAMPLE_WEEK === undefined ? null : <WeekBar week={SAMPLE_WEEK} />}
           </Section>

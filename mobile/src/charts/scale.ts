@@ -1,4 +1,8 @@
-const STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000]
+// 1, 2, 2.5 and 5 at every power of ten, from 1 up, so any value has a round step.
+const steps = function* () {
+  for (let power = 1; Number.isFinite(power); power *= 10)
+    for (const each of [1, 2, 2.5, 5]) yield each * power
+}
 
 /**
  * A value axis with round ticks, at most `most` gaps between them, that
@@ -13,7 +17,7 @@ export const niceAxis = (
   readonly hi: number
   readonly ticks: readonly number[]
 } => {
-  for (const step of STEPS) {
+  for (const step of steps()) {
     const lo = Math.floor(min / step) * step
     const hi = Math.max(Math.ceil(max / step) * step, lo + step)
     if ((hi - lo) / step <= most)
@@ -21,13 +25,10 @@ export const niceAxis = (
         lo,
         hi,
         ticks: Array.from(
-          { length: (hi - lo) / step + 1 },
+          { length: Math.round((hi - lo) / step) + 1 },
           (_, index) => lo + index * step
         ),
       }
   }
-  const step = STEPS.at(-1) ?? 1000
-  const lo = Math.floor(min / step) * step
-  const hi = Math.max(Math.ceil(max / step) * step, lo + step)
-  return { lo, hi, ticks: [lo, hi] }
+  return { lo: min, hi: max, ticks: [min, max] }
 }

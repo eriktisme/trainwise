@@ -6,38 +6,43 @@ import type { Condition } from './condition'
 export const shownForm = ({ fitness, fatigue }: Condition): number =>
   Math.round(fitness) - Math.round(fatigue)
 
-/** How Form reads in words, from fresh to very tired. */
+/** Form as a share of Fitness, in whole percent, as Intervals.icu shows it; 0 before there is any Fitness. */
+export const formPercent = (condition: Condition): number => {
+  const fitness = Math.round(condition.fitness)
+  return fitness > 0 ? Math.round((100 * shownForm(condition)) / fitness) : 0
+}
+
+/** Intervals.icu's zones of Form, from rested to overreaching, as the training README cites them. */
 export type FormBand =
+  | 'transition'
   | 'fresh'
-  | 'balanced'
-  | 'slightly tired'
-  | 'tired'
-  | 'very tired'
+  | 'grey zone'
+  | 'optimal'
+  | 'high risk'
 
-// Bands of Form in Training Load points, as Intervals.icu draws them, narrowed around zero.
-export const formBand = (form: number): FormBand => {
-  const rounded = Math.round(form)
-  if (rounded >= 5) return 'fresh'
-  if (rounded > -5) return 'balanced'
-  if (rounded > -15) return 'slightly tired'
-  if (rounded > -30) return 'tired'
-  return 'very tired'
+export const formBand = (condition: Condition): FormBand => {
+  const percent = formPercent(condition)
+  if (percent > 20) return 'transition'
+  if (percent >= 5) return 'fresh'
+  if (percent > -10) return 'grey zone'
+  if (percent >= -30) return 'optimal'
+  return 'high risk'
 }
 
-const FORM_SENTENCES: Record<FormBand, string> = {
-  fresh: 'Form is positive: you are fresh, as after a few easier days.',
-  balanced: 'Form is close to zero: your Fitness and Fatigue are in balance.',
-  'slightly tired':
-    'Form is slightly negative: you are carrying some fatigue, which is normal while building.',
-  tired:
-    'Form is negative: you are carrying a lot of fatigue, which easier days let fade.',
-  'very tired':
-    'Form is far below zero: this much fatigue needs rest before it turns into fitness.',
+const FORM_MEANS: Record<FormBand, string> = {
+  transition: 'you are well rested, and Fitness fades if this lasts.',
+  fresh: 'you are fresh, as you want to be for a race.',
+  'grey zone': 'training at this load keeps your Fitness where it is.',
+  optimal: 'you are carrying the fatigue that builds Fitness.',
+  'high risk': 'this much fatigue needs rest before it turns into Fitness.',
 }
 
-/** The sentence under Home's Fitness, Fatigue and Form tiles. */
-export const describeForm = (form: number): string =>
-  FORM_SENTENCES[formBand(form)]
+/**
+ * The sentence under Home's tiles. It reads today so far, counting what is
+ * done today, as Intervals.icu does, so a morning session shows at once.
+ */
+export const describeForm = (condition: Condition): string =>
+  `So far today, Form is ${formatChange(formPercent(condition))}% of your Fitness: ${FORM_MEANS[formBand(condition)]}`
 
 export interface Tile {
   readonly label: string
@@ -77,7 +82,7 @@ export const conditionTiles = (
     {
       label: 'Form',
       value: formatChange(shownForm(today)),
-      detail: formBand(shownForm(today)),
+      detail: formBand(today),
     },
   ]
 }
@@ -117,7 +122,7 @@ export const describeTrend = (
   const first = shown[0]
   const last = shown.at(-1)
   if (first === undefined || last === undefined) return undefined
-  return `Fitness ${movement(first.fitness, last.fitness)} ${span}, and Form is ${formatChange(shownForm(last))}: ${formBand(shownForm(last))}.`
+  return `Fitness ${movement(first.fitness, last.fitness)} ${span}, and Form is ${formatChange(shownForm(last))}: ${formBand(last)}.`
 }
 
 /** The chart's one line for VoiceOver, which reads it in place of the lines. */
@@ -139,23 +144,39 @@ export interface ConditionRow {
   readonly fitness: string
   readonly fatigue: string
   readonly form: string
+  /** The highest Fatigue of the week up to this row's day, which a row a week would otherwise hide. */
+  readonly peakFatigue: string
 }
 
 /** The chart as a table: one row a week, back from today, newest first. */
 export const conditionRows = (
   shown: readonly Condition[]
 ): readonly ConditionRow[] => {
+  const today = shown.at(-1)?.day
   const rows: ConditionRow[] = []
   // One Condition a day with no gaps, so seven back is a week back.
   for (let index = shown.length - 1; index >= 0; index -= 7) {
     const condition = shown[index]
     if (condition !== undefined)
       rows.push({
-        day: formatDay(condition.day),
+        day: formatDay(condition.day, today),
         fitness: formatCount(condition.fitness),
         fatigue: formatCount(condition.fatigue),
         form: formatChange(shownForm(condition)),
+        peakFatigue: formatCount(
+          Math.max(
+            ...shown
+              .slice(Math.max(0, index - 6), index + 1)
+              .map(({ fatigue }) => fatigue)
+          )
+        ),
       })
   }
   return rows
+}
+
+/** What the Fitness and Fatigue chart reads out for the day pressed, or today, such as "Today: Fitness 54 · Fatigue 61 · Form −7". */
+export const dayReadout = (condition: Condition, today: Date): string => {
+  const isToday = condition.day.getTime() === today.getTime()
+  return `${isToday ? 'Today' : formatDay(condition.day, today)}: Fitness ${formatCount(condition.fitness)} · Fatigue ${formatCount(condition.fatigue)} · Form ${formatChange(shownForm(condition))}`
 }

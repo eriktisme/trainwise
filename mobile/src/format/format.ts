@@ -71,8 +71,14 @@ export const formatTime = (at: Date): string =>
   `${pad(at.getHours())}:${pad(at.getMinutes())}`
 
 /** "Sun 6 Dec", for a day close enough that the year goes without saying. */
-export const formatDay = (at: Date): string =>
-  `${DAYS[at.getDay()]} ${at.getDate()} ${MONTHS[at.getMonth()]?.slice(0, 3)}`
+export const formatDay = (at: Date, today?: Date): string =>
+  `${DAYS[at.getDay()]} ${at.getDate()} ${MONTHS[at.getMonth()]?.slice(0, 3)}${yearUnlike(at, today)}`
+
+// " 2025" for a day in another year than `today`, so an old day is never read as this year's.
+const yearUnlike = (at: Date, today: Date | undefined) =>
+  today === undefined || at.getFullYear() === today.getFullYear()
+    ? ''
+    : ` ${at.getFullYear()}`
 
 /** "7 December 2026", for a date that needs its year. */
 export const formatDate = (at: Date): string =>
@@ -103,9 +109,9 @@ export const formatPowerRange = (lowWatts: number, highWatts: number): string =>
 /** "Wednesday". */
 export const formatWeekday = (at: Date): string => WEEKDAYS[at.getDay()] ?? ''
 
-/** "Wednesday 14 January", for a day close enough that the year goes without saying. */
-export const formatLongDay = (at: Date): string =>
-  `${formatWeekday(at)} ${at.getDate()} ${MONTHS[at.getMonth()]}`
+/** "Wednesday 14 January", and "Wednesday 14 January 2025" in another year than `today`. */
+export const formatLongDay = (at: Date, today?: Date): string =>
+  `${formatWeekday(at)} ${at.getDate()} ${MONTHS[at.getMonth()]}${yearUnlike(at, today)}`
 
 /** "Dec", a month on a chart's axis. */
 export const formatMonth = (at: Date): string =>
@@ -125,11 +131,15 @@ export const formatRecentDay = (at: Date, now: Date): string => {
   return at.getFullYear() === now.getFullYear() ? formatDay(at) : formatDate(at)
 }
 
-/** "+3", "-7" or "0"; with `decimals`, such as 1, "+0.6". */
+/** The minus sign every screen shows, U+2212, as wide as the plus so a column of numbers lines up. */
+export const MINUS = '\u2212'
+
+/** "+3", "−7" or "0"; with `decimals`, such as 1, "+0.6". */
+
 export const formatChange = (n: number, decimals = 0): string => {
   const rounded = Number(n.toFixed(decimals))
   if (rounded === 0) return '0'
   const size = Math.abs(rounded)
   const digits = decimals === 0 ? group(size) : size.toFixed(decimals)
-  return `${rounded > 0 ? '+' : '-'}${digits}`
+  return `${rounded > 0 ? '+' : MINUS}${digits}`
 }

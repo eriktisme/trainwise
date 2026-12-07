@@ -7,8 +7,10 @@ import {
   activityEyebrow,
   activityFacts,
 } from '@/activities/detail'
+import { LOADS_PENDING } from '@/condition/training'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
+import { useToday } from '@/format/today'
 import { activities, updateState } from '@/db/schema'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
@@ -21,12 +23,27 @@ const UPDATE_TABLES = [updateState]
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 
+const readActivity = (db: Database, id: string) =>
+  db.select().from(activities).where(eq(activities.id, id)).get()
+
+// One reader for each id, made once outside render, as useLiveQuery asks.
+const readers = new Map<
+  string,
+  (db: Database) => ReturnType<typeof readActivity>
+>()
+const readerOf = (id: string) => {
+  const known = readers.get(id)
+  if (known !== undefined) return known
+  const read = (db: Database) => readActivity(db, id)
+  readers.set(id, read)
+  return read
+}
+
 /** One Activity: what the device measured, and what it did to Fitness and Fatigue. */
 export default function ActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const read = (db: Database) =>
-    db.select().from(activities).where(eq(activities.id, id)).get()
-  const activity = useLiveQuery(read, TABLES)
+  const activity = useLiveQuery(readerOf(id), TABLES)
+  const today = useToday()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
 
   if (activity === undefined) {
@@ -49,7 +66,7 @@ export default function ActivityScreen() {
   return (
     <Screen
       title={activity.name}
-      eyebrow={activityEyebrow(activity)}
+      eyebrow={activityEyebrow(activity, today)}
       back="Home"
     >
       <View testID="activity-facts">
@@ -59,6 +76,14 @@ export default function ActivityScreen() {
           ))}
         </StatGrid>
       </View>
+      {activity.trainingLoad === null ? (
+        <View className="gap-1.5">
+          <Text variant="heading">What it means</Text>
+          <Text testID="loads-pending" variant="caption">
+            {LOADS_PENDING}
+          </Text>
+        </View>
+      ) : null}
       {effect === undefined ? null : (
         <View className="gap-1.5">
           <Text variant="heading">What it means</Text>

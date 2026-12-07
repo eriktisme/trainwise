@@ -13,7 +13,7 @@ const share = (days: number) => 1 - Math.exp(-1 / days)
 
 export interface LoadedActivity {
   readonly startedAt: Date
-  /** Null when an older API sent none; it then adds nothing. */
+  /** Null when unknown, such as from an older API, until the next Update brings it. */
   readonly trainingLoad: number | null
 }
 
@@ -39,20 +39,23 @@ const keyOf = (day: Date) =>
 
 /**
  * Fitness, Fatigue and Form for each day from the first Activity to `today`,
- * oldest first; empty with no Activities. Each day, both move towards that
- * day's total Training Load, Fitness by 1 - e^(-1/42) of the gap and Fatigue
- * by 1 - e^(-1/7), starting from nothing before the first Activity.
+ * oldest first; empty with no Activities, and undefined while any Activity's
+ * Training Load is unknown, as a guess would show the wrong numbers. Each
+ * day, both move towards that day's total Training Load, Fitness by
+ * 1 - e^(-1/42) of the gap and Fatigue by 1 - e^(-1/7), starting from
+ * nothing before the first Activity. An Activity after `today` waits for its day.
  */
 export const conditionByDay = (
   activities: readonly LoadedActivity[],
   today: Date
-): Condition[] => {
+): Condition[] | undefined => {
   const loads = new Map<string, number>()
   let first: Date | undefined
   for (const { startedAt, trainingLoad } of activities) {
+    if (trainingLoad === null) return undefined
     const day = startOfDay(startedAt)
     if (first === undefined || day < first) first = day
-    loads.set(keyOf(day), (loads.get(keyOf(day)) ?? 0) + (trainingLoad ?? 0))
+    loads.set(keyOf(day), (loads.get(keyOf(day)) ?? 0) + trainingLoad)
   }
   const last = startOfDay(today)
   const days: Condition[] = []
@@ -65,6 +68,26 @@ export const conditionByDay = (
     days.push({ day, fitness, fatigue, form: fitness - fatigue })
     day = addDays(day, 1)
   }
+  return days
+}
+
+const remembered = new WeakMap<
+  readonly LoadedActivity[],
+  { readonly today: number; readonly days: Condition[] | undefined }
+>()
+
+/**
+ * `conditionByDay`, worked out once for each list of Activities and day, so
+ * Home and Analytics reading the same live query share one answer.
+ */
+export const conditionOf = (
+  activities: readonly LoadedActivity[],
+  today: Date
+): Condition[] | undefined => {
+  const known = remembered.get(activities)
+  if (known?.today === today.getTime()) return known.days
+  const days = conditionByDay(activities, today)
+  remembered.set(activities, { today: today.getTime(), days })
   return days
 }
 

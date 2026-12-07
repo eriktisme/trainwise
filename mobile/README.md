@@ -244,10 +244,13 @@ Once the phone holds Activities, the screen shows them, whatever the signal.
 
 Fitness, Fatigue and Form, as [`GLOSSARY.md`](../GLOSSARY.md) defines them, are worked out on the phone from the Training Load of the Activities it holds, by `conditionByDay` in `src/condition/condition.ts`.
 On the phone rather than in the API, because then they open with no signal, move the moment an Update brings an Activity, and are a pure function a spec checks against numbers worked by hand.
-The model is Intervals.icu's, which the [training context](../backend/domain/contexts/training/README.md) states.
+The model, and Form's zones, are Intervals.icu's, which the [training context](../backend/domain/contexts/training/README.md) states.
+Home and Analytics read the same live query, `readTraining` in `src/condition/training.ts`, and `conditionOf` works the days out once for both.
+While any Activity on the phone has no Training Load yet, they say "Fitness and Fatigue appear after the next update" instead of numbers.
 
-The words come from `src/condition/describe.ts`: the sentence over each chart, the line VoiceOver reads for it, the rows of its table, and Form's bands, from fresh to very tired.
+The words come from `src/condition/describe.ts`: the sentence over each chart, the line VoiceOver reads for it, the rows of its table, the readout of a day, and Form's zone.
 Form on screen is the Fitness shown minus the Fatigue shown, so the three numbers always add up.
+Home describes Form so far today, counting what is done today, as Intervals.icu does, so a morning session shows at once rather than tomorrow.
 `src/analytics/hours.ts` adds up each week's time by Sport, Monday to Sunday, for Analytics and for Home's week.
 
 The first Update after the `activity-load` migration fetches every Activity again, since the ones already on the phone came without their Training Load.
@@ -257,9 +260,13 @@ The first Update after the `activity-load` migration fetches every Activity agai
 Analytics, from board A-Analytics, shows Fitness and Fatigue as two lines, and hours per week as bars stacked by Sport, over 6 weeks, 3 months or 1 year.
 The charts are small components in `src/charts` on react-native-svg, made by the method of the dataviz skill.
 Each has a heading, a sentence saying what it shows, a legend naming every colour, a line VoiceOver reads in place of the drawing, and Show as a table, which swaps it for the same values in rows.
+Above each chart a readout gives today or this week, and pressing and dragging across the chart, or tapping a bar, reads out that day or week instead; `useScrub` in `src/charts/scrub.ts` does this.
+VoiceOver reads the readout as the chart's value, and swiping up or down steps a week at a time.
+At the accessibility text sizes the axis numbers, which cannot grow, give way to a pointer to the table.
+The table of Fitness and Fatigue has a row a week, with that week's highest Fatigue, so a hard day between rows is not lost.
 
 Fitness and Fatigue have their own colours, `fitness` and `fatigue` in `src/global.css`, apart from the Sports', since a colour stands for one thing.
-The pair passes the dataviz skill's validator against the background in both themes, and Fatigue's line is also dashed, so the two never rely on colour alone.
+The three Sport colours and those two pass the dataviz skill's validator together with `--pairs all`, in both themes, and Fatigue's line is also dashed, so none relies on colour alone.
 Mobility's bars keep the muted grey, as everywhere else, and the legend names it.
 
 ## Numbers and dates
@@ -275,10 +282,10 @@ Every screen formats through `src/format/format.ts`, and nothing else turns a nu
 | Power      | "245 W", and "136–186 W" for a range                        |
 | Heart rate | "171 bpm"                                                   |
 | Time       | "07:05", on the 24-hour clock                               |
-| Day        | "Sun 6 Dec", for a day near enough that the year is clear   |
+| Day        | "Sun 6 Dec", and "Wed 31 Dec 2025" in another year          |
 | Date       | "7 December 2026", for one that needs its year              |
-| Long day   | "Wednesday 14 January", above a screen's title              |
-| Change     | "+3", "-7" or "0", such as Form                             |
+| Long day   | "Wednesday 14 January", with the year in another year       |
+| Change     | "+3", "−7" or "0", such as Form, with the minus sign U+2212 |
 
 The units are always metric; a setting for miles waits until an athlete needs one.
 The format is British English on every phone, whatever its region, rather than following the phone's locale.

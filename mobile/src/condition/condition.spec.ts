@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { conditionByDay, effectOf } from './condition'
+import { conditionByDay, conditionOf, effectOf } from './condition'
 
 const at = (day: number, hour = 7) => new Date(2026, 11, day, hour)
 
@@ -22,7 +22,7 @@ describe('conditionByDay', () => {
       at(3, 21)
     )
 
-    expect(days.map(({ day }) => day)).toEqual([
+    expect(days?.map(({ day }) => day)).toEqual([
       new Date(2026, 11, 1),
       new Date(2026, 11, 2),
       new Date(2026, 11, 3),
@@ -32,7 +32,7 @@ describe('conditionByDay', () => {
       [2.2975, 11.5401, -9.2426],
       [3.4198, 16.6599, -13.2401],
     ]
-    days.forEach(({ fitness, fatigue, form }, index) => {
+    days?.forEach(({ fitness, fatigue, form }, index) => {
       const [fit, tired, fresh] = expected[index] ?? []
       expect(fitness).toBeCloseTo(fit ?? Number.NaN, 4)
       expect(fatigue).toBeCloseTo(tired ?? Number.NaN, 4)
@@ -48,14 +48,61 @@ describe('conditionByDay', () => {
 
     expect(days).toHaveLength(8)
     // 13.3122 × e^(-1) = 4.897: a week's rest takes Fatigue down by about two thirds.
-    expect(days.at(-1)?.fatigue).toBeCloseTo(4.897, 3)
+    expect(days?.at(-1)?.fatigue).toBeCloseTo(4.897, 3)
   })
 
-  it('counts an Activity without a Training Load as nothing, and has nothing without Activities', () => {
+  it('is unknown while any Activity has no Training Load yet, and empty without Activities', () => {
     expect(
-      conditionByDay([{ startedAt: at(1), trainingLoad: null }], at(1))
-    ).toEqual([{ day: new Date(2026, 11, 1), fitness: 0, fatigue: 0, form: 0 }])
+      conditionByDay(
+        [
+          { startedAt: at(1), trainingLoad: 100 },
+          { startedAt: at(2), trainingLoad: null },
+        ],
+        at(3)
+      )
+    ).toBeUndefined()
     expect(conditionByDay([], at(1))).toEqual([])
+  })
+
+  it('leaves an Activity dated after today for its own day', () => {
+    const days = conditionByDay(
+      [
+        { startedAt: at(1), trainingLoad: 100 },
+        { startedAt: at(5), trainingLoad: 500 },
+      ],
+      at(2)
+    )
+
+    expect(days).toHaveLength(2)
+    expect(days?.at(-1)?.fatigue).toBeCloseTo(11.5401, 4)
+    expect(
+      conditionByDay([{ startedAt: at(5), trainingLoad: 50 }], at(2))
+    ).toEqual([])
+  })
+
+  it('has one day for each calendar day across a clock change', () => {
+    // Europe/Amsterdam, as the unit specs run, moves its clocks forward on Sunday 29 March 2026.
+    const days = conditionByDay(
+      [
+        { startedAt: new Date(2026, 2, 28, 23, 30), trainingLoad: 100 },
+        { startedAt: new Date(2026, 2, 29, 23, 30), trainingLoad: 50 },
+      ],
+      new Date(2026, 2, 30, 12)
+    )
+
+    expect(days?.map(({ day }) => day.getDate())).toEqual([28, 29, 30])
+    // 2.3528 + (50 - 2.3528) × 0.023528 = 3.474: the Sunday's load lands on the Sunday.
+    expect(days?.[1]?.fitness).toBeCloseTo(3.474, 3)
+  })
+})
+
+describe('conditionOf', () => {
+  it('answers the same list of Activities on the same day once, and again on the next day', () => {
+    const activities = [{ startedAt: at(1), trainingLoad: 100 }]
+
+    const first = conditionOf(activities, at(2, 0))
+    expect(conditionOf(activities, at(2, 0))).toBe(first)
+    expect(conditionOf(activities, at(3, 0))).toHaveLength(3)
   })
 })
 

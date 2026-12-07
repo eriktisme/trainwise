@@ -4,8 +4,14 @@ import { Text as NativeText, View } from 'react-native'
 import type { ActivityFacts } from '@/activities/detail'
 import { weeklyHours } from '@/analytics/hours'
 import { WeekBar } from '@/charts/week-bar'
-import { conditionByDay } from '@/condition/condition'
-import { conditionTiles, describeForm, shownForm } from '@/condition/describe'
+import { conditionOf } from '@/condition/condition'
+import { conditionTiles, describeForm } from '@/condition/describe'
+import {
+  LOADS_PENDING,
+  readTraining,
+  TRAINING_TABLES,
+} from '@/condition/training'
+import { useLiveQuery } from '@/db/live-query'
 import { formatDuration, formatRecentDay } from '@/format/format'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
@@ -97,26 +103,29 @@ export function ThisWeek({
 }
 
 /** Fitness, Fatigue and Form today, and what Form means. */
-export function Condition({
-  all,
-  today,
-}: {
-  readonly all: readonly HomeActivity[]
-  readonly today: Date
-}) {
-  const days = conditionByDay(all, today)
-  const tiles = conditionTiles(days)
-  const now = days.at(-1)
-  if (tiles === undefined || now === undefined) return null
+export function Condition({ today }: { readonly today: Date }) {
+  const days = conditionOf(useLiveQuery(readTraining, TRAINING_TABLES), today)
+  const tiles = days === undefined ? undefined : conditionTiles(days)
+  const now = days?.at(-1)
+  if (days !== undefined && (tiles === undefined || now === undefined))
+    return null
   return (
     <View testID="condition" className="gap-2.5">
       <Text variant="heading">Fitness and fatigue</Text>
-      <StatGrid columns={3}>
-        {tiles.map((tile) => (
-          <Stat key={tile.label} {...tile} />
-        ))}
-      </StatGrid>
-      <Text variant="caption">{describeForm(shownForm(now))}</Text>
+      {tiles === undefined || now === undefined ? (
+        <Text testID="loads-pending" variant="caption">
+          {LOADS_PENDING}
+        </Text>
+      ) : (
+        <>
+          <StatGrid columns={3}>
+            {tiles.map((tile) => (
+              <Stat key={tile.label} {...tile} />
+            ))}
+          </StatGrid>
+          <Text variant="caption">{describeForm(now)}</Text>
+        </>
+      )}
     </View>
   )
 }
