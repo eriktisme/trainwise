@@ -78,14 +78,14 @@ That table lists HealthKit as available to a free Apple ID, so a paid account wa
 
 The app reads these at build time, from the environment or `mobile/.env`, which git ignores:
 
-| Variable                            | What it is                                                                               |
-| ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` | The Clerk instance people sign in to; required, the app will not start without it        |
-| `EXPO_PUBLIC_API_URL`               | The API a store build talks to; in development, this checkout's local API is found alone |
-| `EXPO_PUBLIC_SENTRY_DSN`            | Where crashes are reported; without it, nothing is sent                                  |
-| `SENTRY_ORG`                        | The Sentry organization an EAS build uploads source maps to                              |
-| `SENTRY_PROJECT`                    | The Sentry project an EAS build uploads source maps to                                   |
-| `SENTRY_AUTH_TOKEN`                 | The token for that upload, kept as an EAS secret, never committed                        |
+| Variable                            | What it is                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` | The Clerk instance people sign in to; required, the app will not start without it   |
+| `EXPO_PUBLIC_API_URL`               | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API |
+| `EXPO_PUBLIC_SENTRY_DSN`            | Where crashes are reported; without it, nothing is sent                             |
+| `SENTRY_ORG`                        | The Sentry organization an EAS build uploads source maps to                         |
+| `SENTRY_PROJECT`                    | The Sentry project an EAS build uploads source maps to                              |
+| `SENTRY_AUTH_TOKEN`                 | The token for that upload, kept as an EAS secret, never committed                   |
 
 ## Signing in
 

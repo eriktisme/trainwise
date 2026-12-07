@@ -90,6 +90,9 @@ export default Alchemy.Stack(
         CLERK_JWT_KEY: Config.String('CLERK_JWT_KEY'),
         CLERK_ISSUER: Config.String('CLERK_ISSUER'),
       },
+      domain: 'api.trainwise.dev',
+      // One public address, so the zone's security rules see every request.
+      workersDev: false,
     })
 
     return { apiUrl: api.url }
