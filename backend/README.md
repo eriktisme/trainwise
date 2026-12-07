@@ -254,7 +254,7 @@ User, tags, extra data, the log entry, the fingerprint, request headers, the bod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-It handles three kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, and `noop`, which does nothing and exists for the tests; #16 adds the Sync's.
+It handles four kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, and `noop`, which does nothing and exists for the tests; #16 adds the Sync's.
 
 ### The outbox
 
@@ -265,6 +265,7 @@ It carries the Athlete's ID, a type and a payload of IDs and plain values, never
 ### Relaying it to the queue
 
 The jobs Worker sends every message not yet relayed to the `messages` queue, oldest first, 100 at a time, and marks them relayed in the transaction that locked them with `FOR UPDATE SKIP LOCKED`.
+A `season plan inputs changed` message is sent with a delay, so a burst of changes settles before it drafts.
 A crash after sending and before the commit sends those messages again on the next run, which the next step makes harmless.
 
 A relay starts in two ways.
@@ -275,6 +276,7 @@ The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` ent
 `recordMessage` only marks the request's transaction, and `connect` asks for the relay once that transaction commits, never inside it, so a relay never sees a message whose change could still roll back.
 The request does not wait for the relay: it runs in `waitUntil`, and a failure is logged and reported to Sentry as `relay nudge`, while the request still answers.
 A failed or lost request only delays its message until the hourly run, since the message is already committed and waiting.
+A message a handler records, such as the `season plan inputs changed` a Sync of changed Thresholds records, is relayed the same way once the batch it came in is handled.
 Two relays at once, such as two requests close together, never send the same message twice, since each locks the rows it takes with `FOR UPDATE SKIP LOCKED` and the other skips them.
 
 A run every minute instead would bound the wait without the binding, but it would keep Neon's compute awake around the clock, where it otherwise sleeps after 5 idle minutes; that is reasoning from Neon's documented scale-to-zero, not a measurement.

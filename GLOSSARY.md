@@ -40,8 +40,19 @@ _Avoid_: goal, A-goal, aim
 
 **Season Plan**:
 All the training the **Athlete** is meant to do towards their **Goal Events**, made of **Phases**.
-It is what the **Athlete** approves, and only a **Proposal** they accept changes it.
+It is what the **Athlete** approves, and only a **Draft** or a **Proposal** they approve changes it.
 _Avoid_: plan, training plan, programme, schedule
+
+**Version**:
+One **Season Plan** exactly as the **Training Engine** made it, kept unchanged with what it was made from, so the **Athlete** can see what changed and when.
+The **Version** the **Athlete** approved last is their current **Season Plan**.
+_Avoid_: revision, snapshot, copy
+
+**Draft**:
+A **Version** that waits for the **Athlete**'s approval, made when they ask for one or when something the **Season Plan** is built from changes, such as their **Goal Events**, **Availability**, **Interruptions** or **Thresholds**.
+Where a **Proposal** changes part of the **Season Plan**, a **Draft** is the whole of it, made again.
+A **Draft** made before another **Version** was approved, or replaced by a newer **Draft**, can no longer be approved.
+_Avoid_: candidate, pending plan, new plan
 
 **Phase**:
 A stretch of the **Season Plan** with one purpose: Base, Build, Peak, Taper or Recovery, made of **Weeks**.
