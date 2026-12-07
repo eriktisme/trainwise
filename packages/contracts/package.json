@@ -8,6 +8,7 @@
   },
   "scripts": {
     "lint": "oxlint .",
+    "tests": "vitest run --config vitest.unit.ts",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
   },
   "devDependencies": {
     "@repo/config": "workspace:*",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

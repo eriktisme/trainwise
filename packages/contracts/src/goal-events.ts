@@ -10,10 +10,16 @@ export const GoalEventSport = z.enum(['running', 'cycling'])
 
 export type GoalEventSport = z.infer<typeof GoalEventSport>
 
-/** A Target of finishing within a time, in whole seconds. */
+// Bounds no real Goal Event reaches, so whatever passes them the database can store.
+const LONGEST_SECONDS = 14 * 24 * 60 * 60
+const LONGEST_METERS = 2_000_000
+const EARLIEST_DATE = '2000-01-01'
+const LATEST_DATE = '2999-12-31'
+
+/** A Target of finishing within a time, in whole seconds, at most 14 days. */
 export const TimeTarget = z.object({
   kind: z.literal('time'),
-  seconds: z.int().positive(),
+  seconds: z.int().positive().max(LONGEST_SECONDS),
 })
 
 export type TimeTarget = z.infer<typeof TimeTarget>
@@ -30,11 +36,19 @@ export type Target = z.infer<typeof Target>
 const GoalEventDetails = {
   /** A UUIDv7, made on the phone when the Athlete added it. */
   id: z.uuid(),
-  name: z.string().trim().min(1).max(120),
-  /** The day it is held, as an ISO 8601 calendar date where it is held, such as 2027-04-11. */
-  date: z.iso.date(),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^\P{Cc}*$/u, 'A name has no control characters.'),
+  /** The day it is held, as an ISO 8601 calendar date where it is held, such as 2027-04-11, in 2000 to 2999. */
+  date: z.iso
+    .date()
+    .refine((date) => date >= EARLIEST_DATE && date <= LATEST_DATE),
   sport: GoalEventSport,
-  distanceMeters: z.int().positive(),
+  /** At most 2,000 km. */
+  distanceMeters: z.int().positive().max(LONGEST_METERS),
   priority: Priority,
   minimumTarget: Target,
   /** Harder than the minimum Target, so always a time, or null for none. */
