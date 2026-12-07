@@ -8,7 +8,6 @@ import * as Layer from 'effect/Layer'
 import * as Redacted from 'effect/Redacted'
 import { Client } from 'pg'
 
-import { scramVerifier } from './domain/db/scram-verifier'
 import {
   API_HOST,
   EMPTY_USER_AGENT,
@@ -40,9 +39,9 @@ const SetWorkerPassword = Alchemy.Action(
       })
       await client.connect()
       try {
-        const verifier = scramVerifier(Redacted.value(input.password))
+        // Neon refuses a SCRAM verifier: its control plane takes the plain password and keeps it.
         await client.query(
-          `ALTER ROLE ${input.role} WITH LOGIN PASSWORD ${client.escapeLiteral(verifier)}`
+          `ALTER ROLE ${input.role} WITH LOGIN PASSWORD ${client.escapeLiteral(Redacted.value(input.password))}`
         )
       } finally {
         await client.end()
