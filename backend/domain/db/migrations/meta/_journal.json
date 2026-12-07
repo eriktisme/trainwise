@@ -29,6 +29,34 @@
       "when": 1796630796891,
       "tag": "0003_athletes_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796633301446,
+      "tag": "0004_synthetic_athletes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796633325140,
+      "tag": "0005_training",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796633331097,
+      "tag": "0006_synthetic_athletes_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796633331646,
+      "tag": "0007_training_access",
+      "breakpoints": true
     }
   ]
 }

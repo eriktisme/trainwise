@@ -1,4 +1,4 @@
-import { pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 // Policies, grants and FORCE are in 0003_athletes_access.sql: drizzle-kit cannot write the function they call.
 export const athletesSchema = pgSchema('athletes')
@@ -7,6 +7,8 @@ export const athletes = athletesSchema
   .table('athletes', {
     id: uuid('id').primaryKey(),
     userId: text('user_id').notNull().unique(),
+    // Fixed once made: no role is granted UPDATE on this table.
+    synthetic: boolean('synthetic').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   })
   .enableRLS()

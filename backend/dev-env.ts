@@ -2,12 +2,18 @@ import { existsSync } from 'node:fs'
 
 import { defineManifest } from '@evandam93/dev-env'
 
+import { connect } from './domain/db/connection'
 import {
   localOwnerUrl,
   localWorkerUrl,
   migrateLocal,
   setLocalWorkerPassword,
 } from './domain/db/migrate-local'
+import {
+  LOCAL_SEED,
+  seedSyntheticAthletes,
+  syntheticUsers,
+} from './domain/simulation/seed'
 
 /*
  * A developer's own Clerk development instance, from backend/.env, which git
@@ -16,12 +22,39 @@ import {
  */
 const ENV_FILE = `${import.meta.dirname}/.env`
 
-const developerClerk = (): Record<string, string> => {
-  if (!existsSync(ENV_FILE)) return {}
+const loadDeveloperEnv = (): boolean => {
+  if (!existsSync(ENV_FILE)) return false
   process.loadEnvFile(ENV_FILE)
+  return true
+}
+
+const developerClerk = (): Record<string, string> => {
+  if (!loadDeveloperEnv()) return {}
   return {
     CLERK_JWT_KEY: process.env.CLERK_JWT_KEY ?? '',
     CLERK_ISSUER: process.env.CLERK_ISSUER ?? '',
+  }
+}
+
+// Seeds only Users without an Athlete yet, so an existing season never moves under a screen.
+const seedLocal = async (workerUrl: string): Promise<void> => {
+  loadDeveloperEnv()
+  const users = syntheticUsers(process.env.SYNTHETIC_ATHLETE_USERS)
+  const connection = await connect(workerUrl)
+  try {
+    const outcomes = await seedSyntheticAthletes(connection, users, {
+      seed: LOCAL_SEED,
+      endsOn: new Date(),
+    })
+    const real = Object.entries(outcomes).filter(
+      ([, outcome]) => outcome === 'real athlete'
+    )
+    if (real.length > 0)
+      throw new Error(
+        `SYNTHETIC_ATHLETE_USERS names a User who already has a real Athlete, for ${real.map(([key]) => key).join(', ')}. Name another User, or run pnpm env:reset backend.`
+      )
+  } finally {
+    await connection.close()
   }
 }
 
@@ -39,9 +72,11 @@ export default defineManifest({
   // Runs before the Workers start on every dev start; a test file migrates its own empty database.
   setup: async ({ ports }) => {
     if (ports.postgres === undefined) throw new Error('Postgres has no port.')
-    const ownerUrl = localOwnerUrl(`127.0.0.1:${ports.postgres}`)
+    const address = `127.0.0.1:${ports.postgres}`
+    const ownerUrl = localOwnerUrl(address)
     await migrateLocal(ownerUrl)
     await setLocalWorkerPassword(ownerUrl)
+    await seedLocal(localWorkerUrl(address))
   },
   services: {
     postgres: { kind: 'compose', engine: 'postgres' },

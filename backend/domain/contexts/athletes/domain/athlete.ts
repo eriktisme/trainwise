@@ -1,5 +1,6 @@
 export interface Athlete {
   readonly id: string
+  readonly synthetic: boolean
   readonly createdAt: Date
 }
 

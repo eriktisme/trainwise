@@ -1,0 +1,223 @@
+import type { Sport } from '@/domain/contexts/training'
+
+import { between, type Random } from './random'
+
+export interface Session {
+  // 0 is Monday.
+  readonly day: number
+  // Hours after midnight UTC.
+  readonly startHour: number
+  readonly sport: Sport
+  readonly name: string
+  readonly minutes: number
+  // A share of the Threshold: 0.7 is easy, 1 is threshold.
+  readonly intensity: number
+}
+
+export interface Body {
+  readonly thresholdPaceSecondsPerKm: number
+  readonly thresholdPowerWatts: number
+  readonly thresholdHeartRate: number
+}
+
+export interface SyntheticAthlete {
+  readonly key: 'two-event' | 'novice' | 'time-crunched'
+  readonly description: string
+  readonly body: Body
+  readonly weekOf: (week: number, weeks: number, random: Random) => Session[]
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value))
+
+const share = (hours: number, part: number): number =>
+  Math.round(hours * 60 * part)
+
+const twoEvent: SyntheticAthlete = {
+  key: 'two-event',
+  description:
+    'An early-summer 10 km race and a late-summer 180 km sportive about 10 weeks apart, on 6 to 9 hours a week, with two weeks off ill',
+  body: {
+    thresholdPaceSecondsPerKm: 255,
+    thresholdPowerWatts: 290,
+    thresholdHeartRate: 174,
+  },
+  weekOf: (week, weeks) => {
+    const illness = weeks - 12
+    if (week === illness || week === illness + 1) return []
+    const progress = week / Math.max(1, weeks - 1)
+    const recovery = week % 3 === 2 || week === illness + 2
+    // Kept inside 6.4 to 8.55, so day-to-day noise stays within 6 to 9 hours.
+    const hours = clamp((6 + 3 * progress) * (recovery ? 0.85 : 1), 6.4, 8.55)
+    const endurance = hours - 0.75
+    return [
+      {
+        day: 1,
+        startHour: 6,
+        sport: 'running',
+        name: 'Track intervals',
+        minutes: share(endurance, 0.13),
+        intensity: 0.95,
+      },
+      {
+        day: 2,
+        startHour: 19,
+        sport: 'strength',
+        name: 'Strength',
+        minutes: 45,
+        intensity: 0.65,
+      },
+      {
+        day: 3,
+        startHour: 6,
+        sport: 'cycling',
+        name: 'Tempo ride',
+        minutes: share(endurance, 0.17),
+        intensity: 0.82,
+      },
+      {
+        day: 4,
+        startHour: 12,
+        sport: 'running',
+        name: 'Easy run',
+        minutes: share(endurance, 0.12),
+        intensity: 0.7,
+      },
+      {
+        day: 5,
+        startHour: 9,
+        sport: 'cycling',
+        name: 'Long ride',
+        minutes: share(endurance, 0.4),
+        intensity: 0.65,
+      },
+      {
+        day: 6,
+        startHour: 10,
+        sport: 'running',
+        name: 'Long run',
+        minutes: share(endurance, 0.18),
+        intensity: 0.73,
+      },
+    ]
+  },
+}
+
+const novice: SyntheticAthlete = {
+  key: 'novice',
+  description:
+    'A first half marathon on 3 to 4 hours a week, running easy days too hard',
+  body: {
+    thresholdPaceSecondsPerKm: 345,
+    thresholdPowerWatts: 170,
+    thresholdHeartRate: 176,
+  },
+  weekOf: (week, weeks) => {
+    const hours = clamp(3.2 + 0.6 * (week / Math.max(1, weeks - 1)), 3.2, 3.8)
+    return [
+      {
+        day: 1,
+        startHour: 18,
+        sport: 'running',
+        name: 'Easy run',
+        minutes: share(hours, 0.25),
+        intensity: 0.86,
+      },
+      {
+        day: 3,
+        startHour: 18,
+        sport: 'running',
+        name: 'Easy run',
+        minutes: share(hours, 0.25),
+        intensity: 0.86,
+      },
+      {
+        day: 5,
+        startHour: 9,
+        sport: 'running',
+        name: 'Long run',
+        minutes: share(hours, 0.4),
+        intensity: 0.8,
+      },
+      {
+        day: 6,
+        startHour: 19,
+        sport: 'mobility',
+        name: 'Mobility',
+        minutes: share(hours, 0.1),
+        intensity: 0.4,
+      },
+    ]
+  },
+}
+
+const timeCrunched: SyntheticAthlete = {
+  key: 'time-crunched',
+  description:
+    'Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions',
+  body: {
+    thresholdPaceSecondsPerKm: 300,
+    thresholdPowerWatts: 240,
+    thresholdHeartRate: 172,
+  },
+  weekOf: (_week, _weeks, random) => {
+    const hours = between(random, 3, 9)
+    const sessions: Session[] = [
+      {
+        day: 0,
+        startHour: 6,
+        sport: 'running',
+        name: 'Easy run',
+        minutes: share(hours, 0.15),
+        intensity: 0.72,
+      },
+      {
+        day: 2,
+        startHour: 6,
+        sport: 'cycling',
+        name: 'Sweet spot ride',
+        minutes: share(hours, 0.2),
+        intensity: 0.88,
+      },
+      {
+        day: 3,
+        startHour: 12,
+        sport: 'strength',
+        name: 'Strength',
+        minutes: share(hours, 0.1),
+        intensity: 0.65,
+      },
+      {
+        day: 5,
+        startHour: 7,
+        sport: 'cycling',
+        name: 'Long ride',
+        minutes: share(hours, 0.35),
+        intensity: 0.68,
+      },
+      {
+        day: 6,
+        startHour: 8,
+        sport: 'running',
+        name: 'Long run',
+        minutes: share(hours, 0.2),
+        intensity: 0.74,
+      },
+    ]
+    return sessions.filter(() => random() >= 0.25)
+  },
+}
+
+export const ROSTER: readonly SyntheticAthlete[] = [
+  twoEvent,
+  novice,
+  timeCrunched,
+]
+
+export const syntheticAthlete = (
+  key: SyntheticAthlete['key']
+): SyntheticAthlete => {
+  const found = ROSTER.find((athlete) => athlete.key === key)
+  if (found === undefined) throw new Error(`No ${key} on the roster.`)
+  return found
+}

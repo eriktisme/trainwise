@@ -2,18 +2,21 @@ import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { Athlete } from '@repo/contracts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { connect } from '@/domain/db/connection'
+import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
-import { migratedDatabase } from '@/tests/database'
+import { migratedDatabase, type LocalDatabase } from '@/tests/database'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
+let database: LocalDatabase
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
-  await migratedDatabase(environment)
+  database = await migratedDatabase(environment)
 })
 
 const me = async (userId: string): Promise<Athlete> => {
@@ -50,5 +53,24 @@ describe('the signed-in Athlete', () => {
     const someoneElse = await me('user_someone_else')
 
     expect(someoneElse.id).not.toBe(erik.id)
+  })
+
+  it('says a test account seeded as a Synthetic Athlete is synthetic, and a person is not', async () => {
+    const connection = await connect(database.workerUrl)
+    try {
+      await seedSyntheticAthletes(
+        connection,
+        syntheticUsers('novice=user_test_account'),
+        { seed: 'spec', endsOn: new Date() }
+      )
+    } finally {
+      await connection.close()
+    }
+
+    const testAccount = await me('user_test_account')
+    const person = await me('user_a_person')
+
+    expect(testAccount.synthetic).toBe(true)
+    expect(person.synthetic).toBe(false)
   })
 })

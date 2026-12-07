@@ -216,21 +216,21 @@ const BY_ATHLETE =
 const BY_USER =
   "(user_id = NULLIF(current_setting('app.user_id'::text, true), ''::text))"
 
+const asOwner = async (
+  query: string,
+  values: unknown[] = []
+): Promise<QueryResultRow[]> => {
+  const client = new Client({ connectionString: ownerUrl })
+  await client.connect()
+  try {
+    return (await client.query(query, values)).rows
+  } finally {
+    await client.end()
+  }
+}
+
 // Read from the catalogue, so an object added without row-level security fails even if no test reads it.
 describe('everything the Worker can reach', () => {
-  const asOwner = async (
-    query: string,
-    values: unknown[] = []
-  ): Promise<QueryResultRow[]> => {
-    const client = new Client({ connectionString: ownerUrl })
-    await client.connect()
-    try {
-      return (await client.query(query, values)).rows
-    } finally {
-      await client.end()
-    }
-  }
-
   it('is a table with row-level security, forced, and every granted command scoped to the athlete', async () => {
     const offenders = await asOwner(
       `
@@ -365,6 +365,110 @@ describe('everything the Worker can reach', () => {
       config: ['search_path=pg_catalog, pg_temp'],
       security_definer: true,
       volatility: 's',
+      owned_by_table_owner: true,
+    })
+  })
+})
+
+// pg_get_expr's rendering of the only expressions a trainwise_jobs policy may scope by.
+const REAL_ATHLETE =
+  '(athlete_id IN ( SELECT athletes.real_athlete_ids() AS real_athlete_ids))'
+const NOT_SYNTHETIC = '(NOT synthetic)'
+
+// Every query across athletes runs as trainwise_jobs, held to the same catalogue checks as the Worker.
+describe('everything a query across athletes can reach', () => {
+  it('is a table it may only read, with row-level security, forced, and every policy leaving Synthetic Athletes out', async () => {
+    const offenders = await asOwner(
+      `
+      with reachable as (
+        select c.oid, c.oid::regclass::text as name, c.relkind,
+          c.relrowsecurity, c.relforcerowsecurity, c.reloptions
+        from pg_class c
+        where c.relnamespace in (${APP_SCHEMAS})
+          and c.relkind in ('r', 'p', 'v', 'm', 'f')
+          and (
+            has_any_column_privilege('trainwise_jobs', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+            or has_table_privilege('trainwise_jobs', c.oid, 'DELETE, TRUNCATE, TRIGGER')
+          )
+      ),
+      applying as (
+        select r.name, p.polpermissive, pg_get_expr(p.polqual, p.polrelid) as qual
+        from reachable r
+        join pg_policy p on p.polrelid = r.oid and p.polcmd in ('r', '*')
+        where exists (
+          select 1 from unnest(p.polroles) as role
+          where role = 0 or pg_has_role('trainwise_jobs', role, 'USAGE')
+        )
+      )
+      select r.name, 'a rule, which runs as the table owner' as reason
+        from reachable r join pg_rewrite w on w.ev_class = r.oid
+        where w.rulename <> '_RETURN'
+      union all
+      select name, 'a view, materialized view or foreign table that is not security_invoker'
+        from reachable
+        where relkind in ('v', 'm', 'f')
+          and not (relkind = 'v' and coalesce(reloptions, '{}') && array['security_invoker=true', 'security_invoker=on'])
+      union all
+      select name, 'row-level security is off or not forced' from reachable
+        where relkind in ('r', 'p') and not (relrowsecurity and relforcerowsecurity)
+      union all
+      select name, 'more than SELECT' from reachable
+        where has_any_column_privilege('trainwise_jobs', oid, 'INSERT, UPDATE, REFERENCES')
+          or has_table_privilege('trainwise_jobs', oid, 'DELETE, TRUNCATE, TRIGGER')
+      union all
+      select name, 'no policy for SELECT' from reachable r
+        where relkind in ('r', 'p')
+          and not exists (select 1 from applying a where a.name = r.name and a.polpermissive)
+      union all
+      select name, 'SELECT policy scoped by ' || coalesce(qual, 'nothing')
+        from applying
+        where polpermissive
+          and not (
+            coalesce(qual, '') = $1
+            or (name = 'athletes.athletes' and coalesce(qual, '') = $2)
+          )
+      `,
+      [REAL_ATHLETE, NOT_SYNTHETIC]
+    )
+
+    expect(offenders).toEqual([])
+  })
+
+  it('holds no role but its own, and can call no SECURITY DEFINER function', async () => {
+    const offenders = await asOwner(`
+      select m.roleid::regrole::text as offender
+      from pg_auth_members m
+      where m.member = 'trainwise_jobs'::regrole
+      union all
+      select p.oid::regprocedure::text
+      from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and p.prosecdef
+        and has_function_privilege('trainwise_jobs', p.oid, 'EXECUTE')
+    `)
+
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps athletes.real_athlete_ids() as 0006_synthetic_athletes_access.sql made it', async () => {
+    const [definition] = await asOwner(`
+      select trim(regexp_replace(p.prosrc, '\\s+', ' ', 'g')) as body,
+        p.proconfig as config, p.prosecdef as security_definer,
+        p.provolatile as volatility, p.proretset as returns_set,
+        p.prorettype::regtype::text as returns,
+        p.proowner = c.relowner as owned_by_table_owner
+      from pg_proc p, pg_class c
+      where p.oid = 'athletes.real_athlete_ids()'::regprocedure
+        and c.oid = 'athletes.athletes'::regclass
+    `)
+
+    expect(definition).toEqual({
+      body: 'SELECT id FROM athletes.athletes WHERE NOT synthetic',
+      config: null,
+      security_definer: false,
+      volatility: 's',
+      returns_set: true,
+      returns: 'uuid',
       owned_by_table_owner: true,
     })
   })

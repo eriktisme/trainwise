@@ -16,6 +16,7 @@ export const signIn = async <Bound>(
 ): Promise<Bound> => {
   const { outcome, athlete } = await ports.usersAthlete.findOrAdd({
     id: ports.newAthleteId(),
+    synthetic: false,
     createdAt: ports.now(),
   })
   const { bound, profiles } = ports.bindTo(athlete)

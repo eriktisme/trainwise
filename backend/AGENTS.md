@@ -10,6 +10,7 @@ These are the rules that cost the most when missed.
 - **A repository is bound to one user when it is made.** No port method takes a user ID, so one person's data cannot be read with another's session.
 - **A context's adapters touch only its own Postgres schema.** A reference to another context's record is a plain ID with no foreign key, and its data is read through that context's `index.ts`.
 - **Every table carries `athlete_id`, policies per command for `trainwise_api` that call `athletes.current_athlete_id()`, only the grants the code uses, and `FORCE ROW LEVEL SECURITY`.** Copy the pattern in `README.md`; the row-level security spec fails on a table without them.
+- **A query across athletes runs as `trainwise_jobs`, and each of its policies leaves Synthetic Athletes out** through `athletes.real_athlete_ids()`, so made-up training is never counted as real; the row-level security spec fails on a table without one.
 - **A policy never trusts an Athlete ID the code sets.** It derives the Athlete from `app.user_id` through `athletes.current_athlete_id()`.
 - **A Worker connects as `trainwise_worker`, never as the owner.** The owner bypasses row-level security; only migrations use it.
 - **Every row the app creates gets its ID on the phone, as a UUIDv7, and every write the app sends is idempotent.** The app retries whatever it sent while offline, so a write that arrives twice must change nothing the second time.

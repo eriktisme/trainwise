@@ -8,6 +8,7 @@ import { athleteProfiles, athletes } from './tables'
 
 const toAthlete = (row: typeof athletes.$inferSelect): Athlete => ({
   id: row.id,
+  synthetic: row.synthetic,
   createdAt: row.createdAt,
 })
 

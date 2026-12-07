@@ -20,6 +20,7 @@ flowchart LR
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
+- `domain/simulation`, the Synthetic Athletes and their simulated seasons, described in [its README](domain/simulation/README.md).
 - `domain/platform`, what every context shares: the one log shape, `errorIdentity`, which names an error without its message, and `checkSession`, which says who a request is from.
 - `tests/scenarios`, the end-to-end scenarios, which drive the running Workers against a real Postgres in Docker.
 
@@ -28,12 +29,14 @@ flowchart LR
 From the repository root:
 
 ```bash
-pnpm env:start backend   # Postgres in Docker, migrated, and the API in Miniflare
+pnpm env:start backend   # Postgres in Docker, migrated and seeded, and the API in Miniflare
 pnpm env:info --json     # the API's address
 pnpm env:stop
 ```
 
 Locally there is no Hyperdrive: dev-env passes the Worker `DATABASE_URL`, the address of the environment's own Postgres, logged in as `trainwise_worker`.
+
+The first start also gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of Activities each, so the app has training to show without anyone's real data.
 
 ## Sessions
 
@@ -54,7 +57,7 @@ The tests never reach Clerk: `tests/clerk.ts` makes a key pair per run and signs
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.
 Seven are planned: `athletes`, `planning`, `training`, `wellness`, `coaching`, `providers` and `sync`.
-Each arrives with the first slice that needs it; today only [`athletes`](domain/contexts/athletes/README.md) exists.
+Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md) and [`training`](domain/contexts/training/README.md) exist.
 
 A context lives in `domain/contexts/<name>/`, in four layers:
 
@@ -125,7 +128,7 @@ CREATE POLICY workouts_insert ON planning.workouts FOR INSERT TO trainwise_api
 ALTER TABLE planning.workouts FORCE ROW LEVEL SECURITY;
 ```
 
-Calling `athletes.current_athlete_id()` from another schema's policy is the one way a context leans on another's database objects: the function, not the table, so `athletes` can change how it stores Users.
+Calling `athletes.current_athlete_id()`, or `athletes.real_athlete_ids()` as [Looking across athletes](#looking-across-athletes) shows, from another schema's policy is the one way a context leans on another's database objects: the function, not the table, so `athletes` can change how it stores Users.
 The `SELECT` around it makes Postgres call it once per query rather than once per row.
 
 ### Roles and Neon
@@ -147,8 +150,32 @@ None of the Neon side has run yet; it is reasoning until the first deploy:
 - whether `neondb_owner` bypasses row-level security, which only matters to `athletes.current_athlete_id()`, and is covered either way because `athletes_select` also applies to the owner;
 - that Alchemy runs the password step after the migrations and before Hyperdrive, which follows from Hyperdrive taking the step's output as its password.
 
-Jobs that span athletes, such as a nightly pass over every athlete's Activities, will need their own login, logged each time it is used.
-None exists yet.
+### Looking across athletes
+
+Synthetic Athletes may live in production, for demos, so anything that looks across athletes, such as a nightly pass over everyone's Activities or a count of athletes, must leave them out, or made-up training would be counted as real.
+The database does it, not each query.
+
+Such a query runs as `trainwise_jobs`, a role made by `0006_synthetic_athletes_access.sql` that holds only `SELECT`.
+Its policy on `athletes.athletes` keeps only Athletes that are not synthetic, and its policy on every other table keeps only rows whose `athlete_id` is in `athletes.real_athlete_ids()`:
+
+```sql
+GRANT USAGE ON SCHEMA training TO trainwise_jobs;
+GRANT SELECT ON training.activities TO trainwise_jobs;
+CREATE POLICY activities_across ON training.activities FOR SELECT TO trainwise_jobs
+  USING (athlete_id IN (SELECT athletes.real_athlete_ids()));
+```
+
+`athletes.real_athlete_ids()` runs as its caller, so the role's policy on `athletes.athletes` filters it as well, and either one alone keeps Synthetic Athletes out.
+The row-level security spec holds `trainwise_jobs` to the same catalogue checks as the Worker, and fails on:
+
+- anything it can reach that is not a table it may only read, with row-level security, forced, and no rule;
+- a view, materialized view or foreign table it can read, unless the view is `security_invoker`;
+- a policy applying to it, directly, through `PUBLIC` or through a role it holds, whose expression is anything but the `athlete_id IN (SELECT athletes.real_athlete_ids())` match, or, on `athletes.athletes` only, `NOT synthetic`;
+- membership in any other role, or a SECURITY DEFINER function it can call;
+- `athletes.real_athlete_ids()` changed from what `0006_synthetic_athletes_access.sql` made: its body, SECURITY INVOKER, no `SET`, and its owner.
+
+The role cannot log in yet.
+The `jobs` Worker gets a login that is a member of it, as `trainwise_worker` is of `trainwise_api`, logged each time it is used; until then nothing runs across athletes, and the spec in `domain/simulation` proves the policies with `SET ROLE`.
 
 ### Behind Hyperdrive
 
@@ -281,12 +308,13 @@ A test that passes on a second try hides a fault in the code or in the test, so 
 
 ## Layout
 
-| Path              | What it holds                                      |
-| ----------------- | -------------------------------------------------- |
-| `alchemy.run.ts`  | The cloud set-up: Neon, Hyperdrive and the Workers |
-| `dev-env.ts`      | The local environment: Postgres and the Workers    |
-| `domain/contexts` | The bounded contexts, each with its own tables     |
-| `domain/db`       | The connection, the migrations and the local login |
-| `domain/platform` | Logging and what else every context shares         |
-| `workers/api`     | The API Worker and its `wrangler.json`             |
-| `tests/scenarios` | The end-to-end scenarios                           |
+| Path                | What it holds                                      |
+| ------------------- | -------------------------------------------------- |
+| `alchemy.run.ts`    | The cloud set-up: Neon, Hyperdrive and the Workers |
+| `dev-env.ts`        | The local environment: Postgres and the Workers    |
+| `domain/contexts`   | The bounded contexts, each with its own tables     |
+| `domain/db`         | The connection, the migrations and the local login |
+| `domain/simulation` | The Synthetic Athletes and their seasons           |
+| `domain/platform`   | Logging and what else every context shares         |
+| `workers/api`       | The API Worker and its `wrangler.json`             |
+| `tests/scenarios`   | The end-to-end scenarios                           |
