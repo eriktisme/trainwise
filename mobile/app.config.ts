@@ -93,5 +93,5 @@ export default (): ExpoConfig => ({
     ],
   ],
   extra: { apiUrl: apiUrl() },
-  experiments: { typedRoutes: true },
+  experiments: { reactCompiler: true, typedRoutes: true },
 })

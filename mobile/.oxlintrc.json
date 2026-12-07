@@ -1,8 +1,56 @@
 {
   "$schema": "../node_modules/oxlint/configuration_schema.json",
   "extends": ["../.oxlintrc.json"],
+  "plugins": ["eslint", "typescript", "import", "react", "jsx-a11y", "unicorn"],
   "rules": {
     // expo-status-bar takes its style as a string, such as "auto".
-    "react/style-prop-object": ["error", { "allow": ["StatusBar"] }]
+    "react/style-prop-object": ["error", { "allow": ["StatusBar"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": ["useState"],
+            "message": "Use the phone database, useActionState or useSyncExternalStore, not useState."
+          },
+          {
+            "name": "react",
+            "importNames": [
+              "useEffect",
+              "useLayoutEffect",
+              "useInsertionEffect"
+            ],
+            "message": "Use the phone database, use(), useActionState, useSyncExternalStore or a ref callback, not effects."
+          }
+        ]
+      }
+    ],
+    // Catches React.useState and the like, whatever a default or namespace import is named.
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "useState",
+        "message": "Use the phone database, useActionState or useSyncExternalStore, not useState."
+      },
+      {
+        "property": "useEffect",
+        "message": "Use the phone database, use(), useActionState, useSyncExternalStore or a ref callback, not effects."
+      },
+      {
+        "property": "useLayoutEffect",
+        "message": "Use the phone database, use(), useActionState, useSyncExternalStore or a ref callback, not effects."
+      },
+      {
+        "property": "useInsertionEffect",
+        "message": "Use the phone database, use(), useActionState, useSyncExternalStore or a ref callback, not effects."
+      }
+    ],
+    // An inline disable would let a file opt out of the rules above.
+    "unicorn/no-abusive-eslint-disable": "error",
+    "no-warning-comments": [
+      "error",
+      { "terms": ["oxlint-disable", "eslint-disable"], "location": "start" }
+    ]
   }
 }

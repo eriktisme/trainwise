@@ -101,6 +101,28 @@ The Clerk instance needs, once, in its dashboard:
 
 Native components need a development build, so sign-in does not work in Expo Go.
 
+## State and effects
+
+The app never calls React's `useState`, `useEffect`, `useLayoutEffect` or `useInsertionEffect`, and lint fails on any use of them, inline disables included.
+What a person sees comes from the phone database, through its live queries, so there is one source of truth and every screen showing the same thing agrees.
+A copy held in `useState`, kept up to date by an effect, drifts from the database as soon as anything else, such as a sync, writes to it.
+Each need has its own tool instead:
+
+| Need                                        | Use                                                         |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| Data a screen shows when it opens           | The phone database, or `use()` on a promise in `<Suspense>` |
+| Something a person does, such as a check-in | `useActionState`                                            |
+| A source outside the app, such as a setting | `useSyncExternalStore`                                      |
+| Setting up a native view                    | A ref callback that returns its cleanup                     |
+| A value worked out from others              | Computed in render                                          |
+
+The home screen's connection line uses `use()`: the screen asks the API once per session and shows "Checking the connection" until it answers.
+The promise is kept outside the component, because `use()` needs the same one on every render.
+
+The React Compiler is on, through `experiments.reactCompiler` in `app.config.ts`, and memoizes components and hooks as it builds them.
+A derived value or a function passed down needs no `useMemo` or `useCallback`.
+A component the compiler cannot prove follows the rules of React is left as written, so the app still runs, only without that memoization.
+
 ## Testing
 
 - **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm --filter mobile tests` and CI run.
