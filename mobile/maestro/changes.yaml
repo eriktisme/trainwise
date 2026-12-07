@@ -1,0 +1,30 @@
+# A signed-in Athlete saves a change, which TrainWise accepts, and one it refuses, whose reason Home shows until it is dismissed.
+# Uses the development build's /changes screen and the noop Command, which only the local API accepts.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- openLink: trainwise://changes
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000
+- tapOn: Save a change
+# Sent straight away, so the line saying it waits goes once TrainWise accepts it.
+- extendedWaitUntil:
+    notVisible:
+      id: changes-waiting
+    timeout: 15000
+- assertNotVisible: A change was not saved
+- tapOn: Save a change TrainWise refuses
+- extendedWaitUntil:
+    visible: A change was not saved
+    timeout: 15000
+- assertVisible: TrainWise refused this change, as it asked.
+- tapOn: Back to Home
+- assertVisible: A change was not saved
+- tapOn: Dismiss
+- assertNotVisible: A change was not saved
