@@ -120,6 +120,9 @@ Intervals.icu returns to the API, which sends the sheet on to `trainwise://conne
 The phone never holds an Intervals.icu token.
 Closing the sheet, saying no, or an error each bring the connect screen back with why, and Try again.
 
+Connecting starts the Import of the Athlete's history, as [`providers`](../backend/domain/contexts/providers/README.md#importing-history) describes, and Home shows how far it has got, such as "Bringing in your training: 412 Activities so far", under the Intervals.icu row, until it is done.
+`ImportNotice` in `src/providers/import-notice.tsx` draws it from the phone's database, so it shows with no signal too; a failed Import says how many came in and to connect again for the rest.
+
 `trainwise://intervals` shows whether Intervals.icu is connected and since when, and disconnects it.
 Home links to it, under the title, saying Connected or Not connected.
 Each answer is kept in the phone's database, `intervals_connection`, so with no signal Home says the last one it had, and nothing if it never had one.
@@ -201,6 +204,7 @@ The file goes only when the app is removed.
 
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
+Each page also carries the Import as it stands, which the phone keeps in `import_progress`, a table of one row, and while it says running the phone asks for another Update every 3 seconds as long as the app is in front, so the count and the Activities arrive as the Import stores them.
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
