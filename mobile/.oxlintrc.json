@@ -3,6 +3,26 @@
   "extends": ["../.oxlintrc.json"],
   "rules": {
     // expo-status-bar takes its style as a string, such as "auto".
-    "react/style-prop-object": ["error", { "allow": ["StatusBar"] }]
+    "react/style-prop-object": ["error", { "allow": ["StatusBar"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": ["useState"],
+            "message": "Use the phone database, useActionState or useSyncExternalStore, not useState."
+          }
+        ]
+      }
+    ],
+    // Catches React.useState, whatever a default or namespace import is named.
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "useState",
+        "message": "Use the phone database, useActionState or useSyncExternalStore, not useState."
+      }
+    ]
   }
 }

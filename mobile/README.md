@@ -101,6 +101,15 @@ The Clerk instance needs, once, in its dashboard:
 
 Native components need a development build, so sign-in does not work in Expo Go.
 
+## State
+
+A screen keeps no state of its own with React's `useState`, and lint fails on any use of it.
+What a person sees comes from the phone database, through its live queries, so there is one source of truth and every screen showing the same thing agrees.
+What a person does, such as saving a check-in, is an action with `useActionState`, which holds the action's result and whether it is still running.
+A source outside the app, such as a system setting, is read with `useSyncExternalStore`, which subscribes to it rather than copying it.
+A copy held in `useState` drifts from the database as soon as anything else, such as a sync, writes to it.
+The home screen's connection line is such an action: it checks the API once when the screen opens.
+
 ## Testing
 
 - **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm --filter mobile tests` and CI run.

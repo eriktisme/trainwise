@@ -1,5 +1,5 @@
 import { UserButton } from '@clerk/expo/native-components'
-import { useEffect, useState } from 'react'
+import { startTransition, useActionState, useEffect } from 'react'
 import { Text, View } from 'react-native'
 
 import { type ApiResult, useApi } from '@/api/client'
@@ -16,14 +16,18 @@ const CONNECTION: Record<
 
 export default function Home() {
   const api = useApi()
-  const [connection, setConnection] = useState<string>()
-
   // Proves the round trip: the phone's Clerk session, accepted by the API.
+  const [connection, checkConnection] = useActionState<string | undefined>(
+    async () => {
+      const result = await api<{ userId: string }>('/v1/me')
+      return result.ok ? 'Connected' : CONNECTION[result.reason]
+    },
+    undefined
+  )
+
   useEffect(() => {
-    void api<{ userId: string }>('/v1/me').then((result) =>
-      setConnection(result.ok ? 'Connected' : CONNECTION[result.reason])
-    )
-  }, [api])
+    startTransition(checkConnection)
+  }, [checkConnection])
 
   return (
     <View className="flex-1 bg-background pt-safe pb-safe">
