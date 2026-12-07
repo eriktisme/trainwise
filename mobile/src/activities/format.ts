@@ -1,4 +1,5 @@
-import { type Sport, sportLabel } from '@/ui/sport-dot'
+// Plain TypeScript, so the specs run in Node without React Native.
+import { type Sport, sportLabel } from '@/ui/sport'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = [
