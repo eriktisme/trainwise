@@ -50,7 +50,9 @@ jobs:
         env:
           TASK: ${{ matrix.task }}
       - if: steps.affected.outputs.tasks != ''
-        run: pnpm exec turbo run $TASKS
+        run: |
+          # shellcheck disable=SC2086 # Split on purpose: each word is one task.
+          pnpm exec turbo run $TASKS
         env:
           TASKS: ${{ steps.affected.outputs.tasks }}
       - if: steps.affected.outputs.tasks == ''

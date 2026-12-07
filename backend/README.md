@@ -346,50 +346,88 @@ curl "http://127.0.0.1:<port>/cdn-cgi/local/scheduled?cron=0+*+*+*+*"   # relay 
 4. Read the SQL, and commit it with the schema.
 
 `pnpm env:start backend` applies it locally.
-A deploy applies it to Neon before the Worker is updated.
+A deploy applies it to Neon before the Workers are updated.
+
+A migration must work with the code that is live when it runs, because the old Workers keep serving until the new ones go live, and phones keep old app versions for weeks.
+So a change that would break old code comes in steps, each its own deploy: expand, then move, then contract.
+To rename a column, add the new one and write both; then read the new one; then, once no live code or app version uses the old one, drop it.
+A migration never drops or renames what the live code still reads, and none is ever run backwards.
 
 ## Deploying
+
+A person deploys by starting the Deploy workflow, `.github/workflows/deploy.yml`, from `master`: on GitHub, Actions, Deploy, Run workflow.
+Nothing deploys on its own, since a deploy costs money and changes what athletes use, and no laptop deploys, so every deploy runs the same way from the same commit history.
+The workflow runs `alchemy deploy --stage prod --detect-drift --yes`, which first looks for drift, anything changed in Cloudflare or Neon by hand since the last deploy, and puts it back, then applies the plan without asking.
+It then waits for `GET https://api.trainwise.dev/health` to answer.
+Two deploys never run at once: a second waits for the first.
 
 Only the `prod` stage is deployed.
 Every other stage, such as `alchemy deploy --stage staging`, gets its own copy of every resource, with its own Neon project.
 
-The first time, from `backend/`, sign Alchemy in to both accounts:
+### Going back
+
+A deploy runs migrations before the new Workers go live, so a migration that breaks the live code breaks production in between, and phones keep running old app versions for weeks.
+So the database only ever changes in a way the live code survives, as [Changing the database](#changing-the-database) describes.
+Going back means running the workflow on an earlier commit's code, by reverting on `master` and deploying; a migration is never run backwards, and a revert keeps any migration file that has already run.
+For data a deploy has damaged, Neon's point-in-time restore is the last resort.
+
+### Setting it up
+
+The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to and which holds everything the deploy needs.
+The repository's plan does not allow required reviewers on a private repository, so starting the workflow is the approval; only people with write access can start it.
+
+The Environment holds these secrets, readable only by a job that runs in it:
+
+| Secret                     | Where it comes from                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`     | `pnpm --filter backend exec alchemy provider cloudflare token --name trainwise-deploy`, below |
+| `NEON_API_KEY`             | Neon, Account settings, API keys                                                              |
+| `ALCHEMY_STATE_PASSPHRASE` | Made once with `openssl rand -base64 32`, kept in a password manager                          |
+| `INTERVALS_CLIENT_SECRET`  | The Intervals.icu app's management page, as [Intervals.icu](#intervalsicu) describes          |
+
+And these variables, which are not secret:
+
+| Variable                | Where it comes from                                               |
+| ----------------------- | ----------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare dashboard, the account's home page                 |
+| `CLERK_ISSUER`          | The production Clerk instance, as [Sessions](#sessions) describes |
+| `CLERK_JWT_KEY`         | The same, its PEM public key                                      |
+| `INTERVALS_CLIENT_ID`   | The Intervals.icu app's management page                           |
+| `SENTRY_DSN`            | Sentry, the project's Client Keys; leave it out to report nothing |
+
+Secrets reach only the deploy step, never the install before it, so no dependency's install script can read them.
+
+The Cloudflare token gets only the permission groups `alchemy.run.ts` needs, scoped to the one account and the `trainwise.dev` zone.
+`alchemy provider cloudflare token` grants its zone permissions on every zone the account holds, so once it is made, edit the token in the Cloudflare dashboard, under My Profile, API Tokens, and narrow its zone resources to `trainwise.dev`.
+The list below is read from what `alchemy.run.ts` and Alchemy's state store create; the first deploy confirms it, since a missing one fails the deploy with Cloudflare's error:
+
+- Account: Workers Scripts, Hyperdrive, Queues and Secrets Store, all Edit, and Account Settings Read.
+- Zone `trainwise.dev`: Workers Routes, DNS and SSL and Certificates, all Edit; Zone WAF Edit and Bot Management Edit, for the [edge rules](#at-the-edge); and Zone Read, which finds the zone for them.
+
+`alchemy provider cloudflare token` asks for the account's Global API Key once to create it, and never stores the key.
+
+Alchemy's record of what is deployed holds secrets, such as the owner's connection details and `trainwise_worker`'s password, so it encrypts each one with `ALCHEMY_STATE_PASSPHRASE` before writing it.
+Losing the passphrase loses every secret in the record, which a deploy would then have to make again.
+`@alchemy.run/neon` (2.0.0-beta.88) returns `Neon.Project`'s `connectionUri` and `pooledConnectionUri` as plain strings, so the record would hold the owner's password in plaintext twice, and anyone who could read it could sign in as the owner, past row-level security.
+`patches/@alchemy.run__neon@2.0.0-beta.88.patch` returns both as `Redacted`, as the package already returns `origin.password`, so the passphrase encrypts them too.
+pnpm fails the install when a patch no longer applies, so an upgrade of `@alchemy.run/neon` brings this back into view: drop the patch once Alchemy marks both as secrets itself, or move it to the new version.
+
+### Looking before deploying
+
+From `backend/`, with your own Alchemy profile, `pnpm cloud:plan` shows what a deploy would change without changing anything.
+The first time, sign Alchemy in to both accounts, and put `ALCHEMY_STATE_PASSPHRASE` and the variables above in `backend/.env`, since the plan reads them as a deploy does:
 
 ```bash
 pnpm exec alchemy profile edit --add Cloudflare   # OAuth in the browser, or an API token
 pnpm exec alchemy profile edit --add Neon         # a Neon API key
 ```
 
-Put the production Clerk instance's values in `backend/.env`, as [Sessions](#sessions) describes, and, to report the Worker's errors to Sentry, its DSN:
-
-```bash
-SENTRY_DSN=https://...
-```
-
-Put the Intervals.icu app's `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET` there too, as [Intervals.icu](#intervalsicu) describes.
-
-Alchemy's record of what is deployed holds secrets, such as the owner's connection details and `trainwise_worker`'s password, so it encrypts each one with a passphrase before writing it.
-Make one once, keep it in a password manager, and put it in `backend/.env` on every machine that deploys:
-
-```bash
-ALCHEMY_STATE_PASSPHRASE=$(openssl rand -base64 32)   # run once, then paste the value
-```
-
-Without it a deploy stops; losing it loses every secret in the record, which a deploy would then have to make again.
-The passphrase does not cover everything: `@alchemy.run/neon` (2.0.0-beta.88) types `Neon.Project`'s `connectionUri` and `pooledConnectionUri` as plain strings, so the record, kept in the Cloudflare account, holds the owner's password in plaintext twice.
-Anyone who can read that record can sign in as the owner, which bypasses row-level security, until Alchemy marks both as secrets.
-
-Then:
-
-```bash
-pnpm cloud:plan     # what a deploy would change
-pnpm cloud:deploy   # shows the plan, asks, and applies it
-```
+### What a deploy makes
 
 The API is served at `https://api.trainwise.dev`, a Workers custom domain in the `trainwise.dev` zone of the same Cloudflare account, and the deploy prints it as `apiUrl`.
 The deploy makes the DNS record and the certificate itself, and turns the `workers.dev` address off.
 The jobs Worker gets no address at all: `workersDev` is off, since only its Cron Triggers, its queues and the API's service binding call it.
-Alchemy keeps its record of what is deployed in the Cloudflare account, so a deploy from another machine sees the same state.
+Alchemy keeps its record of what is deployed in the Cloudflare account, so every deploy sees the same state.
 
 ## Edge rules and budgets
 
@@ -415,7 +453,7 @@ No rule challenges a request or filters by country: the app and Intervals.icu ca
 `edge.spec.ts` fails when the API registers a route the allowlist would block, so a new route without its entry fails a test rather than production.
 The rule expressions and that check are built from the same two lists in `edge.ts`, so they cannot disagree.
 The Cloudflare side is reasoning from Alchemy's source and Cloudflare's documentation until the first deploy proves it.
-The token a deploy uses needs `Zone WAF: Edit` for the rules and `Bot Management: Edit` for Bot Fight Mode, besides what the Workers need, by the names in Cloudflare's list of token permissions.
+Applying them needs the deploy token's Zone WAF Edit and Bot Management Edit permissions, which [Setting it up](#setting-it-up) lists with the rest.
 
 ### Budgets in the Worker
 

@@ -1,0 +1,45 @@
+name: Deploy
+
+# Only a person starts a deploy: it costs money and changes what athletes use.
+on:
+  workflow_dispatch:
+
+# A second deploy waits for the first, never cancels it halfway through a migration.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # The production Environment also allows only master; this stops a run before it reaches the secrets.
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://api.trainwise.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Installs without any secret in the environment, so no dependency's install script can read one.
+      - uses: ./.github/actions/setup
+      - name: Deploy
+        working-directory: backend
+        # Nobody is at a terminal, so --yes applies the plan and repairs any drift --detect-drift finds.
+        run: pnpm exec alchemy deploy --stage prod --detect-drift --yes
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          ALCHEMY_STATE_PASSPHRASE: ${{ secrets.ALCHEMY_STATE_PASSPHRASE }}
+          CLERK_ISSUER: ${{ vars.CLERK_ISSUER }}
+          CLERK_JWT_KEY: ${{ vars.CLERK_JWT_KEY }}
+          INTERVALS_CLIENT_ID: ${{ vars.INTERVALS_CLIENT_ID }}
+          INTERVALS_CLIENT_SECRET: ${{ secrets.INTERVALS_CLIENT_SECRET }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+      - name: Check the API answers
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health
