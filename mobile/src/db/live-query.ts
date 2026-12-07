@@ -18,6 +18,8 @@ const liveRead = <T>(
   let snapshot: { value: T } | undefined
   return {
     subscribe: (onChange: () => void) => {
+      let frame: number | undefined
+      // SQLite tells of each row on its own, so a page of a hundred Activities reads once a frame, not a hundred times.
       const subscription = addDatabaseChangeListener(
         ({ databaseFilePath, tableName }) => {
           if (
@@ -26,10 +28,16 @@ const liveRead = <T>(
           )
             return
           snapshot = undefined
-          onChange()
+          frame ??= requestAnimationFrame(() => {
+            frame = undefined
+            onChange()
+          })
         }
       )
-      return () => subscription.remove()
+      return () => {
+        subscription.remove()
+        if (frame !== undefined) cancelAnimationFrame(frame)
+      }
     },
     getSnapshot: (): T => {
       snapshot ??= { value: read(db) }
