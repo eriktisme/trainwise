@@ -15,4 +15,17 @@ describe('the Users of the Synthetic Athletes', () => {
       'SYNTHETIC_ATHLETE_USERS'
     )
   })
+
+  it('refuses one User named for two Synthetic Athletes', () => {
+    expect(() =>
+      syntheticUsers('novice=user_2clerk,two-event=user_2clerk')
+    ).toThrow('only one Synthetic Athlete')
+  })
+
+  it('refuses a pair that is not exactly key=user', () => {
+    expect(() => syntheticUsers('novice=user_2clerk=extra')).toThrow(
+      'write key=user_id'
+    )
+    expect(() => syntheticUsers('novice')).toThrow('write key=user_id')
+  })
 })

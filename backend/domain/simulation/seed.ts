@@ -1,5 +1,5 @@
 import { addSyntheticAthlete } from '@/domain/contexts/athletes'
-import { recordActivities } from '@/domain/contexts/training'
+import { type NewActivity, recordActivities } from '@/domain/contexts/training'
 import type { Connection } from '@/domain/db/connection'
 
 import { ROSTER, type SyntheticAthlete } from './roster'
@@ -23,17 +23,36 @@ export const syntheticUsers = (
   list: string | undefined
 ): Readonly<Record<Key, string>> => {
   const users: Record<string, string> = { ...DEFAULT_USERS }
+  const refuse = (pair: string, why: string): never => {
+    throw new Error(`SYNTHETIC_ATHLETE_USERS has "${pair}": ${why}.`)
+  }
   for (const pair of (list ?? '').split(',')) {
     if (pair.trim() === '') continue
-    const [key, userId] = pair.split('=').map((part) => part.trim())
-    if (key === undefined || !(key in DEFAULT_USERS) || !userId)
-      throw new Error(
-        `SYNTHETIC_ATHLETE_USERS has "${pair}"; write key=user_id, with a key from: ${Object.keys(DEFAULT_USERS).join(', ')}.`
-      )
-    users[key] = userId
+    const parts = pair.split('=').map((part) => part.trim())
+    const [key, userId] = parts
+    if (parts.length !== 2 || !key || !userId) refuse(pair, 'write key=user_id')
+    else if (!(key in DEFAULT_USERS))
+      refuse(pair, `use a key from ${Object.keys(DEFAULT_USERS).join(', ')}`)
+    else users[key] = userId
   }
+  const userIds = Object.values(users)
+  const shared = userIds.find((userId, i) => userIds.indexOf(userId) !== i)
+  if (shared !== undefined)
+    refuse(shared, 'a User can hold only one Synthetic Athlete')
   return users as Record<Key, string>
 }
+
+// The User is in the seed, so two Users never get the same Activity IDs.
+export const seasonFor = (
+  athlete: SyntheticAthlete,
+  userId: string,
+  { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
+): NewActivity[] =>
+  simulateSeason(athlete, {
+    seed: `${seed}:${userId}`,
+    endsOn,
+    weeks: SEASON_WEEKS,
+  })
 
 export type Seeded = 'added' | 'already synthetic' | 'real athlete'
 
@@ -41,22 +60,23 @@ export type Seeded = 'added' | 'already synthetic' | 'real athlete'
 export const seedSyntheticAthletes = async (
   connection: Connection,
   users: Readonly<Record<Key, string>>,
-  { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
+  options: { readonly seed: string; readonly endsOn: Date }
 ): Promise<Record<Key, Seeded>> => {
   const outcomes = {} as Record<Key, Seeded>
   for (const athlete of ROSTER) {
-    outcomes[athlete.key] = await connection.asUser(
-      users[athlete.key],
-      async (user) => {
-        const added = await addSyntheticAthlete(user)
-        if (added.outcome === 'added')
-          await recordActivities(
-            added.bound,
-            simulateSeason(athlete, { seed, endsOn, weeks: SEASON_WEEKS })
+    const userId = users[athlete.key]
+    outcomes[athlete.key] = await connection.asUser(userId, async (user) => {
+      const added = await addSyntheticAthlete(user)
+      if (added.outcome === 'added') {
+        const season = seasonFor(athlete, userId, options)
+        const recorded = await recordActivities(added.bound, season)
+        if (recorded !== season.length)
+          throw new Error(
+            `Only ${recorded} of the ${athlete.key} season's ${season.length} Activities were new; their IDs are already taken.`
           )
-        return added.outcome
       }
-    )
+      return added.outcome
+    })
   }
   return outcomes
 }

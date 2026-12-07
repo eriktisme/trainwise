@@ -155,7 +155,7 @@ None of the Neon side has run yet; it is reasoning until the first deploy:
 Synthetic Athletes may live in production, for demos, so anything that looks across athletes, such as a nightly pass over everyone's Activities or a count of athletes, must leave them out, or made-up training would be counted as real.
 The database does it, not each query.
 
-Such a query runs as `trainwise_jobs`, a role made by `0006_across_athletes.sql` that holds only `SELECT`.
+Such a query runs as `trainwise_jobs`, a role made by `0006_synthetic_athletes_access.sql` that holds only `SELECT`.
 Its policy on `athletes.athletes` keeps only Athletes that are not synthetic, and its policy on every other table keeps only rows whose `athlete_id` is in `athletes.real_athlete_ids()`:
 
 ```sql

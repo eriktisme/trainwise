@@ -36,7 +36,7 @@ const developerClerk = (): Record<string, string> => {
   }
 }
 
-// Only the first start seeds, so a season never moves under a screen being built.
+// Seeds only Users without an Athlete yet, so an existing season never moves under a screen.
 const seedLocal = async (workerUrl: string): Promise<void> => {
   loadDeveloperEnv()
   const users = syntheticUsers(process.env.SYNTHETIC_ATHLETE_USERS)

@@ -8,7 +8,7 @@ import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 
 import { syntheticAthlete } from './roster'
-import { SEASON_WEEKS, seedSyntheticAthletes, syntheticUsers } from './seed'
+import { seasonFor, seedSyntheticAthletes, syntheticUsers } from './seed'
 import { simulateSeason } from './season'
 
 const SEED = 'spec'
@@ -52,10 +52,26 @@ describe('seeding the Synthetic Athletes', () => {
     expect(second['two-event']).toBe('already synthetic')
     expect(athlete.synthetic).toBe(true)
     expect(activities.map((activity) => activity.id)).toEqual(
-      simulateSeason(TWO_EVENT, {
+      seasonFor(TWO_EVENT, 'user_test_account', {
         seed: SEED,
         endsOn: ENDS_ON,
-        weeks: SEASON_WEEKS,
+      }).map((activity) => activity.id)
+    )
+  })
+
+  it('gives a test account named after the defaults were seeded a full season of its own', async () => {
+    await seed(syntheticUsers(undefined))
+
+    await seed(syntheticUsers('time-crunched=user_named_later'))
+
+    const activities = await connection.asUser(
+      'user_named_later',
+      async (user) => activitiesOf(await signIn(user))
+    )
+    expect(activities.map((activity) => activity.id)).toEqual(
+      seasonFor(syntheticAthlete('time-crunched'), 'user_named_later', {
+        seed: SEED,
+        endsOn: ENDS_ON,
       }).map((activity) => activity.id)
     )
   })

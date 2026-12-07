@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const Athlete = z.object({
   id: z.uuid(),
-  // The app labels a Synthetic Athlete on every screen; optional, so an older API still parses.
+  // Optional, so an app still parses an API that predates it.
   synthetic: z.boolean().default(false),
   createdAt: z.iso.datetime(),
 })
