@@ -1,4 +1,10 @@
 import type { AthleteScope } from '@/domain/db/connection'
+import { eraserOf } from '@/domain/db/eraser'
+import {
+  activities as activitiesTable,
+  removedActivities,
+  updateCounters,
+} from './adapters/tables'
 
 import type { NewActivity, ProviderActivity } from './domain/activity'
 import { postgresAthletesActivities } from './adapters/postgres'
@@ -54,3 +60,10 @@ export const updatePositionOf = (athlete: AthleteScope): Promise<number> =>
 /** Gives a place in the Update to every row still without one. */
 export const numberWaitingActivities = (athlete: AthleteScope): Promise<void> =>
   postgresAthletesActivities(athlete).numberWaiting()
+
+/** Deletes every Activity of an Athlete whose account is erased, the IDs of those removed, and their place in the Update. */
+export const trainingEraser = eraserOf(
+  activitiesTable,
+  removedActivities,
+  updateCounters
+)

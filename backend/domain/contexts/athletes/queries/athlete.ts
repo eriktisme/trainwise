@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, UserScope } from '@/domain/db/connection'
 
 import type { Athlete } from '../domain/athlete'
 import { athletes } from '../adapters/tables'
@@ -19,5 +19,21 @@ export const currentAthlete = async ({
     .where(eq(athletes.id, athleteId))
   if (row === undefined)
     throw new Error('The signed-in Athlete cannot be read.')
+  return row
+}
+
+/** The User's Athlete, without making one, for erasing an account that may already be gone. */
+export const athleteOfUser = async ({
+  tx,
+  userId,
+}: UserScope): Promise<Athlete | undefined> => {
+  const [row] = await tx
+    .select({
+      id: athletes.id,
+      synthetic: athletes.synthetic,
+      createdAt: athletes.createdAt,
+    })
+    .from(athletes)
+    .where(eq(athletes.userId, userId))
   return row
 }

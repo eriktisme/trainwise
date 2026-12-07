@@ -12,6 +12,11 @@ import {
 } from '@/domain/contexts/training'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
+import { eraserOf } from '@/domain/db/eraser'
+import {
+  connections as connectionsTable,
+  imports as importsTable,
+} from './adapters/tables'
 
 import {
   type ConnectPorts,
@@ -27,7 +32,12 @@ import {
 } from './app/import'
 import type { AthletesConnections } from './app/ports'
 import { INTERVALS } from './domain/connection'
-import { httpIntervals, type IntervalsSettings } from './adapters/intervals'
+import {
+  httpIntervals,
+  httpRevoke,
+  type IntervalsSettings,
+} from './adapters/intervals'
+import { revokeBeforeErasure } from './app/revoke'
 import { httpIntervalsActivities } from './adapters/intervals-activities'
 import {
   failIfStalled,
@@ -59,6 +69,7 @@ export {
   type WebhookEvent,
   webhookEventsOf,
 } from './domain/webhook'
+export type { Revoking } from './app/revoke'
 export { athletesConnectedToIntervals } from './queries/connected'
 export type { Connection, Provider } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
@@ -390,3 +401,31 @@ export const receiveIntervalsWebhook = async (
     }
   return recorded
 }
+
+/**
+ * Revokes a real Athlete's Intervals.icu token before their account is
+ * erased, reading it as them through asRealAthlete in a short transaction.
+ */
+export const revokeIntervalsBeforeErasure = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+) =>
+  revokeBeforeErasure({
+    athleteId,
+    connections: {
+      find: (provider) =>
+        asRealAthlete(connection, athleteId, (athlete) =>
+          postgresAthletesConnections(athlete).find(provider)
+        ),
+    },
+    intervals: { revoke: httpRevoke(settings.intervalsUrl) },
+    secrets: await webCryptoSecrets(settings.tokenKey),
+    budget,
+    now: Date.now,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  })
+
+/** Deletes the Connections, sealed tokens included, and Imports of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+export const providersEraser = eraserOf(importsTable, connectionsTable)

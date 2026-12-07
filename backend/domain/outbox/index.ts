@@ -17,6 +17,8 @@ import type {
   Transaction,
 } from '@/domain/db/connection'
 
+import { type Eraser, tableName } from '@/domain/db/eraser'
+
 import { handledMessages, messages } from './tables'
 
 /** Every kind of message a producer may record. */
@@ -275,3 +277,25 @@ export const resendLost = (
       .returning({ type: messages.type })
     return lost.map((message) => message.type)
   })
+
+/**
+ * Deletes an erased Athlete's messages and their handled records, which
+ * carry only the message's ID, so they are found through the messages first.
+ */
+export const outboxEraser: Eraser = {
+  tables: [tableName(handledMessages), tableName(messages)],
+  erase: async ({ tx, athleteId }) => {
+    await tx
+      .delete(handledMessages)
+      .where(
+        inArray(
+          handledMessages.messageId,
+          tx
+            .select({ id: messages.id })
+            .from(messages)
+            .where(eq(messages.athleteId, athleteId))
+        )
+      )
+    await tx.delete(messages).where(eq(messages.athleteId, athleteId))
+  },
+}

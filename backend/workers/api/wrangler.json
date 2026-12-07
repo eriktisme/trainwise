@@ -17,7 +17,9 @@
     "INTERVALS_CLIENT_ID": "",
     "INTERVALS_CLIENT_SECRET": "",
     "PROVIDER_TOKEN_KEY": "",
-    "INTERVALS_WEBHOOK_SECRET": ""
+    "INTERVALS_WEBHOOK_SECRET": "",
+    "CLERK_API_URL": "",
+    "CLERK_SECRET_KEY": ""
   },
   "services": [
     {
@@ -29,6 +31,11 @@
       "binding": "WEBHOOKS",
       "service": "trainwise-jobs",
       "entrypoint": "IntervalsWebhooks"
+    },
+    {
+      "binding": "ERASURE",
+      "service": "trainwise-jobs",
+      "entrypoint": "Erasure"
     }
   ],
   "ratelimits": [

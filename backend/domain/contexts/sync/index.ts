@@ -1,4 +1,6 @@
 import type { Command, CommandAnswer } from '@repo/contracts'
+import { eraserOf } from '@/domain/db/eraser'
+import { handledCommands } from './adapters/tables'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -43,3 +45,6 @@ export const handleCommands = ({
       asAthlete((athlete) => work(postgresCommandTransaction(athlete))),
     onError,
   })
+
+/** Forgets every Command an Athlete whose account is erased sent. */
+export const syncEraser = eraserOf(handledCommands)

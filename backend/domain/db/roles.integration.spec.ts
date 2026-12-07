@@ -45,6 +45,13 @@ describe('the roles', () => {
         unconfigured: true,
       },
       {
+        role: 'trainwise_erasure',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
         role: 'trainwise_jobs',
         login: false,
         bypass: false,
@@ -103,6 +110,13 @@ describe('the roles', () => {
       },
       {
         member: 'trainwise_jobs_worker',
+        role: 'trainwise_erasure',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
+      {
+        member: 'trainwise_jobs_worker',
         role: 'trainwise_jobs',
         inherit: false,
         set: true,
@@ -153,7 +167,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay')
+          not in ('trainwise_api', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay')
     `)
 
     expect(offenders).toEqual([])
@@ -569,5 +583,175 @@ describe('the relay', () => {
     `)
 
     expect(privileges).toEqual([{ schema: 'outbox', privilege: 'USAGE' }])
+  })
+})
+
+const OWN_ATHLETE =
+  '(athlete_id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))'
+
+// Erasing an account deletes everything, so the role that may is held to the one Athlete it acts for.
+describe('the erasure', () => {
+  it('only deletes, reading no more than the column each delete is filtered by', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_erasure', APP_SCHEMAS)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.athletes',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      { table: 'athletes.athletes', privilege: 'SELECT', columns: 'id' },
+      {
+        table: 'athletes.availabilities',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.availabilities',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.interruptions',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.interruptions',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.sport_thresholds',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.sport_thresholds',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'outbox.handled_messages',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'outbox.handled_messages',
+        privilege: 'SELECT',
+        columns: 'message_id',
+      },
+      {
+        table: 'outbox.messages',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'outbox.messages',
+        privilege: 'SELECT',
+        columns: 'athlete_id, id',
+      },
+      {
+        table: 'planning.goal_events',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.goal_events',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'providers.connections',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'providers.connections',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'providers.imports',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'providers.imports',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'sync.handled_commands',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.handled_commands',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'training.activities',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'training.activities',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+    ])
+  })
+
+  it('scopes every policy to the one Athlete it acts for, and holds no role, schema or function but what that needs', async () => {
+    const offenders = await query(`
+      select p.polrelid::regclass::text || ' policy ' || p.polname as offender
+      from pg_policy p
+      where 'trainwise_erasure'::regrole = any (p.polroles)
+        and not (
+          p.polcmd in ('r', 'd') and p.polwithcheck is null
+          and (
+            pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'
+            or (p.polrelid = 'athletes.athletes'::regclass
+              and pg_get_expr(p.polqual, p.polrelid) = '(id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))')
+            or (p.polrelid = 'outbox.handled_messages'::regclass
+              and pg_get_expr(p.polqual, p.polrelid) = '(message_id IN ( SELECT messages.id
+   FROM outbox.messages
+  WHERE ${OWN_ATHLETE.replace('athlete_id', 'messages.athlete_id')}))')
+          )
+        )
+      union all
+      select p.oid::regprocedure::text from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_erasure', p.oid, 'EXECUTE')
+        and p.oid <> 'athletes.current_athlete_id()'::regprocedure
+      union all
+      select roleid::regrole::text from pg_auth_members
+      where member = 'trainwise_erasure'::regrole
+      union all
+      select n.nspname || ' ' || a.privilege_type
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_erasure'::regrole
+        and a.privilege_type <> 'USAGE'
+      union all
+      select n.nspname || ' CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_erasure', n.oid, 'CREATE')
+    `)
+
+    expect(offenders).toEqual([])
   })
 })

@@ -1,6 +1,9 @@
 import { v7 as uuidv7 } from 'uuid'
 
+import { eq } from 'drizzle-orm'
+
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
+import { type Eraser, eraserOf, tableName } from '@/domain/db/eraser'
 
 import { addSynthetic, type AddedSynthetic } from './app/add-synthetic'
 import { setAvailability as setAvailabilityWith } from './app/availability'
@@ -19,6 +22,13 @@ import {
   postgresAthletesInterruptions,
   postgresUsersAthlete,
 } from './adapters/postgres'
+import {
+  athleteProfiles,
+  athletes,
+  availabilities,
+  interruptions,
+  sportThresholds,
+} from './adapters/tables'
 import type { Availability, AvailabilityRefusal } from './domain/availability'
 import type {
   Interruption,
@@ -43,7 +53,7 @@ export type {
   InterruptionType,
   Restriction,
 } from './domain/interruption'
-export { currentAthlete } from './queries/athlete'
+export { athleteOfUser, currentAthlete } from './queries/athlete'
 export { availabilityOf } from './queries/availability'
 export { interruptionsOf } from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
@@ -115,3 +125,23 @@ export const athletesCommands = athletesCommandsWith<AthleteScope>({
   availability: postgresAthletesAvailability,
   interruptions: postgresAthletesInterruptions,
 })
+
+const profileRows = eraserOf(
+  interruptions,
+  availabilities,
+  sportThresholds,
+  athleteProfiles
+)
+
+/**
+ * Deletes everything this context keeps about an Athlete whose account is
+ * erased, and the Athlete last, since current_athlete_id() finds the Athlete
+ * every other context's policy names through that row.
+ */
+export const athletesEraser: Eraser = {
+  tables: [...profileRows.tables, tableName(athletes)],
+  erase: async (athlete) => {
+    await profileRows.erase(athlete)
+    await athlete.tx.delete(athletes).where(eq(athletes.id, athlete.athleteId))
+  },
+}

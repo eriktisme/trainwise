@@ -16,6 +16,7 @@ import {
   type RequestBudget,
 } from '@/domain/contexts/providers'
 import { connect, type JobsConnection } from '@/domain/db/connection'
+import { eraseAthlete, type Erasure as ErasureOutcome } from '@/domain/erasure'
 import {
   forgetHandled,
   type Handler,
@@ -389,6 +390,25 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
         })
       )
     return recorded
+  }
+}
+
+// The API's service binding for erasing an account; the API has checked the session and that the Athlete is real.
+export class Erasure extends WorkerEntrypoint<JobsEnv> {
+  async erase(athleteId: string): Promise<ErasureOutcome> {
+    const erasure = await withConnection(this.env, (connection) =>
+      eraseAthlete(
+        connection,
+        athleteId,
+        {
+          intervalsUrl: this.env.INTERVALS_URL,
+          tokenKey: this.env.PROVIDER_TOKEN_KEY,
+        },
+        intervalsBudget(this.env)
+      )
+    )
+    log({ service: SERVICE, event: `erasure ${erasure.outcome}` })
+    return erasure
   }
 }
 

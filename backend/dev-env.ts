@@ -12,6 +12,7 @@ import {
 } from './domain/db/migrate-local'
 import {
   LOCAL_WEBHOOK_SECRET,
+  localClerkBindings,
   localIntervalsBindings,
 } from './tests/fake-intervals/local'
 import {
@@ -51,6 +52,21 @@ const intervalsBindings = async (
   addressOf: (target: string, service: string) => Promise<string>
 ): Promise<Record<string, string>> =>
   localIntervalsBindings(
+    settings,
+    Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
+    () =>
+      addressOf('backend', 'intervals').then(
+        (address) => `http://${address}`,
+        () => ''
+      )
+  )
+
+// Deleting a User on erasure reaches the fake Clerk, which the fake Intervals.icu's Worker serves, unless the developer opts in.
+const clerkBackendBindings = async (
+  settings: Readonly<Record<string, string>>,
+  addressOf: (target: string, service: string) => Promise<string>
+): Promise<Record<string, string>> =>
+  localClerkBindings(
     settings,
     Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
     () =>
@@ -145,6 +161,7 @@ export default defineManifest({
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
         INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
         ...(await intervalsBindings(settings, addressOf)),
+        ...(await clerkBackendBindings(settings, addressOf)),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()
           : {

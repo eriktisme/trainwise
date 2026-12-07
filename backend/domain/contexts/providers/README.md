@@ -123,6 +123,14 @@ The budget is per environment: Intervals.icu counts requests per OAuth client, s
 The delete commits first, so a slow Intervals.icu never holds a database transaction open.
 If Intervals.icu does not answer, or the token does not open, such as one sealed before `PROVIDER_TOKEN_KEY` changed, the Connection is deleted all the same and the API logs `intervals revocation skipped` with the reason: TrainWise held the only copy of the token, so nobody can use it once it is gone.
 
+## Erasing an account
+
+Before an Athlete's account is erased, `revokeIntervalsBeforeErasure` revokes their token at Intervals.icu, as [erasing an account](../../erasure/README.md) describes; `providersEraser` then deletes the Connection and the Import's progress with everything else.
+Unlike a disconnect, it revokes first and deletes after, since nothing could revoke the token once it is gone.
+It runs in the jobs Worker, which holds `IntervalsBudget`, and reserves its time there like every Import and Sync.
+A token Intervals.icu refuses counts as revoked, and one that does not open stops nothing; if Intervals.icu does not answer, or the budget would make the Athlete wait more than 5 seconds, nothing is erased yet and the Athlete tries again.
+Revoking needs no OAuth client, so the jobs Worker still holds neither the client ID nor its secret.
+
 ## Sealing tokens
 
 A token is sealed with AES-256-GCM, with a key derived by HKDF from the Worker's `PROVIDER_TOKEN_KEY`, and bound to the Athlete's ID, so a sealed token copied into another Athlete's row does not open.
@@ -255,12 +263,13 @@ The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on both, each with its o
 For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
 For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`.
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
+For erasing an account it exports `revokeIntervalsBeforeErasure` and `providersEraser`.
 
 ## Testing
 
 Nothing here ever calls the real Intervals.icu.
 `tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
-A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
+A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, fails the next revocations through `/_fake/revocations/fail`, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
 The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
 It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the Authorization header the test gives, as Intervals.icu would.
 It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
