@@ -11,9 +11,7 @@ import {
 } from './describe'
 
 // One Condition a day from 1 December, as conditionByDay answers them.
-const days = (
-  ...values: readonly (readonly [number, number])[]
-): Condition[] =>
+const days = (...values: readonly (readonly [number, number])[]): Condition[] =>
   values.map(([fitness, fatigue], index) => ({
     day: new Date(2026, 11, 1 + index),
     fitness,

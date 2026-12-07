@@ -1,0 +1,168 @@
+import { router } from 'expo-router'
+import { Text as NativeText, View } from 'react-native'
+
+import type { ActivityFacts } from '@/activities/detail'
+import { weeklyHours } from '@/analytics/hours'
+import { WeekBar } from '@/charts/week-bar'
+import { conditionByDay } from '@/condition/condition'
+import { conditionTiles, describeForm, shownForm } from '@/condition/describe'
+import { formatDuration, formatRecentDay } from '@/format/format'
+import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { Stat, StatGrid } from '@/ui/stat'
+import { Text } from '@/ui/text'
+
+import type { Arrival } from './arriving'
+import { lastActivityNote, lastActivityStats, seeLabel } from './last-activity'
+
+type HomeActivity = ActivityFacts & {
+  readonly id: string
+  readonly name: string
+}
+
+/** The newest Activity, with its numbers and the way into it. */
+export function LastActivity({
+  activity,
+  all,
+  today,
+}: {
+  readonly activity: HomeActivity
+  readonly all: readonly HomeActivity[]
+  readonly today: Date
+}) {
+  const note = lastActivityNote(activity, all, today)
+  return (
+    <Card>
+      <View testID="last-activity" className="gap-3">
+        <Text variant="caption">
+          {`Last activity · ${formatRecentDay(activity.startedAt, today)}`}
+        </Text>
+        <NativeText
+          accessibilityRole="header"
+          className="font-sans text-2xl font-bold text-foreground"
+        >
+          {activity.name}
+        </NativeText>
+        <View className="flex-row flex-wrap gap-x-2 gap-y-3">
+          {lastActivityStats(activity).map(({ label, value }) => (
+            <View
+              key={label}
+              accessible
+              accessibilityLabel={`${label}, ${value}`}
+              className="min-w-24 flex-1 gap-0.5"
+            >
+              <NativeText className="font-sans text-xl font-semibold text-foreground">
+                {value}
+              </NativeText>
+              <NativeText className="font-sans text-xs text-muted">
+                {label}
+              </NativeText>
+            </View>
+          ))}
+        </View>
+        {note === undefined ? null : <Text variant="caption">{note}</Text>}
+        <Button
+          testID="see-last-activity"
+          label={seeLabel(activity.sport)}
+          onPress={() => router.push(`/activity/${activity.id}`)}
+        />
+      </View>
+    </Card>
+  )
+}
+
+/** Time trained so far this week, split by Sport. */
+export function ThisWeek({
+  all,
+  today,
+}: {
+  readonly all: readonly HomeActivity[]
+  readonly today: Date
+}) {
+  const [week] = weeklyHours(all, 1, today)
+  if (week === undefined) return null
+  return (
+    <View testID="this-week" className="gap-2.5">
+      <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
+        <Text variant="heading">This week</Text>
+        <Text variant="caption">
+          {week.total === 0
+            ? 'Nothing yet'
+            : `${formatDuration(week.total)} so far`}
+        </Text>
+      </View>
+      {week.total === 0 ? null : <WeekBar week={week} />}
+    </View>
+  )
+}
+
+/** Fitness, Fatigue and Form today, and what Form means. */
+export function Condition({
+  all,
+  today,
+}: {
+  readonly all: readonly HomeActivity[]
+  readonly today: Date
+}) {
+  const days = conditionByDay(all, today)
+  const tiles = conditionTiles(days)
+  const now = days.at(-1)
+  if (tiles === undefined || now === undefined) return null
+  return (
+    <View testID="condition" className="gap-2.5">
+      <Text variant="heading">Fitness and fatigue</Text>
+      <StatGrid columns={3}>
+        {tiles.map((tile) => (
+          <Stat key={tile.label} {...tile} />
+        ))}
+      </StatGrid>
+      <Text variant="caption">{describeForm(shownForm(now))}</Text>
+    </View>
+  )
+}
+
+/** Home's arriving state: the Import of the Athlete's history, year by year, while it runs. */
+export function Arriving({ arrival }: { readonly arrival: Arrival }) {
+  const most = Math.max(1, ...arrival.years.map(({ count }) => count))
+  const first = arrival.years[0]
+  const last = arrival.years.at(-1)
+  return (
+    <View
+      testID="history-arriving"
+      accessibilityRole="summary"
+      accessibilityLiveRegion="polite"
+      className="gap-2.5 rounded-xl bg-surface px-3.5 py-3"
+    >
+      <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
+        <Text className="font-semibold">Bringing in your history</Text>
+        <Text className="font-semibold tabular-nums">{arrival.count}</Text>
+      </View>
+      {first === undefined || last === undefined ? null : (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="gap-1"
+        >
+          <View className="h-14 flex-row items-end gap-1.5">
+            {arrival.years.map(({ year, count, arriving }) => (
+              <View
+                key={year}
+                className={`flex-1 rounded-sm ${arriving ? 'bg-border' : 'bg-accent'}`}
+                style={{ height: `${Math.max(8, (100 * count) / most)}%` }}
+              />
+            ))}
+          </View>
+          <View className="flex-row justify-between">
+            <NativeText className="font-sans text-xs text-muted">
+              {first.year}
+            </NativeText>
+            <NativeText className="font-sans text-xs text-muted">
+              {last.year}
+            </NativeText>
+          </View>
+        </View>
+      )}
+      <Text variant="caption">{arrival.caption}</Text>
+    </View>
+  )
+}

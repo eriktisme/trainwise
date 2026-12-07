@@ -11,13 +11,19 @@ const readLine = (db: Database) =>
 
 const TABLES = [updateState]
 
-/** How current a screen's data is, such as "Updated at 09:30"; every screen shows it. */
-export function LastUpdatedLine() {
+/**
+ * How current a screen's data is, such as "Updated at 09:30"; every screen
+ * shows it. After `prefix`, such as today's date, it reads "Monday 7
+ * December · updated at 09:30".
+ */
+export function LastUpdatedLine({ prefix }: { readonly prefix?: string }) {
   const line = useLiveQuery(readLine, TABLES)
 
   return (
     <Text testID="last-updated" variant="caption">
-      {line}
+      {prefix === undefined
+        ? line
+        : `${prefix} · ${line.charAt(0).toLowerCase()}${line.slice(1)}`}
     </Text>
   )
 }

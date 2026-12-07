@@ -58,7 +58,7 @@ export const conditionByDay = (
   const days: Condition[] = []
   let fitness = 0
   let fatigue = 0
-  for (let day = first; day !== undefined && day <= last; ) {
+  for (let day = first; day !== undefined && day <= last;) {
     const load = loads.get(keyOf(day)) ?? 0
     fitness += (load - fitness) * share(FITNESS_DAYS)
     fatigue += (load - fatigue) * share(FATIGUE_DAYS)

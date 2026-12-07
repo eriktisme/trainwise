@@ -79,7 +79,10 @@ export const weeklyHours = (
   })
 }
 
-const averageOf = (weeks: readonly WeekHours[], pick: (week: WeekHours) => number) =>
+const averageOf = (
+  weeks: readonly WeekHours[],
+  pick: (week: WeekHours) => number
+) =>
   weeks.reduce((sum, week) => sum + pick(week), 0) / Math.max(weeks.length, 1)
 
 /** Each Sport trained in these weeks, with its average a week, most first. */
@@ -89,7 +92,7 @@ const sportAverages = (weeks: readonly WeekHours[]) =>
     seconds: averageOf(weeks, (week) => week.seconds[sport]),
   }))
     .filter(({ seconds }) => seconds > 0)
-    .sort((a, b) => b.seconds - a.seconds)
+    .toSorted((a, b) => b.seconds - a.seconds)
 
 /** The sentence above the hours chart. */
 export const describeHours = (weeks: readonly WeekHours[]): string => {
@@ -104,7 +107,9 @@ export const hoursChartLabel = (weeks: readonly WeekHours[]): string => {
   if (sports.length === 0)
     return `Chart of hours each week by Sport, with no training in these ${weeks.length} weeks.`
   return `Chart of hours each week by Sport over ${weeks.length} weeks. A week on average: ${sports
-    .map(({ sport, seconds }) => `${sportLabel[sport]} ${formatDuration(seconds)}`)
+    .map(
+      ({ sport, seconds }) => `${sportLabel[sport]} ${formatDuration(seconds)}`
+    )
     .join(', ')}.`
 }
 
@@ -114,10 +119,13 @@ export interface HoursRow {
   readonly total: string
 }
 
-/** The chart as a table: one row a week, newest first, a column for each Sport in `SPORTS`'s order. */
-export const hoursRows = (weeks: readonly WeekHours[]): readonly HoursRow[] =>
-  [...weeks].reverse().map((week) => ({
+/** The chart as a table: one row a week, newest first, a column for each of `sports`. */
+export const hoursRows = (
+  weeks: readonly WeekHours[],
+  sports: readonly Sport[] = SPORTS
+): readonly HoursRow[] =>
+  weeks.toReversed().map((week) => ({
     week: formatDay(week.start),
-    sports: SPORTS.map((sport) => formatDuration(week.seconds[sport])),
+    sports: sports.map((sport) => formatDuration(week.seconds[sport])),
     total: formatDuration(week.total),
   }))

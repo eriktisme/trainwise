@@ -8,14 +8,25 @@ import { describeActivity } from '@/activities/describe'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, goalEvents, intervalsConnection } from '@/db/schema'
-import { countGoalEvents, describeGoalEventCount } from '@/goal-events/describe'
+import {
+  activities,
+  importProgress,
+  intervalsConnection,
+  updateState,
+} from '@/db/schema'
+import { formatLongDay } from '@/format/format'
+import { useToday } from '@/format/today'
+import { describeArrival } from '@/home/arriving'
+import { Arriving, Condition, LastActivity, ThisWeek } from '@/home/sections'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { ImportNotice } from '@/providers/import-notice'
 import { useIntervals } from '@/providers/intervals'
 import { connectionLabel, rememberedConnection } from '@/providers/remembered'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { updateNow } from '@/update/background'
+import { NotYet } from '@/update/not-yet'
+import { screenState } from '@/update/screen-state'
+import { readImportProgress } from '@/update/update'
 import { ListRow } from '@/ui/list-row'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
@@ -23,19 +34,30 @@ import { Text } from '@/ui/text'
 const readActivities = (db: Database) =>
   db.select().from(activities).orderBy(desc(activities.startedAt)).all()
 
+const readUpdate = (db: Database) => db.select().from(updateState).get()
+
 const TABLES = [activities]
 const CONNECTION_TABLES = [intervalsConnection]
-const GOAL_EVENT_TABLES = [goalEvents]
+const UPDATE_TABLES = [updateState]
+const IMPORT_TABLES = [importProgress]
 
 export default function Home() {
   const rows = useLiveQuery(readActivities, TABLES)
+  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const progress = useLiveQuery(readImportProgress, IMPORT_TABLES)
   const db = useDatabase()
   const { state } = useIntervals()
   const remembered = useLiveQuery(rememberedConnection, CONNECTION_TABLES)
-  const goalEventCount = useLiveQuery(countGoalEvents, GOAL_EVENT_TABLES)
   const [, refresh, isRefreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)
+  const today = useToday()
+  const shown = screenState(rows.length > 0, update)
+  const [last] = rows
+  const arrival = describeArrival(
+    progress,
+    rows.map(({ startedAt }) => startedAt)
+  )
 
   return (
     <View className="flex-1 bg-background pt-safe">
@@ -51,48 +73,66 @@ export default function Home() {
           />
         }
         ListHeaderComponent={
-          // pt-4, as the 44-point avatar centres the title 4 points lower than on other tabs.
-          <View className="gap-0.5 pt-4 pb-4">
-            <View className="flex-row items-center justify-between">
-              <Text variant="title">Activities</Text>
-              <Pressable
-                testID="account"
-                accessibilityRole="button"
-                accessibilityLabel="Account"
-                accessibilityHint="Opens your profile, Intervals.icu and signing out"
-                onPress={() => router.push('/account')}
-                className="rounded-full active:opacity-70"
-              >
-                <AccountAvatar />
-              </Pressable>
+          <View className="gap-4 pt-4 pb-1">
+            <View>
+              <LastUpdatedLine prefix={formatLongDay(today)} />
+              <View className="flex-row items-center justify-between">
+                <Text variant="title">Today</Text>
+                <Pressable
+                  testID="account"
+                  accessibilityRole="button"
+                  accessibilityLabel="Account"
+                  accessibilityHint="Opens your profile, Intervals.icu and signing out"
+                  onPress={() => router.push('/account')}
+                  className="rounded-full active:opacity-70"
+                >
+                  <AccountAvatar />
+                </Pressable>
+              </View>
+              <ChangesNotice />
+              <ListRow
+                testID="intervals-link"
+                title="Intervals.icu"
+                value={connectionLabel(state.status, remembered)}
+                onPress={() => router.push('/intervals')}
+              />
+              <ImportNotice />
             </View>
-            <LastUpdatedLine />
-            <ChangesNotice />
-            <ListRow
-              testID="intervals-link"
-              title="Intervals.icu"
-              value={connectionLabel(state.status, remembered)}
-              onPress={() => router.push('/intervals')}
+            {arrival === undefined ? null : <Arriving arrival={arrival} />}
+            <EmptyState
+              title="No plan yet"
+              message="Today's workout will appear here once your season plan is ready. Until then, here is the training you have done."
             />
-            {/* Until the Plan tab turns on in Stage 2, Home is where Goal Events are reached. */}
-            <ListRow
-              testID="goal-events-link"
-              title="Goal events"
-              value={describeGoalEventCount(goalEventCount)}
-              onPress={() => router.push('/goal-events')}
-            />
-            <ImportNotice />
+            {last === undefined ? (
+              <NotYet
+                state={shown === 'ready' ? 'empty' : shown}
+                empty={{
+                  title: 'No Activities yet',
+                  message:
+                    'Activities you record show up here, and stay here when you have no signal.',
+                }}
+              />
+            ) : (
+              <>
+                <LastActivity activity={last} all={rows} today={today} />
+                <ThisWeek all={rows} today={today} />
+                <Condition all={rows} today={today} />
+                {/* Goal events go here once they reach the phone, in #31. */}
+                <Text variant="heading" className="pt-2">
+                  Recent activities
+                </Text>
+              </>
+            )}
           </View>
         }
         renderItem={({ item }) => (
-          <ListRow title={item.name} detail={describeActivity(item)} />
-        )}
-        ListEmptyComponent={
-          <EmptyState
-            title="No Activities yet"
-            message="Activities you record show up here, and stay here when you have no signal."
+          <ListRow
+            testID="activity-row"
+            title={item.name}
+            detail={describeActivity(item)}
+            onPress={() => router.push(`/activity/${item.id}`)}
           />
-        }
+        )}
       />
     </View>
   )

@@ -46,6 +46,13 @@
       --color-ride: #ea580c;
       --color-strength: #9333ea;
 
+      /*
+       * Fitness and Fatigue on a chart: their own hues, apart from the sports',
+       * checked with the dataviz skill's validator; Fatigue is also dashed.
+       */
+      --color-fitness: #0891b2;
+      --color-fatigue: #be185d;
+
       /* Training zones 1 to 7 as one scale, each with the text it needs; 6 and 7 carry on past the canvas's five. */
       --color-zone-1: #dbe6fe;
       --color-zone-2: #a9c1fb;
@@ -88,6 +95,9 @@
       --color-run: #5b8def;
       --color-ride: #ea6a12;
       --color-strength: #a855f7;
+
+      --color-fitness: #0ea5c6;
+      --color-fatigue: #e5609f;
 
       --color-zone-1: #1b2747;
       --color-zone-2: #26407a;

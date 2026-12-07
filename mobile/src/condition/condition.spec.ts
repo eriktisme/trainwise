@@ -41,7 +41,10 @@ describe('conditionByDay', () => {
   })
 
   it('carries on to today through days with no Activity', () => {
-    const days = conditionByDay([{ startedAt: at(1), trainingLoad: 100 }], at(8))
+    const days = conditionByDay(
+      [{ startedAt: at(1), trainingLoad: 100 }],
+      at(8)
+    )
 
     expect(days).toHaveLength(8)
     // 13.3122 × e^(-1) = 4.897: a week's rest takes Fatigue down by about two thirds.
@@ -51,9 +54,7 @@ describe('conditionByDay', () => {
   it('counts an Activity without a Training Load as nothing, and has nothing without Activities', () => {
     expect(
       conditionByDay([{ startedAt: at(1), trainingLoad: null }], at(1))
-    ).toEqual([
-      { day: new Date(2026, 11, 1), fitness: 0, fatigue: 0, form: 0 },
-    ])
+    ).toEqual([{ day: new Date(2026, 11, 1), fitness: 0, fatigue: 0, form: 0 }])
     expect(conditionByDay([], at(1))).toEqual([])
   })
 })

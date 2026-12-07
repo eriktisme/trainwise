@@ -139,9 +139,7 @@ describe('formatRecentDay', () => {
   })
 
   it('gives the weekday within the last week, and the date before it', () => {
-    expect(formatRecentDay(new Date(2026, 11, 2, 18, 0), now)).toBe(
-      'Wednesday'
-    )
+    expect(formatRecentDay(new Date(2026, 11, 2, 18, 0), now)).toBe('Wednesday')
     expect(formatRecentDay(new Date(2026, 10, 30, 18, 0), now)).toBe(
       'Mon 30 Nov'
     )
