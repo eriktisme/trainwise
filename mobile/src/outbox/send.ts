@@ -1,4 +1,8 @@
-import { CommandAnswers } from '@repo/contracts'
+import {
+  CommandAnswers,
+  type CommandName,
+  type CommandPayload,
+} from '@repo/contracts'
 import { getRandomBytes } from 'expo-crypto'
 import { addNetworkStateListener } from 'expo-network'
 import { v7 as uuidv7 } from 'uuid'
@@ -6,7 +10,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { callApi } from '@/api/client'
 import { type Database, onDelete } from '@/db/database'
 
-import type { SendOutcome } from './outbox'
+import { type SendOutcome, saveCommand } from './outbox'
 import { createSender, type Sender } from './sender'
 
 /** A UUIDv7 for a Command or a record the phone makes, from the phone's secure random source. */
@@ -42,15 +46,15 @@ export const retryLater = (db: Database): void => senderOf(db).retryLater()
 export const caughtUp = (db: Database): void => senderOf(db).caughtUp()
 
 /**
- * Saves a change on the phone: `write` changes the phone's own tables and
- * adds the Command with `addCommand`, in one transaction, so a screen shows
- * the change at once. Then it sends the outbox, if there is signal.
+ * Saves a change on the phone: applies the Command to the phone's own tables
+ * and adds it to the outbox, in one transaction, so a screen shows the change
+ * at once. Then it sends the outbox, if there is signal.
  */
-export const saveChange = (
+export const saveChange = <N extends CommandName>(
   db: Database,
-  write: (tx: Parameters<Parameters<Database['transaction']>[0]>[0]) => void
+  command: { readonly name: N; readonly payload: CommandPayload<N> }
 ): void => {
-  db.transaction(write)
+  saveCommand(db, { ...command, id: newId(), createdAt: new Date() })
   void sendNow(db)
 }
 

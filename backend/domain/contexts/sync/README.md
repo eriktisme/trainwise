@@ -82,7 +82,7 @@ Take `addGoalEvent`, owned by `planning`:
    One integration test sends the Command through `POST /v1/commands` and sees it accepted, and one sees it refused, as [Testing](../../../README.md#what-becomes-an-integration-test) asks.
    The ledger, ordering and sending twice are covered once, here, with `noop`.
 
-6. **The app**, as [`mobile/README.md`](../../../../mobile/README.md#sending-changes) shows: write the change to the phone's own tables and add the Command to the outbox in one transaction.
+6. **The app**, as [`mobile/README.md`](../../../../mobile/README.md#adding-a-command-to-the-app) shows: an apply that makes the same change to the phone's own tables, and `saveChange` on the screen.
 
 ## Specifics
 

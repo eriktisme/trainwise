@@ -9,19 +9,27 @@ import {
   text,
 } from 'drizzle-orm/sqlite-core'
 
-/** The Activities the API has sent, as `@repo/contracts` shapes them. */
+const activityColumns = () => ({
+  id: text('id').primaryKey(),
+  sport: text('sport').$type<Sport>().notNull(),
+  name: text('name').notNull(),
+  startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
+  durationSeconds: integer('duration_seconds').notNull(),
+  distanceMeters: real('distance_meters'),
+})
+
+/** The Activities screens show: what TrainWise confirmed, with the Athlete's unsent changes on top. */
 export const activities = sqliteTable(
   'activities',
-  {
-    id: text('id').primaryKey(),
-    sport: text('sport').$type<Sport>().notNull(),
-    name: text('name').notNull(),
-    startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
-    durationSeconds: integer('duration_seconds').notNull(),
-    distanceMeters: real('distance_meters'),
-  },
+  activityColumns(),
   // Screens list Activities newest first.
   (table) => [index('activities_started_at').on(table.startedAt)]
+)
+
+/** The Activities as TrainWise last confirmed them, from Updates, which `activities` is rebuilt from. */
+export const confirmedActivities = sqliteTable(
+  'confirmed_activities',
+  activityColumns()
 )
 
 /** How far the phone's last Update got, in a single row. */
@@ -43,8 +51,9 @@ export const updateState = sqliteTable(
 
 /**
  * The outbox: Commands the Athlete made on this phone, in the order they made
- * them, until TrainWise answers. An accepted one is removed; a refused one
- * stays, with its reason, until the Athlete has seen it.
+ * them, until TrainWise answers. An accepted one stays until an Update brings
+ * its result; a refused one stays, with its reason, until the Athlete has
+ * seen it.
  */
 export const outbox = sqliteTable('outbox', {
   // The order the phone sends them in, which a UUIDv7 alone does not fix within a millisecond.
@@ -53,7 +62,7 @@ export const outbox = sqliteTable('outbox', {
   name: text('name').notNull(),
   payload: text('payload', { mode: 'json' }).$type<unknown>().notNull(),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
-  status: text('status', { enum: ['waiting', 'refused'] })
+  status: text('status', { enum: ['waiting', 'accepted', 'refused'] })
     .notNull()
     .default('waiting'),
   reason: text('reason'),

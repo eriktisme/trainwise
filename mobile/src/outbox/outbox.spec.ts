@@ -94,7 +94,7 @@ describe('the outbox', () => {
     await sendWaiting({ db: after.db, post })
 
     expect(sent).toEqual([[commandId(1)]])
-    expect(left(after.db)).toEqual([])
+    expect(left(after.db)).toEqual([{ id: commandId(1), status: 'accepted' }])
   })
 
   it('sends Commands in the order they were made, batch after batch', async () => {

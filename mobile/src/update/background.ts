@@ -17,7 +17,7 @@ const running = new WeakMap<Database, Promise<UpdateOutcome>>()
 export const updateNow = (db: Database): Promise<UpdateOutcome> => {
   const current = running.get(db)
   if (current !== undefined) return current
-  // The outbox goes first, so an Update never brings back what a change waiting to be sent replaced.
+  // The outbox goes first, so this Update already brings what TrainWise made of the changes just sent.
   const next = sendNow(db)
     .then(async (sent) => {
       const updated = await runUpdate({

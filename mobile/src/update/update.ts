@@ -1,9 +1,11 @@
 import type { Activity, UpdatePage } from '@repo/contracts'
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
+import { COMMAND_APPLIES } from '@/outbox/commands'
+import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
 
 export type PhoneDatabase = BaseSQLiteDatabase<'sync', unknown, typeof schema>
 
@@ -39,27 +41,57 @@ const writeUpdateState = (
     .onConflictDoUpdate({ target: schema.updateState.id, set: state })
     .run()
 
+const acceptedIds = (db: PhoneDatabase): string[] =>
+  db
+    .select({ id: schema.outbox.id })
+    .from(schema.outbox)
+    .where(eq(schema.outbox.status, 'accepted'))
+    .all()
+    .map(({ id }) => id)
+
 /**
  * Stores one page of changes and its cursor together, so a phone that loses
- * signal between pages carries on from the last page it stored.
+ * signal between pages carries on from the last page it stored. The last page
+ * also drops the Commands `settled` names, accepted before this Update began,
+ * since what TrainWise made of them has now arrived.
  */
 export const storePage = (
   db: PhoneDatabase,
   page: UpdatePage,
-  now: Date
+  {
+    now,
+    settled,
+    applies,
+  }: {
+    readonly now: Date
+    readonly settled: readonly string[]
+    readonly applies: AnyApplies
+  }
 ): void => {
   db.transaction((tx) => {
-    for (const activity of page.activities.changed) {
-      const row = toRow(activity)
-      tx.insert(schema.activities)
-        .values(row)
-        .onConflictDoUpdate({ target: schema.activities.id, set: row })
-        .run()
+    const pending = hasPending(tx)
+    // Into both, so with nothing pending the shown table needs no rebuild.
+    for (const table of [schema.confirmedActivities, schema.activities]) {
+      for (const activity of page.activities.changed) {
+        const row = toRow(activity)
+        tx.insert(table)
+          .values(row)
+          .onConflictDoUpdate({ target: table.id, set: row })
+          .run()
+      }
+      if (page.activities.removed.length > 0)
+        tx.delete(table).where(inArray(table.id, page.activities.removed)).run()
     }
-    if (page.activities.removed.length > 0)
-      tx.delete(schema.activities)
-        .where(inArray(schema.activities.id, page.activities.removed))
+    if (!page.hasMore && settled.length > 0)
+      tx.delete(schema.outbox)
+        .where(
+          and(
+            inArray(schema.outbox.id, [...settled]),
+            eq(schema.outbox.status, 'accepted')
+          )
+        )
         .run()
+    if (pending) rebuild(tx, applies)
     // Updated only once caught up, so a screen never claims to be current halfway through.
     writeUpdateState(
       tx,
@@ -77,12 +109,16 @@ export const storePage = (
 export const runUpdate = async ({
   db,
   fetchPage,
+  applies = COMMAND_APPLIES,
   now = () => new Date(),
 }: {
   readonly db: PhoneDatabase
   readonly fetchPage: (cursor: string | null) => Promise<ApiResult<UpdatePage>>
+  readonly applies?: AnyApplies
   readonly now?: () => Date
 }): Promise<UpdateOutcome> => {
+  // Only these: one accepted while the Update runs may come after the pages it fetches.
+  const settled = acceptedIds(db)
   const fail = (failure: Failure): Failure => {
     writeUpdateState(db, { failure: failure.reason })
     return failure
@@ -94,7 +130,7 @@ export const runUpdate = async ({
     // A page that promises more without moving on would have the phone ask forever.
     if (result.data.hasMore && result.data.cursor === cursor)
       return fail({ ok: false, reason: 'failed' })
-    storePage(db, result.data, now())
+    storePage(db, result.data, { now: now(), settled, applies })
     if (!result.data.hasMore) return { ok: true }
   }
 }

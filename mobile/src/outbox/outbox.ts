@@ -12,6 +12,9 @@ import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
+import { COMMAND_APPLIES } from './commands'
+import { type AnyApplies, rebuild } from './replay'
+
 type Failure = Extract<ApiResult<unknown>, { ok: false }>
 
 export type SendOutcome = { readonly ok: true } | Failure
@@ -19,11 +22,7 @@ export type SendOutcome = { readonly ok: true } | Failure
 /** A transaction on the phone's database, or the database itself. */
 type Writer = Pick<PhoneDatabase, 'insert'>
 
-/**
- * Adds a Command to the outbox. Call it in the transaction that writes the
- * change to the phone's own tables, so a screen shows the change at once and
- * the change is never kept without the Command that sends it.
- */
+/** Adds a Command to the outbox, without applying it; `saveCommand` does both. */
 export const addCommand = <N extends CommandName>(
   tx: Writer,
   command: {
@@ -34,6 +33,27 @@ export const addCommand = <N extends CommandName>(
   }
 ): void => {
   tx.insert(schema.outbox).values(command).run()
+}
+
+/**
+ * Saves a change: applies the Command to the phone's own tables and adds it
+ * to the outbox, in one transaction, so a screen shows the change at once and
+ * the change is never kept without the Command that sends it.
+ */
+export const saveCommand = <N extends CommandName>(
+  db: PhoneDatabase,
+  command: {
+    readonly id: string
+    readonly name: N
+    readonly payload: CommandPayload<N>
+    readonly createdAt: Date
+  },
+  applies: AnyApplies = COMMAND_APPLIES
+): void => {
+  db.transaction((tx) => {
+    applies[command.name]?.(tx, command.payload as never)
+    addCommand(tx, command)
+  })
 }
 
 const waiting = (db: PhoneDatabase): Command[] =>
@@ -54,14 +74,19 @@ const waiting = (db: PhoneDatabase): Command[] =>
 // One transaction, so a crash keeps either every answer of a batch or none, and none is lost to a resend.
 const storeAnswers = (
   db: PhoneDatabase,
-  answers: readonly CommandAnswer[]
+  answers: readonly CommandAnswer[],
+  applies: AnyApplies
 ): void => {
   db.transaction((tx) => {
     const accepted = answers.flatMap((answer) =>
       answer.status === 'accepted' ? [answer.id] : []
     )
+    // Kept, and still applied, until an Update brings what TrainWise made of it.
     if (accepted.length > 0)
-      tx.delete(schema.outbox).where(inArray(schema.outbox.id, accepted)).run()
+      tx.update(schema.outbox)
+        .set({ status: 'accepted' })
+        .where(inArray(schema.outbox.id, accepted))
+        .run()
     for (const answer of answers)
       if (answer.status === 'refused')
         tx.update(schema.outbox)
@@ -72,6 +97,7 @@ const storeAnswers = (
           })
           .where(eq(schema.outbox.id, answer.id))
           .run()
+    if (answers.some(({ status }) => status === 'refused')) rebuild(tx, applies)
   })
 }
 
@@ -104,8 +130,10 @@ const countFailure = (db: PhoneDatabase, failure: Failure): void => {
 export const sendWaiting = async ({
   db,
   post,
+  applies = COMMAND_APPLIES,
 }: {
   readonly db: PhoneDatabase
+  readonly applies?: AnyApplies
   readonly post: (
     commands: readonly Command[]
   ) => Promise<ApiResult<CommandAnswers>>
@@ -120,7 +148,7 @@ export const sendWaiting = async ({
     }
     const sent = new Set(batch.map(({ id }) => id))
     const answers = result.data.answers.filter(({ id }) => sent.has(id))
-    storeAnswers(db, answers)
+    storeAnswers(db, answers, applies)
     if (answers.length < batch.length) {
       const failed = { ok: false, reason: 'failed' } as const
       countFailure(db, failed)
@@ -136,17 +164,24 @@ export const dismissRefused = (db: PhoneDatabase, id: string): void => {
     .run()
 }
 
-/** Gives up on a stuck Command, so the changes behind it can go. */
-export const discardStuck = (db: PhoneDatabase, id: string): void => {
-  db.delete(schema.outbox)
-    .where(
-      and(
-        eq(schema.outbox.id, id),
-        eq(schema.outbox.status, 'waiting'),
-        gte(schema.outbox.failures, STUCK_AFTER)
+/** Gives up on a stuck Command, and takes its change off the screens, so the changes behind it can go. */
+export const discardStuck = (
+  db: PhoneDatabase,
+  id: string,
+  applies: AnyApplies = COMMAND_APPLIES
+): void => {
+  db.transaction((tx) => {
+    tx.delete(schema.outbox)
+      .where(
+        and(
+          eq(schema.outbox.id, id),
+          eq(schema.outbox.status, 'waiting'),
+          gte(schema.outbox.failures, STUCK_AFTER)
+        )
       )
-    )
-    .run()
+      .run()
+    rebuild(tx, applies)
+  })
 }
 
 /**

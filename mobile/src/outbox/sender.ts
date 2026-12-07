@@ -4,6 +4,7 @@ import type { ApiResult } from '@/api/client'
 import type { PhoneDatabase } from '@/update/update'
 
 import { type SendOutcome, sendWaiting } from './outbox'
+import type { AnyApplies } from './replay'
 
 type Post = (commands: readonly Command[]) => Promise<ApiResult<CommandAnswers>>
 
@@ -39,9 +40,11 @@ export interface Sender {
 export const createSender = ({
   db,
   post,
+  applies,
 }: {
   readonly db: PhoneDatabase
   readonly post: Post
+  readonly applies?: AnyApplies
 }): Sender => {
   let running: Promise<SendOutcome> | undefined
   let failures = 0
@@ -72,7 +75,7 @@ export const createSender = ({
     // sendWaiting reads the outbox again after each batch, so a change saved meanwhile goes too.
     if (running !== undefined) return running
     clearTimeout(timer)
-    running = sendWaiting({ db, post: postUnlessStopped }).then(
+    running = sendWaiting({ db, post: postUnlessStopped, applies }).then(
       (outcome) => {
         running = undefined
         // Signed out, not configured or rejected waits for the next start instead.
