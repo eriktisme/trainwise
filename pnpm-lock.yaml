@@ -199,8 +199,8 @@ catalogs:
       specifier: 4.2.0
       version: 4.2.0
     '@evandam93/dev-env':
-      specifier: 0.6.0
-      version: 0.6.0
+      specifier: 0.7.0
+      version: 0.7.0
     '@sentry/cloudflare':
       specifier: 11.23.0
       version: 11.23.0
@@ -268,7 +268,7 @@ importers:
     devDependencies:
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.6.0(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@24.19.4)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))
+        version: 0.7.0(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@24.19.4)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))
       oxfmt:
         specifier: 'catalog:'
         version: 0.81.0
@@ -326,7 +326,7 @@ importers:
         version: 4.2.0(effect@4.2.0)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.6.0(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@24.19.4)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))
+        version: 0.7.0(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@24.19.4)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))
       '@repo/config':
         specifier: workspace:*
         version: link:../packages/config
@@ -1715,8 +1715,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@evandam93/dev-env@0.6.0':
-    resolution: {integrity: sha512-FACeBgyQZyLdOaGWxWt4evrkke7maECTMevTkcdTOh7+Xb85iW7CexRdMVLFuxF9uAjvC7JzHQVcez5mZiM2rw==}
+  '@evandam93/dev-env@0.7.0':
+    resolution: {integrity: sha512-18HCp7zm8noQ4PGDJ3ykv+EtLP4v0qGOMPtKEL285nDED76l/YnWpREcgzbU1t9O0Laz/u6oEZi2KkBLiOc35Q==}
     engines: {node: '>=22.17'}
     hasBin: true
     peerDependencies:
@@ -7900,7 +7900,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@evandam93/dev-env@0.6.0(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@24.19.4)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))':
+  '@evandam93/dev-env@0.7.0(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@24.19.4)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))':
     dependencies:
       get-tsconfig: 4.14.6
       oxc-parser: 0.127.0

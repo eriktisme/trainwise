@@ -22,7 +22,7 @@ catalog:
   '@clerk/backend': 3.36.2
   '@cloudflare/workers-types': 5.20261203.1
   '@effect/platform-node': 4.2.0
-  '@evandam93/dev-env': 0.6.0
+  '@evandam93/dev-env': 0.7.0
   '@sentry/cloudflare': 11.23.0
   '@types/node': ^24.0.0
   '@types/pg': 8.23.1
@@ -54,4 +54,4 @@ minimumReleaseAgeExclude:
   - turbo@2.11.14
   - '@clerk/backend@3.36.2'
   - '@clerk/expo@4.18.4'
-  - '@evandam93/dev-env@0.6.0'
+  - '@evandam93/dev-env@0.6.0 || 0.7.0'
