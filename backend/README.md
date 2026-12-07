@@ -318,7 +318,7 @@ Each message's ID is made from the Athlete and the night's date, so a retried st
 
 The jobs Worker logs in as `trainwise_jobs_worker`, through a Hyperdrive of its own, so its login and the API's never share a pool or a password.
 The login can log in and holds nothing else: it is `NOINHERIT`, and is granted `trainwise_relay`, `trainwise_jobs`, `trainwise_api` and `trainwise_mirror`, each with `INHERIT FALSE`.
-A transaction takes the role it needs with `SET LOCAL ROLE`, which `Connection.asRelay`, `Connection.asJob` and `takeJobRole` do, so it never holds two roles' privileges at once, and `RESET ROLE` leaves it with nothing.
+Each transaction takes the one role it needs with `SET LOCAL ROLE`, which `Connection.asRelay` does, so a transaction never holds two roles' privileges at once, and `RESET ROLE` leaves it with nothing.
 A handler may move from one role to the next inside its transaction, as the Sync of Thresholds does, and each move also sets or clears the User it acts for.
 
 `trainwise_relay` reaches only the `outbox` schema: it reads and deletes messages, sets their `relayed_at` and `dead_at`, and reads, adds, counts and deletes handled records.
