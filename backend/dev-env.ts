@@ -29,7 +29,10 @@ export default defineManifest({
   shared: [
     'domain/db/migrations/**',
     'domain/db/local-worker-login.sql',
+    'tests/scenarios/budget.ts',
     '/packages/config/**',
+    '/.github/actions/**',
+    '/.github/workflows/ci.yml',
     'turbo.json',
   ],
   // Runs before the Workers start on every dev start; a test file migrates its own empty database.

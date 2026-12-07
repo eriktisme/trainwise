@@ -31,6 +31,8 @@ export const integrationConfig = defineConfig({
      */
     setupFiles: ['@evandam93/dev-env/lane-slot'],
     fileParallelism: false,
+    // A retry hides a flaky test; fix or delete it instead.
+    retry: 0,
     hookTimeout: 180_000,
     testTimeout: 180_000,
   },

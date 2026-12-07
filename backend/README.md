@@ -195,6 +195,66 @@ pnpm cloud:deploy   # shows the plan, asks, and applies it
 The deploy prints the API's `workers.dev` address as `apiUrl`.
 Alchemy keeps its record of what is deployed in the Cloudflare account, so a deploy from another machine sees the same state.
 
+## Testing
+
+The backend has two kinds of tests.
+Unit tests, named `*.spec.ts`, run in plain Node with no Docker, so `pnpm --filter backend tests` runs every one of them in seconds.
+Integration tests, named `*.integration.spec.ts`, start a real Postgres in Docker and the Workers in Miniflare, Cloudflare's local runtime, through [dev-env](https://github.com/eriktisme/dev-env#readme), and drive them as the app would.
+They take seconds each rather than milliseconds, so they are kept for what only the real thing can prove.
+
+### What becomes an integration test
+
+Only what needs real Postgres or the Worker runtime:
+
+- Keeping each athlete's data apart: row-level security, the roles a request runs as, and a check that every table has a policy.
+- Migrations applying to an empty database.
+- Guarantees that come from Postgres, such as a retried write made harmless by a unique constraint, two writes racing, or a version check refusing a stale write.
+- Events crossing contexts, from the outbox through the queue to the handler.
+- For each HTTP endpoint or sync command, one test that it works and one that it is refused, signed out or for another athlete.
+- Webhook signature checks, end to end.
+
+Everything else is a unit test, without Docker:
+
+- The Training Engine and its golden scenarios.
+- Every validation branch and error case of a use case, through its port with an in-memory adapter.
+- Contract schemas.
+- Mapping a provider's payload, from a recorded fixture.
+- Scrubbing, and logic like it.
+
+An integration test never reaches the network.
+Clerk, Intervals.icu and Claude are faked at their HTTP boundary, as `tests/clerk.ts` fakes Clerk with a key pair made for each run, so a test fails because the code is wrong and never because a service is down.
+
+### Running them
+
+Docker must be running; without it they fail rather than pass with nothing tested.
+From the repository root:
+
+```bash
+pnpm tests:integration:affected   # the specs your changes since master reach
+pnpm tests:integration            # every spec
+```
+
+CI runs them in its `integration tests` job: on a pull request, the specs its changes reach, from the merge base with master, and on master, every spec.
+The job, install included, is stopped after 5 minutes.
+It runs one lane at a time, because on its 2-core runner two lanes side by side slowed every file: the health spec took 11.3 seconds with its lane reset, against 9.1 with one lane.
+
+### Keeping them fast
+
+Each spec file has 10 seconds, and a file that takes longer fails, even when every test in it passed.
+`tests/scenarios/budget.ts`, a Vitest setup file, measures it and fails the file from an `afterAll` that runs after the spec's own.
+A setup file was chosen over a reporter because it fails the file itself, by name, through Vitest's own result, where a reporter can only print a warning or fight Vitest over the exit code.
+
+The budget covers only what the spec decides: importing it, its own hooks and its tests.
+It leaves out waiting for a lane slot, and the `startTestEnvironment` call that empties the lane's data, or starts the lane for the first file a lane runs.
+That time depends on dev-env and the machine rather than on the spec, so counting it would fail a fast spec on a slow runner.
+It stays visible: each file prints a line such as `health.integration.spec.ts: spec 2.0 s of its 10 s budget, lane reset 4.0 s.`
+
+When a file goes over, make it faster, split it, or move what it checks into a unit test.
+Raising the budget for one file only hides the cost from the next person.
+
+Nothing is retried: Vitest's `retry` is 0 for integration tests.
+A test that passes on a second try hides a fault in the code or in the test, so a flaky test is fixed or deleted the same day.
+
 ## Layout
 
 | Path              | What it holds                                      |
