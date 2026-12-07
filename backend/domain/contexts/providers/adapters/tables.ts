@@ -48,6 +48,12 @@ export const imports = providersSchema
       connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
       status: importStatus('status').notNull(),
       activities: integer('activities').notNull().default(0),
+      // The last page counted in, so a page that runs again is not counted twice.
+      pages: integer('pages').notNull().default(0),
+      // When it started or last counted a page, so the sweep can find one that stopped moving.
+      advancedAt: timestamp('advanced_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
       finishedAt: timestamp('finished_at', { withTimezone: true }),
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]

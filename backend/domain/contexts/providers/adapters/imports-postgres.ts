@@ -1,6 +1,6 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, lt, sql } from 'drizzle-orm'
 
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, Transaction } from '@/domain/db/connection'
 
 import type { AthletesImports } from '../app/import'
 import type { Provider, StoredConnection } from '../domain/connection'
@@ -23,6 +23,8 @@ export const postgresAthletesImports = (
           connectedAt: imports.connectedAt,
           status: imports.status,
           activities: imports.activities,
+          pages: imports.pages,
+          advancedAt: imports.advancedAt,
           finishedAt: imports.finishedAt,
         })
         .from(imports)
@@ -34,6 +36,8 @@ export const postgresAthletesImports = (
         connectedAt,
         status: 'running' as const,
         activities: 0,
+        pages: 0,
+        advancedAt: connectedAt,
         finishedAt: null,
       }
       await tx
@@ -44,14 +48,16 @@ export const postgresAthletesImports = (
           set: fresh,
         })
     },
-    advance: async (by, finishedAt) => {
+    advance: async ({ page, by, finishedAt }) => {
       await tx
         .update(imports)
         .set({
           activities: sql`${imports.activities} + ${by}`,
+          pages: page,
+          advancedAt: sql`now()`,
           ...(finishedAt === null ? {} : { status: 'done', finishedAt }),
         })
-        .where(ofAthlete)
+        .where(and(ofAthlete, eq(imports.pages, page - 1)))
     },
     fail: async (at) => {
       await tx
@@ -96,4 +102,36 @@ export const forgetImport = async (
     .where(
       and(eq(imports.athleteId, athleteId), eq(imports.provider, provider))
     )
+}
+
+/** Every real Athlete's Import still running that has not counted a page in since `before`, read as trainwise_jobs. */
+export const stalledImports = (
+  tx: Transaction,
+  before: Date
+): Promise<{ athleteId: string }[]> =>
+  tx
+    .select({ athleteId: imports.athleteId })
+    .from(imports)
+    .where(and(eq(imports.status, 'running'), lt(imports.advancedAt, before)))
+
+/** Calls the Athlete's Import failed if it is still running and still has not moved since `before`. */
+export const failIfStalled = async (
+  { tx, athleteId }: AthleteScope,
+  provider: Provider,
+  before: Date,
+  at: Date
+): Promise<boolean> => {
+  const failed = await tx
+    .update(imports)
+    .set({ status: 'failed', finishedAt: at })
+    .where(
+      and(
+        eq(imports.athleteId, athleteId),
+        eq(imports.provider, provider),
+        eq(imports.status, 'running'),
+        lt(imports.advancedAt, before)
+      )
+    )
+    .returning({ athleteId: imports.athleteId })
+  return failed.length > 0
 }

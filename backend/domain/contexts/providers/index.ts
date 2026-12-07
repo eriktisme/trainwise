@@ -1,6 +1,6 @@
 import { asRealAthlete, currentAthlete } from '@/domain/contexts/athletes'
 import { recordActivitiesFrom } from '@/domain/contexts/training'
-import type { AthleteScope, Connection } from '@/domain/db/connection'
+import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { recordMessage } from '@/domain/outbox'
 
 import {
@@ -20,9 +20,11 @@ import { INTERVALS } from './domain/connection'
 import { httpIntervals, type IntervalsSettings } from './adapters/intervals'
 import { httpIntervalsActivities } from './adapters/intervals-activities'
 import {
+  failIfStalled,
   forgetImport,
   holdConnection,
   postgresAthletesImports,
+  stalledImports,
 } from './adapters/imports-postgres'
 import { postgresAthletesConnections } from './adapters/postgres'
 import { webCryptoSecrets } from './adapters/secrets'
@@ -35,9 +37,11 @@ export type { IntervalsSettings } from './adapters/intervals'
 export type { ImportEnd, RequestBudget, Steps } from './app/import'
 export type { Import, ImportStatus } from './domain/import'
 export {
-  decide as decideRequest,
+  type BudgetState,
+  EMPTY_BUDGET,
   INTERVALS_LIMITS,
-  type Permit,
+  pause as pauseBudget,
+  reserve as reserveRequest,
 } from './domain/budget'
 export { appReturnUrl } from './domain/approval'
 
@@ -137,7 +141,7 @@ export const importIntervalsHistory = async (
   run: {
     /** Opens a database connection for one step, since a Workflow may sleep for hours between steps. */
     readonly withConnection: <T>(
-      use: (connection: Connection) => Promise<T>
+      use: (connection: JobsConnection) => Promise<T>
     ) => Promise<T>
     readonly athleteId: string
     readonly connectedAt: Date
@@ -168,3 +172,30 @@ export const importIntervalsHistory = async (
     },
     run.connectedAt
   )
+
+/** An Import that has not counted a page in for this long has stopped for good, such as a Workflow that died. */
+export const STALLED_AFTER_MS = 2 * 60 * 60 * 1000
+
+/**
+ * Calls every stalled Import failed, so no Athlete sees one running for
+ * ever, and answers how many. It finds them across real Athletes as
+ * trainwise_jobs, which only reads, then fails each as its Athlete.
+ */
+export const failStalledImports = async (
+  connection: JobsConnection,
+  now: Date
+): Promise<number> => {
+  const before = new Date(now.getTime() - STALLED_AFTER_MS)
+  const stalled = await connection.acrossAthletes((tx) =>
+    stalledImports(tx, before)
+  )
+  let failed = 0
+  for (const { athleteId } of stalled)
+    if (
+      await asRealAthlete(connection, athleteId, (athlete) =>
+        failIfStalled(athlete, INTERVALS, before, now)
+      )
+    )
+      failed += 1
+  return failed
+}

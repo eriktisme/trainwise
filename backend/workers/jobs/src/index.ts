@@ -7,11 +7,12 @@ import {
 } from 'cloudflare:workers'
 
 import {
+  failStalledImports,
   type ImportEnd,
   importIntervalsHistory,
   type IntervalsConnected,
 } from '@/domain/contexts/providers'
-import { connect, type Connection } from '@/domain/db/connection'
+import { connect, type JobsConnection } from '@/domain/db/connection'
 import {
   forgetHandled,
   type Handler,
@@ -41,7 +42,7 @@ export type JobsEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
 
 const withConnection = async <T>(
   env: JobsEnv,
-  use: (connection: Connection) => Promise<T>
+  use: (connection: JobsConnection) => Promise<T>
 ): Promise<T> => {
   const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
   if (url === '') throw new Error('The jobs Worker has no database to reach.')
@@ -202,6 +203,10 @@ const handler = {
       throw new Error('A Cron Trigger has no run in schedule.ts.')
     if (run === 'relay') {
       await relay(env, 'hourly')
+      const failed = await withConnection(env, (connection) =>
+        failStalledImports(connection, new Date(controller.scheduledTime))
+      )
+      log({ service: SERVICE, event: 'stalled imports failed', count: failed })
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.
@@ -297,7 +302,7 @@ class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
           sleep: (name, ms) => step.sleep(name, ms),
         },
         budget: {
-          take: () => budget.take(),
+          reserve: () => budget.reserve(),
           pauseUntil: (at) => budget.pauseUntil(at),
         },
       },

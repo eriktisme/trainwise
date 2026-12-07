@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { importable } from '@/tests/fake-intervals/activities'
 import { importHarness } from '@/tests/import'
 
+import { SECOND_MS } from '../domain/budget'
 import { PAGE_SIZE } from '../domain/import'
+import { TooManyTries, TRIES_PER_PAGE } from './import'
 
 const HISTORY = 2 * PAGE_SIZE + 37
 
@@ -21,6 +24,22 @@ describe('the Import', () => {
       finishedAt: harness.clock,
     })
     expect(await harness.pagesAsked()).toHaveLength(3)
+  })
+
+  it('pages past Strava stubs and a trip to another time zone, keeping every Activity it can', async () => {
+    const harness = await importHarness()
+    // Strava stubs at a page's edge, and a trip that crosses a page boundary.
+    const shape = {
+      stravaEvery: 9,
+      stravaAt: [PAGE_SIZE - 1, 2 * PAGE_SIZE - 1],
+      travel: { from: 100, to: 140 },
+    }
+    await harness.fake('/_fake/history', { count: HISTORY, ...shape })
+
+    const end = await harness.run()
+
+    expect(end).toBe('done')
+    expect(harness.stored.size).toBe(importable(HISTORY, shape))
   })
 
   it('retries a failed page on its own, without fetching the pages before it again', async () => {
@@ -64,20 +83,61 @@ describe('the Import', () => {
     expect(end).toBe('done')
     expect(harness.workflow.sleeps).toEqual([7000])
     expect(harness.pausedUntil).toEqual([harness.clock.getTime() + 7000])
+    expect(harness.budget.reserved).toHaveLength(2)
     expect((await harness.pagesAsked()).map((page) => page.status)).toEqual([
       429, 200,
     ])
   })
 
-  it('waits for the budget before asking Intervals.icu, rather than asking anyway', async () => {
+  it('waits once per page for the time the budget reserved, never asking it again', async () => {
     const harness = await importHarness()
-    harness.permits.push({ granted: false, waitMs: 1200 })
+    await harness.fake('/_fake/history', { count: HISTORY })
+    // Other Imports already hold the next few seconds.
+    harness.budget.state = {
+      ...harness.budget.state,
+      last: harness.clock.getTime() + 3 * SECOND_MS,
+    }
 
     const end = await harness.run()
 
     expect(end).toBe('done')
-    expect(harness.workflow.sleeps).toEqual([1200])
-    expect(await harness.pagesAsked()).toHaveLength(1)
+    expect(harness.budget.reserved).toHaveLength(3)
+    expect(harness.workflow.sleeps).toHaveLength(3)
+    expect(new Set(harness.workflow.sleeps).size).toBe(3)
+  })
+
+  it('counts a page in once, when the page runs again after it was counted', async () => {
+    const harness = await importHarness()
+    await harness.fake('/_fake/history', { count: HISTORY })
+    harness.workflow.lose.add('page 2, try 1')
+
+    const end = await harness.run()
+
+    expect(end).toBe('done')
+    expect(harness.progress.current).toMatchObject({ activities: HISTORY })
+  })
+
+  it('says it failed once a page is rate limited too often, rather than asking for ever', async () => {
+    const harness = await importHarness()
+    await harness.fake('/_fake/activities/fail', {
+      status: 429,
+      times: TRIES_PER_PAGE,
+      retryAfter: '1',
+    })
+
+    await expect(harness.run()).rejects.toThrow(TooManyTries)
+
+    expect(harness.progress.current).toMatchObject({ status: 'failed' })
+  })
+
+  it('says it failed when a page is not newest first, rather than skipping Activities', async () => {
+    const harness = await importHarness()
+    await harness.fake('/_fake/history', { count: HISTORY, unordered: true })
+
+    const end = await harness.run()
+
+    expect(end).toBe('failed')
+    expect(harness.progress.current).toMatchObject({ status: 'failed' })
   })
 
   it('stops without using the token once the Athlete has disconnected', async () => {

@@ -150,7 +150,7 @@ describe('the Import', () => {
     const everything = JSON.stringify({ lines, failed, kept })
     expect(ended).toBe('done')
     expect(failed).toBeDefined()
-    expect(kept).toContain('wait')
+    expect(kept).toContain('rate limited')
     for (const each of [backingOff, failing]) {
       expect(everything).not.toContain(each.token)
       expect(everything).not.toContain(each.held.connection?.sealedAccessToken)

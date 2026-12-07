@@ -7,7 +7,12 @@ import {
   runImport,
   type Steps,
 } from '@/domain/contexts/providers/app/import'
-import type { Permit } from '@/domain/contexts/providers/domain/budget'
+import {
+  type BudgetState,
+  EMPTY_BUDGET,
+  pause,
+  reserve,
+} from '@/domain/contexts/providers/domain/budget'
 import type { StoredConnection } from '@/domain/contexts/providers/domain/connection'
 import type { Import } from '@/domain/contexts/providers/domain/import'
 import {
@@ -53,6 +58,8 @@ const issuedToken = async (
  */
 const workflowSteps = (retries: number) => {
   const done = new Map<string, unknown>()
+  /** Steps whose first success is lost before the Workflow keeps it, so they run again, as after a crash. */
+  const lose = new Set<string>()
   const tries: string[] = []
   const sleeps: number[] = []
   const steps: Steps = {
@@ -63,6 +70,7 @@ const workflowSteps = (retries: number) => {
         try {
           // Kept as JSON, as a Workflow keeps it, so a result that is not plain data shows.
           const result = JSON.parse(JSON.stringify((await work()) ?? null)) as T
+          if (lose.delete(name)) throw new Error(`Lost the result of ${name}.`)
           done.set(name, result)
           return result
         } catch (error) {
@@ -74,7 +82,7 @@ const workflowSteps = (retries: number) => {
       sleeps.push(ms)
     },
   }
-  return { steps, done, tries, sleeps }
+  return { steps, done, tries, sleeps, lose }
 }
 
 /** The Import for one Athlete, against the fake Intervals.icu in memory and an in-memory store. */
@@ -100,11 +108,16 @@ export const importHarness = async ({ retries = 3 } = {}) => {
       connectedAt,
       status: 'running',
       activities: 0,
+      pages: 0,
+      advancedAt: connectedAt,
       finishedAt: null,
     },
   }
   const stored = new Map<string, ProviderActivity>()
-  const permits: Permit[] = []
+  const budget: { state: BudgetState; reserved: number[] } = {
+    state: EMPTY_BUDGET,
+    reserved: [],
+  }
   const pausedUntil: number[] = []
   const workflow = workflowSteps(retries)
   const failing: { record?: (list: readonly ProviderActivity[]) => Error } = {}
@@ -112,9 +125,15 @@ export const importHarness = async ({ retries = 3 } = {}) => {
   const ports: ImportPorts = {
     steps: workflow.steps,
     budget: {
-      take: async () => permits.shift() ?? { granted: true },
+      reserve: async () => {
+        const reserved = reserve(budget.state, clock.getTime())
+        budget.state = reserved.state
+        budget.reserved.push(reserved.at)
+        return reserved.at
+      },
       pauseUntil: async (at) => {
         pausedUntil.push(at)
+        budget.state = pause(budget.state, at)
       },
     },
     intervals: httpIntervalsActivities(FAKE_URL, fetcher, () =>
@@ -128,11 +147,13 @@ export const importHarness = async ({ retries = 3 } = {}) => {
         imports: {
           find: async () => progress.current,
           start: async () => {},
-          advance: async (by, finishedAt) => {
+          advance: async ({ page, by, finishedAt }) => {
             if (progress.current === undefined) return
             progress.current = {
               ...progress.current,
               activities: progress.current.activities + by,
+              pages: page,
+              advancedAt: clock,
               ...(finishedAt === null ? {} : { status: 'done', finishedAt }),
             }
           },
@@ -175,7 +196,7 @@ export const importHarness = async ({ retries = 3 } = {}) => {
     held,
     progress,
     stored,
-    permits,
+    budget,
     pausedUntil,
     workflow,
     failing,

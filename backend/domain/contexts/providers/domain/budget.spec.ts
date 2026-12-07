@@ -1,46 +1,90 @@
 import { describe, expect, it } from 'vitest'
 
-import { DAY_MS, decide, QUARTER_HOUR_MS, retryAfterMs } from './budget'
+import {
+  type BudgetState,
+  DAY_MS,
+  EMPTY_BUDGET,
+  pause,
+  QUARTER_HOUR_MS,
+  type RequestLimits,
+  reserve,
+  retryAfterMs,
+  SECOND_MS,
+} from './budget'
 
-const LIMITS = { perDay: 6, perQuarterHour: 4, perSecond: 2 }
+const LIMITS = { perDay: 12, perQuarterHour: 6, perSecond: 2 }
 const NOW = 1_800_000_000_000
 
+const reserveMany = (
+  count: number,
+  nowOf: (index: number) => number,
+  limits: RequestLimits = LIMITS,
+  from: BudgetState = EMPTY_BUDGET
+) => {
+  let state = from
+  const times: number[] = []
+  for (let index = 0; index < count; index += 1) {
+    const reserved = reserve(state, nowOf(index), limits)
+    times.push(reserved.at)
+    state = reserved.state
+  }
+  return { times, state }
+}
+
+const mostInAnyWindow = (times: readonly number[], windowMs: number) =>
+  Math.max(
+    ...times.map(
+      (start) =>
+        times.filter((at) => at >= start && at < start + windowMs).length
+    )
+  )
+
 describe('the request budget', () => {
-  it('lets a request through while every window has room', () => {
-    expect(decide([NOW - 5000], 0, NOW, LIMITS)).toEqual({ granted: true })
+  it('gives takers that ask at the same moment each their own time, so none asks twice', () => {
+    const { times } = reserveMany(6, () => NOW)
+
+    expect(new Set(times).size).toBe(6)
+    expect(times[0]).toBe(NOW)
+    expect(times[1]).toBe(NOW + SECOND_MS / LIMITS.perSecond)
   })
 
-  it('holds a request back until the oldest in a full second has left it', () => {
-    expect(decide([NOW - 300, NOW - 100], 0, NOW, LIMITS)).toEqual({
-      granted: false,
-      waitMs: 700,
-    })
+  it('never reserves more than a window allows, however the takers arrive', () => {
+    const { times } = reserveMany(40, (index) => NOW + index * 7_000)
+
+    expect(mostInAnyWindow(times, SECOND_MS)).toBeLessThanOrEqual(2)
+    expect(mostInAnyWindow(times, QUARTER_HOUR_MS)).toBeLessThanOrEqual(6)
+    expect(mostInAnyWindow(times, DAY_MS)).toBeLessThanOrEqual(12)
   })
 
-  it('holds a request back until a full quarter of an hour has room', () => {
-    const sent = [60_000, 50_000, 40_000, 30_000].map((ago) => NOW - ago)
+  it('reserves the next time a full quarter of an hour has room', () => {
+    const { times } = reserveMany(7, () => NOW)
 
-    expect(decide(sent, 0, NOW, LIMITS)).toEqual({
-      granted: false,
-      waitMs: QUARTER_HOUR_MS - 60_000,
-    })
+    expect(times[6]).toBeGreaterThanOrEqual(NOW + QUARTER_HOUR_MS)
+    expect(times[6]).toBeLessThanOrEqual(NOW + QUARTER_HOUR_MS + 60_000)
   })
 
-  it('holds a request back until a full day has room', () => {
-    const sent = [5, 4, 3, 2].map((hours) => NOW - hours * 3_600_000)
-    sent.push(NOW - QUARTER_HOUR_MS - 2000, NOW - QUARTER_HOUR_MS - 1000)
+  it('reserves the next time a full day has room', () => {
+    const { times } = reserveMany(13, (index) => NOW + index * QUARTER_HOUR_MS)
 
-    expect(decide(sent, 0, NOW, LIMITS)).toEqual({
-      granted: false,
-      waitMs: DAY_MS - 5 * 3_600_000,
-    })
+    expect(times[12]).toBeGreaterThanOrEqual(NOW + DAY_MS)
   })
 
-  it('holds every request back while Intervals.icu asked to wait', () => {
-    expect(decide([], NOW + 7000, NOW, LIMITS)).toEqual({
-      granted: false,
-      waitMs: 7000,
+  it('holds every reservation back while Intervals.icu asked to wait', () => {
+    const paused = pause(EMPTY_BUDGET, NOW + 7000)
+
+    expect(reserve(paused, NOW, LIMITS).at).toBe(NOW + 7000)
+    expect(pause(paused, NOW + 1000)).toBe(paused)
+  })
+
+  it('keeps only a few counts, whatever the day held', () => {
+    const { state } = reserveMany(4000, (index) => NOW + index * 20_000, {
+      perDay: 4000,
+      perQuarterHour: 2000,
+      perSecond: 5,
     })
+
+    expect(state.minutes.length).toBeLessThanOrEqual(16)
+    expect(state.quarters.length).toBeLessThanOrEqual(97)
   })
 })
 
