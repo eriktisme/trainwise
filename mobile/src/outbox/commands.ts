@@ -12,4 +12,9 @@ export const COMMAND_APPLIES = {
   addGoalEvent: () => undefined,
   changeGoalEvent: () => undefined,
   removeGoalEvent: () => undefined,
+  // The phone keeps no Availability or Interruptions until their screens, #32, give them tables.
+  setAvailability: () => undefined,
+  addInterruption: () => undefined,
+  changeInterruption: () => undefined,
+  endInterruption: () => undefined,
 } satisfies Applies
