@@ -21,6 +21,7 @@ These are the rules that cost the most when missed.
 - **Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`,** from `tsconfig.aliases.json`.
 - **A Worker's name, compatibility settings and variable names live in its `wrangler.json`.** `alchemy.run.ts` reads them from there, so the local environment and the deploy cannot drift. A binding added to one is added to the other in the same change.
 - **Expected outcomes are returned as unions, and faults are thrown.** A log line names an error through `errorIdentity`, never by its message, and never carries a person's data.
+- **A new path the API serves outside `/v1/` is added to `workers/api/src/edge.ts` in the same change.** The edge blocks every other path, and `edge.spec.ts` fails until it is listed.
 - **Never deploy without being asked.**
 
 ## Integration tests

@@ -9,6 +9,12 @@ import * as Redacted from 'effect/Redacted'
 import { Client } from 'pg'
 
 import { scramVerifier } from './domain/db/scram-verifier'
+import {
+  API_HOST,
+  EMPTY_USER_AGENT,
+  SIGNED_OUT_REQUEST,
+  UNSERVED_PATH,
+} from './workers/api/src/edge'
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
@@ -161,6 +167,20 @@ export default Alchemy.Stack(
       settings: settingsOf(deadLettering),
     })
 
+    const rateLimits = Object.fromEntries(
+      wrangler.ratelimits.map(({ name, namespace_id, simple }) => {
+        if (simple.period !== 10 && simple.period !== 60)
+          throw new Error(`Rate limit ${name} needs a period of 10 or 60.`)
+        return [
+          name,
+          Cloudflare.RateLimit(name, {
+            namespaceId: namespace_id,
+            simple: { limit: simple.limit, period: simple.period },
+          }),
+        ]
+      })
+    )
+
     const api = yield* Cloudflare.Worker('api', {
       main: `./workers/api/${wrangler.main}`,
       compatibility: {
@@ -181,10 +201,57 @@ export default Alchemy.Stack(
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),
         // Seals Intervals.icu tokens at rest; replacing it means every Athlete connects again.
         PROVIDER_TOKEN_KEY: (yield* Alchemy.Random('provider-token-key')).text,
+        ...rateLimits,
       },
-      domain: 'api.trainwise.dev',
+      domain: API_HOST,
       // One public address, so the zone's security rules see every request.
       workersDev: false,
+    })
+
+    // The zone exists outside this stack; these resources own only its rules and bot setting.
+    const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
+
+    // Never a challenge or a country rule: the app and Intervals.icu cannot solve one, and athletes race abroad.
+    yield* Cloudflare.Ruleset.Ruleset('edge-firewall', {
+      zone,
+      phase: 'http_request_firewall_custom',
+      rules: [
+        {
+          description: 'Block every path the API does not serve',
+          expression: UNSERVED_PATH,
+          action: 'block',
+        },
+        {
+          description: 'Block requests with no user agent',
+          expression: EMPTY_USER_AGENT,
+          action: 'block',
+        },
+      ],
+    })
+
+    // The Free plan's one rule: 10 requests per IP in 10 seconds covers a deploy's health checks and an OAuth return.
+    yield* Cloudflare.Ruleset.Ruleset('edge-rate-limit', {
+      zone,
+      phase: 'http_ratelimit',
+      rules: [
+        {
+          description: 'Limit the paths that need no sign-in by IP',
+          expression: SIGNED_OUT_REQUEST,
+          action: 'block',
+          ratelimit: {
+            characteristics: ['cf.colo.id', 'ip.src'],
+            period: 10,
+            requestsPerPeriod: 10,
+            mitigationTimeout: 10,
+          },
+        },
+      ],
+    })
+
+    // It can challenge the app's requests, and the Free plan cannot exempt them.
+    yield* Cloudflare.BotManagement.BotManagement('bot-management', {
+      zoneId: zone.zoneId,
+      fightMode: false,
     })
 
     return { apiUrl: api.url }
