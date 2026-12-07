@@ -402,7 +402,7 @@ The Cloudflare token gets only the permission groups `alchemy.run.ts` needs, sco
 The list below is read from what `alchemy.run.ts` and Alchemy's state store create; the first deploy confirms it, since a missing one fails the deploy with Cloudflare's error:
 
 - Account: Workers Scripts, Hyperdrive, Queues and Secrets Store, all Edit, and Account Settings Read.
-- Zone `trainwise.dev`: Workers Routes, DNS and SSL and Certificates, all Edit.
+- Zone `trainwise.dev`: Workers Routes, DNS and SSL and Certificates, all Edit; Zone WAF Edit and Bot Management Edit, for the [edge rules](#at-the-edge); and Zone Read, which finds the zone for them.
 
 `alchemy provider cloudflare token` asks for the account's Global API Key once to create it, and never stores the key.
 
@@ -428,6 +428,49 @@ The API is served at `https://api.trainwise.dev`, a Workers custom domain in the
 The deploy makes the DNS record and the certificate itself, and turns the `workers.dev` address off.
 The jobs Worker gets no address at all: `workersDev` is off, since only its Cron Triggers, its queues and the API's service binding call it.
 Alchemy keeps its record of what is deployed in the Cloudflare account, so every deploy sees the same state.
+
+## Edge rules and budgets
+
+A public address is scanned by bots within hours of going live, and one account in a loop, or one person abusing the API, could run up costs for everyone.
+So Cloudflare's edge turns most of that away before it reaches the Worker, and the Worker gives each signed-in athlete a budget for what costs money.
+
+### At the edge
+
+`alchemy.run.ts` owns these rules in the `trainwise.dev` zone, which stays on Cloudflare's Free plan, so they are reviewed in a pull request and applied by the deploy.
+It owns the zone's whole custom rules phase and rate limiting phase, not only the API's part: every deploy replaces each phase with exactly the rules in `alchemy.run.ts`, so a rule added in the dashboard is wiped, and a rule for any other hostname in the zone, such as a future site, must be added there.
+
+- On `api.trainwise.dev`, every path the API does not serve is blocked, such as `/.env` or `/wp-login.php`.
+  The API serves `/health`, `/providers/intervals/return` and everything under `/v1/`, and `workers/api/src/edge.ts` lists them.
+  This is an allowlist rather than a list of scanner paths, so a new scanner needs no new rule.
+- A request to the API with no user agent is blocked; the app and a browser always send one.
+- The paths that need no sign-in, `/health` and `/providers/intervals/return`, are limited to 10 requests from one IP in 10 seconds, and an IP past that is blocked for 10 seconds.
+  The Free plan allows one such rule, with a 10 second period and a block action, and its expression may match only the path, not the host, as [Cloudflare's availability table](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) shows, so the rule applies to those paths on every hostname in the zone.
+  A future Intervals.icu webhook outside `/v1/` would share this rule's 10 requests in 10 seconds per IP, so the webhook slice has to plan for it, since Intervals.icu may send many events from one address.
+- Bot Fight Mode is off, because it can challenge the app's requests and the Free plan cannot exempt them.
+
+No rule challenges a request or filters by country: the app and Intervals.icu cannot solve a challenge, so it would only break them, and athletes travel abroad for races.
+
+`edge.spec.ts` fails when the API registers a route the allowlist would block, so a new route without its entry fails a test rather than production.
+The rule expressions and that check are built from the same two lists in `edge.ts`, so they cannot disagree.
+The Cloudflare side is reasoning from Alchemy's source and Cloudflare's documentation until the first deploy proves it.
+Applying them needs the deploy token's Zone WAF Edit and Bot Management Edit permissions, which [Setting it up](#setting-it-up) lists with the rest.
+
+### Budgets in the Worker
+
+Each costly operation has a budget per signed-in athlete, counted by a Workers Rate Limiting binding keyed by their Clerk user ID, and declared under `ratelimits` in `workers/api/wrangler.json`:
+
+| Binding           | Routes                                                   | Budget      |
+| ----------------- | -------------------------------------------------------- | ----------- |
+| `UPDATES_LIMIT`   | `GET /v1/updates`                                        | 60 a minute |
+| `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu, three routes | 10 a minute |
+
+60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
+Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.
+
+An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the binding does not say when its window ends.
+Another athlete is unaffected, which `tests/scenarios/budgets.integration.spec.ts` proves against Miniflare's own rate limiter.
+If the limiter itself fails, the request goes through and the error is logged and reported to Sentry, so an outage of rate limiting never takes a route down.
+Cloudflare counts each budget per location and only roughly, so a budget is a guard against runaway use, not an exact quota.
 
 ## Testing
 
