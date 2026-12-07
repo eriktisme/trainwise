@@ -19,7 +19,7 @@ flowchart LR
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
-- `domain/db`, the connection a Worker opens per request, the roles and settings row-level security reads, and the committed migrations.
+- `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
 - `domain/platform`, what every context shares: the one log shape, `errorIdentity`, which names an error without its message, and `checkSession`, which says who a request is from.
 - `tests/scenarios`, the end-to-end scenarios, which drive the running Workers against a real Postgres in Docker.
 
@@ -33,7 +33,7 @@ pnpm env:info --json     # the API's address
 pnpm env:stop
 ```
 
-Locally there is no Hyperdrive: dev-env passes the Worker `DATABASE_URL`, the address of the environment's own Postgres.
+Locally there is no Hyperdrive: dev-env passes the Worker `DATABASE_URL`, the address of the environment's own Postgres, logged in as `trainwise_worker`.
 
 ## Sessions
 
@@ -82,46 +82,86 @@ Three walls stand between them, and each holds on its own.
 
 ### Row-level security
 
+Every table has row-level security switched on, forced, and policies: rules Postgres adds to every query on the table, which keep only the signed-in athlete's rows.
+A query that forgets to filter by athlete still gets only those rows, and a record another athlete owns is answered "not found", the same as one that does not exist.
+
+The Worker connects as `trainwise_worker`, a login that owns no table, cannot bypass row-level security and is a member of `trainwise_api`, the role that holds the grants and that the policies name.
+So every query it runs is held to the policies, inside a request's transaction or outside one, even after `RESET ROLE`.
+Migrations run as a different login, the owner: locally the server's superuser, and deployed Neon's `neondb_owner`.
+
 Every request runs in one transaction, which `Connection.asUser` in `domain/db/connection.ts` opens.
-Its first statement takes the role `trainwise_api` and names the signed-in User, in the setting `app.user_id`.
-Once the request knows the User's Athlete, it names them too, in `app.athlete_id`.
-Both use `set_config` with its last argument `true`, which is the same as `SET LOCAL`: the settings last only until the transaction ends.
+Its first statement names the signed-in User in the setting `app.user_id`, with `set_config` and its last argument `true`, which is the same as `SET LOCAL`: the setting lasts only until the transaction ends, and a query outside a transaction sees no User and so no rows.
+A connection runs one such transaction at a time, and refuses the transaction's handle once its callback has settled.
 
-Every table carries `athlete_id` and has a policy, a rule Postgres adds to every query on it, that keeps only the rows whose `athlete_id` matches the setting.
-A query that forgets to filter by athlete still gets only the signed-in athlete's rows, and a record another athlete owns is answered "not found", the same as one that does not exist.
-A transaction that names no athlete sees no rows at all.
-The one exception is `athletes.athletes`, where a User becomes an Athlete: its rows also match on `app.user_id`, because a request knows only its User until it has read that row.
+The database works out the signed-in Athlete from the User itself, in `athletes.current_athlete_id()`, so a policy never trusts an Athlete ID the code chose.
+That function runs as its owner to read `athletes.athletes`, with a fixed `search_path`.
+The one table matched by User rather than Athlete is `athletes.athletes`, where a User becomes an Athlete.
 
-`trainwise_api` cannot log in and does not bypass row-level security.
-The login the Worker connects as is a different role: locally the server's superuser, and deployed Neon's `neondb_owner`, which owns the tables and, as Alchemy's Neon documentation says of every role Neon makes, may bypass row-level security.
-So that login never queries a table itself: `connect` hands out no raw database handle, only `ping` and `asUser`.
-The tables are also set to `FORCE ROW LEVEL SECURITY`, so their owner obeys the policies unless it bypasses them outright.
-Migrations run as the login, not as `trainwise_api`.
+Each table gets only the privileges the code uses, and a policy per command with an explicit check on what is written.
+An Athlete is added and read but never changed, so no request can move its Athlete to another User.
 
-Jobs that span athletes, such as a nightly pass over every athlete's Activities, will need a third role, with its own way in beside `asUser`, logged each time it is used.
+`domain/contexts/athletes/row-level-security.integration.spec.ts` proves all of this through the code and login the Worker uses locally, with queries that deliberately forget to filter.
+It also reads the catalogue, so any table the API can reach without row-level security, forced, and a policy, or with an `athlete_id` no policy names, fails it.
+
+### The pattern a new context copies
+
+A table with athlete data in any context's schema carries `athlete_id` and gets, in that context's access migration:
+
+```sql
+GRANT USAGE ON SCHEMA planning TO trainwise_api;
+GRANT SELECT, INSERT ON planning.workouts TO trainwise_api;  -- only what the code does
+CREATE POLICY workouts_select ON planning.workouts FOR SELECT TO trainwise_api
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+CREATE POLICY workouts_insert ON planning.workouts FOR INSERT TO trainwise_api
+  WITH CHECK (athlete_id = (SELECT athletes.current_athlete_id()));
+ALTER TABLE planning.workouts FORCE ROW LEVEL SECURITY;
+```
+
+Calling `athletes.current_athlete_id()` from another schema's policy is the one way a context leans on another's database objects: the function, not the table, so `athletes` can change how it stores Users.
+The `SELECT` around it makes Postgres call it once per query rather than once per row.
+
+### Roles and Neon
+
+The roles are made by `0001_roles.sql`.
+It assumes one login, the owner, runs every migration: the login that creates a role administers it, and another login could not change it later.
+A second login running them fails with "permission denied to grant role".
+
+Deployed, `alchemy.run.ts` generates a password for `trainwise_worker`, sets it with `ALTER ROLE` as the owner after the migrations, and points Hyperdrive at that login rather than the owner.
+The role is made in SQL, not with Alchemy's `Neon.Role`, because Alchemy's documentation says every role Neon's API makes is a member of `neon_superuser`, which bypasses row-level security.
+Locally, Postgres makes the login with its local password when its data directory is first made (`domain/db/local-worker-login.sql`), so the Worker can answer `/health` before any migration runs; a local database made before this change needs `pnpm env:reset backend`.
+
+None of the Neon side has run yet; it is reasoning until the first deploy:
+
+- that `neondb_owner` may `CREATE ROLE` and `GRANT trainwise_api TO trainwise_worker` on Postgres 17, and set a role's password with `ALTER ROLE`;
+- whether `neondb_owner` bypasses row-level security, which only matters to `athletes.current_athlete_id()`, and is covered either way by the `athletes_resolve` policy that lets the owner read the signed-in User's Athlete;
+- that Alchemy runs the password step after the migrations and before Hyperdrive, which follows from Hyperdrive taking the step's output as its password.
+
+Jobs that span athletes, such as a nightly pass over every athlete's Activities, will need their own login, logged each time it is used.
 None exists yet.
-
-`domain/contexts/athletes/row-level-security.integration.spec.ts` proves the policies hold through the code and login the Worker uses locally, with queries that deliberately forget to filter.
-It also proves the athlete is forgotten once a transaction ends, on the same connection.
 
 ### Behind Hyperdrive
 
 Deployed, the Worker reaches Neon through Hyperdrive, which shares a pool of connections among many requests.
 Hyperdrive pools by transaction: a client keeps one connection for the length of a transaction, and the connection is reset when it goes back to the pool, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).
-Since the role and both settings are set inside the request's transaction and end with it, we expect them to hold for every query of that request and never to reach another request's transaction on the same connection.
+Since `app.user_id` is set inside the request's transaction and ends with it, we expect it to hold for every query of that request and never to reach another request's transaction on the same connection.
 That is reasoning from the documentation and from the local test of the same property; nothing here has run against Hyperdrive.
+Even if a setting did leak, the Worker's login would still be held to the policies of whichever User it named.
 
 Hyperdrive can also cache the answers to reads.
 A cached answer is keyed by the query, not by the settings, so a query that forgot to filter could be answered for one athlete with what another athlete's request read.
 `alchemy.run.ts` turns caching off for that reason.
 
+### Errors and Sentry
+
+A database error's message holds the SQL and its parameters, such as a Clerk user ID or an Athlete's ID.
+Before an error report leaves for Sentry, `scrubEvent` in `domain/platform/sentry.ts` cuts it down to each error's class and code, as a log line is, and drops the request's headers, body and query string.
+
 ## Changing the database
 
-1. Change the context's tables in `domain/contexts/<name>/adapters/tables.ts`, and for a new context export them from `domain/db/schema.ts`.
-   Give every table an `athlete_id` and a policy for `trainwise_api`, as the `athletes` tables do.
+1. Change the context's tables in `domain/contexts/<name>/adapters/tables.ts`, with `.enableRLS()` on each, and for a new context export them from `domain/db/schema.ts`.
 2. `pnpm --filter backend db:generate` writes the SQL to `domain/db/migrations`.
-3. For a new schema or table, `pnpm --filter backend exec drizzle-kit generate --custom --name <name>_access` makes an empty migration; grant `trainwise_api` what it needs there and force row-level security on each table, as `0003_athletes_access.sql` does.
-   drizzle-kit writes policies but not grants.
+3. For a new schema or table, `pnpm --filter backend exec drizzle-kit generate --custom --name <name>_access` makes an empty migration; write its grants, policies and `FORCE` there, as [the pattern](#the-pattern-a-new-context-copies) shows.
+   drizzle-kit writes neither grants nor the function the policies call, so the policies live in SQL too.
 4. Read the SQL, and commit it with the schema.
 
 `pnpm env:start backend` applies it locally.
@@ -162,7 +202,7 @@ Alchemy keeps its record of what is deployed in the Cloudflare account, so a dep
 | `alchemy.run.ts`  | The cloud set-up: Neon, Hyperdrive and the Workers |
 | `dev-env.ts`      | The local environment: Postgres and the Workers    |
 | `domain/contexts` | The bounded contexts, each with its own tables     |
-| `domain/db`       | The connection, the roles and the migrations       |
+| `domain/db`       | The connection, the migrations and the local login |
 | `domain/platform` | Logging and what else every context shares         |
 | `workers/api`     | The API Worker and its `wrangler.json`             |
 | `tests/scenarios` | The end-to-end scenarios                           |
