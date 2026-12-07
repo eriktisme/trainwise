@@ -2,56 +2,66 @@ import type { ErrorEvent } from '@sentry/cloudflare'
 
 import { errorIdentity } from './log'
 
-// What a Worker's event may keep of its contexts: where and how it ran.
+/** The context the API sets on an error report, naming its route pattern. */
+export const ROUTE_CONTEXT = 'route'
+
 const KEPT_CONTEXTS = new Set(['trace', 'runtime', 'cloud_resource'])
 
-const withoutQuery = (url: string | undefined): string | undefined =>
-  url?.split('?')[0]
+const routeOf = (event: ErrorEvent): string | undefined => {
+  const pattern = event.contexts?.[ROUTE_CONTEXT]?.pattern
+  return typeof pattern === 'string' ? pattern : undefined
+}
 
-/*
- * What an error report may carry to Sentry, held to the rule a log line keeps:
- * an error's class and code, never its message. A database error's message
- * holds the SQL and its parameters, such as a Clerk user ID or an Athlete's
- * ID, and its cause's detail can quote a row. So every exception keeps only
- * its type, the outermost names the whole chain by `errorIdentity`, and
- * anything else that could hold an error's properties or a request's body or
- * headers is dropped.
+/**
+ * What an error report may carry to Sentry: only the fields listed here, and
+ * of an error, its class and code, as a log line does.
  */
 export const scrubEvent = (
   event: ErrorEvent,
   original: unknown
 ): ErrorEvent => {
   const values = event.exception?.values ?? []
-  const last = values.length - 1
+  const route = routeOf(event)
   return {
-    ...event,
-    message: undefined,
-    extra: undefined,
-    exception:
-      event.exception === undefined
-        ? undefined
-        : {
-            ...event.exception,
-            // Sentry lists an error's causes first and the error itself last.
-            values: values.map((exception, index) => ({
-              ...exception,
-              value: index === last ? errorIdentity(original) : exception.type,
-            })),
-          },
-    contexts:
-      event.contexts === undefined
-        ? undefined
-        : Object.fromEntries(
-            Object.entries(event.contexts).filter(([key]) =>
-              KEPT_CONTEXTS.has(key)
-            )
-          ),
-    request:
-      event.request === undefined
-        ? undefined
-        : {
-            method: event.request.method,
-            url: withoutQuery(event.request.url),
-          },
+    type: undefined,
+    event_id: event.event_id,
+    timestamp: event.timestamp,
+    platform: event.platform,
+    level: event.level,
+    environment: event.environment,
+    release: event.release,
+    sdk: event.sdk,
+    transaction: route,
+    exception: {
+      // Sentry lists an error's causes first and the error itself last.
+      values: values.map((exception, index) => ({
+        type: exception.type,
+        mechanism: exception.mechanism && {
+          type: exception.mechanism.type,
+          handled: exception.mechanism.handled,
+        },
+        stacktrace: exception.stacktrace && {
+          frames: exception.stacktrace.frames?.map((frame) => ({
+            ...frame,
+            vars: undefined,
+          })),
+        },
+        value:
+          index === values.length - 1
+            ? errorIdentity(original)
+            : exception.type,
+      })),
+    },
+    contexts: Object.fromEntries(
+      Object.entries(event.contexts ?? {}).filter(([key]) =>
+        KEPT_CONTEXTS.has(key)
+      )
+    ),
+    request: { method: event.request?.method, url: route },
+    breadcrumbs: event.breadcrumbs?.map(({ category, level, timestamp }) => ({
+      category,
+      level,
+      timestamp,
+    })),
   }
 }

@@ -2,15 +2,11 @@ import type { ErrorEvent } from '@sentry/cloudflare'
 import { DrizzleQueryError } from 'drizzle-orm/errors'
 import { describe, expect, it } from 'vitest'
 
-import { scrubEvent } from './sentry'
+import { ROUTE_CONTEXT, scrubEvent } from './sentry'
 
 const USER = 'user_2secretclerkid'
 const ATHLETE = '01a24f65-eb1b-7129-9456-831b75cb23b9'
 
-/*
- * A failed insert as drizzle throws it: its message holds the SQL and the
- * parameters, and its cause, Postgres's own error, quotes the row.
- */
 const failedInsert = () => {
   const cause = Object.assign(
     new Error('duplicate key value violates unique constraint'),
@@ -27,7 +23,6 @@ const failedInsert = () => {
   )
 }
 
-// The event Sentry builds from it, as its SDK lays one out.
 const eventOf = (error: DrizzleQueryError): ErrorEvent => ({
   type: undefined,
   message: error.message,
@@ -44,12 +39,28 @@ const eventOf = (error: DrizzleQueryError): ErrorEvent => ({
   contexts: {
     runtime: { name: 'cloudflare' },
     DrizzleQueryError: { params: error.params },
+    [ROUTE_CONTEXT]: { pattern: '/v1/athletes/:id' },
   },
   request: {
     method: 'GET',
-    url: `https://api.example/v1/me?user=${USER}`,
+    url: `https://api.example/v1/athletes/${ATHLETE}?user=${USER}`,
     headers: { authorization: 'Bearer token' },
   },
+  transaction: `GET /v1/athletes/${ATHLETE}`,
+  user: { id: USER },
+  tags: { userId: USER },
+  fingerprint: [USER],
+  logentry: { message: `failed for ${USER}` },
+  // consoleIntegration turns every log line into a breadcrumb.
+  breadcrumbs: [
+    {
+      category: 'console',
+      level: 'log',
+      timestamp: 1,
+      message: JSON.stringify({ event: 'request failed', userId: USER }),
+      data: { arguments: [USER] },
+    },
+  ],
 })
 
 describe('scrubEvent', () => {
@@ -72,5 +83,24 @@ describe('scrubEvent', () => {
     expect(scrubbed.exception?.values?.at(-1)?.value).toBe(
       'Error < DatabaseError 23505'
     )
+  })
+
+  it('names the route by its pattern, not the path it was called with', () => {
+    const error = failedInsert()
+
+    const scrubbed = scrubEvent(eventOf(error), error)
+
+    expect(scrubbed.request?.url).toBe('/v1/athletes/:id')
+    expect(scrubbed.transaction).toBe('/v1/athletes/:id')
+  })
+
+  it('keeps only when and what kind of thing each breadcrumb was', () => {
+    const error = failedInsert()
+
+    const scrubbed = scrubEvent(eventOf(error), error)
+
+    expect(scrubbed.breadcrumbs).toEqual([
+      { category: 'console', level: 'log', timestamp: 1 },
+    ])
   })
 })

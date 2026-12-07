@@ -5,7 +5,7 @@ import { type Context, Hono } from 'hono'
 import { currentAthlete, signIn } from '@/domain/contexts/athletes'
 import { type AthleteScope, connect } from '@/domain/db/connection'
 import { errorIdentity, log } from '@/domain/platform/log'
-import { scrubEvent } from '@/domain/platform/sentry'
+import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { checkSession, type Session } from '@/domain/platform/session'
 
 const SERVICE = 'api'
@@ -46,10 +46,7 @@ v1.use(async (c, next) => {
   return next()
 })
 
-/*
- * Runs `work` in one transaction for the signed-in Athlete, whom row-level
- * security then holds every query to. A fault rolls the whole of it back.
- */
+// A fault thrown by `work` rolls back everything the request wrote.
 const asSignedInAthlete = async <T>(
   c: Context<V1>,
   work: (scope: AthleteScope) => Promise<T>
@@ -97,7 +94,9 @@ app.onError((error, c) => {
     route: c.req.routePath,
     reason: errorIdentity(error),
   })
-  Sentry.captureException(error)
+  Sentry.captureException(error, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+  })
   return c.json({ error: 'internal' }, 500)
 })
 
@@ -106,7 +105,6 @@ export default Sentry.withSentry(
     // Empty locally, so nothing local reaches Sentry.
     dsn: env.SENTRY_DSN,
     environment: env.ENVIRONMENT,
-    // No SQL, parameters or person's data leaves for Sentry.
     beforeSend: (event, hint) => scrubEvent(event, hint.originalException),
   }),
   app
