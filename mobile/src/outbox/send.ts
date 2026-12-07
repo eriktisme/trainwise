@@ -1,7 +1,6 @@
 import { CommandAnswers } from '@repo/contracts'
 import { getRandomBytes } from 'expo-crypto'
 import { addNetworkStateListener } from 'expo-network'
-import { AppState } from 'react-native'
 import { v7 as uuidv7 } from 'uuid'
 
 import { callApi } from '@/api/client'
@@ -18,6 +17,8 @@ interface Sender {
   again: boolean
   failures: number
   retry?: ReturnType<typeof setTimeout>
+  // What a retry runs; an Update, once the app has started, so the screens catch up too.
+  retryWith?: () => void
 }
 
 const senders = new WeakMap<Database, Sender>()
@@ -48,6 +49,26 @@ const post = (db: Database) =>
       }),
   })
 
+const retriable = (outcome: SendOutcome): boolean =>
+  // Signed out or not configured waits for the next start instead.
+  !outcome.ok && (outcome.reason === 'offline' || outcome.reason === 'failed')
+
+/** Tries again later, after a delay that grows with each failure in a row. */
+export const retryLater = (db: Database): void => {
+  const sender = senderOf(db)
+  clearTimeout(sender.retry)
+  sender.failures += 1
+  sender.retry = setTimeout(
+    sender.retryWith ?? (() => void sendNow(db)),
+    retryDelay(sender.failures)
+  )
+}
+
+/** Starts the delay over, once everything a retry would do has worked. */
+export const caughtUp = (db: Database): void => {
+  senderOf(db).failures = 0
+}
+
 /**
  * Sends the outbox now. Only one send runs per database, so a Command is
  * never in two requests at once; asking while one runs sends again after it.
@@ -69,15 +90,9 @@ export const sendNow = (db: Database): Promise<SendOutcome> => {
   sender.running = run().then(
     (outcome) => {
       sender.running = undefined
-      if (outcome.ok) sender.failures = 0
-      // Signed out or not configured waits for the next start instead.
-      else if (outcome.reason === 'offline' || outcome.reason === 'failed') {
-        sender.failures += 1
-        sender.retry = setTimeout(
-          () => void sendNow(db),
-          retryDelay(sender.failures)
-        )
-      }
+      if (retriable(outcome)) retryLater(db)
+      // With a retry that does more than send, that retry says when it has caught up.
+      else if (outcome.ok && sender.retryWith === undefined) caughtUp(db)
       return outcome
     },
     (error: unknown) => {
@@ -101,17 +116,17 @@ export const saveChange = (
   void sendNow(db)
 }
 
-/** Sends now, and each time the app comes to the front or the phone gets signal, until the database is deleted. */
-export const sendInBackground = (db: Database): void => {
-  void sendNow(db)
-  const appState = AppState.addEventListener('change', (state) => {
-    if (state === 'active') void sendNow(db)
-  })
+/**
+ * Retries a failed send with `retry`, and runs it when the phone gets signal
+ * back, until the database is deleted. `retry` must send the outbox, and
+ * call `retryLater` or `caughtUp` once it knows how the rest went.
+ */
+export const sendInBackground = (db: Database, retry: () => void): void => {
+  senderOf(db).retryWith = retry
   const network = addNetworkStateListener(({ isInternetReachable }) => {
-    if (isInternetReachable === true) void sendNow(db)
+    if (isInternetReachable === true) retry()
   })
   onDelete(db, () => {
-    appState.remove()
     network.remove()
     clearTimeout(senderOf(db).retry)
   })

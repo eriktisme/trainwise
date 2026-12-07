@@ -3,7 +3,7 @@ import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
 import { type Database, onDelete } from '@/db/database'
-import { sendNow } from '@/outbox/send'
+import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 
 import { type UpdateOutcome, runUpdate } from './update'
 
@@ -19,8 +19,8 @@ export const updateNow = (db: Database): Promise<UpdateOutcome> => {
   if (current !== undefined) return current
   // The outbox goes first, so an Update never brings back what a change waiting to be sent replaced.
   const next = sendNow(db)
-    .then(() =>
-      runUpdate({
+    .then(async (sent) => {
+      const updated = await runUpdate({
         db,
         fetchPage: (cursor) =>
           callApi(
@@ -30,14 +30,28 @@ export const updateNow = (db: Database): Promise<UpdateOutcome> => {
             UpdatePage
           ),
       })
-    )
+      if (sent.ok && updated.ok) caughtUp(db)
+      // A failed send has already asked for a retry; a failed Update after a send that worked asks here.
+      else if (
+        sent.ok &&
+        !updated.ok &&
+        (updated.reason === 'offline' || updated.reason === 'failed')
+      )
+        retryLater(db)
+      return updated
+    })
     .finally(() => running.delete(db))
   running.set(db, next)
   return next
 }
 
-/** Updates now, and each time the app comes back to the front, until the database is deleted. */
+/**
+ * Sends the outbox and updates now, each time the app comes back to the
+ * front, when the phone gets signal back, and when a failed send is retried,
+ * until the database is deleted.
+ */
 export const updateInBackground = (db: Database): void => {
+  sendInBackground(db, () => void updateNow(db))
   void updateNow(db)
   const subscription = AppState.addEventListener('change', (state) => {
     if (state === 'active') void updateNow(db)
