@@ -10,10 +10,10 @@ const RecordChanges = <T extends z.ZodType>(record: T) =>
   })
 
 /**
- * One page of what changed for the signed-in Athlete since a cursor, as
- * `GET /v1/changes` answers it.
+ * One page of an Update: what changed for the signed-in Athlete since a
+ * cursor, as `GET /v1/updates` answers it.
  */
-export const ChangesPage = z.object({
+export const UpdatePage = z.object({
   activities: RecordChanges(Activity),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
@@ -21,4 +21,4 @@ export const ChangesPage = z.object({
   hasMore: z.boolean(),
 })
 
-export type ChangesPage = z.infer<typeof ChangesPage>
+export type UpdatePage = z.infer<typeof UpdatePage>

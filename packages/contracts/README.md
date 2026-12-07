@@ -12,14 +12,15 @@ It grows one shape at a time as endpoints and sync commands arrive.
 
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it.
-- `src/changes.ts`: `ChangesPage`, one page of what changed for the signed-in Athlete, which `GET /v1/changes` answers.
+- `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/index.ts`: everything the package exports.
 
-## Fetching what changed
+## Updates
 
-The app keeps its own copy of the Athlete's data, so it opens with no signal, and asks the API only for what changed since it last asked.
+The app keeps its own copy of the Athlete's data, so it opens with no signal.
+An Update, as [`GLOSSARY.md`](../../GLOSSARY.md) names it, asks the API only for what changed since the last one.
 
-`GET /v1/changes` answers with the first page of everything, and `GET /v1/changes?cursor=<cursor>` with what changed after the page that cursor came from.
+`GET /v1/updates` answers with the first page of everything, and `GET /v1/updates?cursor=<cursor>` with what changed after the page that cursor came from.
 Each page lists, per kind of record, the records to add or replace in full, and the IDs of records to remove.
 When `hasMore` is true, the app asks again straight away with the page's cursor.
 

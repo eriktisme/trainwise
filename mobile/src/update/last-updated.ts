@@ -1,7 +1,7 @@
 import type * as schema from '@/db/schema'
 
-type SyncState = Pick<
-  typeof schema.syncState.$inferSelect,
+type UpdateState = Pick<
+  typeof schema.updateState.$inferSelect,
   'updatedAt' | 'failure'
 >
 
@@ -48,7 +48,7 @@ const when = (at: Date, now: Date): string => {
 
 /** The line a screen shows about how current its data is, such as "Offline · updated at 09:30". */
 export const describeLastUpdated = (
-  state: SyncState | undefined,
+  state: UpdateState | undefined,
   now: Date
 ): string => {
   const updatedAt = state?.updatedAt ?? null

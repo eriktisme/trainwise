@@ -1,4 +1,4 @@
-import type { Activity, ChangesPage } from '@repo/contracts'
+import type { Activity, UpdatePage } from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { desc } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 
-import { fetchChanges, type PhoneDatabase } from './changes'
+import { runUpdate, type PhoneDatabase } from './update'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
 const openDatabase = (): PhoneDatabase => {
@@ -33,9 +33,9 @@ const activity = (id: string, name: string, startedAt: string): Activity => ({
 
 const page = (
   cursor: string,
-  activities: Partial<ChangesPage['activities']>,
+  activities: Partial<UpdatePage['activities']>,
   hasMore = false
-): ChangesPage => ({
+): UpdatePage => ({
   activities: { changed: [], removed: [], ...activities },
   cursor,
   hasMore,
@@ -45,7 +45,7 @@ const EASY = '0193a1b2-0000-7000-8000-000000000001'
 const LONG = '0193a1b2-0000-7000-8000-000000000002'
 
 /** Answers each call with the next result, and records the cursor it was asked with. */
-const api = (...results: ApiResult<ChangesPage>[]) => {
+const api = (...results: ApiResult<UpdatePage>[]) => {
   const cursors: (string | null)[] = []
   const fetchPage = async (cursor: string | null) => {
     cursors.push(cursor)
@@ -67,12 +67,12 @@ const names = (db: PhoneDatabase) =>
 
 const now = () => new Date('2026-12-07T09:30:00Z')
 
-const syncState = (db: PhoneDatabase) =>
-  db.select().from(schema.syncState).get()
+const updateState = (db: PhoneDatabase) =>
+  db.select().from(schema.updateState).get()
 
-const updatedAt = (db: PhoneDatabase) => syncState(db)?.updatedAt ?? null
+const updatedAt = (db: PhoneDatabase) => updateState(db)?.updatedAt ?? null
 
-describe('fetchChanges', () => {
+describe('runUpdate', () => {
   it('keeps what the API sent, so the screens have it with no signal', async () => {
     const db = openDatabase()
     const { fetchPage } = api({
@@ -85,7 +85,7 @@ describe('fetchChanges', () => {
       }),
     })
 
-    expect(await fetchChanges({ db, fetchPage })).toEqual({ ok: true })
+    expect(await runUpdate({ db, fetchPage })).toEqual({ ok: true })
     expect(names(db)).toEqual(['Long run', 'Easy run'])
   })
 
@@ -110,8 +110,8 @@ describe('fetchChanges', () => {
       }
     )
 
-    await fetchChanges({ db, fetchPage })
-    await fetchChanges({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
 
     expect(names(db)).toEqual(['Recovery run'])
   })
@@ -124,8 +124,8 @@ describe('fetchChanges', () => {
       { ok: true, data: page('c3', {}) }
     )
 
-    await fetchChanges({ db, fetchPage })
-    await fetchChanges({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
 
     expect(cursors).toEqual([null, 'c1', 'c2'])
   })
@@ -145,13 +145,13 @@ describe('fetchChanges', () => {
       { ok: true, data: page('c2', {}) }
     )
 
-    expect(await fetchChanges({ db, fetchPage })).toEqual({
+    expect(await runUpdate({ db, fetchPage })).toEqual({
       ok: false,
       reason: 'offline',
     })
     expect(names(db)).toEqual(['Easy run'])
 
-    await fetchChanges({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
     expect(cursors).toEqual([null, 'c1', 'c1'])
   })
 
@@ -163,10 +163,10 @@ describe('fetchChanges', () => {
       { ok: true, data: page('c2', {}) }
     )
 
-    await fetchChanges({ db, fetchPage, now })
+    await runUpdate({ db, fetchPage, now })
     expect(updatedAt(db)).toBeNull()
 
-    await fetchChanges({ db, fetchPage, now })
+    await runUpdate({ db, fetchPage, now })
     expect(updatedAt(db)).toEqual(now())
   })
 
@@ -177,11 +177,11 @@ describe('fetchChanges', () => {
       { ok: true, data: page('c1', {}) }
     )
 
-    await fetchChanges({ db, fetchPage })
-    expect(syncState(db)?.failure).toBe('offline')
+    await runUpdate({ db, fetchPage })
+    expect(updateState(db)?.failure).toBe('offline')
 
-    await fetchChanges({ db, fetchPage })
-    expect(syncState(db)?.failure).toBeNull()
+    await runUpdate({ db, fetchPage })
+    expect(updateState(db)?.failure).toBeNull()
   })
 
   it('stops when a page promises more without moving on', async () => {
@@ -191,7 +191,7 @@ describe('fetchChanges', () => {
       { ok: true, data: page('c1', {}, true) }
     )
 
-    expect(await fetchChanges({ db, fetchPage })).toEqual({
+    expect(await runUpdate({ db, fetchPage })).toEqual({
       ok: false,
       reason: 'failed',
     })

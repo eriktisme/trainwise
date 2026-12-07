@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c5b52b69-abc1-4347-a802-544566d8d61f",
+  "id": "e210f79e-fc9a-4990-9f81-21e1c3533a8a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activities": {
@@ -64,8 +64,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "sync_state": {
-      "name": "sync_state",
+    "update_state": {
+      "name": "update_state",
       "columns": {
         "id": {
           "name": "id",
@@ -101,9 +101,9 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {
-        "sync_state_one_row": {
-          "name": "sync_state_one_row",
-          "value": "\"sync_state\".\"id\" = 1"
+        "update_state_one_row": {
+          "name": "update_state_one_row",
+          "value": "\"update_state\".\"id\" = 1"
         }
       }
     }

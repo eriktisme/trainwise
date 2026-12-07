@@ -1,4 +1,4 @@
-import type { Activity, ChangesPage } from '@repo/contracts'
+import type { Activity, UpdatePage } from '@repo/contracts'
 import { eq, inArray } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
 
@@ -9,9 +9,9 @@ export type PhoneDatabase = BaseSQLiteDatabase<'sync', unknown, typeof schema>
 
 type Failure = Extract<ApiResult<unknown>, { ok: false }>
 
-export type FetchOutcome = { readonly ok: true } | Failure
+export type UpdateOutcome = { readonly ok: true } | Failure
 
-const SYNC_STATE_ID = 1
+const UPDATE_STATE_ID = 1
 
 const toRow = (activity: Activity): typeof schema.activities.$inferInsert => ({
   id: activity.id,
@@ -22,21 +22,21 @@ const toRow = (activity: Activity): typeof schema.activities.$inferInsert => ({
   distanceMeters: activity.distanceMeters,
 })
 
-const readSyncState = (db: PhoneDatabase) =>
+const readUpdateState = (db: PhoneDatabase) =>
   db
     .select()
-    .from(schema.syncState)
-    .where(eq(schema.syncState.id, SYNC_STATE_ID))
+    .from(schema.updateState)
+    .where(eq(schema.updateState.id, UPDATE_STATE_ID))
     .get()
 
-const writeSyncState = (
+const writeUpdateState = (
   db: PhoneDatabase,
-  state: Omit<typeof schema.syncState.$inferInsert, 'id'>
+  state: Omit<typeof schema.updateState.$inferInsert, 'id'>
 ) =>
   db
-    .insert(schema.syncState)
-    .values({ id: SYNC_STATE_ID, ...state })
-    .onConflictDoUpdate({ target: schema.syncState.id, set: state })
+    .insert(schema.updateState)
+    .values({ id: UPDATE_STATE_ID, ...state })
+    .onConflictDoUpdate({ target: schema.updateState.id, set: state })
     .run()
 
 /**
@@ -45,7 +45,7 @@ const writeSyncState = (
  */
 export const storePage = (
   db: PhoneDatabase,
-  page: ChangesPage,
+  page: UpdatePage,
   now: Date
 ): void => {
   db.transaction((tx) => {
@@ -61,7 +61,7 @@ export const storePage = (
         .where(inArray(schema.activities.id, page.activities.removed))
         .run()
     // Updated only once caught up, so a screen never claims to be current halfway through.
-    writeSyncState(
+    writeUpdateState(
       tx,
       page.hasMore
         ? { cursor: page.cursor, failure: null }
@@ -71,24 +71,24 @@ export const storePage = (
 }
 
 /**
- * Asks the API for everything that changed since the phone last asked, page
- * by page, and stores each page as it arrives.
+ * Updates the phone: asks the API for everything that changed since the last
+ * Update, page by page, and stores each page as it arrives.
  */
-export const fetchChanges = async ({
+export const runUpdate = async ({
   db,
   fetchPage,
   now = () => new Date(),
 }: {
   readonly db: PhoneDatabase
-  readonly fetchPage: (cursor: string | null) => Promise<ApiResult<ChangesPage>>
+  readonly fetchPage: (cursor: string | null) => Promise<ApiResult<UpdatePage>>
   readonly now?: () => Date
-}): Promise<FetchOutcome> => {
+}): Promise<UpdateOutcome> => {
   const fail = (failure: Failure): Failure => {
-    writeSyncState(db, { failure: failure.reason })
+    writeUpdateState(db, { failure: failure.reason })
     return failure
   }
   for (;;) {
-    const cursor = readSyncState(db)?.cursor ?? null
+    const cursor = readUpdateState(db)?.cursor ?? null
     const result = await fetchPage(cursor)
     if (!result.ok) return fail(result)
     // A page that promises more without moving on would have the phone ask forever.

@@ -24,19 +24,19 @@ export const activities = sqliteTable(
   (table) => [index('activities_started_at').on(table.startedAt)]
 )
 
-/** Where the phone is in the API's changes, in a single row. */
-export const syncState = sqliteTable(
-  'sync_state',
+/** How far the phone's last Update got, in a single row. */
+export const updateState = sqliteTable(
+  'update_state',
   {
     id: integer('id').primaryKey(),
     /** The cursor of the last page the phone stored, or null before the first. */
     cursor: text('cursor'),
     /** When the phone last caught up with every change, or null if it never has. */
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
-    /** Why the last try to fetch changes failed, or null when it worked. */
+    /** Why the last Update failed, or null when it worked. */
     failure: text('failure', {
       enum: ['not configured', 'offline', 'signed out', 'failed'],
     }),
   },
-  (table) => [check('sync_state_one_row', sql`${table.id} = 1`)]
+  (table) => [check('update_state_one_row', sql`${table.id} = 1`)]
 )

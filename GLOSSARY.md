@@ -170,7 +170,13 @@ _Avoid_: backfill, historical sync, migration
 **Sync**:
 Every later copy of what changed at a **Provider** since the last one, whether the **Provider** announced it, a schedule ran it or the **Athlete** asked for it.
 Like an **Import**, it is safe to repeat.
-_Avoid_: refresh, update, pull
+_Avoid_: refresh, pull
+
+**Update**:
+The phone copying from TrainWise everything that changed for the **Athlete** since its last **Update**, so its screens show the latest and still open with no signal.
+Each screen says when the last one finished.
+Where a **Sync** brings data into TrainWise from a **Provider**, an **Update** brings it from TrainWise to the phone.
+_Avoid_: sync, refresh, pull, fetch
 
 **Synthetic Athlete**:
 A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.

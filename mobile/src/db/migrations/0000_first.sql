@@ -8,10 +8,10 @@ CREATE TABLE `activities` (
 );
 --> statement-breakpoint
 CREATE INDEX `activities_started_at` ON `activities` (`started_at`);--> statement-breakpoint
-CREATE TABLE `sync_state` (
+CREATE TABLE `update_state` (
 	`id` integer PRIMARY KEY NOT NULL,
 	`cursor` text,
 	`updated_at` integer,
 	`failure` text,
-	CONSTRAINT "sync_state_one_row" CHECK("sync_state"."id" = 1)
+	CONSTRAINT "update_state_one_row" CHECK("update_state"."id" = 1)
 );

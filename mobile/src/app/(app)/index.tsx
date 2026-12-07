@@ -8,8 +8,8 @@ import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
-import { LastUpdatedLine } from '@/sync/last-updated-line'
-import { fetchChangesNow } from '@/sync/background'
+import { LastUpdatedLine } from '@/update/last-updated-line'
+import { updateNow } from '@/update/background'
 
 const readActivities = (db: Database) =>
   db.select().from(activities).orderBy(desc(activities.startedAt)).all()
@@ -20,7 +20,7 @@ export default function Home() {
   const rows = useLiveQuery(readActivities, TABLES)
   const db = useDatabase()
   const [, refresh, isRefreshing] = useActionState(async () => {
-    await fetchChangesNow(db)
+    await updateNow(db)
   }, undefined)
 
   return (

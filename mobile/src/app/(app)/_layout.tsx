@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native'
 
 import { DatabaseContext } from '@/db/context'
 import { phoneDatabase } from '@/db/database'
-import { fetchChangesInBackground } from '@/sync/background'
+import { updateInBackground } from '@/update/background'
 
 // Every screen here is for a signed-in person; the root layout keeps everyone else out.
 export default function SignedInLayout() {
@@ -20,7 +20,7 @@ export default function SignedInLayout() {
 
 // Screens read only from the phone's database, so they wait for it to match this build's tables.
 function WithDatabase({ userId }: { readonly userId: string }) {
-  const db = use(phoneDatabase(userId, fetchChangesInBackground))
+  const db = use(phoneDatabase(userId, updateInBackground))
 
   return (
     <DatabaseContext value={db}>

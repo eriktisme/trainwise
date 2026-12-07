@@ -11,7 +11,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/api`, how the app calls the API as the signed-in person.
 - `src/ui`, the building blocks every screen is made from, such as `Screen`, `Text`, `Button` and the tab bar, and `src/app/gallery.tsx`, a screen that shows them all in development builds.
 - `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
-- `src/sync`, fetching what changed from the API into that database, and the line that says when it last did.
+- `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
 - `src/activities`, how an Activity reads on screen.
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
@@ -135,10 +135,10 @@ The database is SQLite, through expo-sqlite, with Drizzle describing its tables 
 Each signed-in person gets their own file, and it is closed and deleted when they sign out, so someone else signing in on the same phone never sees it.
 If a person is signed out while the app is closed, their file stays until the app is reinstalled; nothing yet removes it at the next start.
 
-The app fills it by asking the API for what changed since it last asked, as [`@repo/contracts`](../packages/contracts/README.md#fetching-what-changed) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
-Each page of changes is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
+The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
+Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
-The API does not answer `GET /v1/changes` yet, so for now every try ends as "Could not update".
+The API does not answer `GET /v1/updates` yet, so for now every try ends as "Could not update".
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
 The app only reads in Stage 1; sending changes made on the phone arrives with the outbox in Stage 2.
