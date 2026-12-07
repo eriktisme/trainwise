@@ -26,4 +26,21 @@ export {
   IntervalsConnection,
   IntervalsRefusal,
 } from './providers'
+export {
+  Availability,
+  AvailabilityRefusal,
+  PreferredDay,
+  SetAvailability,
+  TimeOfDay,
+  Weekday,
+} from './availability'
+export {
+  AddInterruption,
+  ChangeInterruption,
+  EndInterruption,
+  Interruption,
+  InterruptionRefusal,
+  InterruptionType,
+  Restriction,
+} from './interruptions'
 export { UpdatePage } from './updates'
