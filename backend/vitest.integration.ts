@@ -10,9 +10,8 @@ import { defineConfig } from 'vitest/config'
  */
 const LANES = Number(process.env.INTEGRATION_LANES ?? '2')
 
-const LANES_SETUP = fileURLToPath(
-  new URL('./tests/scenarios/lanes.ts', import.meta.url)
-)
+const scenario = (file: string): string =>
+  fileURLToPath(new URL(`./tests/scenarios/${file}`, import.meta.url))
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -21,8 +20,15 @@ export default defineConfig({
     include: ['{domain,workers,tests}/**/*.integration.spec.ts'],
     globalSetup: [
       ...[integrationConfig.test?.globalSetup ?? []].flat(),
-      LANES_SETUP,
+      scenario('lanes.ts'),
     ],
+    // After the lane slot is held, so the budget's clock never counts the wait for one.
+    setupFiles: [
+      ...[integrationConfig.test?.setupFiles ?? []].flat(),
+      scenario('budget.ts'),
+    ],
+    // budget.ts's afterAll runs after every hook of the spec only in this order.
+    sequence: { hooks: 'stack' },
     fileParallelism: true,
     maxWorkers: LANES,
   },

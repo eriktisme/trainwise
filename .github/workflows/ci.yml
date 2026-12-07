@@ -57,3 +57,46 @@ jobs:
         run: echo "This change reaches no $TASK task."
         env:
           TASK: ${{ matrix.task }}
+
+  # On a pull request, only the specs its changes reach, as dev-env affected
+  # decides from the merge base with master; on master, every spec.
+  integration:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    # The whole job, install included, stays under 5 minutes; past that it is too slow to wait for.
+    timeout-minutes: 5
+    env:
+      # dev-env gives a lane to every 3 cores, which on this runner is one, so
+      # the second of the two lanes would wait. The runner runs nothing else.
+      DEV_ENV_LANE_SLOTS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - if: github.event_name == 'pull_request'
+        run: pnpm tests:integration:affected
+      - if: github.event_name != 'pull_request'
+        run: pnpm tests:integration
+
+  # The one check the ruleset requires, so a new job never needs a settings
+  # change to block a merge. It runs even when a job before it failed or was
+  # cancelled, and passes only when each passed or was skipped.
+  ci-passed:
+    name: CI passed
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    needs: [checks, integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ] && [ "$result" != skipped ]; then
+              echo "A job before this one ended as $result: $RESULTS."
+              exit 1
+            fi
+          done
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
