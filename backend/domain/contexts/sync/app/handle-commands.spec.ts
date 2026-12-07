@@ -24,7 +24,8 @@ const store = () => {
       ledger: {
         claim: async (id) => {
           const stored = ledger.get(id)
-          if (stored != null) return { claimed: false, outcome: stored }
+          if (stored === null) throw new Error('A claim was left unanswered.')
+          if (stored !== undefined) return { claimed: false, outcome: stored }
           claims.set(id, null)
           return { claimed: true }
         },
@@ -116,7 +117,7 @@ describe('handleCommands', () => {
     expect(commands.committed).toEqual([accepted.id])
   })
 
-  it('answers a refusal with its reason, and keeps nothing it wrote', async () => {
+  it('answers a refusal with its reason', async () => {
     const commands = store()
     const refusal = command('1', 'refuse')
 
@@ -130,7 +131,17 @@ describe('handleCommands', () => {
         message: 'TrainWise refused this change.',
       },
     ])
-    expect(commands.committed).toEqual([])
+  })
+
+  it('handles a Command it once refused as unknown, once it has a handler for it', async () => {
+    const commands = store()
+    const later = command('1', 'accept')
+
+    const before = await send(commands, [later], {})
+    const after = await send(commands, [later])
+
+    expect(before.answers[0]).toMatchObject({ reason: 'unknown command' })
+    expect(after.answers).toEqual([{ id: later.id, status: 'accepted' }])
   })
 
   it('refuses a Command it has no handler for, and carries on with the next', async () => {

@@ -33,16 +33,9 @@ const isKnown = <Scope>(
 const decide = <Scope>(
   unit: CommandTransaction<Scope>,
   command: Command,
+  name: CommandName,
   handlers: CommandHandlers<Scope>
 ): Promise<CommandOutcome> => {
-  const { name } = command
-  if (!isKnown(name, handlers))
-    return Promise.resolve(
-      refused(
-        COMMAND_REFUSALS.unknownCommand,
-        'TrainWise does not know this change yet. Update the app and make it again.'
-      )
-    )
   const payload = COMMAND_PAYLOADS[name].safeParse(command.payload)
   if (!payload.success)
     return Promise.resolve(
@@ -66,9 +59,18 @@ const handleOne = async <Scope>(
   command: Command,
   handlers: CommandHandlers<Scope>
 ): Promise<CommandAnswer> => {
+  // Not remembered, so once the API knows the name, the same Command is handled.
+  if (!isKnown(command.name, handlers))
+    return answerOf(
+      command.id,
+      refused(
+        COMMAND_REFUSALS.unknownCommand,
+        'TrainWise does not know this change yet. Update the app and make it again.'
+      )
+    )
   const claim = await unit.ledger.claim(command.id, command.name)
   if (!claim.claimed) return answerOf(command.id, claim.outcome)
-  const outcome = await decide(unit, command, handlers)
+  const outcome = await decide(unit, command, command.name, handlers)
   await unit.ledger.settle(command.id, outcome)
   return answerOf(command.id, outcome)
 }
