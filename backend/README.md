@@ -423,6 +423,7 @@ pnpm exec alchemy profile edit --add Neon         # a Neon API key
 
 The API is served at `https://api.trainwise.dev`, a Workers custom domain in the `trainwise.dev` zone of the same Cloudflare account, and the deploy prints it as `apiUrl`.
 The deploy makes the DNS record and the certificate itself, and turns the `workers.dev` address off.
+It also makes the DNS records the production Clerk instance asks for, listed in `CLERK_DNS` in `alchemy.run.ts`, with Cloudflare's proxy off, since Clerk verifies each by looking it up; a record added in the dashboard for any other name is left alone.
 The jobs Worker gets no address at all: `workersDev` is off, since only its Cron Triggers, its queues and the API's service binding call it.
 Alchemy keeps its record of what is deployed in the Cloudflare account, so every deploy sees the same state.
 

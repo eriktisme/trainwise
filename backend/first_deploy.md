@@ -49,6 +49,7 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
    | Account | Secrets Store    | Edit   |
    | Account | Account Settings | Read   |
    | Zone    | Workers Routes   | Edit   |
+   | Zone    | DNS              | Edit   |
    | Zone    | Zone WAF         | Edit   |
    | Zone    | Bot Management   | Edit   |
    | Zone    | Zone             | Read   |
@@ -62,8 +63,8 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 
 Note it as `CLOUDFLARE_API_TOKEN`.
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
-Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs neither DNS nor SSL permissions.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
 
@@ -116,10 +117,10 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
 1. In the [Clerk dashboard](https://dashboard.clerk.com), open the TrainWise application and switch to Production.
    If there is no production instance yet, create one, with `trainwise.dev` as its domain.
 2. Clerk lists DNS records to add, under Domains, as [its production guide](https://clerk.com/docs/guides/development/deployment/production) describes.
-   Add each one in Cloudflare, in the `trainwise.dev` zone's DNS records, with the proxy turned off (DNS only, the grey cloud).
-   Clerk checks each record by looking it up, and a proxied record answers with Cloudflare's addresses instead, so the check fails.
-3. Wait until Clerk shows every record as verified.
-   This can take from minutes to a few hours.
+   You do not add them: the deploy does, from `CLERK_DNS` in `alchemy.run.ts`, with the proxy off, since Clerk checks each record by looking it up and a proxied one answers with Cloudflare's addresses.
+   Compare Clerk's list with `CLERK_DNS`; if they differ, as they will for a new Clerk instance, change `CLERK_DNS` in a pull request before step 10.
+3. After step 10, press Verify in Clerk, and wait until it shows every record as verified.
+   This can take from minutes to a few hours, and steps 4 and 5 need none of it.
 4. Open API keys.
    Copy the Frontend API URL, which for production should be `https://clerk.trainwise.dev`, and note it as `CLERK_ISSUER`.
 5. On the same page, choose Show JWT public key, and copy the PEM Public Key into a file, `clerk-jwt.pem`, outside the repository, as [Clerk's manual JWT verification guide](https://clerk.com/docs/guides/sessions/manual-jwt-verification) shows.
