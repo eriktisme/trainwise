@@ -263,7 +263,7 @@ Each has a heading, a sentence saying what it shows, a legend naming every colou
 Above each chart a readout gives today or this week, and pressing and dragging across the chart, or tapping a bar, reads out that day or week instead; `useScrub` in `src/charts/scrub.ts` does this.
 VoiceOver reads the readout as the chart's value, and swiping up or down steps a week at a time.
 At the accessibility text sizes the axis numbers, which cannot grow, give way to a pointer to the table.
-The table of Fitness and Fatigue has a row a week, with that week's highest Fatigue, so a hard day between rows is not lost.
+The table of Fitness and Fatigue has a row a week, with that week's highest Fatigue as its Peak, so a hard day between rows is not lost.
 
 Fitness and Fatigue have their own colours, `fitness` and `fatigue` in `src/global.css`, apart from the Sports', since a colour stands for one thing.
 The three Sport colours and those two pass the dataviz skill's validator together with `--pairs all`, in both themes, and Fatigue's line is also dashed, so none relies on colour alone.

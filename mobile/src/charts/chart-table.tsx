@@ -42,7 +42,7 @@ export function ChartTable({
           {rest.map((column) => (
             <Text
               key={column}
-              className="flex-1 text-right font-sans text-xs font-semibold text-muted"
+              className="flex-1 pl-2 text-right font-sans text-xs font-semibold text-muted"
             >
               {column}
             </Text>
@@ -77,7 +77,7 @@ export function ChartTable({
             ) : (
               <Text
                 key={rest[index]}
-                className="flex-1 text-right font-sans text-sm text-foreground tabular-nums"
+                className="flex-1 pl-2 text-right font-sans text-sm text-foreground tabular-nums"
               >
                 {value}
               </Text>

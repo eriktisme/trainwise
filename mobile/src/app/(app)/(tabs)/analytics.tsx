@@ -185,7 +185,7 @@ function FitnessAndFatigue({
       table={
         <ChartTable
           testID="fitness-table"
-          columns={['Day', 'Fitness', 'Fatigue', 'Form', 'Week’s top Fatigue']}
+          columns={['Day', 'Fitness', 'Fatigue', 'Form', 'Peak']}
           rows={conditionRows(shown).map((row) => ({
             label: row.day,
             values: [row.fitness, row.fatigue, row.form, row.peakFatigue],

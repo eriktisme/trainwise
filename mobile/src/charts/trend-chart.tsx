@@ -173,7 +173,7 @@ export function TrendChart({
       </View>
       {ticks ? null : (
         <Text className="font-sans text-xs text-muted">
-          Show as a table for every value.
+          Every value is in the table.
         </Text>
       )}
     </View>
