@@ -130,7 +130,12 @@ export const turnPage = (
 } => {
   const seen = new Set(cursor.seen)
   const fresh = page.filter((activity) => !seen.has(activity.id))
-  const oldest = page.at(-1)?.start_date_local
+  // The earliest start, rather than the last one listed, so the order within a page cannot lose an Activity.
+  const oldest = page
+    .map((activity) => activity.start_date_local)
+    .filter((at) => at !== undefined)
+    .toSorted()
+    .at(0)
   // A short page is the last; so is a full one with nothing new, which would otherwise repeat forever.
   if (page.length < PAGE_SIZE || fresh.length === 0 || oldest === undefined)
     return { fresh, next: null }

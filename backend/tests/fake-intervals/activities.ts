@@ -22,7 +22,7 @@ export const fakeHistory = (count: number, now = Date.now()) => {
     const start = new Date(
       lastMidnight -
         Math.floor(index / 2) * day -
-        (index % 2 === 0 ? 10 : 6) * 60 * 60 * 1000
+        (index % 2 === 0 ? 6 : 10) * 60 * 60 * 1000
     )
     const moving = 1800 + (index % 7) * 600
     const endurance = type === 'Run' || type.endsWith('Ride')
@@ -51,6 +51,8 @@ export const fakeHistory = (count: number, now = Date.now()) => {
 interface Failure {
   readonly status: number
   times: number
+  /** How many requests to answer first. */
+  after?: number
   readonly retryAfter?: string
 }
 
@@ -75,6 +77,8 @@ export const addFakeActivities = (
   let history = fakeHistory(DEFAULT_HISTORY)
   let failure: Failure | undefined
   let holding = false
+  // How many requests to answer before holding the next.
+  let holdAfter = 0
   let held = 0
   let paceMs = 0
   const listed: Listed[] = []
@@ -94,7 +98,8 @@ export const addFakeActivities = (
       return c.json({ error: 'forbidden' }, answer(403) as 403)
     if (c.req.query('oldest') === undefined)
       return c.json({ error: 'oldest is required' }, answer(400) as 400)
-    if (holding) {
+    if (holding && holdAfter > 0) holdAfter -= 1
+    else if (holding) {
       held += 1
       // Polls rather than awaits a promise another request resolves, which workerd does not allow.
       const until = Date.now() + 9000
@@ -103,7 +108,9 @@ export const addFakeActivities = (
       held -= 1
     }
     if (paceMs > 0) await sleep(paceMs)
-    if (failure !== undefined && failure.times > 0) {
+    if (failure !== undefined && (failure.after ?? 0) > 0)
+      failure.after = (failure.after ?? 0) - 1
+    else if (failure !== undefined && failure.times > 0) {
       failure.times -= 1
       const { status, retryAfter } = failure
       return c.json(
@@ -144,7 +151,8 @@ export const addFakeActivities = (
     failure = await c.req.json<Failure>()
     return c.json(failure)
   })
-  app.post('/_fake/activities/hold', (c) => {
+  app.post('/_fake/activities/hold', async (c) => {
+    holdAfter = (await c.req.json<{ after?: number }>()).after ?? 0
     holding = true
     return c.json({ holding })
   })

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { scrubEvent } from '@/domain/platform/sentry'
 import { FAKE_CLIENT, fakeIntervals } from '@/tests/fake-intervals/app'
+import { importHarness } from '@/tests/import'
 import { approveAt, inMemory } from '@/tests/intervals'
 
 import { httpIntervals } from './adapters/intervals'
@@ -16,6 +17,7 @@ import {
 } from './app/connect'
 import { disconnect } from './app/disconnect'
 import { INTERVALS, type StoredConnection } from './domain/connection'
+import { PAGE_SIZE } from './domain/import'
 
 const ATHLETE = '01a24f65-eb1b-7129-9456-831b75cb23b9'
 const REDIRECT = 'https://api.example/providers/intervals/return'
@@ -115,5 +117,43 @@ describe('an Intervals.icu access token', () => {
     const everything = JSON.stringify({ lines, failedSave })
     expect(everything).not.toContain(token)
     expect(everything).not.toContain(saved?.sealedAccessToken)
+  })
+})
+
+describe('the Import', () => {
+  it('never puts the token in a step a Workflow keeps, a log line or a Sentry event, even when a page fails', async () => {
+    const backingOff = await importHarness()
+    await backingOff.fake('/_fake/history', { count: PAGE_SIZE + 1 })
+    await backingOff.fake('/_fake/activities/fail', { status: 429, times: 1 })
+    const failing = await importHarness({ retries: 1 })
+    failing.failing.record = (activities) =>
+      new DrizzleQueryError(
+        'insert into "training"."activities" values ($1, $2)',
+        [ATHLETE, JSON.stringify(activities)],
+        new Error('connection terminated')
+      )
+    const report = (error: unknown) => {
+      log({
+        service: 'jobs',
+        event: 'import failed',
+        reason: errorIdentity(error),
+      })
+      return scrubEvent(eventOf(error as Error, lines), error)
+    }
+
+    const ended = await backingOff.run()
+    const failed = await failing.run().then(() => undefined, report)
+
+    const kept = JSON.stringify(
+      [backingOff, failing].flatMap((each) => [...each.workflow.done.values()])
+    )
+    const everything = JSON.stringify({ lines, failed, kept })
+    expect(ended).toBe('done')
+    expect(failed).toBeDefined()
+    expect(kept).toContain('wait')
+    for (const each of [backingOff, failing]) {
+      expect(everything).not.toContain(each.token)
+      expect(everything).not.toContain(each.held.connection?.sealedAccessToken)
+    }
   })
 })

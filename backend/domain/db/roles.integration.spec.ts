@@ -75,6 +75,7 @@ describe('the roles', () => {
     ])
   })
 
+  // The jobs Worker's login takes each role only for one transaction, never inheriting it.
   it('hold each other only as the two Workers need', async () => {
     const memberships = await query(`
       select m.member::regrole::text as member, m.roleid::regrole::text as role,
@@ -86,6 +87,20 @@ describe('the roles', () => {
     `)
 
     expect(memberships).toEqual([
+      {
+        member: 'trainwise_jobs_worker',
+        role: 'trainwise_api',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
+      {
+        member: 'trainwise_jobs_worker',
+        role: 'trainwise_jobs',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
       {
         member: 'trainwise_jobs_worker',
         role: 'trainwise_relay',

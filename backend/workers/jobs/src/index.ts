@@ -174,10 +174,24 @@ const relay = async (env: JobsEnv, by: string): Promise<number> => {
 }
 
 const handler = {
-  // For the local environment's readiness check; deployed, the Worker has no URL.
+  // For the local environment's readiness check and tests; deployed, the Worker has no URL.
   fetch: async (request, env) => {
-    if (new URL(request.url).pathname !== '/health')
-      return new Response(null, { status: 404 })
+    const { pathname } = new URL(request.url)
+    // Only locally, for the tests, which wait on an Import to end before asserting what it did not do.
+    const [, athleteId, connectedAt] =
+      /^\/imports\/([\w-]+)\/(\d+)$/.exec(pathname) ?? []
+    if (
+      athleteId !== undefined &&
+      connectedAt !== undefined &&
+      env.ENVIRONMENT === 'local'
+    ) {
+      const id = importInstanceId(athleteId, new Date(Number(connectedAt)))
+      const instance = await env.HISTORY_IMPORT.get(id).catch(() => undefined)
+      if (instance === undefined)
+        return Response.json({ status: 'not started' }, { status: 404 })
+      return Response.json(await instance.status())
+    }
+    if (pathname !== '/health') return new Response(null, { status: 404 })
     await withConnection(env, (connection) => connection.ping())
     return Response.json({ status: 'ok' })
   },
