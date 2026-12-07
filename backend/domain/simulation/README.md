@@ -40,5 +40,8 @@ SYNTHETIC_ATHLETE_USERS=two-event=user_2abc,novice=user_2def
 ```
 
 A User who already has a real Athlete, because they signed in before, stays real, and the start fails and says so: name another User, or reset.
+The User is part of the seed, so a test account named after a first start gets a season of its own rather than the IDs the made-up User already holds.
+If any Activity of a new Synthetic Athlete's season is not recorded, because its ID is taken, the seeding fails rather than leave a part season.
+Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_id` is refused.
 
 `seedSyntheticAthletes` writes through the athletes and training contexts' entry points, logged in as the Worker is, so row-level security holds as it does for a request.

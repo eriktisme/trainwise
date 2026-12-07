@@ -166,7 +166,13 @@ CREATE POLICY activities_across ON training.activities FOR SELECT TO trainwise_j
 ```
 
 `athletes.real_athlete_ids()` runs as its caller, so the role's policy on `athletes.athletes` filters it as well, and either one alone keeps Synthetic Athletes out.
-The row-level security spec reads the catalogue and fails on anything `trainwise_jobs` can reach that is not a table it may only read, with row-level security, forced, and every policy leaving Synthetic Athletes out.
+The row-level security spec holds `trainwise_jobs` to the same catalogue checks as the Worker, and fails on:
+
+- anything it can reach that is not a table it may only read, with row-level security, forced, and no rule;
+- a view, materialized view or foreign table it can read, unless the view is `security_invoker`;
+- a policy applying to it, directly, through `PUBLIC` or through a role it holds, whose expression is anything but the `athlete_id IN (SELECT athletes.real_athlete_ids())` match, or, on `athletes.athletes` only, `NOT synthetic`;
+- membership in any other role, or a SECURITY DEFINER function it can call;
+- `athletes.real_athlete_ids()` changed from what `0006_synthetic_athletes_access.sql` made: its body, SECURITY INVOKER, no `SET`, and its owner.
 
 The role cannot log in yet.
 The `jobs` Worker gets a login that is a member of it, as `trainwise_worker` is of `trainwise_api`, logged each time it is used; until then nothing runs across athletes, and the spec in `domain/simulation` proves the policies with `SET ROLE`.
