@@ -242,7 +242,8 @@ pnpm cloud:plan     # what a deploy would change
 pnpm cloud:deploy   # shows the plan, asks, and applies it
 ```
 
-The deploy prints the API's `workers.dev` address as `apiUrl`.
+The API is served at `https://api.trainwise.dev`, a Workers custom domain in the `trainwise.dev` zone of the same Cloudflare account, and the deploy prints it as `apiUrl`.
+The deploy makes the DNS record and the certificate itself, and turns the `workers.dev` address off.
 Alchemy keeps its record of what is deployed in the Cloudflare account, so a deploy from another machine sees the same state.
 
 ## Testing

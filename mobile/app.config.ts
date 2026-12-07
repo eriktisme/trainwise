@@ -13,15 +13,19 @@ interface DevEnvInfo {
   }[]
 }
 
+const PRODUCTION_API_URL = 'https://api.trainwise.dev'
+
 /*
- * Where the app finds the API. A build for the stores sets
- * EXPO_PUBLIC_API_URL; in development it is this checkout's local API, which
- * dev-env keeps on the same port across restarts, so nothing is copied by
- * hand. The simulator reaches the Mac's loopback address directly.
+ * Where the app finds the API. EXPO_PUBLIC_API_URL wins; a build on EAS, which
+ * sets EAS_BUILD, talks to the production API; in development it is this
+ * checkout's local API, which dev-env keeps on the same port across restarts,
+ * so nothing is copied by hand. The simulator reaches the Mac's loopback
+ * address directly.
  */
 const apiUrl = (): string | undefined => {
   if (process.env.EXPO_PUBLIC_API_URL !== undefined)
     return process.env.EXPO_PUBLIC_API_URL
+  if (process.env.EAS_BUILD === 'true') return PRODUCTION_API_URL
   try {
     const root = join(__dirname, '..')
     const info = JSON.parse(
