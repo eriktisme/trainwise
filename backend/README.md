@@ -181,15 +181,17 @@ It assumes one login, the owner, runs every migration: the login that creates a 
 A second login running them fails with "permission denied to grant role".
 
 Deployed, `alchemy.run.ts` generates a password for `trainwise_worker`, sets it with `ALTER ROLE` as the owner after the migrations, and points Hyperdrive at that login rather than the owner.
-It sends Postgres the password's SCRAM-SHA-256 verifier, computed by `domain/db/scram-verifier.ts`, never the password, so neither Neon's logs nor `pg_stat_statements` can keep it.
+It sends the password itself: Neon refuses a SCRAM-SHA-256 verifier with "Neon only supports being given plaintext passwords", because its control plane keeps every role's password, which is how its console shows and resets one.
+The statement may stay in `pg_stat_statements`, which only the owner can read, and the owner can reset the password anyway.
 The role is made in SQL, not with Alchemy's `Neon.Role`, because Alchemy's documentation says every role Neon's API makes is a member of `neon_superuser`.
 Membership alone does not bypass row-level security, since `BYPASSRLS` is not inherited, but a member can `SET ROLE neon_superuser`, which does.
 Locally, Postgres makes the login with its local password when its data directory is first made (`domain/db/local-worker-login.sql`), so the Worker can answer `/health` before any migration runs.
 A local database made before that file existed has the login without the password, so every `pnpm env:start backend` sets it again as the owner.
 
-None of the Neon side has run yet; it is reasoning until the first deploy:
+The first deploys ran the migrations on Neon, so `neondb_owner` may `CREATE ROLE` and `GRANT trainwise_api TO trainwise_worker` on Postgres 17.
+The rest is reasoning until a deploy gets past the password step:
 
-- that `neondb_owner` may `CREATE ROLE` and `GRANT trainwise_api TO trainwise_worker` on Postgres 17, and set a role's password with `ALTER ROLE`;
+- that `neondb_owner` may set a role's password with `ALTER ROLE`;
 - whether `neondb_owner` bypasses row-level security, which only matters to `athletes.current_athlete_id()`, and is covered either way because `athletes_select` also applies to the owner;
 - that Alchemy runs the password step after the migrations and before Hyperdrive, which follows from Hyperdrive taking the step's output as its password.
 

@@ -194,6 +194,8 @@ If it fails:
 
 - **A Cloudflare permission error**, such as "Authentication error" or "not authorized" on one resource: edit the `trainwise-deploy` token, add the permission the error names, and run the workflow again.
   Alchemy keeps a record of what it already made, so the new run should only make what is still missing.
+- **`OwnedBySomeoneElse` on `database` (Neon.Project)**: a run failed after Neon made the project but before Alchemy recorded it, and Alchemy will not take over a project it only knows by name.
+  In the Neon console, check it is the only TrainWise project and holds no data you need, delete it, and run again; the new run makes it afresh.
 - **A missing value**, such as `CLERK_JWT_KEY`: step 9's list is short one; add it and run again.
 - **Anything else**: read the failing step's log, and the [README's Deploying section](README.md#deploying).
 
