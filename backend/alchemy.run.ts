@@ -17,6 +17,46 @@ import {
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
+// The production Clerk instance's records, as its dashboard lists them under Domains.
+const CLERK_DNS = [
+  {
+    id: 'clerk-frontend-api',
+    type: 'CNAME',
+    name: 'clerk',
+    content: 'frontend-api.clerk.services',
+  },
+  {
+    id: 'clerk-account-portal',
+    type: 'CNAME',
+    name: 'accounts',
+    content: 'accounts.clerk.services',
+  },
+  {
+    id: 'clerk-mail',
+    type: 'CNAME',
+    name: 'clkmail',
+    content: 'mail.qhqd1m8fc6w2.clerk.services',
+  },
+  {
+    id: 'clerk-dkim-1',
+    type: 'CNAME',
+    name: 'clk._domainkey',
+    content: 'dkim1.qhqd1m8fc6w2.clerk.services',
+  },
+  {
+    id: 'clerk-dkim-2',
+    type: 'CNAME',
+    name: 'clk2._domainkey',
+    content: 'dkim2.qhqd1m8fc6w2.clerk.services',
+  },
+  {
+    id: 'clerk-dmarc',
+    type: 'TXT',
+    name: '_dmarc',
+    content: 'v=DMARC1; p=none;',
+  },
+] as const
+
 const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
 
@@ -229,6 +269,16 @@ export default Alchemy.Stack(
      * other hostname in trainwise.dev, such as a future site, must be added here.
      */
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
+
+    // DNS only: Clerk verifies each record by looking it up, and a proxied one answers with Cloudflare's addresses.
+    for (const record of CLERK_DNS)
+      yield* Cloudflare.DNS.Record(record.id, {
+        zoneId: zone.zoneId,
+        type: record.type,
+        name: record.name,
+        content: record.content,
+        proxied: false,
+      })
 
     // Never a challenge or a country rule: the app and Intervals.icu cannot solve one, and athletes race abroad.
     yield* Cloudflare.Ruleset.Ruleset('edge-firewall', {
