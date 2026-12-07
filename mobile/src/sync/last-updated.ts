@@ -1,0 +1,61 @@
+import type * as schema from '@/db/schema'
+
+type SyncState = Pick<
+  typeof schema.syncState.$inferSelect,
+  'updatedAt' | 'failure'
+>
+
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate()
+
+/*
+ * A clock time rather than "5 min ago", so the line stays true on a screen
+ * left open without anything re-rendering it.
+ */
+const when = (at: Date, now: Date): string => {
+  const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`
+  if (sameDay(at, now)) return `at ${time}`
+  const yesterday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 1
+  )
+  if (sameDay(at, yesterday)) return `yesterday at ${time}`
+  const day = `${at.getDate()} ${MONTHS[at.getMonth()]}`
+  return at.getFullYear() === now.getFullYear()
+    ? `${day} at ${time}`
+    : `${day} ${at.getFullYear()}`
+}
+
+/** The line a screen shows about how current its data is, such as "Offline · updated at 09:30". */
+export const describeLastUpdated = (
+  state: SyncState | undefined,
+  now: Date
+): string => {
+  const updatedAt = state?.updatedAt ?? null
+  const updated =
+    updatedAt === null ? 'not updated yet' : `updated ${when(updatedAt, now)}`
+  const failure = state?.failure ?? null
+  if (failure === null)
+    return updated.charAt(0).toUpperCase() + updated.slice(1)
+  return `${failure === 'offline' ? 'Offline' : 'Could not update'} · ${updated}`
+}

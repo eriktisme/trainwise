@@ -6,6 +6,8 @@ packages:
 allowBuilds:
   # Downloads the CLI that uploads the mobile app's source maps to Sentry.
   '@sentry/cli': true
+  # The SQLite the mobile app's specs run its database code against, in Node.
+  better-sqlite3: true
   browser-tabs-lock: false
   core-js: false
   esbuild: false
