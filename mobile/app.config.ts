@@ -42,6 +42,24 @@ const apiUrl = (): string | undefined => {
   }
 }
 
+/*
+ * Inter, built into the app rather than loaded at start, so the first frame
+ * already draws in it. Every weight joins one family named Inter, which
+ * `--font-sans` in src/global.css names: iOS reads the family from the
+ * files, and Android from the definitions below.
+ */
+const INTER = (
+  [
+    [400, 'Regular'],
+    [500, 'Medium'],
+    [600, 'SemiBold'],
+    [700, 'Bold'],
+  ] as const
+).map(([weight, name]) => ({
+  weight,
+  path: `./node_modules/@expo-google-fonts/inter/${weight}${name}/Inter_${weight}${name}.ttf`,
+}))
+
 export default (): ExpoConfig => ({
   name: 'TrainWise',
   slug: 'trainwise',
@@ -54,6 +72,13 @@ export default (): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-secure-store',
+    [
+      'expo-font',
+      {
+        ios: { fonts: INTER.map(({ path }) => path) },
+        android: { fonts: [{ fontFamily: 'Inter', fontDefinitions: INTER }] },
+      },
+    ],
     // Sign in with Apple needs a signed build, even on the simulator, and there is no Apple team yet.
     // Turn it back on with the team: the App Store requires it beside Google sign-in.
     ['@clerk/expo', { appleSignIn: false }],

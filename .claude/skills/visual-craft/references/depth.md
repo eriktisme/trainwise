@@ -12,8 +12,9 @@ exists in one theme and vanishes in the other.
   darker one. Works identically in both themes, which is why systems that ship a
   dark theme tend to land here.
 
-The brand book says which one this system uses. Check it before you style an
-edge, and do not mix them: an interface where some separations are shadows and
+The Quiet system uses surface: `surface`, and in a sheet `sheet` and
+`sheet-raised`, each a step lighter in dark, with a hairline `border` where the
+step is thin. Do not mix them: an interface where some separations are shadows and
 others are surface steps has no consistent notion of what is on top.
 
 ![Before and after: a card on a dark ground separated by a shadow that is invisible, versus a lighter surface with a hairline](../comparisons/depth-dark-theme-is-surface-not-shadow.png)
