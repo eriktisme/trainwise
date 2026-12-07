@@ -11,7 +11,7 @@ const toAthlete = (row: typeof athletes.$inferSelect): Athlete => ({
   createdAt: row.createdAt,
 })
 
-// Filters by the bound User or Athlete even though row-level security would too: either wall alone holds.
+// Filters even though row-level security would too, so either alone holds.
 export const postgresUsersAthlete = ({
   tx,
   userId,

@@ -5,10 +5,7 @@ const ITERATIONS = 4096
 const hmac = (key: Buffer, text: string): Buffer =>
   createHmac('sha256', key).update(text).digest()
 
-/**
- * What Postgres stores for a password under SCRAM-SHA-256, so the password
- * itself never has to be sent: `ALTER ROLE ... PASSWORD` accepts this as is.
- */
+// ALTER ROLE accepts this verifier, so the password itself is never sent.
 export const scramVerifier = (
   password: string,
   salt: Buffer = randomBytes(16)

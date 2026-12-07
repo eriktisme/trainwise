@@ -13,7 +13,7 @@ import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 
 const WORKER_ROLE = 'trainwise_worker'
 
-// Neon.Role would make the login a member of neon_superuser, so 0001_roles.sql makes it and this sets its password.
+// Neon.Role would add the login to neon_superuser.
 const SetWorkerPassword = Alchemy.Action(
   'SetWorkerPassword',
   (input: {
