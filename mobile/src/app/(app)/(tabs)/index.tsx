@@ -17,7 +17,13 @@ import {
 import { formatLongDay } from '@/format/format'
 import { useToday } from '@/format/today'
 import { describeArrival } from '@/home/arriving'
-import { Arriving, Condition, LastActivity, ThisWeek } from '@/home/sections'
+import {
+  Arriving,
+  Condition,
+  GoalEvents,
+  LastActivity,
+  ThisWeek,
+} from '@/home/sections'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { ImportNotice } from '@/providers/import-notice'
 import { useIntervals } from '@/providers/intervals'
@@ -117,11 +123,13 @@ export default function Home() {
                 <LastActivity activity={last} all={rows} today={today} />
                 <ThisWeek all={rows} today={today} />
                 <Condition today={today} />
-                {/* Goal events go here once they reach the phone, in #31. */}
-                <Text variant="heading" className="pt-2">
-                  Recent activities
-                </Text>
               </>
+            )}
+            <GoalEvents today={today} />
+            {last === undefined ? null : (
+              <Text variant="heading" className="pt-2">
+                Recent activities
+              </Text>
             )}
           </View>
         }

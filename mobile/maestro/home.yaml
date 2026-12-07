@@ -14,6 +14,10 @@ appId: dev.trainwise.app
     element:
       id: condition
 - assertVisible: Fitness and fatigue
+# The Goal events ahead, and the way to all of them.
+- scrollUntilVisible:
+    element:
+      id: goal-events-link
 # The last Activity opens its own screen, and comes back.
 - scrollUntilVisible:
     element:

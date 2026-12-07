@@ -203,7 +203,7 @@ A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)`
 ## Goal Events
 
 An Athlete adds the events they train for, says how much each matters, and the time they would be happy with, as [`GLOSSARY.md`](../GLOSSARY.md) names Goal Events, Priority and Target.
-Until the Plan tab turns on in Stage 2, Home reaches them through a Goal events row, which opens `goal-events`, the list, soonest first.
+Until the Plan tab turns on in Stage 2, Home is where they are reached: its Goal events section lists the next three still ahead, soonest first, each opening its own, and its link opens `goal-events`, the list, soonest first.
 The list opens `goal-event`, the form that adds one, or with `?id=` changes or removes it.
 
 The form checks what TrainWise would refuse before it saves, in `src/goal-events/form.ts`: a name, a day that has not passed, a distance up to 2,000 km, times in hours and minutes with the stretch one faster than the one the Athlete would be happy with, and no more than 100 Goal Events.
@@ -229,9 +229,8 @@ Under the title, the date and when the phone last updated, the notices about cha
 2. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
 3. **This week**: the time trained since Monday, split by Sport.
 4. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
-5. **Recent activities**: every Activity, newest first, each opening its own screen.
-
-Goal Events will sit between the last two once they reach the phone.
+5. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
+6. **Recent activities**: every Activity, newest first, each opening its own screen.
 
 While the Import of the Athlete's history runs, Home also shows its arriving state, from board FR-C5-Home: how many Activities have come in, and a bar for each year on the phone.
 The Import brings the newest Activities first, so every year after the oldest one is complete, and the oldest is still arriving.

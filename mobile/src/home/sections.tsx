@@ -12,13 +12,17 @@ import {
   TRAINING_TABLES,
 } from '@/condition/training'
 import { useLiveQuery } from '@/db/live-query'
+import { goalEvents } from '@/db/schema'
+import { readGoalEvents } from '@/goal-events/rows'
 import { formatDuration, formatRecentDay } from '@/format/format'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Stat, StatGrid } from '@/ui/stat'
+import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 
 import type { Arrival } from './arriving'
+import { upcomingGoalEvents } from './goal-events'
 import { lastActivityNote, lastActivityStats, seeLabel } from './last-activity'
 
 type HomeActivity = ActivityFacts & {
@@ -126,6 +130,52 @@ export function Condition({ today }: { readonly today: Date }) {
           <Text variant="caption">{describeForm(now)}</Text>
         </>
       )}
+    </View>
+  )
+}
+
+const GOAL_EVENT_TABLES = [goalEvents]
+
+/** The Goal Events still ahead, soonest first, each opening its own, and the way to all of them. */
+export function GoalEvents({ today }: { readonly today: Date }) {
+  const upcoming = upcomingGoalEvents(
+    useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES),
+    today
+  )
+  return (
+    <View testID="home-goal-events" className="gap-1">
+      <Text variant="heading">Goal events</Text>
+      {upcoming.length === 0 ? (
+        <Text variant="caption">
+          Add the event you are training for, and your season plan is built
+          around it.
+        </Text>
+      ) : (
+        <View>
+          {upcoming.map((event) => (
+            <ListRow
+              key={event.id}
+              testID="home-goal-event"
+              title={event.name}
+              detail={`Priority ${event.priority}`}
+              value={event.when}
+              onPress={() =>
+                router.push({
+                  pathname: '/goal-event',
+                  params: { id: event.id },
+                })
+              }
+            />
+          ))}
+        </View>
+      )}
+      {/* Until the Plan tab turns on in Stage 2, Home is where Goal Events are reached. */}
+      <Button
+        testID="goal-events-link"
+        variant="plain"
+        label={upcoming.length === 0 ? 'Add a goal event' : 'All goal events'}
+        onPress={() => router.push('/goal-events')}
+      />
     </View>
   )
 }
