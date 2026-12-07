@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { dayNumber, weekdayIndex } from './days'
-import {
-  goalEvent,
-  history,
-  input,
-  trainingOf,
-  weeksOf,
-} from './examples'
+import { goalEvent, history, input, trainingOf, weeksOf } from './examples'
 import { planSeason } from './plan-season'
 import { hardDaysOf } from './week'
 

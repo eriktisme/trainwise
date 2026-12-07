@@ -6,7 +6,6 @@ import { reason } from './plan'
 import {
   AFTER_RECOVERY_LEVEL,
   FLOOR_LOAD,
-  FOCUS_SHARE,
   hardSessionsWanted,
   hardTemplatesOf,
   OTHER_SHARE_WITH_EVENT,
@@ -80,7 +79,7 @@ const sharesFor = (
   const otherShare = input.goalEvents.some((event) => event.sport === other)
     ? OTHER_SHARE_WITH_EVENT
     : OTHER_SHARE_WITHOUT_EVENT
-  return { [focus]: FOCUS_SHARE, [other]: otherShare }
+  return { [focus]: 1 - otherShare, [other]: otherShare }
 }
 
 const hardTemplatesFor = (

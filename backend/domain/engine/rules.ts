@@ -158,9 +158,7 @@ export const hardTemplatesOf = (
     : ['vo2max-ride', 'threshold-ride']
 }
 
-/** Share of the endurance minutes the Sport a Goal Event is in gets, when the Athlete does both. */
-export const FOCUS_SHARE = 0.6
-/** The other Sport's share when it has a Goal Event of its own in the season, or only keeps aerobic fitness. */
+/** The other Sport's share of the endurance minutes when the Athlete does both: more when it has a Goal Event of its own. */
 export const OTHER_SHARE_WITH_EVENT = 0.4
 export const OTHER_SHARE_WITHOUT_EVENT = 0.25
 
