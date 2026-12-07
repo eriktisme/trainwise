@@ -9,6 +9,8 @@ These are the rules that cost the most when missed.
 - **A library with native code needs a new development build,** `pnpm ios` or `pnpm android`, before the app can use it.
 - **Routes live in `src/app` and nothing else does.** Components, hooks and logic sit outside it, beside the feature they serve.
 - **Screens, components and the words on them use `GLOSSARY.md`'s terms.** The app, the backend and the coach must call a thing by the same name, or a person sees a Workout in one place and a session in another.
+- **Build screens from `src/ui`, and write every word with its `Text`,** which carries Inter; React Native's own `Text` falls back to the system font.
+  A new piece joins the gallery, `src/app/gallery.tsx`.
 - **Every colour is a token from `src/global.css`,** named through `className`, such as `bg-background`. Every theme defines the same variables.
 - **The app works offline.** A screen reads from the phone's own database, so today's workout and the plan open with no signal, and nothing a person enters, such as a check-in or an approval, waits on the network to save.
 - **Never use `useState` or an effect hook, and never disable lint; lint fails on all of them.** Use the phone database or `use()` for data, `useActionState` for what a person does, `useSyncExternalStore` for outside sources, a ref callback for native views, and render for derived values, as `README.md` explains under State and effects.

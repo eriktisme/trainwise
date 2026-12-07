@@ -9,6 +9,7 @@ It runs as a development build rather than in Expo Go, because the native module
 
 - `src/app`, the screens, one file per route, with `_layout.tsx` as the root that starts Sentry and Clerk.
 - `src/api`, how the app calls the API as the signed-in person.
+- `src/ui`, the building blocks every screen is made from, such as `Screen`, `Text`, `Button` and the tab bar, and `src/app/gallery.tsx`, a screen that shows them all in development builds.
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
 - `app.config.ts`, the app's name, identifiers and native configuration, from which Expo generates the `ios` and `android` projects.
@@ -128,4 +129,23 @@ A component the compiler cannot prove follows the rules of React is left as writ
 - **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm --filter mobile tests` and CI run.
 - **Screens and journeys** are Maestro flows in `maestro`, run on a simulator.
   Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
+  It expects the bundler on port 8081; when another checkout already has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.
   `sign-in.yaml` signs in as one of Clerk's test addresses, so it sends no email, and needs the Clerk instance to sign people in with an email code alone.
+- **The building blocks** show together in the gallery, which a development build opens at `trainwise://gallery` and a release build never reaches.
+  `gallery.yaml` photographs it page by page in the light and the dark theme.
+  `pnpm --filter mobile e2e:gallery` takes those pictures at the default text size and again at iOS's largest accessibility size, into `mobile/screenshots`, then sets the simulator back.
+  It changes the text size of the booted simulator, so run it with only one booted.
+  Look at every picture: no test checks how a screen looks.
+
+## Building a screen
+
+A screen is made from `src/ui`: `Screen` for the safe area, scrolling and the link back, `Text` for every word, and the other pieces for the rest.
+`Text` names Inter for each of its roles, title, heading, body and caption, because React Native has no default font, so text written with React Native's own `Text` shows in the system font.
+Each piece meets the same bar, so a screen built from them does too:
+
+- Every control is at least 44 points and tells VoiceOver its role and label; icons beside words are hidden from it.
+- Nothing is said by colour alone: a Sport shows its name, a Zone its number, and an error an icon and words.
+- Text grows with the phone's text size and wraps rather than being cut off; rows of tiles give way to fewer columns, as `src/ui/layout.ts` decides.
+- Nothing moves on its own except the loading spinner, which stands still when Reduce Motion is on.
+
+A new piece joins the gallery in the same change.
