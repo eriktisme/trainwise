@@ -59,6 +59,13 @@ describe('the roles', () => {
         unconfigured: true,
       },
       {
+        role: 'trainwise_mirror',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
         role: 'trainwise_relay',
         login: false,
         bypass: false,
@@ -103,6 +110,13 @@ describe('the roles', () => {
       },
       {
         member: 'trainwise_jobs_worker',
+        role: 'trainwise_mirror',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
+      {
+        member: 'trainwise_jobs_worker',
         role: 'trainwise_relay',
         inherit: false,
         set: true,
@@ -139,7 +153,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_jobs', 'trainwise_relay')
+          not in ('trainwise_api', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay')
     `)
 
     expect(offenders).toEqual([])
@@ -300,8 +314,8 @@ describe('the API', () => {
 })
 
 describe('reading across athletes', () => {
-  // trainwise_jobs is read-only; of an Import it sees only what finding a stalled one needs, never a Connection.
-  it('only reads, and of an Import only its Athlete, status and when it last moved', async () => {
+  // trainwise_jobs is read-only; of an Import it sees only what finding a stalled one needs, and of a Connection only who is connected to what, never a token.
+  it('only reads, of an Import only its Athlete, status and when it last moved, and of a Connection only its Athlete and Provider', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_jobs', APP_SCHEMAS)
     )
@@ -313,11 +327,129 @@ describe('reading across athletes', () => {
       privileges.filter(({ table }) => table.startsWith('providers.'))
     ).toEqual([
       {
+        table: 'providers.connections',
+        privilege: 'SELECT',
+        columns: 'athlete_id, provider',
+      },
+      {
         table: 'providers.imports',
         privilege: 'SELECT',
         columns: 'advanced_at, athlete_id, status',
       },
     ])
+  })
+})
+
+const THRESHOLDS = `
+  select oid from pg_class
+  where oid in ('athletes.sport_thresholds'::regclass, 'athletes.athlete_profiles'::regclass)
+`
+
+// Only mirroring Intervals.icu changes a Threshold, so no request can, whatever its code does.
+describe('the API and Thresholds', () => {
+  it('reads Thresholds and Zones, and can write none of them', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
+    )
+
+    expect(
+      privileges.filter((row) =>
+        ['athletes.sport_thresholds', 'athletes.athlete_profiles'].includes(
+          String(row.table)
+        )
+      )
+    ).toEqual([
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'INSERT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.sport_thresholds',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+    ])
+  })
+})
+
+describe('the mirror', () => {
+  it('writes only Thresholds and Zones, and reads only what writing them needs', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_mirror', APP_SCHEMAS)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'UPDATE',
+        columns: 'resting_heart_rate, thresholds_mirrored_at',
+      },
+      {
+        table: 'athletes.sport_thresholds',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.sport_thresholds',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.sport_thresholds',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.sport_thresholds',
+        privilege: 'UPDATE',
+        columns: 'every column',
+      },
+    ])
+  })
+
+  it('scopes every policy to the one Athlete it acts for, and holds no role, schema or function but what that needs', async () => {
+    const offenders = await query(`
+      select p.polrelid::regclass::text || ' policy ' || p.polname as offender
+      from pg_policy p
+      where 'trainwise_mirror'::regrole = any (p.polroles)
+        and not (
+          p.polrelid in (${THRESHOLDS})
+          and coalesce(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid))
+            = '(athlete_id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))'
+          and coalesce(pg_get_expr(p.polwithcheck, p.polrelid), pg_get_expr(p.polqual, p.polrelid))
+            = '(athlete_id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))'
+        )
+      union all
+      select p.oid::regprocedure::text from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_mirror', p.oid, 'EXECUTE')
+        and p.oid <> 'athletes.current_athlete_id()'::regprocedure
+      union all
+      select roleid::regrole::text from pg_auth_members
+      where member = 'trainwise_mirror'::regrole
+      union all
+      select n.nspname || ' ' || a.privilege_type
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_mirror'::regrole
+        and not (n.nspname = 'athletes' and a.privilege_type = 'USAGE')
+      union all
+      select n.nspname || ' CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_mirror', n.oid, 'CREATE')
+    `)
+
+    expect(offenders).toEqual([])
   })
 })
 

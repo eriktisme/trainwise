@@ -1,5 +1,6 @@
 import type { Approval } from '../domain/approval'
 import type { Provider, StoredConnection } from '../domain/connection'
+import type { IntervalsAthlete } from '../domain/intervals-thresholds'
 
 /** The Connections of the one Athlete the repository was made for. */
 export interface AthletesConnections {
@@ -46,4 +47,22 @@ export interface IntervalsApi {
   }) => Promise<Exchange>
   /** A token Intervals.icu no longer knows counts as revoked. */
   readonly revoke: (accessToken: string) => Promise<'revoked' | 'unavailable'>
+}
+
+export type AthleteRead =
+  | {
+      readonly outcome: 'found'
+      readonly athlete: IntervalsAthlete
+    }
+  | { readonly outcome: 'refused' }
+  /** Intervals.icu answered 429, asking TrainWise to wait this long, from its Retry-After. */
+  | { readonly outcome: 'rate limited'; readonly retryAfterMs: number }
+  | { readonly outcome: 'unavailable' }
+
+/** What Intervals.icu holds about the Athlete, read with their own token. */
+export interface IntervalsAthleteApi {
+  readonly athlete: (
+    accessToken: string,
+    providerAthleteId: string
+  ) => Promise<AthleteRead>
 }

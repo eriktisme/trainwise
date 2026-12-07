@@ -6,7 +6,10 @@ import {
   formatDay,
   formatDistance,
   formatDuration,
+  formatHeartRate,
   formatPace,
+  formatPaceOfSpeed,
+  formatPower,
   formatTime,
 } from './format'
 
@@ -77,5 +80,26 @@ describe('formatDay', () => {
 describe('formatDate', () => {
   it('puts the day first, and spells out the month', () => {
     expect(formatDate(new Date(2026, 11, 7))).toBe('7 December 2026')
+  })
+})
+
+describe('formatPaceOfSpeed', () => {
+  it('turns a speed in metres per second into a pace per kilometre', () => {
+    expect(formatPaceOfSpeed(1000 / 278)).toBe('4:38 /km')
+    expect(formatPaceOfSpeed(4)).toBe('4:10 /km')
+  })
+})
+
+describe('formatPower', () => {
+  it('shows whole watts', () => {
+    expect(formatPower(245)).toBe('245 W')
+    expect(formatPower(260.4)).toBe('260 W')
+  })
+})
+
+describe('formatHeartRate', () => {
+  it('shows whole beats per minute', () => {
+    expect(formatHeartRate(171)).toBe('171 bpm')
+    expect(formatHeartRate(162.6)).toBe('163 bpm')
   })
 })

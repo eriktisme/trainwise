@@ -46,17 +46,21 @@
       --color-ride: #ea580c;
       --color-strength: #9333ea;
 
-      /* Training zones 1 to 5 as one scale, each with the text it needs. */
+      /* Training zones 1 to 7 as one scale, each with the text it needs; 6 and 7 carry on past the canvas's five. */
       --color-zone-1: #dbe6fe;
       --color-zone-2: #a9c1fb;
       --color-zone-3: #6f96f2;
       --color-zone-4: #3b6ae0;
       --color-zone-5: #1e3fa8;
+      --color-zone-6: #172f80;
+      --color-zone-7: #0f1f57;
       --color-zone-1-foreground: #18181b;
       --color-zone-2-foreground: #18181b;
       --color-zone-3-foreground: #18181b;
       --color-zone-4-foreground: #ffffff;
       --color-zone-5-foreground: #ffffff;
+      --color-zone-6-foreground: #ffffff;
+      --color-zone-7-foreground: #ffffff;
     }
 
     @variant dark {
@@ -90,11 +94,15 @@
       --color-zone-3: #3b63b8;
       --color-zone-4: #6f96f2;
       --color-zone-5: #a9c1fb;
+      --color-zone-6: #c9d8fd;
+      --color-zone-7: #e4ecff;
       --color-zone-1-foreground: #f4f4f5;
       --color-zone-2-foreground: #f4f4f5;
       --color-zone-3-foreground: #f4f4f5;
       --color-zone-4-foreground: #0b1220;
       --color-zone-5-foreground: #0b1220;
+      --color-zone-6-foreground: #0b1220;
+      --color-zone-7-foreground: #0b1220;
     }
   }
 }

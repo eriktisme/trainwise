@@ -11,6 +11,7 @@ import {
   type ImportEnd,
   importIntervalsHistory,
   type IntervalsConnected,
+  type RequestBudget,
 } from '@/domain/contexts/providers'
 import { connect, type JobsConnection } from '@/domain/db/connection'
 import {
@@ -27,15 +28,17 @@ import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
 import { importInstanceId } from './import-instance'
+import { afterFailure, RetryLater } from './retry'
 import { runOf } from './schedule'
+import { askForThresholds, deliverSyncThresholds } from './thresholds'
 
 export { IntervalsBudget } from './intervals-budget'
 
 const SERVICE = 'jobs'
 const DAY_MS = 24 * 60 * 60 * 1000
 const KEEP_HANDLED_DAYS = 14
-// Well past 4 attempts with no delay, yet inside the queue's 4-day retention.
-const LOST_AFTER_DAYS = 1
+// Past the queue's retries, which back off for up to about a day, yet inside its 4-day retention.
+const LOST_AFTER_DAYS = 2
 
 // Deployed, HYPERDRIVE logs in as trainwise_jobs_worker; locally DATABASE_URL is the same login.
 export type JobsEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
@@ -51,6 +54,15 @@ const withConnection = async <T>(
     return await use(connection)
   } finally {
     await connection.close()
+  }
+}
+
+// The one IntervalsBudget every request to Intervals.icu from a job reserves its time with.
+const intervalsBudget = (env: JobsEnv): RequestBudget => {
+  const budget = env.INTERVALS_BUDGET.getByName('intervals')
+  return {
+    reserve: () => budget.reserve(),
+    pauseUntil: (at) => budget.pauseUntil(at),
   }
 }
 
@@ -77,24 +89,6 @@ const startImport = async (
   }
 }
 
-// One per message type; #16 adds the Sync's.
-const handlersFor = (env: JobsEnv): Readonly<Record<MessageType, Handler>> => ({
-  noop: async () => {},
-  'intervals connected': (message) =>
-    startImport(
-      env,
-      message.athleteId,
-      message.payload as unknown as IntervalsConnected
-    ),
-})
-
-const handlerOf = (env: JobsEnv, type: string): Handler | undefined => {
-  const handlers = handlersFor(env)
-  return Object.hasOwn(handlers, type)
-    ? handlers[type as MessageType]
-    : undefined
-}
-
 /** Names its message type as its code, so a log line and Sentry say which, without a message. */
 class MessageFailed extends Error {
   readonly code: string
@@ -106,6 +100,48 @@ class MessageFailed extends Error {
   }
 }
 
+type Delivery = (
+  connection: JobsConnection,
+  message: QueuedMessage
+) => Promise<{
+  readonly delivered: 'handled' | 'duplicate'
+  readonly outcome?: string
+}>
+
+const handled =
+  (handle: Handler): Delivery =>
+  async (connection, message) => ({
+    delivered: await handleOnce(connection, message, handle),
+  })
+
+// One per message type; #16 adds the Sync's.
+const deliveriesOf = (
+  env: JobsEnv
+): Readonly<Record<MessageType, Delivery>> => ({
+  noop: handled(async () => {}),
+  'intervals connected': handled((message) =>
+    startImport(
+      env,
+      message.athleteId,
+      message.payload as unknown as IntervalsConnected
+    )
+  ),
+  'sync thresholds': (connection, message) =>
+    deliverSyncThresholds(
+      connection,
+      { intervalsUrl: env.INTERVALS_URL, tokenKey: env.PROVIDER_TOKEN_KEY },
+      intervalsBudget(env),
+      message
+    ),
+})
+
+const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
+  const deliveries = deliveriesOf(env)
+  return Object.hasOwn(deliveries, type)
+    ? deliveries[type as MessageType]
+    : undefined
+}
+
 const deliver = async (
   env: JobsEnv,
   batch: MessageBatch<QueuedMessage>
@@ -114,29 +150,55 @@ const deliver = async (
     for (const message of batch.messages) {
       const { id, type } = message.body
       try {
-        const handle = handlerOf(env, type)
-        if (handle === undefined)
+        const deliverIt = deliveryOf(env, type)
+        if (deliverIt === undefined)
           throw new MessageFailed('UnknownMessageType', type)
-        const outcome = await handleOnce(connection, message.body, handle)
+        const { delivered, outcome } = await deliverIt(connection, message.body)
         log({
           service: SERVICE,
-          event: `message ${outcome}`,
+          event:
+            outcome === undefined
+              ? `message ${delivered}`
+              : `message ${delivered}, ${outcome}`,
           messageId: id,
           messageType: type,
         })
         message.ack()
       } catch (error) {
-        // Retried until max_retries, then moved to the dead-letter queue, which alerts.
+        // A passing failure, such as a rate limit, waits as asked and alerts only once the queue gives up.
         log({
           service: SERVICE,
-          event: 'message failed',
+          event:
+            error instanceof RetryLater ? 'message delayed' : 'message failed',
           messageId: id,
           messageType: type,
           reason: errorIdentity(error),
         })
-        message.retry()
+        const next = afterFailure(error, message.attempts)
+        if (next.then === 'retry')
+          message.retry({ delaySeconds: next.delaySeconds })
+        else {
+          await setAside(connection, message.body)
+          message.ack()
+        }
       }
     }
+  })
+}
+
+const setAside = async (
+  connection: JobsConnection,
+  { id, type }: QueuedMessage
+): Promise<void> => {
+  await markDead(connection, id)
+  log({
+    service: SERVICE,
+    event: 'message dead',
+    messageId: id,
+    messageType: type,
+  })
+  Sentry.captureException(new MessageFailed('MessageDeadLettered', type), {
+    contexts: { [ROUTE_CONTEXT]: { pattern: 'dead letters' } },
   })
 }
 
@@ -146,17 +208,7 @@ const deadLetters = async (
 ): Promise<void> => {
   await withConnection(env, async (connection) => {
     for (const message of batch.messages) {
-      const { id, type } = message.body
-      await markDead(connection, id)
-      log({
-        service: SERVICE,
-        event: 'message dead',
-        messageId: id,
-        messageType: type,
-      })
-      Sentry.captureException(new MessageFailed('MessageDeadLettered', type), {
-        contexts: { [ROUTE_CONTEXT]: { pattern: 'dead letters' } },
-      })
+      await setAside(connection, message.body)
       message.ack()
     }
   })
@@ -244,7 +296,7 @@ export class Relay extends WorkerEntrypoint<JobsEnv> {
   }
 }
 
-/** What runs once a night, each step retried on its own; #16 adds the nightly Sync. */
+/** What runs once a night, each step retried on its own; #16 adds the nightly Sync of Activities. */
 class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
   override async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
     const now = event.timestamp.getTime()
@@ -274,6 +326,18 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       return types.length
     })
     log({ service: SERVICE, event: 'lost messages sent again', count: lost })
+    const day = event.timestamp.toISOString().slice(0, 10)
+    const asked = await step.do('ask for every Sync of Thresholds', () =>
+      withConnection(this.env, (connection) =>
+        askForThresholds(connection, day)
+      )
+    )
+    log({ service: SERVICE, event: 'thresholds asked for', count: asked })
+    // Without it they would wait for the hourly relay.
+    if (asked > 0)
+      await step.do('relay the Syncs asked for', () =>
+        relay(this.env, 'nightly')
+      )
   }
 }
 
@@ -290,7 +354,6 @@ const PAGE_STEP = {
 /** Brings in an Athlete's history from Intervals.icu once they connect, one page per step. */
 class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
   override async run(event: WorkflowEvent<ImportParams>, step: WorkflowStep) {
-    const budget = this.env.INTERVALS_BUDGET.getByName('intervals')
     const end: ImportEnd = await importIntervalsHistory(
       {
         withConnection: (use) => withConnection(this.env, use),
@@ -301,10 +364,7 @@ class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
           do: (name, work) => step.do(name, PAGE_STEP, work as never) as never,
           sleep: (name, ms) => step.sleep(name, ms),
         },
-        budget: {
-          reserve: () => budget.reserve(),
-          pauseUntil: (at) => budget.pauseUntil(at),
-        },
+        budget: intervalsBudget(this.env),
       },
       {
         intervalsUrl: this.env.INTERVALS_URL,

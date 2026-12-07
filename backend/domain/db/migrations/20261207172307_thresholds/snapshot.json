@@ -1,0 +1,356 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c1d534a2-49ac-46e7-b5fd-d725b467c768",
+  "prevIds": [
+    "5c8dc7c5-d3f2-40c5-9fc7-66e6603409ff"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "athletes",
+        "threshold_sport"
+      ],
+      "writes": [
+        "s|enum|athletes.threshold_sport",
+        "n|enum|athletes.threshold_sport",
+        "e|enum|athletes.threshold_sport",
+        "n|type|athletes.threshold_sport"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "sport_thresholds"
+      ],
+      "writes": [
+        "s|tbl|athletes.sport_thresholds",
+        "n|tbl|athletes.sport_thresholds",
+        "e|tbl|athletes.sport_thresholds",
+        "n|rel|athletes.sport_thresholds",
+        "n|type|athletes.sport_thresholds",
+        "n|rel|athletes.sport_thresholds_pkey"
+      ],
+      "reads": [
+        "n|sch|athletes",
+        "n|enum|athletes.threshold_sport"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "resting_heart_rate"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.resting_heart_rate",
+        "n|col|athletes.athlete_profiles.resting_heart_rate",
+        "e|col|athletes.athlete_profiles.resting_heart_rate"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "thresholds_mirrored_at"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.thresholds_mirrored_at",
+        "n|col|athletes.athlete_profiles.thresholds_mirrored_at",
+        "e|col|athletes.athlete_profiles.thresholds_mirrored_at"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "sport_thresholds"
+      ],
+      "writes": [
+        "s|fk|athletes.sport_thresholds.sport_thresholds_athlete_id_athletes_id_fkey",
+        "n|fk|athletes.sport_thresholds.sport_thresholds_athlete_id_athletes_id_fkey",
+        "e|fk|athletes.sport_thresholds.sport_thresholds_athlete_id_athletes_id_fkey",
+        "n|con|athletes.sport_thresholds.sport_thresholds_athlete_id_athletes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|athletes.sport_thresholds",
+        "n|sch|athletes",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|athletes.sport_thresholds.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "sport_thresholds",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "threshold_sport",
+        "values": [
+          "running",
+          "cycling"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "resting_heart_rate",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "thresholds_mirrored_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "sport",
+        "type": "threshold_sport",
+        "typeSchema": "athletes",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "threshold_pace",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "threshold_power",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "threshold_heart_rate",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "max_heart_rate",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "pace_zones",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "power_zones",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "heart_rate_zones",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "set_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "sport_thresholds_athlete_id_athletes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "sport_thresholds",
+        "name": "sport_thresholds_pkey",
+        "columns": [
+          "athlete_id",
+          "sport"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

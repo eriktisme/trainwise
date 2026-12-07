@@ -20,7 +20,8 @@ appId: dev.trainwise.app
     id: connect
 - runFlow: subflows/at-intervals.yaml
 - tapOn: Approve
-# Connected, so the connect screen gives way to Home.
+# Connected, so the connect screen gives way to the Thresholds Intervals.icu holds, then Home.
+- runFlow: subflows/check-thresholds.yaml
 - extendedWaitUntil:
     visible:
       id: last-updated

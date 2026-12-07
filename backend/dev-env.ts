@@ -58,12 +58,13 @@ const intervalsBindings = async (
   )
 
 // Seeds only Users without an Athlete yet, so an existing season never moves under a screen.
-const seedLocal = async (workerUrl: string): Promise<void> => {
+const seedLocal = async (address: string): Promise<void> => {
   loadDeveloperEnv()
   const users = syntheticUsers(process.env.SYNTHETIC_ATHLETE_USERS)
-  const connection = await connect(workerUrl)
+  const worker = await connect(localWorkerUrl(address))
+  const jobs = await connect(localJobsUrl(address), { login: 'jobs' })
   try {
-    const outcomes = await seedSyntheticAthletes(connection, users, {
+    const outcomes = await seedSyntheticAthletes({ worker, jobs }, users, {
       seed: LOCAL_SEED,
       endsOn: new Date(),
     })
@@ -75,7 +76,8 @@ const seedLocal = async (workerUrl: string): Promise<void> => {
         `SYNTHETIC_ATHLETE_USERS names a User who already has a real Athlete, for ${real.map(([key]) => key).join(', ')}. Name another User, or run pnpm env:reset backend.`
       )
   } finally {
-    await connection.close()
+    await worker.close()
+    await jobs.close()
   }
 }
 
@@ -97,7 +99,7 @@ export default defineManifest({
     const ownerUrl = localOwnerUrl(address)
     await migrateLocal(ownerUrl)
     await setLocalWorkerPassword(ownerUrl)
-    await seedLocal(localWorkerUrl(address))
+    await seedLocal(address)
   },
   // Marks every test environment, so none ever reaches the real Intervals.icu.
   testSettings: { intervals: 'fake' },

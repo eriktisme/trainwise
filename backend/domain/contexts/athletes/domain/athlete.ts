@@ -4,7 +4,7 @@ export interface Athlete {
   readonly createdAt: Date
 }
 
-// Empty for now; made with the Athlete so later slices only fill it in.
+// Made with the Athlete, empty; its Thresholds and Zones arrive from a Provider.
 export interface AthleteProfile {
   readonly athleteId: string
 }

@@ -130,6 +130,32 @@ With no answer from the API it says it could not check, with Try again, rather t
 
 The local API talks to a fake Intervals.icu, whose consent page has Approve and Deny, so `maestro/connect-intervals.yaml` connects and disconnects with no account anywhere.
 
+## Thresholds and Zones
+
+Every Zone is set from a Threshold, so a wrong one makes each workout too easy or too hard.
+TrainWise copies them from Intervals.icu and never changes them itself, as [`athletes`](../backend/domain/contexts/athletes/README.md#thresholds-and-zones) explains, so wherever the app shows one, a tap opens Intervals.icu's settings, in the browser, to change it there.
+Such a row ends in an arrow out of a box rather than a chevron, since it leaves the app; a Synthetic Athlete, with no Intervals.icu, gets no tap at all.
+
+Connecting leads straight on to `check-thresholds`, the second and last step of setup, and only then: the guard that holds a not-yet-connected Athlete on `connect-intervals` sends them on to it once they are connected.
+The Thresholds follow the connection by a few seconds, so the screen updates the phone every few seconds until they arrive, with `useUpdatesUntil` from `src/update/keep-updating.ts`.
+It waits for ones copied after the connection's `connectedAt`, so after a reconnect it never offers the ones from before as the ones to check.
+After a minute it stops and says it could not bring them in yet, with Try again; the nightly run copies them anyway.
+Above them it shows how the Import of the Athlete's history is going, with Home's `ImportNotice`, once that progress has reached the phone and while it runs.
+
+`trainwise://profile`, Your profile in the account menu, shows them all from the phone's database, with every zone Intervals.icu has: pace zones for running, power zones for cycling, and heart rate zones for both, in beats per minute.
+
+Intervals.icu keeps each zone as its top, a share of the threshold for pace and power, and beats per minute for heart rate; the zone below's top is where it starts.
+The app treats each top as belonging to its own zone, rounded to a whole watt, beat or second a kilometre, so the next zone starts one unit past it, such as Z2 at 137–186 W and Z3 at 187–223 W.
+That rule is reasoning, not documented: Intervals.icu's docs do not say, and the nearest a source comes is a forum answer calling 144 bpm "the top of Z2".
+Pace is in minutes per kilometre only; the app has no miles yet.
+A zone named like "Zone 5a" takes its badge from the name, Z5a, rather than from its place, and VoiceOver reads each zone's name once and its band in words.
+
+## The account menu
+
+The avatar at the top of Home opens `account`, a sheet with Your profile, Intervals.icu, and Sign out.
+It shows the picture from Clerk, with the person's initials under it, so a picture that never loads leaves the initials.
+Sign out only asks Clerk to sign out; the phone keeps its database, as [Working offline](#working-offline) explains.
+
 ## State and effects
 
 The app never calls React's `useState`, `useEffect`, `useLayoutEffect` or `useInsertionEffect`, and lint fails on any use of them, inline disables included.
@@ -175,14 +201,16 @@ A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)`
 A time, distance or pace reads the same on every screen, so an Activity's "1 h 25" on Home is never "1:25" somewhere else.
 Every screen formats through `src/format/format.ts`, and nothing else turns a number or a date into words:
 
-| What     | Reads as                                                    |
-| -------- | ----------------------------------------------------------- |
-| Duration | "1 h 25", or "53 min" under an hour, to the nearest minute  |
-| Distance | "850 m" under a kilometre, "12.4 km", and "312 km" from 100 |
-| Pace     | "4:38 /km"                                                  |
-| Time     | "07:05", on the 24-hour clock                               |
-| Day      | "Sun 6 Dec", for a day near enough that the year is clear   |
-| Date     | "7 December 2026", for one that needs its year              |
+| What       | Reads as                                                    |
+| ---------- | ----------------------------------------------------------- |
+| Duration   | "1 h 25", or "53 min" under an hour, to the nearest minute  |
+| Distance   | "850 m" under a kilometre, "12.4 km", and "312 km" from 100 |
+| Pace       | "4:38 /km", and "5:17–5:59 /km" for a range                 |
+| Power      | "245 W", and "136–186 W" for a range                        |
+| Heart rate | "171 bpm"                                                   |
+| Time       | "07:05", on the 24-hour clock                               |
+| Day        | "Sun 6 Dec", for a day near enough that the year is clear   |
+| Date       | "7 December 2026", for one that needs its year              |
 
 The units are always metric; a setting for miles waits until an athlete needs one.
 The format is British English on every phone, whatever its region, rather than following the phone's locale.
@@ -201,6 +229,8 @@ Each signed-in person gets their own file, `src/db/databases.ts` names it after 
 Signing out closes the file and stops everything tied to it, so nothing is sent or fetched and no retry is left waiting, but keeps it on the phone.
 Signing back in as the same person opens it again, and the changes still waiting in its outbox send.
 The file goes only when the app is removed.
+
+Thresholds and Zones sit in `sport_thresholds`, with the resting heart rate in the one-row `athlete_profile`; each Update page carries them whole, and the phone replaces what it had, unless it already holds that same copy, by its `mirroredAt`.
 
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.

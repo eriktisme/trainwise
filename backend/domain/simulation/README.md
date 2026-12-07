@@ -3,7 +3,8 @@
 Made-up athletes with a realistic season of training, so every screen can be built and tested without anyone's real data.
 
 A Synthetic Athlete is an Athlete flagged as made up from the moment it is made, and never shown as a real one.
-Each comes from the roster with a body (a threshold pace, power and heart rate) and a weekly pattern of sessions, and `simulateSeason` turns that into a season of Activities.
+Each comes from the roster with a body (a threshold pace, power and heart rate, and a maximum and resting heart rate) and a weekly pattern of sessions, and `simulateSeason` turns that into a season of Activities.
+`syntheticThresholds` turns the body into the Thresholds and Zones of their Athlete Profile, with Intervals.icu's default seven Zones, so their profile reads like a connected Athlete's.
 It is the first part of the simulation laboratory the [product brief](../../../PRODUCT.md) describes in section 15; fast-forwarding seasons against the Training Engine comes later.
 
 ## The roster
@@ -44,4 +45,5 @@ The User is part of the seed, so a test account named after a first start gets a
 If any Activity of a new Synthetic Athlete's season is not recorded, because its ID is taken, the seeding fails rather than leave a part season.
 Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_id` is refused.
 
-`seedSyntheticAthletes` writes through the athletes and training contexts' entry points, logged in as the Worker is, so row-level security holds as it does for a request.
+`seedSyntheticAthletes` writes through the athletes and training contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
+It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.

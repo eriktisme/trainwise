@@ -12,7 +12,12 @@ import {
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 
-import { currentAthlete, signIn } from '@/domain/contexts/athletes'
+import {
+  currentAthlete,
+  type MirroredThresholds,
+  signIn,
+  thresholdsOf,
+} from '@/domain/contexts/athletes'
 import {
   appReturnUrl,
   type Connection,
@@ -200,6 +205,18 @@ v1.get('/me', async (c) => {
 // About 200 KB of Activities: a 10,000-Activity history reaches a phone in 10 pages, well inside the 60 a minute.
 const UPDATE_PAGE_SIZE = 1000
 
+const thresholdsForPhone = (thresholds: MirroredThresholds | undefined) =>
+  thresholds === undefined
+    ? null
+    : {
+        restingHeartRate: thresholds.restingHeartRate,
+        mirroredAt: thresholds.mirroredAt.toISOString(),
+        sports: thresholds.sports.map((sport) => ({
+          ...sport,
+          setAt: sport.setAt?.toISOString() ?? null,
+        })),
+      }
+
 const progressOf = (imported: Import | undefined): ImportProgress | null =>
   imported === undefined
     ? null
@@ -214,14 +231,18 @@ const progressOf = (imported: Import | undefined): ImportProgress | null =>
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
   if (!after.ok) return c.json({ error: 'invalid cursor' }, 400)
-  const { stored, imported } = await asSignedInAthlete(c, async (scope) => ({
-    stored: await activitiesStoredAfter(
-      scope,
-      after.position,
-      UPDATE_PAGE_SIZE
-    ),
-    imported: await intervalsImportOf(scope),
-  }))
+  const { stored, imported, thresholds } = await asSignedInAthlete(
+    c,
+    async (scope) => ({
+      stored: await activitiesStoredAfter(
+        scope,
+        after.position,
+        UPDATE_PAGE_SIZE
+      ),
+      imported: await intervalsImportOf(scope),
+      thresholds: await thresholdsOf(scope),
+    })
+  )
   return c.json(
     UpdatePage.parse({
       activities: {
@@ -236,6 +257,7 @@ v1.get('/updates', updatesBudget, async (c) => {
         // Activities are never removed yet, so nothing is.
         removed: [],
       },
+      thresholds: thresholdsForPhone(thresholds),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),
@@ -322,12 +344,14 @@ v1.put('/providers/intervals', intervalsBudget, async (c) => {
     await c.req.json().catch(() => null)
   )
   if (!request.success) return c.json({ error: 'invalid' }, 400)
-  const connecting = await asSignedInAthlete(c, (athlete) =>
-    finishConnectingIntervals(athlete, providersSettings(c.env), {
-      ...request.data,
-      redirectUri: redirectUriOf(c),
-    })
-  )
+  const connecting = await asSignedInAthlete(c, async (athlete) => {
+    const connected = await finishConnectingIntervals(
+      athlete,
+      providersSettings(c.env),
+      { ...request.data, redirectUri: redirectUriOf(c) }
+    )
+    return connected
+  })
   if (connecting.outcome === 'connected')
     return c.json(statusOf(connecting.connection))
   return c.json(

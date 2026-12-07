@@ -2,10 +2,13 @@ import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { Athlete } from '@repo/contracts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { connect } from '@/domain/db/connection'
 import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
-import { migratedDatabase, type LocalDatabase } from '@/tests/database'
+import {
+  migratedDatabase,
+  type LocalDatabase,
+  withSeedConnections,
+} from '@/tests/database'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -56,16 +59,13 @@ describe('the signed-in Athlete', () => {
   })
 
   it('says a test account seeded as a Synthetic Athlete is synthetic, and a person is not', async () => {
-    const connection = await connect(database.workerUrl)
-    try {
-      await seedSyntheticAthletes(
-        connection,
+    await withSeedConnections(database, (connections) =>
+      seedSyntheticAthletes(
+        connections,
         syntheticUsers('novice=user_test_account'),
         { seed: 'spec', endsOn: new Date() }
       )
-    } finally {
-      await connection.close()
-    }
+    )
 
     const testAccount = await me('user_test_account')
     const person = await me('user_a_person')

@@ -128,14 +128,41 @@ The state gets its own key derived from the same secret, so a sealed token can n
 A sealed value starts `v1.`, so a later key can be told apart from this one.
 
 Deployed, Alchemy makes the key once and keeps it, encrypted, in its record of what is deployed; replacing it means every Athlete connects again.
-No log line, Sentry event or response carries a token: log lines take only the fields `LogEntry` names, `scrubEvent` keeps only an allowlist, and `no-token-leaks.spec.ts` checks both while saving and revoking fail.
+No log line, Sentry event or response carries a token: log lines take only the fields `LogEntry` names, `scrubEvent` keeps only an allowlist, and `no-token-leaks.spec.ts` checks both while saving, revoking and a Sync of Thresholds fail.
+The token leaves the Worker only in the `Authorization` header of a request to Intervals.icu.
+
+## Thresholds and Zones
+
+TrainWise copies the Athlete's Thresholds and Zones from Intervals.icu, so the Athlete Profile, which [`athletes`](../athletes/README.md#thresholds-and-zones) owns, always shows what the Athlete set there.
+This context fetches them and turns Intervals.icu's shape into the Athlete Profile's; `athletes` stores them and is the only place they change.
+
+They come from `GET /api/v1/athlete/{id}`, which answers Intervals.icu's `WithSportSettings`, as its [OpenAPI document](https://intervals.icu/api/v1/docs) describes: the resting heart rate, `icu_resting_hr`, and a `sportSettings` entry per group of activity types.
+Running is the entry whose `types` include `Run`, and cycling the one that includes `Ride`; any other sport is left out.
+Of each, TrainWise keeps `threshold_pace`, in metres per second, `ftp`, `lthr`, `max_hr`, `updated`, and the Zone ceilings and names in `pace_zones`, `power_zones` and `hr_zones`.
+A value of zero or less, which is how Intervals.icu says it was never set, is kept as none.
+
+`syncThresholds` reads them with the Athlete's own token and hands the whole set to `athletes` to mirror.
+If Intervals.icu does not answer, refuses the token, or the Athlete has disconnected, it changes nothing, so a failure never leaves TrainWise with Thresholds Intervals.icu does not hold.
+
+A Sync runs from a `sync thresholds` message, in three cases:
+
+- **Connecting.** `PUT /v1/providers/intervals` records one in the transaction that saves the Connection, so the Thresholds follow within seconds.
+  A retried request records another, which only copies the same Thresholds twice.
+- **Every night.** The `NightlyRun` Workflow records one for every real Athlete connected to Intervals.icu, as [The nightly run](../../../README.md#the-nightly-run) describes.
+- **When Intervals.icu says they changed.** #16 adds the `SPORT_SETTINGS_UPDATED` webhook, which only needs to record the same message for each Athlete it names.
+
+The message carries only the Athlete's ID.
+Its handler finds their User as `trainwise_jobs`, which never finds a Synthetic Athlete, and reads the token as the Athlete with `trainwise_api`, in one short transaction.
+It asks Intervals.icu with no transaction open, so a slow answer holds no connection, then writes as `trainwise_mirror` in the transaction `handleOnce` gives it, which marks the message handled.
+If Intervals.icu rate limits or does not answer, the handler throws `RetryLater`, and the queue tries again after the `Retry-After` it gave, or a growing delay, as [When a message keeps failing](../../../README.md#when-a-message-keeps-failing) describes.
 
 ## Background jobs
 
 The Import and every later Sync need the token from a background job.
-A job that works for one Athlete runs in that Athlete's scope, as a request does, and reads the token through this context, so `trainwise_jobs`, the role for queries across athletes, holds nothing on `providers.connections`, and on `providers.imports` only `SELECT` on `athlete_id`, `status` and `advanced_at` of real Athletes, for the [stalled sweep](#importing-history).
+A job that works for one Athlete runs in that Athlete's scope, as a request does, and reads the token through this context.
+`trainwise_jobs`, the role for queries across athletes, may read only `athlete_id` and `provider` of `providers.connections`, so the nightly run can find who is connected, and on `providers.imports` only `athlete_id`, `status` and `advanced_at` of real Athletes, for the [stalled sweep](#importing-history).
 That keeps every Athlete's tokens out of reach of a query that looks across athletes.
-If a Sync ever needs to find the Athletes a webhook names, by their Intervals.icu ID, the narrowest grant is `SELECT` on `athlete_id` and `provider_athlete_id` alone, never on the token.
+If a Sync ever needs to find the Athletes a webhook names, by their Intervals.icu ID, the narrowest grant adds `provider_athlete_id`, never the token.
 
 ## Tables
 
@@ -149,6 +176,7 @@ The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on both, each with its o
 
 `index.ts` exports `startConnectingIntervals`, `finishConnectingIntervals`, `disconnectIntervals`, `intervalsConnectionOf`, which answers the Connection without its token, and `appReturnUrl`, for the return.
 For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
+For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`.
 
 ## Testing
 
@@ -156,4 +184,5 @@ Nothing here ever calls the real Intervals.icu.
 `tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
 A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
 The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
+It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
 The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.

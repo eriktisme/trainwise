@@ -1,4 +1,4 @@
-import type { Sport } from '@repo/contracts'
+import type { Sport, ThresholdSport, Zone } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 import {
   check,
@@ -99,4 +99,34 @@ export const importProgress = sqliteTable(
     finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
   },
   (table) => [check('import_progress_one_row', sql`${table.id} = 1`)]
+)
+
+/** The Athlete's Thresholds and Zones for one Sport, exactly as the API sent them; read only. */
+export const sportThresholds = sqliteTable('sport_thresholds', {
+  sport: text('sport').$type<ThresholdSport>().primaryKey(),
+  /** Metres per second, as Intervals.icu keeps it. */
+  thresholdPace: real('threshold_pace'),
+  thresholdPower: integer('threshold_power'),
+  thresholdHeartRate: integer('threshold_heart_rate'),
+  maxHeartRate: integer('max_heart_rate'),
+  paceZones: text('pace_zones', { mode: 'json' }).$type<Zone[]>().notNull(),
+  powerZones: text('power_zones', { mode: 'json' }).$type<Zone[]>().notNull(),
+  heartRateZones: text('heart_rate_zones', { mode: 'json' })
+    .$type<Zone[]>()
+    .notNull(),
+  setAt: integer('set_at', { mode: 'timestamp_ms' }),
+})
+
+/** What the Athlete Profile holds beyond a Sport, in a single row; none until the first Thresholds arrive. */
+export const athleteProfile = sqliteTable(
+  'athlete_profile',
+  {
+    id: integer('id').primaryKey(),
+    restingHeartRate: integer('resting_heart_rate'),
+    /** When TrainWise last copied the Thresholds from Intervals.icu. */
+    thresholdsMirroredAt: integer('thresholds_mirrored_at', {
+      mode: 'timestamp_ms',
+    }).notNull(),
+  },
+  (table) => [check('athlete_profile_one_row', sql`${table.id} = 1`)]
 )

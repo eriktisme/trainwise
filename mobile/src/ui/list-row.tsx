@@ -10,8 +10,20 @@ interface ListRowProps {
   readonly detail?: string
   /** A short value at the end of the row, such as "in 10 weeks". */
   readonly value?: string
-  /** Makes the row open something, and shows a chevron to say so. */
+  /** Shows the value in the body text, for a number the row is about, such as a Threshold. */
+  readonly strong?: boolean
+  /** Makes the row open something or act; `ends` says which. */
   readonly onPress?: () => void
+  /**
+   * What the end of a row with `onPress` shows: a chevron for a screen in
+   * the app, an arrow out of a box for another app or site, or nothing for
+   * an action such as signing out. A chevron unless said.
+   */
+  readonly ends?: 'screen' | 'elsewhere' | 'action'
+  /** What opening it does, when the title alone does not say, such as leaving the app. */
+  readonly hint?: string
+  /** Drops the hairline under the last row of a list inside a border. */
+  readonly last?: boolean
   readonly testID?: string
 }
 
@@ -24,7 +36,11 @@ export function ListRow({
   title,
   detail,
   value,
+  strong = false,
   onPress,
+  ends = 'screen',
+  hint,
+  last = false,
   testID,
 }: ListRowProps) {
   const { fontScale } = useWindowDimensions()
@@ -39,18 +55,22 @@ export function ListRow({
             <Text variant="caption">{detail}</Text>
           )}
         </View>
-        {value === undefined ? null : <Text variant="caption">{value}</Text>}
+        {value === undefined ? null : strong ? (
+          <Text className="font-semibold tabular-nums">{value}</Text>
+        ) : (
+          <Text variant="caption">{value}</Text>
+        )}
       </View>
-      {onPress === undefined ? null : (
+      {onPress === undefined || ends === 'action' ? null : (
         <Icon
-          name="forward"
+          name={ends === 'elsewhere' ? 'external' : 'forward'}
           className="size-4.5"
           colorClassName="accent-muted"
         />
       )}
     </>
   )
-  const row = 'min-h-11 flex-row items-center gap-3 border-b border-border py-3'
+  const row = `min-h-11 flex-row items-center gap-3 py-3 ${last ? '' : 'border-b border-border'}`
 
   if (onPress === undefined)
     return (
@@ -65,6 +85,7 @@ export function ListRow({
       accessibilityLabel={[title, detail, value]
         .filter((part) => part !== undefined)
         .join(', ')}
+      accessibilityHint={hint}
       onPress={onPress}
       className={`${row} active:opacity-70`}
     >

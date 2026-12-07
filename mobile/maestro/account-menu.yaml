@@ -1,0 +1,53 @@
+# The avatar on Home opens the account menu; Your profile shows the Thresholds and Zones from Intervals.icu, and Sign out signs out.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: account-menu
+    timeout: 15000
+- assertVisible:
+    id: open-profile
+- assertVisible:
+    id: open-intervals
+- assertVisible:
+    id: sign-out
+- takeScreenshot: account-menu-${THEME || 'default'}
+- tapOn:
+    id: open-profile
+- extendedWaitUntil:
+    visible:
+      id: profile
+    timeout: 15000
+- assertVisible:
+    id: profile-running
+- takeScreenshot: profile-${THEME || 'default'}
+# Each Sport's heart rate zones push the next Sport below the fold.
+- scrollUntilVisible:
+    element:
+      id: profile-cycling
+    direction: DOWN
+- takeScreenshot: profile-zones-${THEME || 'default'}
+- scroll
+- takeScreenshot: profile-heart-rate-zones-${THEME || 'default'}
+# Scrolled down, the back link sits under the status bar until the list is back at its top.
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: DOWN
+- tapOn: Back to Home
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+    timeout: 15000
+- tapOn:
+    id: account
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible:
+      id: sign-in
+    timeout: 15000

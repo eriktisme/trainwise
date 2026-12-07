@@ -1,0 +1,15 @@
+# Waits for the Thresholds to arrive on the second step of setup, and says they look right.
+appId: dev.trainwise.app
+---
+- extendedWaitUntil:
+    visible:
+      id: check-thresholds
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: threshold-running-pace
+    timeout: 30000
+# Each row reads as one element, so it is found by its id; its value is in the walk's screenshots.
+- takeScreenshot: check-thresholds-${THEME || 'default'}
+- tapOn:
+    id: thresholds-look-right

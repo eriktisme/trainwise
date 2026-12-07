@@ -7,6 +7,7 @@ import m0003 from './20261207140619_confirmed/migration.sql';
 import m0004 from './20261207142725_intervals_connection/migration.sql';
 import m0005 from './20261207151637_drizzle_v1_snapshot/migration.sql';
 import m0006 from './20261207154923_import-progress/migration.sql';
+import m0007 from './20261207172308_thresholds/migration.sql';
 
   export default {
     migrations: {
@@ -16,7 +17,8 @@ import m0006 from './20261207154923_import-progress/migration.sql';
 "20261207140619_confirmed": m0003,
 "20261207142725_intervals_connection": m0004,
 "20261207151637_drizzle_v1_snapshot": m0005,
-"20261207154923_import-progress": m0006
+"20261207154923_import-progress": m0006,
+"20261207172308_thresholds": m0007
 }
   }
   

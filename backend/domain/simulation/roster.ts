@@ -18,6 +18,8 @@ export interface Body {
   readonly thresholdPaceSecondsPerKm: number
   readonly thresholdPowerWatts: number
   readonly thresholdHeartRate: number
+  readonly maxHeartRate: number
+  readonly restingHeartRate: number
 }
 
 export interface SyntheticAthlete {
@@ -41,6 +43,8 @@ const twoEvent: SyntheticAthlete = {
     thresholdPaceSecondsPerKm: 255,
     thresholdPowerWatts: 290,
     thresholdHeartRate: 174,
+    maxHeartRate: 190,
+    restingHeartRate: 46,
   },
   weekOf: (week, weeks) => {
     const illness = weeks - 12
@@ -111,6 +115,8 @@ const novice: SyntheticAthlete = {
     thresholdPaceSecondsPerKm: 345,
     thresholdPowerWatts: 170,
     thresholdHeartRate: 176,
+    maxHeartRate: 195,
+    restingHeartRate: 58,
   },
   weekOf: (week, weeks) => {
     const hours = clamp(3.2 + 0.6 * (week / Math.max(1, weeks - 1)), 3.2, 3.8)
@@ -159,6 +165,8 @@ const timeCrunched: SyntheticAthlete = {
     thresholdPaceSecondsPerKm: 300,
     thresholdPowerWatts: 240,
     thresholdHeartRate: 172,
+    maxHeartRate: 188,
+    restingHeartRate: 52,
   },
   weekOf: (_week, _weeks, random) => {
     const hours = between(random, 3, 9)

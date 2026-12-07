@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
 
@@ -53,7 +53,10 @@ export const postgresAthleteProfiles = ({
   athleteId,
 }: AthleteScope): AthleteProfiles => ({
   addEmpty: async () => {
-    await tx.insert(athleteProfiles).values({ athleteId })
+    // Only athlete_id, the one column the API may insert; Drizzle's insert would name every column, even as default.
+    await tx.execute(
+      sql`insert into ${athleteProfiles} (athlete_id) values (${athleteId})`
+    )
   },
 })
 

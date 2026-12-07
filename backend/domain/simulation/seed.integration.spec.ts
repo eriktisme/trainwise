@@ -2,9 +2,17 @@ import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { Client, type QueryResultRow } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { currentAthlete, signIn } from '@/domain/contexts/athletes'
+import {
+  currentAthlete,
+  signIn,
+  thresholdsOf,
+} from '@/domain/contexts/athletes'
 import { activitiesOf, recordActivities } from '@/domain/contexts/training'
-import { connect, type Connection } from '@/domain/db/connection'
+import {
+  connect,
+  type Connection,
+  type JobsConnection,
+} from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 
 import { syntheticAthlete } from './roster'
@@ -18,6 +26,7 @@ const TWO_EVENT = syntheticAthlete('two-event')
 let environment: TestEnvironment
 let ownerUrl: string
 let connection: Connection
+let jobs: JobsConnection
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
@@ -26,14 +35,19 @@ beforeAll(async () => {
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
   connection = await connect(database.workerUrl)
+  jobs = await connect(database.jobsUrl, { login: 'jobs' })
 })
 
 afterAll(async () => {
   await connection.close()
+  await jobs.close()
 })
 
 const seed = (users = syntheticUsers('two-event=user_test_account')) =>
-  seedSyntheticAthletes(connection, users, { seed: SEED, endsOn: ENDS_ON })
+  seedSyntheticAthletes({ worker: connection, jobs }, users, {
+    seed: SEED,
+    endsOn: ENDS_ON,
+  })
 
 describe('seeding the Synthetic Athletes', () => {
   it('gives a test account a Synthetic Athlete with a full season, and changes nothing the second time', async () => {
@@ -59,6 +73,45 @@ describe('seeding the Synthetic Athletes', () => {
         endsOn: ENDS_ON,
       }).map((activity) => activity.id)
     )
+  })
+
+  it('gives each Synthetic Athlete Thresholds and Zones for running and cycling', async () => {
+    const users = syntheticUsers(undefined)
+    await seed(users)
+
+    for (const userId of Object.values(users)) {
+      const thresholds = await connection.asUser(userId, async (user) =>
+        thresholdsOf(await signIn(user))
+      )
+      expect(thresholds?.restingHeartRate).toBeGreaterThan(0)
+      expect(
+        thresholds?.sports.map((sport) => ({
+          sport: sport.sport,
+          threshold: sport.thresholdPace ?? sport.thresholdPower,
+          heartRate: sport.thresholdHeartRate,
+          zones: (sport.sport === 'running'
+            ? sport.paceZones
+            : sport.powerZones
+          ).length,
+          heartRateZones: sport.heartRateZones.length,
+        }))
+      ).toEqual([
+        {
+          sport: 'running',
+          threshold: expect.any(Number),
+          heartRate: expect.any(Number),
+          zones: 7,
+          heartRateZones: 7,
+        },
+        {
+          sport: 'cycling',
+          threshold: expect.any(Number),
+          heartRate: expect.any(Number),
+          zones: 7,
+          heartRateZones: 7,
+        },
+      ])
+    }
   })
 
   it('gives a test account named after the defaults were seeded a full season of its own', async () => {

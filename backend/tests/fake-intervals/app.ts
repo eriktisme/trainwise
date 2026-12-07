@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { html } from 'hono/html'
 
 import { addFakeActivities } from './activities'
+import { addSportSettings } from './sport-settings'
 
 // Keeps codes and tokens in memory, so nothing local or in a test ever reaches Intervals.icu.
 export const FAKE_CLIENT = {
@@ -176,6 +177,8 @@ export const fakeIntervals = () => {
     revoked.push(token)
     return c.json({})
   })
+
+  addSportSettings(app, FAKE_ATHLETE, (token) => tokens.has(token))
 
   // For tests: every token handed out and every token revoked, in order.
   app.get('/_fake/tokens', (c) => c.json({ issued, revoked }))
