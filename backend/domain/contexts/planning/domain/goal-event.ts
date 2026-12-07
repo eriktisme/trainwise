@@ -53,15 +53,25 @@ export const refused = (reason: GoalEventRefusal): Answer => ({
   message: REFUSALS[reason],
 })
 
+const HOUR = 60 * 60 * 1000
+
+/** The longest a phone may hold a change offline before its own clock stops counting. */
+export const LONGEST_OFFLINE_DAYS = 90
+
 /*
  * The earliest calendar date it could be anywhere on Earth when the Athlete
  * made the change, in the time zone furthest behind UTC, twelve hours behind.
- * A phone clock ahead of the API's never counts.
+ * A phone clock ahead of the API's never counts, and one set further back than
+ * the longest offline time counts only that far.
  */
-export const earliestToday = (madeAt: Date, now: Date): string =>
-  new Date(Math.min(madeAt.getTime(), now.getTime()) - 12 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10)
+export const earliestToday = (madeAt: Date, now: Date): string => {
+  const longestOffline = now.getTime() - LONGEST_OFFLINE_DAYS * 24 * HOUR
+  const made = Math.max(
+    Math.min(madeAt.getTime(), now.getTime()),
+    longestOffline
+  )
+  return new Date(made - 12 * HOUR).toISOString().slice(0, 10)
+}
 
 /**
  * Why these details cannot be a Goal Event, or null when they can. A date the

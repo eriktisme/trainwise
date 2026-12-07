@@ -16,8 +16,8 @@ const inMemory = () => {
     goalEvents: {
       find: async (id) => stored.get(id) ?? null,
       add: async (event) => {
-        if (!stored.has(event.id))
-          stored.set(event.id, { event, removed: false })
+        if (stored.has(event.id)) throw new Error('duplicate key value')
+        stored.set(event.id, { event, removed: false })
       },
       change: async (event) => {
         stored.set(event.id, { event, removed: false })
@@ -54,6 +54,17 @@ describe('addGoalEvent', () => {
     expect(stored.get(event.id)).toEqual({ event, removed: false })
   })
 
+  it('accepts a repeat and keeps what the first one stored', async () => {
+    const { ports, stored } = inMemory()
+    const event = halfMarathon()
+    await addGoalEvent(ports, event, NOW)
+
+    const again = await addGoalEvent(ports, { ...event, name: 'Renamed' }, NOW)
+
+    expect(again).toEqual({ status: 'accepted' })
+    expect(stored.get(event.id)?.event.name).toBe('Spring half marathon')
+  })
+
   it('accepts a repeat that arrives once its date has passed', async () => {
     const { ports } = inMemory()
     const event = halfMarathon()
@@ -74,6 +85,33 @@ describe('addGoalEvent', () => {
       reason: 'goal event in the past',
     })
     expect(stored.size).toBe(0)
+  })
+
+  it('refuses a past date from a phone clock set further back than the longest offline time', async () => {
+    const { ports, stored } = inMemory()
+    const event = { ...halfMarathon(), date: '1999-06-01' }
+
+    const answer = await addGoalEvent(
+      ports,
+      event,
+      new Date('1990-01-01T12:00:00Z')
+    )
+
+    expect(answer).toMatchObject({ reason: 'goal event in the past' })
+    expect(stored.size).toBe(0)
+  })
+
+  it("accepts a date still today by the API's clock from a phone clock running ahead", async () => {
+    const { ports } = inMemory()
+    const event = { ...halfMarathon(), date: '2027-03-01' }
+
+    const answer = await addGoalEvent(
+      ports,
+      event,
+      new Date('2027-03-03T13:00:00Z')
+    )
+
+    expect(answer).toEqual({ status: 'accepted' })
   })
 
   it('accepts a date that is still today somewhere', async () => {
