@@ -1,0 +1,111 @@
+import type { PlanInput, SeasonPlan } from '@/domain/engine'
+
+/**
+ * One Version of the Athlete's Season Plan, as the Training Engine made it.
+ * It never changes: approving it adds an approval, and a later change of
+ * plan is a new Version.
+ */
+export interface SeasonPlanVersion {
+  readonly id: string
+  /** The Version that was current when this one was drafted, or null when none was. */
+  readonly basedOnId: string | null
+  readonly engineVersion: string
+  /** Everything the engine read, so planSeason(input) under engineVersion gives `plan` again. */
+  readonly input: PlanInput
+  /** The Season Plan, with every reason and trade-off. */
+  readonly plan: SeasonPlan
+  readonly draftedAt: Date
+}
+
+// Each reason is stable, for code; each message is the one sentence the app shows the Athlete.
+const REFUSALS = {
+  'no availability':
+    'Tell TrainWise when you can train before it drafts your plan.',
+  'season plan not found': 'That plan could not be found.',
+  'season plan moved on':
+    'Your plan has changed since this draft was made, so it was not approved. Look at the newest draft instead.',
+  'newer draft':
+    'There is a newer draft of your plan, made from your latest changes. Approve that one instead.',
+} as const
+
+export type SeasonPlanRefusal = keyof typeof REFUSALS
+
+// The same shape as the sync context's CommandOutcome, so a use case answers a Command as it is.
+export type SeasonPlanAnswer =
+  | { readonly status: 'accepted' }
+  | {
+      readonly status: 'refused'
+      readonly reason: SeasonPlanRefusal
+      readonly message: string
+    }
+
+export const ACCEPTED: SeasonPlanAnswer = { status: 'accepted' }
+
+export const refused = (reason: SeasonPlanRefusal): SeasonPlanAnswer => ({
+  status: 'refused',
+  reason,
+  message: REFUSALS[reason],
+})
+
+/**
+ * Why a Draft cannot become the current Season Plan, or null when it can.
+ * A Draft is stale once another Version was approved after it was drafted,
+ * or once a newer Draft holds later changes.
+ */
+export const whyNotApprovable = (
+  draft: SeasonPlanVersion,
+  currentId: string | null,
+  newestId: string
+): SeasonPlanRefusal | null => {
+  if (draft.basedOnId !== currentId) return 'season plan moved on'
+  if (newestId !== draft.id) return 'newer draft'
+  return null
+}
+
+// Keys sorted, so the same input compares equal however it was stored.
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_, each: unknown) =>
+    each !== null && typeof each === 'object' && !Array.isArray(each)
+      ? Object.fromEntries(
+          Object.entries(each).toSorted(([a], [b]) => (a < b ? -1 : 1))
+        )
+      : each
+  )
+
+/** Whether a new Draft would only repeat this Version: the same engine, from the same input. */
+export const wouldRepeat = (
+  version: SeasonPlanVersion,
+  engineVersion: string,
+  input: PlanInput
+): boolean =>
+  version.engineVersion === engineVersion &&
+  canonical(version.input) === canonical(input)
+
+const DAY_MS = 24 * 60 * 60 * 1000
+// Every time zone is within 12 hours behind and 14 hours ahead of UTC.
+const BEHIND_MS = 12 * 60 * 60 * 1000
+const AHEAD_MS = 14 * 60 * 60 * 1000
+
+/**
+ * The first day a Draft plans, from the phone's today: never before it is
+ * today anywhere, since a Draft made offline days ago must not plan the
+ * past, and never after.
+ */
+export const firstDayOf = (phoneToday: string, now: Date): string => {
+  const earliest = new Date(now.getTime() - BEHIND_MS)
+    .toISOString()
+    .slice(0, 10)
+  const latest = new Date(now.getTime() + AHEAD_MS).toISOString().slice(0, 10)
+  // ISO calendar dates order as text.
+  if (phoneToday < earliest) return earliest
+  if (phoneToday > latest) return latest
+  return phoneToday
+}
+
+/** The days of Activities a Draft reads before its first day: the engine's four Weeks before the first day's Week. */
+export const RECENT_DAYS = 35
+
+export const daysBefore = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)

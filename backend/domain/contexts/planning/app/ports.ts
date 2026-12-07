@@ -1,4 +1,7 @@
+import type { PlanInput } from '@/domain/engine'
+
 import type { GoalEvent } from '../domain/goal-event'
+import type { SeasonPlanVersion } from '../domain/season-plan'
 
 /** A Goal Event as stored, kept after it is removed so a repeated command cannot bring it back. */
 export interface StoredGoalEvent {
@@ -19,5 +22,26 @@ export interface AthletesGoalEvents {
 
 export interface GoalEventPorts {
   readonly goalEvents: AthletesGoalEvents
+  readonly now: () => Date
+}
+
+/** The Athlete's Season Plan Versions, which are only ever added, and their approvals. */
+export interface AthletesSeasonPlans {
+  /** Holds every other draft or approval for the Athlete off until this transaction ends. */
+  readonly lock: () => Promise<void>
+  readonly find: (id: string) => Promise<SeasonPlanVersion | null>
+  /** The Version the Athlete approved last, or null before they approved any. */
+  readonly current: () => Promise<SeasonPlanVersion | null>
+  /** The Version drafted last, approved or not. */
+  readonly newest: () => Promise<SeasonPlanVersion | null>
+  /** Fails with a unique violation when its ID is taken, even by another Athlete. */
+  readonly add: (version: SeasonPlanVersion) => Promise<void>
+  readonly approve: (id: string, at: Date) => Promise<void>
+}
+
+export interface SeasonPlanPorts {
+  readonly seasonPlans: AthletesSeasonPlans
+  /** What the Training Engine plans from, starting on a day; null while the Athlete has no Availability. */
+  readonly inputFor: (startsOn: string) => Promise<PlanInput | null>
   readonly now: () => Date
 }

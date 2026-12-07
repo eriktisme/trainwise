@@ -8,6 +8,7 @@ import {
   EndInterruption,
   RemoveInterruption,
 } from './interruptions'
+import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
 
 /**
  * Every Command the app may send, by name, with the shape of its payload.
@@ -27,6 +28,8 @@ export const COMMAND_PAYLOADS = {
   changeInterruption: ChangeInterruption,
   endInterruption: EndInterruption,
   removeInterruption: RemoveInterruption,
+  draftSeasonPlan: DraftSeasonPlan,
+  approveSeasonPlan: ApproveSeasonPlan,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

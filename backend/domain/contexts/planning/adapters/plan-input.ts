@@ -1,0 +1,69 @@
+import {
+  availabilityOf,
+  interruptionsOf,
+  thresholdsOf,
+} from '@/domain/contexts/athletes'
+import { activitiesStartedBetween } from '@/domain/contexts/training'
+import type { AthleteScope } from '@/domain/db/connection'
+import type { PlanInput } from '@/domain/engine'
+
+import { daysBefore, RECENT_DAYS } from '../domain/season-plan'
+import { goalEventsOf } from '../queries/goal-events'
+
+/*
+ * Copies the Athlete's records onto the engine's own input, field by field,
+ * so the stored input holds only what the engine reads. TrainWise does not
+ * know the Athlete's time zone yet, so an Activity counts on its UTC date.
+ */
+export const planInputOf =
+  (athlete: AthleteScope) =>
+  async (startsOn: string): Promise<PlanInput | null> => {
+    const availability = await availabilityOf(athlete)
+    if (availability === undefined) return null
+    const thresholds = await thresholdsOf(athlete)
+    const recent = await activitiesStartedBetween(
+      athlete,
+      new Date(`${daysBefore(startsOn, RECENT_DAYS)}T00:00:00Z`),
+      new Date(`${startsOn}T00:00:00Z`)
+    )
+    return {
+      startsOn,
+      goalEvents: await goalEventsOf(athlete),
+      availability: {
+        hoursPerWeek: availability.hoursPerWeek,
+        preferredDays: availability.preferredDays.map(({ day, times }) => ({
+          day,
+          times: [...times],
+        })),
+        doubleDays: [...availability.doubleDays],
+        gymAccess: availability.gymAccess,
+      },
+      interruptions: (await interruptionsOf(athlete)).map(
+        ({ id, type, startsOn: from, endsOn, restriction, easeBack }) => ({
+          id,
+          type,
+          startsOn: from,
+          endsOn,
+          restriction,
+          easeBack,
+        })
+      ),
+      thresholds: (thresholds?.sports ?? []).map((each) => ({
+        sport: each.sport,
+        thresholdPace: each.thresholdPace,
+        thresholdPower: each.thresholdPower,
+        thresholdHeartRate: each.thresholdHeartRate,
+        paceZones: each.paceZones.map(({ name, upTo }) => ({ name, upTo })),
+        powerZones: each.powerZones.map(({ name, upTo }) => ({ name, upTo })),
+        heartRateZones: each.heartRateZones.map(({ name, upTo }) => ({
+          name,
+          upTo,
+        })),
+      })),
+      recentActivities: recent.map((activity) => ({
+        on: activity.startedAt.toISOString().slice(0, 10),
+        sport: activity.sport,
+        trainingLoad: activity.trainingLoad,
+      })),
+    }
+  }

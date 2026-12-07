@@ -81,4 +81,7 @@ export const COMMAND_APPLIES = {
   removeInterruption: (tx, { id }) => {
     tx.delete(schema.interruptions).where(eq(schema.interruptions.id, id)).run()
   },
+  // The phone keeps no Season Plan yet, so neither changes what a screen shows.
+  draftSeasonPlan: () => undefined,
+  approveSeasonPlan: () => undefined,
 } satisfies Applies

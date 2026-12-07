@@ -1,0 +1,187 @@
+import { v7 as uuidv7 } from 'uuid'
+import { describe, expect, it } from 'vitest'
+
+import type { PlanInput } from '@/domain/engine'
+
+import type { SeasonPlanVersion } from '../domain/season-plan'
+import type { SeasonPlanPorts } from './ports'
+import {
+  approveSeasonPlan,
+  draftSeasonPlan,
+  redraftSeasonPlan,
+} from './season-plans'
+
+const NOW = new Date('2027-01-04T09:00:00Z')
+
+const inputOn = (startsOn: string, hoursPerWeek = 6): PlanInput => ({
+  startsOn,
+  goalEvents: [],
+  availability: {
+    hoursPerWeek,
+    preferredDays: [
+      { day: 'tuesday', times: ['evening'] },
+      { day: 'saturday', times: ['morning'] },
+    ],
+    doubleDays: [],
+    gymAccess: false,
+  },
+  interruptions: [],
+  thresholds: [],
+  recentActivities: [{ on: '2026-12-29', sport: 'running', trainingLoad: 60 }],
+})
+
+const inMemory = () => {
+  const versions: SeasonPlanVersion[] = []
+  const approved: string[] = []
+  let hours: number | null = 6
+  let clock = NOW.getTime()
+  const ports: SeasonPlanPorts = {
+    seasonPlans: {
+      lock: async () => {},
+      find: async (id) => versions.find((each) => each.id === id) ?? null,
+      current: async () =>
+        versions.find((each) => each.id === approved.at(-1)) ?? null,
+      newest: async () => versions.at(-1) ?? null,
+      add: async (version) => {
+        versions.push(version)
+      },
+      approve: async (id) => {
+        approved.push(id)
+      },
+    },
+    inputFor: async (startsOn) =>
+      hours === null ? null : inputOn(startsOn, hours),
+    now: () => new Date((clock += 1000)),
+  }
+  return {
+    ports,
+    versions,
+    approved,
+    setHours: (to: number | null) => {
+      hours = to
+    },
+  }
+}
+
+const draft = (startsOn = '2027-01-04') => ({ id: uuidv7(), startsOn })
+
+describe('drafting a Season Plan', () => {
+  it('keeps a Draft made from the same ID once, however often it is asked for', async () => {
+    const { ports, versions } = inMemory()
+    const first = draft()
+
+    await draftSeasonPlan(ports, first)
+    await draftSeasonPlan(ports, first)
+
+    expect(versions.map(({ id }) => id)).toEqual([first.id])
+  })
+
+  it('is refused while the Athlete has no Availability', async () => {
+    const { ports, versions, setHours } = inMemory()
+    setHours(null)
+
+    const answer = await draftSeasonPlan(ports, draft())
+
+    expect(answer).toMatchObject({
+      status: 'refused',
+      reason: 'no availability',
+    })
+    expect(versions).toEqual([])
+  })
+
+  it('never plans a day already past everywhere, for a Draft made offline days ago', async () => {
+    const { ports, versions } = inMemory()
+
+    await draftSeasonPlan(ports, draft('2026-12-20'))
+
+    expect(versions[0]?.input.startsOn).toBe('2027-01-03')
+  })
+
+  it('drafts again after a change only when the engine would read something new', async () => {
+    const { ports, versions, setHours } = inMemory()
+    await draftSeasonPlan(ports, draft())
+
+    const same = await redraftSeasonPlan(ports, draft())
+    setHours(8)
+    const changed = await redraftSeasonPlan(ports, draft())
+
+    expect(same).toBe('unchanged')
+    expect(changed).toEqual({ status: 'accepted' })
+    expect(
+      versions.map(({ input }) => input.availability.hoursPerWeek)
+    ).toEqual([6, 8])
+  })
+})
+
+describe('approving a Season Plan', () => {
+  it('makes the newest Draft current, and leaves the Version it replaces as it was', async () => {
+    const { ports, versions, approved, setHours } = inMemory()
+    const first = draft()
+    await draftSeasonPlan(ports, first)
+    await approveSeasonPlan(ports, first.id)
+    const before = structuredClone(versions[0])
+    setHours(8)
+    const second = draft()
+    await draftSeasonPlan(ports, second)
+
+    const answer = await approveSeasonPlan(ports, second.id)
+
+    expect(answer).toEqual({ status: 'accepted' })
+    expect(approved).toEqual([first.id, second.id])
+    expect(versions[1]?.basedOnId).toBe(first.id)
+    expect(versions[0]).toEqual(before)
+  })
+
+  it('accepts approving the current Season Plan again and changes nothing', async () => {
+    const { ports, approved } = inMemory()
+    const first = draft()
+    await draftSeasonPlan(ports, first)
+    await approveSeasonPlan(ports, first.id)
+
+    const again = await approveSeasonPlan(ports, first.id)
+
+    expect(again).toEqual({ status: 'accepted' })
+    expect(approved).toEqual([first.id])
+  })
+
+  it('refuses a Draft made before another Version was approved', async () => {
+    const { ports, approved } = inMemory()
+    const older = draft()
+    const newer = draft()
+    await draftSeasonPlan(ports, older)
+    await draftSeasonPlan(ports, newer)
+    await approveSeasonPlan(ports, newer.id)
+
+    const answer = await approveSeasonPlan(ports, older.id)
+
+    expect(answer).toMatchObject({
+      status: 'refused',
+      reason: 'season plan moved on',
+      message: expect.any(String),
+    })
+    expect(approved).toEqual([newer.id])
+  })
+
+  it('refuses a Draft a newer one has replaced', async () => {
+    const { ports, approved } = inMemory()
+    const older = draft()
+    await draftSeasonPlan(ports, older)
+    await draftSeasonPlan(ports, draft())
+
+    const answer = await approveSeasonPlan(ports, older.id)
+
+    expect(answer).toMatchObject({ status: 'refused', reason: 'newer draft' })
+    expect(approved).toEqual([])
+  })
+
+  it('refuses a Version the Athlete does not have', async () => {
+    const { ports } = inMemory()
+
+    const answer = await approveSeasonPlan(ports, uuidv7())
+
+    expect(answer).toMatchObject({
+      status: 'refused',
+      reason: 'season plan not found',
+    })
+  })
+})

@@ -2,17 +2,22 @@ import { sql } from 'drizzle-orm'
 import {
   check,
   date,
+  foreignKey,
   index,
   integer,
+  jsonb,
   pgSchema,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core'
 
+import type { PlanInput, SeasonPlan } from '@/domain/engine'
+
 import { GOAL_EVENT_SPORTS, PRIORITIES } from '../domain/goal-event'
 
-// Grants, policies and FORCE are in 0016_planning_access.sql, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the planning_access and season_plan_versions_access migrations, which drizzle-kit cannot write.
 export const planningSchema = pgSchema('planning')
 
 export const goalEventSport = planningSchema.enum(
@@ -55,6 +60,60 @@ export const goalEvents = planningSchema
         'goal_events_stretch_target_harder',
         sql`${table.stretchTargetSeconds} > 0 and ${table.stretchTargetSeconds} < coalesce(${table.minimumTargetSeconds}, 2147483647)`
       ),
+    ]
+  )
+  .enableRLS()
+
+// Only ever added, never changed, so any decision can be replayed from its input and engine version.
+export const seasonPlanVersions = planningSchema
+  .table(
+    'season_plan_versions',
+    {
+      id: uuid('id').primaryKey(),
+      // No foreign key: the Athlete belongs to another context's schema.
+      athleteId: uuid('athlete_id').notNull(),
+      // The Version current when it was drafted; null when none was.
+      basedOnId: uuid('based_on_id'),
+      engineVersion: text('engine_version').notNull(),
+      engineInput: jsonb('engine_input').$type<PlanInput>().notNull(),
+      plan: jsonb('plan').$type<SeasonPlan>().notNull(),
+      draftedAt: timestamp('drafted_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('season_plan_versions_athlete_drafted_at').on(
+        table.athleteId,
+        table.draftedAt
+      ),
+      // What an approval's foreign key names, so it can only approve its own Athlete's Version.
+      unique('season_plan_versions_id_athlete').on(table.id, table.athleteId),
+    ]
+  )
+  .enableRLS()
+
+// The current Season Plan is the Version approved last; approving adds a row and changes none.
+export const seasonPlanApprovals = planningSchema
+  .table(
+    'season_plan_approvals',
+    {
+      versionId: uuid('version_id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      approvedAt: timestamp('approved_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('season_plan_approvals_athlete_approved_at').on(
+        table.athleteId,
+        table.approvedAt
+      ),
+      // A foreign key check reads past row-level security, so it names the Athlete as well.
+      foreignKey({
+        name: 'season_plan_approvals_version',
+        columns: [table.versionId, table.athleteId],
+        foreignColumns: [seasonPlanVersions.id, seasonPlanVersions.athleteId],
+      }),
     ]
   )
   .enableRLS()

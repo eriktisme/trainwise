@@ -1,9 +1,13 @@
 import type { CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 
-import type { GoalEventPorts } from './app/ports'
+import type { GoalEventPorts, SeasonPlanPorts } from './app/ports'
 import * as useCases from './app/goal-events'
+import * as seasonPlans from './app/season-plans'
+import { planInputOf } from './adapters/plan-input'
 import { postgresAthletesGoalEvents } from './adapters/postgres'
+import { postgresAthletesSeasonPlans } from './adapters/season-plans-postgres'
+import type { SeasonPlanAnswer } from './domain/season-plan'
 
 export type {
   Answer,
@@ -14,12 +18,30 @@ export type {
   Target,
   TimeTarget,
 } from './domain/goal-event'
+export type {
+  SeasonPlanAnswer,
+  SeasonPlanRefusal,
+  SeasonPlanVersion,
+} from './domain/season-plan'
 export { goalEventsOf } from './queries/goal-events'
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),
   now: () => new Date(),
 })
+
+const seasonPlanPortsFor = (athlete: AthleteScope): SeasonPlanPorts => ({
+  seasonPlans: postgresAthletesSeasonPlans(athlete),
+  inputFor: planInputOf(athlete),
+  now: () => new Date(),
+})
+
+/** Drafts the Season Plan again after something it plans from changed, unless nothing the engine reads did. */
+export const redraftSeasonPlan = (
+  athlete: AthleteScope,
+  draft: { readonly id: string; readonly startsOn: string }
+): Promise<SeasonPlanAnswer | 'unchanged'> =>
+  seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
 /** The Commands this context owns, each answering in the Command's own transaction. */
 export const planningCommands = {
@@ -29,7 +51,16 @@ export const planningCommands = {
     useCases.changeGoalEvent(portsFor(athlete), payload, createdAt),
   removeGoalEvent: (athlete, { id }) =>
     useCases.removeGoalEvent(portsFor(athlete), id),
+  draftSeasonPlan: (athlete, payload) =>
+    seasonPlans.draftSeasonPlan(seasonPlanPortsFor(athlete), payload),
+  approveSeasonPlan: (athlete, { id }) =>
+    seasonPlans.approveSeasonPlan(seasonPlanPortsFor(athlete), id),
 } satisfies CommandHandlers<AthleteScope>
 
-export const { addGoalEvent, changeGoalEvent, removeGoalEvent } =
-  planningCommands
+export const {
+  addGoalEvent,
+  changeGoalEvent,
+  removeGoalEvent,
+  draftSeasonPlan,
+  approveSeasonPlan,
+} = planningCommands
