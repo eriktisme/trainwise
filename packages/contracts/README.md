@@ -52,6 +52,8 @@ A new Command adds its name and payload to `COMMAND_PAYLOADS`, as [the sync cont
 The app sends each change to a Goal Event as a [Command](#commands): `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`.
 `AddGoalEvent` and `ChangeGoalEvent` carry every detail of the Goal Event, so a change says what it should be from now on rather than what to edit, and sending it twice gives the same result.
 `RemoveGoalEvent` carries only its ID.
+A field added to these payloads later is optional, and a change that leaves it out keeps the stored value.
+Each payload refuses values no real Goal Event has, such as a distance over 2,000 km or a Target over 14 days, so a Command the database could not store is refused as `invalid payload` rather than failing.
 
 A Target is either `finish`, simply finishing, or `time`, finishing within a number of seconds.
 Every Goal Event has a minimum Target, which is `finish` when the Athlete has no time in mind, and may have a stretch Target, which must be a faster time than the minimum.
