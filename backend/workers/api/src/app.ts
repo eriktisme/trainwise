@@ -1,5 +1,8 @@
 import {
   Athlete,
+  COMMAND_PAYLOADS,
+  CommandAnswers,
+  CommandBatch,
   ConnectIntervals,
   type IntervalsConnection,
   IntervalsRefusal,
@@ -18,14 +21,20 @@ import {
   type ProvidersSettings,
   startConnectingIntervals,
 } from '@/domain/contexts/providers'
+import { handleCommands } from '@/domain/contexts/sync'
 import { activitiesStoredAfter } from '@/domain/contexts/training'
-import { type AthleteScope, connect } from '@/domain/db/connection'
+import {
+  type AthleteScope,
+  connect,
+  type Connection as DatabaseConnection,
+} from '@/domain/db/connection'
 import { recordMessage } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import { checkSession, type Session } from '@/domain/platform/session'
 
 import wrangler from '../wrangler.json' with { type: 'json' }
+import { commandHandlersFor } from './commands'
 import { decodeCursor, encodeCursor } from './update-cursor'
 
 const SERVICE = 'api'
@@ -118,6 +127,9 @@ const withinBudget =
 // 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 const updatesBudget = withinBudget('UPDATES_LIMIT')
 
+// One request per send of up to 50 Commands; 60 a minute drains any backlog, and caps an app stuck in a loop.
+const commandsBudget = withinBudget('COMMANDS_LIMIT')
+
 // Connecting takes two requests; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled by Intervals.icu.
 const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 
@@ -141,22 +153,35 @@ const nudgeRelay = (c: Context<V1>): void => {
   )
 }
 
-// A fault thrown by `work` rolls back everything the request wrote.
-const asSignedInAthlete = async <T>(
+const withConnection = async <T>(
   c: Context<V1>,
-  work: (scope: AthleteScope) => Promise<T>
+  work: (connection: DatabaseConnection) => Promise<T>
 ): Promise<T> => {
   const connection = await connect(databaseUrlOf(c.env), {
     relay: () => nudgeRelay(c),
   })
   try {
-    return await connection.asUser(c.var.session.userId, async (user) =>
-      work(await signIn(user))
-    )
+    return await work(connection)
   } finally {
     c.executionCtx.waitUntil(connection.close())
   }
 }
+
+// One transaction: a fault thrown by `work` rolls back everything it wrote.
+const inAthleteTransaction = <T>(
+  c: Context<V1>,
+  connection: DatabaseConnection,
+  work: (scope: AthleteScope) => Promise<T>
+): Promise<T> =>
+  connection.asUser(c.var.session.userId, async (user) =>
+    work(await signIn(user))
+  )
+
+const asSignedInAthlete = <T>(
+  c: Context<V1>,
+  work: (scope: AthleteScope) => Promise<T>
+): Promise<T> =>
+  withConnection(c, (connection) => inAthleteTransaction(c, connection, work))
 
 v1.get('/me', async (c) => {
   const athlete = await asSignedInAthlete(c, currentAthlete)
@@ -197,6 +222,38 @@ v1.get('/updates', updatesBudget, async (c) => {
       hasMore: stored.hasMore,
     })
   )
+})
+
+// The signed-in Athlete's Commands, in order, each in its own transaction, as @repo/contracts describes.
+v1.post('/commands', commandsBudget, async (c) => {
+  const batch = CommandBatch.safeParse(await c.req.json().catch(() => null))
+  if (!batch.success) return c.json({ error: 'invalid commands' }, 400)
+  const answers = await withConnection(c, (connection) =>
+    handleCommands({
+      commands: batch.data.commands,
+      handlers: commandHandlersFor(c.env.ENVIRONMENT),
+      asAthlete: (work) => inAthleteTransaction(c, connection, work),
+      onError: (error, command) => {
+        log({
+          service: SERVICE,
+          event: 'command failed',
+          route: c.req.routePath,
+          reason: errorIdentity(error),
+        })
+        Sentry.captureException(error, {
+          contexts: {
+            [ROUTE_CONTEXT]: {
+              // Only a name the contract lists, never whatever a request sent.
+              pattern: Object.hasOwn(COMMAND_PAYLOADS, command.name)
+                ? `command ${command.name}`
+                : 'command unknown',
+            },
+          },
+        })
+      },
+    })
+  )
+  return c.json(CommandAnswers.parse({ answers }))
 })
 
 v1.post('/noop', async (c) => {

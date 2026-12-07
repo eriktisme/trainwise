@@ -188,6 +188,30 @@ describe('the API', () => {
       },
     ])
   })
+  // A Command is handled once only while the ledger remembers it.
+  it('can claim, read and answer a Command in the ledger, never forget or rename one', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'sync'::regnamespace`)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'sync.handled_commands',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.handled_commands',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.handled_commands',
+        privilege: 'UPDATE',
+        columns: 'message, outcome, reason',
+      },
+    ])
+  })
 })
 
 describe('the relay', () => {

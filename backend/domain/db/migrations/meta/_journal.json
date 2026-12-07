@@ -92,6 +92,20 @@
       "when": 1796648049565,
       "tag": "0012_providers_access",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796650611836,
+      "tag": "0013_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796650612535,
+      "tag": "0014_sync_access",
+      "breakpoints": true
     }
   ]
 }

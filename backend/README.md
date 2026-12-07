@@ -30,6 +30,7 @@ flowchart LR
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
   `GET /v1/updates` answers one page of an Update, the Activities stored since the phone's cursor, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
+  `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
 - `domain/outbox`, the outbox every context records its messages in, and how the jobs Worker relays and handles them.
@@ -96,7 +97,10 @@ A test environment always uses the fake one, whatever `backend/.env` says, becau
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.
 Seven are planned: `athletes`, `planning`, `training`, `wellness`, `coaching`, `providers` and `sync`.
-Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md), [`training`](domain/contexts/training/README.md) and [`providers`](domain/contexts/providers/README.md) exist.
+Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md), [`training`](domain/contexts/training/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md) exist.
+
+A change the Athlete makes in the app arrives as a Command, which `sync` hands to the context that owns it.
+[Adding a Command](domain/contexts/sync/README.md#adding-a-command) shows the five places a new one touches.
 
 A context lives in `domain/contexts/<name>/`, in four layers:
 
@@ -439,6 +443,7 @@ Each costly operation has a budget per signed-in athlete, counted by a Workers R
 | Binding           | Routes                                                   | Budget      |
 | ----------------- | -------------------------------------------------------- | ----------- |
 | `UPDATES_LIMIT`   | `GET /v1/updates`                                        | 60 a minute |
+| `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands   | 60 a minute |
 | `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu, three routes | 10 a minute |
 
 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
