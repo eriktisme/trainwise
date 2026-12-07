@@ -16,6 +16,8 @@ const TABS: readonly {
 ]
 
 interface TabBarProps {
+  /** The tabs to show, in the bar's order; all four when left out. */
+  readonly tabs?: readonly Tab[]
   readonly current: Tab
   readonly onSelect: (tab: Tab) => void
 }
@@ -24,39 +26,42 @@ interface TabBarProps {
  * The four tabs along the bottom of the app, in reach of the thumb. It draws
  * the bar; the app shell decides what each tab opens.
  */
-export function TabBar({ current, onSelect }: TabBarProps) {
+export function TabBar({ tabs, current, onSelect }: TabBarProps) {
   return (
     <View
       accessibilityRole="tablist"
       className="flex-row border-t border-border bg-background px-1 pt-1.5 pb-safe-or-2"
     >
-      {TABS.map(({ tab, label, icon }) => {
-        const selected = tab === current
-        return (
-          <Pressable
-            key={tab}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            onPress={() => onSelect(tab)}
-            className="min-h-12 flex-1 items-center justify-center gap-0.5 active:opacity-70"
-          >
-            <Icon
-              name={icon}
-              className="size-5.5"
-              colorClassName={selected ? 'accent-accent' : 'accent-muted'}
-            />
-            <Text
-              // iOS keeps tab labels near their size at every text size; four
-              // labels side by side on a 320-point phone fit up to 1.2 times.
-              maxFontSizeMultiplier={1.2}
-              className={`font-sans text-xs ${selected ? 'font-semibold text-accent' : 'font-medium text-muted'}`}
+      {TABS.filter(({ tab }) => tabs?.includes(tab) ?? true).map(
+        ({ tab, label, icon }) => {
+          const selected = tab === current
+          return (
+            <Pressable
+              key={tab}
+              testID={`tab-${tab}`}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => onSelect(tab)}
+              className="min-h-12 flex-1 items-center justify-center gap-0.5 active:opacity-70"
             >
-              {label}
-            </Text>
-          </Pressable>
-        )
-      })}
+              <Icon
+                name={icon}
+                className="size-5.5"
+                colorClassName={selected ? 'accent-accent' : 'accent-muted'}
+              />
+              <Text
+                // iOS keeps tab labels near their size at every text size; four
+                // labels side by side on a 320-point phone fit up to 1.2 times.
+                maxFontSizeMultiplier={1.2}
+                className={`font-sans text-xs ${selected ? 'font-semibold text-accent' : 'font-medium text-muted'}`}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          )
+        }
+      )}
     </View>
   )
 }

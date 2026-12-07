@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  formatDate,
+  formatDay,
+  formatDistance,
+  formatDuration,
+  formatPace,
+  formatTime,
+} from './format'
+
+describe('formatDuration', () => {
+  it('shows hours and minutes, with the minutes always two digits', () => {
+    expect(formatDuration(5100)).toBe('1 h 25')
+    expect(formatDuration(3720)).toBe('1 h 02')
+  })
+
+  it('shows minutes alone under an hour', () => {
+    expect(formatDuration(3180)).toBe('53 min')
+  })
+
+  it('rounds to the nearest minute, carrying into the hour', () => {
+    expect(formatDuration(3599)).toBe('1 h 00')
+  })
+})
+
+describe('formatDistance', () => {
+  it('shows kilometres to one decimal', () => {
+    expect(formatDistance(12_440)).toBe('12.4 km')
+    expect(formatDistance(10_000)).toBe('10.0 km')
+  })
+
+  it('shows metres under a kilometre, until they round up to one', () => {
+    expect(formatDistance(850)).toBe('850 m')
+    expect(formatDistance(999.6)).toBe('1.0 km')
+  })
+
+  it('drops the decimal from 100 km, and groups the thousands', () => {
+    expect(formatDistance(312_400)).toBe('312 km')
+    expect(formatDistance(1_250_000)).toBe('1,250 km')
+  })
+})
+
+describe('formatPace', () => {
+  it('shows minutes and two-digit seconds per kilometre', () => {
+    expect(formatPace(278)).toBe('4:38 /km')
+    expect(formatPace(305)).toBe('5:05 /km')
+  })
+
+  it('rounds to the nearest second, carrying into the minute', () => {
+    expect(formatPace(299.6)).toBe('5:00 /km')
+  })
+})
+
+// Local times, as a person reads them on their phone.
+describe('formatTime', () => {
+  it('uses the 24-hour clock, with two-digit hours', () => {
+    expect(formatTime(new Date(2026, 11, 6, 18, 2))).toBe('18:02')
+    expect(formatTime(new Date(2026, 11, 7, 7, 5))).toBe('07:05')
+  })
+})
+
+describe('formatDay', () => {
+  it('puts the weekday, then the day, then the month', () => {
+    expect(formatDay(new Date(2026, 11, 6, 23, 59))).toBe('Sun 6 Dec')
+  })
+})
+
+describe('formatDate', () => {
+  it('puts the day first, and spells out the month', () => {
+    expect(formatDate(new Date(2026, 11, 7))).toBe('7 December 2026')
+  })
+})

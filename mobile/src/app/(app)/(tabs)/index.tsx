@@ -3,7 +3,7 @@ import { desc } from 'drizzle-orm'
 import { startTransition, useActionState } from 'react'
 import { FlatList, RefreshControl, View } from 'react-native'
 
-import { describeActivity } from '@/activities/format'
+import { describeActivity } from '@/activities/describe'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -32,7 +32,7 @@ export default function Home() {
         testID="activities"
         data={rows}
         keyExtractor={(row) => row.id}
-        contentContainerClassName="px-4 pb-safe"
+        contentContainerClassName="px-4 pb-8"
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -40,7 +40,8 @@ export default function Home() {
           />
         }
         ListHeaderComponent={
-          <View className="gap-0.5 pt-5 pb-4">
+          // pt-4, as the 44-point avatar centres the title 4 points lower than on other tabs.
+          <View className="gap-0.5 pt-4 pb-4">
             <View className="flex-row items-center justify-between">
               <Text variant="title">Activities</Text>
               <View className="size-11">

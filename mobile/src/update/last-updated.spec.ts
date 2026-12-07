@@ -27,13 +27,13 @@ describe('describeLastUpdated', () => {
         { updatedAt: new Date(2026, 11, 1, 18, 2), failure: null },
         now
       )
-    ).toBe('Updated 1 Dec at 18:02')
+    ).toBe('Updated Tue 1 Dec at 18:02')
     expect(
       describeLastUpdated(
         { updatedAt: new Date(2025, 11, 31, 23, 0), failure: null },
         now
       )
-    ).toBe('Updated 31 Dec 2025')
+    ).toBe('Updated 31 December 2025')
   })
 
   it('says it is offline, and still how old what it shows is', () => {
