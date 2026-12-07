@@ -19,6 +19,9 @@ flowchart LR
   queue -.->|after 3 retries| dead[[dead-letters queue]]
   dead --> jobs
   jobs --> nightly[[NightlyRun Workflow]]
+  jobs --> import[[HistoryImport Workflow]]
+  import -->|asks first| budget[(IntervalsBudget)]
+  import -->|Activities| icu
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
   api -->|OAuth| icu[Intervals.icu]
@@ -31,7 +34,7 @@ flowchart LR
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
   `GET /v1/updates` answers one page of an Update, the Activities stored since the phone's cursor, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
-- `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow, as [Background work](#background-work) describes.
+- `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
 - `domain/outbox`, the outbox every context records its messages in, and how the jobs Worker relays and handles them.
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
@@ -87,6 +90,8 @@ INTERVALS_CLIENT_ID=...       # the app's management page
 INTERVALS_CLIENT_SECRET=...   # the same page; a secret, never committed
 PROVIDER_TOKEN_KEY=...        # seals stored tokens; Alchemy makes it deployed, and dev-env locally
 ```
+
+The jobs Worker gets the same `PROVIDER_TOKEN_KEY`, to open a token for the [Import](domain/contexts/providers/README.md#importing-history), and Intervals.icu's address, but never the client ID or secret.
 
 Locally the API talks to a fake Intervals.icu, the `intervals` Worker that `pnpm env:start backend` starts from `tests/fake-intervals`, so a phone connects with no app registered.
 It stays on the fake one even when `backend/.env` holds `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET` for a deploy, so a copied `.env` never sends local work to the real Intervals.icu.
@@ -219,8 +224,8 @@ The row-level security spec holds `trainwise_jobs` to the same catalogue checks 
 - membership in any other role, or a SECURITY DEFINER function it can call;
 - `athletes.real_athlete_ids()` changed from what `0006_synthetic_athletes_access.sql` made: its body, SECURITY INVOKER, no `SET`, and its owner.
 
-No login holds the role yet, so nothing runs across athletes, and the spec in `domain/simulation` proves the policies with `SET ROLE`.
-The first job that needs it grants it to the jobs Worker's login the way that login holds the relay's role, as [Background work](#background-work) describes, never inherited.
+The jobs Worker's login holds the role the way it holds the relay's, never inherited, as [Background work](#background-work) describes, and today uses it only to find the User of the Athlete a job acts for.
+The spec in `domain/simulation` proves the policies with `SET ROLE`.
 
 ### Behind Hyperdrive
 
@@ -245,7 +250,7 @@ User, tags, extra data, the log entry, the fingerprint, request headers, the bod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-Today it handles one kind of message, `noop`, which does nothing and exists for the tests; #15 and #16 add the real ones.
+It handles two kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, and `noop`, which does nothing and exists for the tests; #16 adds the Sync's.
 
 ### The outbox
 
@@ -312,14 +317,18 @@ It moves every Athlete's messages, Synthetic Athletes' too, because handling one
 Its policies are `USING (true)`, because the outbox holds IDs, not training, and it can read no other schema.
 The API's role, `trainwise_api`, may only add a waiting message, for its own Athlete, and never read one back: it can write only `id`, `athlete_id`, `type` and `payload`, so it cannot add one already relayed or dead.
 
-When a handler must act for an Athlete, or read across them, the login is granted that role the same way, with `INHERIT FALSE`, and the handler takes it in its own transaction.
-That keeps the rule that a query across athletes runs as `trainwise_jobs` alone, so a handler that forgets a filter cannot mix one Athlete's rows with everyone's.
+When a job must act for an Athlete, or read across them, the login is granted that role the same way, with `INHERIT FALSE`, and the job takes it in its own transaction.
+That keeps the rule that a query across athletes runs as `trainwise_jobs` alone, so a job that forgets a filter cannot mix one Athlete's rows with everyone's.
+
+The Import is the first such job, so the login also holds `trainwise_jobs` and `trainwise_api`, both with `INHERIT FALSE`.
+`asRealAthlete` in `athletes` finds the Athlete's User in a transaction of its own as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens the Athlete's transaction with `Connection.asUser`, which for this login starts with `SET LOCAL ROLE trainwise_api` before naming the User in `app.user_id`.
+So a job acting for an Athlete is held to exactly the policies a request from them is, and cannot act for a Synthetic Athlete at all.
 
 `domain/outbox/row-level-security.integration.spec.ts` proves this through the code and logins the Workers use.
 `domain/db/roles.integration.spec.ts` reads the catalogue as the owner, so a change fails it even where no test reads the object:
 
 - a role, a login, or a role that can bypass row-level security, other than the five it names;
-- a membership between them other than the two the Workers need, or one the jobs Worker's login inherits;
+- a membership between them other than the four the Workers need, or one the jobs Worker's login inherits;
 - a table without row-level security, forced, even one no role is granted;
 - a grant to anyone but `trainwise_api`, `trainwise_jobs` and `trainwise_relay`, or to `PUBLIC`;
 - a rule, other than a view's own, or a trigger, on any table in the app's schemas, since either runs as the table's owner and would act past every grant and policy;
@@ -330,13 +339,14 @@ That keeps the rule that a query across athletes runs as `trainwise_jobs` alone,
 Postgres gives every role `USAGE` on `public`, so the schema guard reads only what is granted to `trainwise_relay` itself; there it can read and call nothing.
 
 None of this has run on Cloudflare or Neon yet.
-That the queues, the consumers, the Workflow and the Cron Triggers deploy as `alchemy.run.ts` declares them is reasoning from Alchemy's and Cloudflare's documentation, as is that `neondb_owner` may grant a role `WITH INHERIT FALSE`, which Postgres has allowed since version 16.
+That the queues, the consumers, the Workflows, the `IntervalsBudget` Durable Object and the Cron Triggers deploy as `alchemy.run.ts` declares them is reasoning from Alchemy's and Cloudflare's documentation, as is that `neondb_owner` may grant a role `WITH INHERIT FALSE`, which Postgres has allowed since version 16.
 
 ### Locally
 
 dev-env runs the jobs Worker as its own service beside the API, in the same `backend` target, so the API's `JOBS` binding reaches it through the environment's own Wrangler registry.
-Its queues, Workflow and Cron Triggers live in its one Miniflare process.
+Its queues, Workflows, Durable Object and Cron Triggers live in its one Miniflare process, and it reaches the same Intervals.icu as the API, the fake one unless `INTERVALS=real`.
 Only here, where `ENVIRONMENT` is `local`, `POST /v1/noop` records a message that does nothing, which tries the whole way from a request to a handler; anywhere else it answers 404.
+Likewise the jobs Worker answers `GET /imports/<athlete ID>/<connected at, in milliseconds>` with the state of that Import's Workflow, which a test waits on before it asserts what the Import did not do.
 Nothing fires a Cron Trigger on its own locally; ask for one by its expression on the jobs Worker's address from `pnpm env:info --json`:
 
 ```bash
