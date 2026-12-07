@@ -158,6 +158,27 @@ describe('Interruptions', () => {
     expect(new Set(days).size).toBe(days.length)
   })
 
+  it('resumes training straight after busy time off, unless the Athlete asked to ease back in', () => {
+    const restart = (easeBack: boolean) =>
+      trainingOf(
+        planSeason(
+          input({ interruptions: [interruption({ type: 'busy', easeBack })] })
+        )
+      ).filter(between('2027-02-15', '2027-02-17'))
+    const straight = restart(false)
+    const eased = restart(true)
+
+    expect(straight.some((w) => w.kind === 'hard')).toBe(true)
+    expect(
+      straight.some((w) => codesOf(w.reasons).includes('easy-restart'))
+    ).toBe(false)
+    expect(eased.length).toBeGreaterThan(0)
+    expect(eased.filter((w) => w.kind === 'hard')).toEqual([])
+    expect(
+      eased.every((w) => codesOf(w.reasons).includes('easy-restart'))
+    ).toBe(true)
+  })
+
   it('restarts easy: no hard or long session for a week after an illness', () => {
     const plan = planSeason(
       input({

@@ -1,6 +1,6 @@
 import { covers, type DayRule, dayRule } from './calendar'
 import { byText, dayNumber, dayOf, mondayOf } from './days'
-import type { EnduranceSport, PlanInput } from './inputs'
+import type { EnduranceSport, GoalEvent, PlanInput } from './inputs'
 import type { Phase, Reason, SeasonPlan, Week } from './plan'
 import { reason } from './plan'
 import {
@@ -112,6 +112,19 @@ const hardTemplatesFor = (
       if (name !== undefined && picked.length < wanted) picked.push(name)
     }
   return picked
+}
+
+/** The last B race in a Week that it is not the Anchor of. */
+const bRaceOf = (
+  events: readonly GoalEvent[],
+  frame: WeekFrame
+): { day: number; goalEvent: string } | null => {
+  const race = events
+    .filter((event) => event.priority === 'B' && event.id !== frame.anchor?.id)
+    .at(-1)
+  return race === undefined
+    ? null
+    : { day: dayNumber(race.date) - frame.monday, goalEvent: race.id }
 }
 
 /**
@@ -289,6 +302,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
         kind === 'event' && frame.anchor !== null
           ? dayNumber(frame.anchor.date) - frame.monday
           : null,
+      bRace: bRaceOf(eventsInWeek, frame),
       thresholds: input.thresholds,
     })
 

@@ -49,6 +49,8 @@ export interface WeekRequest {
   readonly keyDayBefore: boolean
   /** In the Week of its Anchor's Goal Event, that day of the Week: the opener comes before it. */
   readonly eventDay: number | null
+  /** A B race in this Week, which is its long effort: no long session comes before it. */
+  readonly bRace: { readonly day: number; readonly goalEvent: string } | null
   readonly thresholds: readonly SportThresholds[]
 }
 
@@ -360,8 +362,9 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
   }
 
   // Long sessions first, on the weekend where the Athlete has it.
-  const longDays = new Map<number, EnduranceSport>()
-  if (request.longSessions)
+  const longDaysFrom = (first: number): Map<number, EnduranceSport> => {
+    const found = new Map<number, EnduranceSport>()
+    if (!request.longSessions) return found
     for (const sport of sports.toSorted(
       (a, b) => Number(b === anchorSport) - Number(a === anchorSport)
     )) {
@@ -373,15 +376,28 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
       const day = LONG_PREFERENCE[sport].find((i) => {
         const rule = days[i]
         return (
+          i >= first &&
           rule !== undefined &&
           rule.slots > 0 &&
           rule.long &&
           rule.sports.includes(sport) &&
-          !longDays.has(i)
+          !found.has(i)
         )
       })
-      if (day !== undefined) longDays.set(day, sport)
+      if (day !== undefined) found.set(day, sport)
     }
+    return found
+  }
+  const longDays = longDaysFrom(
+    request.bRace === null ? 0 : request.bRace.day + 1
+  )
+  if (
+    request.bRace !== null &&
+    [...longDaysFrom(0).keys()].some((day) => !longDays.has(day))
+  )
+    reasons.push(
+      reason('no-long-before-b-race', { goalEvent: request.bRace.goalEvent })
+    )
   for (const day of longDays.keys()) usedSlots[day] = (usedSlots[day] ?? 0) + 1
 
   // Hard sessions, kept apart, each on a day that allows its Sport; in the Goal Event's Week, the opener comes before it.

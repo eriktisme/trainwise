@@ -47,6 +47,8 @@ export type InterruptionType =
   | 'illness'
   | 'injury'
   | 'surgery'
+  /** Busy with work or life: never a Restriction, never until cleared. */
+  | 'busy'
 
 export type Restriction =
   | 'no-training'
@@ -61,6 +63,8 @@ export interface Interruption {
   /** Null while it runs until cleared. */
   readonly endsOn: Day | null
   readonly restriction: Restriction | null
+  /** For busy time off: whether the Athlete asked to ease back in afterwards. */
+  readonly easeBack?: boolean
 }
 
 /** One Zone, by the top of its band: a percent of the Threshold, or beats per minute for heart rate; the top Zone may have none. */

@@ -97,7 +97,11 @@ export const isMedical = (interruption: Interruption): boolean =>
 export const restartDays = (
   interruption: Interruption,
   length: number
-): number => (isMedical(interruption) ? 7 : length >= 3 ? 3 : 0)
+): number => {
+  if (isMedical(interruption)) return 7
+  if (interruption.type === 'busy' && interruption.easeBack !== true) return 0
+  return length >= 3 ? 3 : 0
+}
 
 /** The longest Workout on a day under a Restriction. */
 export const RESTRICTED_MOST_MINUTES = 45

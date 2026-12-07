@@ -30,7 +30,7 @@ The inputs mirror the contexts' shapes on purpose, so the mapping is a copy, but
 
 - **Goal Events**: date, Sport (running or cycling), distance, Priority A, B or C, and the minimum and stretch Targets.
 - **Availability**: hours a week, preferred days with times of day, double days and gym access.
-- **Interruptions**: type, first day, last day or until cleared, and a Restriction from the closed list.
+- **Interruptions**: type, first day, last day or until cleared, a Restriction from the closed list, and for busy time off whether the Athlete wants to ease back in.
 - **Thresholds and Zones**: threshold pace, power and heart rate per Sport, and the Zones as ceilings, often seven of each, as Intervals.icu keeps them.
 - **Recent Activities**: the day and the Training Load of each, for where the Athlete's training stands.
 
@@ -63,6 +63,7 @@ That follows the meta-analysis by Bosquet and others (2007), where a taper of ab
 Pfitzinger and Douglas's _Advanced Marathoning_ tapers a marathon over three weeks; the shorter tapers for shorter events are our choice within that research.
 
 - **B Goal Events inside the season** get a lighter Week, at 80% of the training level, with the two days before them easy and the day after easy.
+  The race is that Week's long effort, so no long session comes before it in its Week (`no-long-before-b-race`).
 - **C Goal Events** are trained through: the day before and the day after are easy.
 - **Every Goal Event in a Week that it is not the Anchor of**, B or C, counts as one of that Week's hard sessions.
 - **After a running Goal Event** there is no running for 7 days after a marathon, 4 after a half marathon and 2 after a shorter race, while cycling may go on.
@@ -126,7 +127,8 @@ It is the common "10% rule", whose evidence is weaker than its fame; we use it a
 
 No Goal Event or Target overrides an Interruption or its Restriction: a Goal Event inside one is left out of the plan, as [The season](#the-season) says.
 
-- **No Workouts in the period.** A holiday, travel, or an illness, injury or surgery without a Restriction, or with `no-training`, gets nothing at all.
+- **No Workouts in the period.** A holiday, travel, busy time off, or an illness, injury or surgery without a Restriction, or with `no-training`, gets nothing at all.
+  Busy time off never carries a Restriction and is never until cleared.
 - **Until cleared** means nothing is planned from its first day to the end of the plan, whatever it allows, until the Athlete ends it.
 - **A Restriction limits what is planned**, to easy sessions only, one a day even on a double day, with no long session and no strength, since the engine cannot know which part of the body is hurt.
   - `easy-only` plans easy running or cycling at their usual lengths.
@@ -134,6 +136,7 @@ No Goal Event or Target overrides an Interruption or its Restriction: a Goal Eve
   - A Restriction may plan a Sport the Athlete has no history in when it rules out all of theirs, such as easy cycling for a runner under `no-running` (`cross-training`).
   - Where two Interruptions overlap, a day follows both, so `no-running` and `easy-only` together leave easy cycling.
 - **An easy restart.** After an illness, injury or surgery the next 7 days are easy only, without long sessions or strength, and after a holiday or travel of 3 days or more the next 3 days are easy.
+  After busy time off training resumes as normal, unless the Athlete asked to ease back in afterwards, which gives the same 3 easy days after 3 days or more.
 - **Nothing made up.** The training level drops to 90% after up to 3 days off, 80% up to a week, 70% up to two, 60% up to four and 50% beyond, and grows back at the usual 7% a Week.
   The days count in full, those before the plan starts too.
   The first full Week back is also capped at that share of the busiest of the four Weeks before the time off (`restart-capped`), so it never holds more than the Athlete was doing.
@@ -188,7 +191,9 @@ The owner approved these decisions, which the sections above describe:
 - Hard sessions at most 40% of a Week's target, with the approved number of them kept first by shortening them.
 - A long session as a key day for spacing hard days.
 - No Goal Event planned inside an Interruption.
-- A Restriction's own Sports planned for an Athlete without history in them.
+- A Restriction's own Sports planned for an Athlete without history in them, only when it rules out all of theirs, and one session a day under every Restriction.
+- No long session before a B race in its Week.
+- Busy time off resuming normally, with 3 easy days only when the Athlete asks to ease back in.
 
 Every other coaching number is a documented default, chosen within what the sources give or, where they give nothing, conservatively.
 They stand until the owner revisits them, and any change goes through the [golden scenarios](#golden-scenarios) and a new engine version.
@@ -242,6 +247,7 @@ All of them are unit tests, with no database.
   - no Week over the load limit, and no limit below two easy hours;
   - hard days apart from each other, from Goal Events and from the day after a long session, and the opener before its Goal Event;
   - no running in the days after a running Goal Event;
+  - no long session before a B race in its Week;
   - restart days that stay easy;
   - Workouts only on the Athlete's days, slots and hours;
   - and the same plan for the same inputs with every list shuffled.

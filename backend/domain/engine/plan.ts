@@ -42,6 +42,7 @@ export type ReasonCode =
   | 'rest-already-taken'
   | 'already-done'
   | 'strength-no-room'
+  | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'
   // A Workout

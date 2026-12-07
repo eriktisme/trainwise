@@ -81,8 +81,10 @@ const inputs: fc.Arbitrary<PlanInput> = startsOn.chain((first) => {
             'travel',
             'illness',
             'injury',
-            'surgery'
+            'surgery',
+            'busy'
           ),
+          easeBack: fc.boolean(),
           from: fc.integer({ min: -30, max: 250 }),
           length: fc.integer({ min: 0, max: 40 }),
           untilCleared: fc.boolean(),
@@ -102,6 +104,7 @@ const inputs: fc.Arbitrary<PlanInput> = startsOn.chain((first) => {
             length,
             untilCleared,
             restriction,
+            easeBack,
           }): Interruption => {
             const medical =
               type === 'illness' || type === 'injury' || type === 'surgery'
@@ -112,6 +115,7 @@ const inputs: fc.Arbitrary<PlanInput> = startsOn.chain((first) => {
               endsOn:
                 medical && untilCleared ? null : dayOf(start + from + length),
               restriction: medical ? restriction : null,
+              ...(type === 'busy' ? { easeBack } : {}),
             }
           }
         ),
@@ -302,14 +306,38 @@ describe('whatever the inputs', () => {
         for (const each of input.interruptions) {
           if (each.endsOn === null) continue
           const end = dayNumber(each.endsOn)
-          const medical = each.type !== 'holiday' && each.type !== 'travel'
+          const medical =
+            each.type !== 'holiday' &&
+            each.type !== 'travel' &&
+            each.type !== 'busy'
           const length = end - dayNumber(each.startsOn) + 1
-          const days = medical ? 7 : length >= 3 ? 3 : 0
+          const eases = each.type !== 'busy' || each.easeBack === true
+          const days = medical ? 7 : eases && length >= 3 ? 3 : 0
           for (const workout of workouts) {
             const after = dayNumber(workout.date) - end
             if (after < 1 || after > days) continue
             expect(workout.kind).not.toBe('hard')
             if (medical) expect(workout.kind).not.toMatch(/long|strength/)
+          }
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('plans no long session before a B race in its Week', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const plan = planSeason(input)
+        const races = plannedEvents(input, plan).filter(
+          (event) => event.priority === 'B'
+        )
+        for (const workout of trainingOf(plan)) {
+          if (workout.kind !== 'long') continue
+          const n = dayNumber(workout.date)
+          for (const race of races) {
+            const day = dayNumber(race.date)
+            expect(n < day && n >= day - weekdayIndex(day)).toBe(false)
           }
         }
       }),

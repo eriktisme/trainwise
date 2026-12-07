@@ -219,6 +219,31 @@ describe('the Phases of a season', () => {
     expect(bWeek?.workouts.filter((w) => w.kind === 'hard')).toEqual([])
   })
 
+  it('plans no long session before a B race in its Week, since the race is that Week’s long effort', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [
+          goalEvent(),
+          goalEvent({
+            id: 'b-ten',
+            date: '2027-03-13',
+            distanceMeters: 10_000,
+            priority: 'B',
+          }),
+        ],
+      })
+    )
+    const bWeek = weeksOf(plan).find((week) => week.startsOn === '2027-03-08')
+
+    expect(
+      bWeek?.workouts.filter((w) => w.kind === 'long' && w.date < '2027-03-13')
+    ).toEqual([])
+    expect(bWeek?.reasons).toContainEqual({
+      code: 'no-long-before-b-race',
+      params: { goalEvent: 'b-ten' },
+    })
+  })
+
   it('refuses a date that is not on the calendar', () => {
     expect(() => planSeason(input({ startsOn: '2027-02-30' }))).toThrow(
       '2027-02-30 is not a calendar date.'
