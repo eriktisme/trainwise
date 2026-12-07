@@ -1,6 +1,5 @@
 import { useAuth } from '@clerk/expo'
 import Constants from 'expo-constants'
-import { useCallback } from 'react'
 
 const API_URL: unknown = Constants.expoConfig?.extra?.apiUrl
 
@@ -19,24 +18,24 @@ export type ApiResult<T> =
 export const useApi = () => {
   const { getToken } = useAuth()
 
-  return useCallback(
-    async <T>(path: string, init: RequestInit = {}): Promise<ApiResult<T>> => {
-      if (typeof API_URL !== 'string')
-        return { ok: false, reason: 'not configured' }
-      const token = await getToken()
-      if (token === null) return { ok: false, reason: 'signed out' }
-      const headers = new Headers(init.headers)
-      headers.set('Authorization', `Bearer ${token}`)
-      let response: Response
-      try {
-        response = await fetch(`${API_URL}${path}`, { ...init, headers })
-      } catch {
-        return { ok: false, reason: 'offline' }
-      }
-      if (response.status === 401) return { ok: false, reason: 'signed out' }
-      if (!response.ok) return { ok: false, reason: 'failed' }
-      return { ok: true, data: (await response.json()) as T }
-    },
-    [getToken]
-  )
+  return async <T>(
+    path: string,
+    init: RequestInit = {}
+  ): Promise<ApiResult<T>> => {
+    if (typeof API_URL !== 'string')
+      return { ok: false, reason: 'not configured' }
+    const token = await getToken()
+    if (token === null) return { ok: false, reason: 'signed out' }
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', `Bearer ${token}`)
+    let response: Response
+    try {
+      response = await fetch(`${API_URL}${path}`, { ...init, headers })
+    } catch {
+      return { ok: false, reason: 'offline' }
+    }
+    if (response.status === 401) return { ok: false, reason: 'signed out' }
+    if (!response.ok) return { ok: false, reason: 'failed' }
+    return { ok: true, data: (await response.json()) as T }
+  }
 }

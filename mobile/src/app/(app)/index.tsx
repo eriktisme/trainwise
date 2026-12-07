@@ -1,5 +1,6 @@
+import { useAuth } from '@clerk/expo'
 import { UserButton } from '@clerk/expo/native-components'
-import { startTransition, useActionState, useEffect } from 'react'
+import { Suspense, use } from 'react'
 import { Text, View } from 'react-native'
 
 import { type ApiResult, useApi } from '@/api/client'
@@ -14,20 +15,47 @@ const CONNECTION: Record<
   failed: 'The API could not answer',
 }
 
-export default function Home() {
-  const api = useApi()
-  // Proves the round trip: the phone's Clerk session, accepted by the API.
-  const [connection, checkConnection] = useActionState<string | undefined>(
-    async () => {
-      const result = await api<{ userId: string }>('/v1/me')
-      return result.ok ? 'Connected' : CONNECTION[result.reason]
-    },
-    undefined
-  )
+// Proves the round trip: the phone's Clerk session, accepted by the API.
+const checkConnection = async (
+  api: ReturnType<typeof useApi>
+): Promise<string> => {
+  const result = await api<{ userId: string }>('/v1/me')
+  return result.ok ? 'Connected' : CONNECTION[result.reason]
+}
 
-  useEffect(() => {
-    startTransition(checkConnection)
-  }, [checkConnection])
+/*
+ * use() needs the same promise on every render, so the check is kept here,
+ * outside the screen, once per session. Home opens once per sign-in, so that
+ * is once each time it opens.
+ */
+let checked:
+  | { readonly sessionId: string; readonly connection: Promise<string> }
+  | undefined
+
+const connectionFor = (
+  sessionId: string,
+  api: ReturnType<typeof useApi>
+): Promise<string> => {
+  if (checked?.sessionId !== sessionId)
+    checked = {
+      sessionId,
+      // use() hands a rejection to the error screen; a line reads better.
+      connection: checkConnection(api).catch(() => CONNECTION.failed),
+    }
+  return checked.connection
+}
+
+function ConnectionLine({ connection }: { connection: Promise<string> }) {
+  return (
+    <Text testID="connection" className="font-sans text-base text-muted">
+      {use(connection)}
+    </Text>
+  )
+}
+
+export default function Home() {
+  const { sessionId } = useAuth()
+  const api = useApi()
 
   return (
     <View className="flex-1 bg-background pt-safe pb-safe">
@@ -43,9 +71,15 @@ export default function Home() {
         >
           TrainWise
         </Text>
-        <Text testID="connection" className="font-sans text-base text-muted">
-          {connection ?? ' '}
-        </Text>
+        <Suspense
+          fallback={
+            <Text className="font-sans text-base text-muted">
+              Checking the connection
+            </Text>
+          }
+        >
+          <ConnectionLine connection={connectionFor(sessionId ?? '', api)} />
+        </Suspense>
       </View>
     </View>
   )
