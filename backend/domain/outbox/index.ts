@@ -1,4 +1,13 @@
-import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lt,
+  notExists,
+  sql,
+} from 'drizzle-orm'
 import { v7 as uuidv7 } from 'uuid'
 
 import type {
@@ -32,18 +41,17 @@ export const recordMessage = async (
   { tx, athleteId, relayAfterCommit }: AthleteScope,
   message: { readonly type: MessageType; readonly payload: Payload }
 ): Promise<void> => {
-  // No returning(): the API may add messages but never read them.
-  await tx.insert(messages).values({ id: uuidv7(), athleteId, ...message })
+  // Only the columns the API may write; Drizzle's insert would name every column, even as default.
+  await tx.execute(sql`
+    insert into ${messages} (id, athlete_id, type, payload)
+    values (${uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify(message.payload)}::jsonb)
+  `)
   relayAfterCommit()
 }
 
 const RELAY_BATCH = 100
 
-/*
- * Sends every message not yet relayed, oldest first, and marks it relayed in
- * the transaction that locked it. A crash after sending and before the commit
- * sends it again on the next run, which handleOnce makes harmless.
- */
+// A crash between sending and committing sends a batch again, which handleOnce makes harmless.
 export const relayWaiting = async (
   connection: Connection,
   send: (batch: readonly QueuedMessage[]) => Promise<void>
@@ -83,11 +91,7 @@ export const relayWaiting = async (
   }
 }
 
-/*
- * Runs the handler and records the message as handled in one transaction, so
- * a message delivered twice is acted on once, and a handler that fails leaves
- * no record and is retried.
- */
+// One transaction, so a handler that fails leaves no record and is retried.
 export const handleOnce = (
   connection: Connection,
   message: QueuedMessage,
@@ -118,11 +122,13 @@ export const markDead = (connection: Connection, id: string): Promise<void> =>
       .where(eq(messages.id, id))
   })
 
-/*
- * A duplicate can only arrive while a message is still in the queue, kept 4
- * days, or before it is marked relayed, so older records only take up space.
- * A dead message stays until someone has looked at it.
- */
+const isHandled = (tx: Transaction) =>
+  tx
+    .select({ id: handledMessages.messageId })
+    .from(handledMessages)
+    .where(eq(handledMessages.messageId, messages.id))
+
+// Duplicates stop once the queue's 4-day retention ends; a message never handled stays until resendLost finds it.
 export const forgetHandled = (
   connection: Connection,
   before: Date
@@ -130,11 +136,37 @@ export const forgetHandled = (
   connection.asRelay(async (tx) => {
     const forgotten = await tx
       .delete(messages)
-      .where(and(lt(messages.relayedAt, before), isNull(messages.deadAt)))
+      .where(
+        and(
+          lt(messages.relayedAt, before),
+          isNull(messages.deadAt),
+          exists(isHandled(tx))
+        )
+      )
       .returning({ id: messages.id })
     const handled = await tx
       .delete(handledMessages)
       .where(lt(handledMessages.handledAt, before))
       .returning({ id: handledMessages.messageId })
     return { messages: forgotten.length, handled: handled.length }
+  })
+
+// Relayed long ago yet neither handled nor dead: the queue lost it, so it is sent again.
+export const resendLost = (
+  connection: Connection,
+  relayedBefore: Date
+): Promise<readonly string[]> =>
+  connection.asRelay(async (tx) => {
+    const lost = await tx
+      .update(messages)
+      .set({ relayedAt: null })
+      .where(
+        and(
+          lt(messages.relayedAt, relayedBefore),
+          isNull(messages.deadAt),
+          notExists(isHandled(tx))
+        )
+      )
+      .returning({ type: messages.type })
+    return lost.map((message) => message.type)
   })

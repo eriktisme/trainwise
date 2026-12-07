@@ -16,8 +16,8 @@ GRANT trainwise_relay TO trainwise_jobs_worker WITH INHERIT FALSE, SET TRUE;
 --> statement-breakpoint
 GRANT USAGE ON SCHEMA outbox TO trainwise_api, trainwise_relay;
 --> statement-breakpoint
--- A request only adds messages, in the same transaction as the change they announce.
-GRANT INSERT ON outbox.messages TO trainwise_api;
+-- A request only adds waiting messages, in the same transaction as the change they announce.
+GRANT INSERT (id, athlete_id, type, payload) ON outbox.messages TO trainwise_api;
 --> statement-breakpoint
 CREATE POLICY messages_insert ON outbox.messages FOR INSERT TO trainwise_api
   WITH CHECK (athlete_id = (SELECT athletes.current_athlete_id()));
