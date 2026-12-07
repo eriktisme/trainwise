@@ -44,7 +44,7 @@ export default defineManifest({
     await setLocalWorkerPassword(ownerUrl)
   },
   services: {
-    postgres: { kind: 'compose' },
+    postgres: { kind: 'compose', engine: 'postgres' },
     api: {
       kind: 'worker',
       configs: ['workers/api/wrangler.json'],
