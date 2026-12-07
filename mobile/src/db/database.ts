@@ -2,7 +2,11 @@ import { getClerkInstance } from '@clerk/expo'
 import * as Sentry from '@sentry/react-native'
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite'
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator'
-import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite'
+import {
+  deleteDatabaseSync,
+  openDatabaseSync,
+  type SQLiteDatabase,
+} from 'expo-sqlite'
 
 import { phoneDatabases } from './databases'
 import migrations from './migrations/migrations'
@@ -27,7 +31,7 @@ const databases = phoneDatabases((name) => {
       }
     },
   }
-})
+}, deleteDatabaseSync)
 
 /**
  * The signed-in person's database on this phone, opened once and brought up
@@ -50,3 +54,7 @@ export const phoneDatabase = (
 /** Runs `stop` when the database closes, for work tied to it such as sending. */
 export const onClose = (db: Database, stop: () => void): void =>
   databases.onClose(db, stop)
+
+/** Closes the person's database and deletes its file from the phone, once their account is erased. */
+export const forgetPhoneDatabase = (userId: string): void =>
+  databases.forget(userId)

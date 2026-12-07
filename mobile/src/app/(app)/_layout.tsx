@@ -3,6 +3,7 @@ import type { ErrorBoundaryProps } from 'expo-router'
 import { Suspense, use } from 'react'
 import { View } from 'react-native'
 
+import { noteErased } from '@/account/erasure'
 import { DatabaseContext } from '@/db/context'
 import { type Database, phoneDatabase } from '@/db/database'
 import { ConnectedStack } from '@/providers/connected-stack'
@@ -22,6 +23,8 @@ export default function SignedInLayout() {
 }
 
 const onReady = (db: Database) => {
+  // Someone signed in again, so the word that an account was deleted has been read.
+  noteErased(false)
   updateInBackground(db)
   rememberIntervals(db)
 }

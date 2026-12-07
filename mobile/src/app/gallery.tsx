@@ -189,6 +189,11 @@ export default function Gallery() {
               variant="outline"
             />
             <Button label="Show as a table" onPress={nothing} variant="plain" />
+            <Button
+              label="Delete everything"
+              onPress={nothing}
+              variant="destructive"
+            />
           </Section>
 
           <Section title="Card">

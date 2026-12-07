@@ -159,9 +159,23 @@ A zone named like "Zone 5a" takes its badge from the name, Z5a, rather than from
 
 ## The account menu
 
-The avatar at the top of Home opens `account`, a sheet with Your profile, When you can train, Time off, Intervals.icu, and Sign out.
+The avatar at the top of Home opens `account`, a sheet with Your profile, When you can train, Time off, Intervals.icu, Sign out, and Delete my account.
 It shows the picture from Clerk, with the person's initials under it, so a picture that never loads leaves the initials.
 Sign out only asks Clerk to sign out; the phone keeps its database, as [Working offline](#working-offline) explains.
+
+### Deleting an account
+
+An Athlete can erase everything TrainWise keeps about them, as [erasing an account](../backend/domain/erasure/README.md) describes.
+Delete my account opens `delete-account`, which lists what goes, in the Athlete's words, and asks twice: Delete my account, then Delete everything, with Keep my account beside it.
+It is open whether or not Intervals.icu is connected, and swiping back is off while it works.
+
+Erasing happens on the server, so it is the one thing in the app that waits on the network: with no connection it says so and sends nothing.
+While it runs, the screen shows Deleting your account in place of the buttons.
+If TrainWise could not finish, such as when Intervals.icu did not answer, it says so, with Try again, which carries on where the server stopped.
+A Synthetic Athlete is never deleted this way, and the screen says so.
+
+Once TrainWise answers that the account is erased, the app signs out and deletes the phone's own database file for that person, and the sign-in screen says the account is deleted until someone signs in again.
+The decision logic lives in `src/account/erasure.ts`, with its spec, and `maestro/delete-account.yaml` walks through it.
 
 ## When you can train and time off
 
@@ -331,7 +345,7 @@ The database is SQLite, through expo-sqlite, with Drizzle describing its tables 
 Each signed-in person gets their own file, `src/db/databases.ts` names it after them, so someone else signing in on the same phone opens a different one and never sees it.
 Signing out closes the file and stops everything tied to it, so nothing is sent or fetched and no retry is left waiting, but keeps it on the phone.
 Signing back in as the same person opens it again, and the changes still waiting in its outbox send.
-The file goes only when the app is removed.
+The file goes only when the app is removed, or when the person deletes their account, as [Deleting an account](#deleting-an-account) describes.
 
 Thresholds and Zones sit in `sport_thresholds`, with the resting heart rate in the one-row `athlete_profile`; each Update page carries them whole, and the phone replaces what it had, unless it already holds that same copy, by its `mirroredAt`.
 

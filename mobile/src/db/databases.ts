@@ -17,9 +17,13 @@ export const fileName = (userId: string): string => `trainwise-${userId}.db`
 /**
  * The phone's databases, one file per person, each opened once while they
  * are signed in. Closing one stops the work tied to it and keeps the file,
- * so the same person signing in again finds their changes still waiting.
+ * so the same person signing in again finds their changes still waiting;
+ * only erasing their account deletes it.
  */
-export const phoneDatabases = <Db>(open: (name: string) => OpenedFile<Db>) => {
+export const phoneDatabases = <Db>(
+  open: (name: string) => OpenedFile<Db>,
+  remove: (name: string) => void
+) => {
   const opened = new Map<string, Entry<Db>>()
 
   const close = (userId: string): void => {
@@ -55,6 +59,11 @@ export const phoneDatabases = <Db>(open: (name: string) => OpenedFile<Db>) => {
       return entry.ready
     },
     close,
+    /** Closes the person's database and deletes its file, once their account is erased. */
+    forget: (userId: string): void => {
+      close(userId)
+      remove(fileName(userId))
+    },
     /** Runs `stop` when the database closes, or at once if it already has, for work tied to it such as sending. */
     onClose: (db: Db, stop: () => void): void => {
       for (const entry of opened.values())
