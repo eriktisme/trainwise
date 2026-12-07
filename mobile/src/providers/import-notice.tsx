@@ -19,7 +19,7 @@ export function ImportNotice() {
 
   if (notice === undefined) return null
   return (
-    <View testID="import-progress">
+    <View testID="import-progress" className="pt-3">
       {notice.kind === 'running' ? (
         <Card>
           <LoadingState label={notice.label} />
