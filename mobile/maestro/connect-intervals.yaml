@@ -25,6 +25,10 @@ appId: dev.trainwise.app
     visible:
       id: last-updated
     timeout: 15000
+# The Import brings in the fake Intervals.icu's history, newest first, and Home lists it once it arrives.
+- extendedWaitUntil:
+    visible: Run 400
+    timeout: 30000
 - runFlow: subflows/disconnect-intervals.yaml
 # Disconnected, Home and its tabs stay closed: opening Home lands on the connect screen.
 - openLink: trainwise://
