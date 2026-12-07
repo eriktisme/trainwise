@@ -142,7 +142,7 @@ Every screen formats through `src/format/format.ts`, and nothing else turns a nu
 | Day      | "Sun 6 Dec", for a day near enough that the year is clear   |
 | Date     | "7 December 2026", for one that needs its year              |
 
-The units are always metric, as `PRODUCT.md` sets out, and there is no setting for miles.
+The units are always metric; a setting for miles waits until an athlete needs one.
 The format is British English on every phone, whatever its region, rather than following the phone's locale.
 Every word in the app is English, and a Dutch decimal comma inside an English sentence, such as "12,4 km in 1 h 25", reads as a mistake.
 The Coach will write numbers into its sentences too, and one fixed format lets its words and the app's agree.
