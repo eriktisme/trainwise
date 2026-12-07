@@ -155,7 +155,7 @@ It also reads the catalogue as the owner, so a mistake fails it even where no te
 - a view, materialized view or foreign table it can read, unless the view is `security_invoker`;
 - a SECURITY DEFINER function it can call other than `athletes.current_athlete_id()`.
 
-`0001_roles.sql` also revokes `EXECUTE` from `PUBLIC` on every function the owner makes from then on, since Postgres grants it by default.
+The `roles` migration also revokes `EXECUTE` from `PUBLIC` on every function the owner makes from then on, since Postgres grants it by default.
 
 ### The pattern a new context copies
 
@@ -176,7 +176,7 @@ The `SELECT` around it makes Postgres call it once per query rather than once pe
 
 ### Roles and Neon
 
-The roles are made by `0001_roles.sql`.
+The roles are made by the `roles` migration, `domain/db/migrations/20261207080635_roles`.
 It assumes one login, the owner, runs every migration: the login that creates a role administers it, and another login could not change it later.
 A second login running them fails with "permission denied to grant role".
 

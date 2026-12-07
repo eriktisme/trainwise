@@ -6,16 +6,13 @@ import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite'
 
 import { phoneDatabases } from './databases'
 import migrations from './migrations/migrations'
-import * as schema from './schema'
 
-export type Database = ExpoSQLiteDatabase<typeof schema> & {
+export type Database = ExpoSQLiteDatabase & {
   readonly $client: SQLiteDatabase
 }
 
 const databases = phoneDatabases((name) => {
-  const db = drizzle(openDatabaseSync(name, { enableChangeListener: true }), {
-    schema,
-  })
+  const db = drizzle(openDatabaseSync(name, { enableChangeListener: true }))
   return {
     db,
     ready: migrate(db, migrations).catch((error: unknown) => {

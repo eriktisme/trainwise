@@ -3,7 +3,6 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
-import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
 import {
@@ -13,7 +12,7 @@ import {
 } from './remembered'
 
 const openDatabase = (): PhoneDatabase => {
-  const db = drizzle({ client: new Database(':memory:'), schema })
+  const db = drizzle({ client: new Database(':memory:') })
   migrate(db, {
     migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
   })

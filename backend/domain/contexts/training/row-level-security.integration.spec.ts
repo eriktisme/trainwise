@@ -70,7 +70,7 @@ describe('Activities', () => {
   it("are only the athlete's own, from a query that forgets to filter", async () => {
     const answer = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
-      return tx.execute(sql`select id from training.activities`)
+      return tx.execute<{ id: string }>(sql`select id from training.activities`)
     })
 
     expect(answer.rows).toHaveLength(1)

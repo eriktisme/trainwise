@@ -17,7 +17,7 @@ import { addCommand, readOutbox, sendWaiting } from './outbox'
 // The same migrations the app runs, against a file, so a test can close the app and open it again.
 const openDatabase = (file = ':memory:') => {
   const client = new Database(file)
-  const db = drizzle({ client, schema })
+  const db = drizzle({ client })
   migrate(db, {
     migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
   })

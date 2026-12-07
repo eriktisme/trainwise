@@ -21,7 +21,7 @@
     ".expo",
     "worker-configuration.d.ts",
     "mobile/src/uniwind-types.d.ts",
-    "backend/domain/db/migrations/meta",
+    "backend/domain/db/migrations",
     "mobile/src/db/migrations"
   ]
 }

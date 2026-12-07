@@ -12,10 +12,7 @@ import { runUpdate, type PhoneDatabase } from './update'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
 const openDatabase = (): PhoneDatabase => {
-  const db = drizzle({
-    client: new Database(':memory:'),
-    schema,
-  })
+  const db = drizzle({ client: new Database(':memory:') })
   migrate(db, {
     migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
   })
