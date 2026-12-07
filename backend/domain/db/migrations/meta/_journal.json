@@ -57,6 +57,13 @@
       "when": 1796633331646,
       "tag": "0007_training_access",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796636456377,
+      "tag": "0008_activities_stored_order",
+      "breakpoints": true
     }
   ]
 }

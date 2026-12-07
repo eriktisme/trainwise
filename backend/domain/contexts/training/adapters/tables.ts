@@ -40,6 +40,12 @@ export const activities = trainingSchema
         table.athleteId,
         table.startedAt
       ),
+      // An Update pages through an Athlete's Activities in the order TrainWise stored them.
+      index('activities_athlete_created_at').on(
+        table.athleteId,
+        table.createdAt,
+        table.id
+      ),
       check('activities_duration_positive', sql`${table.durationSeconds} > 0`),
       check(
         'activities_training_load_not_negative',

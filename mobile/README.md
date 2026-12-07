@@ -138,7 +138,6 @@ If a person is signed out while the app is closed, their file stays until the ap
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
-The API does not answer `GET /v1/updates` yet, so for now every try ends as "Could not update".
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
 The app only reads in Stage 1; sending changes made on the phone arrives with the outbox in Stage 2.

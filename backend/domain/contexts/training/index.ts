@@ -5,7 +5,12 @@ import { postgresAthletesActivities } from './adapters/postgres'
 
 export type { Activity, NewActivity, Sport } from './domain/activity'
 export { SPORTS } from './domain/activity'
-export { activitiesOf } from './queries/activities'
+export {
+  type ActivitiesStored,
+  activitiesOf,
+  activitiesStoredAfter,
+  type StoredPosition,
+} from './queries/activities'
 
 export const recordActivities = (
   athlete: AthleteScope,

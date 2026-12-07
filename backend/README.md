@@ -18,6 +18,7 @@ flowchart LR
 - `workers/api`, the API Worker.
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
+  `GET /v1/updates` answers one page of an Update, the Activities stored since the phone's cursor, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
 - `domain/simulation`, the Synthetic Athletes and their simulated seasons, described in [its README](domain/simulation/README.md).
