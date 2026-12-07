@@ -1,0 +1,27 @@
+# Opens the component gallery, which only a development build has, and photographs every page of it in the light and the dark theme.
+# The pictures land in mobile/screenshots, named by theme and text size; `pnpm --filter mobile e2e:gallery` takes them at the default and the largest text size.
+appId: dev.trainwise.app
+---
+- runFlow: subflows/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      id: sign-in
+    timeout: 30000
+- openLink: trainwise://gallery
+- extendedWaitUntil:
+    visible:
+      id: gallery
+    timeout: 15000
+- tapOn: Light
+- runFlow:
+    file: subflows/gallery-pages.yaml
+    env:
+      THEME: light
+- scrollUntilVisible:
+    element: Dark
+    direction: UP
+- tapOn: Dark
+- runFlow:
+    file: subflows/gallery-pages.yaml
+    env:
+      THEME: dark

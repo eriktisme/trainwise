@@ -23,6 +23,8 @@ dist/
 mobile/ios/
 mobile/android/
 mobile/src/uniwind-types.d.ts
+# The component gallery's screenshots, from mobile/maestro/gallery.yaml.
+mobile/screenshots/
 expo-env.d.ts
 .metro-health-check*
 *.jks

@@ -1,0 +1,182 @@
+import { StatusBar } from 'expo-status-bar'
+import { type ReactNode, useState } from 'react'
+import { useColorScheme, View } from 'react-native'
+import { ScopedTheme } from 'uniwind'
+
+import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { ListRow } from '@/ui/list-row'
+import { Screen } from '@/ui/screen'
+import { SegmentedControl } from '@/ui/segmented-control'
+import { SportDot } from '@/ui/sport-dot'
+import { Stat, StatGrid } from '@/ui/stat'
+import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { type Tab, TabBar } from '@/ui/tab-bar'
+import { Text } from '@/ui/text'
+import { ZoneChip } from '@/ui/zone-chip'
+
+const THEMES = ['Light', 'Dark'] as const
+const RANGES = ['6 weeks', '3 months', '1 year'] as const
+
+const nothing = () => undefined
+
+function Section({
+  title,
+  children,
+}: {
+  readonly title: string
+  readonly children: ReactNode
+}) {
+  return (
+    <View className="gap-3 pt-4">
+      <Text variant="heading">{title}</Text>
+      {children}
+    </View>
+  )
+}
+
+/*
+ * Every building block in src/ui, in either theme, with sample content in
+ * GLOSSARY.md's words. The largest text size comes from the phone's own
+ * setting; `pnpm --filter mobile e2e:gallery` photographs both.
+ *
+ * Development builds only: the root layout guards this route with
+ * `__DEV__`, which is false in a release build, so there a link to
+ * /gallery lands on the first screen instead.
+ */
+export default function Gallery() {
+  const system = useColorScheme()
+  const [theme, setTheme] = useState<(typeof THEMES)[number]>(
+    system === 'dark' ? 'Dark' : 'Light'
+  )
+  const [range, setRange] = useState<(typeof RANGES)[number]>('3 months')
+  const [tab, setTab] = useState<Tab>('home')
+  const dark = theme === 'Dark'
+
+  return (
+    <ScopedTheme theme={dark ? 'dark' : 'light'}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <View testID="gallery" className="flex-1 bg-background">
+        <Screen title="Gallery" eyebrow="Development builds only">
+          <SegmentedControl
+            options={THEMES}
+            value={theme}
+            onChange={setTheme}
+          />
+
+          <Section title="Text">
+            <Text variant="title">Today</Text>
+            <Text variant="heading">Fitness and fatigue</Text>
+            <Text>
+              Threshold work raises the pace you can hold for about an hour, and
+              marathon pace sits just below it.
+            </Text>
+            <Text variant="caption">
+              Wednesday 14 January · synced 6 min ago
+            </Text>
+          </Section>
+
+          <Section title="Buttons">
+            <Button label="Open guided view" onPress={nothing} />
+            <Button
+              label="Ask the Coach about it"
+              onPress={nothing}
+              variant="outline"
+            />
+            <Button label="Show as a table" onPress={nothing} variant="plain" />
+          </Section>
+
+          <Section title="Card">
+            <Card>
+              <View className="gap-1">
+                <Text variant="caption">Last activity · Sunday</Text>
+                <Text variant="heading">Long ride</Text>
+              </View>
+              <StatGrid columns={3}>
+                <Stat label="Distance" value="82.4 km" />
+                <Stat label="Time" value="3:05:12" />
+                <Stat label="Climbing" value="640 m" />
+              </StatGrid>
+              <Button label="See the activity" onPress={nothing} />
+            </Card>
+          </Section>
+
+          <Section title="Stat tiles">
+            <StatGrid columns={3}>
+              <Stat label="Fitness" value="54" detail="+3 in 4 weeks" />
+              <Stat label="Fatigue" value="61" detail="last 7 days" />
+              <Stat label="Form" value="−7" detail="slightly tired" />
+            </StatGrid>
+          </Section>
+
+          <Section title="List rows">
+            <View>
+              <ListRow
+                title="Spring marathon"
+                detail="Priority A"
+                value="in 12 weeks"
+              />
+              <ListRow
+                title="Autumn sportive, 160 km"
+                detail="Priority B"
+                value="in 14 weeks"
+              />
+              <ListRow
+                title="Event readiness"
+                detail="Spring marathon: likely 3:41, range 3:30 to 3:55"
+                onPress={nothing}
+              />
+            </View>
+          </Section>
+
+          <Section title="Sports and zones">
+            <View className="flex-row flex-wrap gap-x-4 gap-y-2">
+              <SportDot sport="running" />
+              <SportDot sport="cycling" />
+              <SportDot sport="strength" />
+              <SportDot sport="mobility" />
+            </View>
+            <View className="flex-row flex-wrap gap-2">
+              <ZoneChip zone={1} />
+              <ZoneChip zone={2} />
+              <ZoneChip zone={3} />
+              <ZoneChip zone={4} />
+              <ZoneChip zone={5} />
+            </View>
+          </Section>
+
+          <Section title="Segmented control">
+            <SegmentedControl
+              options={RANGES}
+              value={range}
+              onChange={setRange}
+            />
+          </Section>
+
+          <Section title="Empty, loading and error">
+            <EmptyState
+              title="No plan yet"
+              message="Today's workout will appear here once your season plan is ready."
+            />
+            <EmptyState
+              title="No goal events yet"
+              message="Add the event you are training for, and the Coach builds your season plan around it."
+              action={{ label: 'Add a goal event', onPress: nothing }}
+            />
+            <LoadingState label="Loading your week" />
+            <ErrorState
+              title="Intervals.icu did not answer"
+              message="Your training on this phone is safe. Try again in a minute."
+              onRetry={nothing}
+            />
+          </Section>
+
+          <Text testID="gallery-end" variant="caption" className="pt-4">
+            The tab bar sits below.
+          </Text>
+        </Screen>
+        <TabBar current={tab} onSelect={setTab} />
+      </View>
+    </ScopedTheme>
+  )
+}

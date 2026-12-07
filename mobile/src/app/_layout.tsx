@@ -41,6 +41,14 @@ function Routes() {
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
+      {/*
+       * The component gallery, signed in or not, in development builds only.
+       * Metro sets `__DEV__` to false in a release build, so the guard
+       * closes and Expo Router sends a link to /gallery to the first screen.
+       */}
+      <Stack.Protected guard={__DEV__}>
+        <Stack.Screen name="gallery" />
+      </Stack.Protected>
     </Stack>
   )
 }

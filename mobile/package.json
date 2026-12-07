@@ -9,6 +9,7 @@
     "android": "expo run:android",
     "doctor": "npx -y expo-doctor@latest",
     "e2e": "maestro test maestro",
+    "e2e:gallery": "maestro test maestro/gallery.yaml && xcrun simctl ui booted content_size accessibility-extra-extra-extra-large && maestro test -e SIZE=largest maestro/gallery.yaml; status=$?; xcrun simctl ui booted content_size large; exit $status",
     "lint": "oxlint .",
     "tests": "vitest run --config vitest.unit.mts",
     "type-check": "tsc --noEmit",
