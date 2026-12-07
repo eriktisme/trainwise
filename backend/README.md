@@ -376,35 +376,12 @@ For data a deploy has damaged, Neon's point-in-time restore is the last resort.
 The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to and which holds everything the deploy needs.
 The repository's plan does not allow required reviewers on a private repository, so starting the workflow is the approval; only people with write access can start it.
 
-The Environment holds these secrets, readable only by a job that runs in it:
+[`first_deploy.md`](first_deploy.md) walks through filling it in, step by step: the Cloudflare token and its permissions, the Neon API key, the Intervals.icu app, the production Clerk instance, the state passphrase and Sentry.
+Values that are secret, such as the tokens and the passphrase, are Environment secrets; the rest, such as the Clerk issuer and its public key, are Environment variables.
+They reach only the deploy step, never the install before it, so no dependency's install script can read them.
 
-| Secret                     | Where it comes from                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`     | `pnpm --filter backend exec alchemy provider cloudflare token --name trainwise-deploy`, below |
-| `NEON_API_KEY`             | Neon, Account settings, API keys                                                              |
-| `ALCHEMY_STATE_PASSPHRASE` | Made once with `openssl rand -base64 32`, kept in a password manager                          |
-| `INTERVALS_CLIENT_SECRET`  | The Intervals.icu app's management page, as [Intervals.icu](#intervalsicu) describes          |
-
-And these variables, which are not secret:
-
-| Variable                | Where it comes from                                               |
-| ----------------------- | ----------------------------------------------------------------- |
-| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare dashboard, the account's home page                 |
-| `CLERK_ISSUER`          | The production Clerk instance, as [Sessions](#sessions) describes |
-| `CLERK_JWT_KEY`         | The same, its PEM public key                                      |
-| `INTERVALS_CLIENT_ID`   | The Intervals.icu app's management page                           |
-| `SENTRY_DSN`            | Sentry, the project's Client Keys; leave it out to report nothing |
-
-Secrets reach only the deploy step, never the install before it, so no dependency's install script can read them.
-
-The Cloudflare token gets only the permission groups `alchemy.run.ts` needs, scoped to the one account and the `trainwise.dev` zone.
-`alchemy provider cloudflare token` grants its zone permissions on every zone the account holds, so once it is made, edit the token in the Cloudflare dashboard, under My Profile, API Tokens, and narrow its zone resources to `trainwise.dev`.
-The list below is read from what `alchemy.run.ts` and Alchemy's state store create; the first deploy confirms it, since a missing one fails the deploy with Cloudflare's error:
-
-- Account: Workers Scripts, Hyperdrive, Queues and Secrets Store, all Edit, and Account Settings Read.
-- Zone `trainwise.dev`: Workers Routes, DNS and SSL and Certificates, all Edit; Zone WAF Edit and Bot Management Edit, for the [edge rules](#at-the-edge); and Zone Read, which finds the zone for them.
-
-`alchemy provider cloudflare token` asks for the account's Global API Key once to create it, and never stores the key.
+The Cloudflare token is limited to the permission groups `alchemy.run.ts` needs, on the one account and the `trainwise.dev` zone.
+That list is worked out from what `alchemy.run.ts` and Alchemy's state store create, including the [edge rules](#at-the-edge); the first deploy confirms it, since a missing one fails the deploy with Cloudflare's error.
 
 Alchemy's record of what is deployed holds secrets, such as the owner's connection details and `trainwise_worker`'s password, so it encrypts each one with `ALCHEMY_STATE_PASSPHRASE` before writing it.
 Losing the passphrase loses every secret in the record, which a deploy would then have to make again.
@@ -453,7 +430,7 @@ No rule challenges a request or filters by country: the app and Intervals.icu ca
 `edge.spec.ts` fails when the API registers a route the allowlist would block, so a new route without its entry fails a test rather than production.
 The rule expressions and that check are built from the same two lists in `edge.ts`, so they cannot disagree.
 The Cloudflare side is reasoning from Alchemy's source and Cloudflare's documentation until the first deploy proves it.
-Applying them needs the deploy token's Zone WAF Edit and Bot Management Edit permissions, which [Setting it up](#setting-it-up) lists with the rest.
+Applying them needs the deploy token's Zone WAF Edit and Bot Management Edit permissions, which [`first_deploy.md`](first_deploy.md) lists with the rest.
 
 ### Budgets in the Worker
 
