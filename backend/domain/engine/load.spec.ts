@@ -90,6 +90,86 @@ describe('the load limit', () => {
     expect(back?.trainingLoad).toBeLessThan(sameWeekWithout?.trainingLoad ?? 0)
   })
 
+  it('never lets the restart cap a Week below two easy hours', () => {
+    const plan = planSeason(
+      input({
+        recentActivities: history(60),
+        interruptions: [
+          interruption({ startsOn: '2027-01-11', endsOn: '2027-02-21' }),
+        ],
+      })
+    )
+    const back = weeksOf(plan).find((week) => week.startsOn === '2027-02-22')
+
+    expect(back?.ceiling).toBe(FLOOR_LOAD)
+    expect(back?.trainingLoad).toBeGreaterThan(0)
+  })
+
+  it('counts time off before the plan starts in full: five weeks off bring back half the busiest Week', () => {
+    const plan = planSeason(
+      input({
+        interruptions: [
+          interruption({
+            type: 'illness',
+            startsOn: '2026-12-01',
+            endsOn: '2027-01-10',
+          }),
+        ],
+      })
+    )
+    const back = weeksOf(plan).find((week) => week.startsOn === '2027-01-11')
+
+    expect(back?.reasons).toContainEqual(
+      expect.objectContaining({
+        code: 'restart-capped',
+        params: expect.objectContaining({ daysOff: 41 }),
+      })
+    )
+  })
+
+  it('counts what the Athlete did earlier in the first Week towards its limit', () => {
+    const fresh = weeksOf(planSeason(input({ startsOn: '2027-01-07' })))[0]
+    const busy = weeksOf(
+      planSeason(
+        input({
+          startsOn: '2027-01-07',
+          recentActivities: [
+            ...history(300),
+            { on: '2027-01-05', sport: 'running', trainingLoad: 150 },
+            { on: '2027-01-06', sport: 'cycling', trainingLoad: 100 },
+          ],
+        })
+      )
+    )[0]
+
+    expect(busy?.reasons).toContainEqual({
+      code: 'already-done',
+      params: { trainingLoad: 250 },
+    })
+    expect(busy?.trainingLoad).toBeLessThanOrEqual(busy?.ceiling ?? 0)
+    expect(busy?.trainingLoad).toBeGreaterThan(fresh?.trainingLoad ?? 0)
+  })
+
+  it('counts time off as the rest a recovery Week would have given, while the restart after it still runs', () => {
+    const plan = planSeason(
+      input({
+        interruptions: [
+          interruption({
+            type: 'illness',
+            startsOn: '2027-02-01',
+            endsOn: '2027-02-14',
+          }),
+        ],
+      })
+    )
+    const recovery = weeksOf(plan).find(
+      (week) => week.startsOn === '2027-02-22'
+    )
+
+    expect(recovery?.kind).toBe('loading')
+    expect(codesOf(recovery?.reasons ?? [])).toContain('rest-already-taken')
+  })
+
   it('counts time off as the rest a recovery Week would have given', () => {
     const plan = planSeason(
       input({

@@ -157,6 +157,74 @@ describe('the Phases of a season', () => {
     expect(week.filter((w) => w.sport === 'running')).toEqual([])
   })
 
+  it('plans no running, hard or easy, in the days after a running race, even where the Week wants a hard run', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [
+          goalEvent(),
+          goalEvent({
+            id: 'b-marathon',
+            date: '2027-03-13',
+            distanceMeters: 42_195,
+            priority: 'B',
+          }),
+        ],
+      })
+    )
+    const rest = trainingOf(plan).filter(
+      (w) => w.date > '2027-03-13' && w.date <= '2027-03-20'
+    )
+
+    expect(rest.length).toBeGreaterThan(0)
+    expect(rest.filter((w) => w.sport === 'running')).toEqual([])
+  })
+
+  it('builds a Week with two A Goal Events towards the one first by Priority, then date, then Sport, never by ID', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [
+          goalEvent({ id: 'a-run', date: '2027-05-02' }),
+          goalEvent({
+            id: 'z-ride',
+            date: '2027-05-02',
+            sport: 'cycling',
+            distanceMeters: 100_000,
+          }),
+        ],
+      })
+    )
+
+    expect(plan.phases[0]?.reasons).toEqual([
+      { code: 'worked-back-from', params: { goalEvent: 'z-ride' } },
+    ])
+  })
+
+  it('counts a B Goal Event in the Week as one of its hard sessions, as a C one', () => {
+    const plan = planSeason(
+      input({
+        availability: { ...input().availability, hoursPerWeek: 8 },
+        goalEvents: [
+          goalEvent(),
+          goalEvent({
+            id: 'b-ten',
+            date: '2027-03-14',
+            distanceMeters: 10_000,
+            priority: 'B',
+          }),
+        ],
+      })
+    )
+    const bWeek = weeksOf(plan).find((week) => week.startsOn === '2027-03-08')
+
+    expect(bWeek?.workouts.filter((w) => w.kind === 'hard')).toEqual([])
+  })
+
+  it('refuses a date that is not on the calendar', () => {
+    expect(() => planSeason(input({ startsOn: '2027-02-30' }))).toThrow(
+      '2027-02-30 is not a calendar date.'
+    )
+  })
+
   it('plans twelve Weeks of Base from the Sport trained most when there is no Goal Event', () => {
     const plan = planSeason(input({ goalEvents: [] }))
 

@@ -1,4 +1,4 @@
-import { dayNumber, mondayOf } from './days'
+import { byText, dayNumber, mondayOf } from './days'
 import type { EnduranceSport, GoalEvent, Priority } from './inputs'
 import { type PhaseKind, type Reason, reason, type WeekKind } from './plan'
 import {
@@ -38,9 +38,9 @@ const RANK: Readonly<Record<Priority, number>> = { A: 0, B: 1, C: 2 }
 export const inSeasonOrder = (events: readonly GoalEvent[]): GoalEvent[] =>
   events.toSorted(
     (a, b) =>
-      a.date.localeCompare(b.date) ||
+      byText(a.date, b.date) ||
       RANK[a.priority] - RANK[b.priority] ||
-      a.id.localeCompare(b.id)
+      byText(a.id, b.id)
   )
 
 /**
@@ -71,6 +71,16 @@ export const anchorsOf = (
   }
   return { anchors: inSeasonOrder(anchors), reasons }
 }
+
+/** Of two Anchors in one Week, the one the Week builds towards: by Priority, then date, then Sport, the ID only for a full tie. */
+const leadOf = (group: readonly GoalEvent[]): GoalEvent =>
+  group.toSorted(
+    (a, b) =>
+      RANK[a.priority] - RANK[b.priority] ||
+      byText(a.date, b.date) ||
+      byText(a.sport, b.sport) ||
+      byText(a.id, b.id)
+  )[0] as GoalEvent
 
 const weekOf = (start: number, date: string): number =>
   (mondayOf(dayNumber(date)) - start) / 7
@@ -184,7 +194,7 @@ export const timelineOf = (
   let cursor = 0
   let previous: GoalEvent | null = null
   for (const group of groups) {
-    const anchor = group[0] as GoalEvent
+    const anchor = leadOf(group)
     const eventWeek = weekOf(start, anchor.date)
     let cut = false
     if (previous !== null) {

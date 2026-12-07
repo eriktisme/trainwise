@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { dayNumber, weekdayIndex } from './days'
-import { goalEvent, history, input, trainingOf, weeksOf } from './examples'
+import { dayNumber, WEEKDAYS, weekdayIndex } from './days'
+import {
+  codesOf,
+  goalEvent,
+  history,
+  input,
+  trainingOf,
+  weeksOf,
+} from './examples'
 import { planSeason } from './plan-season'
 import { hardDaysOf } from './week'
 
@@ -35,9 +42,11 @@ describe('filling a Week', () => {
       )
   })
 
-  it('never puts a hard session on a Monday after a hard Sunday', () => {
-    expect(hardDaysOf([0, 2, 4, 6], 2, [], true)).not.toContain(0)
-    expect(hardDaysOf([0, 2, 4, 6], 2, [], false)).toContain(0)
+  it('never puts a hard session on a Monday after a hard or long Sunday', () => {
+    const days = [0, 2, 4, 6]
+
+    expect(hardDaysOf([days, days], [], true)).not.toContain(0)
+    expect(hardDaysOf([days, days], [], false)).toContain(0)
   })
 
   it('plans only on the Athlete’s preferred days, one Workout a day, two on a double day, within their hours', () => {
@@ -91,6 +100,87 @@ describe('filling a Week', () => {
     expect(strengthDays(['tuesday']).some((day) => day.onHardDay)).toBe(true)
     for (const day of strengthDays([]))
       expect(day).toEqual({ onHardDay: false, beforeKeyDay: false })
+  })
+
+  it('puts the opener before the Goal Event in its Week, and none after it', () => {
+    const eventWeek = (date: string) => {
+      const plan = planSeason(
+        input({
+          availability: { ...input().availability, hoursPerWeek: 8 },
+          goalEvents: [goalEvent({ id: 'ten', date, distanceMeters: 10_000 })],
+        })
+      )
+      return weeksOf(plan).find((week) => week.kind === 'event')
+    }
+    const early = eventWeek('2027-05-04')
+    const late = eventWeek('2027-05-09')
+
+    expect(early?.workouts.filter((w) => w.kind === 'hard')).toEqual([])
+    expect(codesOf(early?.reasons ?? [])).toContain('hard-sessions-reduced')
+    const opener = late?.workouts.filter((w) => w.kind === 'hard') ?? []
+    expect(opener).toHaveLength(1)
+    expect(opener[0]?.date).toMatch(/^2027-05-0[3-8]$/)
+    expect(codesOf(opener[0]?.reasons ?? [])).toContain('opener')
+  })
+
+  it('plans no hard session the day after a long one, across Sports and Weeks', () => {
+    expect(hardDaysOf([[6]], [5], false)).toEqual([null])
+
+    const plan = planSeason(
+      input({
+        availability: {
+          hoursPerWeek: 10,
+          preferredDays: WEEKDAYS.map((day) => ({
+            day,
+            times: ['morning' as const],
+          })),
+          doubleDays: [],
+          gymAccess: false,
+        },
+        goalEvents: [goalEvent({ date: '2027-03-28' })],
+        recentActivities: history(450),
+      })
+    )
+    const workouts = trainingOf(plan)
+    const longDays = new Set(
+      workouts.filter((w) => w.kind === 'long').map((w) => dayNumber(w.date))
+    )
+    const hard = workouts.filter((w) => w.kind === 'hard')
+
+    expect(hard.some((w) => weekdayOf(w.date) === 0)).toBe(true)
+    for (const w of hard)
+      expect(longDays.has(dayNumber(w.date) - 1)).toBe(false)
+  })
+
+  it('keeps the approved hard sessions under the 40% cap by shortening them, dropping one only when its shortest form does not fit', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [goalEvent({ date: '2027-03-28' })],
+      })
+    )
+    const build = plan.phases.find((phase) => phase.kind === 'build')
+    const loading = build?.weeks.filter((week) => week.kind === 'loading') ?? []
+    const hard = loading.flatMap((week) =>
+      week.workouts.filter((w) => w.kind === 'hard')
+    )
+
+    expect(
+      loading.every(
+        (week) => week.workouts.filter((w) => w.kind === 'hard').length === 2
+      )
+    ).toBe(true)
+    expect(
+      hard.some((w) => codesOf(w.reasons).includes('hard-shortened'))
+    ).toBe(true)
+    for (const week of loading)
+      expect(
+        week.workouts
+          .filter((w) => w.kind === 'hard')
+          .reduce(
+            (sum, w) => sum + ('trainingLoad' in w ? w.trainingLoad : 0),
+            0
+          )
+      ).toBeLessThanOrEqual(0.4 * week.target)
   })
 
   it('plans no strength without a gym', () => {

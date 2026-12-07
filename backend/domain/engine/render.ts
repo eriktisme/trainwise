@@ -33,7 +33,12 @@ const targetsText = (targets: Targets): string => {
     parts.push(`${pace(targets.pace.low)}-${pace(targets.pace.high)}/km`)
   if (targets.heartRate !== null)
     parts.push(`${targets.heartRate.low}-${targets.heartRate.high} bpm`)
-  if (targets.zone !== null) parts.push(`Z${targets.zone.number}`)
+  if (targets.zone !== null)
+    parts.push(
+      targets.zone.name === null
+        ? `Z${targets.zone.number}`
+        : `Z${targets.zone.number} ${targets.zone.name}`
+    )
   return parts.length === 0 ? 'by feel' : parts.join(' ')
 }
 

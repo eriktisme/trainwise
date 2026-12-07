@@ -18,12 +18,19 @@ export type Weekday = (typeof WEEKDAYS)[number]
 /** Days since 1970-01-01, so dates add and compare as whole numbers. */
 export const dayNumber = (day: Day): number => {
   const parsed = Date.parse(`${day}T00:00:00Z`)
-  if (Number.isNaN(parsed)) throw new Error(`${day} is not a calendar date.`)
-  return Math.round(parsed / DAY_MS)
+  const n = Math.round(parsed / DAY_MS)
+  // Date.parse rolls 2027-02-30 over to March, so the date must read back the same.
+  if (Number.isNaN(parsed) || dayOf(n) !== day)
+    throw new Error(`${day} is not a calendar date.`)
+  return n
 }
 
 export const dayOf = (n: number): Day =>
   new Date(n * DAY_MS).toISOString().slice(0, 10)
+
+/** Orders text by its code points, the same on every machine, unlike localeCompare. */
+export const byText = (a: string, b: string): number =>
+  a < b ? -1 : a > b ? 1 : 0
 
 // 1970-01-01 was a Thursday, so it is day 3 of its week.
 export const weekdayIndex = (n: number): number => (((n + 3) % 7) + 7) % 7

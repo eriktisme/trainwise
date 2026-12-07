@@ -1,10 +1,11 @@
-import { type DayRule, dayRule } from './calendar'
-import { dayNumber, dayOf, mondayOf } from './days'
+import { covers, type DayRule, dayRule } from './calendar'
+import { byText, dayNumber, dayOf, mondayOf } from './days'
 import type { EnduranceSport, PlanInput } from './inputs'
 import type { Phase, Reason, SeasonPlan, Week } from './plan'
 import { reason } from './plan'
 import {
   AFTER_RECOVERY_LEVEL,
+  ENDURANCE_SPORTS,
   FLOOR_LOAD,
   hardSessionsWanted,
   hardTemplatesOf,
@@ -20,8 +21,6 @@ import { inSeasonOrder, timelineOf, type WeekFrame } from './season'
 import type { TemplateName } from './templates'
 import { ENGINE_VERSION } from './version'
 import { fillWeek } from './week'
-
-const ENDURANCE: readonly EnduranceSport[] = ['running', 'cycling']
 
 /** The Training Load of each of the four Weeks before the plan, oldest first. */
 export const historyLoads = (input: PlanInput): number[] => {
@@ -47,7 +46,7 @@ export const ceilingAfter = (previous: readonly number[]): number =>
   )
 
 const sportsOf = (input: PlanInput, start: number): EnduranceSport[] =>
-  ENDURANCE.filter(
+  ENDURANCE_SPORTS.filter(
     (sport) =>
       input.goalEvents.some(
         (event) => event.sport === sport && dayNumber(event.date) >= start
@@ -71,8 +70,19 @@ const busiestSport = (
 const sharesFor = (
   anchorSport: EnduranceSport,
   sports: readonly EnduranceSport[],
-  input: PlanInput
+  input: PlanInput,
+  days: readonly DayRule[]
 ): Partial<Record<EnduranceSport, number>> => {
+  // A Restriction may allow a Sport the Athlete does not do, such as cycling for a runner, and it keeps the other Sport's share.
+  const extra = ENDURANCE_SPORTS.find(
+    (sport) =>
+      !sports.includes(sport) && days.some((d) => d.sports.includes(sport))
+  )
+  if (extra !== undefined)
+    return {
+      ...sharesFor(anchorSport, sports, input, []),
+      [extra]: OTHER_SHARE_WITHOUT_EVENT / (1 - OTHER_SHARE_WITHOUT_EVENT),
+    }
   if (!sports.includes(anchorSport) || sports.length === 1)
     return Object.fromEntries(sports.map((sport) => [sport, 1]))
   const other = sports.find((sport) => sport !== anchorSport) as EnduranceSport
@@ -115,10 +125,23 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
   for (const event of goalEvents)
     if (dayNumber(event.date) < startDay)
       tradeOffs.push(reason('goal-event-in-the-past', { goalEvent: event.id }))
-  const ahead = goalEvents.filter((event) => dayNumber(event.date) >= startDay)
   const interruptions = input.interruptions.toSorted(
-    (a, b) => a.startsOn.localeCompare(b.startsOn) || a.id.localeCompare(b.id)
+    (a, b) => byText(a.startsOn, b.startsOn) || byText(a.id, b.id)
   )
+  // No Goal Event overrides an Interruption: one inside it is left out, for the Athlete to move or drop.
+  const ahead = goalEvents.filter((event) => {
+    const n = dayNumber(event.date)
+    if (n < startDay) return false
+    const covering = interruptions.find((each) => covers(each, n))
+    if (covering !== undefined)
+      tradeOffs.push(
+        reason('goal-event-during-interruption', {
+          goalEvent: event.id,
+          interruption: covering.id,
+        })
+      )
+    return covering === undefined
+  })
   for (const each of interruptions)
     if (each.endsOn === null)
       tradeOffs.push(
@@ -147,10 +170,14 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
   )
   let level = Math.max(historyAverage, FLOOR_LOAD)
   let preLevel = level
+  // Time off that runs up to the start counts in full towards the restart.
   let daysOff = 0
-  let busiestBefore = 0
-  let hardDayBefore = false
-  let interruptedBefore = 0
+  while (interruptions.some((each) => covers(each, startDay - 1 - daysOff)))
+    daysOff += 1
+  let busiestBefore = Math.max(0, ...history)
+  let keyDayBefore = false
+  let lastDaysOff = daysOff
+  let restartBefore = daysOff > 0
   const weeks: { frame: WeekFrame; week: Week }[] = []
 
   timeline.weeks.forEach((frame, index) => {
@@ -158,11 +185,12 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
       dayRule(calendar, frame.monday + i)
     )
     const reasons: Reason[] = [...frame.reasons]
-    // Time off already rested the Athlete, so a recovery Week straight after it is not needed.
-    const rested = frame.kind === 'recovery' && interruptedBefore >= 4
+    // Time off already rested the Athlete, so a recovery Week while its restart still runs is not needed.
+    const rested =
+      frame.kind === 'recovery' && restartBefore && lastDaysOff >= 4
     const kind = rested ? 'loading' : frame.kind
     if (rested)
-      reasons.push(reason('rest-already-taken', { days: interruptedBefore }))
+      reasons.push(reason('rest-already-taken', { days: lastDaysOff }))
     if (index === 0)
       reasons.push(
         historyAverage >= FLOOR_LOAD
@@ -179,12 +207,13 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
         busiestBefore = busiest
       }
       daysOff += interrupted.length
+      lastDaysOff = daysOff
       level = preLevel * restartFactor(daysOff)
       reasons.push(reason('interruption', { days: interrupted.length }))
     } else if (daysOff > 0) {
       const cap = Math.floor(busiestBefore * restartFactor(daysOff))
       if (cap < ceiling) {
-        ceiling = Math.max(cap, 0)
+        ceiling = Math.max(cap, FLOOR_LOAD)
         reasons.push(
           reason('restart-capped', {
             cap: ceiling,
@@ -212,16 +241,26 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
     else if (kind === 'taper' || kind === 'event')
       reasons.push(reason('taper', { share }))
 
+    // What the Athlete already did this Week, before the plan starts, counts towards its limit.
+    const done = Math.round(
+      input.recentActivities
+        .filter((each) => {
+          const n = dayNumber(each.on)
+          return n >= frame.monday && n < startDay
+        })
+        .reduce((sum, each) => sum + each.trainingLoad, 0)
+    )
+    if (done > 0) reasons.push(reason('already-done', { trainingLoad: done }))
+    const room = Math.max(0, ceiling - done)
     const usable = days.filter((d) => d.n >= startDay && !d.off).length / 7
     const wish = level * share * usable
-    const target = Math.floor(Math.min(wish, ceiling))
-    if (wish > ceiling)
-      reasons.push(reason('ramp-capped', { ceiling, busiest }))
+    const target = Math.floor(Math.min(wish, room))
+    if (wish > room) reasons.push(reason('ramp-capped', { ceiling, busiest }))
 
     const anchorSport = timeline.anchorSport(frame)
     const eventsInWeek = days.flatMap((d) => d.events)
     const racesInWeek = eventsInWeek.filter(
-      (event) => event.priority === 'C' && event.id !== frame.anchor?.id
+      (event) => event.id !== frame.anchor?.id
     ).length
     const wanted = Math.max(
       0,
@@ -231,7 +270,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
     const filled = fillWeek({
       days,
       anchorSport,
-      shares: sharesFor(anchorSport, sports, input),
+      shares: sharesFor(anchorSport, sports, input, days),
       anchor: frame.anchor,
       longSessions: kind !== 'event' && kind !== 'after-event',
       hardTemplates: hardTemplatesFor(frame, anchorSport, sports, wanted),
@@ -240,28 +279,37 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
         : null,
       progress: frame.progress,
       target,
-      ceiling,
+      ceiling: room,
       mostMinutes: Math.floor(
         (hours * 60 * Math.min(usablePreferred, preferredCount)) /
           Math.max(1, preferredCount)
       ),
-      hardDayBefore,
+      keyDayBefore,
+      eventDay:
+        kind === 'event' && frame.anchor !== null
+          ? dayNumber(frame.anchor.date) - frame.monday
+          : null,
       thresholds: input.thresholds,
     })
 
     const lastDay = dayOf(frame.monday + 6)
-    hardDayBefore = filled.workouts.some(
+    keyDayBefore = filled.workouts.some(
       (w) =>
-        w.date === lastDay && (w.kind === 'hard' || w.kind === 'goal-event')
+        w.date === lastDay &&
+        (w.kind === 'hard' || w.kind === 'long' || w.kind === 'goal-event')
     )
-    interruptedBefore = interrupted.length
+    restartBefore = days.some(
+      (d) =>
+        d.interrupted || d.reasons.some((each) => each.code === 'easy-restart')
+    )
     if (
       kind === 'loading' &&
       interrupted.length === 0 &&
       days.every((d) => d.n >= startDay)
     )
       level = Math.max(filled.trainingLoad, FLOOR_LOAD)
-    loads.push(filled.trainingLoad)
+    const trainingLoad = filled.trainingLoad + done
+    loads.push(trainingLoad)
 
     weeks.push({
       frame,
@@ -270,7 +318,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
         kind,
         ceiling,
         target,
-        trainingLoad: filled.trainingLoad,
+        trainingLoad,
         minutes: filled.minutes,
         workouts: filled.workouts,
         reasons: [...reasons, ...filled.reasons],

@@ -3,6 +3,11 @@ import { ENDURANCE_LOAD_PER_MINUTE } from './intensity'
 import type { PhaseKind, WeekKind } from './plan'
 import type { TemplateName } from './templates'
 
+export const ENDURANCE_SPORTS: readonly EnduranceSport[] = [
+  'running',
+  'cycling',
+]
+
 /*
  * Every number the engine decides with, in one place. The README gives the
  * coaching basis of each; a change here changes plans, so it bumps the version.

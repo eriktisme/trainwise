@@ -1,4 +1,4 @@
-Season Plan, engine 1.0.0, from 2027-01-04
+Season Plan, engine 1.1.0, from 2027-01-04
 Trade-off: recovery-cut-short(goalEvent=0193a5d0-0000-7000-8000-000000000006 weeks=1 wanted=2)
 Trade-off: taper-cut-short(goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=1 wanted=2)
 Trade-off: a-events-compete(first=0193a5d0-0000-7000-8000-000000000006 second=0193a5d0-0000-7000-8000-000000000007 daysApart=11)
@@ -142,9 +142,9 @@ TAPER 2027-04-05 to 2027-04-25, 3 weeks  [worked-back-from(goalEvent=0193a5d0-00
     Sat 2027-04-17  cycling  long-ride             90' load  69  90' endurance 162-218 W 137-150 bpm Z2  [long-session(share=0.4)]
     Sun 2027-04-18  running  long-run              85' load  66  85' endurance 4:53-5:27/km 141-155 bpm Z2  [long-session(share=0.4)]
   Week 16 from 2027-04-19, event: load 220 (target 215, ceiling 513), 277 min  [taper(share=0.45)]
-    Mon 2027-04-19  running  race-pace-run         47' load  43  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 2x(10' tempo 4:31-4:50/km 157-162 bpm Z3 / 2' recovery 5:31-6:04/km 122-139 bpm Z1) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [hard-session(number=1 of=1)]
+    Mon 2027-04-19  cycling  endurance-ride        55' load  42  55' endurance 162-218 W 137-150 bpm Z2  [easy-session]
+    Tue 2027-04-20  running  race-pace-run         47' load  43  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 2x(10' tempo 4:31-4:50/km 157-162 bpm Z3 / 2' recovery 5:31-6:04/km 122-139 bpm Z1) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [opener]
     Tue 2027-04-20  running  easy-run              40' load  31  40' endurance 4:53-5:27/km 141-155 bpm Z2  [easy-session]
-    Tue 2027-04-20  cycling  endurance-ride        55' load  42  55' endurance 162-218 W 137-150 bpm Z2  [easy-session]
     Wed 2027-04-21  running  easy-run              40' load  31  40' endurance 4:53-5:27/km 141-155 bpm Z2  [easy-session]
     Thu 2027-04-22  cycling  endurance-ride        55' load  42  55' endurance 162-218 W 137-150 bpm Z2  [easy-session]
     Sat 2027-04-24  running  easy-run              40' load  31  40' endurance 4:53-5:27/km 141-155 bpm Z2  [easy-session, around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000006 days=-1)]
@@ -160,7 +160,7 @@ RECOVERY 2027-04-26 to 2027-05-02, 1 weeks  [after-goal-event(goalEvent=0193a5d0
 
 TAPER 2027-05-03 to 2027-05-09, 1 weeks  [worked-back-from(goalEvent=0193a5d0-0000-7000-8000-000000000007), short-preparation(goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=1)]
   Week 18 from 2027-05-03, event: load 241 (target 236, ceiling 414), 296 min  [taper(share=0.55)]
-    Mon 2027-05-03  cycling  threshold-ride        46' load  48  wu 15' endurance 162-218 W 137-150 bpm Z2 | 2x(8' threshold 276-305 W 161-169 bpm Z4 / 5' recovery 131-160 W 118-135 bpm Z1) | cd 10' endurance 162-218 W 137-150 bpm Z2  [hard-session(number=1 of=1)]
+    Mon 2027-05-03  cycling  threshold-ride        46' load  48  wu 15' endurance 162-218 W 137-150 bpm Z2 | 2x(8' threshold 276-305 W 161-169 bpm Z4 / 5' recovery 131-160 W 118-135 bpm Z1) | cd 10' endurance 162-218 W 137-150 bpm Z2  [opener]
     Tue 2027-05-04  cycling  endurance-ride        65' load  50  65' endurance 162-218 W 137-150 bpm Z2  [easy-session, around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000007 days=-2)]
     Tue 2027-05-04  running  easy-run              40' load  31  40' endurance 4:53-5:27/km 141-155 bpm Z2  [easy-session, around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000007 days=-2)]
     Wed 2027-05-05  running  easy-run              40' load  31  40' endurance 4:53-5:27/km 141-155 bpm Z2  [easy-session, around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000007 days=-1)]

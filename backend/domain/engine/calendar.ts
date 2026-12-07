@@ -1,4 +1,4 @@
-import { dayNumber, WEEKDAYS } from './days'
+import { dayNumber, WEEKDAYS, weekdayIndex } from './days'
 import type {
   Availability,
   EnduranceSport,
@@ -9,6 +9,7 @@ import type {
 import { type Reason, reason } from './plan'
 import {
   DAY_BEFORE_EVENT_MOST_MINUTES,
+  ENDURANCE_SPORTS,
   isMedical,
   RESTRICTED_MOST_MINUTES,
   restartDays,
@@ -43,7 +44,7 @@ const RESTRICTED_SPORTS: Readonly<
   'easy-cycling-only': ['cycling'],
 }
 
-const covers = (interruption: Interruption, n: number): boolean =>
+export const covers = (interruption: Interruption, n: number): boolean =>
   dayNumber(interruption.startsOn) <= n &&
   (interruption.endsOn === null || n <= dayNumber(interruption.endsOn))
 
@@ -57,7 +58,7 @@ export interface CalendarInput {
 
 export const dayRule = (input: CalendarInput, n: number): DayRule => {
   const { availability, interruptions, goalEvents, sports } = input
-  const weekday = WEEKDAYS[(((n + 3) % 7) + 7) % 7]
+  const weekday = WEEKDAYS[weekdayIndex(n)]
   const preferred = availability.preferredDays.some((d) => d.day === weekday)
   const double = preferred && availability.doubleDays.some((d) => d === weekday)
   let slots = n < input.startsOn ? 0 : preferred ? (double ? 2 : 1) : 0
@@ -80,24 +81,33 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     )
     if (untilCleared !== undefined || stopping !== undefined) off = true
     else {
+      let only: readonly EnduranceSport[] = ENDURANCE_SPORTS
+      let short = false
       for (const each of covering) {
-        const only =
-          RESTRICTED_SPORTS[
-            each.restriction as Exclude<Restriction, 'no-training'>
-          ]
-        allowed = allowed.filter((sport) => only.includes(sport))
+        const restriction = each.restriction as Exclude<
+          Restriction,
+          'no-training'
+        >
+        only = only.filter((sport) =>
+          RESTRICTED_SPORTS[restriction].includes(sport)
+        )
+        if (restriction !== 'easy-only') short = true
         reasons.push(
-          reason('restriction', {
-            interruption: each.id,
-            restriction: each.restriction ?? '',
-          })
+          reason('restriction', { interruption: each.id, restriction })
         )
       }
+      // The Athlete's own Sports where the Restriction allows them, or else what it allows, such as cycling for a runner.
+      const own = only.filter((sport) => sports.includes(sport))
+      allowed = own.length > 0 ? own : only
+      for (const sport of allowed)
+        if (!sports.includes(sport))
+          reasons.push(reason('cross-training', { sport }))
       hard = false
       long = false
       strength = false
-      mostMinutes = RESTRICTED_MOST_MINUTES
+      // One session a day while the body recovers, even on a double day.
       slots = Math.min(slots, 1)
+      if (short) mostMinutes = RESTRICTED_MOST_MINUTES
     }
   } else {
     for (const each of interruptions) {
@@ -107,7 +117,10 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
       const easyDays = restartDays(each, length)
       if (n > end && n <= end + easyDays) {
         hard = false
-        if (isMedical(each)) strength = false
+        if (isMedical(each)) {
+          long = false
+          strength = false
+        }
         reasons.push(
           reason('easy-restart', { interruption: each.id, days: easyDays })
         )

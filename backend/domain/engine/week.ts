@@ -1,5 +1,5 @@
 import type { DayRule } from './calendar'
-import { dayOf } from './days'
+import { byText, dayOf } from './days'
 import type { EnduranceSport, GoalEvent, SportThresholds } from './inputs'
 import {
   BANDS,
@@ -45,8 +45,10 @@ export interface WeekRequest {
   readonly target: number
   readonly ceiling: number
   readonly mostMinutes: number
-  /** Whether the day before this Monday held a hard session or a Goal Event. */
-  readonly hardDayBefore: boolean
+  /** Whether the day before this Monday held a hard or long session or a Goal Event. */
+  readonly keyDayBefore: boolean
+  /** In the Week of its Anchor's Goal Event, that day of the Week: the opener comes before it. */
+  readonly eventDay: number | null
   readonly thresholds: readonly SportThresholds[]
 }
 
@@ -83,21 +85,32 @@ const noThreshold = (request: WeekRequest, sport: EnduranceSport): Reason[] =>
     ? []
     : [reason('no-threshold', { sport })]
 
+interface Form {
+  repeats: number
+  workMinutes: number
+}
+
 interface Draft {
   readonly day: number
   readonly kind: 'easy' | 'long' | 'hard' | 'strength'
   readonly sport: EnduranceSport | 'strength'
   readonly template: TemplateName
   minutes: number
-  progress: number
+  /** A hard session's intervals. */
+  readonly form: Form
   readonly reasons: Reason[]
 }
+
+const NO_FORM: Form = { repeats: 0, workMinutes: 0 }
+
+const shapeOf = (template: TemplateName): IntervalShape =>
+  TEMPLATES[template].shape as IntervalShape
 
 const intervalsOf = (
   shape: IntervalShape,
   progress: number,
   sportMinutes: number
-): { repeats: number; workMinutes: number; capped: boolean } => {
+): Form & { capped: boolean } => {
   const between = ([low, high]: readonly [number, number]) =>
     Math.round(low + (high - low) * progress)
   let repeats = between(shape.repeats)
@@ -117,25 +130,35 @@ const intervalsOf = (
   return { repeats, workMinutes, capped }
 }
 
-const hardMinutesOf = (
-  template: TemplateName,
-  progress: number,
-  sportMinutes: number
-): number => {
-  const shape = TEMPLATES[template].shape as IntervalShape
-  const { repeats, workMinutes } = intervalsOf(shape, progress, sportMinutes)
+const hardMinutesOf = (template: TemplateName, form: Form): number => {
+  const shape = shapeOf(template)
   return (
     shape.warmUpMinutes +
     shape.coolDownMinutes +
-    repeats * workMinutes +
-    (repeats - 1) * shape.recoveryMinutes
+    form.repeats * form.workMinutes +
+    (form.repeats - 1) * shape.recoveryMinutes
   )
+}
+
+const shortestOf = (template: TemplateName): Form => {
+  const shape = shapeOf(template)
+  return { repeats: shape.repeats[0], workMinutes: shape.workMinutes[0] }
+}
+
+/** One step shorter: a repeat less, or else a minute less of work; false at the template's shortest. */
+const shorten = (draft: Draft): boolean => {
+  const shortest = shortestOf(draft.template)
+  if (draft.form.repeats > shortest.repeats) draft.form.repeats -= 1
+  else if (draft.form.workMinutes > shortest.workMinutes)
+    draft.form.workMinutes -= 1
+  else return false
+  draft.minutes = hardMinutesOf(draft.template, draft.form)
+  return true
 }
 
 const workoutOf = (
   request: WeekRequest,
   draft: Draft,
-  sportMinutes: Readonly<Partial<Record<EnduranceSport, number>>>,
   dayReasons: readonly Reason[]
 ): EnduranceWorkout | StrengthWorkout => {
   const date = dayOf(request.days[draft.day]?.n ?? 0)
@@ -181,11 +204,7 @@ const workoutOf = (
       reasons,
     }
   }
-  const { repeats, workMinutes, capped } = intervalsOf(
-    shape,
-    draft.progress,
-    sportMinutes[sport] ?? 0
-  )
+  const { repeats, workMinutes } = draft.form
   const warmUp = stepOf(
     request,
     sport,
@@ -233,55 +252,59 @@ const workoutOf = (
     warmUp,
     main,
     coolDown,
-    reasons: capped
-      ? [...reasons, reason('work-capped', { share: shape.workShareCap ?? 0 })]
-      : reasons,
+    reasons,
   }
 }
 
-const subsetsOf = (items: readonly number[], size: number): number[][] => {
-  if (size === 0) return [[]]
-  const result: number[][] = []
-  items.forEach((item, i) => {
-    for (const rest of subsetsOf(items.slice(i + 1), size - 1))
-      result.push([item, ...rest])
-  })
-  return result
-}
-
-/** Hard days at least a day apart, across Sports and from the Week before, as far from long sessions as the days allow. */
+/**
+ * A day for each hard session, most important first, or null where none fits.
+ * Hard days stay at least a day apart, across Sports and from the Week before,
+ * never on the day after a long session, and as far from long sessions as the days allow.
+ */
 export const hardDaysOf = (
-  candidates: readonly number[],
-  wanted: number,
+  options: readonly (readonly number[])[],
   longDays: readonly number[],
-  hardDayBefore: boolean,
+  keyDayBefore: boolean,
   doubleDays: readonly number[] = []
-): number[] => {
-  for (let size = Math.min(wanted, candidates.length); size > 0; size--) {
-    let best: number[] | null = null
-    let bestScore = -Infinity
-    for (const days of subsetsOf(candidates, size)) {
-      const apart = days.every(
-        (day, i) => i === 0 || day - (days[i - 1] ?? -9) >= 2
-      )
-      if (!apart || (hardDayBefore && days[0] === 0)) continue
+): (number | null)[] => {
+  let best: (number | null)[] = options.map(() => null)
+  let bestRank: number[] = [-1]
+  const visit = (picked: (number | null)[]) => {
+    const i = picked.length
+    if (i === options.length) {
+      const days = picked.filter((day) => day !== null)
       const besideLong = days.filter((day) =>
-        longDays.some((long) => Math.abs(long - day) === 1)
+        longDays.some((long) => long - day === 1)
       ).length
-      const gaps = days.slice(1).map((day, i) => day - (days[i] ?? 0))
+      const sorted = days.toSorted((a, b) => a - b)
+      const gaps = sorted.slice(1).map((day, j) => day - (sorted[j] ?? 0))
       const onDouble = days.filter((day) => doubleDays.includes(day)).length
-      const score =
+      // More sessions first, then the most important ones, then the best spread.
+      const rank = [
+        days.length,
+        ...picked.map((day) => (day === null ? 0 : 1)),
         -10 * besideLong +
-        3 * onDouble +
-        (gaps.length > 0 ? Math.min(...gaps) : 0)
-      if (score > bestScore) {
-        best = days
-        bestScore = score
+          3 * onDouble +
+          (gaps.length > 0 ? Math.min(...gaps) : 0),
+      ]
+      const better = rank.findIndex((each, j) => each !== bestRank[j])
+      if (better !== -1 && (rank[better] ?? 0) > (bestRank[better] ?? -1)) {
+        best = picked
+        bestRank = rank
       }
+      return
     }
-    if (best !== null) return best
+    for (const day of options[i] ?? []) {
+      const clear =
+        !(keyDayBefore && day === 0) &&
+        !longDays.includes(day - 1) &&
+        picked.every((other) => other === null || Math.abs(other - day) >= 2)
+      if (clear) visit([...picked, day])
+    }
+    visit([...picked, null])
   }
-  return []
+  visit([])
+  return best
 }
 
 const LONG_PREFERENCE: Readonly<Record<EnduranceSport, readonly number[]>> = {
@@ -361,24 +384,45 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
     }
   for (const day of longDays.keys()) usedSlots[day] = (usedSlots[day] ?? 0) + 1
 
-  // Hard sessions, kept apart.
+  // Hard sessions, kept apart, each on a day that allows its Sport; in the Goal Event's Week, the opener comes before it.
   const hardTemplates = request.hardTemplates.filter((name) =>
     sports.includes(TEMPLATES[name].sport as EnduranceSport)
   )
-  const hardCandidates = days
-    .map((rule, i) => ({ rule, i }))
-    .filter(({ rule, i }) => rule.slots > 0 && rule.hard && !longDays.has(i))
-    .map(({ i }) => i)
-  const hardDays = hardDaysOf(
-    hardCandidates,
-    hardTemplates.length,
+  const picks = hardDaysOf(
+    hardTemplates.map((name) =>
+      days.flatMap((rule, i) =>
+        rule.slots > 0 &&
+        rule.hard &&
+        !longDays.has(i) &&
+        rule.sports.includes(TEMPLATES[name].sport as EnduranceSport) &&
+        (request.eventDay === null || i < request.eventDay)
+          ? [i]
+          : []
+      )
+    ),
     [...longDays.keys()],
-    request.hardDayBefore,
+    request.keyDayBefore,
     // A hard day with room for a second session keeps strength on a day that is already hard.
     request.strength === null
       ? []
       : days.flatMap((rule, i) => (rule.slots >= 2 && rule.strength ? [i] : []))
   )
+  const drafts: Draft[] = []
+  picks.forEach((day, i) => {
+    const template = hardTemplates[i]
+    if (day === null || template === undefined) return
+    drafts.push({
+      day,
+      kind: 'hard',
+      sport: TEMPLATES[template].sport,
+      template,
+      minutes: 0,
+      form: NO_FORM,
+      reasons: [],
+    })
+    usedSlots[day] = (usedSlots[day] ?? 0) + 1
+  })
+  const hardDays = drafts.map((draft) => draft.day)
   if (hardDays.length < request.hardTemplates.length)
     reasons.push(
       reason('hard-sessions-reduced', {
@@ -386,20 +430,6 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
         planned: hardDays.length,
       })
     )
-  const drafts: Draft[] = []
-  hardDays.forEach((day, i) => {
-    const template = hardTemplates[i] as TemplateName
-    drafts.push({
-      day,
-      kind: 'hard',
-      sport: TEMPLATES[template].sport,
-      template,
-      minutes: 0,
-      progress: request.progress,
-      reasons: [reason('hard-session', { number: i + 1, of: hardDays.length })],
-    })
-    usedSlots[day] = (usedSlots[day] ?? 0) + 1
-  })
 
   // Strength on a hard day's second session, or else away from the days that matter.
   if (request.strength !== null) {
@@ -431,7 +461,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
         sport: 'strength',
         template: request.strength,
         minutes: 0,
-        progress: 0,
+        form: NO_FORM,
         reasons: [
           hardDouble === undefined
             ? reason('strength-away-from-key-days')
@@ -446,24 +476,48 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
   const sportMinutesEstimate = Object.fromEntries(
     sports.map((sport) => [sport, estimate * shareOf(sport)])
   ) as Partial<Record<EnduranceSport, number>>
-  for (const draft of drafts)
-    if (draft.kind === 'hard')
-      draft.minutes = hardMinutesOf(
-        draft.template,
-        draft.progress,
-        sportMinutesEstimate[draft.sport as EnduranceSport] ?? 0
-      )
-  const loadOfDraft = (draft: Draft) =>
-    workoutOf(request, draft, sportMinutesEstimate, []).trainingLoad
-  // Most of a Week stays easy: hard sessions go, last first, until they hold at most their share of the target.
   const hardDrafts = () => drafts.filter((d) => d.kind === 'hard')
+  for (const [i, draft] of hardDrafts().entries()) {
+    const shape = shapeOf(draft.template)
+    const { capped, ...form } = intervalsOf(
+      shape,
+      request.progress,
+      sportMinutesEstimate[draft.sport as EnduranceSport] ?? 0
+    )
+    drafts[drafts.indexOf(draft)] = {
+      ...draft,
+      form,
+      minutes: hardMinutesOf(draft.template, form),
+      reasons: [
+        request.eventDay === null
+          ? reason('hard-session', { number: i + 1, of: hardDays.length })
+          : reason('opener'),
+        ...(capped
+          ? [reason('work-capped', { share: shape.workShareCap ?? 0 })]
+          : []),
+      ],
+    }
+  }
+  // Most of a Week stays easy: hard sessions hold at most their share of the target, shortened last first, and dropped only if even their shortest form does not fit.
+  const mostHardLoad = HARD_MOST_LOAD_SHARE * request.target
+  const loadOfDraft = (draft: Draft) =>
+    workoutOf(request, draft, []).trainingLoad
   const hardLoad = () =>
     hardDrafts().reduce((sum, draft) => sum + loadOfDraft(draft), 0)
+  const shortestLoad = () =>
+    hardDrafts().reduce((sum, draft) => {
+      const form = shortestOf(draft.template)
+      return (
+        sum +
+        loadOfDraft({
+          ...draft,
+          form,
+          minutes: hardMinutesOf(draft.template, form),
+        })
+      )
+    }, 0)
   const plannedHard = hardDrafts().length
-  while (
-    hardDrafts().length > 0 &&
-    hardLoad() > HARD_MOST_LOAD_SHARE * request.target
-  ) {
+  while (hardDrafts().length > 0 && shortestLoad() > mostHardLoad) {
     const last = hardDrafts().at(-1) as Draft
     drafts.splice(drafts.indexOf(last), 1)
     usedSlots[last.day] = (usedSlots[last.day] ?? 0) - 1
@@ -476,6 +530,16 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
         mostShare: HARD_MOST_LOAD_SHARE,
       })
     )
+  const shortened = new Set<Draft>()
+  while (hardLoad() > mostHardLoad) {
+    const longer = hardDrafts().findLast((draft) => shorten(draft))
+    if (longer === undefined) break
+    shortened.add(longer)
+  }
+  for (const draft of shortened)
+    draft.reasons.push(
+      reason('hard-shortened', { mostShare: HARD_MOST_LOAD_SHARE })
+    )
   let fixedMinutes = 0
   let fixedLoad = 0
   const hardBySport: Partial<Record<EnduranceSport, number>> = {}
@@ -484,7 +548,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
       const sport = draft.sport as EnduranceSport
       hardBySport[sport] = (hardBySport[sport] ?? 0) + draft.minutes
     }
-    const built = workoutOf(request, draft, sportMinutesEstimate, [])
+    const built = workoutOf(request, draft, [])
     fixedMinutes += built.minutes
     fixedLoad += built.trainingLoad
   }
@@ -539,7 +603,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
           sport,
           template: sport === 'running' ? 'long-run' : 'long-ride',
           minutes: round5(minutes),
-          progress: 0,
+          form: NO_FORM,
           reasons: [
             reason('long-session', {
               share: longShare(sport, enduranceMinutes * shareOf(sport)),
@@ -616,7 +680,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
         sport,
         template: sport === 'running' ? 'easy-run' : 'endurance-ride',
         minutes,
-        progress: 0,
+        form: NO_FORM,
         reasons: [reason('easy-session')],
       })
     }
@@ -633,14 +697,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
   const build = () =>
     drafts
       .toSorted((a, b) => a.day - b.day || order(a) - order(b))
-      .map((draft) =>
-        workoutOf(
-          request,
-          draft,
-          sportMinutesEstimate,
-          days[draft.day]?.reasons ?? []
-        )
-      )
+      .map((draft) => workoutOf(request, draft, days[draft.day]?.reasons ?? []))
   const totals = (
     workouts: readonly (EnduranceWorkout | StrengthWorkout)[]
   ) => ({
@@ -680,7 +737,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
   )
   return {
     workouts: [...workouts, ...events].toSorted((a, b) =>
-      a.date.localeCompare(b.date)
+      byText(a.date, b.date)
     ),
     trainingLoad: now.load,
     minutes: now.minutes,
