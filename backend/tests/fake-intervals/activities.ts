@@ -128,7 +128,7 @@ export const addFakeActivities = (
   athleteId: string,
   isLive: (token: string) => boolean
 ): void => {
-  let history = fakeHistory(DEFAULT_HISTORY)
+  let history: ReturnType<typeof fakeHistory> | undefined
   let failure: Failure | undefined
   let holding = false
   // How many requests to answer before holding the next.
@@ -176,6 +176,8 @@ export const addFakeActivities = (
     // Still answered when the token was revoked while the request waited, so a test sees a late request.
     if (!isLive(token))
       return c.json({ error: 'unauthorized' }, answer(401) as 401)
+    // Made at the first request: a Worker's clock reads 1970 while it starts up, which dated the default history then.
+    history ??= fakeHistory(DEFAULT_HISTORY)
     const limit = Number(c.req.query('limit') ?? history.length)
     const fields = (c.req.query('fields') ?? '').split(',').filter(Boolean)
     const page = history

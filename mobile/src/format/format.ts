@@ -114,7 +114,7 @@ export const formatMonth = (at: Date): string =>
 const startOfDay = (at: Date) =>
   new Date(at.getFullYear(), at.getMonth(), at.getDate())
 
-/** "Today", "Yesterday", the weekday within the last week, and "Sun 6 Dec" before that. */
+/** "Today", "Yesterday", the weekday within the last week, "Sun 6 Dec" before that, and "31 December 2025" in another year. */
 export const formatRecentDay = (at: Date, now: Date): string => {
   const days = Math.round(
     (startOfDay(now).getTime() - startOfDay(at).getTime()) / 86_400_000
@@ -122,7 +122,7 @@ export const formatRecentDay = (at: Date, now: Date): string => {
   if (days === 0) return 'Today'
   if (days === 1) return 'Yesterday'
   if (days > 1 && days < 7) return formatWeekday(at)
-  return formatDay(at)
+  return at.getFullYear() === now.getFullYear() ? formatDay(at) : formatDate(at)
 }
 
 /** "+3", "-7" or "0"; with `decimals`, such as 1, "+0.6". */

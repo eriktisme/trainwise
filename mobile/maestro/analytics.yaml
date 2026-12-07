@@ -12,24 +12,37 @@ appId: dev.trainwise.app
 - assertVisible: 'Fitness (rose|fell|held) .*'
 # The table holds the same values, a row a week, and swaps back.
 - tapOn:
-    text: Show as a table
-    index: 0
+    id: fitness-and-fatigue-toggle
 - assertVisible:
     id: fitness-table
 - assertNotVisible:
     id: trend-chart
-- tapOn: Show as a chart
-- assertVisible:
-    id: trend-chart
+- scrollUntilVisible:
+    element:
+      id: fitness-and-fatigue-toggle
+- tapOn:
+    id: fitness-and-fatigue-toggle
+- scrollUntilVisible:
+    element:
+      id: trend-chart
+    direction: UP
 # A longer range redraws both charts.
+- scrollUntilVisible:
+    element: 1 year
+    direction: UP
 - tapOn: 1 year
 - assertVisible: 'Fitness (rose|fell|held) .*over 1 year.*|Fitness .* since .*'
 - scrollUntilVisible:
     element:
       id: hours-chart
 - assertVisible: 'An average of .* a week over 52 weeks.*'
+- scrollUntilVisible:
+    element:
+      id: hours-by-sport-toggle
 - tapOn:
-    text: Show as a table
-    index: 0
-- assertVisible:
-    id: hours-table
+    id: hours-by-sport-toggle
+- scrollUntilVisible:
+    element:
+      id: hours-table
+    # A year of weeks is taller than the screen, so any of it in view will do.
+    visibilityPercentage: 1

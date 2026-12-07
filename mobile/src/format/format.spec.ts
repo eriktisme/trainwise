@@ -143,6 +143,9 @@ describe('formatRecentDay', () => {
     expect(formatRecentDay(new Date(2026, 10, 30, 18, 0), now)).toBe(
       'Mon 30 Nov'
     )
+    expect(formatRecentDay(new Date(2025, 11, 31, 18, 0), now)).toBe(
+      '31 December 2025'
+    )
   })
 })
 

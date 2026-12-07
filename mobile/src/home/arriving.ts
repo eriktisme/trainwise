@@ -39,12 +39,18 @@ export const describeArrival = (
   const counts = new Map<number, number>()
   for (const at of startedAt)
     counts.set(at.getFullYear(), (counts.get(at.getFullYear()) ?? 0) + 1)
-  const years = [...counts.keys()]
-    .toSorted((a, b) => a - b)
-    .map((year, index) => ({
+  // In order without sorting, as Hermes has no toSorted.
+  const known = [...counts.keys()]
+  const oldestYear = Math.min(...known)
+  const years = Array.from(
+    { length: known.length === 0 ? 0 : Math.max(...known) - oldestYear + 1 },
+    (_, index) => oldestYear + index
+  )
+    .filter((year) => counts.has(year))
+    .map((year) => ({
       year,
       count: counts.get(year) ?? 0,
-      arriving: index === 0,
+      arriving: year === oldestYear,
     }))
   const [oldest, ...complete] = years
   const caption =

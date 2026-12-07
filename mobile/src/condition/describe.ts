@@ -58,7 +58,8 @@ export const conditionTiles = (
   if (today === undefined || first === undefined) return undefined
   const back = Math.min(days.length - 1, FITNESS_WEEKS * 7)
   const earlier = days[days.length - 1 - back] ?? first
-  const rise = formatChange(today.fitness - earlier.fitness)
+  const change = formatChange(today.fitness - earlier.fitness)
+  const rise = change === '0' ? 'no change' : change
   return [
     {
       label: 'Fitness',

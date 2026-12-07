@@ -41,6 +41,7 @@ export function ChartSection({
         table
       )}
       <Button
+        testID={testID === undefined ? undefined : `${testID}-toggle`}
         variant="plain"
         label={showing === 'chart' ? 'Show as a table' : 'Show as a chart'}
         onPress={() => startTransition(toggle)}

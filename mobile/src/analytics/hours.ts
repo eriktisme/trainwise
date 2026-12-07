@@ -85,18 +85,24 @@ const averageOf = (
 ) =>
   weeks.reduce((sum, week) => sum + pick(week), 0) / Math.max(weeks.length, 1)
 
-/** Each Sport trained in these weeks, with its average a week, most first. */
+/** Each Sport trained in these weeks, in `SPORTS`' order, with its average a week. */
 const sportAverages = (weeks: readonly WeekHours[]) =>
   SPORTS.map((sport) => ({
     sport,
     seconds: averageOf(weeks, (week) => week.seconds[sport]),
-  }))
-    .filter(({ seconds }) => seconds > 0)
-    .toSorted((a, b) => b.seconds - a.seconds)
+  })).filter(({ seconds }) => seconds > 0)
+
+// Hermes has no toSorted, so the most is found without sorting.
+const mostOf = (sports: ReturnType<typeof sportAverages>) =>
+  sports.reduce<(typeof sports)[number] | undefined>(
+    (most, each) =>
+      most === undefined || each.seconds > most.seconds ? each : most,
+    undefined
+  )
 
 /** The sentence above the hours chart. */
 export const describeHours = (weeks: readonly WeekHours[]): string => {
-  const [most] = sportAverages(weeks)
+  const most = mostOf(sportAverages(weeks))
   if (most === undefined) return `No training in these ${weeks.length} weeks.`
   return `An average of ${formatDuration(averageOf(weeks, (week) => week.total))} a week over ${weeks.length} weeks, most of it ${sportLabel[most.sport]} at ${formatDuration(most.seconds)}.`
 }
@@ -124,8 +130,12 @@ export const hoursRows = (
   weeks: readonly WeekHours[],
   sports: readonly Sport[] = SPORTS
 ): readonly HoursRow[] =>
-  weeks.toReversed().map((week) => ({
-    week: formatDay(week.start),
-    sports: sports.map((sport) => formatDuration(week.seconds[sport])),
-    total: formatDuration(week.total),
-  }))
+  // Newest first, read from the end, as Hermes has no toReversed.
+  weeks.map((_, index) => {
+    const week = weeks[weeks.length - 1 - index] ?? _
+    return {
+      week: formatDay(week.start),
+      sports: sports.map((sport) => formatDuration(week.seconds[sport])),
+      total: formatDuration(week.total),
+    }
+  })
