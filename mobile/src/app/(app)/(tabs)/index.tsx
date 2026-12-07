@@ -32,7 +32,7 @@ export default function Home() {
         testID="activities"
         data={rows}
         keyExtractor={(row) => row.id}
-        contentContainerClassName="px-4 pb-safe"
+        contentContainerClassName="px-4 pb-8"
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
