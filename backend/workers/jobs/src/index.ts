@@ -15,6 +15,7 @@ import {
   type MessageType,
   type QueuedMessage,
   relayWaiting,
+  resendLost,
 } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
@@ -22,13 +23,12 @@ import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { runOf } from './schedule'
 
 const SERVICE = 'jobs'
+const DAY_MS = 24 * 60 * 60 * 1000
 const KEEP_HANDLED_DAYS = 14
+// Well past 4 attempts with no delay, yet inside the queue's 4-day retention.
+const LOST_AFTER_DAYS = 1
 
-/*
- * Deployed, Alchemy binds HYPERDRIVE, which logs in as trainwise_jobs_worker.
- * Locally dev-env passes DATABASE_URL, the same login on the environment's
- * own Postgres.
- */
+// Deployed, HYPERDRIVE logs in as trainwise_jobs_worker; locally DATABASE_URL is the same login.
 export type JobsEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
 
 const withConnection = async <T>(
@@ -133,10 +133,7 @@ const relay = async (env: JobsEnv, by: string): Promise<number> => {
 }
 
 const handler = {
-  /*
-   * Only /health, which the local environment waits for. Deployed, the Worker
-   * has no public URL, so nothing can call it.
-   */
+  // For the local environment's readiness check; deployed, the Worker has no URL.
   fetch: async (request, env) => {
     if (new URL(request.url).pathname !== '/health')
       return new Response(null, { status: 404 })
@@ -153,8 +150,15 @@ const handler = {
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.
-    const night = new Date(controller.scheduledTime).toISOString().slice(0, 10)
-    await env.NIGHTLY_RUN.create({ id: `nightly-${night}` })
+    const id = `nightly-${new Date(controller.scheduledTime).toISOString().slice(0, 10)}`
+    try {
+      await env.NIGHTLY_RUN.create({ id })
+    } catch (error) {
+      await env.NIGHTLY_RUN.get(id).catch(() => {
+        throw error
+      })
+      log({ service: SERVICE, event: 'nightly run already started' })
+    }
   },
 
   queue: async (batch, env) => {
@@ -173,11 +177,7 @@ const sentryOptions = (env: JobsEnv) => ({
 
 export default Sentry.withSentry(sentryOptions, handler)
 
-/*
- * What the API calls through its service binding once a transaction that
- * recorded a message has committed, so a message waits for no Cron Trigger.
- * A failure is the caller's to report; the hourly run picks the message up.
- */
+// The API's service binding; a failure is the caller's to report.
 export class Relay extends WorkerEntrypoint<JobsEnv> {
   async relay(): Promise<number> {
     return relay(this.env, 'on request')
@@ -187,12 +187,10 @@ export class Relay extends WorkerEntrypoint<JobsEnv> {
 /** What runs once a night, each step retried on its own; #16 adds the nightly Sync. */
 class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
   override async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
-    const before = new Date(
-      event.timestamp.getTime() - KEEP_HANDLED_DAYS * 24 * 60 * 60 * 1000
-    )
+    const now = event.timestamp.getTime()
     const forgotten = await step.do('forget handled messages', () =>
       withConnection(this.env, (connection) =>
-        forgetHandled(connection, before)
+        forgetHandled(connection, new Date(now - KEEP_HANDLED_DAYS * DAY_MS))
       )
     )
     log({
@@ -200,6 +198,22 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       event: 'handled messages forgotten',
       count: forgotten.messages,
     })
+    log({
+      service: SERVICE,
+      event: 'handled records forgotten',
+      count: forgotten.handled,
+    })
+    const lost = await step.do('send lost messages again', async () => {
+      const types = await withConnection(this.env, (connection) =>
+        resendLost(connection, new Date(now - LOST_AFTER_DAYS * DAY_MS))
+      )
+      for (const type of new Set(types))
+        Sentry.captureException(new MessageFailed('MessageLost', type), {
+          contexts: { [ROUTE_CONTEXT]: { pattern: 'nightly run' } },
+        })
+      return types.length
+    })
+    log({ service: SERVICE, event: 'lost messages sent again', count: lost })
   }
 }
 

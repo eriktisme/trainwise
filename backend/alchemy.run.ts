@@ -130,6 +130,7 @@ export default Alchemy.Stack(
         HYPERDRIVE: jobsHyperdrive,
         MESSAGES: messages,
         NIGHTLY_RUN: Cloudflare.Workflow(workflow.class_name, {
+          workflowName: workflow.name,
           className: workflow.class_name,
         }),
         ENVIRONMENT: 'production',
