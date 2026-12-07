@@ -87,9 +87,24 @@ type Budget = {
 const withinBudget =
   (budget: Budget): MiddlewareHandler<V1> =>
   async (c, next) => {
-    const { success } = await c.env[budget].limit({
-      key: c.var.session.userId,
-    })
+    // Fails open, so an outage of Cloudflare's limiter never takes a route down with it.
+    const success = await c.env[budget]
+      .limit({ key: c.var.session.userId })
+      .then(
+        (outcome) => outcome.success,
+        (error: unknown) => {
+          log({
+            service: SERVICE,
+            event: 'budget unchecked',
+            reason: errorIdentity(error),
+            route: c.req.routePath,
+          })
+          Sentry.captureException(error, {
+            contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+          })
+          return true
+        }
+      )
     if (success) return next()
     log({ service: SERVICE, event: 'budget spent', reason: budget })
     const period =

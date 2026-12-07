@@ -208,7 +208,11 @@ export default Alchemy.Stack(
       workersDev: false,
     })
 
-    // The zone exists outside this stack; these resources own only its rules and bot setting.
+    /*
+     * The zone exists outside this stack, but each Ruleset replaces its whole
+     * phase zone-wide on every deploy: a custom or rate limiting rule for any
+     * other hostname in trainwise.dev, such as a future site, must be added here.
+     */
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
     // Never a challenge or a country rule: the app and Intervals.icu cannot solve one, and athletes race abroad.

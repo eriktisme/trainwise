@@ -1,7 +1,7 @@
 /*
- * What Cloudflare's edge lets through to the API. alchemy.run.ts turns these
- * into the zone's rules, and edge.spec.ts holds them to the routes the app
- * registers, so the two cannot drift.
+ * What Cloudflare's edge lets through to the API. The rule expressions and
+ * isServed are both built from the two lists below; alchemy.run.ts deploys the
+ * expressions, and edge.spec.ts holds the lists to the routes the app registers.
  */
 
 export const API_HOST = 'api.trainwise.dev'
@@ -31,5 +31,8 @@ export const UNSERVED_PATH = `http.host eq "${API_HOST}" and not (${served})`
 
 export const EMPTY_USER_AGENT = `http.host eq "${API_HOST}" and http.user_agent eq ""`
 
-// The Free plan's rate limiting rule may match only on the path, not the host.
+/*
+ * The Free plan's rate limiting rule may match only on the path, not the host:
+ * https://developers.cloudflare.com/waf/rate-limiting-rules/#availability
+ */
 export const SIGNED_OUT_REQUEST = signedOutPaths
