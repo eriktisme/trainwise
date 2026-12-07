@@ -6,12 +6,25 @@ Each shape is a [Zod](https://zod.dev) schema.
 The API parses what it answers with it, so a response that drifts from the contract fails on the server rather than on a phone.
 The app parses what it receives with the same schema, and both get the TypeScript type from it, so a breaking change fails type-check on both sides.
 
-It starts with what `GET /v1/me` answers, and grows one shape at a time as endpoints and sync commands arrive.
+It grows one shape at a time as endpoints and sync commands arrive.
 
 ## What you will find
 
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
+- `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it.
+- `src/changes.ts`: `ChangesPage`, one page of what changed for the signed-in Athlete, which `GET /v1/changes` answers.
 - `src/index.ts`: everything the package exports.
+
+## Fetching what changed
+
+The app keeps its own copy of the Athlete's data, so it opens with no signal, and asks the API only for what changed since it last asked.
+
+`GET /v1/changes` answers with the first page of everything, and `GET /v1/changes?cursor=<cursor>` with what changed after the page that cursor came from.
+Each page lists, per kind of record, the records to add or replace in full, and the IDs of records to remove.
+When `hasMore` is true, the app asks again straight away with the page's cursor.
+
+The cursor is opaque to the app, which stores it with the page's records in one transaction.
+A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
 
 ## Using it
 
@@ -23,8 +36,7 @@ const athlete = Athlete.parse(await response.json())
 
 The schema and its type share a name, so `Athlete` is both the value you parse with and the type you get.
 
-The API imports it today.
-The app adds it to its dependencies with the first screen that calls the API.
+The API and the app both import it.
 
 ## Rules
 
