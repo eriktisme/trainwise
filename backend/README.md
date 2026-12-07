@@ -11,6 +11,7 @@ Alchemy deploys all of it from `alchemy.run.ts`.
 flowchart LR
   app[TrainWise app] -->|HTTPS| api[api Worker]
   api -->|Hyperdrive| neon[(Neon Postgres)]
+  api -.->|after commit, asks for a relay| jobs
   jobs[jobs Worker] -->|Hyperdrive| neon
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queue[[messages queue]]
@@ -225,9 +226,17 @@ It carries the Athlete's ID, a type and a payload of IDs and plain values, never
 The jobs Worker sends every message not yet relayed to the `messages` queue, oldest first, 100 at a time, and marks them relayed in the transaction that locked them with `FOR UPDATE SKIP LOCKED`.
 A crash after sending and before the commit sends those messages again on the next run, which the next step makes harmless.
 
-It runs on the hourly Cron Trigger, `0 * * * *`.
-A run every minute would bound the wait for a message to a minute, but it would keep Neon's compute awake around the clock, where it otherwise sleeps after 5 idle minutes; that is reasoning from Neon's documented scale-to-zero, not a measurement.
-So the first producer that needs a message handled sooner, such as #15's history import, should ask the jobs Worker to relay right after its transaction commits, and keep the hourly run for whatever that request missed.
+A relay starts in two ways.
+Right after a request's transaction commits, if it recorded a message, the API asks the jobs Worker to relay, so the message reaches its handler without waiting for the hour.
+And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed.
+
+The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` entrypoint, so the jobs Worker needs no public address.
+`recordMessage` only marks the request's transaction, and `connect` asks for the relay once that transaction commits, never inside it, so a relay never sees a message whose change could still roll back.
+The request does not wait for the relay: it runs in `waitUntil`, and a failure is logged and reported to Sentry as `relay nudge`, while the request still answers.
+A failed or lost request only delays its message until the hourly run, since the message is already committed and waiting.
+Two relays at once, such as two requests close together, never send the same message twice, since each locks the rows it takes with `FOR UPDATE SKIP LOCKED` and the other skips them.
+
+A run every minute instead would bound the wait without the binding, but it would keep Neon's compute awake around the clock, where it otherwise sleeps after 5 idle minutes; that is reasoning from Neon's documented scale-to-zero, not a measurement.
 
 ### Handling each message once
 
@@ -282,7 +291,9 @@ That the queues, the consumers, the Workflow and the Cron Triggers deploy as `al
 
 ### Locally
 
-dev-env runs the jobs Worker as its own service, so its queues, Workflow and Cron Triggers live in one Miniflare process.
+dev-env runs the jobs Worker as its own service beside the API, in the same `backend` target, so the API's `JOBS` binding reaches it through the environment's own Wrangler registry.
+Its queues, Workflow and Cron Triggers live in its one Miniflare process.
+Outside production, `POST /v1/noop` records a message that does nothing, which tries the whole way from a request to a handler.
 Nothing fires a Cron Trigger on its own locally; ask for one by its expression on the jobs Worker's address from `pnpm env:info --json`:
 
 ```bash
