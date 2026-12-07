@@ -1,36 +1,39 @@
 import * as Cloudflare from '@alchemy.run/cloudflare'
 import * as Neon from '@alchemy.run/neon'
 import * as Alchemy from 'alchemy'
+import { passphraseEncryption } from 'alchemy/State/PassphraseEncryption'
 import * as Config from 'effect/Config'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
 import * as Redacted from 'effect/Redacted'
 import { Client } from 'pg'
 
+import { scramVerifier } from './domain/db/scram-verifier'
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 
 const WORKER_ROLE = 'trainwise_worker'
 
-/*
- * Gives trainwise_worker, the login the Worker connects as, its password. The
- * migrations make the role in SQL, without one, because Neon's API makes every
- * role it creates a member of neon_superuser, which bypasses row-level
- * security. This runs as the owner after the migrations, whenever the password
- * changes, and hands the password on so Hyperdrive is made only after it.
- * Not yet run against Neon: the first deploy is its first test.
- */
+// Neon.Role would make the login a member of neon_superuser, so 0001_roles.sql makes it and this sets its password.
 const SetWorkerPassword = Alchemy.Action(
   'SetWorkerPassword',
   (input: {
-    readonly ownerUri: string
+    readonly owner: Neon.PostgresOrigin
     readonly password: Redacted.Redacted
   }) =>
     Effect.tryPromise(async () => {
-      const client = new Client({ connectionString: input.ownerUri })
+      const client = new Client({
+        host: input.owner.host,
+        port: input.owner.port,
+        database: input.owner.database,
+        user: input.owner.user,
+        password: Redacted.value(input.owner.password),
+        ssl: true,
+      })
       await client.connect()
       try {
+        const verifier = scramVerifier(Redacted.value(input.password))
         await client.query(
-          `ALTER ROLE ${WORKER_ROLE} WITH LOGIN PASSWORD ${client.escapeLiteral(Redacted.value(input.password))}`
+          `ALTER ROLE ${WORKER_ROLE} WITH LOGIN PASSWORD ${client.escapeLiteral(verifier)}`
         )
       } finally {
         await client.end()
@@ -39,19 +42,14 @@ const SetWorkerPassword = Alchemy.Action(
     })
 )
 
-/*
- * The cloud set-up: one Neon project, Hyperdrive in front of it, and the API
- * Worker. Only `prod` is deployed today; any other stage, such as
- * `alchemy deploy --stage staging`, gets its own copy of every resource.
- *
- * The Worker's name, compatibility settings and variable names come from its
- * wrangler.json, which the local environment runs, so the two cannot drift.
- */
 export default Alchemy.Stack(
   'TrainWise',
   {
     providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
-    state: Cloudflare.state(),
+    state: Cloudflare.state().pipe(
+      Layer.provide(passphraseEncryption()),
+      Layer.orDie
+    ),
   },
   Effect.gen(function* () {
     const database = yield* Neon.Project('database', {
@@ -61,11 +59,10 @@ export default Alchemy.Stack(
     })
 
     const workerPassword = yield* SetWorkerPassword({
-      ownerUri: database.connectionUri,
+      owner: database.origin,
       password: (yield* Alchemy.Random('worker-database-password')).text,
     })
 
-    // The Worker reaches Neon as trainwise_worker, never as the owner.
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connection('hyperdrive', {
       origin: {
         scheme: 'postgres',
@@ -75,8 +72,7 @@ export default Alchemy.Stack(
         user: WORKER_ROLE,
         password: workerPassword,
       },
-      // A cached read could answer one athlete with a result read for
-      // another, behind the back of row-level security, so nothing is cached.
+      // A cached read is keyed by the query, not by the signed-in User.
       caching: { disabled: true },
     })
 
@@ -91,7 +87,6 @@ export default Alchemy.Stack(
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
         SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
-        // Required: without them the API refuses every signed-in request.
         CLERK_JWT_KEY: Config.String('CLERK_JWT_KEY'),
         CLERK_ISSUER: Config.String('CLERK_ISSUER'),
       },
