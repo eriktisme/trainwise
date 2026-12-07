@@ -216,21 +216,21 @@ const BY_ATHLETE =
 const BY_USER =
   "(user_id = NULLIF(current_setting('app.user_id'::text, true), ''::text))"
 
+const asOwner = async (
+  query: string,
+  values: unknown[] = []
+): Promise<QueryResultRow[]> => {
+  const client = new Client({ connectionString: ownerUrl })
+  await client.connect()
+  try {
+    return (await client.query(query, values)).rows
+  } finally {
+    await client.end()
+  }
+}
+
 // Read from the catalogue, so an object added without row-level security fails even if no test reads it.
 describe('everything the Worker can reach', () => {
-  const asOwner = async (
-    query: string,
-    values: unknown[] = []
-  ): Promise<QueryResultRow[]> => {
-    const client = new Client({ connectionString: ownerUrl })
-    await client.connect()
-    try {
-      return (await client.query(query, values)).rows
-    } finally {
-      await client.end()
-    }
-  }
-
   it('is a table with row-level security, forced, and every granted command scoped to the athlete', async () => {
     const offenders = await asOwner(
       `
@@ -367,5 +367,48 @@ describe('everything the Worker can reach', () => {
       volatility: 's',
       owned_by_table_owner: true,
     })
+  })
+})
+
+// Every query across athletes runs as trainwise_jobs, so one of its tables that would show a Synthetic Athlete fails here.
+describe('everything a query across athletes can reach', () => {
+  it('is a table it may only read, with row-level security, forced, and every policy leaving Synthetic Athletes out', async () => {
+    const offenders = await asOwner(`
+      with reachable as (
+        select c.oid, c.oid::regclass::text as name, c.relkind,
+          c.relrowsecurity, c.relforcerowsecurity
+        from pg_class c
+        where c.relnamespace in (${APP_SCHEMAS})
+          and c.relkind in ('r', 'p', 'v', 'm', 'f')
+          and (
+            has_any_column_privilege('trainwise_jobs', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+            or has_table_privilege('trainwise_jobs', c.oid, 'DELETE, TRUNCATE, TRIGGER')
+          )
+      )
+      select name, 'not a table' as reason from reachable
+        where relkind not in ('r', 'p')
+      union all
+      select name, 'row-level security is off or not forced' from reachable
+        where not (relrowsecurity and relforcerowsecurity)
+      union all
+      select name, 'more than SELECT' from reachable
+        where has_any_column_privilege('trainwise_jobs', oid, 'INSERT, UPDATE, REFERENCES')
+          or has_table_privilege('trainwise_jobs', oid, 'DELETE, TRUNCATE, TRIGGER')
+      union all
+      select name, 'no policy' from reachable r
+        where not exists (
+          select 1 from pg_policy p
+          where p.polrelid = r.oid and 'trainwise_jobs'::regrole = any (p.polroles)
+        )
+      union all
+      select r.name, 'a policy that keeps Synthetic Athletes: ' || coalesce(pg_get_expr(p.polqual, p.polrelid), 'nothing')
+        from reachable r
+        join pg_policy p on p.polrelid = r.oid
+        where ('trainwise_jobs'::regrole = any (p.polroles) or 0 = any (p.polroles))
+          and coalesce(pg_get_expr(p.polqual, p.polrelid), '')
+            !~ '(\\mreal_athlete_ids\\(\\)|^\\(NOT synthetic\\)$)'
+    `)
+
+    expect(offenders).toEqual([])
   })
 })

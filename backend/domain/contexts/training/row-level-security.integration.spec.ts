@@ -16,6 +16,8 @@ import { migratedDatabase } from '@/tests/database'
  * The queries here are the buggy ones row-level security exists for, run as
  * the Worker runs them: through `asUser`, logged in as trainwise_worker.
  */
+const INSUFFICIENT_PRIVILEGE = '42501'
+
 let environment: TestEnvironment
 let connection: Connection
 let firstsRun: NewActivity
@@ -90,6 +92,8 @@ describe('Activities', () => {
       )
     })
 
-    await expect(refused).rejects.toThrow()
+    await expect(refused).rejects.toMatchObject({
+      cause: { code: INSUFFICIENT_PRIVILEGE },
+    })
   })
 })
