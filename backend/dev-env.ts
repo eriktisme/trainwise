@@ -28,8 +28,6 @@ export default defineManifest({
   shared: [
     'domain/db/migrations/**',
     'tests/scenarios/budget.ts',
-    'tests/scenarios/lanes.ts',
-    'tests/scenarios/start-lane.ts',
     '/packages/config/**',
     '/.github/actions/**',
     '/.github/workflows/ci.yml',

@@ -129,7 +129,7 @@ pnpm tests:integration            # every spec
 
 CI runs them in its `integration tests` job: on a pull request, the specs its changes reach, from the merge base with master, and on master, every spec.
 The job, install included, is stopped after 5 minutes.
-It runs one lane at a time, because on its 2-core runner two lanes side by side pushed the health spec to 11.3 seconds.
+It runs one lane at a time, because on its 2-core runner two lanes side by side slowed every file: the health spec took 11.3 seconds with its lane reset, against 9.1 with one lane.
 
 ### Keeping them fast
 
@@ -137,10 +137,10 @@ Each spec file has 10 seconds, and a file that takes longer fails, even when eve
 `tests/scenarios/budget.ts`, a Vitest setup file, measures it and fails the file from an `afterAll` that runs after the spec's own.
 A setup file was chosen over a reporter because it fails the file itself, by name, through Vitest's own result, where a reporter can only print a warning or fight Vitest over the exit code.
 
-The clock starts once the file holds its lane slot, so waiting for another run to free one never counts.
-It covers emptying the lane's data, importing the spec, its hooks and its tests.
-Starting a lane, its containers and Workers, is shared by every file that lane runs, so `tests/scenarios/lanes.ts` starts every lane before the first file, prints how long that took, and no file pays for it.
-On a laptop we measured about 6 seconds to start a lane and 3.5 seconds to empty a running one, so this costs each run one extra emptying, done for every lane at once.
+The budget covers only what the spec decides: importing it, its own hooks and its tests.
+It leaves out waiting for a lane slot, and the `startTestEnvironment` call that empties the lane's data, or starts the lane for the first file a lane runs.
+That time depends on dev-env and the machine rather than on the spec, so counting it would fail a fast spec on a slow runner.
+It stays visible: each file prints a line such as `health.integration.spec.ts: spec 2.0 s of its 10 s budget, lane reset 4.0 s.`
 
 When a file goes over, make it faster, split it, or move what it checks into a unit test.
 Raising the budget for one file only hides the cost from the next person.
