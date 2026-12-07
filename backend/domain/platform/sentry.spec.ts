@@ -32,12 +32,35 @@ const eventOf = (error: DrizzleQueryError): ErrorEvent => ({
         type: 'DatabaseError',
         value: String(Reflect.get(error.cause as object, 'detail')),
       },
-      { type: 'DrizzleQueryError', value: error.message },
+      {
+        type: 'DrizzleQueryError',
+        value: error.message,
+        stacktrace: {
+          frames: [
+            {
+              filename: 'index.js',
+              function: 'findOrAdd',
+              lineno: 12,
+              colno: 4,
+              in_app: true,
+              module: 'adapters',
+              context_line: `values ('${ATHLETE}', '${USER}')`,
+              vars: { userId: USER },
+            },
+          ],
+        },
+      },
     ],
   },
   extra: { DrizzleQueryError: { query: error.query, params: error.params } },
   contexts: {
     runtime: { name: 'cloudflare' },
+    trace: {
+      trace_id: 'a1b2',
+      span_id: 'c3d4',
+      parent_span_id: 'e5f6',
+      data: { 'http.url': `/v1/athletes/${ATHLETE}` },
+    },
     DrizzleQueryError: { params: error.params },
     [ROUTE_CONTEXT]: { pattern: '/v1/athletes/:id' },
   },
@@ -102,5 +125,34 @@ describe('scrubEvent', () => {
     expect(scrubbed.breadcrumbs).toEqual([
       { category: 'console', level: 'log', timestamp: 1 },
     ])
+  })
+
+  it('keeps only where each stack frame ran', () => {
+    const error = failedInsert()
+
+    const scrubbed = scrubEvent(eventOf(error), error)
+
+    expect(scrubbed.exception?.values?.at(-1)?.stacktrace?.frames).toEqual([
+      {
+        filename: 'index.js',
+        function: 'findOrAdd',
+        lineno: 12,
+        colno: 4,
+        in_app: true,
+        module: 'adapters',
+      },
+    ])
+  })
+
+  it('keeps only the IDs of the trace', () => {
+    const error = failedInsert()
+
+    const scrubbed = scrubEvent(eventOf(error), error)
+
+    expect(scrubbed.contexts?.trace).toEqual({
+      trace_id: 'a1b2',
+      span_id: 'c3d4',
+      parent_span_id: 'e5f6',
+    })
   })
 })

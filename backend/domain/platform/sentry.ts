@@ -2,26 +2,21 @@ import type { ErrorEvent } from '@sentry/cloudflare'
 
 import { errorIdentity } from './log'
 
-/** The context the API sets on an error report, naming its route pattern. */
 export const ROUTE_CONTEXT = 'route'
-
-const KEPT_CONTEXTS = new Set(['trace', 'runtime', 'cloud_resource'])
 
 const routeOf = (event: ErrorEvent): string | undefined => {
   const pattern = event.contexts?.[ROUTE_CONTEXT]?.pattern
   return typeof pattern === 'string' ? pattern : undefined
 }
 
-/**
- * What an error report may carry to Sentry: only the fields listed here, and
- * of an error, its class and code, as a log line does.
- */
+// An allowlist, since a database error's message holds its SQL and parameters.
 export const scrubEvent = (
   event: ErrorEvent,
   original: unknown
 ): ErrorEvent => {
   const values = event.exception?.values ?? []
   const route = routeOf(event)
+  const trace = event.contexts?.trace
   return {
     type: undefined,
     event_id: event.event_id,
@@ -41,10 +36,16 @@ export const scrubEvent = (
           handled: exception.mechanism.handled,
         },
         stacktrace: exception.stacktrace && {
-          frames: exception.stacktrace.frames?.map((frame) => ({
-            ...frame,
-            vars: undefined,
-          })),
+          frames: exception.stacktrace.frames?.map(
+            ({ filename, function: fn, lineno, colno, in_app, module }) => ({
+              filename,
+              function: fn,
+              lineno,
+              colno,
+              in_app,
+              module,
+            })
+          ),
         },
         value:
           index === values.length - 1
@@ -52,11 +53,15 @@ export const scrubEvent = (
             : exception.type,
       })),
     },
-    contexts: Object.fromEntries(
-      Object.entries(event.contexts ?? {}).filter(([key]) =>
-        KEPT_CONTEXTS.has(key)
-      )
-    ),
+    contexts: {
+      runtime: event.contexts?.runtime,
+      cloud_resource: event.contexts?.cloud_resource,
+      trace: trace && {
+        trace_id: trace.trace_id,
+        span_id: trace.span_id,
+        parent_span_id: trace.parent_span_id,
+      },
+    },
     request: { method: event.request?.method, url: route },
     breadcrumbs: event.breadcrumbs?.map(({ category, level, timestamp }) => ({
       category,
