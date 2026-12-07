@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatCount,
   formatDate,
   formatDay,
   formatDistance,
@@ -8,6 +9,13 @@ import {
   formatPace,
   formatTime,
 } from './format'
+
+describe('formatCount', () => {
+  it("groups the thousands with a comma, whatever the phone's region", () => {
+    expect(formatCount(412)).toBe('412')
+    expect(formatCount(1037)).toBe('1,037')
+  })
+})
 
 describe('formatDuration', () => {
   it('shows hours and minutes, with the minutes always two digits', () => {

@@ -1,4 +1,4 @@
-import type { Activity, UpdatePage } from '@repo/contracts'
+import type { Activity, ImportProgress, UpdatePage } from '@repo/contracts'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
@@ -49,6 +49,43 @@ const acceptedIds = (db: PhoneDatabase): string[] =>
     .all()
     .map(({ id }) => id)
 
+const IMPORT_PROGRESS_ID = 1
+
+// The Import as the page saw it, replacing what the phone kept; null means there is none.
+const writeImportProgress = (
+  db: PhoneDatabase,
+  progress: ImportProgress | null
+) => {
+  if (progress === null) {
+    db.delete(schema.importProgress).run()
+    return
+  }
+  const row = {
+    status: progress.status,
+    activities: progress.activities,
+    startedAt: new Date(progress.startedAt),
+    finishedAt:
+      progress.finishedAt === null ? null : new Date(progress.finishedAt),
+  }
+  db.insert(schema.importProgress)
+    .values({ id: IMPORT_PROGRESS_ID, ...row })
+    .onConflictDoUpdate({ target: schema.importProgress.id, set: row })
+    .run()
+}
+
+/** The Import as the last Update saw it, or undefined when there is none. */
+export const readImportProgress = (
+  db: PhoneDatabase
+): typeof schema.importProgress.$inferSelect | undefined =>
+  db.select().from(schema.importProgress).get()
+
+/** Whether the phone should ask again soon, to follow an Import that is still running. */
+export const followsImport = (
+  progress:
+    | Pick<typeof schema.importProgress.$inferSelect, 'status'>
+    | undefined
+): boolean => progress?.status === 'running'
+
 /**
  * Stores one page of changes and its cursor together, so a phone that loses
  * signal between pages carries on from the last page it stored. The last page
@@ -92,6 +129,8 @@ export const storePage = (
         )
         .run()
     if (pending) rebuild(tx, applies)
+    // Left as it was by an API that predates it.
+    if (page.import !== undefined) writeImportProgress(tx, page.import)
     // Updated only once caught up, so a screen never claims to be current halfway through.
     writeUpdateState(
       tx,

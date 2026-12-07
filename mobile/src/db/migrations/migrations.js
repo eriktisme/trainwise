@@ -6,6 +6,7 @@ import m0002 from './20261207140325_outbox_failures/migration.sql';
 import m0003 from './20261207140619_confirmed/migration.sql';
 import m0004 from './20261207142725_intervals_connection/migration.sql';
 import m0005 from './20261207151637_drizzle_v1_snapshot/migration.sql';
+import m0006 from './20261207154923_import-progress/migration.sql';
 
   export default {
     migrations: {
@@ -14,7 +15,8 @@ import m0005 from './20261207151637_drizzle_v1_snapshot/migration.sql';
 "20261207140325_outbox_failures": m0002,
 "20261207140619_confirmed": m0003,
 "20261207142725_intervals_connection": m0004,
-"20261207151637_drizzle_v1_snapshot": m0005
+"20261207151637_drizzle_v1_snapshot": m0005,
+"20261207154923_import-progress": m0006
 }
   }
   

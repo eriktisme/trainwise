@@ -83,3 +83,20 @@ export const intervalsConnection = sqliteTable(
   },
   (table) => [check('intervals_connection_one_row', sql`${table.id} = 1`)]
 )
+
+/**
+ * The Import of the Athlete's history from Intervals.icu, as the last Update
+ * saw it, in a single row; none when there is no Import.
+ */
+export const importProgress = sqliteTable(
+  'import_progress',
+  {
+    id: integer('id').primaryKey(),
+    status: text('status', { enum: ['running', 'done', 'failed'] }).notNull(),
+    /** How many Activities it has brought in so far. */
+    activities: integer('activities').notNull(),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [check('import_progress_one_row', sql`${table.id} = 1`)]
+)

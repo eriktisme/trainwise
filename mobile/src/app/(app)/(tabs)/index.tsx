@@ -10,6 +10,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities, intervalsConnection } from '@/db/schema'
 import { ChangesNotice } from '@/outbox/changes-notice'
+import { ImportNotice } from '@/providers/import-notice'
 import { useIntervals } from '@/providers/intervals'
 import { connectionLabel, rememberedConnection } from '@/providers/remembered'
 import { LastUpdatedLine } from '@/update/last-updated-line'
@@ -63,6 +64,7 @@ export default function Home() {
               value={connectionLabel(state.status, remembered)}
               onPress={() => router.push('/intervals')}
             />
+            <ImportNotice />
           </View>
         }
         renderItem={({ item }) => (
