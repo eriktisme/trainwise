@@ -212,6 +212,32 @@ describe('the API', () => {
       },
     ])
   })
+
+  // A removed Goal Event stays, so a repeated add cannot bring it back.
+  it('can mark a Goal Event removed but never delete one, or change its ID or Athlete', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'planning.goal_events',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.goal_events',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.goal_events',
+        privilege: 'UPDATE',
+        columns:
+          'date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
+      },
+    ])
+  })
 })
 
 describe('the relay', () => {

@@ -1,0 +1,112 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import {
+  type AddGoalEvent,
+  type Command,
+  type CommandAnswer,
+  CommandAnswers,
+} from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
+
+const clerk = await localClerk()
+let environment: TestEnvironment
+let ownerUrl: string
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: ['jobs', 'intervals'],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
+})
+
+const send = async (
+  userId: string,
+  commands: readonly Command[]
+): Promise<CommandAnswer[]> => {
+  const url = environment.services.api?.url
+  if (url === undefined) throw new Error('The API is not running.')
+  const response = await fetch(`${url}/v1/commands`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ commands }),
+  })
+  expect(response.status).toBe(200)
+  return CommandAnswers.parse(await response.json()).answers
+}
+
+const command = (name: string, payload: unknown): Command => ({
+  id: uuidv7(),
+  name,
+  payload,
+  createdAt: new Date().toISOString(),
+})
+
+const marathon = (): AddGoalEvent => ({
+  id: uuidv7(),
+  name: 'Autumn marathon',
+  date: '2099-10-10',
+  sport: 'running',
+  distanceMeters: 42_195,
+  priority: 'A',
+  minimumTarget: { kind: 'finish' },
+  stretchTarget: { kind: 'time', seconds: 14_400 },
+})
+
+// Only the owner reads the table without a session, and sees a removed Goal Event too.
+const stored = (id: string) =>
+  asOwner(
+    ownerUrl,
+    'select name, priority, removed_at is not null as removed from planning.goal_events where id = $1',
+    [id]
+  )
+
+describe('the Goal Event Commands', () => {
+  it('add, change and remove a Goal Event', async () => {
+    const event = marathon()
+    const commands = [
+      command('addGoalEvent', event),
+      command('changeGoalEvent', { ...event, priority: 'B' }),
+    ]
+
+    const answers = await send('user_goal_events', commands)
+    const changed = await stored(event.id)
+    const removal = await send('user_goal_events', [
+      command('removeGoalEvent', { id: event.id }),
+    ])
+    const removed = await stored(event.id)
+
+    expect(answers.map(({ status }) => status)).toEqual([
+      'accepted',
+      'accepted',
+    ])
+    expect(changed).toEqual([
+      { name: 'Autumn marathon', priority: 'B', removed: false },
+    ])
+    expect(removal.map(({ status }) => status)).toEqual(['accepted'])
+    expect(removed).toEqual([
+      { name: 'Autumn marathon', priority: 'B', removed: true },
+    ])
+  })
+
+  it('refuse a Goal Event dated in the past, and store nothing', async () => {
+    const event = { ...marathon(), date: '2001-04-01' }
+
+    const [answer] = await send('user_goal_events', [
+      command('addGoalEvent', event),
+    ])
+
+    expect(answer).toMatchObject({
+      status: 'refused',
+      reason: 'goal event in the past',
+    })
+    expect(await stored(event.id)).toEqual([])
+  })
+})

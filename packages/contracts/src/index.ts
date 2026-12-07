@@ -12,6 +12,15 @@ export {
   type CommandPayload,
 } from './commands'
 export {
+  AddGoalEvent,
+  ChangeGoalEvent,
+  GoalEventSport,
+  Priority,
+  RemoveGoalEvent,
+  Target,
+  TimeTarget,
+} from './goal-events'
+export {
   ConnectIntervals,
   IntervalsAuthorization,
   IntervalsConnection,

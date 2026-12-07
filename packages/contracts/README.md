@@ -12,6 +12,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it.
+- `src/goal-events.ts`: the payloads of the Commands that add, change and remove a Goal Event, with its `Priority` and `Target`, as [Goal Events](#goal-events) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
 - `src/commands.ts`: `Command`, one change the Athlete made on the phone, `COMMAND_PAYLOADS`, each Command's name and the shape of its payload, and what `POST /v1/commands` takes and answers.
@@ -45,6 +46,18 @@ The refusals any Command may get are in `COMMAND_REFUSALS`; a context's handler 
 The same Command sent again gets the same answer and changes nothing, so the app may always send again when it is not sure an answer arrived.
 When a Command fails with an error rather than a refusal, the answers stop before it, and the app sends it and the rest again later.
 A new Command adds its name and payload to `COMMAND_PAYLOADS`, as [the sync context](../../backend/domain/contexts/sync/README.md#adding-a-command) describes.
+
+## Goal Events
+
+The app sends each change to a Goal Event as a [Command](#commands): `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`.
+`AddGoalEvent` and `ChangeGoalEvent` carry every detail of the Goal Event, so a change says what it should be from now on rather than what to edit, and sending it twice gives the same result.
+`RemoveGoalEvent` carries only its ID.
+
+A Target is either `finish`, simply finishing, or `time`, finishing within a number of seconds.
+Every Goal Event has a minimum Target, which is `finish` when the Athlete has no time in mind, and may have a stretch Target, which must be a faster time than the minimum.
+The date is a calendar date where the Goal Event is held, not a time, so it carries no time zone.
+
+The rules behind each refusal are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md).
 
 ## Using it
 
