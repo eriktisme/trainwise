@@ -224,7 +224,7 @@ An accepted Command stays in the outbox, still applied, until the next Update br
 A refused one stays, marked refused with TrainWise's reason, and `ChangesNotice` on Home shows it as "A change was not saved", with the reason, until the Athlete dismisses it.
 When TrainWise answers fewer Commands than were sent, one of them failed with an error, so the rest stay in the outbox and go again, in the same order, on the next try.
 Each failed send, but not having no signal, counts against the first waiting Command, since it holds the rest back.
-After 5, or at once when TrainWise rejects the request, `ChangesNotice` shows it as "A change could not be sent", apart from the count waiting, with Discard to let the rest go.
+After 5, or at once when TrainWise rejects the request, `ChangesNotice` shows it as "A change could not be sent", in place of the count waiting, saying how many changes wait behind it, with Discard to let them go.
 
 The outbox is a table in the phone database, so it survives the app closing, the phone restarting and an app update, whose migrations keep its rows.
 

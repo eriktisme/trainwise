@@ -6,14 +6,10 @@ import { outbox } from '@/db/schema'
 import { ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
+import { describeStuck, describeWaiting } from './describe'
 import { discardStuck, dismissRefused, readOutbox } from './outbox'
 
 const TABLES = [outbox]
-
-const describeWaiting = (waiting: number) =>
-  waiting === 1
-    ? '1 change waiting to send'
-    : `${waiting} changes waiting to send`
 
 /**
  * The Athlete's changes TrainWise has not accepted yet: how many wait for
@@ -24,18 +20,20 @@ export function ChangesNotice() {
   const db = useDatabase()
   const { waiting, stuck, refused } = useLiveQuery(readOutbox, TABLES)
   if (waiting === 0 && stuck === null && refused.length === 0) return null
+  // While one is stuck, every waiting change is behind it, so its card counts them instead.
+  const waitingLine = stuck === null ? describeWaiting(waiting) : undefined
 
   return (
     <View className="gap-3 pt-3">
-      {waiting === 0 ? null : (
+      {waitingLine === undefined ? null : (
         <Text testID="changes-waiting" variant="caption">
-          {describeWaiting(waiting)}
+          {waitingLine}
         </Text>
       )}
       {stuck === null ? null : (
         <ErrorState
           title="A change could not be sent"
-          message="TrainWise has not taken this change after several tries, so the changes after it are waiting too."
+          message={describeStuck(waiting)}
           action={{ label: 'Discard', onPress: () => discardStuck(db, stuck) }}
         />
       )}
