@@ -1,6 +1,43 @@
-import { Stack } from 'expo-router'
+import { useAuth } from '@clerk/expo'
+import { type ErrorBoundaryProps, Stack } from 'expo-router'
+import { Suspense, use } from 'react'
+import { View } from 'react-native'
+
+import { DatabaseContext } from '@/db/context'
+import { phoneDatabase } from '@/db/database'
+import { ErrorState } from '@/ui/states'
+import { updateInBackground } from '@/update/background'
 
 // Every screen here is for a signed-in person; the root layout keeps everyone else out.
 export default function SignedInLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />
+  const { userId } = useAuth()
+  if (userId == null) return null
+  return (
+    <Suspense fallback={null}>
+      <WithDatabase userId={userId} />
+    </Suspense>
+  )
+}
+
+// Screens read only from the phone's database, so they wait for it to match this build's tables.
+function WithDatabase({ userId }: { readonly userId: string }) {
+  const db = use(phoneDatabase(userId, updateInBackground))
+
+  return (
+    <DatabaseContext value={db}>
+      <Stack screenOptions={{ headerShown: false }} />
+    </DatabaseContext>
+  )
+}
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View className="flex-1 justify-center bg-background px-4">
+      <ErrorState
+        title="Your data did not open"
+        message="TrainWise could not open what it keeps on this phone. Trying again usually works; if not, restart the app."
+        onRetry={() => void retry()}
+      />
+    </View>
+  )
 }

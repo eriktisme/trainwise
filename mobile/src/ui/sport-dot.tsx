@@ -1,18 +1,6 @@
 import { Text, View } from 'react-native'
 
-export type Sport = 'running' | 'cycling' | 'strength' | 'mobility'
-
-/**
- * What a Sport is called on screen. Running and cycling read as Run and
- * Ride, the shorter words athletes use, as GLOSSARY.md notes; code and the
- * Coach's tools keep running and cycling.
- */
-export const sportLabel: Record<Sport, string> = {
-  running: 'Run',
-  cycling: 'Ride',
-  strength: 'Strength',
-  mobility: 'Mobility',
-}
+import { type Sport, sportLabel } from './sport'
 
 /*
  * Each Sport's colour from src/global.css. Mobility keeps the muted grey by

@@ -10,6 +10,9 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/app`, the screens, one file per route, with `_layout.tsx` as the root that starts Sentry and Clerk.
 - `src/api`, how the app calls the API as the signed-in person.
 - `src/ui`, the building blocks every screen is made from, such as `Screen`, `Text`, `Button` and the tab bar, and `src/app/gallery.tsx`, a screen that shows them all in development builds.
+- `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
+- `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
+- `src/activities`, how an Activity reads on screen.
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
 - `app.config.ts`, the app's name, identifiers and native configuration, from which Expo generates the `ios` and `android` projects.
@@ -93,7 +96,7 @@ People sign in with Clerk's native screens, `AuthView`, which offer what the Cle
 Sign in with Apple is off until there is an Apple Developer team: its entitlement needs a signed build, even on the simulator.
 To turn it on, set `ios.appleTeamId` and remove `appleSignIn: false` from the Clerk plugin in `app.config.ts`; the App Store requires it beside Google.
 The root layout shows `sign-in` to anyone signed out and the `(app)` group to anyone signed in, so no signed-in screen checks for itself.
-`useApi` in `src/api/client.ts` calls the API with the person's current Clerk session token.
+`callApi` in `src/api/client.ts` calls the API with the person's current Clerk session token, and checks the answer against its [`@repo/contracts`](../packages/contracts/README.md) shape.
 
 The Clerk instance needs, once, in its dashboard:
 
@@ -106,7 +109,7 @@ Native components need a development build, so sign-in does not work in Expo Go.
 
 The app never calls React's `useState`, `useEffect`, `useLayoutEffect` or `useInsertionEffect`, and lint fails on any use of them, inline disables included.
 What a person sees comes from the phone database, through its live queries, so there is one source of truth and every screen showing the same thing agrees.
-A copy held in `useState`, kept up to date by an effect, drifts from the database as soon as anything else, such as a sync, writes to it.
+A copy held in `useState`, kept up to date by an effect, drifts from the database as soon as anything else, such as an Update, writes to it.
 Each need has its own tool instead:
 
 | Need                                        | Use                                                         |
@@ -117,16 +120,41 @@ Each need has its own tool instead:
 | Setting up a native view                    | A ref callback that returns its cleanup                     |
 | A value worked out from others              | Computed in render                                          |
 
-The home screen's connection line uses `use()`: the screen asks the API once per session and shows "Checking the connection" until it answers.
-The promise is kept outside the component, because `use()` needs the same one on every render.
+The signed-in layout opens the phone database with `use()`, so no screen draws before its tables are ready.
+The promise is kept outside the component, in `src/db/database.ts`, because `use()` needs the same one on every render.
 
 The React Compiler is on, through `experiments.reactCompiler` in `app.config.ts`, and memoizes components and hooks as it builds them.
 A derived value or a function passed down needs no `useMemo` or `useCallback`.
 A component the compiler cannot prove follows the rules of React is left as written, so the app still runs, only without that memoization.
 
+## Working offline
+
+TrainWise is opened at a trailhead or in a basement gym, so every screen reads from a database on the phone rather than from the API, and shows what the phone last had when there is no signal.
+
+The database is SQLite, through expo-sqlite, with Drizzle describing its tables in `src/db/schema.ts`.
+Each signed-in person gets their own file, and it is closed and deleted when they sign out, so someone else signing in on the same phone never sees it.
+If a person is signed out while the app is closed, their file stays until the app is reinstalled; nothing yet removes it at the next start.
+
+The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
+Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
+The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
+
+A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
+The app only reads in Stage 1; sending changes made on the phone arrives with the outbox in Stage 2.
+
+### Changing the tables
+
+1. Change `src/db/schema.ts`.
+2. `pnpm --filter mobile exec drizzle-kit generate --name <what-changed>` writes the SQL to `src/db/migrations`, and `migrations.js`, which bundles it into the app through `babel.config.js`.
+3. Read the SQL, and commit it with the schema.
+
+The app runs any migration the phone has not had before the first screen opens.
+A phone can run an older build for weeks and then jump several versions, so a migration that has shipped is never edited: add a new one.
+
 ## Testing
 
 - **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm --filter mobile tests` and CI run.
+  Code that uses the phone's database runs in its spec against SQLite in Node, through better-sqlite3, with the same migrations the app runs.
 - **Screens and journeys** are Maestro flows in `maestro`, run on a simulator.
   Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
   It expects the bundler on port 8081; when another checkout already has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.

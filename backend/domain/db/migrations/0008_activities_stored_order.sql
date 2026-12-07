@@ -1,0 +1,1 @@
+CREATE INDEX "activities_athlete_created_at" ON "training"."activities" USING btree ("athlete_id","created_at","id");

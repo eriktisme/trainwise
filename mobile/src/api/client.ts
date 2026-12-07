@@ -1,5 +1,6 @@
-import { useAuth } from '@clerk/expo'
+import { getClerkInstance } from '@clerk/expo'
 import Constants from 'expo-constants'
+import type { z } from 'zod'
 
 const API_URL: unknown = Constants.expoConfig?.extra?.apiUrl
 
@@ -12,30 +13,37 @@ export type ApiResult<T> =
 
 /*
  * Calls the API as the signed-in person, with their current Clerk session
- * token. Expected outcomes, such as having no signal, come back as a result
- * rather than an exception, so a screen decides what each one shows.
+ * token, and checks the answer against its `@repo/contracts` shape. Expected
+ * outcomes, such as having no signal, come back as a result rather than an
+ * exception, so the caller decides what each one means.
  */
-export const useApi = () => {
-  const { getToken } = useAuth()
-
-  return async <T>(
-    path: string,
-    init: RequestInit = {}
-  ): Promise<ApiResult<T>> => {
-    if (typeof API_URL !== 'string')
-      return { ok: false, reason: 'not configured' }
-    const token = await getToken()
-    if (token === null) return { ok: false, reason: 'signed out' }
-    const headers = new Headers(init.headers)
-    headers.set('Authorization', `Bearer ${token}`)
-    let response: Response
-    try {
-      response = await fetch(`${API_URL}${path}`, { ...init, headers })
-    } catch {
-      return { ok: false, reason: 'offline' }
-    }
+export const callApi = async <T>(
+  path: string,
+  shape: z.ZodType<T>
+): Promise<ApiResult<T>> => {
+  if (typeof API_URL !== 'string')
+    return { ok: false, reason: 'not configured' }
+  let token: string | null | undefined
+  try {
+    token = await getClerkInstance().session?.getToken()
+  } catch {
+    return { ok: false, reason: 'offline' }
+  }
+  if (token == null) return { ok: false, reason: 'signed out' }
+  let response: Response
+  let body: unknown
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     if (response.status === 401) return { ok: false, reason: 'signed out' }
     if (!response.ok) return { ok: false, reason: 'failed' }
-    return { ok: true, data: (await response.json()) as T }
+    body = await response.json()
+  } catch {
+    return { ok: false, reason: 'offline' }
   }
+  const parsed = shape.safeParse(body)
+  return parsed.success
+    ? { ok: true, data: parsed.data }
+    : { ok: false, reason: 'failed' }
 }

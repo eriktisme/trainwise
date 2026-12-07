@@ -20,7 +20,9 @@
     "@clerk/expo-native-components": "1.1.0",
     "@expo-google-fonts/inter": "0.4.2",
     "@expo/metro-runtime": "58.0.18",
+    "@repo/contracts": "workspace:*",
     "@sentry/react-native": "8.38.0",
+    "drizzle-orm": "catalog:",
     "expo": "58.1.1",
     "expo-constants": "58.0.16",
     "expo-dev-client": "58.0.22",
@@ -28,6 +30,7 @@
     "expo-linking": "58.0.17",
     "expo-router": "58.0.34",
     "expo-secure-store": "58.0.3",
+    "expo-sqlite": "58.0.18",
     "expo-status-bar": "58.0.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -36,12 +39,18 @@
     "react-native-screens": "4.31.0",
     "react-native-svg": "15.16.0",
     "tailwindcss": "4.3.5",
-    "uniwind": "1.14.0"
+    "uniwind": "1.14.0",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@repo/config": "workspace:*",
+    "@types/better-sqlite3": "9.6.0",
     "@types/node": "catalog:",
     "@types/react": "19.3.3",
+    "babel-plugin-inline-import": "3.0.0",
+    "babel-preset-expo": "58.0.28",
+    "better-sqlite3": "13.2.0",
+    "drizzle-kit": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

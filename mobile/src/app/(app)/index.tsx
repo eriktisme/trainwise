@@ -1,86 +1,65 @@
-import { useAuth } from '@clerk/expo'
 import { UserButton } from '@clerk/expo/native-components'
-import { Suspense, use } from 'react'
-import { Text, View } from 'react-native'
+import { desc } from 'drizzle-orm'
+import { startTransition, useActionState } from 'react'
+import { FlatList, RefreshControl, View } from 'react-native'
 
-import { type ApiResult, useApi } from '@/api/client'
+import { describeActivity } from '@/activities/format'
+import type { Database } from '@/db/database'
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { activities } from '@/db/schema'
+import { LastUpdatedLine } from '@/update/last-updated-line'
+import { updateNow } from '@/update/background'
+import { ListRow } from '@/ui/list-row'
+import { EmptyState } from '@/ui/states'
+import { Text } from '@/ui/text'
 
-const CONNECTION: Record<
-  Exclude<ApiResult<unknown>, { ok: true }>['reason'],
-  string
-> = {
-  'not configured': 'No API set for this build',
-  offline: 'Offline',
-  'signed out': 'The API did not accept this session',
-  failed: 'The API could not answer',
-}
+const readActivities = (db: Database) =>
+  db.select().from(activities).orderBy(desc(activities.startedAt)).all()
 
-// Proves the round trip: the phone's Clerk session, accepted by the API.
-const checkConnection = async (
-  api: ReturnType<typeof useApi>
-): Promise<string> => {
-  const result = await api<{ userId: string }>('/v1/me')
-  return result.ok ? 'Connected' : CONNECTION[result.reason]
-}
-
-/*
- * use() needs the same promise on every render, so the check is kept here,
- * outside the screen, once per session. Home opens once per sign-in, so that
- * is once each time it opens.
- */
-let checked:
-  | { readonly sessionId: string; readonly connection: Promise<string> }
-  | undefined
-
-const connectionFor = (
-  sessionId: string,
-  api: ReturnType<typeof useApi>
-): Promise<string> => {
-  if (checked?.sessionId !== sessionId)
-    checked = {
-      sessionId,
-      // use() hands a rejection to the error screen; a line reads better.
-      connection: checkConnection(api).catch(() => CONNECTION.failed),
-    }
-  return checked.connection
-}
-
-function ConnectionLine({ connection }: { connection: Promise<string> }) {
-  return (
-    <Text testID="connection" className="font-sans text-base text-muted">
-      {use(connection)}
-    </Text>
-  )
-}
+const TABLES = [activities]
 
 export default function Home() {
-  const { sessionId } = useAuth()
-  const api = useApi()
+  const rows = useLiveQuery(readActivities, TABLES)
+  const db = useDatabase()
+  const [, refresh, isRefreshing] = useActionState(async () => {
+    await updateNow(db)
+  }, undefined)
 
   return (
-    <View className="flex-1 bg-background pt-safe pb-safe">
-      <View className="flex-row justify-end px-4 py-2">
-        <View className="size-11">
-          <UserButton />
-        </View>
-      </View>
-      <View className="flex-1 items-center justify-center gap-2 px-8">
-        <Text
-          accessibilityRole="header"
-          className="font-sans text-4xl font-bold text-foreground"
-        >
-          TrainWise
-        </Text>
-        <Suspense
-          fallback={
-            <Text className="font-sans text-base text-muted">
-              Checking the connection
-            </Text>
-          }
-        >
-          <ConnectionLine connection={connectionFor(sessionId ?? '', api)} />
-        </Suspense>
-      </View>
+    <View className="flex-1 bg-background pt-safe">
+      <FlatList
+        testID="activities"
+        data={rows}
+        keyExtractor={(row) => row.id}
+        contentContainerClassName="px-4 pb-safe"
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => startTransition(refresh)}
+          />
+        }
+        ListHeaderComponent={
+          <View className="gap-0.5 pt-5 pb-4">
+            <View className="flex-row items-center justify-between">
+              <Text variant="title">Activities</Text>
+              <View className="size-11">
+                <UserButton />
+              </View>
+            </View>
+            <LastUpdatedLine />
+          </View>
+        }
+        renderItem={({ item }) => (
+          <ListRow title={item.name} detail={describeActivity(item)} />
+        )}
+        ListEmptyComponent={
+          <EmptyState
+            title="No Activities yet"
+            message="Activities you record show up here, and stay here when you have no signal."
+          />
+        }
+      />
     </View>
   )
 }

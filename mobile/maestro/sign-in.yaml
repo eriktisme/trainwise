@@ -1,4 +1,4 @@
-# A person signs in with an emailed code, and the API knows who they are.
+# A person signs in with an emailed code, and lands on their Activities.
 # A `+clerk_test` address is one of Clerk's test addresses: in a development instance, no email is sent and the code is always 424242.
 # The first run signs the address up, and every later run signs it in; both ask for the same code.
 appId: dev.trainwise.app
@@ -25,9 +25,9 @@ appId: dev.trainwise.app
       - tapOn: Last name
       - inputText: Test
       - tapOn: Continue
-# Home asks the API who is signed in; Connected means it accepted the Clerk session.
+# Home reads from the phone's database, and says when it last fetched what changed.
 - extendedWaitUntil:
     visible:
-      id: connection
-      text: Connected
+      id: last-updated
     timeout: 30000
+- assertVisible: Activities

@@ -1,12 +1,15 @@
-import { Athlete } from '@repo/contracts'
+import { Athlete, UpdatePage } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono } from 'hono'
 
 import { currentAthlete, signIn } from '@/domain/contexts/athletes'
+import { activitiesStoredAfter } from '@/domain/contexts/training'
 import { type AthleteScope, connect } from '@/domain/db/connection'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { checkSession, type Session } from '@/domain/platform/session'
+
+import { decodeCursor, encodeCursor } from './update-cursor'
 
 const SERVICE = 'api'
 
@@ -68,6 +71,36 @@ v1.get('/me', async (c) => {
       id: athlete.id,
       synthetic: athlete.synthetic,
       createdAt: athlete.createdAt.toISOString(),
+    })
+  )
+})
+
+// About 20 KB of Activities, so a page arrives quickly on a weak signal.
+const UPDATE_PAGE_SIZE = 100
+
+// One page of an Update: what changed for the signed-in Athlete after the cursor.
+v1.get('/updates', async (c) => {
+  const after = decodeCursor(c.req.query('cursor'))
+  if (!after.ok) return c.json({ error: 'invalid cursor' }, 400)
+  const stored = await asSignedInAthlete(c, (scope) =>
+    activitiesStoredAfter(scope, after.position, UPDATE_PAGE_SIZE)
+  )
+  return c.json(
+    UpdatePage.parse({
+      activities: {
+        changed: stored.activities.map((activity) => ({
+          id: activity.id,
+          sport: activity.sport,
+          name: activity.name,
+          startedAt: activity.startedAt.toISOString(),
+          durationSeconds: activity.durationSeconds,
+          distanceMeters: activity.distanceMeters,
+        })),
+        // Activities are never removed yet, so nothing is.
+        removed: [],
+      },
+      cursor: encodeCursor(stored.position),
+      hasMore: stored.hasMore,
     })
   )
 })

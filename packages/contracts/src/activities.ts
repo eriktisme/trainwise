@@ -1,0 +1,23 @@
+import { z } from 'zod'
+
+/** The kinds of training TrainWise knows, as `GLOSSARY.md` names them. */
+export const Sport = z.enum(['running', 'cycling', 'strength', 'mobility'])
+
+export type Sport = z.infer<typeof Sport>
+
+/** A session the Athlete actually did, as the phone keeps it. */
+export const Activity = z.object({
+  /** A UUIDv7, made by the API when the Activity was first imported. */
+  id: z.uuid(),
+  sport: Sport,
+  /** The name the Provider gave it, such as "Morning run". */
+  name: z.string(),
+  /** When it started, as an ISO 8601 time in UTC. */
+  startedAt: z.iso.datetime(),
+  /** How long it lasted, in whole seconds. */
+  durationSeconds: z.int().nonnegative(),
+  /** How far it went, in metres, or null for a session with no distance, such as strength. */
+  distanceMeters: z.number().nonnegative().nullable(),
+})
+
+export type Activity = z.infer<typeof Activity>
