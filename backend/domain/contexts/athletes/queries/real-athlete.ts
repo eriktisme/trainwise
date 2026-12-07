@@ -1,6 +1,10 @@
 import { eq } from 'drizzle-orm'
 
-import type { AthleteScope, Connection } from '@/domain/db/connection'
+import {
+  actForUser,
+  type AthleteScope,
+  type JobsConnection,
+} from '@/domain/db/connection'
 
 import { athletes } from '../adapters/tables'
 
@@ -10,7 +14,7 @@ import { athletes } from '../adapters/tables'
  * that is gone, since trainwise_jobs, which looks the User up, sees neither.
  */
 export const asRealAthlete = async <T>(
-  connection: Connection,
+  connection: JobsConnection,
   athleteId: string,
   work: (athlete: AthleteScope) => Promise<T>
 ): Promise<T | undefined> => {
@@ -21,7 +25,7 @@ export const asRealAthlete = async <T>(
       .where(eq(athletes.id, athleteId))
   )
   if (found === undefined) return undefined
-  return connection.asUser(found.userId, (user) =>
+  return connection[actForUser](found.userId, (user) =>
     work(user.forAthlete(athleteId))
   )
 }
