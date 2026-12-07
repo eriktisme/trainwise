@@ -117,7 +117,9 @@ export const importHarness = async ({ retries = 3 } = {}) => {
         pausedUntil.push(at)
       },
     },
-    intervals: httpIntervalsActivities(FAKE_URL, fetcher, () => clock.getTime()),
+    intervals: httpIntervalsActivities(FAKE_URL, fetcher, () =>
+      clock.getTime()
+    ),
     secrets,
     asAthlete: async (work) =>
       work({

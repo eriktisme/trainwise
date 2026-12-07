@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
-import { asOwner } from '@/tests/jobs'
+import { asOwner, waitForRows } from '@/tests/jobs'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -38,6 +38,16 @@ describe('disconnecting during an Import', () => {
         method: 'DELETE',
       }
     )
+    // Lets the page go once the disconnect has either finished or is waiting for it.
+    await Promise.race([
+      disconnecting,
+      waitForRows(
+        ownerUrl,
+        `select pid from pg_stat_activity
+         where wait_event_type = 'Lock' and query ilike 'delete from "providers"."connections"%'`,
+        (rows) => rows.length > 0
+      ).catch(() => undefined),
+    ])
     await athletes.fake('/_fake/activities/release', {})
     const disconnected = IntervalsConnection.parse(
       await (await disconnecting).json()
