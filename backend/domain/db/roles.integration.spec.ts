@@ -30,23 +30,48 @@ describe('the roles', () => {
   it('are the ones a guard covers, each login unable to bypass row-level security', async () => {
     const roles = await query(`
       select rolname as role, rolcanlogin as login, rolbypassrls as bypass,
-        rolinherit as inherit
+        rolinherit as inherit, rolconfig is null as unconfigured
       from pg_roles
       where not rolsuper and rolname not like 'pg\\_%'
       order by rolname
     `)
 
     expect(roles).toEqual([
-      { role: 'trainwise_api', login: false, bypass: false, inherit: true },
-      { role: 'trainwise_jobs', login: false, bypass: false, inherit: true },
+      {
+        role: 'trainwise_api',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_jobs',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
       {
         role: 'trainwise_jobs_worker',
         login: true,
         bypass: false,
         inherit: false,
+        unconfigured: true,
       },
-      { role: 'trainwise_relay', login: false, bypass: false, inherit: true },
-      { role: 'trainwise_worker', login: true, bypass: false, inherit: true },
+      {
+        role: 'trainwise_relay',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_worker',
+        login: true,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
     ])
   })
 
@@ -104,36 +129,72 @@ describe('every table', () => {
 
     expect(offenders).toEqual([])
   })
+
+  // A rule or trigger runs as its owner, so it would act past every grant and policy.
+  it('has no rule or trigger that could act for the role that wrote to it', async () => {
+    const offenders = await query(`
+      select ev_class::regclass::text || ' rule ' || rulename as offender
+      from pg_rewrite
+      where rulename <> '_RETURN'
+        and ev_class in (select oid from pg_class where relnamespace in (${APP_SCHEMAS}))
+      union all
+      select tgrelid::regclass::text || ' trigger ' || tgname from pg_trigger
+      where not tgisinternal
+        and tgrelid in (select oid from pg_class where relnamespace in (${APP_SCHEMAS}))
+    `)
+
+    expect(offenders).toEqual([])
+  })
+})
+
+const tablePrivileges = (role: string, schemas: string) => `
+  with tables as (
+    select c.oid, c.oid::regclass::text as name from pg_class c
+    where c.relnamespace in (${schemas}) and c.relkind in ('r', 'p', 'v', 'm', 'f')
+  ),
+  columns as (
+    select t.name, p.privilege,
+      count(*) filter (where has_column_privilege('${role}', t.oid, a.attnum, p.privilege)) as granted,
+      count(*) as total,
+      string_agg(a.attname, ', ' order by a.attname)
+        filter (where has_column_privilege('${role}', t.oid, a.attnum, p.privilege)) as names
+    from tables t
+    join pg_attribute a on a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped
+    cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')) as p (privilege)
+    group by t.name, p.privilege
+  )
+  select name as table, privilege,
+    case when granted = total then 'every column' else names end as columns
+  from columns where granted > 0
+  union all
+  select t.name, p.privilege, 'every column'
+  from tables t
+  cross join (values ('DELETE'), ('TRUNCATE'), ('TRIGGER')) as p (privilege)
+  where has_table_privilege('${role}', t.oid, p.privilege)
+  order by 1, 2
+`
+
+describe('the API', () => {
+  it('can only add a waiting message to the outbox, never read or change one', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'outbox'::regnamespace`)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'outbox.messages',
+        privilege: 'INSERT',
+        columns: 'athlete_id, id, payload, type',
+      },
+    ])
+  })
 })
 
 describe('the relay', () => {
   it('holds only what relaying, handling and forgetting messages need', async () => {
-    const privileges = await query(`
-      with tables as (
-        select c.oid, c.oid::regclass::text as name from pg_class c
-        where c.relnamespace in (${APP_SCHEMAS}) and c.relkind in ('r', 'p', 'v', 'm', 'f')
-      ),
-      columns as (
-        select t.name, p.privilege,
-          count(*) filter (where has_column_privilege('trainwise_relay', t.oid, a.attnum, p.privilege)) as granted,
-          count(*) as total,
-          string_agg(a.attname, ', ' order by a.attname)
-            filter (where has_column_privilege('trainwise_relay', t.oid, a.attnum, p.privilege)) as names
-        from tables t
-        join pg_attribute a on a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped
-        cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')) as p (privilege)
-        group by t.name, p.privilege
-      )
-      select name as table, privilege,
-        case when granted = total then 'every column' else names end as columns
-      from columns where granted > 0
-      union all
-      select t.name, p.privilege, 'every column'
-      from tables t
-      cross join (values ('DELETE'), ('TRUNCATE'), ('TRIGGER')) as p (privilege)
-      where has_table_privilege('trainwise_relay', t.oid, p.privilege)
-      order by 1, 2
-    `)
+    const privileges = await query(
+      tablePrivileges('trainwise_relay', APP_SCHEMAS)
+    )
 
     expect(privileges).toEqual([
       {
@@ -185,5 +246,24 @@ describe('the relay', () => {
     `)
 
     expect(offenders).toEqual([])
+  })
+
+  // USAGE through its own grants: Postgres gives every role USAGE on public, where the relay can call and read nothing.
+  it('can use the outbox schema and no other, and create nothing in any', async () => {
+    const privileges = await query(`
+      select n.nspname as schema, a.privilege_type as privilege
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_relay'::regrole
+      union
+      select n.nspname, 'CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_relay', n.oid, 'CREATE')
+      union
+      select current_database(), 'CREATE'
+      where has_database_privilege('trainwise_relay', current_database(), 'CREATE')
+      order by 1, 2
+    `)
+
+    expect(privileges).toEqual([{ schema: 'outbox', privilege: 'USAGE' }])
   })
 })
