@@ -19,7 +19,7 @@ export type TimeOfDay = z.infer<typeof TimeOfDay>
 /** A day the Athlete prefers to train, and the times of day that suit them on it. */
 export const PreferredDay = z.object({
   day: Weekday,
-  times: z.array(TimeOfDay),
+  times: z.array(TimeOfDay).max(3),
 })
 
 export type PreferredDay = z.infer<typeof PreferredDay>
@@ -28,9 +28,9 @@ export type PreferredDay = z.infer<typeof PreferredDay>
 export const Availability = z.object({
   /** In half-hour steps, from 0.5 to 40. */
   hoursPerWeek: z.number(),
-  preferredDays: z.array(PreferredDay),
+  preferredDays: z.array(PreferredDay).max(7),
   /** Preferred days with room for two sessions. */
-  doubleDays: z.array(Weekday),
+  doubleDays: z.array(Weekday).max(7),
   gymAccess: z.boolean(),
 })
 
