@@ -19,7 +19,11 @@ appId: dev.trainwise.app
             visible: Open in .TrainWise.\?
           commands:
             - tapOn: Open
-# ...and opens its development menu over the app on the first launch after that.
+# ...and opens its development menu over the app on the first launch after that, once the bundle has loaded.
+- extendedWaitUntil:
+    visible: Reload
+    timeout: 30000
+    optional: true
 - runFlow:
     when:
       # Its Reload button, whose name still shows at the largest text size, unlike the menu's lower items.
