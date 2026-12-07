@@ -52,8 +52,9 @@ beforeAll(async () => {
           startedAt: new Date(Date.UTC(2020, 0, 1) + index * 86_400_000),
           durationSeconds: 1800,
           distanceMeters: 5000,
-          averageHeartRate: null,
-          averagePower: null,
+          // One stored before readings were checked, which the contract would refuse as it is.
+          averageHeartRate: index === 7 ? 0 : null,
+          averagePower: index === 7 ? 0 : null,
           trainingLoad: 30,
         }))
       )

@@ -20,9 +20,9 @@ export const Activity = z.object({
   distanceMeters: z.number().nonnegative().nullable(),
   /**
    * How much it stressed the Athlete, on the scale Intervals.icu uses.
-   * Absent from an API that predates it, which the phone counts as unknown.
+   * Null or absent when unknown, as from an API that predates it.
    */
-  trainingLoad: z.number().nonnegative().optional(),
+  trainingLoad: z.number().nonnegative().nullable().optional(),
   /** Its average heart rate in beats per minute, null when the device recorded none, and absent from an older API. */
   averageHeartRate: z.number().positive().nullable().optional(),
   /** Its average power in watts, null when the device recorded none, and absent from an older API. */
