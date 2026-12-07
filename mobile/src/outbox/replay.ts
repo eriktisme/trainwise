@@ -28,7 +28,10 @@ export type AnyApplies = {
 const REPLAYED: readonly {
   readonly shown: SQLiteTable
   readonly confirmed: SQLiteTable
-}[] = [{ shown: schema.activities, confirmed: schema.confirmedActivities }]
+}[] = [
+  { shown: schema.activities, confirmed: schema.confirmedActivities },
+  { shown: schema.goalEvents, confirmed: schema.confirmedGoalEvents },
+]
 
 const columnsOf = (table: SQLiteTable) =>
   sql.join(

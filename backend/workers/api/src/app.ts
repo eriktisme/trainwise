@@ -29,6 +29,7 @@ import {
   type ProvidersSettings,
   startConnectingIntervals,
 } from '@/domain/contexts/providers'
+import { goalEventsOf } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
 import { activitiesStoredAfter } from '@/domain/contexts/training'
 import {
@@ -231,7 +232,7 @@ const progressOf = (imported: Import | undefined): ImportProgress | null =>
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
   if (!after.ok) return c.json({ error: 'invalid cursor' }, 400)
-  const { stored, imported, thresholds } = await asSignedInAthlete(
+  const { stored, imported, thresholds, goalEvents } = await asSignedInAthlete(
     c,
     async (scope) => ({
       stored: await activitiesStoredAfter(
@@ -241,6 +242,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       ),
       imported: await intervalsImportOf(scope),
       thresholds: await thresholdsOf(scope),
+      goalEvents: await goalEventsOf(scope),
     })
   )
   return c.json(
@@ -258,6 +260,7 @@ v1.get('/updates', updatesBudget, async (c) => {
         removed: [],
       },
       thresholds: thresholdsForPhone(thresholds),
+      goalEvents,
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),

@@ -7,6 +7,8 @@ interface SegmentedControlProps<T extends string> {
   readonly options: readonly T[]
   readonly value: T
   readonly onChange: (value: T) => void
+  /** Names the choice for VoiceOver, such as "Sport", when it picks a value rather than a view. */
+  readonly label?: string
 }
 
 /**
@@ -18,10 +20,13 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  label,
 }: SegmentedControlProps<T>) {
   const { fontScale } = useWindowDimensions()
   return (
     <View
+      accessibilityRole={label === undefined ? undefined : 'radiogroup'}
+      accessibilityLabel={label}
       className={`gap-1 rounded-md bg-surface p-1 ${stacks(fontScale) ? '' : 'flex-row'}`}
     >
       {options.map((option) => {
@@ -29,15 +34,17 @@ export function SegmentedControl<T extends string>({
         return (
           <Pressable
             key={option}
-            accessibilityRole="button"
+            accessibilityRole={label === undefined ? 'button' : 'radio'}
             accessibilityLabel={option}
-            accessibilityState={{ selected }}
+            accessibilityState={
+              label === undefined ? { selected } : { checked: selected }
+            }
             onPress={() => onChange(option)}
-            className={`min-h-11 flex-1 items-center justify-center rounded-sm px-2 py-2 ${
-              // The raised choice is lighter than the track in both themes.
+            className={`min-h-11 flex-1 items-center justify-center rounded-sm border px-2 py-2 ${
+              // Raised, outlined and bold, so it stands out in the dark theme too, where the fills are close.
               selected
-                ? 'bg-background dark:bg-sheet-raised'
-                : 'active:opacity-70'
+                ? 'border-border bg-background dark:border-muted dark:bg-sheet-raised'
+                : 'border-transparent active:opacity-70'
             }`}
           >
             <Text

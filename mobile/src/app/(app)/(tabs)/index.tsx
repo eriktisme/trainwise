@@ -8,7 +8,8 @@ import { describeActivity } from '@/activities/describe'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, intervalsConnection } from '@/db/schema'
+import { activities, goalEvents, intervalsConnection } from '@/db/schema'
+import { countGoalEvents, describeGoalEventCount } from '@/goal-events/describe'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { ImportNotice } from '@/providers/import-notice'
 import { useIntervals } from '@/providers/intervals'
@@ -24,12 +25,14 @@ const readActivities = (db: Database) =>
 
 const TABLES = [activities]
 const CONNECTION_TABLES = [intervalsConnection]
+const GOAL_EVENT_TABLES = [goalEvents]
 
 export default function Home() {
   const rows = useLiveQuery(readActivities, TABLES)
   const db = useDatabase()
   const { state } = useIntervals()
   const remembered = useLiveQuery(rememberedConnection, CONNECTION_TABLES)
+  const goalEventCount = useLiveQuery(countGoalEvents, GOAL_EVENT_TABLES)
   const [, refresh, isRefreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)
@@ -70,6 +73,13 @@ export default function Home() {
               title="Intervals.icu"
               value={connectionLabel(state.status, remembered)}
               onPress={() => router.push('/intervals')}
+            />
+            {/* Until the Plan tab turns on in Stage 2, Home is where Goal Events are reached. */}
+            <ListRow
+              testID="goal-events-link"
+              title="Goal events"
+              value={describeGoalEventCount(goalEventCount)}
+              onPress={() => router.push('/goal-events')}
             />
             <ImportNotice />
           </View>

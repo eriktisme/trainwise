@@ -24,6 +24,8 @@ The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `re
 - **Changing.** A change replaces every detail of the Goal Event with the ones it carries.
   A field added to the payload later is optional, so a change from an older app that leaves it out keeps the stored value rather than clearing it; none exists yet.
 - **Values no real Goal Event has.** The payload refuses a distance over 2,000 km, a Target over 14 days, a name with control characters and a date outside 2000 to 2999, as `invalid payload`, so nothing that reaches the database fails to fit it.
+- **At most 100.** An Athlete may have 100 Goal Events that are not removed; an add past that is refused as `too many goal events`.
+  No real season has that many, and the cap keeps every Update able to carry them all.
 - **Removing.** A removed Goal Event is marked removed, never deleted, and no read shows it.
   It stays so that a repeated add, which the app sends again whenever it did not hear the answer, finds it and cannot bring it back.
   It cannot be changed afterwards, and removing it again is accepted and changes nothing.
@@ -43,10 +45,11 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 
 ## Where things are
 
-- **Use cases.** `addGoalEvent`, `changeGoalEvent` and `removeGoalEvent`, in `app/goal-events.ts`, each answering accepted, or refused with one of `goal event in the past`, `stretch target not harder`, `goal event not found` or `goal event removed`, and a sentence for the Athlete.
+- **Use cases.** `addGoalEvent`, `changeGoalEvent` and `removeGoalEvent`, in `app/goal-events.ts`, each answering accepted, or refused with one of `goal event in the past`, `stretch target not harder`, `goal event not found`, `goal event removed` or `too many goal events`, and a sentence for the Athlete.
   A Goal Event another Athlete owns is `goal event not found`, the same as one that does not exist.
   `index.ts` exports them as `planningCommands`, the handlers the API's registry runs in each Command's transaction.
 - **Reading.** `goalEventsOf` answers the Athlete's Goal Events that are not removed, soonest first.
+  An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API may read and add a Goal Event, and update its details and when it was removed, but never delete one or change its ID, Athlete or creation time.

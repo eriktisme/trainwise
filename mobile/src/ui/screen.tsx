@@ -1,7 +1,14 @@
 import { useRouter } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Pressable, ScrollView, Text as NativeText, View } from 'react-native'
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text as NativeText,
+  View,
+} from 'react-native'
 
+import { AboveKeyboardScope, useAboveKeyboard } from './above-keyboard'
 import { Icon } from './icon'
 import { Text } from './text'
 
@@ -12,6 +19,11 @@ interface ScreenProps {
   /** The name of the screen this one returns to, shown as a link back to it. */
   readonly back?: string
   readonly children: ReactNode
+  /** Lets a pull down fetch what is new, as on Home; `refreshing` is true while it does. */
+  readonly refresh?: {
+    readonly onRefresh: () => void
+    readonly refreshing: boolean
+  }
 }
 
 /**
@@ -19,11 +31,28 @@ interface ScreenProps {
  * opened from another, a link back. It leaves the bottom edge to the tab
  * bar, which keeps clear of the home indicator.
  */
-export function Screen({ title, eyebrow, back, children }: ScreenProps) {
+export function Screen({
+  title,
+  eyebrow,
+  back,
+  children,
+  refresh,
+}: ScreenProps) {
   const router = useRouter()
+  const { groups, onScroll, scrollRef } = useAboveKeyboard()
   return (
     <View className="flex-1 bg-background pt-safe">
       <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        // A tap on a button under a field acts at once, a drag puts the keyboard away, and a covered field scrolls into view.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={
+          refresh === undefined ? undefined : <RefreshControl {...refresh} />
+        }
         contentContainerClassName={`gap-4 px-4 pb-8 ${back === undefined ? 'pt-5' : 'pt-2'}`}
       >
         {back === undefined ? null : (
@@ -49,7 +78,7 @@ export function Screen({ title, eyebrow, back, children }: ScreenProps) {
           )}
           <Text variant="title">{title}</Text>
         </View>
-        {children}
+        <AboveKeyboardScope value={groups}>{children}</AboveKeyboardScope>
       </ScrollView>
     </View>
   )

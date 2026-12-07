@@ -18,6 +18,8 @@ export function ConnectedStack() {
       <Stack.Protected guard={!mustConnect} redirectTo="/connect-intervals">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="intervals" />
+        <Stack.Screen name="goal-events" />
+        <Stack.Screen name="goal-event" />
         {/* Development builds only; a release build's link to /changes lands on Home. */}
         <Stack.Protected guard={__DEV__} redirectTo="/">
           <Stack.Screen name="changes" />

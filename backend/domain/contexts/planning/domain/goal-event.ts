@@ -25,6 +25,9 @@ export interface GoalEvent {
   readonly stretchTarget: TimeTarget | null
 }
 
+/** The most Goal Events an Athlete may have at once, which keeps every Update small enough to carry them all. */
+export const MOST_GOAL_EVENTS = 100
+
 // Each reason is stable, for code; each message is the one sentence the app shows the Athlete.
 const REFUSALS = {
   'goal event in the past': 'That date has already passed.',
@@ -32,6 +35,7 @@ const REFUSALS = {
     'Your stretch target needs to be faster than your minimum target.',
   'goal event not found': 'That goal event could not be found.',
   'goal event removed': 'That goal event has been removed.',
+  'too many goal events': `You can have up to ${MOST_GOAL_EVENTS} goal events. Remove one you no longer need first.`,
 } as const
 
 export type GoalEventRefusal = keyof typeof REFUSALS

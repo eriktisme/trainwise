@@ -33,7 +33,7 @@ flowchart LR
 - `workers/api`, the API Worker.
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
-  `GET /v1/updates` answers one page of an Update, the Activities stored since the phone's cursor, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
+  `GET /v1/updates` answers one page of an Update, the Activities stored since the phone's cursor and every Goal Event, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).

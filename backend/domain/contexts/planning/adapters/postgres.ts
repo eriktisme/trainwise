@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, count, eq, isNull } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -19,6 +19,15 @@ export const postgresAthletesGoalEvents = ({
       return row === undefined
         ? null
         : { event: toGoalEvent(row), removed: row.removedAt !== null }
+    },
+    countLive: async () => {
+      const [row] = await tx
+        .select({ live: count() })
+        .from(goalEvents)
+        .where(
+          and(eq(goalEvents.athleteId, athleteId), isNull(goalEvents.removedAt))
+        )
+      return row?.live ?? 0
     },
     add: async (event) => {
       await tx

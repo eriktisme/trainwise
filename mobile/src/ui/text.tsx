@@ -9,13 +9,29 @@ import {
  * component falls back to the system font.
  */
 const VARIANTS = {
-  title: 'text-4xl font-bold text-foreground',
-  heading: 'text-lg font-semibold text-foreground',
-  body: 'text-base text-foreground',
-  caption: 'text-sm text-muted',
+  title: 'text-4xl font-bold',
+  heading: 'text-lg font-semibold',
+  body: 'text-base',
+  caption: 'text-sm',
+  // A form field's name, above it.
+  label: 'text-sm font-semibold',
 } as const
 
 export type TextVariant = keyof typeof VARIANTS
+
+const TONES = {
+  foreground: 'text-foreground',
+  muted: 'text-muted',
+} as const
+
+// A caption is muted; every other role is foreground unless `tone` says otherwise.
+const DEFAULT_TONE: Record<TextVariant, keyof typeof TONES> = {
+  title: 'foreground',
+  heading: 'foreground',
+  body: 'foreground',
+  caption: 'muted',
+  label: 'foreground',
+}
 
 /*
  * How far each role grows with the text size. iOS grows its large titles to
@@ -29,26 +45,35 @@ const MAX_SCALE: Record<TextVariant, number | undefined> = {
   heading: 3.1,
   body: undefined,
   caption: undefined,
+  label: undefined,
 }
 
 export interface TextProps extends NativeTextProps {
   readonly variant?: TextVariant
+  /** The colour, when it differs from the role's own, such as a caption-sized problem in foreground. */
+  readonly tone?: keyof typeof TONES
 }
 
 /**
  * A line or paragraph in one of the app's text roles. `className` is for
- * layout, such as `text-center`; the role sets the size, weight and colour.
+ * layout, such as `text-center`; the role sets the size and weight, and
+ * `tone` the colour, since two colour classes on one element do not say which wins.
  * Text is never cut short with `numberOfLines`, so a number at the largest
  * text size wraps rather than losing its digits.
  */
-export function Text({ variant = 'body', className, ...props }: TextProps) {
+export function Text({
+  variant = 'body',
+  tone,
+  className,
+  ...props
+}: TextProps) {
   const isHeader = variant === 'title' || variant === 'heading'
   return (
     <NativeText
       accessibilityRole={isHeader ? 'header' : undefined}
       maxFontSizeMultiplier={MAX_SCALE[variant]}
       {...props}
-      className={`font-sans ${VARIANTS[variant]} ${className ?? ''}`}
+      className={`font-sans ${VARIANTS[variant]} ${TONES[tone ?? DEFAULT_TONE[variant]]} ${className ?? ''}`}
     />
   )
 }

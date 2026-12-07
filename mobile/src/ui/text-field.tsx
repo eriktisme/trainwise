@@ -1,0 +1,67 @@
+import { TextInput, type TextInputProps } from 'react-native'
+
+import { AboveKeyboard, useRevealOnFocus } from './above-keyboard'
+import { FieldProblem } from './field-problem'
+import { Text } from './text'
+
+interface TextFieldProps {
+  readonly label: string
+  /** What the field starts with; the field keeps what is typed after that. */
+  readonly defaultValue: string
+  readonly onChangeText: (text: string) => void
+  /** A line under the field, such as how to fill it in or what was understood. */
+  readonly hint?: string
+  /** What is wrong with what was typed, which replaces the hint. */
+  readonly problem?: string
+  /** An example, written as one, such as "e.g. 21.1", so it never passes for something typed. */
+  readonly placeholder?: string
+  readonly keyboardType?: TextInputProps['keyboardType']
+  readonly testID?: string
+}
+
+/**
+ * A labelled box to type in, at least 44 points tall. It keeps its own text,
+ * so a form reads it from `onChangeText` rather than holding it in state.
+ */
+export function TextField({
+  label,
+  defaultValue,
+  onChangeText,
+  hint,
+  problem,
+  placeholder,
+  keyboardType,
+  testID,
+}: TextFieldProps) {
+  const revealOnFocus = useRevealOnFocus()
+  return (
+    <AboveKeyboard className="gap-1.5">
+      <Text variant="label">{label}</Text>
+      <TextInput
+        testID={testID}
+        accessibilityLabel={
+          problem === undefined ? label : `${label}, ${problem}`
+        }
+        accessibilityHint={problem === undefined ? hint : undefined}
+        defaultValue={defaultValue}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        keyboardType={keyboardType}
+        autoCorrect={false}
+        onFocus={revealOnFocus}
+        // Font size without the role's line height: iOS draws a TextInput's text lower when it has one and is not focused.
+        className={`min-h-11 rounded-lg border bg-surface px-3 py-2.5 font-sans text-(length:--text-base) text-foreground ${problem === undefined ? 'border-border' : 'border-caution'}`}
+        placeholderTextColorClassName="accent-muted"
+        cursorColorClassName="accent-accent"
+        selectionColorClassName="accent-accent"
+      />
+      {problem === undefined ? (
+        hint === undefined ? null : (
+          <Text variant="caption">{hint}</Text>
+        )
+      ) : (
+        <FieldProblem message={problem} />
+      )}
+    </AboveKeyboard>
+  )
+}

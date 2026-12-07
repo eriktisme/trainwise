@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { Activity } from './activities'
+import { GoalEvent } from './goal-events'
 import { ImportProgress } from './imports'
 import { Thresholds } from './thresholds'
 
@@ -22,6 +23,12 @@ export const UpdatePage = z.object({
    * small; null until they are first copied, and absent from an older API.
    */
   thresholds: Thresholds.nullable().optional(),
+  /**
+   * Every Goal Event the Athlete has, whole, on every page, so the phone
+   * replaces its own with them; at most 100, as the planning context allows.
+   * Absent from an older API, which leaves what the phone has.
+   */
+  goalEvents: z.array(GoalEvent).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */
