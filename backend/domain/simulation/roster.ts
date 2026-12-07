@@ -2,20 +2,18 @@ import type { Sport } from '@/domain/contexts/training'
 
 import { between, type Random } from './random'
 
-/** A session a Synthetic Athlete does in a week, before day-to-day noise. */
 export interface Session {
-  /** 0 is Monday. */
+  // 0 is Monday.
   readonly day: number
-  /** Hours after midnight UTC. */
+  // Hours after midnight UTC.
   readonly startHour: number
   readonly sport: Sport
   readonly name: string
   readonly minutes: number
-  /** As a share of the Threshold: 0.7 is easy, 1 is threshold. */
+  // A share of the Threshold: 0.7 is easy, 1 is threshold.
   readonly intensity: number
 }
 
-/** What a Synthetic Athlete's body can do, which sets their pace and power. */
 export interface Body {
   readonly thresholdPaceSecondsPerKm: number
   readonly thresholdPowerWatts: number
@@ -24,26 +22,17 @@ export interface Body {
 
 export interface SyntheticAthlete {
   readonly key: 'two-event' | 'novice' | 'time-crunched'
-  /** Who they are, in a few words, for a developer choosing one. */
   readonly description: string
   readonly body: Body
-  /** The sessions of week `week` of a season of `weeks`. */
   readonly weekOf: (week: number, weeks: number, random: Random) => Session[]
 }
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
 
-/* Splits `hours` among sessions by their share, in whole minutes. */
 const share = (hours: number, part: number): number =>
   Math.round(hours * 60 * part)
 
-/*
- * Two Goal Events in two Sports, 13 days apart, after the season: a first
- * marathon as A and a 300 km ride as B. Builds from 7 to 11 hours a week,
- * gym twice, with an easier fourth week and two weeks off for surgery in the
- * build.
- */
 const twoEvent: SyntheticAthlete = {
   key: 'two-event',
   description:
@@ -122,10 +111,6 @@ const twoEvent: SyntheticAthlete = {
   },
 }
 
-/*
- * A beginner training for a first half marathon on 3 to 4 hours a week, who
- * runs their easy days too hard.
- */
 const novice: SyntheticAthlete = {
   key: 'novice',
   description:
@@ -174,10 +159,6 @@ const novice: SyntheticAthlete = {
   },
 }
 
-/*
- * A busy athlete whose free time changes every week, from 3 to 9 hours, and
- * who misses about 1 in 4 sessions.
- */
 const timeCrunched: SyntheticAthlete = {
   key: 'time-crunched',
   description:
@@ -235,14 +216,12 @@ const timeCrunched: SyntheticAthlete = {
   },
 }
 
-/** The Synthetic Athletes every local environment has. */
 export const ROSTER: readonly SyntheticAthlete[] = [
   twoEvent,
   novice,
   timeCrunched,
 ]
 
-/** The Synthetic Athlete on the roster under `key`. */
 export const syntheticAthlete = (
   key: SyntheticAthlete['key']
 ): SyntheticAthlete => {

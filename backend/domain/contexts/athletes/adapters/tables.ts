@@ -7,7 +7,7 @@ export const athletes = athletesSchema
   .table('athletes', {
     id: uuid('id').primaryKey(),
     userId: text('user_id').notNull().unique(),
-    // Set when the Athlete is made and never changed: no role is granted UPDATE.
+    // Fixed once made: no role is granted UPDATE on this table.
     synthetic: boolean('synthetic').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   })

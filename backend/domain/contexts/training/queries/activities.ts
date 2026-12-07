@@ -5,7 +5,6 @@ import type { AthleteScope } from '@/domain/db/connection'
 import type { Activity } from '../domain/activity'
 import { activities } from '../adapters/tables'
 
-/** Every Activity of the Athlete a transaction is for, oldest first. */
 export const activitiesOf = ({
   tx,
   athleteId,

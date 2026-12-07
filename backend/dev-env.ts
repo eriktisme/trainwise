@@ -36,10 +36,7 @@ const developerClerk = (): Record<string, string> => {
   }
 }
 
-/*
- * Gives the local database its Synthetic Athletes, each with a season ending
- * now, on the first start; later starts keep the seasons they have.
- */
+// Only the first start seeds, so a season never moves under a screen being built.
 const seedLocal = async (workerUrl: string): Promise<void> => {
   loadDeveloperEnv()
   const users = syntheticUsers(process.env.SYNTHETIC_ATHLETE_USERS)
@@ -72,7 +69,7 @@ export default defineManifest({
     '/.github/workflows/ci.yml',
     'turbo.json',
   ],
-  // Runs before the Workers start on every dev start; a test file migrates and seeds its own empty database.
+  // Runs before the Workers start on every dev start; a test file migrates its own empty database.
   setup: async ({ ports }) => {
     if (ports.postgres === undefined) throw new Error('Postgres has no port.')
     const address = `127.0.0.1:${ports.postgres}`

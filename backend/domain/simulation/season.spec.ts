@@ -14,7 +14,7 @@ const FIRST_MONDAY = Date.parse('2027-01-11T00:00:00Z') - (WEEKS - 1) * WEEK
 const seasonOf = (key: SyntheticAthlete['key'], seed = 'spec') =>
   simulateSeason(syntheticAthlete(key), { seed, endsOn: ENDS_ON, weeks: WEEKS })
 
-/* Hours of training in each whole week, leaving out the part-done last one. */
+// Leaves out the last week, which is only part done.
 const weeklyHours = (season: NewActivity[]): number[] => {
   const hours = Array.from({ length: WEEKS - 1 }, () => 0)
   for (const activity of season) {

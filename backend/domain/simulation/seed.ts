@@ -7,27 +7,18 @@ import { simulateSeason } from './season'
 
 type Key = SyntheticAthlete['key']
 
-/** A season long enough for every screen's trends: about six months. */
+// About six months, long enough for every trend a screen draws.
 export const SEASON_WEEKS = 24
 
-/** The seed a local environment uses, so every checkout gets the same seasons. */
 export const LOCAL_SEED = 'trainwise'
 
-/*
- * Made-up User IDs for the roster. Nobody can sign in as them, since Clerk
- * makes its own; SYNTHETIC_ATHLETE_USERS names a Clerk test User instead.
- */
+// Clerk never makes these IDs, so nobody can sign in as them.
 const DEFAULT_USERS: Readonly<Record<Key, string>> = {
   'two-event': 'user_synthetic_two_event',
   novice: 'user_synthetic_novice',
   'time-crunched': 'user_synthetic_time_crunched',
 }
 
-/**
- * The User each Synthetic Athlete belongs to, from a list such as
- * `two-event=user_abc,novice=user_def`; a Synthetic Athlete it leaves out
- * keeps its made-up User.
- */
 export const syntheticUsers = (
   list: string | undefined
 ): Readonly<Record<Key, string>> => {
@@ -46,12 +37,7 @@ export const syntheticUsers = (
 
 export type Seeded = 'added' | 'already synthetic' | 'real athlete'
 
-/**
- * Gives each User their Synthetic Athlete with a season of Activities, in one
- * transaction each, as the Worker's login, so row-level security holds. A
- * Synthetic Athlete already there keeps its season, so it is safe to run on
- * every start; a User with a real Athlete is left as it is.
- */
+// Through the Worker's login, so row-level security holds as it does for a request.
 export const seedSyntheticAthletes = async (
   connection: Connection,
   users: Readonly<Record<Key, string>>,

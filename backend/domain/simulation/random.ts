@@ -1,10 +1,6 @@
-/** A source of numbers in [0, 1) that repeats exactly for the same seed. */
 export type Random = () => number
 
-/*
- * mulberry32, seeded through a string hash, so a seed can name what it is
- * for. Small and fast; it only needs to repeat, not to be unguessable.
- */
+// mulberry32: it only needs to repeat for a seed, not to be unguessable.
 export const seededRandom = (seed: string): Random => {
   let state = 1779033703 ^ seed.length
   for (let i = 0; i < seed.length; i++) {
@@ -19,6 +15,5 @@ export const seededRandom = (seed: string): Random => {
   }
 }
 
-/** A number between `min` and `max`. */
 export const between = (random: Random, min: number, max: number): number =>
   min + (max - min) * random()

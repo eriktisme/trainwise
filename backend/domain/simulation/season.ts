@@ -8,11 +8,10 @@ import type { Body, Session, SyntheticAthlete } from './roster'
 const DAY = 24 * 60 * 60 * 1000
 
 export interface SeasonOptions {
-  /** The same seed, end and length give the same season, ID for ID. */
   readonly seed: string
-  /** The moment the season stops: no Activity starts at or after it. */
+  // Exclusive: no Activity starts at or after it.
   readonly endsOn: Date
-  /** Whole weeks, Monday to Sunday, the last being the one `endsOn` is in. */
+  // Monday to Sunday, the last being the week `endsOn` is in.
   readonly weeks: number
 }
 
@@ -25,18 +24,14 @@ const mondayOf = (moment: Date): number => {
   return midnight - ((moment.getUTCDay() + 6) % 7) * DAY
 }
 
-/* A UUIDv7 from the start and the seeded source, so it repeats with them. */
+// Drawn from the seeded source, so a reseed gives the same IDs and adds nothing.
 const idFor = (startedAt: Date, random: Random): string =>
   uuidv7({
     msecs: startedAt.getTime(),
     random: Uint8Array.from({ length: 16 }, () => Math.floor(random() * 256)),
   })
 
-/*
- * What a device would record for a session, from the Athlete's body: pace
- * and power follow intensity, heart rate rises with it, and Training Load is
- * hours times intensity squared times 100, the usual scale.
- */
+// Training Load as hours times intensity squared times 100, the scale Intervals.icu uses.
 const recorded = (
   session: Session,
   body: Body,
@@ -77,10 +72,6 @@ const recorded = (
   }
 }
 
-/**
- * A season of Activities for a Synthetic Athlete, ending at `endsOn`. Pure:
- * the same options give the same Activities, IDs included, every time.
- */
 export const simulateSeason = (
   athlete: SyntheticAthlete,
   { seed, endsOn, weeks }: SeasonOptions

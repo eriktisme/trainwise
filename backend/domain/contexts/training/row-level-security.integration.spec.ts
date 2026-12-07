@@ -12,10 +12,7 @@ import {
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 
-/*
- * The queries here are the buggy ones row-level security exists for, run as
- * the Worker runs them: through `asUser`, logged in as trainwise_worker.
- */
+// None of these queries filters by athlete: they are the buggy ones row-level security exists for.
 const INSUFFICIENT_PRIVILEGE = '42501'
 
 let environment: TestEnvironment

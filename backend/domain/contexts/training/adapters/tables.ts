@@ -11,10 +11,7 @@ import {
 
 import { SPORTS } from '../domain/activity'
 
-/*
- * The training context's own Postgres schema; no other context's adapters
- * touch it. Its grants and policies live in 0007_training_access.sql.
- */
+// Grants, policies and FORCE are in 0007_training_access.sql, which drizzle-kit cannot write.
 export const trainingSchema = pgSchema('training')
 
 export const sport = trainingSchema.enum('sport', SPORTS)
@@ -24,7 +21,7 @@ export const activities = trainingSchema
     'activities',
     {
       id: uuid('id').primaryKey(),
-      // The Athlete's ID, without a foreign key: athletes is another context.
+      // No foreign key: the Athlete belongs to another context's schema.
       athleteId: uuid('athlete_id').notNull(),
       sport: sport('sport').notNull(),
       name: text('name').notNull(),
