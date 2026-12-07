@@ -13,6 +13,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
 - `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
 - `src/activities`, how an Activity reads on screen.
+- `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
@@ -127,6 +128,24 @@ The promise is kept outside the component, in `src/db/database.ts`, because `use
 The React Compiler is on, through `experiments.reactCompiler` in `app.config.ts`, and memoizes components and hooks as it builds them.
 A derived value or a function passed down needs no `useMemo` or `useCallback`.
 A component the compiler cannot prove follows the rules of React is left as written, so the app still runs, only without that memoization.
+
+## Tabs
+
+A signed-in Athlete moves around the app with the tab bar from design direction A: Home, Plan, Coach and Analytics.
+A tab appears in the Stage of the build plan whose work fills it, so the bar never offers a tab that stays empty until a later Stage.
+`TAB_STAGES` in `src/tabs/tabs.ts` is the one list of which Stage turns on each tab, and `STAGE` says which Stage the app has reached:
+
+| Tab       | Turned on in |
+| --------- | ------------ |
+| Home      | Stage 1      |
+| Analytics | Stage 1      |
+| Plan      | Stage 2      |
+| Coach     | Stage 3      |
+
+The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing the `TabBar` from `src/ui` in place of their own.
+Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.
+Each tab sits inside `Tabs.Protected`, so one its Stage has not turned on is closed to links as well as hidden.
+A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)` in `src/app/(app)`, where the signed-in stack shows it above the tab bar.
 
 ## Numbers and dates
 
