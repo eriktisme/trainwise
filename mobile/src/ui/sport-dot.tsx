@@ -2,15 +2,29 @@ import { Text, View } from 'react-native'
 
 export type Sport = 'running' | 'cycling' | 'strength' | 'mobility'
 
-/*
- * Each Sport keeps its colour from src/global.css. Mobility has no colour
- * token yet, so it borrows the muted grey until it is given one.
+/**
+ * What a Sport is called on screen. Running and cycling read as Run and
+ * Ride, the shorter words athletes use, as GLOSSARY.md notes; code and the
+ * Coach's tools keep running and cycling.
  */
-const SPORTS: Record<Sport, { readonly name: string; readonly dot: string }> = {
-  running: { name: 'Running', dot: 'bg-run' },
-  cycling: { name: 'Cycling', dot: 'bg-ride' },
-  strength: { name: 'Strength', dot: 'bg-strength' },
-  mobility: { name: 'Mobility', dot: 'bg-muted' },
+export const sportLabel: Record<Sport, string> = {
+  running: 'Run',
+  cycling: 'Ride',
+  strength: 'Strength',
+  mobility: 'Mobility',
+}
+
+/*
+ * Each Sport's colour from src/global.css. Mobility keeps the muted grey by
+ * choice rather than getting a fourth sport colour: its name always sits
+ * beside the dot and says which Sport it is, so the grey only has to stay
+ * out of the way of the three sport colours.
+ */
+const DOTS: Record<Sport, string> = {
+  running: 'bg-run',
+  cycling: 'bg-ride',
+  strength: 'bg-strength',
+  mobility: 'bg-muted',
 }
 
 /**
@@ -18,11 +32,10 @@ const SPORTS: Record<Sport, { readonly name: string; readonly dot: string }> = {
  * colours apart to know which Sport it is.
  */
 export function SportDot({ sport }: { readonly sport: Sport }) {
-  const { name, dot } = SPORTS[sport]
   return (
     <View className="flex-row items-center gap-1.5">
-      <View className={`size-2 rounded-full ${dot}`} />
-      <Text className="font-sans text-sm text-muted">{name}</Text>
+      <View className={`size-2 rounded-full ${DOTS[sport]}`} />
+      <Text className="font-sans text-sm text-muted">{sportLabel[sport]}</Text>
     </View>
   )
 }

@@ -75,6 +75,7 @@ _Avoid_: absence, break, exception
 **Sport**:
 The kind of training a **Workout** or **Activity** is: running, cycling, strength or mobility.
 Every **Sport** adds to the same **Training Load**.
+On screen running and cycling are called Run and Ride, the shorter words athletes use; code and the Coach's tools say running and cycling.
 _Avoid_: discipline, activity type
 
 **Workout Template**:

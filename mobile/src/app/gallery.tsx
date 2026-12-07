@@ -8,7 +8,7 @@ import { Card } from '@/ui/card'
 import { ListRow } from '@/ui/list-row'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
-import { SportDot } from '@/ui/sport-dot'
+import { SportDot, sportLabel } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { type Tab, TabBar } from '@/ui/tab-bar'
@@ -120,6 +120,11 @@ export default function Gallery() {
                 title="Autumn sportive, 160 km"
                 detail="Priority B"
                 value="in 14 weeks"
+              />
+              <ListRow
+                title="Threshold intervals"
+                detail={`${sportLabel.running} · 55 min · Zone 4`}
+                value="Today"
               />
               <ListRow
                 title="Event readiness"
