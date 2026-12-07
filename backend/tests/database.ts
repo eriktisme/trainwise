@@ -7,16 +7,11 @@ import {
 } from '@/domain/db/migrate-local'
 
 export interface LocalDatabase {
-  /** Logged in as the owner, which ran the migrations. */
   readonly ownerUrl: string
-  /** Logged in as the Worker is given it, as trainwise_worker. */
   readonly workerUrl: string
 }
 
-/*
- * A test environment starts every file on an empty Postgres and skips the
- * manifest's setup, so a file that reads or writes data migrates its own.
- */
+// A test environment skips the manifest's setup, so each file migrates its own empty database.
 export const migratedDatabase = async (
   environment: TestEnvironment
 ): Promise<LocalDatabase> => {

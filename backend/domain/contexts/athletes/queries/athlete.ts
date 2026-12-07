@@ -5,7 +5,6 @@ import type { AthleteScope } from '@/domain/db/connection'
 import type { Athlete } from '../domain/athlete'
 import { athletes } from '../adapters/tables'
 
-/** The Athlete a transaction is for. */
 export const currentAthlete = async ({
   tx,
   athleteId,

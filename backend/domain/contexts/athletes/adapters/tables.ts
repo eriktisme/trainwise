@@ -1,17 +1,8 @@
 import { pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
-/*
- * The athletes context's own Postgres schema; no other context's adapters
- * touch it. Row-level security is switched on here, and its policies, grants
- * and FORCE live in 0003_athletes_access.sql, since drizzle-kit writes
- * neither grants nor the function the policies call.
- */
+// Policies, grants and FORCE are in 0003_athletes_access.sql: drizzle-kit cannot write the function they call.
 export const athletesSchema = pgSchema('athletes')
 
-/*
- * Where a User becomes an Athlete, so it is the one table whose rows are
- * found by their User rather than by their Athlete.
- */
 export const athletes = athletesSchema
   .table('athletes', {
     id: uuid('id').primaryKey(),

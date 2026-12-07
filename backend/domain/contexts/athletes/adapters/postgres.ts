@@ -11,17 +11,13 @@ const toAthlete = (row: typeof athletes.$inferSelect): Athlete => ({
   createdAt: row.createdAt,
 })
 
-/*
- * Every query names the User or Athlete the repository was made for, even
- * though row-level security would hide anyone else's rows anyway: either
- * wall alone keeps one athlete's data from another.
- */
+// Filters by the bound User or Athlete even though row-level security would too: either wall alone holds.
 export const postgresUsersAthlete = ({
   tx,
   userId,
 }: UserScope): UsersAthlete => ({
   findOrAdd: async (candidate) => {
-    // Two first requests at once both try; the unique User makes the second wait, then add nothing.
+    // Concurrent first requests: the unique user_id makes the later ones wait, then add nothing.
     const [added] = await tx
       .insert(athletes)
       .values({ ...candidate, userId })

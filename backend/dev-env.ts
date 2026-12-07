@@ -6,6 +6,7 @@ import {
   localOwnerUrl,
   localWorkerUrl,
   migrateLocal,
+  setLocalWorkerPassword,
 } from './domain/db/migrate-local'
 
 /*
@@ -38,7 +39,9 @@ export default defineManifest({
   // Runs before the Workers start on every dev start; a test file migrates its own empty database.
   setup: async ({ ports }) => {
     if (ports.postgres === undefined) throw new Error('Postgres has no port.')
-    await migrateLocal(localOwnerUrl(`127.0.0.1:${ports.postgres}`))
+    const ownerUrl = localOwnerUrl(`127.0.0.1:${ports.postgres}`)
+    await migrateLocal(ownerUrl)
+    await setLocalWorkerPassword(ownerUrl)
   },
   services: {
     postgres: { kind: 'compose' },

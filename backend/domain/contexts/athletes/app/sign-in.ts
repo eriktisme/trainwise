@@ -3,7 +3,6 @@ import type { AthleteProfiles, UsersAthlete } from './ports'
 
 export interface SignInPorts<Bound> {
   readonly usersAthlete: UsersAthlete
-  /** Binds what follows to the Athlete, and opens their Athlete Profiles. */
   readonly bindTo: (athlete: Athlete) => {
     readonly bound: Bound
     readonly profiles: AthleteProfiles
@@ -12,13 +11,6 @@ export interface SignInPorts<Bound> {
   readonly now: () => Date
 }
 
-/*
- * Turns a signed-in User into their Athlete. The first request a User makes
- * adds the Athlete and its empty Athlete Profile, in the same transaction;
- * every later one finds them. Making it on the first request rather than in a
- * separate sign-up call means no request can arrive for a User whose Athlete
- * does not exist yet.
- */
 export const signIn = async <Bound>(
   ports: SignInPorts<Bound>
 ): Promise<Bound> => {

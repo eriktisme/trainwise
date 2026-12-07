@@ -8,12 +8,7 @@ import { signIn } from '@/domain/contexts/athletes'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 
-/*
- * Row-level security is the wall behind the code, so these queries are the
- * buggy ones it exists for: none filters by athlete. They run through the
- * code the API Worker runs, `connect` and `asUser`, logged in as the Worker
- * is locally, as trainwise_worker.
- */
+// None of these queries filters by athlete: they are the buggy ones row-level security exists for.
 let environment: TestEnvironment
 let ownerUrl: string
 let workerUrl: string
@@ -44,7 +39,6 @@ afterAll(async () => {
 const idsOf = (result: { rows: Record<string, unknown>[] }): unknown[] =>
   result.rows.map((row) => row.id)
 
-/* The Postgres error code a failed query was refused with. */
 const refusal = (query: Promise<unknown>): Promise<unknown> =>
   query.then(
     () => 'not refused',
@@ -210,70 +204,144 @@ describe('row-level security', () => {
   })
 })
 
-/*
- * The policies above only protect a table that has them. These read the
- * catalogue as the owner, so a table added without them fails here, whether
- * or not any test reads it.
- */
-describe('every table the API can reach', () => {
+const APP_SCHEMAS = `
+  select oid from pg_namespace
+  where nspname not in ('pg_catalog', 'information_schema')
+    and nspname not like 'pg\\_%'
+`
+
+// pg_get_expr's rendering of the only expressions a policy may scope by.
+const BY_ATHLETE =
+  '(athlete_id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))'
+const BY_USER =
+  "(user_id = NULLIF(current_setting('app.user_id'::text, true), ''::text))"
+
+// Read from the catalogue, so an object added without row-level security fails even if no test reads it.
+describe('everything the Worker can reach', () => {
   const asOwner = async (
-    query: string
-  ): Promise<{ rows: QueryResultRow[] }> => {
+    query: string,
+    values: unknown[] = []
+  ): Promise<QueryResultRow[]> => {
     const client = new Client({ connectionString: ownerUrl })
     await client.connect()
     try {
-      return await client.query(query)
+      return (await client.query(query, values)).rows
     } finally {
       await client.end()
     }
   }
 
-  it('has row-level security, forced, with a policy for the API', async () => {
-    const { rows } = await asOwner(`
-      select c.oid::regclass::text as table,
-        c.relrowsecurity as enabled,
-        c.relforcerowsecurity as forced,
-        exists (
-          select 1 from pg_policy p
-          where p.polrelid = c.oid
-            and ('trainwise_api'::regrole = any (p.polroles) or 0 = any (p.polroles))
-        ) as policed
-      from pg_class c
-      join pg_namespace n on n.oid = c.relnamespace
-      where c.relkind in ('r', 'p')
-        and n.nspname not in ('pg_catalog', 'information_schema')
-        and n.nspname not like 'pg\\_%'
-        and (
-          has_table_privilege('trainwise_api', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
-          or has_any_column_privilege('trainwise_api', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+  it('is a table with row-level security, forced, and every granted command scoped to the athlete', async () => {
+    const offenders = await asOwner(
+      `
+      with reachable as (
+        select c.oid, c.oid::regclass::text as name, c.relkind,
+          c.relrowsecurity, c.relforcerowsecurity, c.reloptions
+        from pg_class c
+        where c.relnamespace in (${APP_SCHEMAS})
+          and c.relkind in ('r', 'p', 'v', 'm', 'f')
+          and (
+            has_any_column_privilege('trainwise_worker', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+            or has_table_privilege('trainwise_worker', c.oid, 'DELETE, TRUNCATE, TRIGGER')
+          )
+      ),
+      commands (command, code) as (
+        values ('SELECT', 'r'), ('INSERT', 'a'), ('UPDATE', 'w'), ('DELETE', 'd')
+      ),
+      granted as (
+        select r.oid, r.name, k.command, k.code
+        from reachable r cross join commands k
+        where r.relkind in ('r', 'p')
+          and case k.command
+            when 'DELETE' then has_table_privilege('trainwise_worker', r.oid, 'DELETE')
+            else has_any_column_privilege('trainwise_worker', r.oid, k.command)
+          end
+      ),
+      applying as (
+        select g.name, g.command, p.polpermissive,
+          pg_get_expr(p.polqual, p.polrelid) as qual,
+          pg_get_expr(p.polwithcheck, p.polrelid) as with_check
+        from granted g
+        join pg_policy p on p.polrelid = g.oid and p.polcmd in (g.code, '*')
+        where exists (
+          select 1 from unnest(p.polroles) as role
+          where role = 0 or pg_has_role('trainwise_worker', role, 'USAGE')
         )
-    `)
+      ),
+      scoped as (
+        select name, command, polpermissive,
+          case when command = 'INSERT' then with_check else qual end as expression,
+          case when command = 'UPDATE' then with_check end as update_check
+        from applying
+      )
+      select name, 'a view, materialized view or foreign table that is not security_invoker' as reason
+        from reachable
+        where relkind in ('v', 'm', 'f')
+          and not (relkind = 'v' and coalesce(reloptions, '{}') && array['security_invoker=true', 'security_invoker=on'])
+      union all
+      select name, 'row-level security is off' from reachable
+        where relkind in ('r', 'p') and not relrowsecurity
+      union all
+      select name, 'row-level security is not forced' from reachable
+        where relkind in ('r', 'p') and not relforcerowsecurity
+      union all
+      select name, 'TRUNCATE or TRIGGER, which row-level security does not hold' from reachable
+        where relkind in ('r', 'p')
+          and has_table_privilege('trainwise_worker', oid, 'TRUNCATE, TRIGGER')
+      union all
+      select g.name, 'no policy for ' || g.command from granted g
+        where not exists (
+          select 1 from scoped s
+          where s.name = g.name and s.command = g.command and s.polpermissive
+        )
+      union all
+      select name, command || ' policy scoped by ' || coalesce(expression, 'nothing')
+        from scoped
+        where polpermissive
+          and (
+            not (
+              coalesce(expression, '') = $1
+              or (name = 'athletes.athletes' and coalesce(expression, '') = $2)
+            )
+            or coalesce(update_check, expression) is distinct from expression
+          )
+      `,
+      [BY_ATHLETE, BY_USER]
+    )
 
-    expect(rows.length).toBeGreaterThan(0)
-    expect(
-      rows.filter((row) => !(row.enabled && row.forced && row.policed))
-    ).toEqual([])
+    expect(offenders).toEqual([])
   })
 
   it('names athlete_id in a policy wherever a table carries it', async () => {
-    const { rows } = await asOwner(`
+    const offenders = await asOwner(`
       select c.oid::regclass::text as table
       from pg_attribute a
       join pg_class c on c.oid = a.attrelid
-      join pg_namespace n on n.oid = c.relnamespace
       where a.attname = 'athlete_id' and not a.attisdropped
         and c.relkind in ('r', 'p')
-        and n.nspname not in ('pg_catalog', 'information_schema')
+        and c.relnamespace in (${APP_SCHEMAS})
         and not exists (
           select 1 from pg_policy p
           where p.polrelid = c.oid
-            -- A whole word, so current_athlete_id() alone does not count.
             and coalesce(pg_get_expr(p.polqual, p.polrelid), '')
               || ' ' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '')
               ~ '\\mathlete_id\\M'
         )
     `)
 
-    expect(rows).toEqual([])
+    expect(offenders).toEqual([])
+  })
+
+  it('offers no SECURITY DEFINER function but current_athlete_id()', async () => {
+    const offenders = await asOwner(`
+      select p.oid::regprocedure::text as function
+      from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and p.prosecdef
+        and has_function_privilege('trainwise_worker', p.oid, 'EXECUTE')
+        and p.oid <> 'athletes.current_athlete_id()'::regprocedure
+    `)
+
+    expect(offenders).toEqual([])
   })
 })
