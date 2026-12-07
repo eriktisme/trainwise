@@ -1,6 +1,2 @@
-/*
- * Every table, in one schema file that drizzle-kit reads to write migrations.
- * A context's tables live here rather than beside the context, so one
- * migration history covers the whole database.
- */
-export {}
+// drizzle-kit reads this, so one migration history covers every context.
+export * from '../contexts/athletes/adapters/tables'

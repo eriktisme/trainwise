@@ -18,10 +18,12 @@
   },
   "dependencies": {
     "@clerk/backend": "catalog:",
+    "@repo/contracts": "workspace:*",
     "@sentry/cloudflare": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
-    "pg": "catalog:"
+    "pg": "catalog:",
+    "uuid": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",

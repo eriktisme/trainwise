@@ -1,9 +1,11 @@
+import { Athlete } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
-import { sql } from 'drizzle-orm'
-import { Hono } from 'hono'
+import { type Context, Hono } from 'hono'
 
-import { connect } from '@/domain/db/connection'
+import { currentAthlete, signIn } from '@/domain/contexts/athletes'
+import { type AthleteScope, connect } from '@/domain/db/connection'
 import { errorIdentity, log } from '@/domain/platform/log'
+import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { checkSession, type Session } from '@/domain/platform/session'
 
 const SERVICE = 'api'
@@ -23,14 +25,13 @@ const databaseUrlOf = (env: ApiEnv): string => {
 
 const app = new Hono<{ Bindings: ApiEnv }>()
 
+type V1 = { Bindings: ApiEnv; Variables: { session: Session } }
+
 /*
  * Everything under /v1 belongs to a signed-in person. A request without a
  * current Clerk session is refused before any route runs.
  */
-const v1 = new Hono<{
-  Bindings: ApiEnv
-  Variables: { session: Session }
-}>()
+const v1 = new Hono<V1>()
 
 v1.use(async (c, next) => {
   const check = await checkSession(c.req.header('Authorization'), {
@@ -45,7 +46,30 @@ v1.use(async (c, next) => {
   return next()
 })
 
-v1.get('/me', (c) => c.json({ userId: c.var.session.userId }))
+// A fault thrown by `work` rolls back everything the request wrote.
+const asSignedInAthlete = async <T>(
+  c: Context<V1>,
+  work: (scope: AthleteScope) => Promise<T>
+): Promise<T> => {
+  const connection = await connect(databaseUrlOf(c.env))
+  try {
+    return await connection.asUser(c.var.session.userId, async (user) =>
+      work(await signIn(user))
+    )
+  } finally {
+    c.executionCtx.waitUntil(connection.close())
+  }
+}
+
+v1.get('/me', async (c) => {
+  const athlete = await asSignedInAthlete(c, currentAthlete)
+  return c.json(
+    Athlete.parse({
+      id: athlete.id,
+      createdAt: athlete.createdAt.toISOString(),
+    })
+  )
+})
 
 app.route('/v1', v1)
 
@@ -54,11 +78,11 @@ app.route('/v1', v1)
  * reach Postgres never reports healthy.
  */
 app.get('/health', async (c) => {
-  const { db, close } = await connect(databaseUrlOf(c.env))
+  const connection = await connect(databaseUrlOf(c.env))
   try {
-    await db.execute(sql`select 1`)
+    await connection.ping()
   } finally {
-    c.executionCtx.waitUntil(close())
+    c.executionCtx.waitUntil(connection.close())
   }
   return c.json({ status: 'ok' })
 })
@@ -70,7 +94,9 @@ app.onError((error, c) => {
     route: c.req.routePath,
     reason: errorIdentity(error),
   })
-  Sentry.captureException(error)
+  Sentry.captureException(error, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+  })
   return c.json({ error: 'internal' }, 500)
 })
 
@@ -79,6 +105,7 @@ export default Sentry.withSentry(
     // Empty locally, so nothing local reaches Sentry.
     dsn: env.SENTRY_DSN,
     environment: env.ENVIRONMENT,
+    beforeSend: (event, hint) => scrubEvent(event, hint.originalException),
   }),
   app
 )

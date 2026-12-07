@@ -13,7 +13,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 - **The glossary**, [`GLOSSARY.md`](GLOSSARY.md): the one meaning of each word TrainWise uses for its own ideas, such as Workout, Activity and Season Plan.
 - **A mobile app**, in `mobile/`: Expo and React Native, with Expo Router for screens and Uniwind for Tailwind styling.
 - **A backend**, in `backend/`: an API on Cloudflare Workers, Postgres on Neon behind Hyperdrive, and the Alchemy stack that deploys them.
-- **Shared configuration**, in `packages/`: the TypeScript and Vitest settings every workspace extends, and the repository's own checks.
+- **Shared packages**, in `packages/`: the TypeScript and Vitest settings every workspace extends with the repository's own checks, and the contract, the shapes the app and the API send each other.
 
 ## The stack, and why
 
@@ -69,6 +69,7 @@ To deploy the backend, follow [`backend/README.md`](backend/README.md#deploying)
 | `backend/tests/`         | The end-to-end scenarios                                             |
 | `backend/alchemy.run.ts` | The cloud set-up                                                     |
 | `packages/config/`       | Shared TypeScript and Vitest settings, and the repository's checks   |
+| `packages/contracts/`    | The request and response shapes the app and the API share            |
 | `.claude/skills/`        | How agents working here design screens, write docs and name things   |
 
 The owner also keeps private notes, such as their personal goals and the build plan, in a `.private/` folder that git ignores, so it is not in this repository.

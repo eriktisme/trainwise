@@ -3,6 +3,8 @@ services:
     image: postgres:17
     environment:
       POSTGRES_PASSWORD: local-only
+    volumes:
+      - ./domain/db/local-worker-login.sql:/docker-entrypoint-initdb.d/worker-login.sql:ro
     ports:
       - '127.0.0.1:${POSTGRES_PORT:?allocated by dev-env}:5432'
     healthcheck:
