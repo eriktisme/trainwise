@@ -11,18 +11,19 @@ The default branch is `master`.
 
 ## Commands
 
-| Intent                                        | Command                           |
-| --------------------------------------------- | --------------------------------- |
-| Everything that must pass                     | `pnpm check`                      |
-| Fix formatting                                | `pnpm format`                     |
-| Integration tests your branch reaches, Docker | `pnpm tests:integration:affected` |
-| Every integration test, Docker required       | `pnpm tests:integration`          |
-| Start the backend                             | `pnpm env:start backend`          |
-| Where this checkout's services are            | `pnpm env:info --json`            |
-| Stop what this checkout started               | `pnpm env:stop`                   |
-| Wipe the backend's local data                 | `pnpm env:reset backend`          |
-| Run the app on the iOS simulator              | `pnpm --filter mobile ios`        |
-| The app's Maestro flows, simulator running    | `pnpm --filter mobile e2e`        |
+| Intent                                        | Command                                |
+| --------------------------------------------- | -------------------------------------- |
+| Fix formatting                                | `pnpm format`                          |
+| One package's unit tests                      | `pnpm --filter <package> tests`        |
+| One unit spec                                 | `pnpm --filter <package> tests <path>` |
+| Integration tests your branch reaches, Docker | `pnpm tests:integration:affected`      |
+| Every integration test, Docker required       | `pnpm tests:integration`               |
+| Start the backend                             | `pnpm env:start backend`               |
+| Where this checkout's services are            | `pnpm env:info --json`                 |
+| Stop what this checkout started               | `pnpm env:stop`                        |
+| Wipe the backend's local data                 | `pnpm env:reset backend`               |
+| Run the app on the iOS simulator              | `pnpm --filter mobile ios`             |
+| The app's Maestro flows, simulator running    | `pnpm --filter mobile e2e`             |
 
 Use these rather than composing your own shell.
 
@@ -43,18 +44,20 @@ Use these rather than composing your own shell.
 
 ## Done means
 
-CI runs lint, type-check and the unit tests on what a pull request's changes reach, and on everything after a merge to `master`.
-It starts no Docker and no simulator, so the integration tests and Maestro flows below are on you.
-A pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.
+CI is the gate: a pull request merges only once its `CI passed` check is green.
+That check covers formatting, keys, boundaries, lint, type-check, the unit tests and the backend integration tests the change reaches, and on `master` all of them.
+Don't run every check locally; CI does that.
+It starts no simulator, so the Maestro flows below are on you.
 
 1. Work in a worktree on a branch: `git worktree add .claude/worktrees/<name> -b <name> origin/master`, then `pnpm install`.
-2. `pnpm check` exits 0.
-3. `pnpm tests:integration:affected` exits 0 if you touched the backend's runtime or a package it runs on.
-4. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
-5. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
-6. Open a pull request whose description follows `.github/pull_request_template.md`. The owner merges it.
+2. While you work, run only the tests for what you are changing, through the package's own scripts, such as `pnpm --filter backend tests <path>` or `pnpm --filter backend tests:integration:affected`.
+3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
+4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
+5. Push. The pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.
+6. Open a pull request, ready for review rather than a draft, so CI runs, whose description follows `.github/pull_request_template.md`.
    Write it to a file and pass it with `gh pr create --body-file`, in plain paragraphs, since GitHub shows every line break.
    Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
+7. Wait for `CI passed` to turn green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
 
 ## Never do
 
@@ -62,7 +65,7 @@ A pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint
 - **Never commit anything private.** No secrets, keys or people's details, in code, docs or commit messages. `pnpm secrets:check` catches the common keys, not all of them.
 - **Never copy `.private/` into git, a worktree or a doc.** It holds the owner's personal goals and the build plan, and lives only in the main checkout, where `.git/info/exclude` keeps it out of git. From a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../.private`.
 - **Never push to `master`.**
-- **Never make a package depend on an app.** `pnpm check` enforces it, and fails on any workspace missing its `turbo.json` tag.
+- **Never make a package depend on an app.** CI's lint job enforces it with `pnpm boundaries`, and CI's unit tests fail on any workspace missing its `turbo.json` tag.
 - **Never assume a port.** Ask `pnpm env:info --json`.
 - **Never deploy without being asked.** Deploying costs money, and a person decides when it happens.
 - **Never edit `mobile/ios` or `mobile/android`.** Expo generates them from `app.config.ts` and config plugins.
@@ -72,7 +75,7 @@ A pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint
 - **Code over documents.** The reason for a choice goes in a comment where it applies, the README of the area it shapes, or the pull request. There are no decision records.
 - **Make the smallest change that does the job.** Modify before you create, and add no option or layer for a single caller.
 - **Shared code comes last.** Code enters `packages/` once both the app and the backend need it, such as the API's types or the sync protocol. Until then, some duplication is the right answer.
-- **Every package and app has a `README.md` and an `AGENTS.md`.** The README holds the contract and the reasons, and `AGENTS.md` lists only the rules that cost the most when missed. `pnpm check` fails without them.
+- **Every package and app has a `README.md` and an `AGENTS.md`.** The README holds the contract and the reasons, and `AGENTS.md` lists only the rules that cost the most when missed. CI fails without them, in `packages/config`'s unit tests.
 - **A test earns its place by catching a mistake a person would notice.** Test through the public interface. Do not pin copy, repeat what the type checker proves, or assert on a mock you set up yourself.
 - **A test is done only once you have seen it fail.** Break the behaviour it names, run only that test, watch it fail for that reason, then put the code back. Name that one-line change in the pull request.
 - **Use the newest version of a dependency.** In the app, that means the newest one the current Expo SDK supports.
