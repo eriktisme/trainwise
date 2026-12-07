@@ -8,6 +8,27 @@
       "when": 1796567899863,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796628233654,
+      "tag": "0001_api_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796628234193,
+      "tag": "0002_athletes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796628242446,
+      "tag": "0003_athletes_access",
+      "breakpoints": true
     }
   ]
 }

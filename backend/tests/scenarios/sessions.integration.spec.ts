@@ -1,7 +1,9 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { Athlete } from '@repo/contracts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -11,6 +13,7 @@ beforeAll(async () => {
     without: [],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
+  await migratedDatabase(environment)
 })
 
 const me = (headers: Record<string, string> = {}) => {
@@ -20,13 +23,13 @@ const me = (headers: Record<string, string> = {}) => {
 }
 
 describe('sessions', () => {
-  it('knows a signed-in person by their Clerk user', async () => {
+  it('answers a signed-in person with their Athlete', async () => {
     const token = await clerk.sessionToken('user_2abc')
 
     const response = await me({ Authorization: `Bearer ${token}` })
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ userId: 'user_2abc' })
+    expect(Athlete.safeParse(await response.json()).success).toBe(true)
   })
 
   it('refuses a request without a session', async () => {

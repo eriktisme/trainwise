@@ -30,6 +30,9 @@ export default Alchemy.Stack(
 
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connection('hyperdrive', {
       origin: database.origin,
+      // A cached read could answer one athlete with a result read for
+      // another, behind the back of row-level security, so nothing is cached.
+      caching: { disabled: true },
     })
 
     const api = yield* Cloudflare.Worker('api', {
