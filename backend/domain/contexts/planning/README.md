@@ -24,11 +24,12 @@ The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `re
 - **Changing.** A change replaces every detail of the Goal Event with the ones it carries.
   A field added to the payload later is optional, so a change from an older app that leaves it out keeps the stored value rather than clearing it; none exists yet.
 - **Values no real Goal Event has.** The payload refuses a distance over 2,000 km, a Target over 14 days, a name with control characters and a date outside 2000 to 2999, as `invalid payload`, so nothing that reaches the database fails to fit it.
-- **At most 100.** An Athlete may have 100 Goal Events that are not removed; an add past that is refused as `too many goal events`.
+- **At most 100.** An Athlete may have 100 Goal Events; an add past that is refused as `too many goal events`.
   No real season has that many, and the cap keeps every Update able to carry them all.
-- **Removing.** A removed Goal Event is marked removed, never deleted, and no read shows it.
-  It stays so that a repeated add, which the app sends again whenever it did not hear the answer, finds it and cannot bring it back.
-  It cannot be changed afterwards, and removing it again is accepted and changes nothing.
+- **Removing.** A removed Goal Event is deleted, with every detail it held, since what an Athlete trains for can say more about them than they meant to keep.
+  A repeated add, which the app sends again whenever it did not hear the answer, cannot bring it back, because it carries the same Command ID and the ledger in `sync` answers it without running it.
+  Changing or removing it afterwards is refused as `goal event not found`.
+  The table's `removed_at` column, from when a removal only marked the row, is no longer written; the migration that made removing delete also deleted every row already marked, and a later deploy drops the column once no live Worker writes it.
 
 ## Season Plans
 
@@ -74,27 +75,27 @@ A Synthetic Athlete gets their Availability and an approved Season Plan from see
 
 The app makes a Goal Event's ID, a UUIDv7, on the phone, so every Command names it, and one that arrives twice changes nothing the second time, even before the ledger answers it.
 
-- `addGoalEvent` accepts a Goal Event whose ID the Athlete already has, removed or not, and keeps what was stored, even when its date has passed since.
+- `addGoalEvent` accepts a Goal Event whose ID the Athlete already has, and keeps what was stored, even when its date has passed since.
   An ID another Athlete has taken is refused as `already exists`, so the phone never shows a Goal Event the API did not keep.
 - `changeGoalEvent` sends every detail, so a repeat writes the same values again.
-- `removeGoalEvent` accepts a Goal Event that is already removed.
+- `removeGoalEvent` deletes the row, so a repeat that reached it would find nothing and be refused; the ledger answers it first, with the answer the first one got.
 
-The ledger of handled Commands in the `sync` context only stops the same Command running twice.
+The ledger of handled Commands in the `sync` context stops the same Command running twice.
 It does not order changes from different phones: a change made on one phone that arrives after a newer one made on another overwrites it.
 For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands in the order they were made.
 
 ## Where things are
 
-- **Use cases.** `addGoalEvent`, `changeGoalEvent` and `removeGoalEvent`, in `app/goal-events.ts`, each answering accepted, or refused with one of `goal event in the past`, `stretch target not harder`, `goal event not found`, `goal event removed` or `too many goal events`, and a sentence for the Athlete.
+- **Use cases.** `addGoalEvent`, `changeGoalEvent` and `removeGoalEvent`, in `app/goal-events.ts`, each answering accepted, or refused with one of `goal event in the past`, `stretch target not harder`, `goal event not found` or `too many goal events`, and a sentence for the Athlete.
   A Goal Event another Athlete owns is `goal event not found`, the same as one that does not exist.
   `index.ts` exports them as `planningCommands`, the handlers the API's registry runs in each Command's transaction.
-- **Reading.** `goalEventsOf` answers the Athlete's Goal Events that are not removed, soonest first.
+- **Reading.** `goalEventsOf` answers the Athlete's Goal Events, soonest first.
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
 - **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
-  The API may read and add a Goal Event, and update its details and when it was removed, but never delete one or change its ID, Athlete or creation time.
+  The API may read, add, change and delete a Goal Event, but never change its ID, Athlete or creation time.
   No query across athletes reads Goal Events yet, so `trainwise_jobs` holds nothing on the table.
 - **Season Plan tables.** `planning.season_plan_versions`, one row per Version, and `planning.season_plan_approvals`, one row per approval, keyed by the Version.
   The API may only read and add rows to either, never change or delete one, so a Version stays as it was made.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { GoalEvent } from '../domain/goal-event'
 import { addGoalEvent, changeGoalEvent, removeGoalEvent } from './goal-events'
-import type { GoalEventPorts, StoredGoalEvent } from './ports'
+import type { GoalEventPorts } from './ports'
 
 // Already 1 March everywhere: it is 01:00 twelve hours behind UTC.
 const NOW = new Date('2027-03-01T13:00:00Z')
@@ -11,22 +11,20 @@ const NOW = new Date('2027-03-01T13:00:00Z')
 const MAY = new Date('2027-05-01T13:00:00Z')
 
 const inMemory = () => {
-  const stored = new Map<string, StoredGoalEvent>()
+  const stored = new Map<string, GoalEvent>()
   const ports: GoalEventPorts = {
     goalEvents: {
       find: async (id) => stored.get(id) ?? null,
-      countLive: async () =>
-        [...stored.values()].filter(({ removed }) => !removed).length,
+      count: async () => stored.size,
       add: async (event) => {
         if (stored.has(event.id)) throw new Error('duplicate key value')
-        stored.set(event.id, { event, removed: false })
+        stored.set(event.id, event)
       },
       change: async (event) => {
-        stored.set(event.id, { event, removed: false })
+        stored.set(event.id, event)
       },
       remove: async (id) => {
-        const found = stored.get(id)
-        if (found !== undefined) stored.set(id, { ...found, removed: true })
+        stored.delete(id)
       },
     },
     now: () => NOW,
@@ -46,7 +44,7 @@ const halfMarathon = (): GoalEvent => ({
 })
 
 describe('addGoalEvent', () => {
-  it('refuses a Goal Event past the 100 an Athlete may have, and counts only those not removed', async () => {
+  it('refuses a Goal Event past the 100 an Athlete may have, and counts none removed', async () => {
     const { ports, stored } = inMemory()
     for (let i = 0; i < 100; i += 1)
       await addGoalEvent(ports, halfMarathon(), NOW)
@@ -71,7 +69,7 @@ describe('addGoalEvent', () => {
     expect(await addGoalEvent(ports, event, NOW)).toEqual({
       status: 'accepted',
     })
-    expect(stored.get(event.id)).toEqual({ event, removed: false })
+    expect(stored.get(event.id)).toEqual(event)
   })
 
   it('accepts a repeat and keeps what the first one stored', async () => {
@@ -82,7 +80,7 @@ describe('addGoalEvent', () => {
     const again = await addGoalEvent(ports, { ...event, name: 'Renamed' }, NOW)
 
     expect(again).toEqual({ status: 'accepted' })
-    expect(stored.get(event.id)?.event.name).toBe('Spring half marathon')
+    expect(stored.get(event.id)?.name).toBe('Spring half marathon')
   })
 
   it('accepts a repeat that arrives once its date has passed', async () => {
@@ -203,7 +201,7 @@ describe('changeGoalEvent', () => {
     expect(await changeGoalEvent(ports, changed, NOW)).toEqual({
       status: 'accepted',
     })
-    expect(stored.get(event.id)?.event).toEqual(changed)
+    expect(stored.get(event.id)).toEqual(changed)
   })
 
   it('refuses a Goal Event the Athlete does not have', async () => {
@@ -215,7 +213,7 @@ describe('changeGoalEvent', () => {
     })
   })
 
-  it('refuses a removed Goal Event and leaves it removed', async () => {
+  it('refuses a removed Goal Event and does not bring it back', async () => {
     const { ports, stored } = inMemory()
     const event = halfMarathon()
     await addGoalEvent(ports, event, NOW)
@@ -225,9 +223,9 @@ describe('changeGoalEvent', () => {
       await changeGoalEvent(ports, { ...event, name: 'Back' }, NOW)
     ).toMatchObject({
       status: 'refused',
-      reason: 'goal event removed',
+      reason: 'goal event not found',
     })
-    expect(stored.get(event.id)).toEqual({ event, removed: true })
+    expect(stored.has(event.id)).toBe(false)
   })
 
   it('refuses moving the date into the past', async () => {
@@ -241,7 +239,7 @@ describe('changeGoalEvent', () => {
       status: 'refused',
       reason: 'goal event in the past',
     })
-    expect(stored.get(event.id)?.event.date).toBe('2027-04-11')
+    expect(stored.get(event.id)?.date).toBe('2027-04-11')
   })
 
   it('accepts other changes to a Goal Event whose date has passed', async () => {
@@ -277,7 +275,7 @@ describe('changeGoalEvent', () => {
 })
 
 describe('removeGoalEvent', () => {
-  it('marks the Goal Event removed, and a repeat changes nothing', async () => {
+  it('removes the Goal Event with all its details, and a second removal finds nothing', async () => {
     const { ports, stored } = inMemory()
     const event = halfMarathon()
     await addGoalEvent(ports, event, NOW)
@@ -285,10 +283,11 @@ describe('removeGoalEvent', () => {
     expect(await removeGoalEvent(ports, event.id)).toEqual({
       status: 'accepted',
     })
-    expect(await removeGoalEvent(ports, event.id)).toEqual({
-      status: 'accepted',
+    expect(await removeGoalEvent(ports, event.id)).toMatchObject({
+      status: 'refused',
+      reason: 'goal event not found',
     })
-    expect(stored.get(event.id)).toEqual({ event, removed: true })
+    expect(stored.has(event.id)).toBe(false)
   })
 
   it('refuses a Goal Event the Athlete does not have', async () => {

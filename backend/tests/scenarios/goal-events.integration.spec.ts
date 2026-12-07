@@ -71,40 +71,42 @@ const marathon = (): AddGoalEvent => ({
   stretchTarget: { kind: 'time', seconds: 14_400 },
 })
 
-// Only the owner reads the table without a session, and sees a removed Goal Event too.
+// Only the owner reads the table without a session.
 const stored = (id: string) =>
   asOwner(
     ownerUrl,
-    'select name, priority, removed_at is not null as removed from planning.goal_events where id = $1',
+    'select name, priority from planning.goal_events where id = $1',
     [id]
   )
 
 describe('the Goal Event Commands', () => {
-  it('add, change and remove a Goal Event', async () => {
+  it('add, change and remove a Goal Event, which keeps none of its details, even when every Command arrives again', async () => {
     const event = marathon()
     const commands = [
       command('addGoalEvent', event),
       command('changeGoalEvent', { ...event, priority: 'B' }),
     ]
+    const remove = command('removeGoalEvent', { id: event.id })
 
     const answers = await send('user_goal_events', commands)
     const changed = await stored(event.id)
-    const removal = await send('user_goal_events', [
-      command('removeGoalEvent', { id: event.id }),
-    ])
+    const removal = await send('user_goal_events', [remove])
     const removed = await stored(event.id)
+    const repeated = await send('user_goal_events', [...commands, remove])
 
     expect(answers.map(({ status }) => status)).toEqual([
       'accepted',
       'accepted',
     ])
-    expect(changed).toEqual([
-      { name: 'Autumn marathon', priority: 'B', removed: false },
-    ])
+    expect(changed).toEqual([{ name: 'Autumn marathon', priority: 'B' }])
     expect(removal.map(({ status }) => status)).toEqual(['accepted'])
-    expect(removed).toEqual([
-      { name: 'Autumn marathon', priority: 'B', removed: true },
+    expect(removed).toEqual([])
+    expect(repeated.map(({ status }) => status)).toEqual([
+      'accepted',
+      'accepted',
+      'accepted',
     ])
+    expect(await stored(event.id)).toEqual([])
   })
 
   it('refuse a Goal Event dated in the past, and store nothing', async () => {
@@ -134,7 +136,7 @@ describe('the Goal Event Commands', () => {
       reason: 'already exists',
     })
     expect(await stored(event.id)).toEqual([
-      { name: 'Autumn marathon', priority: 'A', removed: false },
+      { name: 'Autumn marathon', priority: 'A' },
     ])
   })
 

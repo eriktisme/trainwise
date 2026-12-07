@@ -46,6 +46,7 @@ export const goalEvents = planningSchema
       createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),
+      // No longer written, since removing deletes the row; dropped once no live Worker marks one.
       removedAt: timestamp('removed_at', { withTimezone: true }),
     },
     (table) => [

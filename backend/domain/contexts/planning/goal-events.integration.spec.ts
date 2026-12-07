@@ -59,7 +59,7 @@ afterAll(async () => {
 })
 
 describe('Goal Events', () => {
-  it('change nothing when each command arrives again, even an add after its remove', async () => {
+  it('change nothing when an add or change arrives again, and a removal leaves nothing to remove twice', async () => {
     const event = marathon()
     const changed = { ...event, name: 'Autumn marathon, again' }
     const send = async (athlete: AthleteScope) => {
@@ -72,19 +72,16 @@ describe('Goal Events', () => {
       await send(athlete)
       return goalEventsOf(athlete)
     })
-    const lateAdd = await asFirst(async (athlete) => {
-      await removeGoalEvent(athlete, { id: event.id })
-      return {
-        remove: await removeGoalEvent(athlete, { id: event.id }),
-        add: await addGoalEvent(athlete, event, made()),
-        events: await goalEventsOf(athlete),
-      }
-    })
+    const removals = await asFirst(async (athlete) => ({
+      first: await removeGoalEvent(athlete, { id: event.id }),
+      second: await removeGoalEvent(athlete, { id: event.id }),
+      events: await goalEventsOf(athlete),
+    }))
 
     expect(repeated.filter(({ id }) => id === event.id)).toEqual([changed])
-    expect(lateAdd).toEqual({
-      remove: { status: 'accepted' },
-      add: { status: 'accepted' },
+    expect(removals).toEqual({
+      first: { status: 'accepted' },
+      second: expect.objectContaining({ reason: 'goal event not found' }),
       events: expect.not.arrayContaining([
         expect.objectContaining({ id: event.id }),
       ]),

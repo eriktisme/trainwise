@@ -16,11 +16,9 @@ export const postgresAthletesGoalEvents = ({
   return {
     find: async (id) => {
       const [row] = await tx.select().from(goalEvents).where(theirs(id))
-      return row === undefined
-        ? null
-        : { event: toGoalEvent(row), removed: row.removedAt !== null }
+      return row === undefined ? null : toGoalEvent(row)
     },
-    countLive: async () => {
+    count: async () => {
       const [row] = await tx
         .select({ live: count() })
         .from(goalEvents)
@@ -34,12 +32,11 @@ export const postgresAthletesGoalEvents = ({
         .insert(goalEvents)
         .values({ id: event.id, athleteId, ...toDetails(event) })
     },
-    // Never sets removed_at: the grant on it would let the database un-remove a Goal Event, and only this code forbids that.
     change: async (event) => {
       await tx.update(goalEvents).set(toDetails(event)).where(theirs(event.id))
     },
-    remove: async (id, at) => {
-      await tx.update(goalEvents).set({ removedAt: at }).where(theirs(id))
+    remove: async (id) => {
+      await tx.delete(goalEvents).where(theirs(id))
     },
   }
 }

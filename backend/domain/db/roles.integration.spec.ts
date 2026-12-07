@@ -242,13 +242,18 @@ describe('the API', () => {
     ])
   })
 
-  // A removed Goal Event stays, so a repeated add cannot bring it back; a Season Plan Version and its approval never change.
-  it('can mark a Goal Event removed but never delete one, or change its ID or Athlete, and only add Season Plan Versions and approvals', async () => {
+  // Removing deletes a Goal Event, so its details never stay; a Season Plan Version and its approval never change.
+  it('can remove a Goal Event, but never change its ID or Athlete, and only add Season Plan Versions and approvals', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
     )
 
     expect(privileges).toEqual([
+      {
+        table: 'planning.goal_events',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
       {
         table: 'planning.goal_events',
         privilege: 'INSERT',
