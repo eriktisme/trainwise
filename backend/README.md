@@ -205,7 +205,8 @@ ALCHEMY_STATE_PASSPHRASE=$(openssl rand -base64 32)   # run once, then paste the
 ```
 
 Without it a deploy stops; losing it loses every secret in the record, which a deploy would then have to make again.
-Neon's own record of the project still keeps its connection string as a plain value, which Alchemy's `Neon.Project` decides, not this repository.
+The passphrase does not cover everything: `@alchemy.run/neon` (2.0.0-beta.88) types `Neon.Project`'s `connectionUri` and `pooledConnectionUri` as plain strings, so the record, kept in the Cloudflare account, holds the owner's password in plaintext twice.
+Anyone who can read that record can sign in as the owner, which bypasses row-level security, until Alchemy marks both as secrets.
 
 Then:
 
