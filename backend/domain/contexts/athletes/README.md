@@ -13,7 +13,7 @@ Later slices fill the Athlete Profile with Thresholds, Zones and what TrainWise 
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
 - **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
-- **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, and `currentAthlete`, which reads that Athlete.
+- **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, and `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete.
   For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the four Commands of the same names, which the API's registry runs.
 
 ## Availability and Interruptions

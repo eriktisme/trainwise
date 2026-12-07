@@ -1,0 +1,27 @@
+import { eq } from 'drizzle-orm'
+
+import type { AthleteScope, Connection } from '@/domain/db/connection'
+
+import { athletes } from '../adapters/tables'
+
+/**
+ * Runs `work` in one transaction as a real Athlete, for a background job, as
+ * a request from them would. Answers undefined for a Synthetic Athlete or one
+ * that is gone, since trainwise_jobs, which looks the User up, sees neither.
+ */
+export const asRealAthlete = async <T>(
+  connection: Connection,
+  athleteId: string,
+  work: (athlete: AthleteScope) => Promise<T>
+): Promise<T | undefined> => {
+  const [found] = await connection.acrossAthletes((tx) =>
+    tx
+      .select({ userId: athletes.userId })
+      .from(athletes)
+      .where(eq(athletes.id, athleteId))
+  )
+  if (found === undefined) return undefined
+  return connection.asUser(found.userId, (user) =>
+    work(user.forAthlete(athleteId))
+  )
+}

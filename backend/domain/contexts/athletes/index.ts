@@ -45,6 +45,7 @@ export type {
 export { currentAthlete } from './queries/athlete'
 export { availabilityOf } from './queries/availability'
 export { interruptionsOf } from './queries/interruptions'
+export { asRealAthlete } from './queries/real-athlete'
 
 const portsFor = (user: UserScope): SignInPorts<AthleteScope> => ({
   usersAthlete: postgresUsersAthlete(user),

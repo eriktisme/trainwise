@@ -1,0 +1,161 @@
+import type { Hono } from 'hono'
+
+/** About two a day, going back from now, so a phone shows a believable history. */
+const DEFAULT_HISTORY = 400
+
+const TYPES = ['Run', 'Ride', 'WeightTraining', 'Run', 'Yoga', 'VirtualRide']
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+// Intervals.icu writes the Athlete's local time without a zone; the fake Athlete lives at UTC+1.
+const localTime = (at: Date) => {
+  const local = new Date(at.getTime() + 60 * 60 * 1000)
+  return `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}T${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}:${pad(local.getUTCSeconds())}`
+}
+
+/** The fake Athlete's history, newest first, the same every time for the same count. */
+export const fakeHistory = (count: number, now = Date.now()) => {
+  const day = 24 * 60 * 60 * 1000
+  const lastMidnight = Math.floor(now / day) * day
+  return Array.from({ length: count }, (_, index) => {
+    const type = TYPES[index % TYPES.length] ?? 'Run'
+    const start = new Date(
+      lastMidnight -
+        Math.floor(index / 2) * day -
+        (index % 2 === 0 ? 10 : 6) * 60 * 60 * 1000
+    )
+    const moving = 1800 + (index % 7) * 600
+    const endurance = type === 'Run' || type.endsWith('Ride')
+    return {
+      id: `i${900000 - index}`,
+      start_date: start.toISOString().replace('.000Z', 'Z'),
+      start_date_local: localTime(start),
+      type,
+      name: `${type === 'WeightTraining' ? 'Strength' : type} ${count - index}`,
+      moving_time: moving,
+      elapsed_time: moving + 120,
+      ...(endurance
+        ? {
+            distance: type === 'Run' ? moving * 3.1 : moving * 8.4,
+            average_heartrate: 138 + (index % 11),
+          }
+        : {}),
+      ...(type.endsWith('Ride')
+        ? { icu_average_watts: 190 + (index % 30) }
+        : {}),
+      icu_training_load: Math.round(moving / 45),
+    }
+  })
+}
+
+interface Failure {
+  readonly status: number
+  times: number
+  readonly retryAfter?: string
+}
+
+interface Listed {
+  readonly token: string | undefined
+  readonly newest: string | null
+  readonly status: number
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Intervals.icu's list of Activities, with the controls a test needs: how
+ * long the history is, failing the next requests, holding one until a test
+ * lets it go, and every request it answered.
+ */
+export const addFakeActivities = (
+  app: Hono,
+  athleteId: string,
+  isLive: (token: string) => boolean
+): void => {
+  let history = fakeHistory(DEFAULT_HISTORY)
+  let failure: Failure | undefined
+  let holding = false
+  let held = 0
+  let paceMs = 0
+  const listed: Listed[] = []
+
+  app.get('/api/v1/athlete/:id/activities', async (c) => {
+    const token = /^Bearer (\S+)$/.exec(
+      c.req.header('Authorization') ?? ''
+    )?.[1]
+    const newest = c.req.query('newest') ?? null
+    const answer = (status: number) => {
+      listed.push({ token, newest, status })
+      return status
+    }
+    if (token === undefined || !isLive(token))
+      return c.json({ error: 'unauthorized' }, answer(401) as 401)
+    if (c.req.param('id') !== athleteId && c.req.param('id') !== '0')
+      return c.json({ error: 'forbidden' }, answer(403) as 403)
+    if (c.req.query('oldest') === undefined)
+      return c.json({ error: 'oldest is required' }, answer(400) as 400)
+    if (holding) {
+      held += 1
+      // Polls rather than awaits a promise another request resolves, which workerd does not allow.
+      const until = Date.now() + 9000
+      const isHeld = () => holding && Date.now() < until
+      while (isHeld()) await sleep(20)
+      held -= 1
+    }
+    if (paceMs > 0) await sleep(paceMs)
+    if (failure !== undefined && failure.times > 0) {
+      failure.times -= 1
+      const { status, retryAfter } = failure
+      return c.json(
+        { error: 'failed on purpose' },
+        answer(status) as 500,
+        retryAfter === undefined ? {} : { 'Retry-After': retryAfter }
+      )
+    }
+    // Still answered when the token was revoked while the request waited, so a test sees a late request.
+    if (!isLive(token))
+      return c.json({ error: 'unauthorized' }, answer(401) as 401)
+    const limit = Number(c.req.query('limit') ?? history.length)
+    const fields = (c.req.query('fields') ?? '').split(',').filter(Boolean)
+    const page = history
+      .filter(
+        (activity) => newest === null || activity.start_date_local <= newest
+      )
+      .slice(0, limit)
+      .map((activity) =>
+        fields.length === 0
+          ? activity
+          : Object.fromEntries(
+              Object.entries(activity).filter(([field]) =>
+                fields.includes(field)
+              )
+            )
+      )
+    answer(200)
+    return c.json(page)
+  })
+
+  app.post('/_fake/history', async (c) => {
+    const { count } = await c.req.json<{ count: number }>()
+    history = fakeHistory(count)
+    return c.json({ count })
+  })
+  app.post('/_fake/activities/fail', async (c) => {
+    failure = await c.req.json<Failure>()
+    return c.json(failure)
+  })
+  app.post('/_fake/activities/hold', (c) => {
+    holding = true
+    return c.json({ holding })
+  })
+  app.post('/_fake/activities/release', (c) => {
+    holding = false
+    return c.json({ holding })
+  })
+  // For the simulator: slows every page, so progress shows on Home.
+  app.post('/_fake/activities/pace', async (c) => {
+    paceMs = (await c.req.json<{ ms: number }>()).ms
+    return c.json({ paceMs })
+  })
+  app.get('/_fake/activities/requests', (c) => c.json({ listed, held }))
+}

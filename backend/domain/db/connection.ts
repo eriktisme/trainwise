@@ -22,6 +22,11 @@ export interface AthleteScope {
 export interface ConnectOptions {
   /** Called once a transaction that asked for it has committed, and never inside one. */
   readonly relay?: () => void
+  /**
+   * `jobs` for the jobs Worker's login, which inherits nothing, so `asUser`
+   * takes the API's role for its one transaction.
+   */
+  readonly login?: 'api' | 'jobs'
 }
 
 export interface Connection {
@@ -32,6 +37,10 @@ export interface Connection {
   ) => Promise<T>
   /** For the jobs Worker's login, which holds nothing until a transaction takes the relay's role. */
   readonly asRelay: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>
+  /** For the jobs Worker's login: reads across real Athletes as trainwise_jobs, never Synthetic ones. */
+  readonly acrossAthletes: <T>(
+    work: (tx: Transaction) => Promise<T>
+  ) => Promise<T>
   readonly close: () => Promise<void>
 }
 
@@ -70,7 +79,7 @@ export const connect = async (
   const db = drizzle({ client })
   let busy = false
   const inTransaction = async <T>(
-    first: SQL,
+    first: readonly SQL[],
     work: (tx: Transaction) => Promise<T>
   ): Promise<T> => {
     // Two calls at once would share one transaction.
@@ -79,7 +88,7 @@ export const connect = async (
     let open = true
     try {
       return await db.transaction(async (raw) => {
-        await raw.execute(first)
+        for (const statement of first) await raw.execute(statement)
         try {
           return await work(guarded(raw, () => open))
         } finally {
@@ -100,8 +109,13 @@ export const connect = async (
         relay = true
       }
       const result = await inTransaction(
-        // Transaction-local, so it never reaches the next transaction on a pooled connection.
-        sql`select set_config('app.user_id', ${userId}, true)`,
+        [
+          ...(options.login === 'jobs'
+            ? [sql`set local role trainwise_api`]
+            : []),
+          // Transaction-local, so it never reaches the next transaction on a pooled connection.
+          sql`select set_config('app.user_id', ${userId}, true)`,
+        ],
         (tx) =>
           work({
             tx,
@@ -112,7 +126,10 @@ export const connect = async (
       if (relay) options.relay?.()
       return result
     },
-    asRelay: (work) => inTransaction(sql`set local role trainwise_relay`, work),
+    asRelay: (work) =>
+      inTransaction([sql`set local role trainwise_relay`], work),
+    acrossAthletes: (work) =>
+      inTransaction([sql`set local role trainwise_jobs`], work),
     close: () => client.end(),
   }
 }

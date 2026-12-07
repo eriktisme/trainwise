@@ -42,6 +42,21 @@ const developerClerk = (): Record<string, string> => {
 const LOCAL_PROVIDER_TOKEN_KEY =
   '6c6f63616c2d6f6e6c792d70726f76696465722d746f6b656e2d6b65792d3031'
 
+// The API and the jobs Worker reach the same Intervals.icu, the fake one unless the developer opts in.
+const intervalsBindings = async (
+  settings: Readonly<Record<string, string>>,
+  addressOf: (target: string, service: string) => Promise<string>
+): Promise<Record<string, string>> =>
+  localIntervalsBindings(
+    settings,
+    Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
+    () =>
+      addressOf('backend', 'intervals').then(
+        (address) => `http://${address}`,
+        () => ''
+      )
+  )
+
 // Seeds only Users without an Athlete yet, so an existing season never moves under a screen.
 const seedLocal = async (workerUrl: string): Promise<void> => {
   loadDeveloperEnv()
@@ -88,7 +103,14 @@ export default defineManifest({
   testSettings: { intervals: 'fake' },
   services: {
     postgres: { kind: 'compose', engine: 'postgres' },
-    // Its own process, so its Cron Triggers answer on its own port; started first, for the API's binding to it.
+    // Before the Workers, whose bindings name its address.
+    intervals: {
+      kind: 'worker',
+      configs: ['tests/fake-intervals/wrangler.json'],
+      sources: ['tests/fake-intervals'],
+      readinessPath: '/health',
+    },
+    // Its own process, so its Cron Triggers answer on its own port; started before the API, for the API's binding to it.
     jobs: {
       kind: 'worker',
       configs: ['workers/jobs/wrangler.json'],
@@ -99,14 +121,11 @@ export default defineManifest({
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
+        PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
+        // Only the address: the Import needs no OAuth client.
+        INTERVALS_URL:
+          (await intervalsBindings(settings, addressOf)).INTERVALS_URL ?? '',
       }),
-    },
-    // Before the API, whose bindings name its address.
-    intervals: {
-      kind: 'worker',
-      configs: ['tests/fake-intervals/wrangler.json'],
-      sources: ['tests/fake-intervals'],
-      readinessPath: '/health',
     },
     api: {
       kind: 'worker',
@@ -119,17 +138,7 @@ export default defineManifest({
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
-        ...(await localIntervalsBindings(
-          settings,
-          Object.keys(settings).length === 0 && loadDeveloperEnv()
-            ? process.env
-            : {},
-          () =>
-            addressOf('backend', 'intervals').then(
-              (address) => `http://${address}`,
-              () => ''
-            )
-        )),
+        ...(await intervalsBindings(settings, addressOf)),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()
           : {

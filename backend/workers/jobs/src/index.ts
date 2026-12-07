@@ -6,6 +6,11 @@ import {
   type WorkflowStep,
 } from 'cloudflare:workers'
 
+import {
+  type ImportEnd,
+  importIntervalsHistory,
+  type IntervalsConnected,
+} from '@/domain/contexts/providers'
 import { connect, type Connection } from '@/domain/db/connection'
 import {
   forgetHandled,
@@ -20,7 +25,10 @@ import {
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
+import { importInstanceId } from './import-instance'
 import { runOf } from './schedule'
+
+export { IntervalsBudget } from './intervals-budget'
 
 const SERVICE = 'jobs'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -37,7 +45,7 @@ const withConnection = async <T>(
 ): Promise<T> => {
   const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
   if (url === '') throw new Error('The jobs Worker has no database to reach.')
-  const connection = await connect(url)
+  const connection = await connect(url, { login: 'jobs' })
   try {
     return await use(connection)
   } finally {
@@ -45,13 +53,46 @@ const withConnection = async <T>(
   }
 }
 
-// One per message type; #15 and #16 add the real ones.
-const HANDLERS: Readonly<Record<MessageType, Handler>> = {
-  noop: async () => {},
+/** What the HistoryImport Workflow is started with: IDs and a time, never a token. */
+export interface ImportParams {
+  readonly athleteId: string
+  readonly connectedAt: string
 }
 
-const handlerOf = (type: string): Handler | undefined =>
-  Object.hasOwn(HANDLERS, type) ? HANDLERS[type as MessageType] : undefined
+// Named after the Connection, so a second delivery of the message finds the Import already started.
+const startImport = async (
+  env: JobsEnv,
+  athleteId: string,
+  payload: IntervalsConnected
+): Promise<void> => {
+  const id = importInstanceId(athleteId, new Date(payload.connectedAt))
+  const params: ImportParams = { athleteId, connectedAt: payload.connectedAt }
+  try {
+    await env.HISTORY_IMPORT.create({ id, params })
+  } catch (error) {
+    await env.HISTORY_IMPORT.get(id).catch(() => {
+      throw error
+    })
+  }
+}
+
+// One per message type; #16 adds the Sync's.
+const handlersFor = (env: JobsEnv): Readonly<Record<MessageType, Handler>> => ({
+  noop: async () => {},
+  'intervals connected': (message) =>
+    startImport(
+      env,
+      message.athleteId,
+      message.payload as unknown as IntervalsConnected
+    ),
+})
+
+const handlerOf = (env: JobsEnv, type: string): Handler | undefined => {
+  const handlers = handlersFor(env)
+  return Object.hasOwn(handlers, type)
+    ? handlers[type as MessageType]
+    : undefined
+}
 
 /** Names its message type as its code, so a log line and Sentry say which, without a message. */
 class MessageFailed extends Error {
@@ -72,7 +113,7 @@ const deliver = async (
     for (const message of batch.messages) {
       const { id, type } = message.body
       try {
-        const handle = handlerOf(type)
+        const handle = handlerOf(env, type)
         if (handle === undefined)
           throw new MessageFailed('UnknownMessageType', type)
         const outcome = await handleOnce(connection, message.body, handle)
@@ -220,4 +261,42 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
 export const NightlyRun = Sentry.instrumentWorkflowWithSentry(
   sentryOptions,
   NightlyRunSteps
+)
+
+const PAGE_STEP = {
+  retries: { limit: 8, delay: '15 seconds', backoff: 'exponential' },
+  timeout: '2 minutes',
+} as const
+
+/** Brings in an Athlete's history from Intervals.icu once they connect, one page per step. */
+class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
+  override async run(event: WorkflowEvent<ImportParams>, step: WorkflowStep) {
+    const budget = this.env.INTERVALS_BUDGET.getByName('intervals')
+    const end: ImportEnd = await importIntervalsHistory(
+      {
+        withConnection: (use) => withConnection(this.env, use),
+        athleteId: event.payload.athleteId,
+        connectedAt: new Date(event.payload.connectedAt),
+        steps: {
+          // Each step's result is plain data, which is all a Workflow can keep.
+          do: (name, work) => step.do(name, PAGE_STEP, work as never) as never,
+          sleep: (name, ms) => step.sleep(name, ms),
+        },
+        budget: {
+          take: () => budget.take(),
+          pauseUntil: (at) => budget.pauseUntil(at),
+        },
+      },
+      {
+        intervalsUrl: this.env.INTERVALS_URL,
+        tokenKey: this.env.PROVIDER_TOKEN_KEY,
+      }
+    )
+    log({ service: SERVICE, event: `import ${end}` })
+  }
+}
+
+export const HistoryImport = Sentry.instrumentWorkflowWithSentry(
+  sentryOptions,
+  HistoryImportSteps
 )

@@ -18,8 +18,8 @@ import type {
 
 import { handledMessages, messages } from './tables'
 
-/** Every kind of message a producer may record; #15 and #16 add the real ones. */
-export const MESSAGE_TYPES = ['noop'] as const
+/** Every kind of message a producer may record; #16 adds the Sync's. */
+export const MESSAGE_TYPES = ['noop', 'intervals connected'] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]
 

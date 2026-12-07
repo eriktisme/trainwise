@@ -107,19 +107,25 @@ export default Alchemy.Stack(
       }
     )
 
+    // Seals Intervals.icu tokens at rest; the API seals them and the jobs Worker opens them for the Import.
+    const providerTokenKey = (yield* Alchemy.Random('provider-token-key')).text
+
     const messages = yield* Cloudflare.Queues.Queue('messages')
     const deadLetters = yield* Cloudflare.Queues.Queue('dead-letters')
-    const [workflow] = jobsWrangler.workflows
+    const [workflow, importWorkflow] = jobsWrangler.workflows
+    const [budget] = jobsWrangler.durable_objects.bindings
     const [delivery, deadLettering] = jobsWrangler.queues.consumers
     const [relayBinding] = wrangler.services
     if (
       workflow === undefined ||
+      importWorkflow === undefined ||
+      budget === undefined ||
       delivery === undefined ||
       deadLettering === undefined ||
       relayBinding === undefined
     )
       throw new Error(
-        "A wrangler.json has lost the jobs Workflow, a queue consumer or the API's binding to the jobs Worker."
+        "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or the API's binding to the jobs Worker."
       )
 
     const jobs = yield* Cloudflare.Worker('jobs', {
@@ -138,10 +144,20 @@ export default Alchemy.Stack(
           workflowName: workflow.name,
           className: workflow.class_name,
         }),
+        HISTORY_IMPORT: Cloudflare.Workflow(importWorkflow.class_name, {
+          workflowName: importWorkflow.name,
+          className: importWorkflow.class_name,
+        }),
+        // One instance holds every request to Intervals.icu to the app-wide limits.
+        INTERVALS_BUDGET: Cloudflare.DurableObject(budget.class_name, {
+          className: budget.class_name,
+        }),
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
         SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
         DEAD_LETTER_QUEUE: deadLetters.queueName,
+        INTERVALS_URL: 'https://intervals.icu',
+        PROVIDER_TOKEN_KEY: providerTokenKey,
       },
     })
 
@@ -198,8 +214,8 @@ export default Alchemy.Stack(
         INTERVALS_URL: 'https://intervals.icu',
         INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),
-        // Seals Intervals.icu tokens at rest; replacing it means every Athlete connects again.
-        PROVIDER_TOKEN_KEY: (yield* Alchemy.Random('provider-token-key')).text,
+        // Replacing it means every Athlete connects again.
+        PROVIDER_TOKEN_KEY: providerTokenKey,
         ...rateLimits,
       },
       domain: API_HOST,

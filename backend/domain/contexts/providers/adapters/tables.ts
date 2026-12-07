@@ -1,4 +1,5 @@
 import {
+  integer,
   pgSchema,
   primaryKey,
   text,
@@ -7,8 +8,9 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import { PROVIDERS } from '../domain/connection'
+import { IMPORT_STATUSES } from '../domain/import'
 
-// Grants, policies and FORCE are in 0012_providers_access.sql, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in 0012_providers_access.sql and 0020_imports_access.sql, which drizzle-kit cannot write.
 export const providersSchema = pgSchema('providers')
 
 export const provider = providersSchema.enum('provider', PROVIDERS)
@@ -25,6 +27,28 @@ export const connections = providersSchema
       // Sealed with the Worker's key, so the database alone never hands out a token.
       sealedAccessToken: text('sealed_access_token').notNull(),
       connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
+    },
+    (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]
+  )
+  .enableRLS()
+
+export const importStatus = providersSchema.enum(
+  'import_status',
+  IMPORT_STATUSES
+)
+
+// One per Athlete and Provider: connecting again starts a new Import in its place.
+export const imports = providersSchema
+  .table(
+    'imports',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      provider: provider('provider').notNull(),
+      // The Connection it runs for, so an Import outlived by a newer Connection stops.
+      connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
+      status: importStatus('status').notNull(),
+      activities: integer('activities').notNull().default(0),
+      finishedAt: timestamp('finished_at', { withTimezone: true }),
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]
   )
