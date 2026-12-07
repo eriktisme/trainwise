@@ -15,6 +15,8 @@ const inMemory = () => {
   const ports: GoalEventPorts = {
     goalEvents: {
       find: async (id) => stored.get(id) ?? null,
+      countLive: async () =>
+        [...stored.values()].filter(({ removed }) => !removed).length,
       add: async (event) => {
         if (stored.has(event.id)) throw new Error('duplicate key value')
         stored.set(event.id, { event, removed: false })
@@ -44,6 +46,24 @@ const halfMarathon = (): GoalEvent => ({
 })
 
 describe('addGoalEvent', () => {
+  it('refuses a Goal Event past the 100 an Athlete may have, and counts only those not removed', async () => {
+    const { ports, stored } = inMemory()
+    for (let i = 0; i < 100; i += 1)
+      await addGoalEvent(ports, halfMarathon(), NOW)
+    const extra = halfMarathon()
+
+    const refusal = await addGoalEvent(ports, extra, NOW)
+    const [first] = stored.keys()
+    await removeGoalEvent(ports, first ?? '')
+    const afterRemoving = await addGoalEvent(ports, extra, NOW)
+
+    expect(refusal).toMatchObject({
+      status: 'refused',
+      reason: 'too many goal events',
+    })
+    expect(afterRemoving).toEqual({ status: 'accepted' })
+  })
+
   it('stores the Goal Event', async () => {
     const { ports, stored } = inMemory()
     const event = halfMarathon()

@@ -12,7 +12,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it.
-- `src/goal-events.ts`: the payloads of the Commands that add, change and remove a Goal Event, with its `Priority` and `Target`, as [Goal Events](#goal-events) describes.
+- `src/goal-events.ts`: `GoalEvent`, a Goal Event as an Update brings it, and the payloads of the Commands that add, change and remove a Goal Event, with its `Priority` and `Target`, as [Goal Events](#goal-events) describes.
 - `src/availability.ts`: `Availability`, when and how much the Athlete can usually train, `SetAvailability`, the payload of the command that replaces it, and `AvailabilityRefusal`, why the API refused one.
 - `src/interruptions.ts`: `Interruption`, a dated period that limits training, which the app shows as time off, the payloads `AddInterruption`, `ChangeInterruption` and `EndInterruption`, and `InterruptionRefusal`.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`.
@@ -37,6 +37,12 @@ A 429 means the app asked too often: it tries again later and shows no failure.
 
 Thresholds and Zones are small and change rarely, so each page carries them whole, rather than as changes: the phone replaces what it held with them.
 They are null until TrainWise first copied them from Intervals.icu, and absent from an API older than them, when the phone keeps what it had.
+
+Goal Events do not follow the cursor: every page carries all of the Athlete's Goal Events, `goalEvents`, and the phone replaces its own with them.
+A Goal Event missing from the set has been removed, so the set needs no list of removed IDs that would only grow.
+An Athlete may have at most 100 at once, which the planning context enforces, so the set stays smaller than one page of Activities.
+A phone that missed a change, or was reinstalled, has them all after its next Update.
+If that limit ever needs to rise much past 100, Goal Events should move to the cursor instead, with a time each one last changed.
 
 The cursor is opaque to the app, which stores it with the page's records in one transaction.
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.

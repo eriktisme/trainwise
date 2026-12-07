@@ -9,6 +9,7 @@ import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
+import { replaceGoalEvents } from '@/goal-events/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
 
@@ -152,6 +153,10 @@ export const storePage = (
     }
     // Absent from an API older than Thresholds, which leaves what the phone has; read only, so outside the rebuild.
     if (page.thresholds !== undefined) replaceThresholds(tx, page.thresholds)
+    // Absent from an API older than Goal Events in Updates, which leaves what the phone has.
+    if (page.goalEvents !== undefined)
+      for (const table of [schema.confirmedGoalEvents, schema.goalEvents])
+        replaceGoalEvents(tx, table, page.goalEvents)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

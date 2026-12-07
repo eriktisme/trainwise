@@ -1,4 +1,10 @@
-import type { Sport, ThresholdSport, Zone } from '@repo/contracts'
+import type {
+  GoalEventSport,
+  Priority,
+  Sport,
+  ThresholdSport,
+  Zone,
+} from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 import {
   check,
@@ -30,6 +36,34 @@ export const activities = sqliteTable(
 export const confirmedActivities = sqliteTable(
   'confirmed_activities',
   activityColumns()
+)
+
+const goalEventColumns = () => ({
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** The day it is held, as YYYY-MM-DD where it is held, so it orders as text. */
+  date: text('date').notNull(),
+  sport: text('sport').$type<GoalEventSport>().notNull(),
+  distanceMeters: integer('distance_meters').notNull(),
+  priority: text('priority').$type<Priority>().notNull(),
+  /** Null when the minimum Target is simply finishing. */
+  minimumTargetSeconds: integer('minimum_target_seconds'),
+  /** Null when there is no stretch Target. */
+  stretchTargetSeconds: integer('stretch_target_seconds'),
+})
+
+/** The Goal Events screens show: what TrainWise confirmed, with the Athlete's unsent changes on top. */
+export const goalEvents = sqliteTable(
+  'goal_events',
+  goalEventColumns(),
+  // Screens list Goal Events soonest first.
+  (table) => [index('goal_events_date').on(table.date)]
+)
+
+/** The Goal Events as TrainWise last confirmed them, from Updates, which `goal_events` is rebuilt from. */
+export const confirmedGoalEvents = sqliteTable(
+  'confirmed_goal_events',
+  goalEventColumns()
 )
 
 /** How far the phone's last Update got, in a single row. */

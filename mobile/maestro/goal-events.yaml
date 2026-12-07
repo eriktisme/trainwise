@@ -1,0 +1,135 @@
+# An Athlete adds a Goal Event, is told what to fix first, changes its Priority, and removes it.
+# Saving applies the change on the phone at once, so each step shows before TrainWise answers.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: goal-events-link
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+# A Goal Event left by an earlier run is removed first.
+- runFlow:
+    when:
+      visible:
+        id: goal-event-Maestro half marathon
+    commands:
+      - tapOn:
+          id: goal-event-Maestro half marathon
+      - scrollUntilVisible:
+          element:
+            id: remove-goal-event
+      - tapOn:
+          id: remove-goal-event
+      - tapOn: Remove
+# With none, the list says what goes here and offers to add one.
+- runFlow:
+    when:
+      visible: No goal events yet
+    commands:
+      - takeScreenshot: goal-events-empty
+- scrollUntilVisible:
+    element: Add a goal event
+- tapOn: Add a goal event
+- extendedWaitUntil:
+    visible: Add a goal event
+    timeout: 15000
+- takeScreenshot: goal-event-empty-form
+# Saving an empty form says what is missing, beside each field.
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+- scrollUntilVisible:
+    element: Give the event a name.
+    direction: UP
+- assertVisible: Give the event a name.
+- assertVisible: Choose the day it is held.
+- tapOn:
+    id: goal-event-name
+- inputText: Maestro half marathon
+- tapOn:
+    id: goal-event-date
+- tapOn: Next Month
+- tapOn: '15'
+- scrollUntilVisible:
+    element:
+      id: goal-event-distance
+- tapOn:
+    id: goal-event-distance
+- inputText: '21.1'
+# A number pad has no return key; a tap outside the field puts it away.
+- tapOn: Distance in km
+- tapOn: A · the main goal.*
+- scrollUntilVisible:
+    element:
+      id: goal-event-stretch
+- tapOn:
+    id: goal-event-minimum
+- inputText: '1:45'
+- tapOn:
+    id: goal-event-stretch
+- inputText: '1:50'
+- tapOn: Stretch
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+# A stretch time slower than the minimum is refused before it is saved.
+- scrollUntilVisible:
+    element: Your stretch time needs to be faster.*
+    direction: UP
+- tapOn:
+    id: goal-event-stretch
+- eraseText: 10
+- inputText: '1:40'
+- tapOn: Stretch
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+- assertVisible: '.*Priority A'
+- takeScreenshot: goal-event-list
+# Changing it opens the same form with what was saved.
+- tapOn:
+    id: goal-event-Maestro half marathon
+- extendedWaitUntil:
+    visible: Change goal event
+    timeout: 15000
+- tapOn: C · for fun or practice.*
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+- extendedWaitUntil:
+    visible: '.*Priority C'
+    timeout: 15000
+- tapOn:
+    id: goal-event-Maestro half marathon
+- scrollUntilVisible:
+    element:
+      id: remove-goal-event
+- tapOn:
+    id: remove-goal-event
+- tapOn: Remove
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+# Removing leaves the form first, so it never shows the removed Goal Event as gone.
+- assertNotVisible:
+    id: goal-event-gone
+- assertNotVisible:
+    id: goal-event-Maestro half marathon
+- tapOn: Back to Home
+- assertVisible:
+    id: goal-events-link

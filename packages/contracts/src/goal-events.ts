@@ -55,6 +55,11 @@ const GoalEventDetails = {
   stretchTarget: TimeTarget.nullable(),
 }
 
+/** A Goal Event as the phone keeps it, which an Update brings. */
+export const GoalEvent = z.object(GoalEventDetails)
+
+export type GoalEvent = z.infer<typeof GoalEvent>
+
 /** The payload of the command that adds a Goal Event. */
 export const AddGoalEvent = z.object(GoalEventDetails)
 

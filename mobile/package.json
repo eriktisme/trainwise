@@ -20,6 +20,7 @@
     "@clerk/expo-native-components": "1.1.0",
     "@expo-google-fonts/inter": "0.4.2",
     "@expo/metro-runtime": "58.0.18",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@repo/contracts": "workspace:*",
     "@sentry/react-native": "8.38.0",
     "drizzle-orm": "catalog:",

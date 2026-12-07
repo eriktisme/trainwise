@@ -4,6 +4,7 @@ import {
   type Command,
   type CommandAnswer,
   CommandAnswers,
+  UpdatePage,
 } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -40,6 +41,16 @@ const send = async (
   })
   expect(response.status).toBe(200)
   return CommandAnswers.parse(await response.json()).answers
+}
+
+const updateOf = async (userId: string): Promise<UpdatePage> => {
+  const url = environment.services.api?.url
+  if (url === undefined) throw new Error('The API is not running.')
+  const response = await fetch(`${url}/v1/updates`, {
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+  })
+  expect(response.status).toBe(200)
+  return UpdatePage.parse(await response.json())
 }
 
 const command = (name: string, payload: unknown): Command => ({
@@ -125,5 +136,25 @@ describe('the Goal Event Commands', () => {
     expect(await stored(event.id)).toEqual([
       { name: 'Autumn marathon', priority: 'A', removed: false },
     ])
+  })
+
+  it("come back to a fresh phone in an Update, without the removed ones, and never to another Athlete's", async () => {
+    const kept = marathon()
+    const dropped = {
+      ...marathon(),
+      name: 'Spring half',
+      priority: 'C',
+    } as const
+    await send('user_goal_events_update', [
+      command('addGoalEvent', kept),
+      command('addGoalEvent', dropped),
+      command('removeGoalEvent', { id: dropped.id }),
+    ])
+
+    const update = await updateOf('user_goal_events_update')
+    const someoneElse = await updateOf('user_goal_events_update_other')
+
+    expect(update.goalEvents).toEqual([kept])
+    expect(someoneElse.goalEvents).toEqual([])
   })
 })

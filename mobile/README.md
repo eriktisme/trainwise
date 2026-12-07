@@ -14,6 +14,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
 - `src/outbox`, the outbox that keeps each change the Athlete makes until TrainWise answers it, described under [Sending changes](#sending-changes).
 - `src/activities`, how an Activity reads on screen.
+- `src/goal-events`, the Athlete's Goal Events on the phone: their applies, the form's checks and what each of its actions does, and how one reads on screen, described under [Goal Events](#goal-events).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -196,6 +197,26 @@ Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its ico
 Each tab sits inside `Tabs.Protected`, so one its Stage has not turned on is closed to links as well as hidden.
 A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)` in `src/app/(app)`, where the signed-in stack shows it above the tab bar.
 
+## Goal Events
+
+An Athlete adds the events they train for, says how much each matters, and the time they would be happy with, as [`GLOSSARY.md`](../GLOSSARY.md) names Goal Events, Priority and Target.
+Until the Plan tab turns on in Stage 2, Home reaches them through a Goal events row, which opens `goal-events`, the list, soonest first.
+The list opens `goal-event`, the form that adds one, or with `?id=` changes or removes it.
+
+The form checks what TrainWise would refuse before it saves, in `src/goal-events/form.ts`: a name, a day that has not passed, a distance up to 2,000 km, times in hours and minutes with the stretch one faster than the one the Athlete would be happy with, and no more than 100 Goal Events.
+A blank first time means simply finishing.
+A distance takes a comma as a decimal mark only with one or two digits after it, so "1,200" is refused rather than read as 1.2 km.
+Under each time the form reads it back in words, such as "45 h 00 min", and it warns, without refusing, when the first time is slower than 20 min per km running or 5 km/h cycling.
+What each edit and save does is in `src/goal-events/form-state.ts`; a form saves once, so a second tap on Save adds nothing.
+Each Goal Event is saved as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, so it shows in the list at once, with or without signal.
+A change TrainWise still refuses, such as one held offline until its day passed, shows on the list as "A change was not saved", with TrainWise's reason, and the Goal Event goes back to how TrainWise has it.
+
+`goal_events` and its confirmed copy hold them.
+Every Update page brings all of the Athlete's Goal Events, and the phone replaces both tables with them, so a removed one drops out and a reinstalled phone has them back after its first Update.
+Changes still waiting in the outbox are replayed on top, as for any change, and a page from an older API without Goal Events leaves them alone.
+The day is a calendar date with no time, kept as `YYYY-MM-DD`, so it reads the same in any time zone.
+The form's date picker is `@react-native-community/datetimepicker`, a native module, so a build from before it needs `pnpm ios` again.
+
 ## Numbers and dates
 
 A time, distance or pace reads the same on every screen, so an Activity's "1 h 25" on Home is never "1:25" somewhere else.
@@ -320,7 +341,8 @@ A phone can run an older build for weeks and then jump several versions, so a mi
 ## Building a screen
 
 A screen is made from `src/ui`: `Screen` for the safe area, scrolling and the link back, `Text` for every word, and the other pieces for the rest.
-`Text` names Inter for each of its roles, title, heading, body and caption, because React Native has no default font, so text written with React Native's own `Text` shows in the system font.
+`Text` names Inter for each of its roles, title, heading, body, caption and label, because React Native has no default font, so text written with React Native's own `Text` shows in the system font.
+Each role has its colour, muted for a caption and foreground for the rest, and `tone` changes it, since two colour classes on one element do not say which wins.
 Each piece meets the same bar, so a screen built from them does too:
 
 - Every control is at least 44 points and tells VoiceOver its role and label; icons beside words are hidden from it.

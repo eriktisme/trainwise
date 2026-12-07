@@ -1,0 +1,79 @@
+import type { GoalEvent } from '@repo/contracts'
+import { asc, eq } from 'drizzle-orm'
+
+import * as schema from '@/db/schema'
+import type { Apply } from '@/outbox/replay'
+import type { PhoneDatabase } from '@/update/update'
+
+export type GoalEventRow = typeof schema.goalEvents.$inferSelect
+
+export const toRow = (event: GoalEvent): GoalEventRow => ({
+  id: event.id,
+  name: event.name,
+  date: event.date,
+  sport: event.sport,
+  distanceMeters: event.distanceMeters,
+  priority: event.priority,
+  minimumTargetSeconds:
+    event.minimumTarget.kind === 'time' ? event.minimumTarget.seconds : null,
+  stretchTargetSeconds: event.stretchTarget?.seconds ?? null,
+})
+
+export const fromRow = (row: GoalEventRow): GoalEvent => ({
+  id: row.id,
+  name: row.name,
+  date: row.date,
+  sport: row.sport,
+  distanceMeters: row.distanceMeters,
+  priority: row.priority,
+  minimumTarget:
+    row.minimumTargetSeconds === null
+      ? { kind: 'finish' }
+      : { kind: 'time', seconds: row.minimumTargetSeconds },
+  stretchTarget:
+    row.stretchTargetSeconds === null
+      ? null
+      : { kind: 'time', seconds: row.stretchTargetSeconds },
+})
+
+// A repeated add keeps what is there, as TrainWise does.
+export const applyAdd: Apply<'addGoalEvent'> = (tx, event) => {
+  tx.insert(schema.goalEvents).values(toRow(event)).onConflictDoNothing().run()
+}
+
+export const applyChange: Apply<'changeGoalEvent'> = (tx, event) => {
+  const { id, ...details } = toRow(event)
+  tx.update(schema.goalEvents)
+    .set(details)
+    .where(eq(schema.goalEvents.id, id))
+    .run()
+}
+
+export const applyRemove: Apply<'removeGoalEvent'> = (tx, { id }) => {
+  tx.delete(schema.goalEvents).where(eq(schema.goalEvents.id, id)).run()
+}
+
+/** Replaces the Goal Events in `table`, the shown one or its confirmed copy, with an Update page's whole set. */
+export const replaceGoalEvents = (
+  tx: PhoneDatabase,
+  table: typeof schema.goalEvents | typeof schema.confirmedGoalEvents,
+  events: readonly GoalEvent[]
+): void => {
+  tx.delete(table).run()
+  for (const event of events) tx.insert(table).values(toRow(event)).run()
+}
+
+/** The Athlete's Goal Events, soonest first. */
+export const readGoalEvents = (db: PhoneDatabase): GoalEventRow[] =>
+  db
+    .select()
+    .from(schema.goalEvents)
+    .orderBy(asc(schema.goalEvents.date), asc(schema.goalEvents.id))
+    .all()
+
+/** One of the Athlete's Goal Events, or undefined when it is not on the phone. */
+export const readGoalEvent = (
+  db: PhoneDatabase,
+  id: string
+): GoalEventRow | undefined =>
+  db.select().from(schema.goalEvents).where(eq(schema.goalEvents.id, id)).get()

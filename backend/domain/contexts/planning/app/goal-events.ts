@@ -4,6 +4,7 @@ import {
   earliestToday,
   type GoalEvent,
   refusalFor,
+  MOST_GOAL_EVENTS,
   refused,
 } from '../domain/goal-event'
 import type { GoalEventPorts } from './ports'
@@ -19,6 +20,8 @@ export const addGoalEvent = async (
   if ((await goalEvents.find(event.id)) !== null) return ACCEPTED
   const refusal = refusalFor(event, earliestToday(madeAt, now()))
   if (refusal !== null) return refused(refusal)
+  if ((await goalEvents.countLive()) >= MOST_GOAL_EVENTS)
+    return refused('too many goal events')
   await goalEvents.add(event)
   return ACCEPTED
 }

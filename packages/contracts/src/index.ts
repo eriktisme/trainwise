@@ -15,6 +15,7 @@ export {
 export {
   AddGoalEvent,
   ChangeGoalEvent,
+  GoalEvent,
   GoalEventSport,
   Priority,
   RemoveGoalEvent,

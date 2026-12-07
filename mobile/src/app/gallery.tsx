@@ -6,6 +6,8 @@ import { ScopedTheme } from 'uniwind'
 import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
+import { ChoiceList } from '@/ui/choice-list'
+import { DateField } from '@/ui/date-field'
 import { ListRow } from '@/ui/list-row'
 import { NumberedSteps } from '@/ui/numbered-steps'
 import { Screen } from '@/ui/screen'
@@ -17,6 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { StepProgress } from '@/ui/step-progress'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
+import { TextField } from '@/ui/text-field'
 import { ZoneChip } from '@/ui/zone-chip'
 import { ZoneRow } from '@/ui/zone-row'
 import { zoneBandsOf } from '@/thresholds/describe'
@@ -40,6 +43,18 @@ const GALLERY_BANDS = zoneBandsOf({
   setAt: null,
 })
 const RANGES = ['6 weeks', '3 months', '1 year'] as const
+const PRIORITIES = [
+  {
+    value: 'A',
+    title: 'A · the main goal',
+    detail: 'The season is built to peak here.',
+  },
+  {
+    value: 'B',
+    title: 'B · important',
+    detail: 'A short taper, but training carries on around it.',
+  },
+] as const
 
 const nothing = () => undefined
 
@@ -87,6 +102,7 @@ export default function Gallery() {
     '3 months'
   )
   const [tab, chooseTab] = useActionState(choose<Tab>, 'home')
+  const [priority, choosePriority] = useActionState(choose<'A' | 'B'>, 'B')
   const dark = theme === 'Dark'
 
   return (
@@ -229,6 +245,43 @@ export default function Gallery() {
               options={RANGES}
               value={range}
               onChange={act(chooseRange)}
+            />
+          </Section>
+
+          <Section title="Form fields">
+            <TextField
+              label="Event"
+              defaultValue="Autumn half marathon"
+              onChangeText={nothing}
+            />
+            <View className="gap-4">
+              <TextField
+                label="Happy with"
+                defaultValue=""
+                placeholder="e.g. 1:45"
+                onChangeText={nothing}
+              />
+              <TextField
+                label="Stretch"
+                defaultValue="1:50"
+                problem="Your stretch time needs to be faster than the time you would be happy with."
+                onChangeText={nothing}
+              />
+            </View>
+            <DateField
+              label="Date"
+              value={null}
+              valueText={null}
+              initial={new Date(2027, 9, 3)}
+              open={false}
+              onToggle={nothing}
+              onChange={nothing}
+            />
+            <ChoiceList
+              label="How much does it matter?"
+              choices={PRIORITIES}
+              value={priority}
+              onChange={act(choosePriority)}
             />
           </Section>
 
