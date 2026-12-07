@@ -1,13 +1,13 @@
 import type { Activity, UpdatePage } from '@repo/contracts'
 import { and, eq, inArray } from 'drizzle-orm'
-import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
+import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
 
-export type PhoneDatabase = BaseSQLiteDatabase<'sync', unknown, typeof schema>
+export type PhoneDatabase = SQLiteAsyncDatabase<'sync', unknown>
 
 type Failure = Extract<ApiResult<unknown>, { ok: false }>
 

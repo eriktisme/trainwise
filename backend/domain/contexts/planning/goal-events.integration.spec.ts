@@ -101,7 +101,9 @@ describe('Goal Events', () => {
     const second = await asSecond(async (athlete) => ({
       events: await goalEventsOf(athlete),
       forgetsToFilter: (
-        await athlete.tx.execute(sql`select id from planning.goal_events`)
+        await athlete.tx.execute<{ id: string }>(
+          sql`select id from planning.goal_events`
+        )
       ).rows,
       change: await changeGoalEvent(
         athlete,
@@ -110,7 +112,7 @@ describe('Goal Events', () => {
       ),
       remove: await removeGoalEvent(athlete, { id: event.id }),
       updatesAround: (
-        await athlete.tx.execute(
+        await athlete.tx.execute<{ id: string }>(
           sql`update planning.goal_events set name = 'Taken' where id = ${event.id} returning id`
         )
       ).rows,

@@ -97,7 +97,7 @@ describe('Availability and Interruptions in Postgres', () => {
     // xmin is the transaction that last wrote a row, so a rewrite with equal values still moves it.
     const versions = async (athlete: AthleteScope) =>
       (
-        await athlete.tx.execute(
+        await athlete.tx.execute<{ xmin: string }>(
           sql`select xmin::text from athletes.availabilities union all select xmin::text from athletes.interruptions`
         )
       ).rows
@@ -139,7 +139,7 @@ describe('another athlete', () => {
       add: await addInterruption(athlete, { ...theirs, restriction: null }),
       // Forgets to filter by athlete, as a buggy query would.
       seen: (
-        await athlete.tx.execute(
+        await athlete.tx.execute<{ id: string }>(
           sql`select id from athletes.interruptions union all select athlete_id from athletes.availabilities`
         )
       ).rows,

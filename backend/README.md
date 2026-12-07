@@ -155,7 +155,7 @@ It also reads the catalogue as the owner, so a mistake fails it even where no te
 - a view, materialized view or foreign table it can read, unless the view is `security_invoker`;
 - a SECURITY DEFINER function it can call other than `athletes.current_athlete_id()`.
 
-`0001_roles.sql` also revokes `EXECUTE` from `PUBLIC` on every function the owner makes from then on, since Postgres grants it by default.
+The `roles` migration also revokes `EXECUTE` from `PUBLIC` on every function the owner makes from then on, since Postgres grants it by default.
 
 ### The pattern a new context copies
 
@@ -176,7 +176,7 @@ The `SELECT` around it makes Postgres call it once per query rather than once pe
 
 ### Roles and Neon
 
-The roles are made by `0001_roles.sql`.
+The roles are made by the `roles` migration, `domain/db/migrations/20261207080635_roles`.
 It assumes one login, the owner, runs every migration: the login that creates a role administers it, and another login could not change it later.
 A second login running them fails with "permission denied to grant role".
 
@@ -344,7 +344,8 @@ curl "http://127.0.0.1:<port>/cdn-cgi/local/scheduled?cron=0+*+*+*+*"   # relay 
 ## Changing the database
 
 1. Change the context's tables in `domain/contexts/<name>/adapters/tables.ts`, with `.enableRLS()` on each, and for a new context export them from `domain/db/schema.ts`.
-2. `pnpm --filter backend db:generate` writes the SQL to `domain/db/migrations`.
+2. `pnpm --filter backend db:generate` writes the SQL to `domain/db/migrations`, as a folder per migration holding `migration.sql` and drizzle-kit's `snapshot.json`.
+   The deploy reads only this layout, which drizzle-kit 1.0 writes; Alchemy refuses the older one with a `meta/_journal.json`.
 3. For a new schema or table, `pnpm --filter backend exec drizzle-kit generate --custom --name <name>_access` makes an empty migration; write its grants, policies and `FORCE` there, as [the pattern](#the-pattern-a-new-context-copies) shows.
    drizzle-kit writes neither grants nor the function the policies call, so the policies live in SQL too.
 4. Read the SQL, and commit it with the schema.

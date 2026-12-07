@@ -11,14 +11,13 @@ import { addCommand, readOutbox } from '@/outbox/outbox'
 import type { PhoneDatabase } from '@/update/update'
 
 import { phoneDatabases } from './databases'
-import * as schema from './schema'
 
 // Files in a folder of their own, opened and migrated as the app does on the phone.
 const onThisPhone = () => {
   const folder = mkdtempSync(join(tmpdir(), 'phone-'))
   return phoneDatabases<PhoneDatabase>((name) => {
     const client = new Database(join(folder, name))
-    const db = drizzle({ client, schema })
+    const db = drizzle({ client })
     migrate(db, {
       migrationsFolder: new URL('./migrations', import.meta.url).pathname,
     })

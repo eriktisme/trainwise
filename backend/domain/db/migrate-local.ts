@@ -34,7 +34,7 @@ const withClient = async (
 
 export const migrateLocal = (ownerUrl: string): Promise<void> =>
   withClient(ownerUrl, (client) =>
-    migrate(drizzle(client), { migrationsFolder: MIGRATIONS })
+    migrate(drizzle({ client }), { migrationsFolder: MIGRATIONS })
   )
 
 // A database made before local-worker-login.sql named a login has that login without this password.

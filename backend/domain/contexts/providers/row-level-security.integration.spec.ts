@@ -63,7 +63,7 @@ describe('Connections', () => {
   it("are only the athlete's own, from a query that forgets to filter", async () => {
     const answer = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
-      return tx.execute(
+      return tx.execute<{ sealed_access_token: string }>(
         sql`select sealed_access_token from providers.connections`
       )
     })

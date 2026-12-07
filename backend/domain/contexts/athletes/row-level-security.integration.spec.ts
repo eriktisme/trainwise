@@ -59,7 +59,7 @@ describe('row-level security', () => {
   it('answers a second athlete asking for the first one with not found', async () => {
     const answer = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
-      return tx.execute(
+      return tx.execute<{ id: string }>(
         sql`select id from athletes.athletes where id = ${first}`
       )
     })
@@ -71,8 +71,10 @@ describe('row-level security', () => {
     const answers = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
       return {
-        athletes: await tx.execute(sql`select id from athletes.athletes`),
-        profiles: await tx.execute(
+        athletes: await tx.execute<{ id: string }>(
+          sql`select id from athletes.athletes`
+        ),
+        profiles: await tx.execute<{ id: string }>(
           sql`select athlete_id as id from athletes.athlete_profiles`
         ),
       }
@@ -112,7 +114,7 @@ describe('row-level security', () => {
     const answer = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
       await tx.execute(sql`select set_config('app.athlete_id', ${first}, true)`)
-      return tx.execute(
+      return tx.execute<{ id: string }>(
         sql`select athlete_id as id from athletes.athlete_profiles where athlete_id = ${first}`
       )
     })
@@ -124,11 +126,11 @@ describe('row-level security', () => {
     const answers = await connection.asUser('user_second', async (user) => {
       const { tx } = await signIn(user)
       await tx.execute(sql`reset role`)
-      const afterReset = await tx.execute(
+      const afterReset = await tx.execute<{ id: string }>(
         sql`select athlete_id as id from athletes.athlete_profiles`
       )
       await tx.execute(sql`select set_config('role', 'none', true)`)
-      const afterNone = await tx.execute(
+      const afterNone = await tx.execute<{ id: string }>(
         sql`select athlete_id as id from athletes.athlete_profiles`
       )
       return { afterReset, afterNone }
@@ -140,7 +142,7 @@ describe('row-level security', () => {
 
   it('connects as a login that cannot bypass row-level security', async () => {
     const answer = await connection.asUser('user_second', (user) =>
-      user.tx.execute(
+      user.tx.execute<{ rolbypassrls: boolean; rolsuper: boolean }>(
         sql`select rolbypassrls, rolsuper from pg_roles where rolname = session_user`
       )
     )

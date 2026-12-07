@@ -113,7 +113,9 @@ describe("the jobs Worker's login", () => {
       })
       .catch(codeOf)
     const inside = await jobs.asRelay((tx) =>
-      tx.execute(sql`select count(*)::int as count from outbox.messages`)
+      tx.execute<{ count: number }>(
+        sql`select count(*)::int as count from outbox.messages`
+      )
     )
 
     expect(outside).toBe(INSUFFICIENT_PRIVILEGE)

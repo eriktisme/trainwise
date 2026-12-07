@@ -2,9 +2,7 @@ import { type SQL, sql } from 'drizzle-orm'
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
 
-import * as schema from './schema'
-
-type Database = NodePgDatabase<typeof schema>
+type Database = NodePgDatabase
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 
@@ -37,12 +35,29 @@ export interface Connection {
   readonly close: () => Promise<void>
 }
 
-const guarded = (tx: Transaction, isOpen: () => boolean): Transaction =>
-  new Proxy(tx, {
-    get: (target, property, receiver) => {
-      if (!isOpen())
-        throw new Error('A transaction was used after it had ended.')
-      return Reflect.get(target, property, receiver)
+// Drizzle binds a query to its transaction when it is built, so every builder the transaction hands out is guarded too.
+const guarded = <T extends object>(target: T, isOpen: () => boolean): T =>
+  new Proxy(target, {
+    get: (object, property) => {
+      if (!isOpen()) {
+        const ended = new Error('A transaction was used after it had ended.')
+        // Awaiting a query made in the transaction rejects, as a promise would.
+        if (property === 'then')
+          return (
+            onFulfilled?: (value: never) => unknown,
+            onRejected?: (reason: unknown) => unknown
+          ) => Promise.reject(ended).then(onFulfilled, onRejected)
+        throw ended
+      }
+      const value: unknown = Reflect.get(object, property, object)
+      if (typeof value !== 'function' || property === 'constructor')
+        return value
+      return (...args: unknown[]) => {
+        const result: unknown = Reflect.apply(value, object, args)
+        return typeof result === 'object' && result !== null
+          ? guarded(result, isOpen)
+          : result
+      }
     },
   })
 
@@ -52,7 +67,7 @@ export const connect = async (
 ): Promise<Connection> => {
   const client = new Client({ connectionString: url })
   await client.connect()
-  const db = drizzle(client, { schema })
+  const db = drizzle({ client })
   let busy = false
   const inTransaction = async <T>(
     first: SQL,

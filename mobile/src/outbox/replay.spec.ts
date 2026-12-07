@@ -19,7 +19,7 @@ import { sendWaiting } from './outbox'
 import type { AnyApplies } from './replay'
 
 const openDatabase = (): PhoneDatabase => {
-  const db = drizzle({ client: new Database(':memory:'), schema })
+  const db = drizzle({ client: new Database(':memory:') })
   migrate(db, {
     migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
   })

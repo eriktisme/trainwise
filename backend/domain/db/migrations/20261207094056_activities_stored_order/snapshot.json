@@ -1,0 +1,72 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c17399ca-6360-4834-babc-bf4c30d01234",
+  "prevIds": [
+    "9ba2eedc-345a-4590-b4e9-b6b8020a6eef"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "activities",
+        "activities_athlete_created_at"
+      ],
+      "writes": [
+        "s|idx|training.activities_athlete_created_at",
+        "n|idx|training.activities_athlete_created_at",
+        "e|idx|training.activities_athlete_created_at",
+        "n|rel|training.activities_athlete_created_at"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training",
+        "n|col|training.activities.athlete_id",
+        "n|col|training.activities.created_at",
+        "n|col|training.activities.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "activities_athlete_created_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

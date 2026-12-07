@@ -1,0 +1,196 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "369ff134-d017-47c6-8387-808791606e01",
+  "prevIds": [
+    "20d6ba5e-0eac-4888-9b78-438f4b536de8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "sync"
+      ],
+      "writes": [
+        "s|sch|sync",
+        "n|sch|sync",
+        "e|sch|sync"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "sync",
+        "handled_commands"
+      ],
+      "writes": [
+        "s|tbl|sync.handled_commands",
+        "n|tbl|sync.handled_commands",
+        "e|tbl|sync.handled_commands",
+        "n|rel|sync.handled_commands",
+        "n|type|sync.handled_commands",
+        "n|rel|sync.handled_commands_athlete_id_command_id_pk"
+      ],
+      "reads": [
+        "n|sch|sync"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "sync",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "name": "handled_commands",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "command_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "handled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "handled_commands_athlete_id_command_id_pk",
+        "columns": [
+          "athlete_id",
+          "command_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "handled_commands",
+        "name": "handled_commands_answer",
+        "value": "\"sync\".\"handled_commands\".\"outcome\" is null or \"sync\".\"handled_commands\".\"outcome\" = 'accepted' or (\"sync\".\"handled_commands\".\"outcome\" = 'refused' and \"sync\".\"handled_commands\".\"reason\" is not null and \"sync\".\"handled_commands\".\"message\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

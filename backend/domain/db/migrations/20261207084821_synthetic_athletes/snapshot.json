@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6066ed74-445b-413d-8423-c904ff6df8d1",
+  "prevIds": [
+    "ec330fb9-4564-4bf0-9083-b6c0695be62c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athletes",
+        "synthetic"
+      ],
+      "writes": [
+        "s|col|athletes.athletes.synthetic",
+        "n|col|athletes.athletes.synthetic",
+        "e|col|athletes.athletes.synthetic"
+      ],
+      "reads": [
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athletes",
+        "name": "synthetic",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

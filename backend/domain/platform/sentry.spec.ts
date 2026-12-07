@@ -104,7 +104,7 @@ describe('scrubEvent', () => {
     const scrubbed = scrubEvent(eventOf(error), error)
 
     expect(scrubbed.exception?.values?.at(-1)?.value).toBe(
-      'Error < DatabaseError 23505'
+      'DrizzleQueryError < DatabaseError 23505'
     )
   })
 

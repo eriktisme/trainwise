@@ -1,0 +1,304 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f5355de5-ed98-4a47-996d-c24243683fac",
+  "prevIds": [
+    "c2e0f6ef-c713-49e0-8a35-44d90350e9ae"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "outbox",
+        "messages",
+        "messages_waiting"
+      ],
+      "writes": [
+        "s|idx|outbox.messages_waiting",
+        "n|idx|outbox.messages_waiting",
+        "e|idx|outbox.messages_waiting",
+        "n|rel|outbox.messages_waiting"
+      ],
+      "reads": [
+        "n|tbl|outbox.messages",
+        "n|sch|outbox",
+        "n|col|outbox.messages.id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "949a5c33b511e135"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "training",
+        "activities"
+      ],
+      "writes": [
+        "s|ck|training.activities.activities_duration_positive"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training",
+        "n|col|training.activities.duration_seconds",
+        "e|col|training.activities.duration_seconds"
+      ],
+      "sqlHash": "0888b047190b311b"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "training",
+        "activities"
+      ],
+      "writes": [
+        "s|ck|training.activities.activities_training_load_not_negative"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training",
+        "n|col|training.activities.training_load",
+        "e|col|training.activities.training_load"
+      ],
+      "sqlHash": "0dc81b087bbd079b"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "sync",
+        "handled_commands"
+      ],
+      "writes": [
+        "s|ck|sync.handled_commands.handled_commands_answer"
+      ],
+      "reads": [
+        "n|tbl|sync.handled_commands",
+        "n|sch|sync",
+        "n|col|sync.handled_commands.outcome",
+        "n|col|sync.handled_commands.reason",
+        "n|col|sync.handled_commands.message",
+        "e|col|sync.handled_commands.outcome",
+        "e|col|sync.handled_commands.reason",
+        "e|col|sync.handled_commands.message"
+      ],
+      "sqlHash": "09666ece192d9063"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "planning",
+        "goal_events"
+      ],
+      "writes": [
+        "s|ck|planning.goal_events.goal_events_name_not_blank"
+      ],
+      "reads": [
+        "n|tbl|planning.goal_events",
+        "n|sch|planning",
+        "n|col|planning.goal_events.name",
+        "e|col|planning.goal_events.name"
+      ],
+      "sqlHash": "99be3f246559a4b2"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "planning",
+        "goal_events"
+      ],
+      "writes": [
+        "s|ck|planning.goal_events.goal_events_distance_positive"
+      ],
+      "reads": [
+        "n|tbl|planning.goal_events",
+        "n|sch|planning",
+        "n|col|planning.goal_events.distance_meters",
+        "e|col|planning.goal_events.distance_meters"
+      ],
+      "sqlHash": "156d99bd67f7b852"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "planning",
+        "goal_events"
+      ],
+      "writes": [
+        "s|ck|planning.goal_events.goal_events_minimum_target_positive"
+      ],
+      "reads": [
+        "n|tbl|planning.goal_events",
+        "n|sch|planning",
+        "n|col|planning.goal_events.minimum_target_seconds",
+        "e|col|planning.goal_events.minimum_target_seconds"
+      ],
+      "sqlHash": "b0cf3e6112058778"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "planning",
+        "goal_events"
+      ],
+      "writes": [
+        "s|ck|planning.goal_events.goal_events_stretch_target_harder"
+      ],
+      "reads": [
+        "n|tbl|planning.goal_events",
+        "n|sch|planning",
+        "n|col|planning.goal_events.stretch_target_seconds",
+        "n|col|planning.goal_events.minimum_target_seconds",
+        "e|col|planning.goal_events.stretch_target_seconds",
+        "e|col|planning.goal_events.minimum_target_seconds"
+      ],
+      "sqlHash": "3cec7f4b1cfa4ffe"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "availabilities"
+      ],
+      "writes": [
+        "s|ck|athletes.availabilities.availabilities_minutes_per_week"
+      ],
+      "reads": [
+        "n|tbl|athletes.availabilities",
+        "n|sch|athletes",
+        "n|col|athletes.availabilities.minutes_per_week",
+        "e|col|athletes.availabilities.minutes_per_week"
+      ],
+      "sqlHash": "117f62fb300dd5d5"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "interruptions"
+      ],
+      "writes": [
+        "s|ck|athletes.interruptions.interruptions_ends_after_start"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes",
+        "n|col|athletes.interruptions.ends_on",
+        "n|col|athletes.interruptions.starts_on",
+        "e|col|athletes.interruptions.ends_on",
+        "e|col|athletes.interruptions.starts_on"
+      ],
+      "sqlHash": "93be86bacac07b97"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "interruptions"
+      ],
+      "writes": [
+        "s|ck|athletes.interruptions.interruptions_medical_only"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes",
+        "n|col|athletes.interruptions.type",
+        "n|col|athletes.interruptions.restriction",
+        "n|col|athletes.interruptions.ends_on",
+        "e|col|athletes.interruptions.type",
+        "e|col|athletes.interruptions.restriction",
+        "e|col|athletes.interruptions.ends_on"
+      ],
+      "sqlHash": "79f7db67767db377"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"outbox\",\"messages_waiting\"]",
+      "set": {
+        "where": "\"relayed_at\" is null"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"training\",\"activities\",\"activities_duration_positive\"]",
+      "set": {
+        "value": "\"duration_seconds\" > 0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"training\",\"activities\",\"activities_training_load_not_negative\"]",
+      "set": {
+        "value": "\"training_load\" >= 0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"sync\",\"handled_commands\",\"handled_commands_answer\"]",
+      "set": {
+        "value": "\"outcome\" is null or \"outcome\" = 'accepted' or (\"outcome\" = 'refused' and \"reason\" is not null and \"message\" is not null)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"planning\",\"goal_events\",\"goal_events_name_not_blank\"]",
+      "set": {
+        "value": "btrim(\"name\") <> ''"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"planning\",\"goal_events\",\"goal_events_distance_positive\"]",
+      "set": {
+        "value": "\"distance_meters\" > 0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"planning\",\"goal_events\",\"goal_events_minimum_target_positive\"]",
+      "set": {
+        "value": "\"minimum_target_seconds\" > 0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"planning\",\"goal_events\",\"goal_events_stretch_target_harder\"]",
+      "set": {
+        "value": "\"stretch_target_seconds\" > 0 and \"stretch_target_seconds\" < coalesce(\"minimum_target_seconds\", 2147483647)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"athletes\",\"availabilities\",\"availabilities_minutes_per_week\"]",
+      "set": {
+        "value": "\"minutes_per_week\" between 30 and 2400 and \"minutes_per_week\" % 30 = 0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"athletes\",\"interruptions\",\"interruptions_ends_after_start\"]",
+      "set": {
+        "value": "\"ends_on\" >= \"starts_on\""
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"athletes\",\"interruptions\",\"interruptions_medical_only\"]",
+      "set": {
+        "value": "\"type\" in ('illness', 'injury', 'surgery') or (\"restriction\" is null and \"ends_on\" is not null)"
+      }
+    }
+  ]
+}
