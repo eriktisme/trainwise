@@ -14,6 +14,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
+- `src/commands.ts`: `Command`, one change the Athlete made on the phone, `COMMAND_PAYLOADS`, each Command's name and the shape of its payload, and what `POST /v1/commands` takes and answers.
 - `src/index.ts`: everything the package exports.
 
 ## Updates
@@ -27,6 +28,21 @@ When `hasMore` is true, the app asks again straight away with the page's cursor.
 
 The cursor is opaque to the app, which stores it with the page's records in one transaction.
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
+
+## Commands
+
+An Update brings TrainWise's changes to the phone; a Command, as [`GLOSSARY.md`](../../GLOSSARY.md) names it, carries one change the Athlete made the other way.
+The app saves the change on the phone at once and keeps its Command in an outbox until it has signal.
+
+A Command has an `id`, a UUIDv7 made on the phone, a `name` from `COMMAND_PAYLOADS`, a `payload` of that name's shape, and `createdAt`, when the Athlete made it.
+`POST /v1/commands` takes `{ commands }`, up to `COMMAND_BATCH_LIMIT`, in the order they were made, and answers `{ answers }`, one per Command and in the same order:
+
+- `{ id, status: 'accepted' }`, or
+- `{ id, status: 'refused', reason, message }`: `reason` for code, such as `invalid payload`, and `message` one sentence the app shows the Athlete.
+
+The same Command sent again gets the same answer and changes nothing, so the app may always send again when it is not sure an answer arrived.
+When a Command fails with an error rather than a refusal, the answers stop before it, and the app sends it and the rest again later.
+A new Command adds its name and payload to `COMMAND_PAYLOADS`, as [the sync context](../../backend/domain/contexts/sync/README.md#adding-a-command) describes.
 
 ## Using it
 

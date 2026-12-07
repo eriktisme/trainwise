@@ -1,0 +1,77 @@
+import { z } from 'zod'
+
+/**
+ * Every Command the app may send, by name, with the shape of its payload.
+ * A context adds its own here, and the API refuses a name it does not list.
+ */
+export const COMMAND_PAYLOADS = {
+  /** Changes nothing: it exists so the protocol can be tried, and only the local API accepts it. */
+  noop: z.object({
+    /** What the local API does with it, so a test can ask for each answer. */
+    outcome: z.enum(['accept', 'refuse', 'fail']),
+  }),
+} as const
+
+export type CommandName = keyof typeof COMMAND_PAYLOADS
+
+export type CommandPayload<N extends CommandName> = z.infer<
+  (typeof COMMAND_PAYLOADS)[N]
+>
+
+/** A Command as the app keeps it in its outbox and sends it. */
+export const Command = z.object({
+  /** A UUIDv7 made on the phone, so a Command sent twice is recognised and handled once. */
+  id: z.uuid(),
+  /** One of `COMMAND_PAYLOADS`' names; a string here, since an older or newer app may send another. */
+  name: z.string().min(1),
+  /** Checked against the named Command's own shape by the API, which refuses one that does not fit. */
+  payload: z.unknown(),
+  /** When the Athlete made the change on the phone, as an ISO 8601 time in UTC. */
+  createdAt: z.iso.datetime(),
+})
+
+export type Command = z.infer<typeof Command>
+
+/** The most Commands one request may carry. */
+export const COMMAND_BATCH_LIMIT = 50
+
+/** What `POST /v1/commands` takes: Commands in the order the Athlete made them. */
+export const CommandBatch = z.object({
+  commands: z.array(Command).min(1).max(COMMAND_BATCH_LIMIT),
+})
+
+export type CommandBatch = z.infer<typeof CommandBatch>
+
+/** How TrainWise answered one Command; the same Command sent again gets the same answer. */
+export const CommandAnswer = z.discriminatedUnion('status', [
+  z.object({ id: z.uuid(), status: z.literal('accepted') }),
+  z.object({
+    id: z.uuid(),
+    status: z.literal('refused'),
+    /** For code, such as `invalid payload`; never changes once a Command uses it. */
+    reason: z.string().min(1),
+    /** For the Athlete, in a sentence the app shows as it is. */
+    message: z.string().min(1),
+  }),
+])
+
+export type CommandAnswer = z.infer<typeof CommandAnswer>
+
+/**
+ * What `POST /v1/commands` answers: one answer per Command, in order. It
+ * stops at the first Command that failed with an error rather than a
+ * refusal, so fewer answers than Commands means the rest wait to be sent
+ * again, in the same order.
+ */
+export const CommandAnswers = z.object({
+  answers: z.array(CommandAnswer),
+})
+
+export type CommandAnswers = z.infer<typeof CommandAnswers>
+
+/** The refusals any Command may get, whatever its context. */
+export const COMMAND_REFUSALS = {
+  unknownCommand: 'unknown command',
+  invalidPayload: 'invalid payload',
+  alreadyExists: 'already exists',
+} as const
