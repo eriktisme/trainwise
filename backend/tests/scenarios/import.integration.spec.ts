@@ -54,7 +54,7 @@ describe('importing history from Intervals.icu', () => {
       startedAt: connection.connectedAt.toISOString(),
       finishedAt: null,
     })
-    expect(partWay.activities.changed).toHaveLength(100)
+    expect(partWay.activities.changed).toHaveLength(500)
     expect(finished.import).toMatchObject({
       status: 'done',
       activities: HISTORY,

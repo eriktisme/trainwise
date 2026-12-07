@@ -127,7 +127,7 @@ const withinBudget =
     })
   }
 
-// 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
+// 60 pages of 1,000 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 const updatesBudget = withinBudget('UPDATES_LIMIT')
 
 // One request per send of up to 50 Commands; 60 a minute drains any backlog, and caps an app stuck in a loop.
@@ -197,8 +197,8 @@ v1.get('/me', async (c) => {
   )
 })
 
-// About 20 KB of Activities, so a page arrives quickly on a weak signal.
-const UPDATE_PAGE_SIZE = 100
+// About 200 KB of Activities: a 10,000-Activity history reaches a phone in 10 pages, well inside the 60 a minute.
+const UPDATE_PAGE_SIZE = 1000
 
 const progressOf = (imported: Import | undefined): ImportProgress | null =>
   imported === undefined
