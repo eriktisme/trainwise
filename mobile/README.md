@@ -103,7 +103,7 @@ Native components need a development build, so sign-in does not work in Expo Go.
 
 ## Testing
 
-- **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm check` runs.
+- **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm --filter mobile tests` and CI run.
 - **Screens and journeys** are Maestro flows in `maestro`, run on a simulator.
   Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
   `sign-in.yaml` signs in as one of Clerk's test addresses, so it sends no email, and needs the Clerk instance to sign people in with an email code alone.

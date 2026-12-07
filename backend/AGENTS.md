@@ -12,7 +12,17 @@ These are the rules that cost the most when missed.
 - **Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`,** from `tsconfig.aliases.json`.
 - **A Worker's name, compatibility settings and variable names live in its `wrangler.json`.** `alchemy.run.ts` reads them from there, so the local environment and the deploy cannot drift. A binding added to one is added to the other in the same change.
 - **Expected outcomes are returned as unions, and faults are thrown.** A log line names an error through `errorIdentity`, never by its message, and never carries a person's data.
+- **Never deploy without being asked.**
+
+## Integration tests
+
+They need Docker and take seconds each, so they are kept for what only the real thing can prove.
+`README.md`, under Testing, has the full list and the reasons.
+
+- **An integration test only for what needs real Postgres or the Worker runtime.** Every validation branch and error case of a use case is a unit test through its port with an in-memory adapter; an HTTP endpoint or sync command gets one integration test that it works and one that it is refused.
 - **An integration spec starts its environment with one `startTestEnvironment` call whose `without` is a written-out list**, so `dev-env affected` can read which Workers it starts.
   A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec.
-- **An integration spec asserts what the system did, not what it set up.** It drives the system through its own entry points, and waits for a positive signal before asserting that something did not happen.
-- **Never deploy without being asked.**
+- **An integration spec asserts what the system did, not what it set up.** It drives the system through its own entry points, and waits for a positive signal, never a sleep, before asserting that something did not happen.
+- **Clerk, Intervals.icu and Claude are faked at their HTTP boundary, as `tests/clerk.ts` fakes Clerk.** A test that reaches the network fails when a service is down, not when the code is wrong.
+- **A spec file's own import, hooks and tests finish within 10 seconds, or it fails.** Make it faster, split it, or move what it checks into a unit test; never raise the budget in `tests/scenarios/budget.ts` to fit one file.
+- **Nothing retries, so a flaky test is fixed or deleted the same day.** A test that passes on its second try hides a fault in the code or in the test.

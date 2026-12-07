@@ -25,7 +25,14 @@ const developerClerk = (): Record<string, string> => {
 
 export default defineManifest({
   // What every test environment is built from without importing it.
-  shared: ['domain/db/migrations/**', '/packages/config/**', 'turbo.json'],
+  shared: [
+    'domain/db/migrations/**',
+    'tests/scenarios/budget.ts',
+    '/packages/config/**',
+    '/.github/actions/**',
+    '/.github/workflows/ci.yml',
+    'turbo.json',
+  ],
   // Runs before the Workers start on every dev start; a test file migrates its own empty database.
   setup: async ({ ports }) => {
     if (ports.postgres === undefined) throw new Error('Postgres has no port.')

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks what this push changes before it leaves the machine, because a line in
-# AGENTS.md is a step an agent can skip and a hook is not. `pnpm check` and CI
-# still run everything.
+# AGENTS.md is a step an agent can skip and a hook is not. CI still runs
+# everything.
 set -eu
 
 git fetch --quiet origin master || true

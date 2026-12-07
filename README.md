@@ -46,10 +46,12 @@ pnpm env:stop
 
 Each checkout gets its own ports, through [`@evandam93/dev-env`](https://github.com/eriktisme/dev-env), so several can run side by side.
 
-To check a change:
+CI checks every pull request: formatting, keys, boundaries, lint, types, unit tests and the backend integration tests the change reaches, and a pull request merges once every check is green.
+A pre-push hook checks the files you changed before they leave your machine.
+While working, run only the tests for what you change:
 
 ```bash
-pnpm check                         # formatting, keys, lint, types and unit tests
+pnpm --filter backend tests        # one package's unit tests
 pnpm tests:integration:affected    # the backend scenarios your change reaches, in Docker
 ```
 

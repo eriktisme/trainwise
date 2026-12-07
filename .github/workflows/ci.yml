@@ -57,3 +57,24 @@ jobs:
         run: echo "This change reaches no $TASK task."
         env:
           TASK: ${{ matrix.task }}
+
+  # No path filter: a required check must always report.
+  integration:
+    name: integration tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Two lanes on this 2-core runner slowed every file down.
+      INTEGRATION_LANES: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - if: github.event_name == 'pull_request'
+        run: pnpm tests:integration:affected
+      - if: github.event_name != 'pull_request'
+        run: pnpm tests:integration
