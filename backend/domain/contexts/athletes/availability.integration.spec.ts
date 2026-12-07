@@ -94,18 +94,28 @@ describe('Availability and Interruptions in Postgres', () => {
       await endInterruption(athlete, { id: added.id, endsOn: '2026-03-20' }),
     ]
 
-    const { first, again, interruptions } = await as(
-      'user_repeats',
-      async (athlete) => ({
-        first: await commands(athlete),
-        again: await commands(athlete),
+    // xmin is the transaction that last wrote a row, so a rewrite with equal values still moves it.
+    const versions = async (athlete: AthleteScope) =>
+      (
+        await athlete.tx.execute(
+          sql`select xmin::text from athletes.availabilities union all select xmin::text from athletes.interruptions`
+        )
+      ).rows
+    const sent = (athlete: AthleteScope) =>
+      commands(athlete).then(async (answers) => ({
+        answers,
         interruptions: await interruptionsOf(athlete),
-      })
-    )
+      }))
+
+    const first = await as('user_repeats', sent)
+    const before = await as('user_repeats', versions)
+    const again = await as('user_repeats', sent)
+    const after = await as('user_repeats', versions)
 
     expect(again).toEqual(first)
-    expect(again).toEqual(Array(3).fill({ outcome: 'accepted' }))
-    expect(interruptions).toEqual([{ ...added, endsOn: '2026-03-20' }])
+    expect(again.answers).toEqual(Array(3).fill({ outcome: 'accepted' }))
+    expect(again.interruptions).toEqual([{ ...added, endsOn: '2026-03-20' }])
+    expect(after).toEqual(before)
   })
 })
 
