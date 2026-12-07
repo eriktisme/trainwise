@@ -4,7 +4,16 @@
  * mobile README explains under Numbers and dates.
  */
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+]
+const DAYS = WEEKDAYS.map((day) => day.slice(0, 3))
 const MONTHS = [
   'January',
   'February',
@@ -90,3 +99,37 @@ export const formatPaceRange = (
 /** "136–186 W", each to the nearest watt. */
 export const formatPowerRange = (lowWatts: number, highWatts: number): string =>
   `${Math.round(lowWatts)}–${formatPower(highWatts)}`
+
+/** "Wednesday". */
+export const formatWeekday = (at: Date): string => WEEKDAYS[at.getDay()] ?? ''
+
+/** "Wednesday 14 January", for a day close enough that the year goes without saying. */
+export const formatLongDay = (at: Date): string =>
+  `${formatWeekday(at)} ${at.getDate()} ${MONTHS[at.getMonth()]}`
+
+/** "Dec", a month on a chart's axis. */
+export const formatMonth = (at: Date): string =>
+  MONTHS[at.getMonth()]?.slice(0, 3) ?? ''
+
+const startOfDay = (at: Date) =>
+  new Date(at.getFullYear(), at.getMonth(), at.getDate())
+
+/** "Today", "Yesterday", the weekday within the last week, and "Sun 6 Dec" before that. */
+export const formatRecentDay = (at: Date, now: Date): string => {
+  const days = Math.round(
+    (startOfDay(now).getTime() - startOfDay(at).getTime()) / 86_400_000
+  )
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days > 1 && days < 7) return formatWeekday(at)
+  return formatDay(at)
+}
+
+/** "+3", "-7" or "0"; with `decimals`, such as 1, "+0.6". */
+export const formatChange = (n: number, decimals = 0): string => {
+  const rounded = Number(n.toFixed(decimals))
+  if (rounded === 0) return '0'
+  const size = Math.abs(rounded)
+  const digits = decimals === 0 ? group(size) : size.toFixed(decimals)
+  return `${rounded > 0 ? '+' : '-'}${digits}`
+}
