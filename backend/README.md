@@ -269,6 +269,7 @@ A setup file was chosen over a reporter because it fails the file itself, by nam
 
 The budget covers only what the spec decides: importing it, its own hooks and its tests.
 It leaves out waiting for a lane slot, and the `startTestEnvironment` call that empties the lane's data, or starts the lane for the first file a lane runs.
+Postgres is emptied in place from a snapshot in about 150 ms, so most of a later file's lane reset is restarting the Workers.
 That time depends on dev-env and the machine rather than on the spec, so counting it would fail a fast spec on a slow runner.
 It stays visible: each file prints a line such as `health.integration.spec.ts: spec 2.0 s of its 10 s budget, lane reset 4.0 s.`
 
