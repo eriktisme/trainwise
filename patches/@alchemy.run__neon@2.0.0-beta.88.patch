@@ -1,0 +1,84 @@
+diff --git a/lib/Project.d.ts b/lib/Project.d.ts
+index 5b186b4828591b3385f69ed961dd2164d8ace210..c2c2d09b59915c6f256eeebe729f67eec3cb0f0b 100644
+--- a/lib/Project.d.ts
++++ b/lib/Project.d.ts
+@@ -2,6 +2,7 @@ import { type MigrationsInput } from "@alchemy.run/sql/Migrations";
+ import * as Provider from "alchemy/Provider";
+ import { Resource } from "alchemy/Resource";
+ import * as Effect from "effect/Effect";
++import type * as Redacted from "effect/Redacted";
+ import { type PostgresOrigin } from "./PostgresOrigin.ts";
+ import type { Providers } from "./Providers.ts";
+ export type NeonRegion = "aws-us-east-1" | "aws-us-east-2" | "aws-us-west-2" | "aws-eu-central-1" | "aws-eu-west-2" | "aws-ap-southeast-1" | "aws-ap-southeast-2" | "aws-sa-east-1" | "azure-eastus2" | "azure-westus3" | "azure-gwc";
+@@ -104,9 +105,9 @@ export type Project = Resource<"Neon.Project", ProjectProps, {
+     /** Observed owner of the selected database. */
+     roleName: string;
+     /** Postgres connection URI for the default branch + database. */
+-    connectionUri: string;
++    connectionUri: Redacted.Redacted<string>;
+     /** Pooled connection URI (uses pgbouncer). */
+-    pooledConnectionUri: string;
++    pooledConnectionUri: Redacted.Redacted<string>;
+     /**
+      * Parsed connection components ready to feed into a Postgres origin
+      * — e.g. `Cloudflare.Hyperdrive`'s `origin` prop. Points at the
+diff --git a/lib/Project.js b/lib/Project.js
+index 01fc1178a0be121b6f9270cd5ad3d665221eeb72..5cc610ef8c2d2ade781c10d2a2dee3d2c0b93d09 100644
+--- a/lib/Project.js
++++ b/lib/Project.js
+@@ -242,7 +242,7 @@ export const ProjectProvider = () => Provider.succeed(Project, {
+             });
+         }
+         const previous = projectInfo.projectId === output?.projectId ? output : undefined;
+-        const connectionUri = Redacted.make(projectInfo.connectionUri);
++        const connectionUri = projectInfo.connectionUri;
+         const migrationsInput = migrationsInputOf(news);
+         const migrations = migrationsInput
+             ? yield* runPgMigrations({
+@@ -414,8 +414,8 @@ const hydrateProjectAttributes = (project, opts = {}) => Effect.gen(function* ()
+         defaultBranchName: defaultBranch.name,
+         databaseName: db.name,
+         roleName: db.owner_name,
+-        connectionUri: conn.uri,
+-        pooledConnectionUri: conn.pooled,
++        connectionUri: Redacted.make(conn.uri),
++        pooledConnectionUri: Redacted.make(conn.pooled),
+         origin: parsePostgresOrigin(conn.uri),
+         pooledOrigin: parsePostgresOrigin(conn.pooled),
+         historyRetentionSeconds: project.history_retention_seconds ?? 86400,
+diff --git a/src/Project.ts b/src/Project.ts
+index bf3c8c68600a50b763952f5fb5c786a411ed002f..a176c85b4ad7a2bf87b1ae4959294499b632e9c2 100644
+--- a/src/Project.ts
++++ b/src/Project.ts
+@@ -153,9 +153,9 @@ export type Project = Resource<
+     /** Observed owner of the selected database. */
+     roleName: string;
+     /** Postgres connection URI for the default branch + database. */
+-    connectionUri: string;
++    connectionUri: Redacted.Redacted<string>;
+     /** Pooled connection URI (uses pgbouncer). */
+-    pooledConnectionUri: string;
++    pooledConnectionUri: Redacted.Redacted<string>;
+     /**
+      * Parsed connection components ready to feed into a Postgres origin
+      * — e.g. `Cloudflare.Hyperdrive`'s `origin` prop. Points at the
+@@ -463,7 +463,7 @@ export const ProjectProvider = () =>
+       }
+       const previous = projectInfo.projectId === output?.projectId ? output : undefined;
+ 
+-      const connectionUri = Redacted.make(projectInfo.connectionUri);
++      const connectionUri = projectInfo.connectionUri;
+       const migrationsInput = migrationsInputOf(news);
+       const migrations = migrationsInput
+         ? yield* runPgMigrations({
+@@ -708,8 +708,8 @@ const hydrateProjectAttributes = (
+       defaultBranchName: defaultBranch.name,
+       databaseName: db.name,
+       roleName: db.owner_name,
+-      connectionUri: conn.uri,
+-      pooledConnectionUri: conn.pooled,
++      connectionUri: Redacted.make(conn.uri),
++      pooledConnectionUri: Redacted.make(conn.pooled),
+       origin: parsePostgresOrigin(conn.uri),
+       pooledOrigin: parsePostgresOrigin(conn.pooled),
+       historyRetentionSeconds: project.history_retention_seconds ?? 86400,

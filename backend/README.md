@@ -407,9 +407,9 @@ The list below is read from what `alchemy.run.ts` and Alchemy's state store crea
 
 Alchemy's record of what is deployed holds secrets, such as the owner's connection details and `trainwise_worker`'s password, so it encrypts each one with `ALCHEMY_STATE_PASSPHRASE` before writing it.
 Losing the passphrase loses every secret in the record, which a deploy would then have to make again.
-The passphrase does not cover everything: `@alchemy.run/neon` (2.0.0-beta.88) types `Neon.Project`'s `connectionUri` and `pooledConnectionUri` as plain strings, so the record, kept in the Cloudflare account, holds the owner's password in plaintext twice.
-Anyone who can read that record can sign in as the owner, which bypasses row-level security, and the deploy token can read it.
-That risk is accepted until Alchemy marks both as secrets: the token is kept to the groups above, lives only in the Environment, and only `master` reaches it.
+`@alchemy.run/neon` (2.0.0-beta.88) returns `Neon.Project`'s `connectionUri` and `pooledConnectionUri` as plain strings, so the record would hold the owner's password in plaintext twice, and anyone who could read it could sign in as the owner, past row-level security.
+`patches/@alchemy.run__neon@2.0.0-beta.88.patch` returns both as `Redacted`, as the package already returns `origin.password`, so the passphrase encrypts them too.
+pnpm fails the install when a patch no longer applies, so an upgrade of `@alchemy.run/neon` brings this back into view: drop the patch once Alchemy marks both as secrets itself, or move it to the new version.
 
 ### Looking before deploying
 
