@@ -75,6 +75,7 @@ describe('the roles', () => {
     ])
   })
 
+  // The jobs Worker's login takes each role only for one transaction, never inheriting it.
   it('hold each other only as the two Workers need', async () => {
     const memberships = await query(`
       select m.member::regrole::text as member, m.roleid::regrole::text as role,
@@ -86,6 +87,20 @@ describe('the roles', () => {
     `)
 
     expect(memberships).toEqual([
+      {
+        member: 'trainwise_jobs_worker',
+        role: 'trainwise_api',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
+      {
+        member: 'trainwise_jobs_worker',
+        role: 'trainwise_jobs',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
       {
         member: 'trainwise_jobs_worker',
         role: 'trainwise_relay',
@@ -279,6 +294,28 @@ describe('the API', () => {
         table: 'athletes.interruptions',
         privilege: 'UPDATE',
         columns: 'ends_on, restriction, starts_on, type',
+      },
+    ])
+  })
+})
+
+describe('reading across athletes', () => {
+  // trainwise_jobs is read-only; of an Import it sees only what finding a stalled one needs, never a Connection.
+  it('only reads, and of an Import only its Athlete, status and when it last moved', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_jobs', APP_SCHEMAS)
+    )
+
+    expect(
+      privileges.filter(({ privilege }) => privilege !== 'SELECT')
+    ).toEqual([])
+    expect(
+      privileges.filter(({ table }) => table.startsWith('providers.'))
+    ).toEqual([
+      {
+        table: 'providers.imports',
+        privilege: 'SELECT',
+        columns: 'advanced_at, athlete_id, status',
       },
     ])
   })

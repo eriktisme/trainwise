@@ -2,6 +2,8 @@ import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { UpdatePage } from '@repo/contracts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { signIn } from '@/domain/contexts/athletes'
+import { recordActivitiesFrom } from '@/domain/contexts/training'
 import { connect } from '@/domain/db/connection'
 import { syntheticAthlete } from '@/domain/simulation/roster'
 import {
@@ -16,6 +18,9 @@ const clerk = await localClerk()
 let environment: TestEnvironment
 
 const SEEDED = 'user_updates_seeded'
+// More than a page of 1,000 together with the season, as a full history brings, so an Update takes several pages.
+const IMPORTED = 1200
+
 const SEASON = {
   seed: 'updates-spec',
   endsOn: new Date('2026-12-07T00:00:00Z'),
@@ -33,6 +38,23 @@ beforeAll(async () => {
       connection,
       syntheticUsers(`two-event=${SEEDED}`),
       SEASON
+    )
+    await connection.asUser(SEEDED, async (user) =>
+      recordActivitiesFrom(
+        await signIn(user),
+        'intervals.icu',
+        Array.from({ length: IMPORTED }, (_, index) => ({
+          providerActivityId: `i${index}`,
+          sport: 'running' as const,
+          name: `Imported ${index}`,
+          startedAt: new Date(Date.UTC(2020, 0, 1) + index * 86_400_000),
+          durationSeconds: 1800,
+          distanceMeters: 5000,
+          averageHeartRate: null,
+          averagePower: null,
+          trainingLoad: 30,
+        }))
+      )
     )
   } finally {
     await connection.close()
@@ -74,8 +96,11 @@ describe('an Update', () => {
 
     const pages = await everyPage(SEEDED)
 
+    const all = ids(pages)
     expect(pages.length).toBeGreaterThan(1)
-    expect(ids(pages).toSorted()).toEqual(season.map(({ id }) => id).toSorted())
+    expect(new Set(all).size).toBe(all.length)
+    expect(all).toHaveLength(season.length + IMPORTED)
+    expect(all).toEqual(expect.arrayContaining(season.map(({ id }) => id)))
   })
 
   it("never shows one Athlete another's Activities", async () => {

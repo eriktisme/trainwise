@@ -22,17 +22,45 @@ export interface AthleteScope {
 export interface ConnectOptions {
   /** Called once a transaction that asked for it has committed, and never inside one. */
   readonly relay?: () => void
+  /**
+   * `jobs` for the jobs Worker's login, which inherits nothing, so acting for
+   * a User takes the API's role for its one transaction.
+   */
+  readonly login?: 'api' | 'jobs'
 }
 
-export interface Connection {
+type AsUser = <T>(
+  userId: string,
+  work: (scope: UserScope) => Promise<T>
+) => Promise<T>
+
+/**
+ * How the jobs login acts for a User, kept off its connection's own methods,
+ * so a job acts for an Athlete only through athletes' asRealAthlete, which
+ * never acts for a Synthetic one.
+ */
+export const actForUser: unique symbol = Symbol('act for user')
+
+/** What either login's connection can do. */
+export interface AnyConnection {
   readonly ping: () => Promise<void>
-  readonly asUser: <T>(
-    userId: string,
-    work: (scope: UserScope) => Promise<T>
-  ) => Promise<T>
   /** For the jobs Worker's login, which holds nothing until a transaction takes the relay's role. */
   readonly asRelay: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>
+  /** For the jobs Worker's login: reads across real Athletes as trainwise_jobs, never Synthetic ones. */
+  readonly acrossAthletes: <T>(
+    work: (tx: Transaction) => Promise<T>
+  ) => Promise<T>
   readonly close: () => Promise<void>
+}
+
+/** The API's login, which acts for the signed-in User. */
+export interface Connection extends AnyConnection {
+  readonly asUser: AsUser
+}
+
+/** The jobs Worker's login. */
+export interface JobsConnection extends AnyConnection {
+  readonly [actForUser]: AsUser
 }
 
 // Drizzle binds a query to its transaction when it is built, so every builder the transaction hands out is guarded too.
@@ -61,16 +89,24 @@ const guarded = <T extends object>(target: T, isOpen: () => boolean): T =>
     },
   })
 
-export const connect = async (
+export function connect(
+  url: string,
+  options: ConnectOptions & { readonly login: 'jobs' }
+): Promise<JobsConnection>
+export function connect(
+  url: string,
+  options?: ConnectOptions & { readonly login?: 'api' }
+): Promise<Connection>
+export async function connect(
   url: string,
   options: ConnectOptions = {}
-): Promise<Connection> => {
+): Promise<Connection | JobsConnection> {
   const client = new Client({ connectionString: url })
   await client.connect()
   const db = drizzle({ client })
   let busy = false
   const inTransaction = async <T>(
-    first: SQL,
+    first: readonly SQL[],
     work: (tx: Transaction) => Promise<T>
   ): Promise<T> => {
     // Two calls at once would share one transaction.
@@ -79,7 +115,7 @@ export const connect = async (
     let open = true
     try {
       return await db.transaction(async (raw) => {
-        await raw.execute(first)
+        for (const statement of first) await raw.execute(statement)
         try {
           return await work(guarded(raw, () => open))
         } finally {
@@ -90,29 +126,40 @@ export const connect = async (
       busy = false
     }
   }
-  return {
+  const asUser: AsUser = async (userId, work) => {
+    let relay = false
+    const relayAfterCommit = () => {
+      relay = true
+    }
+    const result = await inTransaction(
+      [
+        ...(options.login === 'jobs'
+          ? [sql`set local role trainwise_api`]
+          : []),
+        // Transaction-local, so it never reaches the next transaction on a pooled connection.
+        sql`select set_config('app.user_id', ${userId}, true)`,
+      ],
+      (tx) =>
+        work({
+          tx,
+          userId,
+          forAthlete: (athleteId) => ({ tx, athleteId, relayAfterCommit }),
+        })
+    )
+    if (relay) options.relay?.()
+    return result
+  }
+  const shared: AnyConnection = {
     ping: async () => {
       await db.execute(sql`select 1`)
     },
-    asUser: async (userId, work) => {
-      let relay = false
-      const relayAfterCommit = () => {
-        relay = true
-      }
-      const result = await inTransaction(
-        // Transaction-local, so it never reaches the next transaction on a pooled connection.
-        sql`select set_config('app.user_id', ${userId}, true)`,
-        (tx) =>
-          work({
-            tx,
-            userId,
-            forAthlete: (athleteId) => ({ tx, athleteId, relayAfterCommit }),
-          })
-      )
-      if (relay) options.relay?.()
-      return result
-    },
-    asRelay: (work) => inTransaction(sql`set local role trainwise_relay`, work),
+    asRelay: (work) =>
+      inTransaction([sql`set local role trainwise_relay`], work),
+    acrossAthletes: (work) =>
+      inTransaction([sql`set local role trainwise_jobs`], work),
     close: () => client.end(),
   }
+  return options.login === 'jobs'
+    ? { ...shared, [actForUser]: asUser }
+    : { ...shared, asUser }
 }

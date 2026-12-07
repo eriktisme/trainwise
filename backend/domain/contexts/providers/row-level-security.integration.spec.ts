@@ -3,11 +3,15 @@ import { sql } from 'drizzle-orm'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn } from '@/domain/contexts/athletes'
+import { addSyntheticAthlete, signIn } from '@/domain/contexts/athletes'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
+
+import { recordActivitiesFrom } from '@/domain/contexts/training'
 
 import type { StoredConnection } from './domain/connection'
+import { postgresAthletesImports } from './adapters/imports-postgres'
 import { postgresAthletesConnections } from './adapters/postgres'
 
 // None of these queries filters by athlete: they are the buggy ones row-level security exists for.
@@ -36,6 +40,22 @@ beforeAll(async () => {
   first = await connection.asUser('user_first', async (user) => {
     const athlete = await signIn(user)
     await postgresAthletesConnections(athlete).save(connectionFor('v1.first'))
+    await postgresAthletesImports(athlete, 'intervals.icu').start(
+      new Date('2027-01-12T18:00:00Z')
+    )
+    await recordActivitiesFrom(athlete, 'intervals.icu', [
+      {
+        providerActivityId: 'i1',
+        sport: 'running',
+        name: 'Morning run',
+        startedAt: new Date('2027-01-10T07:00:00Z'),
+        durationSeconds: 1800,
+        distanceMeters: 6000,
+        averageHeartRate: null,
+        averagePower: null,
+        trainingLoad: 40,
+      },
+    ])
     return athlete.athleteId
   })
   await connection.asUser('user_second', async (user) =>
@@ -95,6 +115,82 @@ describe('Connections', () => {
         'select athlete_id from providers.connections'
       )
 
+      await expect(refused).rejects.toMatchObject({
+        code: INSUFFICIENT_PRIVILEGE,
+      })
+    } finally {
+      await client.end()
+    }
+  })
+})
+
+describe('Imports', () => {
+  it("are only the athlete's own, with their Activities, from a query that forgets to filter", async () => {
+    const answer = await connection.asUser('user_second', async (user) => {
+      const { tx } = await signIn(user)
+      return {
+        imports: await tx.execute<{ athlete_id: string }>(
+          sql`select athlete_id from providers.imports`
+        ),
+        activities: await tx.execute<{ id: string }>(
+          sql`select id from training.activities where provider_activity_id = 'i1'`
+        ),
+      }
+    })
+
+    expect(answer.imports.rows).toEqual([])
+    expect(answer.activities.rows).toEqual([])
+  })
+
+  it('cannot be moved forward, or deleted, for another Athlete', async () => {
+    const changed = await connection.asUser('user_second', async (user) => {
+      const { tx } = await signIn(user)
+      const updated = await tx.execute<{ athlete_id: string }>(
+        sql`update providers.imports set activities = 99 where athlete_id = ${first} returning athlete_id`
+      )
+      const deleted = await tx.execute<{ athlete_id: string }>(
+        sql`delete from providers.imports where athlete_id = ${first} returning athlete_id`
+      )
+      return [...updated.rows, ...deleted.rows]
+    })
+    const [kept] = await connection
+      .asUser('user_first', async (user) =>
+        (await signIn(user)).tx.execute<{ activities: number }>(
+          sql`select activities from providers.imports`
+        )
+      )
+      .then((result) => result.rows)
+
+    expect(changed).toEqual([])
+    expect(kept).toEqual({ activities: 0 })
+  })
+
+  it('are read across athletes only for real ones, and only as far as finding a stalled one needs', async () => {
+    const synthetic = await connection.asUser(
+      'user_synthetic',
+      async (user) => {
+        const added = await addSyntheticAthlete(user)
+        if (added.outcome === 'real athlete') throw new Error('Not synthetic.')
+        return added.bound.athleteId
+      }
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into providers.imports (athlete_id, provider, connected_at, status) values ($1, 'intervals.icu', now(), 'running')`,
+      [synthetic]
+    )
+    const client = new Client({ connectionString: ownerUrl })
+    await client.connect()
+    try {
+      await client.query('begin')
+      await client.query('set local role trainwise_jobs')
+      const { rows } = await client.query(
+        'select athlete_id, status, advanced_at from providers.imports'
+      )
+      await client.query('savepoint before_refusal')
+      const refused = client.query('select connected_at from providers.imports')
+
+      expect(rows.map((row) => row.athlete_id)).toEqual([first])
       await expect(refused).rejects.toMatchObject({
         code: INSUFFICIENT_PRIVILEGE,
       })

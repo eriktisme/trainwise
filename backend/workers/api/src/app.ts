@@ -4,6 +4,7 @@ import {
   CommandAnswers,
   CommandBatch,
   ConnectIntervals,
+  type ImportProgress,
   type IntervalsConnection,
   IntervalsRefusal,
   UpdatePage,
@@ -17,7 +18,9 @@ import {
   type Connection,
   disconnectIntervals,
   finishConnectingIntervals,
+  type Import,
   intervalsConnectionOf,
+  intervalsImportOf,
   type ProvidersSettings,
   startConnectingIntervals,
 } from '@/domain/contexts/providers'
@@ -124,7 +127,7 @@ const withinBudget =
     })
   }
 
-// 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
+// 60 pages of 1,000 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 const updatesBudget = withinBudget('UPDATES_LIMIT')
 
 // One request per send of up to 50 Commands; 60 a minute drains any backlog, and caps an app stuck in a loop.
@@ -194,16 +197,31 @@ v1.get('/me', async (c) => {
   )
 })
 
-// About 20 KB of Activities, so a page arrives quickly on a weak signal.
-const UPDATE_PAGE_SIZE = 100
+// About 200 KB of Activities: a 10,000-Activity history reaches a phone in 10 pages, well inside the 60 a minute.
+const UPDATE_PAGE_SIZE = 1000
 
-// One page of an Update: what changed for the signed-in Athlete after the cursor.
+const progressOf = (imported: Import | undefined): ImportProgress | null =>
+  imported === undefined
+    ? null
+    : {
+        status: imported.status,
+        activities: imported.activities,
+        startedAt: imported.connectedAt.toISOString(),
+        finishedAt: imported.finishedAt?.toISOString() ?? null,
+      }
+
+// One page of an Update: what changed for the signed-in Athlete after the cursor, and the Import as it stands.
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
   if (!after.ok) return c.json({ error: 'invalid cursor' }, 400)
-  const stored = await asSignedInAthlete(c, (scope) =>
-    activitiesStoredAfter(scope, after.position, UPDATE_PAGE_SIZE)
-  )
+  const { stored, imported } = await asSignedInAthlete(c, async (scope) => ({
+    stored: await activitiesStoredAfter(
+      scope,
+      after.position,
+      UPDATE_PAGE_SIZE
+    ),
+    imported: await intervalsImportOf(scope),
+  }))
   return c.json(
     UpdatePage.parse({
       activities: {
@@ -220,6 +238,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       },
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
+      import: progressOf(imported),
     })
   )
 })

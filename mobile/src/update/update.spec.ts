@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 
-import { runUpdate, type PhoneDatabase } from './update'
+import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
 const openDatabase = (): PhoneDatabase => {
@@ -181,6 +181,20 @@ describe('runUpdate', () => {
     expect(updateState(db)?.failure).toBeNull()
   })
 
+  it('shows no failure when the API only asks it to slow down', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      { ok: true, data: page('c1', {}) },
+      { ok: false, reason: 'rate limited' }
+    )
+
+    await runUpdate({ db, fetchPage })
+    const outcome = await runUpdate({ db, fetchPage })
+
+    expect(outcome).toEqual({ ok: false, reason: 'rate limited' })
+    expect(updateState(db)?.failure).toBeNull()
+  })
+
   it('stops when a page promises more without moving on', async () => {
     const db = openDatabase()
     const { fetchPage } = api(
@@ -192,5 +206,71 @@ describe('runUpdate', () => {
       ok: false,
       reason: 'failed',
     })
+  })
+})
+
+describe('the Import on the phone', () => {
+  const running = {
+    status: 'running' as const,
+    activities: 500,
+    startedAt: '2026-12-07T09:00:00.000Z',
+    finishedAt: null,
+  }
+
+  it('keeps the Import each page carries, and follows it while it runs', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      { ok: true, data: { ...page('c1', {}), import: running } },
+      {
+        ok: true,
+        data: {
+          ...page('c2', {}),
+          import: {
+            ...running,
+            status: 'done',
+            activities: 1037,
+            finishedAt: '2026-12-07T09:02:00.000Z',
+          },
+        },
+      }
+    )
+
+    await runUpdate({ db, fetchPage })
+    const partWay = readImportProgress(db)
+    await runUpdate({ db, fetchPage })
+    const finished = readImportProgress(db)
+
+    expect(partWay).toMatchObject({ status: 'running', activities: 500 })
+    expect(finished).toMatchObject({
+      status: 'done',
+      activities: 1037,
+      finishedAt: new Date('2026-12-07T09:02:00.000Z'),
+    })
+  })
+
+  it('forgets the Import once the API says there is none, such as after a disconnect', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      { ok: true, data: { ...page('c1', {}), import: running } },
+      { ok: true, data: { ...page('c2', {}), import: null } }
+    )
+
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+
+    expect(readImportProgress(db)).toBeUndefined()
+  })
+
+  it('leaves the Import as it was when an older API says nothing about it', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      { ok: true, data: { ...page('c1', {}), import: running } },
+      { ok: true, data: page('c2', {}) }
+    )
+
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+
+    expect(readImportProgress(db)).toMatchObject({ activities: 500 })
   })
 })

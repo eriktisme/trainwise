@@ -11,7 +11,12 @@
     "crons": ["0 * * * *", "30 3 * * *"]
   },
   "queues": {
-    "producers": [{ "binding": "MESSAGES", "queue": "trainwise-messages" }],
+    "producers": [
+      {
+        "binding": "MESSAGES",
+        "queue": "trainwise-messages"
+      }
+    ],
     "consumers": [
       {
         "queue": "trainwise-messages",
@@ -35,12 +40,33 @@
       "name": "trainwise-nightly-run",
       "binding": "NIGHTLY_RUN",
       "class_name": "NightlyRun"
+    },
+    {
+      "name": "trainwise-history-import",
+      "binding": "HISTORY_IMPORT",
+      "class_name": "HistoryImport"
     }
   ],
   "vars": {
     "ENVIRONMENT": "local",
     "DATABASE_URL": "",
     "SENTRY_DSN": "",
-    "DEAD_LETTER_QUEUE": "trainwise-dead-letters"
-  }
+    "DEAD_LETTER_QUEUE": "trainwise-dead-letters",
+    "INTERVALS_URL": "",
+    "PROVIDER_TOKEN_KEY": ""
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "INTERVALS_BUDGET",
+        "class_name": "IntervalsBudget"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["IntervalsBudget"]
+    }
+  ]
 }

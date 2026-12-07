@@ -18,3 +18,8 @@ export interface Activity {
 }
 
 export type NewActivity = Omit<Activity, 'athleteId'>
+
+/** An Activity as a Provider sent it, stored once under the Provider's own ID for it. */
+export type ProviderActivity = Omit<NewActivity, 'id'> & {
+  readonly providerActivityId: string
+}

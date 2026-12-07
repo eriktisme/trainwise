@@ -6,6 +6,7 @@ import {
   pgSchema,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
@@ -31,6 +32,9 @@ export const activities = trainingSchema
       averageHeartRate: integer('average_heart_rate'),
       averagePower: integer('average_power'),
       trainingLoad: integer('training_load').notNull(),
+      // Null for an Activity no Provider sent, such as a Synthetic Athlete's.
+      provider: text('provider'),
+      providerActivityId: text('provider_activity_id'),
       createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),
@@ -45,6 +49,16 @@ export const activities = trainingSchema
         table.athleteId,
         table.createdAt,
         table.id
+      ),
+      // Once each: the same Activity from the same Provider is never stored twice for an Athlete.
+      uniqueIndex('activities_athlete_provider_activity').on(
+        table.athleteId,
+        table.provider,
+        table.providerActivityId
+      ),
+      check(
+        'activities_provider_with_its_id',
+        sql`(${table.provider} is null) = (${table.providerActivityId} is null)`
       ),
       check('activities_duration_positive', sql`${table.durationSeconds} > 0`),
       check(

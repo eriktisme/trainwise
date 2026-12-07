@@ -25,6 +25,9 @@ const pad = (n: number) => String(n).padStart(2, '0')
 // A thousands comma, as in "1,250 km".
 const group = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ',')
 
+/** "1,037", a whole count with a thousands comma. */
+export const formatCount = (n: number): string => group(Math.round(n))
+
 /** "1 h 25", or "53 min" under an hour, to the nearest minute. */
 export const formatDuration = (seconds: number): string => {
   const minutes = Math.round(seconds / 60)

@@ -11,15 +11,15 @@ import {
 import { v7 as uuidv7 } from 'uuid'
 
 import type {
+  AnyConnection,
   AthleteScope,
-  Connection,
   Transaction,
 } from '@/domain/db/connection'
 
 import { handledMessages, messages } from './tables'
 
-/** Every kind of message a producer may record; #15 and #16 add the real ones. */
-export const MESSAGE_TYPES = ['noop'] as const
+/** Every kind of message a producer may record; #16 adds the Sync's. */
+export const MESSAGE_TYPES = ['noop', 'intervals connected'] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]
 
@@ -53,7 +53,7 @@ const RELAY_BATCH = 100
 
 // A crash between sending and committing sends a batch again, which handleOnce makes harmless.
 export const relayWaiting = async (
-  connection: Connection,
+  connection: AnyConnection,
   send: (batch: readonly QueuedMessage[]) => Promise<void>
 ): Promise<number> => {
   let relayed = 0
@@ -93,7 +93,7 @@ export const relayWaiting = async (
 
 // One transaction, so a handler that fails leaves no record and is retried.
 export const handleOnce = (
-  connection: Connection,
+  connection: AnyConnection,
   message: QueuedMessage,
   handle: Handler
 ): Promise<'handled' | 'duplicate'> =>
@@ -114,7 +114,10 @@ export const handleOnce = (
     return 'handled'
   })
 
-export const markDead = (connection: Connection, id: string): Promise<void> =>
+export const markDead = (
+  connection: AnyConnection,
+  id: string
+): Promise<void> =>
   connection.asRelay(async (tx) => {
     await tx
       .update(messages)
@@ -130,7 +133,7 @@ const isHandled = (tx: Transaction) =>
 
 // Duplicates stop once the queue's 4-day retention ends; a message never handled stays until resendLost finds it.
 export const forgetHandled = (
-  connection: Connection,
+  connection: AnyConnection,
   before: Date
 ): Promise<{ readonly messages: number; readonly handled: number }> =>
   connection.asRelay(async (tx) => {
@@ -153,7 +156,7 @@ export const forgetHandled = (
 
 // Relayed long ago yet neither handled nor dead: the queue lost it, so it is sent again.
 export const resendLost = (
-  connection: Connection,
+  connection: AnyConnection,
   relayedBefore: Date
 ): Promise<readonly string[]> =>
   connection.asRelay(async (tx) => {

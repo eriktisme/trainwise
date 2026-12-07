@@ -15,6 +15,8 @@ export type ApiResult<T> =
         | 'not configured'
         | 'offline'
         | 'signed out'
+        /** A 429: the API asked this phone to slow down, so it asks again later. */
+        | 'rate limited'
         | 'rejected'
         | 'failed'
     }

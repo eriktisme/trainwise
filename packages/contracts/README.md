@@ -18,6 +18,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`.
   An Interruption carries its type, dates and restriction and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
+- `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
 - `src/commands.ts`: `Command`, one change the Athlete made on the phone, `COMMAND_PAYLOADS`, each Command's name and the shape of its payload, and what `POST /v1/commands` takes and answers.
 - `src/index.ts`: everything the package exports.
@@ -30,9 +31,17 @@ An Update, as [`GLOSSARY.md`](../../GLOSSARY.md) names it, asks the API only for
 `GET /v1/updates` answers with the first page of everything, and `GET /v1/updates?cursor=<cursor>` with what changed after the page that cursor came from.
 Each page lists, per kind of record, the records to add or replace in full, and the IDs of records to remove.
 When `hasMore` is true, the app asks again straight away with the page's cursor.
+A page holds up to 1,000 records, so even a 10,000-Activity history arrives in 10 pages, well inside the API's 60 Updates a minute.
+A 429 means the app asked too often: it tries again later and shows no failure.
 
 The cursor is opaque to the app, which stores it with the page's records in one transaction.
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
+
+Every page also carries `import`, the Import as it stands right now rather than a change since the cursor, so the phone shows its progress with no signal and from any page.
+It is `null` when there is no Import, such as before connecting Intervals.icu or after disconnecting, and the phone then forgets the one it kept.
+An API older than the field leaves it out, which the phone takes as nothing to change.
+While it says `running`, the phone asks for an Update every 5 seconds, which also brings in the Activities as the Import stores them.
+It stops asking while offline, after a 429 it waits 30 seconds, and it stops once the count has not moved for 10 minutes, since the API's hourly sweep marks a stalled Import `failed` after 2 hours.
 
 ## Commands
 

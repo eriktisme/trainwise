@@ -10,6 +10,8 @@ import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
+import { useDatabase } from '@/db/context'
+import { updateNow } from '@/update/background'
 import { type Database, onClose } from '@/db/database'
 
 import { approvalOf, type NotConnected, RETURN_URL } from './approval'
@@ -159,10 +161,16 @@ export const useIntervals = () => {
     },
     () => (session === id ? state : CHECKING)
   )
+  const db = useDatabase()
+  // Updates straight away, so the Import's progress shows as soon as it starts, and goes once disconnected.
+  const thenUpdate = async <T>(outcome: T): Promise<T> => {
+    if (outcome === undefined) void updateNow(db)
+    return outcome
+  }
   return {
     state: current,
-    connect: () => connect(id),
-    disconnect: () => disconnect(id),
+    connect: () => connect(id).then(thenUpdate),
+    disconnect: () => disconnect(id).then(thenUpdate),
     recheck: () => checkAgain(id),
   }
 }
