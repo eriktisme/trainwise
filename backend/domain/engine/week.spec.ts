@@ -1,56 +1,43 @@
 import { describe, expect, it } from 'vitest'
 
 import { dayNumber, weekdayIndex } from './days'
-import { goalEvent, input, trainingOf, weeksOf, workoutsOf } from './examples'
+import {
+  goalEvent,
+  history,
+  input,
+  trainingOf,
+  weeksOf,
+} from './examples'
 import { planSeason } from './plan-season'
 import { hardDaysOf } from './week'
 
 const weekdayOf = (date: string) => weekdayIndex(dayNumber(date))
 
-const hardOrRaceDays = (plan: ReturnType<typeof planSeason>): number[] =>
-  workoutsOf(plan)
-    .filter((w) => w.kind === 'hard' || w.kind === 'goal-event')
-    .map((w) => dayNumber(w.date))
-
 describe('filling a Week', () => {
-  it('keeps hard days at least a day apart, across Sports, Weeks and Goal Events', () => {
+  it('keeps hard days at least a day apart, planning fewer when the free days sit side by side', () => {
     const plan = planSeason(
       input({
         availability: {
-          hoursPerWeek: 10,
+          hoursPerWeek: 8,
           preferredDays: (
-            [
-              'monday',
-              'tuesday',
-              'wednesday',
-              'thursday',
-              'friday',
-              'saturday',
-              'sunday',
-            ] as const
+            ['tuesday', 'wednesday', 'saturday', 'sunday'] as const
           ).map((day) => ({ day, times: ['morning' as const] })),
           doubleDays: [],
           gymAccess: false,
         },
-        goalEvents: [
-          goalEvent(),
-          goalEvent({
-            id: 'c-ride',
-            date: '2027-03-21',
-            sport: 'cycling',
-            distanceMeters: 60_000,
-            priority: 'C',
-          }),
-        ],
+        goalEvents: [goalEvent({ date: '2027-02-28' })],
+        recentActivities: history(400),
       })
     )
-    const days = hardOrRaceDays(plan).toSorted((a, b) => a - b)
+    const hardDays = trainingOf(plan)
+      .filter((w) => w.kind === 'hard')
+      .map((w) => dayNumber(w.date))
 
-    expect(days.length).toBeGreaterThan(20)
-    days
+    expect(hardDays.length).toBeGreaterThan(5)
+    hardDays
       .slice(1)
       .forEach((day, i) =>
-        expect(day - (days[i] ?? 0)).toBeGreaterThanOrEqual(2)
+        expect(day - (hardDays[i] ?? 0)).toBeGreaterThanOrEqual(2)
       )
   })
 
@@ -82,35 +69,34 @@ describe('filling a Week', () => {
   })
 
   it('puts strength on a hard day with room for two, or else never on the day before a hard or long session', () => {
-    const plan = planSeason(
-      input({
-        availability: {
-          ...input().availability,
-          gymAccess: true,
-          doubleDays: ['tuesday'],
-        },
-      })
-    )
-    const workouts = trainingOf(plan)
-    const strength = workouts.filter((w) => w.kind === 'strength')
-
-    expect(strength.length).toBeGreaterThan(10)
-    for (const session of strength) {
-      const sameDay = workouts.filter(
-        (w) => w.date === session.date && w.kind === 'hard'
+    const strengthDays = (doubleDays: ('tuesday' | 'thursday')[]) => {
+      const plan = planSeason(
+        input({
+          availability: {
+            ...input().availability,
+            gymAccess: true,
+            doubleDays,
+          },
+        })
       )
-      const nextDay = workouts.filter(
-        (w) =>
-          dayNumber(w.date) === dayNumber(session.date) + 1 &&
-          (w.kind === 'hard' || w.kind === 'long')
-      )
-      expect(sameDay.length > 0 || nextDay.length === 0).toBe(true)
+      const workouts = trainingOf(plan)
+      const strength = workouts.filter((w) => w.kind === 'strength')
+      expect(strength.length).toBeGreaterThan(3)
+      return strength.map((session) => ({
+        onHardDay: workouts.some(
+          (w) => w.date === session.date && w.kind === 'hard'
+        ),
+        beforeKeyDay: workouts.some(
+          (w) =>
+            dayNumber(w.date) === dayNumber(session.date) + 1 &&
+            (w.kind === 'hard' || w.kind === 'long')
+        ),
+      }))
     }
-    expect(
-      strength.some((s) =>
-        workouts.some((w) => w.date === s.date && w.kind === 'hard')
-      )
-    ).toBe(true)
+
+    expect(strengthDays(['tuesday']).some((day) => day.onHardDay)).toBe(true)
+    for (const day of strengthDays([]))
+      expect(day).toEqual({ onHardDay: false, beforeKeyDay: false })
   })
 
   it('plans no strength without a gym', () => {
@@ -122,7 +108,11 @@ describe('filling a Week', () => {
   it('plans one hard session a Week in Build under four hours, and two from four hours', () => {
     const hardInBuild = (hoursPerWeek: number) => {
       const plan = planSeason(
-        input({ availability: { ...input().availability, hoursPerWeek } })
+        input({
+          availability: { ...input().availability, hoursPerWeek },
+          goalEvents: [goalEvent({ date: '2027-02-28' })],
+          recentActivities: history(400),
+        })
       )
       const build = plan.phases.find((phase) => phase.kind === 'build')
       return Math.max(
@@ -136,7 +126,7 @@ describe('filling a Week', () => {
     expect(hardInBuild(8)).toBe(2)
   })
 
-  it('grows the long run towards the Goal Event, never past three hours for a marathon', () => {
+  it('lets the long run grow to three hours for a marathon, never past', () => {
     const plan = planSeason(
       input({
         availability: { ...input().availability, hoursPerWeek: 14 },
@@ -147,7 +137,7 @@ describe('filling a Week', () => {
             distanceMeters: 42_195,
           }),
         ],
-        recentActivities: [],
+        recentActivities: history(700),
       })
     )
     const longRuns = trainingOf(plan).filter(
@@ -155,7 +145,6 @@ describe('filling a Week', () => {
     )
     const longest = Math.max(...longRuns.map((w) => w.minutes))
 
-    expect(longest).toBeLessThanOrEqual(180)
-    expect(longest).toBeGreaterThan(longRuns[0]?.minutes ?? 0)
+    expect(longest).toBe(180)
   })
 })

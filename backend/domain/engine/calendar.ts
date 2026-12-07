@@ -64,7 +64,8 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
   let allowed: readonly EnduranceSport[] = sports
   let hard = true
   let long = true
-  let strength = availability.gymAccess
+  // Gym access decides whether a Week has strength at all; a day only rules it out.
+  let strength = true
   let mostMinutes: number | null = null
   let interrupted = false
   let off = false
@@ -161,7 +162,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     slots = 0
     allowed = []
   }
-  if (allowed.length === 0 && !strength) slots = 0
+  if (allowed.length === 0 && !(strength && availability.gymAccess)) slots = 0
 
   return {
     n,

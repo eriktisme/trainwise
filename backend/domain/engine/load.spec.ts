@@ -9,6 +9,7 @@ import {
   trainingOf,
   weeksOf,
 } from './examples'
+import { WEEKDAYS } from './days'
 import { historyLoads, planSeason } from './plan-season'
 import { FLOOR_LOAD } from './rules'
 
@@ -16,7 +17,12 @@ describe('the load limit', () => {
   it('never lets a Week rise more than 10% over the busiest of the four before it, after a marathon too', () => {
     const plan = planSeason(
       input({
-        availability: { ...input().availability, hoursPerWeek: 12 },
+        availability: {
+          hoursPerWeek: 16,
+          preferredDays: WEEKDAYS.map((day) => ({ day, times: ['morning'] })),
+          doubleDays: ['tuesday', 'thursday'],
+          gymAccess: false,
+        },
         goalEvents: [
           goalEvent({
             id: 'marathon',
