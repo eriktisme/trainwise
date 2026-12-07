@@ -1,0 +1,101 @@
+import { z } from 'zod'
+
+import type { Exchange, IntervalsApi } from '../app/ports'
+
+export interface IntervalsSettings {
+  /** https://intervals.icu deployed; a fake one in every test and, by default, locally. */
+  readonly url: string
+  readonly clientId: string
+  readonly clientSecret: string
+}
+
+const TokenResponse = z.object({
+  access_token: z.string().min(1),
+  scope: z.string(),
+  athlete: z.object({ id: z.union([z.string(), z.number()]) }),
+})
+
+const TIMEOUT_MS = 10_000
+
+const isUnavailable = (status: number) => status === 429 || status >= 500
+
+// Its tokens never expire and come without a refresh token, so a Connection holds one access token.
+export const httpIntervals = (
+  settings: IntervalsSettings,
+  fetcher: typeof fetch = fetch
+): IntervalsApi => {
+  if (
+    settings.url === '' ||
+    settings.clientId === '' ||
+    settings.clientSecret === ''
+  )
+    throw new Error('Intervals.icu is not configured for this Worker.')
+  const at = (path: string) => new URL(path, settings.url)
+
+  const call = async (
+    path: string,
+    init: RequestInit
+  ): Promise<Response | undefined> => {
+    try {
+      return await fetcher(at(path), {
+        ...init,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+    } catch {
+      return undefined
+    }
+  }
+
+  return {
+    authorizeUrl: ({ state, challenge, redirectUri, scope }) => {
+      const url = at('/oauth/authorize')
+      url.search = new URLSearchParams({
+        client_id: settings.clientId,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        scope,
+        state,
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+      }).toString()
+      return url.toString()
+    },
+    exchange: async ({ code, verifier, redirectUri }): Promise<Exchange> => {
+      const response = await call('/api/oauth/token', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: settings.clientId,
+          client_secret: settings.clientSecret,
+          code,
+          code_verifier: verifier,
+          redirect_uri: redirectUri,
+        }),
+      })
+      if (response === undefined || isUnavailable(response.status))
+        return { outcome: 'unavailable' }
+      if (!response.ok) return { outcome: 'refused' }
+      const body = TokenResponse.safeParse(await response.json())
+      if (!body.success)
+        throw new Error(
+          'Intervals.icu answered a token request in an unknown shape.'
+        )
+      return {
+        outcome: 'granted',
+        accessToken: body.data.access_token,
+        scope: body.data.scope,
+        providerAthleteId: String(body.data.athlete.id),
+      }
+    },
+    revoke: async (accessToken) => {
+      const response = await call('/api/v1/disconnect-app', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      if (response === undefined || isUnavailable(response.status))
+        return 'unavailable'
+      return 'revoked'
+    },
+  }
+}

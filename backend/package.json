@@ -23,7 +23,8 @@
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "pg": "catalog:",
-    "uuid": "catalog:"
+    "uuid": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",

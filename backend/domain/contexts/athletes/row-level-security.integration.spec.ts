@@ -18,7 +18,7 @@ let second: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs'],
+    without: ['api', 'jobs', 'intervals'],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

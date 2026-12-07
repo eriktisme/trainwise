@@ -6,12 +6,14 @@ import { ScopedTheme } from 'uniwind'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ListRow } from '@/ui/list-row'
+import { NumberedSteps } from '@/ui/numbered-steps'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { sportLabel } from '@/ui/sport'
 import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { StepProgress } from '@/ui/step-progress'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
@@ -167,6 +169,18 @@ export default function Gallery() {
               options={RANGES}
               value={range}
               onChange={act(chooseRange)}
+            />
+          </Section>
+
+          <Section title="Setup steps">
+            <StepProgress step={1} of={2} />
+            <NumberedSteps
+              title="Two steps, about two minutes"
+              steps={[
+                'Connect Intervals.icu',
+                'Check your thresholds while your history comes in',
+              ]}
+              current={1}
             />
           </Section>
 

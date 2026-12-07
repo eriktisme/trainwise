@@ -1,0 +1,41 @@
+# An Athlete connects Intervals.icu, sees it connected, and disconnects, against the local API and its fake Intervals.icu.
+# Saying no first shows why they are not connected, and that this step cannot be skipped.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+# Signing in leaves this Athlete connected, so they disconnect first.
+- runFlow: subflows/disconnect-intervals.yaml
+- extendedWaitUntil:
+    visible:
+      id: connect-intervals
+    timeout: 15000
+- tapOn:
+    id: connect
+- runFlow: subflows/at-intervals.yaml
+- tapOn: Deny
+- extendedWaitUntil:
+    visible: Access was not approved
+    timeout: 15000
+- tapOn:
+    id: connect
+- runFlow: subflows/at-intervals.yaml
+- tapOn: Approve
+# Connected, so the connect screen gives way to Home.
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+    timeout: 15000
+- runFlow: subflows/disconnect-intervals.yaml
+# Disconnected, Home and its tabs stay closed: opening Home lands on the connect screen.
+- openLink: trainwise://
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible:
+      id: connect-intervals
+    timeout: 15000
+- assertNotVisible:
+    id: tab-home

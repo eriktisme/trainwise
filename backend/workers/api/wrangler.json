@@ -12,7 +12,11 @@
     "DATABASE_URL": "",
     "SENTRY_DSN": "",
     "CLERK_JWT_KEY": "",
-    "CLERK_ISSUER": ""
+    "CLERK_ISSUER": "",
+    "INTERVALS_URL": "",
+    "INTERVALS_CLIENT_ID": "",
+    "INTERVALS_CLIENT_SECRET": "",
+    "PROVIDER_TOKEN_KEY": ""
   },
   "services": [
     {

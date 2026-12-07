@@ -10,6 +10,7 @@ import {
   migrateLocal,
   setLocalWorkerPassword,
 } from './domain/db/migrate-local'
+import { localIntervalsBindings } from './tests/fake-intervals/local'
 import {
   LOCAL_SEED,
   seedSyntheticAthletes,
@@ -36,6 +37,10 @@ const developerClerk = (): Record<string, string> => {
     CLERK_ISSUER: process.env.CLERK_ISSUER ?? '',
   }
 }
+
+// Local data only; deployed, Alchemy makes the key.
+const LOCAL_PROVIDER_TOKEN_KEY =
+  '6c6f63616c2d6f6e6c792d70726f76696465722d746f6b656e2d6b65792d3031'
 
 // Seeds only Users without an Athlete yet, so an existing season never moves under a screen.
 const seedLocal = async (workerUrl: string): Promise<void> => {
@@ -79,6 +84,8 @@ export default defineManifest({
     await setLocalWorkerPassword(ownerUrl)
     await seedLocal(localWorkerUrl(address))
   },
+  // Marks every test environment, so none ever reaches the real Intervals.icu.
+  testSettings: { intervals: 'fake' },
   services: {
     postgres: { kind: 'compose', engine: 'postgres' },
     // Its own process, so its Cron Triggers answer on its own port; started first, for the API's binding to it.
@@ -94,6 +101,13 @@ export default defineManifest({
           : { SENTRY_DSN: settings.sentryDsn }),
       }),
     },
+    // Before the API, whose bindings name its address.
+    intervals: {
+      kind: 'worker',
+      configs: ['tests/fake-intervals/wrangler.json'],
+      sources: ['tests/fake-intervals'],
+      readinessPath: '/health',
+    },
     api: {
       kind: 'worker',
       configs: ['workers/api/wrangler.json'],
@@ -104,6 +118,18 @@ export default defineManifest({
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
+        PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
+        ...(await localIntervalsBindings(
+          settings,
+          Object.keys(settings).length === 0 && loadDeveloperEnv()
+            ? process.env
+            : {},
+          () =>
+            addressOf('backend', 'intervals').then(
+              (address) => `http://${address}`,
+              () => ''
+            )
+        )),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()
           : {

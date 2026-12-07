@@ -1,10 +1,11 @@
 import { useAuth } from '@clerk/expo'
-import { type ErrorBoundaryProps, Stack } from 'expo-router'
+import type { ErrorBoundaryProps } from 'expo-router'
 import { Suspense, use } from 'react'
 import { View } from 'react-native'
 
 import { DatabaseContext } from '@/db/context'
 import { phoneDatabase } from '@/db/database'
+import { ConnectedStack } from '@/providers/connected-stack'
 import { ErrorState } from '@/ui/states'
 import { updateInBackground } from '@/update/background'
 
@@ -25,7 +26,7 @@ function WithDatabase({ userId }: { readonly userId: string }) {
 
   return (
     <DatabaseContext value={db}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <ConnectedStack />
     </DatabaseContext>
   )
 }

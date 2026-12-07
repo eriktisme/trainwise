@@ -15,7 +15,7 @@ let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['intervals'],
     settings: {
       clerkJwtKey: clerk.jwtKey,
       clerkIssuer: clerk.issuer,

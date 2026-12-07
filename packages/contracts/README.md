@@ -13,6 +13,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
+- `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
 - `src/index.ts`: everything the package exports.
 
 ## Updates

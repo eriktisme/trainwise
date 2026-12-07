@@ -11,6 +11,12 @@ export type ApiResult<T> =
       readonly reason: 'not configured' | 'offline' | 'signed out' | 'failed'
     }
 
+/** A request that changes something, with its JSON body if it has one. */
+export type Change = {
+  readonly method: 'POST' | 'PUT' | 'DELETE'
+  readonly body?: unknown
+}
+
 /*
  * Calls the API as the signed-in person, with their current Clerk session
  * token, and checks the answer against its `@repo/contracts` shape. Expected
@@ -19,7 +25,8 @@ export type ApiResult<T> =
  */
 export const callApi = async <T>(
   path: string,
-  shape: z.ZodType<T>
+  shape: z.ZodType<T>,
+  change?: Change
 ): Promise<ApiResult<T>> => {
   if (typeof API_URL !== 'string')
     return { ok: false, reason: 'not configured' }
@@ -33,8 +40,14 @@ export const callApi = async <T>(
   let response: Response
   let body: unknown
   try {
+    const json = change?.body !== undefined
     response = await fetch(`${API_URL}${path}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      method: change?.method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(json ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: json ? JSON.stringify(change.body) : undefined,
     })
     if (response.status === 401) return { ok: false, reason: 'signed out' }
     if (!response.ok) return { ok: false, reason: 'failed' }

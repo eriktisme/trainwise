@@ -24,14 +24,22 @@ interface ButtonProps {
   readonly label: string
   readonly onPress: () => void
   readonly variant?: keyof typeof VARIANTS
+  /** Names the button for the Maestro flows, where its words appear elsewhere on the screen too. */
+  readonly testID?: string
 }
 
-export function Button({ label, onPress, variant = 'filled' }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  variant = 'filled',
+  testID,
+}: ButtonProps) {
   const style = VARIANTS[variant]
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      testID={testID}
       onPress={onPress}
       className={`items-center justify-center py-2 active:opacity-70 ${style.box}`}
     >

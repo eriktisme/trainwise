@@ -1,5 +1,6 @@
 import { UserButton } from '@clerk/expo/native-components'
 import { desc } from 'drizzle-orm'
+import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { FlatList, RefreshControl, View } from 'react-native'
 
@@ -8,6 +9,7 @@ import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
+import { type IntervalsState, useIntervals } from '@/providers/intervals'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { updateNow } from '@/update/background'
 import { ListRow } from '@/ui/list-row'
@@ -19,9 +21,15 @@ const readActivities = (db: Database) =>
 
 const TABLES = [activities]
 
+const connectionLabel: Partial<Record<IntervalsState['status'], string>> = {
+  connected: 'Connected',
+  'not connected': 'Not connected',
+}
+
 export default function Home() {
   const rows = useLiveQuery(readActivities, TABLES)
   const db = useDatabase()
+  const { state } = useIntervals()
   const [, refresh, isRefreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)
@@ -49,6 +57,12 @@ export default function Home() {
               </View>
             </View>
             <LastUpdatedLine />
+            <ListRow
+              testID="intervals-link"
+              title="Intervals.icu"
+              value={connectionLabel[state.status]}
+              onPress={() => router.push('/intervals')}
+            />
           </View>
         }
         renderItem={({ item }) => (

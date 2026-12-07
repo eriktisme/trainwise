@@ -1,0 +1,15 @@
+# Opens the Intervals.icu screen from Home, sees it connected, and disconnects, which sends a real Athlete back to connecting.
+appId: dev.trainwise.app
+---
+- tapOn:
+    id: intervals-link
+- extendedWaitUntil:
+    visible: Connected
+    timeout: 15000
+- tapOn:
+    id: disconnect
+- tapOn: Disconnect
+- extendedWaitUntil:
+    visible:
+      id: connect-intervals
+    timeout: 15000

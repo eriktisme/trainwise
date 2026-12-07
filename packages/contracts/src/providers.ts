@@ -1,0 +1,29 @@
+import { z } from 'zod'
+
+/** Whether the Athlete has connected Intervals.icu, which `GET`, `PUT` and `DELETE /v1/providers/intervals` answer. */
+export const IntervalsConnection = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('connected'), connectedAt: z.iso.datetime() }),
+  z.object({ status: z.literal('not connected') }),
+])
+
+export type IntervalsConnection = z.infer<typeof IntervalsConnection>
+
+/** Where the app sends the Athlete to approve access, which `POST /v1/providers/intervals/authorize` answers. */
+export const IntervalsAuthorization = z.object({ authorizeUrl: z.url() })
+
+export type IntervalsAuthorization = z.infer<typeof IntervalsAuthorization>
+
+/** What Intervals.icu handed back to the app, which `PUT /v1/providers/intervals` turns into a connection. */
+export const ConnectIntervals = z.object({
+  code: z.string().min(1).max(512),
+  state: z.string().min(1).max(1024),
+})
+
+export type ConnectIntervals = z.infer<typeof ConnectIntervals>
+
+/** Why `PUT /v1/providers/intervals` did not connect: too late or someone else's, refused, or no answer. */
+export const IntervalsRefusal = z.object({
+  error: z.enum(['expired', 'refused', 'unavailable']),
+})
+
+export type IntervalsRefusal = z.infer<typeof IntervalsRefusal>
