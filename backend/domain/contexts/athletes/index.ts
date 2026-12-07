@@ -3,15 +3,47 @@ import { v7 as uuidv7 } from 'uuid'
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
 
 import { addSynthetic, type AddedSynthetic } from './app/add-synthetic'
+import { setAvailability as setAvailabilityWith } from './app/availability'
+import {
+  addInterruption as addInterruptionWith,
+  changeInterruption as changeInterruptionWith,
+  endInterruption as endInterruptionWith,
+} from './app/interruptions'
+import type { Outcome } from './app/outcome'
 import { type SignInPorts, signIn as signInWith } from './app/sign-in'
 import {
   postgresAthleteProfiles,
+  postgresAthletesAvailability,
+  postgresAthletesInterruptions,
   postgresUsersAthlete,
 } from './adapters/postgres'
+import type { Availability, AvailabilityRefusal } from './domain/availability'
+import type {
+  Interruption,
+  InterruptionEnd,
+  InterruptionRefusal,
+} from './domain/interruption'
 
 export type { Athlete, AthleteProfile } from './domain/athlete'
 export type { AddedSynthetic } from './app/add-synthetic'
+export type { Outcome } from './app/outcome'
+export type {
+  Availability,
+  AvailabilityRefusal,
+  PreferredDay,
+  TimeOfDay,
+  Weekday,
+} from './domain/availability'
+export type {
+  Interruption,
+  InterruptionEnd,
+  InterruptionRefusal,
+  InterruptionType,
+  Restriction,
+} from './domain/interruption'
 export { currentAthlete } from './queries/athlete'
+export { availabilityOf } from './queries/availability'
+export { interruptionsOf } from './queries/interruptions'
 
 const portsFor = (user: UserScope): SignInPorts<AthleteScope> => ({
   usersAthlete: postgresUsersAthlete(user),
@@ -32,3 +64,28 @@ export const signIn = (user: UserScope): Promise<AthleteScope> =>
 export const addSyntheticAthlete = (
   user: UserScope
 ): Promise<AddedSynthetic<AthleteScope>> => addSynthetic(portsFor(user))
+
+// Replaces the Availability as a whole; setting the same one again changes nothing.
+export const setAvailability = (
+  athlete: AthleteScope,
+  availability: Availability
+): Promise<Outcome<AvailabilityRefusal>> =>
+  setAvailabilityWith(postgresAthletesAvailability(athlete), availability)
+
+export const addInterruption = (
+  athlete: AthleteScope,
+  interruption: Interruption
+): Promise<Outcome<InterruptionRefusal>> =>
+  addInterruptionWith(postgresAthletesInterruptions(athlete), interruption)
+
+export const changeInterruption = (
+  athlete: AthleteScope,
+  interruption: Interruption
+): Promise<Outcome<InterruptionRefusal>> =>
+  changeInterruptionWith(postgresAthletesInterruptions(athlete), interruption)
+
+export const endInterruption = (
+  athlete: AthleteScope,
+  end: InterruptionEnd
+): Promise<Outcome<InterruptionRefusal>> =>
+  endInterruptionWith(postgresAthletesInterruptions(athlete), end)

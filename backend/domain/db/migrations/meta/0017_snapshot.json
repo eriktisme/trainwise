@@ -1,0 +1,822 @@
+{
+  "id": "c0553998-678b-4b9e-9898-e5dab674b4fc",
+  "prevId": "25df5c13-da4b-41af-951e-e34ed706b9c8",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "athletes.athlete_profiles": {
+      "name": "athlete_profiles",
+      "schema": "athletes",
+      "columns": {
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "athlete_profiles_athlete_id_athletes_id_fk": {
+          "name": "athlete_profiles_athlete_id_athletes_id_fk",
+          "tableFrom": "athlete_profiles",
+          "tableTo": "athletes",
+          "schemaTo": "athletes",
+          "columnsFrom": [
+            "athlete_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "athletes.athletes": {
+      "name": "athletes",
+      "schema": "athletes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "synthetic": {
+          "name": "synthetic",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "athletes_user_id_unique": {
+          "name": "athletes_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "athletes.availabilities": {
+      "name": "availabilities",
+      "schema": "athletes",
+      "columns": {
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "minutes_per_week": {
+          "name": "minutes_per_week",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preferred_days": {
+          "name": "preferred_days",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "double_days": {
+          "name": "double_days",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gym_access": {
+          "name": "gym_access",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "availabilities_athlete_id_athletes_id_fk": {
+          "name": "availabilities_athlete_id_athletes_id_fk",
+          "tableFrom": "availabilities",
+          "tableTo": "athletes",
+          "schemaTo": "athletes",
+          "columnsFrom": [
+            "athlete_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "availabilities_minutes_per_week": {
+          "name": "availabilities_minutes_per_week",
+          "value": "\"athletes\".\"availabilities\".\"minutes_per_week\" between 30 and 2400 and \"athletes\".\"availabilities\".\"minutes_per_week\" % 30 = 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "athletes.interruptions": {
+      "name": "interruptions",
+      "schema": "athletes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "interruption_type",
+          "typeSchema": "athletes",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "restriction": {
+          "name": "restriction",
+          "type": "restriction",
+          "typeSchema": "athletes",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "interruptions_athlete_starts_on": {
+          "name": "interruptions_athlete_starts_on",
+          "columns": [
+            {
+              "expression": "athlete_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "starts_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "interruptions_athlete_id_athletes_id_fk": {
+          "name": "interruptions_athlete_id_athletes_id_fk",
+          "tableFrom": "interruptions",
+          "tableTo": "athletes",
+          "schemaTo": "athletes",
+          "columnsFrom": [
+            "athlete_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "interruptions_ends_after_start": {
+          "name": "interruptions_ends_after_start",
+          "value": "\"athletes\".\"interruptions\".\"ends_on\" >= \"athletes\".\"interruptions\".\"starts_on\""
+        },
+        "interruptions_medical_only": {
+          "name": "interruptions_medical_only",
+          "value": "\"athletes\".\"interruptions\".\"type\" in ('illness', 'injury', 'surgery') or (\"athletes\".\"interruptions\".\"restriction\" is null and \"athletes\".\"interruptions\".\"ends_on\" is not null)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "planning.goal_events": {
+      "name": "goal_events",
+      "schema": "planning",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date": {
+          "name": "date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sport": {
+          "name": "sport",
+          "type": "goal_event_sport",
+          "typeSchema": "planning",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "distance_meters": {
+          "name": "distance_meters",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "priority": {
+          "name": "priority",
+          "type": "priority",
+          "typeSchema": "planning",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minimum_target_seconds": {
+          "name": "minimum_target_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stretch_target_seconds": {
+          "name": "stretch_target_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "goal_events_athlete_date": {
+          "name": "goal_events_athlete_date",
+          "columns": [
+            {
+              "expression": "athlete_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "goal_events_name_not_blank": {
+          "name": "goal_events_name_not_blank",
+          "value": "btrim(\"planning\".\"goal_events\".\"name\") <> ''"
+        },
+        "goal_events_distance_positive": {
+          "name": "goal_events_distance_positive",
+          "value": "\"planning\".\"goal_events\".\"distance_meters\" > 0"
+        },
+        "goal_events_minimum_target_positive": {
+          "name": "goal_events_minimum_target_positive",
+          "value": "\"planning\".\"goal_events\".\"minimum_target_seconds\" > 0"
+        },
+        "goal_events_stretch_target_harder": {
+          "name": "goal_events_stretch_target_harder",
+          "value": "\"planning\".\"goal_events\".\"stretch_target_seconds\" > 0 and \"planning\".\"goal_events\".\"stretch_target_seconds\" < coalesce(\"planning\".\"goal_events\".\"minimum_target_seconds\", 2147483647)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "sync.handled_commands": {
+      "name": "handled_commands",
+      "schema": "sync",
+      "columns": {
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "command_id": {
+          "name": "command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "handled_at": {
+          "name": "handled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "handled_commands_athlete_id_command_id_pk": {
+          "name": "handled_commands_athlete_id_command_id_pk",
+          "columns": [
+            "athlete_id",
+            "command_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "handled_commands_answer": {
+          "name": "handled_commands_answer",
+          "value": "\"sync\".\"handled_commands\".\"outcome\" is null or \"sync\".\"handled_commands\".\"outcome\" = 'accepted' or (\"sync\".\"handled_commands\".\"outcome\" = 'refused' and \"sync\".\"handled_commands\".\"reason\" is not null and \"sync\".\"handled_commands\".\"message\" is not null)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "training.activities": {
+      "name": "activities",
+      "schema": "training",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sport": {
+          "name": "sport",
+          "type": "sport",
+          "typeSchema": "training",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duration_seconds": {
+          "name": "duration_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "distance_meters": {
+          "name": "distance_meters",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "average_heart_rate": {
+          "name": "average_heart_rate",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "average_power": {
+          "name": "average_power",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "training_load": {
+          "name": "training_load",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "activities_athlete_started_at": {
+          "name": "activities_athlete_started_at",
+          "columns": [
+            {
+              "expression": "athlete_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "started_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "activities_athlete_created_at": {
+          "name": "activities_athlete_created_at",
+          "columns": [
+            {
+              "expression": "athlete_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "activities_duration_positive": {
+          "name": "activities_duration_positive",
+          "value": "\"training\".\"activities\".\"duration_seconds\" > 0"
+        },
+        "activities_training_load_not_negative": {
+          "name": "activities_training_load_not_negative",
+          "value": "\"training\".\"activities\".\"training_load\" >= 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "outbox.handled_messages": {
+      "name": "handled_messages",
+      "schema": "outbox",
+      "columns": {
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "handled_at": {
+          "name": "handled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "duplicates": {
+          "name": "duplicates",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "outbox.messages": {
+      "name": "messages",
+      "schema": "outbox",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "relayed_at": {
+          "name": "relayed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dead_at": {
+          "name": "dead_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "messages_waiting": {
+          "name": "messages_waiting",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"messages\".\"relayed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "providers.connections": {
+      "name": "connections",
+      "schema": "providers",
+      "columns": {
+        "athlete_id": {
+          "name": "athlete_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "provider",
+          "typeSchema": "providers",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_athlete_id": {
+          "name": "provider_athlete_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sealed_access_token": {
+          "name": "sealed_access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connected_at": {
+          "name": "connected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "connections_athlete_id_provider_pk": {
+          "name": "connections_athlete_id_provider_pk",
+          "columns": [
+            "athlete_id",
+            "provider"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {
+    "athletes.interruption_type": {
+      "name": "interruption_type",
+      "schema": "athletes",
+      "values": [
+        "holiday",
+        "travel",
+        "illness",
+        "injury",
+        "surgery"
+      ]
+    },
+    "athletes.restriction": {
+      "name": "restriction",
+      "schema": "athletes",
+      "values": [
+        "no-training",
+        "no-running",
+        "easy-only",
+        "easy-cycling-only"
+      ]
+    },
+    "planning.goal_event_sport": {
+      "name": "goal_event_sport",
+      "schema": "planning",
+      "values": [
+        "running",
+        "cycling"
+      ]
+    },
+    "planning.priority": {
+      "name": "priority",
+      "schema": "planning",
+      "values": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "training.sport": {
+      "name": "sport",
+      "schema": "training",
+      "values": [
+        "running",
+        "cycling",
+        "strength",
+        "mobility"
+      ]
+    },
+    "providers.provider": {
+      "name": "provider",
+      "schema": "providers",
+      "values": [
+        "intervals.icu"
+      ]
+    }
+  },
+  "schemas": {
+    "athletes": "athletes",
+    "planning": "planning",
+    "sync": "sync",
+    "training": "training",
+    "outbox": "outbox",
+    "providers": "providers"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

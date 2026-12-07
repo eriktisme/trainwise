@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Interruption } from '../domain/interruption'
+import {
+  addInterruption,
+  changeInterruption,
+  endInterruption,
+} from './interruptions'
+import type { AthletesInterruptions } from './ports'
+
+const OTHER_ATHLETES = 'a5d0d5b0-0000-7000-8000-000000000099'
+
+const inMemory = () => {
+  const rows = new Map<string, Interruption>()
+  let writes = 0
+  const port: AthletesInterruptions = {
+    find: async (id) => rows.get(id),
+    add: async (interruption) => {
+      if (interruption.id === OTHER_ATHLETES) return 'taken'
+      if (rows.has(interruption.id)) return 'already-added'
+      rows.set(interruption.id, interruption)
+      writes += 1
+      return 'added'
+    },
+    replace: async (interruption) => {
+      rows.set(interruption.id, interruption)
+      writes += 1
+    },
+  }
+  return { port, rows, writes: () => writes }
+}
+
+const injury: Interruption = {
+  id: '0193a5d0-0000-7000-8000-000000000001',
+  type: 'injury',
+  startsOn: '2026-03-02',
+  endsOn: null,
+  restriction: 'no-running',
+}
+
+const holiday: Interruption = {
+  id: '0193a5d0-0000-7000-8000-000000000002',
+  type: 'holiday',
+  startsOn: '2026-08-01',
+  endsOn: '2026-08-14',
+  restriction: null,
+}
+
+describe('an Interruption until cleared', () => {
+  it('stays open through a change, until the Athlete ends it', async () => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, injury)
+
+    await changeInterruption(port, {
+      ...injury,
+      restriction: 'easy-cycling-only',
+    })
+    const open = rows.get(injury.id)
+    const answer = await endInterruption(port, {
+      id: injury.id,
+      endsOn: '2026-04-10',
+    })
+
+    expect(open?.endsOn).toBeNull()
+    expect(answer).toEqual({ outcome: 'accepted' })
+    expect(rows.get(injury.id)).toEqual({
+      ...injury,
+      restriction: 'easy-cycling-only',
+      endsOn: '2026-04-10',
+    })
+  })
+
+  it('may be ended on a day already past, since an Athlete often says so later', async () => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, { ...injury, startsOn: '2020-01-06' })
+
+    const answer = await endInterruption(port, {
+      id: injury.id,
+      endsOn: '2020-02-01',
+    })
+
+    expect(answer).toEqual({ outcome: 'accepted' })
+    expect(rows.get(injury.id)?.endsOn).toBe('2020-02-01')
+  })
+})
+
+describe('adding, changing and ending', () => {
+  it('lets two Interruptions overlap, such as a holiday during an injury', async () => {
+    const { port, rows } = inMemory()
+
+    await addInterruption(port, injury)
+    const answer = await addInterruption(port, holiday)
+
+    expect(answer).toEqual({ outcome: 'accepted' })
+    expect(rows.size).toBe(2)
+  })
+
+  it('writes nothing for a repeated add, change or end', async () => {
+    const { port, rows, writes } = inMemory()
+    await addInterruption(port, holiday)
+    await changeInterruption(port, { ...holiday, endsOn: '2026-08-10' })
+    await endInterruption(port, { id: holiday.id, endsOn: '2026-08-08' })
+    const before = writes()
+
+    const answers = [
+      await addInterruption(port, holiday),
+      await changeInterruption(port, { ...holiday, endsOn: '2026-08-08' }),
+      await endInterruption(port, { id: holiday.id, endsOn: '2026-08-08' }),
+    ]
+
+    expect(answers).toEqual(Array(3).fill({ outcome: 'accepted' }))
+    expect(writes()).toBe(before)
+    expect(rows.get(holiday.id)?.endsOn).toBe('2026-08-08')
+  })
+
+  it('cuts a dated Interruption short when it ends early', async () => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, holiday)
+
+    await endInterruption(port, { id: holiday.id, endsOn: '2026-08-05' })
+
+    expect(rows.get(holiday.id)?.endsOn).toBe('2026-08-05')
+  })
+})
+
+describe('refusing', () => {
+  it.each<[string, Partial<Interruption>, string]>([
+    ['an end before the start', { endsOn: '2026-07-31' }, 'ends-before-start'],
+    [
+      'a restriction on a holiday',
+      { restriction: 'no-training' },
+      'restriction-needs-medical-type',
+    ],
+    [
+      'a holiday until cleared',
+      { endsOn: null },
+      'until-cleared-needs-medical-type',
+    ],
+    [
+      'travel until cleared',
+      { type: 'travel', endsOn: null },
+      'until-cleared-needs-medical-type',
+    ],
+  ])('%s, when it is added or changed', async (_, change, reason) => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, holiday)
+
+    const added = await addInterruption(port, {
+      ...holiday,
+      id: injury.id,
+      ...change,
+    })
+    const changed = await changeInterruption(port, { ...holiday, ...change })
+
+    expect(added).toEqual({ outcome: 'refused', reason })
+    expect(changed).toEqual({ outcome: 'refused', reason })
+    expect(rows.get(holiday.id)).toEqual(holiday)
+    expect(rows.has(injury.id)).toBe(false)
+  })
+
+  it('an ID another Athlete already used', async () => {
+    const { port } = inMemory()
+
+    const answer = await addInterruption(port, {
+      ...holiday,
+      id: OTHER_ATHLETES,
+    })
+
+    expect(answer).toEqual({ outcome: 'refused', reason: 'id-taken' })
+  })
+
+  it('changing or ending an Interruption that is not there', async () => {
+    const { port } = inMemory()
+
+    const changed = await changeInterruption(port, holiday)
+    const ended = await endInterruption(port, {
+      id: holiday.id,
+      endsOn: '2026-08-05',
+    })
+
+    expect(changed).toEqual({ outcome: 'refused', reason: 'not-found' })
+    expect(ended).toEqual({ outcome: 'refused', reason: 'not-found' })
+  })
+
+  it('an end that comes later than its last day, or before its start', async () => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, holiday)
+
+    const later = await endInterruption(port, {
+      id: holiday.id,
+      endsOn: '2026-08-20',
+    })
+    const early = await endInterruption(port, {
+      id: holiday.id,
+      endsOn: '2026-07-20',
+    })
+
+    expect(later).toEqual({ outcome: 'refused', reason: 'ends-later' })
+    expect(early).toEqual({ outcome: 'refused', reason: 'ends-before-start' })
+    expect(rows.get(holiday.id)).toEqual(holiday)
+  })
+})

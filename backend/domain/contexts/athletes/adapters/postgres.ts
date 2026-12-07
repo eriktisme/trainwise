@@ -1,10 +1,22 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
 
 import type { Athlete } from '../domain/athlete'
-import type { AthleteProfiles, UsersAthlete } from '../app/ports'
-import { athleteProfiles, athletes } from './tables'
+import type {
+  AthleteProfiles,
+  AthletesAvailability,
+  AthletesInterruptions,
+  UsersAthlete,
+} from '../app/ports'
+import { availabilityOf } from '../queries/availability'
+import { INTERRUPTION } from '../queries/interruptions'
+import {
+  athleteProfiles,
+  athletes,
+  availabilities,
+  interruptions,
+} from './tables'
 
 const toAthlete = (row: typeof athletes.$inferSelect): Athlete => ({
   id: row.id,
@@ -42,5 +54,68 @@ export const postgresAthleteProfiles = ({
 }: AthleteScope): AthleteProfiles => ({
   addEmpty: async () => {
     await tx.insert(athleteProfiles).values({ athleteId })
+  },
+})
+
+const MINUTES_PER_HOUR = 60
+
+export const postgresAthletesAvailability = (
+  athlete: AthleteScope
+): AthletesAvailability => ({
+  read: () => availabilityOf(athlete),
+  set: async ({ hoursPerWeek, preferredDays, doubleDays, gymAccess }) => {
+    const row = {
+      minutesPerWeek: hoursPerWeek * MINUTES_PER_HOUR,
+      preferredDays,
+      doubleDays,
+      gymAccess,
+    }
+    await athlete.tx
+      .insert(availabilities)
+      .values({ athleteId: athlete.athleteId, ...row })
+      .onConflictDoUpdate({ target: availabilities.athleteId, set: row })
+  },
+})
+
+export const postgresAthletesInterruptions = ({
+  tx,
+  athleteId,
+}: AthleteScope): AthletesInterruptions => ({
+  find: async (id) => {
+    const [found] = await tx
+      .select(INTERRUPTION)
+      .from(interruptions)
+      .where(
+        and(eq(interruptions.id, id), eq(interruptions.athleteId, athleteId))
+      )
+      .for('update')
+    return found
+  },
+  add: async (interruption) => {
+    // Another Athlete's row with this ID is hidden by row-level security, yet still blocks the insert.
+    const [added] = await tx
+      .insert(interruptions)
+      .values({ ...interruption, athleteId })
+      .onConflictDoNothing({ target: interruptions.id })
+      .returning({ id: interruptions.id })
+    if (added !== undefined) return 'added'
+    const [own] = await tx
+      .select({ id: interruptions.id })
+      .from(interruptions)
+      .where(
+        and(
+          eq(interruptions.id, interruption.id),
+          eq(interruptions.athleteId, athleteId)
+        )
+      )
+    return own === undefined ? 'taken' : 'already-added'
+  },
+  replace: async ({ id, type, startsOn, endsOn, restriction }) => {
+    await tx
+      .update(interruptions)
+      .set({ type, startsOn, endsOn, restriction })
+      .where(
+        and(eq(interruptions.id, id), eq(interruptions.athleteId, athleteId))
+      )
   },
 })
