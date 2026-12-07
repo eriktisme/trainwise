@@ -4,13 +4,22 @@ The API the TrainWise app talks to, and the database behind it.
 
 The API is a Hono app on Cloudflare Workers, so a request is answered close to the person who sent it.
 Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database so a Worker does not pay for a new one on every request.
-Alchemy deploys all three from `alchemy.run.ts`.
+Work that should not hold up a request, or must survive a failure part-way, runs beside it in the `jobs` Worker, as [Background work](#background-work) describes.
+Alchemy deploys all of it from `alchemy.run.ts`.
 
 ```mermaid
 flowchart LR
   app[TrainWise app] -->|HTTPS| api[api Worker]
   api -->|Hyperdrive| neon[(Neon Postgres)]
+  jobs[jobs Worker] -->|Hyperdrive| neon
+  cron([Cron Triggers]) --> jobs
+  jobs -->|relays the outbox| queue[[messages queue]]
+  queue -->|each message once| jobs
+  queue -.->|after 3 retries| dead[[dead-letters queue]]
+  dead --> jobs
+  jobs --> nightly[[NightlyRun Workflow]]
   api -.->|errors| sentry[Sentry]
+  jobs -.->|errors, dead letters| sentry
 ```
 
 ## What you will find
@@ -19,7 +28,9 @@ flowchart LR
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
   `GET /v1/updates` answers one page of an Update, the Activities stored since the phone's cursor, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
+- `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
+- `domain/outbox`, the outbox every context records its messages in, and how the jobs Worker relays and handles them.
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
 - `domain/simulation`, the Synthetic Athletes and their simulated seasons, described in [its README](domain/simulation/README.md).
 - `domain/platform`, what every context shares: the one log shape, `errorIdentity`, which names an error without its message, and `checkSession`, which says who a request is from.
@@ -30,12 +41,12 @@ flowchart LR
 From the repository root:
 
 ```bash
-pnpm env:start backend   # Postgres in Docker, migrated and seeded, and the API in Miniflare
-pnpm env:info --json     # the API's address
+pnpm env:start backend   # Postgres in Docker, migrated and seeded, and both Workers in Miniflare
+pnpm env:info --json     # each Worker's address
 pnpm env:stop
 ```
 
-Locally there is no Hyperdrive: dev-env passes the Worker `DATABASE_URL`, the address of the environment's own Postgres, logged in as `trainwise_worker`.
+Locally there is no Hyperdrive: dev-env passes each Worker `DATABASE_URL`, the address of the environment's own Postgres, logged in as `trainwise_worker` for the API and `trainwise_jobs_worker` for the jobs Worker.
 
 The first start also gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of Activities each, so the app has training to show without anyone's real data.
 
@@ -175,8 +186,8 @@ The row-level security spec holds `trainwise_jobs` to the same catalogue checks 
 - membership in any other role, or a SECURITY DEFINER function it can call;
 - `athletes.real_athlete_ids()` changed from what `0006_synthetic_athletes_access.sql` made: its body, SECURITY INVOKER, no `SET`, and its owner.
 
-The role cannot log in yet.
-The `jobs` Worker gets a login that is a member of it, as `trainwise_worker` is of `trainwise_api`, logged each time it is used; until then nothing runs across athletes, and the spec in `domain/simulation` proves the policies with `SET ROLE`.
+No login holds the role yet, so nothing runs across athletes, and the spec in `domain/simulation` proves the policies with `SET ROLE`.
+The first job that needs it grants it to the jobs Worker's login the way that login holds the relay's role, as [Background work](#background-work) describes, never inherited.
 
 ### Behind Hyperdrive
 
@@ -195,6 +206,88 @@ A cached answer is keyed by the query, not by the settings, so a query that forg
 A database error's message holds the SQL and its parameters, such as a Clerk user ID or an Athlete's ID.
 Before an error report leaves for Sentry, `scrubEvent` in `domain/platform/sentry.ts` keeps only a list of fields: each error's class and code, as a log line names it, its stack frames without local variables, the request's method and route pattern, such as `/v1/athletes/:id`, and, of each breadcrumb, only its category, level and time.
 User, tags, extra data, the log entry, the fingerprint, request headers, the body and the real path are all dropped, since Sentry's console integration turns every log line into a breadcrumb.
+
+## Background work
+
+Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
+It must also happen once: an Activity imported twice would count its Training Load twice.
+The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
+Today it handles one kind of message, `noop`, which does nothing and exists for the tests; #15 and #16 add the real ones.
+
+### The outbox
+
+A message is a row in `outbox.messages`, written by `recordMessage` in `domain/outbox` in the same transaction as the change it announces.
+If the change rolls back, so does the message, and a message is never written for a change that did not happen.
+It carries the Athlete's ID, a type and a payload of IDs and plain values, never a person's data, since it waits in Cloudflare's queue for up to 4 days.
+
+### Relaying it to the queue
+
+The jobs Worker sends every message not yet relayed to the `messages` queue, oldest first, 100 at a time, and marks them relayed in the transaction that locked them with `FOR UPDATE SKIP LOCKED`.
+A crash after sending and before the commit sends those messages again on the next run, which the next step makes harmless.
+
+It runs on the hourly Cron Trigger, `0 * * * *`.
+A run every minute would bound the wait for a message to a minute, but it would keep Neon's compute awake around the clock, where it otherwise sleeps after 5 idle minutes; that is reasoning from Neon's documented scale-to-zero, not a measurement.
+So the first producer that needs a message handled sooner, such as #15's history import, should ask the jobs Worker to relay right after its transaction commits, and keep the hourly run for whatever that request missed.
+
+### Handling each message once
+
+Cloudflare Queues deliver a message at least once, so the same message can arrive twice.
+`handleOnce` runs the message's handler and inserts its ID into `outbox.handled_messages` in one transaction.
+A second delivery finds the ID already there, counts itself in `duplicates` and does nothing else.
+A handler that throws rolls back its work and its record together, and the message is retried.
+
+That holds only for what the handler writes in that transaction.
+A handler that calls another service, such as Intervals.icu, must make that call safe to repeat, since a failure after the call and before the commit repeats it.
+
+### When a message keeps failing
+
+The queue retries a failing message 3 times, then moves it to the `dead-letters` queue.
+The jobs Worker consumes that queue too: it sets the message's `dead_at` in Postgres and reports a `MessageDeadLettered` error to Sentry, named by the message's type and never by its IDs, through the same scrubbing as the API's errors.
+A dead message stays in `outbox.messages` until someone has looked at it; clearing its `relayed_at` and `dead_at` sends it again.
+
+Both queues hand a batch over at once, with `max_batch_timeout` at 0, and retry at once, with `retry_delay` at 0.
+That suits a handful of messages a day; a provider's rate limit may later call for a delay.
+
+### The nightly run
+
+The Cron Trigger `30 3 * * *`, in UTC, starts the `NightlyRun` Workflow, one instance per night, named after its date.
+A Workflow retries each step on its own, so a long job with several steps does not start again from the beginning when one step fails.
+Its one step today forgets messages relayed, and records handled, more than 14 days ago, since a duplicate can only arrive while a message is still in the queue or not yet marked relayed; #16 adds the nightly Sync.
+
+### The jobs Worker's login and roles
+
+The jobs Worker logs in as `trainwise_jobs_worker`, through a Hyperdrive of its own, so its login and the API's never share a pool or a password.
+The login can log in and holds nothing else: it is `NOINHERIT`, and is granted `trainwise_relay` with `INHERIT FALSE`.
+Each transaction takes the one role it needs with `SET LOCAL ROLE`, which `Connection.asRelay` does, so a transaction never holds two roles' privileges at once, and `RESET ROLE` leaves it with nothing.
+
+`trainwise_relay` reaches only the `outbox` schema: it reads and deletes messages, sets their `relayed_at` and `dead_at`, and reads, adds, counts and deletes handled records.
+It moves every Athlete's messages, Synthetic Athletes' too, because handling one is not counting it.
+Its policies are `USING (true)`, because the outbox holds IDs, not training, and it can read no other schema.
+The API's role, `trainwise_api`, may only add a message, for its own Athlete, and never read one back.
+
+When a handler must act for an Athlete, or read across them, the login is granted that role the same way, with `INHERIT FALSE`, and the handler takes it in its own transaction.
+That keeps the rule that a query across athletes runs as `trainwise_jobs` alone, so a handler that forgets a filter cannot mix one Athlete's rows with everyone's.
+
+`domain/outbox/row-level-security.integration.spec.ts` proves this through the code and logins the Workers use.
+`domain/db/roles.integration.spec.ts` reads the catalogue as the owner, so a change fails it even where no test reads the object:
+
+- a role, a login, or a role that can bypass row-level security, other than the five it names;
+- a membership between them other than the two the Workers need, or one the jobs Worker's login inherits;
+- a table without row-level security, forced, even one no role is granted;
+- a grant to anyone but `trainwise_api`, `trainwise_jobs` and `trainwise_relay`, or to `PUBLIC`;
+- a privilege `trainwise_relay` holds beyond the ones listed above, a function it can call, or a role it holds.
+
+None of this has run on Cloudflare or Neon yet.
+That the queues, the consumers, the Workflow and the Cron Triggers deploy as `alchemy.run.ts` declares them is reasoning from Alchemy's and Cloudflare's documentation, as is that `neondb_owner` may grant a role `WITH INHERIT FALSE`, which Postgres has allowed since version 16.
+
+### Locally
+
+dev-env runs the jobs Worker as its own service, so its queues, Workflow and Cron Triggers live in one Miniflare process.
+Nothing fires a Cron Trigger on its own locally; ask for one by its expression on the jobs Worker's address from `pnpm env:info --json`:
+
+```bash
+curl "http://127.0.0.1:<port>/cdn-cgi/local/scheduled?cron=0+*+*+*+*"   # relay the outbox now
+```
 
 ## Changing the database
 
@@ -245,6 +338,7 @@ pnpm cloud:deploy   # shows the plan, asks, and applies it
 
 The API is served at `https://api.trainwise.dev`, a Workers custom domain in the `trainwise.dev` zone of the same Cloudflare account, and the deploy prints it as `apiUrl`.
 The deploy makes the DNS record and the certificate itself, and turns the `workers.dev` address off.
+The jobs Worker gets no address at all: `workersDev` is off, since only its Cron Triggers, its queues and the API's service binding call it.
 Alchemy keeps its record of what is deployed in the Cloudflare account, so a deploy from another machine sees the same state.
 
 ## Testing
@@ -315,8 +409,10 @@ A test that passes on a second try hides a fault in the code or in the test, so 
 | `alchemy.run.ts`    | The cloud set-up: Neon, Hyperdrive and the Workers |
 | `dev-env.ts`        | The local environment: Postgres and the Workers    |
 | `domain/contexts`   | The bounded contexts, each with its own tables     |
+| `domain/outbox`     | The outbox, its relay and handling once            |
 | `domain/db`         | The connection, the migrations and the local login |
 | `domain/simulation` | The Synthetic Athletes and their seasons           |
 | `domain/platform`   | Logging and what else every context shares         |
 | `workers/api`       | The API Worker and its `wrangler.json`             |
+| `workers/jobs`      | The jobs Worker and its `wrangler.json`            |
 | `tests/scenarios`   | The end-to-end scenarios                           |
