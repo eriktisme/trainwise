@@ -212,7 +212,8 @@ A Command is the change as TrainWise's API understands it, named in [`@repo/cont
 `src/outbox/send.ts` sends the outbox whenever it can: once the database is ready, after every change, each time the app comes to the front and when the phone gets signal back.
 It sends the oldest Commands first, 50 at a time, and before each Update, so an Update never brings back what a waiting change replaced.
 Only one send runs at a time, and a change saved during one goes out in another round straight after it, so a Command is never in two requests at once.
-A send that finds no signal or a failing API tries again after 2 seconds, then 4, doubling to at most 5 minutes; it starts over at 2 seconds once a send works.
+A send that finds no signal or a failing API, a 5xx, tries again after 2 seconds, then 4, doubling to at most 5 minutes; it starts over at 2 seconds once a send works.
+Signed out or a request TrainWise rejects, any other 4xx, waits for the next start or the app coming to the front instead, since trying sooner cannot help.
 Each retry runs a whole Update, which sends first, so the line under a screen's title catches up as soon as the changes go through.
 The same Command sent twice is still harmless, because the API remembers every Command ID it has answered.
 
@@ -220,6 +221,8 @@ Each answer is stored as it arrives, in one transaction per batch.
 An accepted Command leaves the outbox.
 A refused one stays, marked refused with TrainWise's reason, and `ChangesNotice` on Home shows it as "A change was not saved", with the reason, until the Athlete dismisses it.
 When TrainWise answers fewer Commands than were sent, one of them failed with an error, so the rest stay in the outbox and go again, in the same order, on the next try.
+Each failed send, but not having no signal, counts against the first waiting Command, since it holds the rest back.
+After 5, or at once when TrainWise rejects the request, `ChangesNotice` shows it as "A change could not be sent", apart from the count waiting, with Discard to let the rest go.
 
 The outbox is a table in the phone database, so it survives the app closing, the phone restarting and an app update, whose migrations keep its rows.
 It is deleted with the database when the Athlete signs out, waiting changes included; nothing yet warns them first.

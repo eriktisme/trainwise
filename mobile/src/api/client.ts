@@ -2,13 +2,21 @@ import { getClerkInstance } from '@clerk/expo'
 import Constants from 'expo-constants'
 import type { z } from 'zod'
 
+import { failureOf } from './status'
+
 const API_URL: unknown = Constants.expoConfig?.extra?.apiUrl
 
 export type ApiResult<T> =
   | { readonly ok: true; readonly data: T }
   | {
       readonly ok: false
-      readonly reason: 'not configured' | 'offline' | 'signed out' | 'failed'
+      /** `rejected` is a 4xx: the request itself is wrong, so sending it again cannot help. */
+      readonly reason:
+        | 'not configured'
+        | 'offline'
+        | 'signed out'
+        | 'rejected'
+        | 'failed'
     }
 
 /** A request that changes something, with its JSON body if it has one. */
@@ -49,8 +57,7 @@ export const callApi = async <T>(
       },
       body: json ? JSON.stringify(change.body) : undefined,
     })
-    if (response.status === 401) return { ok: false, reason: 'signed out' }
-    if (!response.ok) return { ok: false, reason: 'failed' }
+    if (!response.ok) return { ok: false, reason: failureOf(response.status) }
     body = await response.json()
   } catch {
     return { ok: false, reason: 'offline' }

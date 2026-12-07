@@ -12,7 +12,7 @@ import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
-import { addCommand, sendWaiting } from './outbox'
+import { addCommand, readOutbox, sendWaiting } from './outbox'
 
 // The same migrations the app runs, against a file, so a test can close the app and open it again.
 const openDatabase = (file = ':memory:') => {
@@ -59,6 +59,16 @@ const api = (answer: Answer = ({ id }) => ({ id, status: 'accepted' })) => {
 const offline = async (): Promise<ApiResult<CommandAnswers>> => ({
   ok: false,
   reason: 'offline',
+})
+
+const failing = async (): Promise<ApiResult<CommandAnswers>> => ({
+  ok: false,
+  reason: 'failed',
+})
+
+const rejected = async (): Promise<ApiResult<CommandAnswers>> => ({
+  ok: false,
+  reason: 'rejected',
 })
 
 const left = (db: PhoneDatabase) =>
@@ -145,5 +155,41 @@ describe('the outbox', () => {
     ).toEqual([
       { reason: 'asked to refuse', message: 'TrainWise refused this change.' },
     ])
+  })
+
+  it('shows the first Command as stuck after 5 failed sends, never counting no signal', async () => {
+    const { db } = openDatabase()
+    for (const n of [1, 2]) add(db, n)
+
+    for (let n = 0; n < 10; n++) await sendWaiting({ db, post: offline })
+    for (let n = 0; n < 4; n++) await sendWaiting({ db, post: failing })
+    const before = readOutbox(db)
+    await sendWaiting({ db, post: failing })
+
+    expect(before).toMatchObject({ waiting: 2, stuck: null })
+    expect(readOutbox(db)).toMatchObject({ waiting: 1, stuck: commandId(1) })
+  })
+
+  it('shows the Command that failed in a batch as stuck, not the ones answered before it', async () => {
+    const { db } = openDatabase()
+    for (const n of [1, 2]) add(db, n)
+    const { post } = api((command) =>
+      command.id === commandId(2)
+        ? 'fail'
+        : { id: command.id, status: 'accepted' }
+    )
+
+    for (let n = 0; n < 5; n++) await sendWaiting({ db, post })
+
+    expect(readOutbox(db)).toMatchObject({ waiting: 0, stuck: commandId(2) })
+  })
+
+  it('shows the first Command as stuck at once when TrainWise rejects the request', async () => {
+    const { db } = openDatabase()
+    add(db, 1)
+
+    await sendWaiting({ db, post: rejected })
+
+    expect(readOutbox(db)).toMatchObject({ waiting: 0, stuck: commandId(1) })
   })
 })

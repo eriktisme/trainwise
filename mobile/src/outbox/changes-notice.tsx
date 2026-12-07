@@ -1,29 +1,12 @@
-import { asc, count, eq } from 'drizzle-orm'
 import { View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { outbox } from '@/db/schema'
 import { ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
-import { dismissRefused } from './outbox'
-
-const readOutbox = (db: Database) => ({
-  waiting:
-    db
-      .select({ count: count() })
-      .from(outbox)
-      .where(eq(outbox.status, 'waiting'))
-      .get()?.count ?? 0,
-  refused: db
-    .select({ id: outbox.id, message: outbox.message })
-    .from(outbox)
-    .where(eq(outbox.status, 'refused'))
-    .orderBy(asc(outbox.position))
-    .all(),
-})
+import { discardStuck, dismissRefused, readOutbox } from './outbox'
 
 const TABLES = [outbox]
 
@@ -34,12 +17,13 @@ const describeWaiting = (waiting: number) =>
 
 /**
  * The Athlete's changes TrainWise has not accepted yet: how many wait for
- * signal, and each one it refused, with why, until the Athlete dismisses it.
+ * signal, the first one if it is stuck, and each one it refused, with why,
+ * until the Athlete dismisses it.
  */
 export function ChangesNotice() {
   const db = useDatabase()
-  const { waiting, refused } = useLiveQuery(readOutbox, TABLES)
-  if (waiting === 0 && refused.length === 0) return null
+  const { waiting, stuck, refused } = useLiveQuery(readOutbox, TABLES)
+  if (waiting === 0 && stuck === null && refused.length === 0) return null
 
   return (
     <View className="gap-3 pt-3">
@@ -47,6 +31,13 @@ export function ChangesNotice() {
         <Text testID="changes-waiting" variant="caption">
           {describeWaiting(waiting)}
         </Text>
+      )}
+      {stuck === null ? null : (
+        <ErrorState
+          title="A change could not be sent"
+          message="TrainWise has not taken this change after several tries, so the changes after it are waiting too."
+          action={{ label: 'Discard', onPress: () => discardStuck(db, stuck) }}
+        />
       )}
       {refused.map((change) => (
         <ErrorState

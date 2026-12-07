@@ -35,7 +35,7 @@ export const updateState = sqliteTable(
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
     /** Why the last Update failed, or null when it worked. */
     failure: text('failure', {
-      enum: ['not configured', 'offline', 'signed out', 'failed'],
+      enum: ['not configured', 'offline', 'signed out', 'rejected', 'failed'],
     }),
   },
   (table) => [check('update_state_one_row', sql`${table.id} = 1`)]
@@ -58,4 +58,6 @@ export const outbox = sqliteTable('outbox', {
     .default('waiting'),
   reason: text('reason'),
   message: text('message'),
+  /** Sends that failed while this Command was first in line, not counting having no signal. */
+  failures: integer('failures').notNull().default(0),
 })

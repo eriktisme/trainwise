@@ -6,7 +6,7 @@ import {
   type CommandName,
   type CommandPayload,
 } from '@repo/contracts'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm'
 
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
@@ -75,10 +75,31 @@ const storeAnswers = (
   })
 }
 
+/** How many failed sends make the first waiting Command count as stuck, so the Athlete sees it. */
+export const STUCK_AFTER = 5
+
+// Counts against the first waiting Command, which is the one holding the rest back.
+const countFailure = (db: PhoneDatabase, failure: Failure): void => {
+  if (failure.reason !== 'failed' && failure.reason !== 'rejected') return
+  const head = waiting(db)[0]
+  if (head === undefined) return
+  db.update(schema.outbox)
+    .set({
+      failures:
+        failure.reason === 'rejected'
+          ? STUCK_AFTER
+          : sql`${schema.outbox.failures} + 1`,
+    })
+    .where(eq(schema.outbox.id, head.id))
+    .run()
+}
+
 /**
  * Sends every waiting Command, oldest first, a batch at a time, and keeps
  * each answer. It stops when TrainWise answers fewer Commands than it sent,
  * which means one failed, so the rest wait and go again in the same order.
+ * A failure counts against the first waiting Command; a rejected request
+ * makes it stuck at once, since sending it again cannot help.
  */
 export const sendWaiting = async ({
   db,
@@ -93,11 +114,18 @@ export const sendWaiting = async ({
     const batch = waiting(db)
     if (batch.length === 0) return { ok: true }
     const result = await post(batch)
-    if (!result.ok) return result
+    if (!result.ok) {
+      countFailure(db, result)
+      return result
+    }
     const sent = new Set(batch.map(({ id }) => id))
     const answers = result.data.answers.filter(({ id }) => sent.has(id))
     storeAnswers(db, answers)
-    if (answers.length < batch.length) return { ok: false, reason: 'failed' }
+    if (answers.length < batch.length) {
+      const failed = { ok: false, reason: 'failed' } as const
+      countFailure(db, failed)
+      return failed
+    }
   }
 }
 
@@ -106,4 +134,47 @@ export const dismissRefused = (db: PhoneDatabase, id: string): void => {
   db.delete(schema.outbox)
     .where(and(eq(schema.outbox.id, id), eq(schema.outbox.status, 'refused')))
     .run()
+}
+
+/** Gives up on a stuck Command, so the changes behind it can go. */
+export const discardStuck = (db: PhoneDatabase, id: string): void => {
+  db.delete(schema.outbox)
+    .where(
+      and(
+        eq(schema.outbox.id, id),
+        eq(schema.outbox.status, 'waiting'),
+        gte(schema.outbox.failures, STUCK_AFTER)
+      )
+    )
+    .run()
+}
+
+/**
+ * What `ChangesNotice` shows: how many Commands wait to send, the first one if
+ * it is stuck, and each refused one until the Athlete dismisses it.
+ */
+export const readOutbox = (db: PhoneDatabase) => {
+  const head = db
+    .select({ id: schema.outbox.id, failures: schema.outbox.failures })
+    .from(schema.outbox)
+    .where(eq(schema.outbox.status, 'waiting'))
+    .orderBy(asc(schema.outbox.position))
+    .get()
+  const stuck = head !== undefined && head.failures >= STUCK_AFTER
+  const waiting =
+    db
+      .select({ count: count() })
+      .from(schema.outbox)
+      .where(eq(schema.outbox.status, 'waiting'))
+      .get()?.count ?? 0
+  return {
+    waiting: stuck ? waiting - 1 : waiting,
+    stuck: stuck ? head.id : null,
+    refused: db
+      .select({ id: schema.outbox.id, message: schema.outbox.message })
+      .from(schema.outbox)
+      .where(eq(schema.outbox.status, 'refused'))
+      .orderBy(asc(schema.outbox.position))
+      .all(),
+  }
 }
