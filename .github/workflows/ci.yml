@@ -45,6 +45,12 @@ jobs:
       - uses: ./.github/actions/setup
       - if: matrix.task == 'lint'
         run: pnpm format:check && pnpm secrets:check && pnpm boundaries
+      # An engine version master approved keeps its golden plans; a changed decision needs a new version.
+      - if: matrix.task == 'lint' && github.event_name == 'pull_request'
+        run: .github/scripts/engine-fingerprints.sh
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
       - id: affected
         run: echo "tasks=$(.github/scripts/affected-tasks.sh "$TASK" | xargs)" >> "$GITHUB_OUTPUT"
         env:
