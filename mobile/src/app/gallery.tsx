@@ -84,9 +84,7 @@ export default function Gallery() {
               Threshold work raises the pace you can hold for about an hour, and
               marathon pace sits just below it.
             </Text>
-            <Text variant="caption">
-              Wednesday 14 January · synced 6 min ago
-            </Text>
+            <Text variant="caption">Tuesday · synced 6 min ago</Text>
           </Section>
 
           <Section title="Buttons">
@@ -103,12 +101,12 @@ export default function Gallery() {
             <Card>
               <View className="gap-1">
                 <Text variant="caption">Last activity · Sunday</Text>
-                <Text variant="heading">Long ride</Text>
+                <Text variant="heading">Endurance ride</Text>
               </View>
               <StatGrid columns={3}>
-                <Stat label="Distance" value="82.4 km" />
-                <Stat label="Time" value="3:05:12" />
-                <Stat label="Climbing" value="640 m" />
+                <Stat label="Distance" value="64.8 km" />
+                <Stat label="Time" value="2:31:40" />
+                <Stat label="Climbing" value="410 m" />
               </StatGrid>
               <Button label="See the activity" onPress={nothing} />
             </Card>
@@ -116,32 +114,32 @@ export default function Gallery() {
 
           <Section title="Stat tiles">
             <StatGrid columns={3}>
-              <Stat label="Fitness" value="54" detail="+3 in 4 weeks" />
-              <Stat label="Fatigue" value="61" detail="last 7 days" />
-              <Stat label="Form" value="−7" detail="slightly tired" />
+              <Stat label="Fitness" value="48" detail="+2 in 4 weeks" />
+              <Stat label="Fatigue" value="52" detail="last 7 days" />
+              <Stat label="Form" value="−4" detail="slightly tired" />
             </StatGrid>
           </Section>
 
           <Section title="List rows">
             <View>
               <ListRow
-                title="Spring marathon"
+                title="Half marathon"
                 detail="Priority A"
-                value="in 12 weeks"
+                value="in 10 weeks"
               />
               <ListRow
                 title="Autumn sportive, 160 km"
                 detail="Priority B"
-                value="in 14 weeks"
+                value="in 20 weeks"
               />
               <ListRow
                 title="Threshold intervals"
-                detail={`${sportLabel.running} · 55 min · Zone 4`}
+                detail={`${sportLabel.running} · 50 min · Zone 4`}
                 value="Today"
               />
               <ListRow
                 title="Event readiness"
-                detail="Spring marathon: likely 3:41, range 3:30 to 3:55"
+                detail="Half marathon: likely 1:52, range 1:48 to 1:58"
                 onPress={nothing}
               />
             </View>

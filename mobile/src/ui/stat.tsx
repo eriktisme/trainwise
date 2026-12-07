@@ -8,7 +8,7 @@ interface StatProps {
   /** What the number is, such as Fitness. */
   readonly label: string
   readonly value: string
-  /** What the number means or how it moved, such as "+3 in 4 weeks". */
+  /** What the number means or how it moved, such as "+2 in 4 weeks". */
   readonly detail?: string
 }
 

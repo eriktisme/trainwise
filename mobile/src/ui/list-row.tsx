@@ -8,7 +8,7 @@ interface ListRowProps {
   readonly title: string
   /** A second line under the title, such as when or how long. */
   readonly detail?: string
-  /** A short value at the end of the row, such as "in 12 weeks". */
+  /** A short value at the end of the row, such as "in 10 weeks". */
   readonly value?: string
   /** Makes the row open something, and shows a chevron to say so. */
   readonly onPress?: () => void

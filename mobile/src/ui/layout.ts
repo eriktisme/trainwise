@@ -10,7 +10,7 @@ const ACCESSIBILITY_SIZES = 1.75
 
 /*
  * The narrowest a stat tile can be at the default text size and still hold a
- * seven-character value, such as 82.4 km (about 78 points in its 20-point
+ * seven-character value, such as 64.8 km (about 78 points in its 20-point
  * type), with its padding, and the gap between tiles. All are in points.
  */
 const TILE_WIDTH = 100
