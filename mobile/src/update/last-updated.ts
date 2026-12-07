@@ -1,26 +1,10 @@
 import type * as schema from '@/db/schema'
+import { formatDate, formatDay, formatTime } from '@/format/format'
 
 type UpdateState = Pick<
   typeof schema.updateState.$inferSelect,
   'updatedAt' | 'failure'
 >
-
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-]
-
-const pad = (n: number) => String(n).padStart(2, '0')
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
@@ -32,7 +16,7 @@ const sameDay = (a: Date, b: Date) =>
  * left open without anything re-rendering it.
  */
 const when = (at: Date, now: Date): string => {
-  const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`
+  const time = formatTime(at)
   if (sameDay(at, now)) return `at ${time}`
   const yesterday = new Date(
     now.getFullYear(),
@@ -40,10 +24,9 @@ const when = (at: Date, now: Date): string => {
     now.getDate() - 1
   )
   if (sameDay(at, yesterday)) return `yesterday at ${time}`
-  const day = `${at.getDate()} ${MONTHS[at.getMonth()]}`
   return at.getFullYear() === now.getFullYear()
-    ? `${day} at ${time}`
-    : `${day} ${at.getFullYear()}`
+    ? `${formatDay(at)} at ${time}`
+    : formatDate(at)
 }
 
 /** The line a screen shows about how current its data is, such as "Offline · updated at 09:30". */

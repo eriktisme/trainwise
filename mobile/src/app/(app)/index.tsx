@@ -3,7 +3,7 @@ import { desc } from 'drizzle-orm'
 import { startTransition, useActionState } from 'react'
 import { FlatList, RefreshControl, View } from 'react-native'
 
-import { describeActivity } from '@/activities/format'
+import { describeActivity } from '@/activities/describe'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'

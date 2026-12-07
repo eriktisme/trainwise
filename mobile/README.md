@@ -13,6 +13,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
 - `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
 - `src/activities`, how an Activity reads on screen.
+- `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
 - `app.config.ts`, the app's name, identifiers and native configuration, from which Expo generates the `ios` and `android` projects.
@@ -126,6 +127,28 @@ The promise is kept outside the component, in `src/db/database.ts`, because `use
 The React Compiler is on, through `experiments.reactCompiler` in `app.config.ts`, and memoizes components and hooks as it builds them.
 A derived value or a function passed down needs no `useMemo` or `useCallback`.
 A component the compiler cannot prove follows the rules of React is left as written, so the app still runs, only without that memoization.
+
+## Numbers and dates
+
+A time, distance or pace reads the same on every screen, so an Activity's "1 h 25" on Home is never "1:25" somewhere else.
+Every screen formats through `src/format/format.ts`, and nothing else turns a number or a date into words:
+
+| What     | Reads as                                                    |
+| -------- | ----------------------------------------------------------- |
+| Duration | "1 h 25", or "53 min" under an hour, to the nearest minute  |
+| Distance | "850 m" under a kilometre, "12.4 km", and "312 km" from 100 |
+| Pace     | "4:38 /km"                                                  |
+| Time     | "07:05", on the 24-hour clock                               |
+| Day      | "Sun 6 Dec", for a day near enough that the year is clear   |
+| Date     | "7 December 2026", for one that needs its year              |
+
+The units are always metric, as `PRODUCT.md` sets out, and there is no setting for miles.
+The format is British English on every phone, whatever its region, rather than following the phone's locale.
+Every word in the app is English, and a Dutch decimal comma inside an English sentence, such as "12,4 km in 1 h 25", reads as a mistake.
+The Coach will write numbers into its sentences too, and one fixed format lets its words and the app's agree.
+It also keeps the specs honest: Node and the phone ship different locale data, so a locale-driven format could pass in Vitest and read differently on a phone.
+Dates and times are shown in the phone's own time zone.
+When the app is translated, this module is the one place to change, by passing the person's locale to `Intl`.
 
 ## Working offline
 

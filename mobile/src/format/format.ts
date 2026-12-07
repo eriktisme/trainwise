@@ -1,0 +1,60 @@
+/*
+ * The one place the app turns numbers and dates into words. Fixed to
+ * British English and metric on every phone, whatever its region, as the
+ * mobile README explains under Numbers and dates.
+ */
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+// A thousands comma, as in "1,250 km".
+const group = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ',')
+
+/** "1 h 25", or "53 min" under an hour, to the nearest minute. */
+export const formatDuration = (seconds: number): string => {
+  const minutes = Math.round(seconds / 60)
+  const hours = Math.floor(minutes / 60)
+  if (hours === 0) return `${minutes} min`
+  return `${hours} h ${pad(minutes % 60)}`
+}
+
+/** "850 m" under a kilometre, "12.4 km" under 100, and "312 km" from there. */
+export const formatDistance = (meters: number): string => {
+  if (Math.round(meters) < 1000) return `${Math.round(meters)} m`
+  const tenths = Math.round(meters / 100)
+  if (tenths < 1000) return `${(tenths / 10).toFixed(1)} km`
+  return `${group(Math.round(meters / 1000))} km`
+}
+
+/** "4:38 /km", to the nearest second. */
+export const formatPace = (secondsPerKilometre: number): string => {
+  const seconds = Math.round(secondsPerKilometre)
+  return `${Math.floor(seconds / 60)}:${pad(seconds % 60)} /km`
+}
+
+/** "07:05", on the 24-hour clock, in the phone's time zone. */
+export const formatTime = (at: Date): string =>
+  `${pad(at.getHours())}:${pad(at.getMinutes())}`
+
+/** "Sun 6 Dec", for a day close enough that the year goes without saying. */
+export const formatDay = (at: Date): string =>
+  `${DAYS[at.getDay()]} ${at.getDate()} ${MONTHS[at.getMonth()]?.slice(0, 3)}`
+
+/** "7 December 2026", for a date that needs its year. */
+export const formatDate = (at: Date): string =>
+  `${at.getDate()} ${MONTHS[at.getMonth()]} ${at.getFullYear()}`
