@@ -109,4 +109,21 @@ describe('the Goal Event Commands', () => {
     })
     expect(await stored(event.id)).toEqual([])
   })
+
+  it('refuse a Goal Event ID another athlete has taken, and store nothing for the second', async () => {
+    const event = marathon()
+    await send('user_goal_events', [command('addGoalEvent', event)])
+
+    const [answer] = await send('user_goal_events_second', [
+      command('addGoalEvent', { ...event, name: 'Taken' }),
+    ])
+
+    expect(answer).toMatchObject({
+      status: 'refused',
+      reason: 'already exists',
+    })
+    expect(await stored(event.id)).toEqual([
+      { name: 'Autumn marathon', priority: 'A', removed: false },
+    ])
+  })
 })

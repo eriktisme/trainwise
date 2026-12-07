@@ -9,7 +9,7 @@ export interface StoredGoalEvent {
 export interface AthletesGoalEvents {
   /** Finds one of the Athlete's Goal Events, removed or not, by its ID. */
   readonly find: (id: string) => Promise<StoredGoalEvent | null>
-  /** Adds nothing when a Goal Event with its ID is already stored. */
+  /** Fails with a unique violation when its ID is taken, even by another Athlete, which the sync context answers as `already exists`. */
   readonly add: (event: GoalEvent) => Promise<void>
   readonly change: (event: GoalEvent) => Promise<void>
   readonly remove: (id: string, at: Date) => Promise<void>

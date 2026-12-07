@@ -24,7 +24,6 @@ export const postgresAthletesGoalEvents = ({
       await tx
         .insert(goalEvents)
         .values({ id: event.id, athleteId, ...toDetails(event) })
-        .onConflictDoNothing({ target: goalEvents.id })
     },
     change: async (event) => {
       await tx.update(goalEvents).set(toDetails(event)).where(theirs(event.id))
