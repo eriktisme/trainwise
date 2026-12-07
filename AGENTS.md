@@ -4,7 +4,7 @@ A router, not a manual. Find your task and follow the pointer.
 
 ## What this is
 
-TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, and shared configuration in `packages/`.
+TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, and shared configuration and the app-to-API contract in `packages/`.
 Turborepo, pnpm, TypeScript, oxlint and oxfmt, Vitest, Maestro, Docker Compose, Alchemy.
 What it is for, who it serves first and what it must never do are in [`PRODUCT.md`](PRODUCT.md): read it before deciding what a feature does.
 The default branch is `master`.
