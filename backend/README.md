@@ -261,7 +261,13 @@ That suits a handful of messages a day; a provider's rate limit may later call f
 
 The Cron Trigger `30 3 * * *`, in UTC, starts the `NightlyRun` Workflow, one instance per night, named after its date.
 A Workflow retries each step on its own, so a long job with several steps does not start again from the beginning when one step fails.
-Its one step today forgets messages relayed, and records handled, more than 14 days ago, since a duplicate can only arrive while a message is still in the queue or not yet marked relayed; #16 adds the nightly Sync.
+A second trigger on the same night finds that night's instance and starts nothing; #16 adds the nightly Sync.
+
+Its first step forgets messages handled more than 14 days ago, with their handled records, since a duplicate can only arrive while a message is still in the queue, which keeps it 4 days.
+It forgets only a message with a handled record, so a message that was relayed and never handled is not lost silently.
+Its second step looks for such messages: relayed more than a day ago, neither handled nor dead.
+The queue would have handed one over and retried it within minutes, so it was lost, for instance because the queue let it expire, or because the dead-letter consumer failed to mark it dead.
+The step clears its `relayed_at`, so the next relay sends it again, and reports a `MessageLost` error to Sentry, named by the message's type and never by its IDs.
 
 ### The jobs Worker's login and roles
 
@@ -272,7 +278,7 @@ Each transaction takes the one role it needs with `SET LOCAL ROLE`, which `Conne
 `trainwise_relay` reaches only the `outbox` schema: it reads and deletes messages, sets their `relayed_at` and `dead_at`, and reads, adds, counts and deletes handled records.
 It moves every Athlete's messages, Synthetic Athletes' too, because handling one is not counting it.
 Its policies are `USING (true)`, because the outbox holds IDs, not training, and it can read no other schema.
-The API's role, `trainwise_api`, may only add a message, for its own Athlete, and never read one back.
+The API's role, `trainwise_api`, may only add a waiting message, for its own Athlete, and never read one back: it can write only `id`, `athlete_id`, `type` and `payload`, so it cannot add one already relayed or dead.
 
 When a handler must act for an Athlete, or read across them, the login is granted that role the same way, with `INHERIT FALSE`, and the handler takes it in its own transaction.
 That keeps the rule that a query across athletes runs as `trainwise_jobs` alone, so a handler that forgets a filter cannot mix one Athlete's rows with everyone's.
@@ -284,7 +290,12 @@ That keeps the rule that a query across athletes runs as `trainwise_jobs` alone,
 - a membership between them other than the two the Workers need, or one the jobs Worker's login inherits;
 - a table without row-level security, forced, even one no role is granted;
 - a grant to anyone but `trainwise_api`, `trainwise_jobs` and `trainwise_relay`, or to `PUBLIC`;
-- a privilege `trainwise_relay` holds beyond the ones listed above, a function it can call, or a role it holds.
+- a rule, other than a view's own, or a trigger, on any table in the app's schemas, since either runs as the table's owner and would act past every grant and policy;
+- a login or role with settings of its own, such as a `search_path`;
+- an outbox privilege `trainwise_api` holds beyond adding the four columns above;
+- a privilege `trainwise_relay` holds beyond the ones listed above, a function it can call, a role it holds, a schema it may use other than `outbox`, or anything it may create.
+
+Postgres gives every role `USAGE` on `public`, so the schema guard reads only what is granted to `trainwise_relay` itself; there it can read and call nothing.
 
 None of this has run on Cloudflare or Neon yet.
 That the queues, the consumers, the Workflow and the Cron Triggers deploy as `alchemy.run.ts` declares them is reasoning from Alchemy's and Cloudflare's documentation, as is that `neondb_owner` may grant a role `WITH INHERIT FALSE`, which Postgres has allowed since version 16.
@@ -293,7 +304,7 @@ That the queues, the consumers, the Workflow and the Cron Triggers deploy as `al
 
 dev-env runs the jobs Worker as its own service beside the API, in the same `backend` target, so the API's `JOBS` binding reaches it through the environment's own Wrangler registry.
 Its queues, Workflow and Cron Triggers live in its one Miniflare process.
-Outside production, `POST /v1/noop` records a message that does nothing, which tries the whole way from a request to a handler.
+Only here, where `ENVIRONMENT` is `local`, `POST /v1/noop` records a message that does nothing, which tries the whole way from a request to a handler; anywhere else it answers 404.
 Nothing fires a Cron Trigger on its own locally; ask for one by its expression on the jobs Worker's address from `pnpm env:info --json`:
 
 ```bash
