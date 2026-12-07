@@ -125,21 +125,21 @@ describe('adding, changing and ending', () => {
 
 describe('refusing', () => {
   it.each<[string, Partial<Interruption>, string]>([
-    ['an end before the start', { endsOn: '2026-07-31' }, 'ends-before-start'],
+    ['an end before the start', { endsOn: '2026-07-31' }, 'ends before start'],
     [
       'a restriction on a holiday',
       { restriction: 'no-training' },
-      'restriction-needs-medical-type',
+      'restriction needs medical type',
     ],
     [
       'a holiday until cleared',
       { endsOn: null },
-      'until-cleared-needs-medical-type',
+      'until cleared needs medical type',
     ],
     [
       'travel until cleared',
       { type: 'travel', endsOn: null },
-      'until-cleared-needs-medical-type',
+      'until cleared needs medical type',
     ],
   ])('%s, when it is added or changed', async (_, change, reason) => {
     const { port, rows } = inMemory()
@@ -166,7 +166,7 @@ describe('refusing', () => {
       id: OTHER_ATHLETES,
     })
 
-    expect(answer).toEqual({ outcome: 'refused', reason: 'id-taken' })
+    expect(answer).toEqual({ outcome: 'refused', reason: 'already exists' })
   })
 
   it('changing or ending an Interruption that is not there', async () => {
@@ -178,8 +178,8 @@ describe('refusing', () => {
       endsOn: '2026-08-05',
     })
 
-    expect(changed).toEqual({ outcome: 'refused', reason: 'not-found' })
-    expect(ended).toEqual({ outcome: 'refused', reason: 'not-found' })
+    expect(changed).toEqual({ outcome: 'refused', reason: 'not found' })
+    expect(ended).toEqual({ outcome: 'refused', reason: 'not found' })
   })
 
   it('an end that comes later than its last day, or before its start', async () => {
@@ -195,8 +195,8 @@ describe('refusing', () => {
       endsOn: '2026-07-20',
     })
 
-    expect(later).toEqual({ outcome: 'refused', reason: 'ends-later' })
-    expect(early).toEqual({ outcome: 'refused', reason: 'ends-before-start' })
+    expect(later).toEqual({ outcome: 'refused', reason: 'ends later' })
+    expect(early).toEqual({ outcome: 'refused', reason: 'ends before start' })
     expect(rows.get(holiday.id)).toEqual(holiday)
   })
 })

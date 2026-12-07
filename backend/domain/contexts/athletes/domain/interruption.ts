@@ -36,12 +36,12 @@ export interface InterruptionEnd {
 }
 
 export type InterruptionRefusal =
-  | 'ends-before-start'
-  | 'restriction-needs-medical-type'
-  | 'until-cleared-needs-medical-type'
-  | 'ends-later'
-  | 'not-found'
-  | 'id-taken'
+  | 'ends before start'
+  | 'restriction needs medical type'
+  | 'until cleared needs medical type'
+  | 'ends later'
+  | 'not found'
+  | 'already exists'
 
 const isMedical = (type: InterruptionType): boolean =>
   (MEDICAL_TYPES as readonly InterruptionType[]).includes(type)
@@ -50,11 +50,11 @@ export const whyRefused = (
   interruption: Interruption
 ): InterruptionRefusal | undefined => {
   const { type, startsOn, endsOn, restriction } = interruption
-  if (endsOn !== null && endsOn < startsOn) return 'ends-before-start'
+  if (endsOn !== null && endsOn < startsOn) return 'ends before start'
   if (restriction !== null && !isMedical(type))
-    return 'restriction-needs-medical-type'
+    return 'restriction needs medical type'
   if (endsOn === null && !isMedical(type))
-    return 'until-cleared-needs-medical-type'
+    return 'until cleared needs medical type'
   return undefined
 }
 
@@ -63,8 +63,8 @@ export const ended = (
   current: Interruption,
   endsOn: string
 ): Interruption | InterruptionRefusal => {
-  if (endsOn < current.startsOn) return 'ends-before-start'
-  if (current.endsOn !== null && endsOn > current.endsOn) return 'ends-later'
+  if (endsOn < current.startsOn) return 'ends before start'
+  if (current.endsOn !== null && endsOn > current.endsOn) return 'ends later'
   return { ...current, endsOn }
 }
 

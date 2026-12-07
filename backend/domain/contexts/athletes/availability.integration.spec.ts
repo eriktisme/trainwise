@@ -137,9 +137,9 @@ describe('another athlete', () => {
     const kept = await as('user_owner', interruptionsOf)
 
     expect(answers).toEqual({
-      change: { outcome: 'refused', reason: 'not-found' },
-      end: { outcome: 'refused', reason: 'not-found' },
-      add: { outcome: 'refused', reason: 'id-taken' },
+      change: { outcome: 'refused', reason: 'not found' },
+      end: { outcome: 'refused', reason: 'not found' },
+      add: { outcome: 'refused', reason: 'already exists' },
       seen: [],
     })
     expect(kept).toEqual([theirs])

@@ -1,6 +1,7 @@
 import type { CommandName } from '@repo/contracts'
 
 import { planningCommands } from '@/domain/contexts/planning'
+import { athletesCommands } from '@/domain/contexts/athletes'
 import { type CommandHandlers, syncCommands } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -8,6 +9,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 const COMMAND_HANDLERS = {
   ...syncCommands,
   ...planningCommands,
+  ...athletesCommands,
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 // Only locally, for the tests: anyone signed in could fill a deployed outbox with it.

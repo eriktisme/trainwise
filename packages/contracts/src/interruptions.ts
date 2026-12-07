@@ -57,12 +57,12 @@ export type EndInterruption = z.infer<typeof EndInterruption>
 
 /** Why the API refused to add, change or end an Interruption. */
 export const InterruptionRefusal = z.enum([
-  'ends-before-start',
-  'restriction-needs-medical-type',
-  'until-cleared-needs-medical-type',
-  'ends-later',
-  'not-found',
-  'id-taken',
+  'ends before start',
+  'restriction needs medical type',
+  'until cleared needs medical type',
+  'ends later',
+  'not found',
+  'already exists',
 ])
 
 export type InterruptionRefusal = z.infer<typeof InterruptionRefusal>

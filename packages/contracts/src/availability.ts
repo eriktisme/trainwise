@@ -43,11 +43,11 @@ export type SetAvailability = z.infer<typeof SetAvailability>
 
 /** Why the API refused to set an Availability. */
 export const AvailabilityRefusal = z.enum([
-  'hours-out-of-range',
-  'no-preferred-day',
-  'listed-twice',
-  'day-without-time',
-  'double-day-not-preferred',
+  'hours out of range',
+  'no preferred day',
+  'listed twice',
+  'day without time',
+  'double day not preferred',
 ])
 
 export type AvailabilityRefusal = z.infer<typeof AvailabilityRefusal>

@@ -63,13 +63,13 @@ describe('setting Availability', () => {
   })
 
   it.each<[string, Partial<Availability>, string]>([
-    ['no hours', { hoursPerWeek: 0 }, 'hours-out-of-range'],
-    ['more than 40 hours', { hoursPerWeek: 40.5 }, 'hours-out-of-range'],
-    ['hours off the half-hour', { hoursPerWeek: 5.25 }, 'hours-out-of-range'],
+    ['no hours', { hoursPerWeek: 0 }, 'hours out of range'],
+    ['more than 40 hours', { hoursPerWeek: 40.5 }, 'hours out of range'],
+    ['hours off the half-hour', { hoursPerWeek: 5.25 }, 'hours out of range'],
     [
       'no preferred day',
       { preferredDays: [], doubleDays: [] },
-      'no-preferred-day',
+      'no preferred day',
     ],
     [
       'a day listed twice',
@@ -80,7 +80,7 @@ describe('setting Availability', () => {
         ],
         doubleDays: [],
       },
-      'listed-twice',
+      'listed twice',
     ],
     [
       'a time listed twice',
@@ -88,17 +88,17 @@ describe('setting Availability', () => {
         preferredDays: [{ day: 'monday', times: ['morning', 'morning'] }],
         doubleDays: [],
       },
-      'listed-twice',
+      'listed twice',
     ],
     [
       'a day with no time',
       { preferredDays: [{ day: 'monday', times: [] }], doubleDays: [] },
-      'day-without-time',
+      'day without time',
     ],
     [
       'a double day that is not preferred',
       { doubleDays: ['sunday'] },
-      'double-day-not-preferred',
+      'double day not preferred',
     ],
   ])('refuses %s, and keeps what was there', async (_, change, reason) => {
     const { port } = inMemory()

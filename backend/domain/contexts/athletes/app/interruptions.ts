@@ -19,7 +19,7 @@ export const addInterruption = async (
   const refusal = whyRefused(interruption)
   if (refusal !== undefined) return refused(refusal)
   const added = await interruptions.add(interruption)
-  return added === 'taken' ? refused('id-taken') : accepted
+  return added === 'taken' ? refused('already exists') : accepted
 }
 
 export const changeInterruption = async (
@@ -27,7 +27,7 @@ export const changeInterruption = async (
   changed: Interruption
 ): Promise<Answer> => {
   const current = await interruptions.find(changed.id)
-  if (current === undefined) return refused('not-found')
+  if (current === undefined) return refused('not found')
   const refusal = whyRefused(changed)
   if (refusal !== undefined) return refused(refusal)
   if (!sameInterruption(current, changed)) await interruptions.replace(changed)
@@ -39,7 +39,7 @@ export const endInterruption = async (
   { id, endsOn }: InterruptionEnd
 ): Promise<Answer> => {
   const current = await interruptions.find(id)
-  if (current === undefined) return refused('not-found')
+  if (current === undefined) return refused('not found')
   const next = ended(current, endsOn)
   if (typeof next === 'string') return refused(next)
   if (!sameInterruption(current, next)) await interruptions.replace(next)

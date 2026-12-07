@@ -4,6 +4,7 @@ import type { AthleteScope, UserScope } from '@/domain/db/connection'
 
 import { addSynthetic, type AddedSynthetic } from './app/add-synthetic'
 import { setAvailability as setAvailabilityWith } from './app/availability'
+import { athletesCommandsWith } from './app/commands'
 import {
   addInterruption as addInterruptionWith,
   changeInterruption as changeInterruptionWith,
@@ -89,3 +90,9 @@ export const endInterruption = (
   end: InterruptionEnd
 ): Promise<Outcome<InterruptionRefusal>> =>
   endInterruptionWith(postgresAthletesInterruptions(athlete), end)
+
+/** The Commands this context owns, for the API's registry. */
+export const athletesCommands = athletesCommandsWith<AthleteScope>({
+  availability: postgresAthletesAvailability,
+  interruptions: postgresAthletesInterruptions,
+})

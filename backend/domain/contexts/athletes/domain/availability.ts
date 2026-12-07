@@ -27,11 +27,11 @@ export interface Availability {
 }
 
 export type AvailabilityRefusal =
-  | 'hours-out-of-range'
-  | 'no-preferred-day'
-  | 'listed-twice'
-  | 'day-without-time'
-  | 'double-day-not-preferred'
+  | 'hours out of range'
+  | 'no preferred day'
+  | 'listed twice'
+  | 'day without time'
+  | 'double day not preferred'
 
 const MOST_HOURS_PER_WEEK = 40
 
@@ -47,19 +47,19 @@ export const whyRefused = (
     hoursPerWeek <= 0 ||
     hoursPerWeek > MOST_HOURS_PER_WEEK
   )
-    return 'hours-out-of-range'
-  if (preferredDays.length === 0) return 'no-preferred-day'
+    return 'hours out of range'
+  if (preferredDays.length === 0) return 'no preferred day'
   const days = preferredDays.map(({ day }) => day)
   if (
     hasRepeats(days) ||
     hasRepeats(doubleDays) ||
     preferredDays.some(({ times }) => hasRepeats(times))
   )
-    return 'listed-twice'
+    return 'listed twice'
   if (preferredDays.some(({ times }) => times.length === 0))
-    return 'day-without-time'
+    return 'day without time'
   if (doubleDays.some((day) => !days.includes(day)))
-    return 'double-day-not-preferred'
+    return 'double day not preferred'
   return undefined
 }
 

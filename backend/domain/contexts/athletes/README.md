@@ -14,7 +14,7 @@ Later slices fill the Athlete Profile with Thresholds, Zones and what TrainWise 
 - **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, and `currentAthlete`, which reads that Athlete.
-  For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`, and the reads `availabilityOf` and `interruptionsOf`.
+  For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption` and `endInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the four Commands of the same names, which the API's registry runs.
 
 ## Availability and Interruptions
 
@@ -23,7 +23,8 @@ Availability says how much and when an Athlete can usually train: hours a week, 
 An Interruption is a dated period that limits training below that, such as a holiday or an injury.
 The app calls it time off; the code says Interruption, as [`GLOSSARY.md`](../../../../GLOSSARY.md) does.
 
-Each use case answers `accepted`, or `refused` with a reason from a closed list, which the payloads in [`@repo/contracts`](../../../../packages/contracts/README.md) name.
+The app sends each change as a Command, as the [`sync` context](../sync/README.md) describes, with the payloads [`@repo/contracts`](../../../../packages/contracts/README.md) gives.
+Each use case answers `accepted`, or `refused` with a reason from a closed list, and its Command handler adds a sentence for the Athlete that names the broken rule.
 Nothing here rebuilds a plan; the Training Engine reads these when it plans.
 
 ### The rules
@@ -46,11 +47,13 @@ Nothing here rebuilds a plan; the Training Engine reads these when it plans.
 
 Each use case is idempotent on its own, before the command ledger in `sync` sees it.
 An Interruption's ID is made on the phone, so a repeated add finds it already there and adds nothing, even after the Interruption was changed.
+An ID another Athlete's Interruption holds is refused as `already exists`, the reason the `sync` context gives any record whose ID is taken.
 A repeated set, change or end asks for what is already stored and writes nothing.
-An older command arriving after a newer one, such as a change that is retried once a later change has landed, would undo the later one; the ledger stops that, by never running a command ID twice.
+An older command arriving after a newer one, such as a change that is retried once a later change has landed, would undo the later one; the ledger in `sync` stops that, since it never runs a Command ID twice.
 
 ### Health data
 
 An illness, injury or surgery is health data, so an Interruption keeps only its type, its dates and its restriction, never notes in the Athlete's own words.
 Neither table is granted to `trainwise_jobs`, so no query across athletes can read them, until a later change needs it and adds a policy that leaves Synthetic Athletes out.
 A refusal names its reason and nothing of the Interruption, and an error reaches the logs and Sentry only by its class and code, as [Errors and Sentry](../../../README.md#errors-and-sentry) explains, so neither carries an Interruption's details.
+A failed Command is reported by its name, such as `addInterruption`, and the `sync` ledger keeps each Command's answer, never its payload.
