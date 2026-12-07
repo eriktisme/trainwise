@@ -1,0 +1,227 @@
+import { router } from 'expo-router'
+import { Text as NativeText, View } from 'react-native'
+
+import type { ActivityFacts } from '@/activities/detail'
+import { weeklyHours } from '@/analytics/hours'
+import { WeekBar } from '@/charts/week-bar'
+import { conditionOf } from '@/condition/condition'
+import { conditionTiles, describeForm } from '@/condition/describe'
+import {
+  LOADS_PENDING,
+  readTraining,
+  TRAINING_TABLES,
+} from '@/condition/training'
+import { useLiveQuery } from '@/db/live-query'
+import { goalEvents } from '@/db/schema'
+import { readGoalEvents } from '@/goal-events/rows'
+import { formatDuration, formatRecentDay } from '@/format/format'
+import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { Stat, StatGrid } from '@/ui/stat'
+import { ListRow } from '@/ui/list-row'
+import { Text } from '@/ui/text'
+
+import type { Arrival } from './arriving'
+import { upcomingGoalEvents } from './goal-events'
+import { lastActivityNote, lastActivityStats, seeLabel } from './last-activity'
+
+type HomeActivity = ActivityFacts & {
+  readonly id: string
+  readonly name: string
+}
+
+/** The newest Activity, with its numbers and the way into it. */
+export function LastActivity({
+  activity,
+  all,
+  today,
+}: {
+  readonly activity: HomeActivity
+  readonly all: readonly HomeActivity[]
+  readonly today: Date
+}) {
+  const note = lastActivityNote(activity, all, today)
+  return (
+    <Card>
+      <View testID="last-activity" className="gap-3">
+        <Text variant="caption">
+          {`Last activity · ${formatRecentDay(activity.startedAt, today)}`}
+        </Text>
+        <NativeText
+          accessibilityRole="header"
+          className="font-sans text-2xl font-bold text-foreground"
+        >
+          {activity.name}
+        </NativeText>
+        <View className="flex-row flex-wrap gap-x-2 gap-y-3">
+          {lastActivityStats(activity).map(({ label, value }) => (
+            <View
+              key={label}
+              accessible
+              accessibilityLabel={`${label}, ${value}`}
+              className="min-w-24 flex-1 gap-0.5"
+            >
+              <NativeText className="font-sans text-xl font-semibold text-foreground">
+                {value}
+              </NativeText>
+              <NativeText className="font-sans text-xs text-muted">
+                {label}
+              </NativeText>
+            </View>
+          ))}
+        </View>
+        {note === undefined ? null : <Text variant="caption">{note}</Text>}
+        <Button
+          testID="see-last-activity"
+          label={seeLabel(activity.sport)}
+          onPress={() => router.push(`/activity/${activity.id}`)}
+        />
+      </View>
+    </Card>
+  )
+}
+
+/** Time trained so far this week, split by Sport. */
+export function ThisWeek({
+  all,
+  today,
+}: {
+  readonly all: readonly HomeActivity[]
+  readonly today: Date
+}) {
+  const [week] = weeklyHours(all, 1, today)
+  if (week === undefined) return null
+  return (
+    <View testID="this-week" className="gap-2.5">
+      <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
+        <Text variant="heading">This week</Text>
+        <Text variant="caption">
+          {week.total === 0
+            ? 'Nothing yet'
+            : `${formatDuration(week.total)} so far`}
+        </Text>
+      </View>
+      {week.total === 0 ? null : <WeekBar week={week} />}
+    </View>
+  )
+}
+
+/** Fitness, Fatigue and Form today, and what Form means. */
+export function Condition({ today }: { readonly today: Date }) {
+  const days = conditionOf(useLiveQuery(readTraining, TRAINING_TABLES), today)
+  const tiles = days === undefined ? undefined : conditionTiles(days)
+  const now = days?.at(-1)
+  if (days !== undefined && (tiles === undefined || now === undefined))
+    return null
+  return (
+    <View testID="condition" className="gap-2.5">
+      <Text variant="heading">Fitness and fatigue</Text>
+      {tiles === undefined || now === undefined ? (
+        <Text testID="loads-pending" variant="caption">
+          {LOADS_PENDING}
+        </Text>
+      ) : (
+        <>
+          <StatGrid columns={3}>
+            {tiles.map((tile) => (
+              <Stat key={tile.label} {...tile} />
+            ))}
+          </StatGrid>
+          <Text variant="caption">{describeForm(now)}</Text>
+        </>
+      )}
+    </View>
+  )
+}
+
+const GOAL_EVENT_TABLES = [goalEvents]
+
+/** The Goal Events still ahead, soonest first, each opening its own, and the way to all of them. */
+export function GoalEvents({ today }: { readonly today: Date }) {
+  const upcoming = upcomingGoalEvents(
+    useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES),
+    today
+  )
+  return (
+    <View testID="home-goal-events" className="gap-1">
+      <Text variant="heading">Goal events</Text>
+      {upcoming.length === 0 ? (
+        <Text variant="caption">
+          Add the event you are training for, and your season plan is built
+          around it.
+        </Text>
+      ) : (
+        <View>
+          {upcoming.map((event) => (
+            <ListRow
+              key={event.id}
+              testID="home-goal-event"
+              title={event.name}
+              detail={`Priority ${event.priority}`}
+              value={event.when}
+              onPress={() =>
+                router.push({
+                  pathname: '/goal-event',
+                  params: { id: event.id },
+                })
+              }
+            />
+          ))}
+        </View>
+      )}
+      {/* Until the Plan tab turns on in Stage 2, Home is where Goal Events are reached. */}
+      <Button
+        testID="goal-events-link"
+        variant="plain"
+        label={upcoming.length === 0 ? 'Add a goal event' : 'All goal events'}
+        onPress={() => router.push('/goal-events')}
+      />
+    </View>
+  )
+}
+
+/** Home's arriving state: the Import of the Athlete's history, year by year, while it runs. */
+export function Arriving({ arrival }: { readonly arrival: Arrival }) {
+  const most = Math.max(1, ...arrival.years.map(({ count }) => count))
+  const first = arrival.years[0]
+  const last = arrival.years.at(-1)
+  return (
+    <View
+      testID="history-arriving"
+      accessibilityRole="summary"
+      accessibilityLiveRegion="polite"
+      className="gap-2.5 rounded-xl bg-surface px-3.5 py-3"
+    >
+      <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
+        <Text className="font-semibold">Bringing in your history</Text>
+        <Text className="font-semibold tabular-nums">{arrival.count}</Text>
+      </View>
+      {first === undefined || last === undefined ? null : (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="gap-1"
+        >
+          <View className="h-14 flex-row items-end gap-1.5">
+            {arrival.years.map(({ year, count, arriving }) => (
+              <View
+                key={year}
+                className={`flex-1 rounded-sm ${arriving ? 'bg-border' : 'bg-accent'}`}
+                style={{ height: `${Math.max(8, (100 * count) / most)}%` }}
+              />
+            ))}
+          </View>
+          <View className="flex-row justify-between">
+            <NativeText className="font-sans text-xs text-muted">
+              {first.year}
+            </NativeText>
+            <NativeText className="font-sans text-xs text-muted">
+              {last.year}
+            </NativeText>
+          </View>
+        </View>
+      )}
+      <Text variant="caption">{arrival.caption}</Text>
+    </View>
+  )
+}

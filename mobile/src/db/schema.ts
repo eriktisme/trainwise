@@ -22,6 +22,10 @@ const activityColumns = () => ({
   startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
   durationSeconds: integer('duration_seconds').notNull(),
   distanceMeters: real('distance_meters'),
+  /** Null only when an older API sent none, so Fitness and Fatigue count it as unknown. */
+  trainingLoad: real('training_load'),
+  averageHeartRate: real('average_heart_rate'),
+  averagePower: real('average_power'),
 })
 
 /** The Activities screens show: what TrainWise confirmed, with the Athlete's unsent changes on top. */

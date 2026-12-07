@@ -46,16 +46,34 @@ const liveRead = <T>(
   }
 }
 
+type LiveRead = ReturnType<typeof liveRead>
+
+// One store for each database and `read`, so screens reading the same query share one answer and one array.
+const stores = new WeakMap<Database, WeakMap<object, LiveRead>>()
+
+const storeOf = <T>(
+  db: Database,
+  read: (db: Database) => T,
+  tables: readonly Table[]
+) => {
+  const byRead = stores.get(db) ?? new WeakMap<object, LiveRead>()
+  stores.set(db, byRead)
+  const store = byRead.get(read) ?? liveRead(db, read, tables)
+  byRead.set(read, store)
+  return store as ReturnType<typeof liveRead<T>>
+}
+
 /**
  * What `read` answers from the phone's database, read again whenever one of
  * `tables` changes. Declare `read` and `tables` outside the component, so
- * they stay the same from render to render.
+ * they stay the same from render to render, and give one `read` the same
+ * `tables` wherever it is used.
  */
 export const useLiveQuery = <T>(
   read: (db: Database) => T,
   tables: readonly Table[]
 ): T => {
   const db = useDatabase()
-  const store = useMemo(() => liveRead(db, read, tables), [db, read, tables])
+  const store = useMemo(() => storeOf(db, read, tables), [db, read, tables])
   return useSyncExternalStore(store.subscribe, store.getSnapshot)
 }

@@ -74,8 +74,11 @@ const SPORT_OF: Readonly<Record<string, Sport>> = {
   Pilates: 'mobility',
 }
 
-const measured = (value: number | undefined): number | null =>
-  value === undefined || !(value > 0) ? null : Math.round(value)
+// Rounded before the check, so a reading that rounds to 0 is no reading rather than a 0 the contract refuses.
+const measured = (value: number | undefined): number | null => {
+  const rounded = value === undefined ? Number.NaN : Math.round(value)
+  return rounded > 0 ? rounded : null
+}
 
 // Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require.
 const isStravaStub = (listed: IntervalsActivity): boolean =>

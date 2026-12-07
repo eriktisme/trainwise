@@ -228,6 +228,12 @@ const progressOf = (imported: Import | undefined): ImportProgress | null =>
         finishedAt: imported.finishedAt?.toISOString() ?? null,
       }
 
+// A stored value the contract would refuse goes as unknown, so one odd row never stops every Update.
+const atLeast = (floor: number, value: number | null) =>
+  value !== null && value >= floor ? value : null
+const aboveZero = (value: number | null) =>
+  value !== null && value > 0 ? value : null
+
 // One page of an Update: what changed for the signed-in Athlete after the cursor, and the Import as it stands.
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
@@ -254,7 +260,10 @@ v1.get('/updates', updatesBudget, async (c) => {
           name: activity.name,
           startedAt: activity.startedAt.toISOString(),
           durationSeconds: activity.durationSeconds,
-          distanceMeters: activity.distanceMeters,
+          distanceMeters: atLeast(0, activity.distanceMeters),
+          trainingLoad: atLeast(0, activity.trainingLoad),
+          averageHeartRate: aboveZero(activity.averageHeartRate),
+          averagePower: aboveZero(activity.averagePower),
         })),
         // Activities are never removed yet, so nothing is.
         removed: [],

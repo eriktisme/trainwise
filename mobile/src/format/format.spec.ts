@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatChange,
   formatCount,
   formatDate,
   formatDay,
   formatDistance,
   formatDuration,
   formatHeartRate,
+  formatLongDay,
   formatPace,
   formatPaceOfSpeed,
   formatPaceRange,
   formatPower,
+  formatRecentDay,
   formatTime,
 } from './format'
 
@@ -114,5 +117,46 @@ describe('formatHeartRate', () => {
   it('shows whole beats per minute', () => {
     expect(formatHeartRate(171)).toBe('171 bpm')
     expect(formatHeartRate(162.6)).toBe('163 bpm')
+  })
+})
+
+describe('formatLongDay', () => {
+  it('spells out the weekday and the month', () => {
+    expect(formatLongDay(new Date(2026, 0, 14, 18, 5))).toBe(
+      'Wednesday 14 January'
+    )
+  })
+})
+
+describe('formatRecentDay', () => {
+  const now = new Date(2026, 11, 7, 9, 0)
+
+  it('says today and yesterday by name', () => {
+    expect(formatRecentDay(new Date(2026, 11, 7, 6, 0), now)).toBe('Today')
+    expect(formatRecentDay(new Date(2026, 11, 6, 23, 30), now)).toBe(
+      'Yesterday'
+    )
+  })
+
+  it('gives the weekday within the last week, and the date before it', () => {
+    expect(formatRecentDay(new Date(2026, 11, 2, 18, 0), now)).toBe('Wednesday')
+    expect(formatRecentDay(new Date(2026, 10, 30, 18, 0), now)).toBe(
+      'Mon 30 Nov'
+    )
+    expect(formatRecentDay(new Date(2025, 11, 31, 18, 0), now)).toBe(
+      '31 December 2025'
+    )
+  })
+})
+
+describe('formatChange', () => {
+  it('signs a rise and a fall, and leaves no change unsigned', () => {
+    expect(formatChange(3.4)).toBe('+3')
+    expect(formatChange(-6.8)).toBe('\u22127')
+    expect(formatChange(0.3)).toBe('0')
+  })
+
+  it('keeps the decimals it is asked for', () => {
+    expect(formatChange(0.58, 1)).toBe('+0.6')
   })
 })

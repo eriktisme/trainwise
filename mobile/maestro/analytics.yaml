@@ -1,0 +1,56 @@
+# Analytics shows Fitness and Fatigue, and hours per week by Sport, over a range the Athlete picks, each also as a table.
+# Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: tab-analytics
+- extendedWaitUntil:
+    visible:
+      id: trend-chart
+    timeout: 60000
+- assertVisible: 'Fitness (rose|fell|held) .*'
+# Pressing the chart reads out that day instead of today.
+- tapOn:
+    id: trend-chart
+- assertVisible: '(Mon|Tue|Wed|Thu|Fri|Sat|Sun) .*: Fitness .* · Fatigue .* · Form .*'
+# The table holds the same values, a row a week, and swaps back.
+- tapOn:
+    id: fitness-and-fatigue-toggle
+- assertVisible:
+    id: fitness-table
+- assertNotVisible:
+    id: trend-chart
+- scrollUntilVisible:
+    element:
+      id: fitness-and-fatigue-toggle
+- tapOn:
+    id: fitness-and-fatigue-toggle
+- scrollUntilVisible:
+    element:
+      id: trend-chart
+    direction: UP
+# A longer range redraws both charts.
+- scrollUntilVisible:
+    element: 1 year
+    direction: UP
+- tapOn: 1 year
+- assertVisible: 'Fitness (rose|fell|held) .*over 1 year.*|Fitness .* since .*'
+- scrollUntilVisible:
+    element:
+      id: hours-chart
+- assertVisible: 'An average of .* a week over 52 weeks.*'
+# Tapping a bar reads out that week's hours.
+- tapOn:
+    id: hours-chart
+- assertVisible: 'Week of .*: .*'
+- scrollUntilVisible:
+    element:
+      id: hours-by-sport-toggle
+- tapOn:
+    id: hours-by-sport-toggle
+- scrollUntilVisible:
+    element:
+      id: hours-table
+    # A year of weeks is taller than the screen, so any of it in view will do.
+    visibilityPercentage: 1

@@ -41,10 +41,19 @@
       --color-sheet-border: #e4e4e7;
       --color-scrim: #5b5b63;
 
-      /* One colour per sport, checked for colour blindness side by side. */
+      /*
+       * One colour per sport, and Fitness and Fatigue with hues of their own.
+       * All five pass the dataviz skill's validator with --pairs all in each
+       * theme, so no two read alike, even to colour-blind eyes, wherever they
+       * meet. Strength's light green is under 3:1 against white, so it always
+       * has its name beside it and a table behind it. Fatigue is also dashed.
+       */
       --color-run: #2563eb;
       --color-ride: #ea580c;
-      --color-strength: #9333ea;
+      --color-strength: #10b981;
+
+      --color-fitness: #0891b2;
+      --color-fatigue: #be185d;
 
       /* Training zones 1 to 7 as one scale, each with the text it needs; 6 and 7 carry on past the canvas's five. */
       --color-zone-1: #dbe6fe;
@@ -85,9 +94,12 @@
       --color-sheet-border: #33333a;
       --color-scrim: #050506;
 
-      --color-run: #5b8def;
+      --color-run: #6366f1;
       --color-ride: #ea6a12;
-      --color-strength: #a855f7;
+      --color-strength: #059669;
+
+      --color-fitness: #0ea5e9;
+      --color-fatigue: #e5609f;
 
       --color-zone-1: #1b2747;
       --color-zone-2: #26407a;

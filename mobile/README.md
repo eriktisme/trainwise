@@ -13,8 +13,11 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
 - `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
 - `src/outbox`, the outbox that keeps each change the Athlete makes until TrainWise answers it, described under [Sending changes](#sending-changes).
-- `src/activities`, how an Activity reads on screen.
+- `src/activities`, how an Activity reads on screen, in a list and on its own screen, `trainwise://activity/<id>`.
 - `src/goal-events`, the Athlete's Goal Events on the phone: their applies, the form's checks and what each of its actions does, and how one reads on screen, described under [Goal Events](#goal-events).
+- `src/home`, what Home shows before there is a plan, described under [Home](#home).
+- `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
+- `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -121,8 +124,8 @@ Intervals.icu returns to the API, which sends the sheet on to `trainwise://conne
 The phone never holds an Intervals.icu token.
 Closing the sheet, saying no, or an error each bring the connect screen back with why, and Try again.
 
-Connecting starts the Import of the Athlete's history, as [`providers`](../backend/domain/contexts/providers/README.md#importing-history) describes, and Home shows how far it has got, such as "Bringing in your training: 412 Activities so far", under the Intervals.icu row, until it is done.
-`ImportNotice` in `src/providers/import-notice.tsx` draws it from the phone's database, so it shows with no signal too; a failed Import says how many came in and to connect again for the rest.
+Connecting starts the Import of the Athlete's history, as [`providers`](../backend/domain/contexts/providers/README.md#importing-history) describes, and Home shows how far it has got as its arriving state, described under [Home](#home), until it is done.
+`ImportNotice` in `src/providers/import-notice.tsx` shows a failed Import under the Intervals.icu row, from the phone's database, so it shows with no signal too: it says how many came in and to connect again for the rest.
 
 `trainwise://intervals` shows whether Intervals.icu is connected and since when, and disconnects it.
 Home links to it, under the title, saying Connected or Not connected.
@@ -200,7 +203,7 @@ A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)`
 ## Goal Events
 
 An Athlete adds the events they train for, says how much each matters, and the time they would be happy with, as [`GLOSSARY.md`](../GLOSSARY.md) names Goal Events, Priority and Target.
-Until the Plan tab turns on in Stage 2, Home reaches them through a Goal events row, which opens `goal-events`, the list, soonest first.
+Until the Plan tab turns on in Stage 2, Home is where they are reached: its Goal events section lists the next three still ahead, soonest first, each opening its own, and its link opens `goal-events`, the list, soonest first.
 The list opens `goal-event`, the form that adds one, or with `?id=` changes or removes it.
 
 The form checks what TrainWise would refuse before it saves, in `src/goal-events/form.ts`: a name, a day that has not passed, a distance up to 2,000 km, times in hours and minutes with the stretch one faster than the one the Athlete would be happy with, and no more than 100 Goal Events.
@@ -217,6 +220,54 @@ Changes still waiting in the outbox are replayed on top, as for any change, and 
 The day is a calendar date with no time, kept as `YYYY-MM-DD`, so it reads the same in any time zone.
 The form's date picker is `@react-native-community/datetimepicker`, a native module, so a build from before it needs `pnpm ios` again.
 
+## Home
+
+Home is what an Athlete sees first, so before there is a Season Plan it shows the training they have done, from board A-HomePhase1 on the design canvas.
+Under the title, the date and when the phone last updated, the notices about changes and the Intervals.icu row, it has, in order:
+
+1. **No plan yet**, where today's Workout appears once there is a Season Plan.
+2. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
+3. **This week**: the time trained since Monday, split by Sport.
+4. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
+5. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
+6. **Recent activities**: every Activity, newest first, each opening its own screen.
+
+While the Import of the Athlete's history runs, Home also shows its arriving state, from board FR-C5-Home: how many Activities have come in, and a bar for each year on the phone.
+The Import brings the newest Activities first, so every year after the oldest one is complete, and the oldest is still arriving.
+Intervals.icu gives no total, so there is a count and no share; `describeArrival` in `src/home/arriving.ts` works it out from `import_progress` and the Activities.
+
+Each screen that reads Activities has the same four states before it has any, from `screenState` in `src/update/screen-state.ts`: loading while the first Update runs, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
+Once the phone holds Activities, the screen shows them, whatever the signal.
+
+## Fitness and Fatigue
+
+Fitness, Fatigue and Form, as [`GLOSSARY.md`](../GLOSSARY.md) defines them, are worked out on the phone from the Training Load of the Activities it holds, by `conditionByDay` in `src/condition/condition.ts`.
+On the phone rather than in the API, because then they open with no signal, move the moment an Update brings an Activity, and are a pure function a spec checks against numbers worked by hand.
+The model, and Form's zones, are Intervals.icu's, which the [training context](../backend/domain/contexts/training/README.md) states.
+Home and Analytics read the same live query, `readTraining` in `src/condition/training.ts`, and `conditionOf` works the days out once for both.
+While any Activity on the phone has no Training Load yet, they say "Fitness and Fatigue appear after the next update" instead of numbers.
+
+The words come from `src/condition/describe.ts`: the sentence over each chart, the line VoiceOver reads for it, the rows of its table, the readout of a day, and Form's zone.
+Form on screen is the Fitness shown minus the Fatigue shown, so the three numbers always add up.
+Home describes Form so far today, counting what is done today, as Intervals.icu does, so a morning session shows at once rather than tomorrow.
+`src/analytics/hours.ts` adds up each week's time by Sport, Monday to Sunday, for Analytics and for Home's week.
+
+The first Update after the `activity-load` migration fetches every Activity again, since the ones already on the phone came without their Training Load.
+
+## Charts
+
+Analytics, from board A-Analytics, shows Fitness and Fatigue as two lines, and hours per week as bars stacked by Sport, over 6 weeks, 3 months or 1 year.
+The charts are small components in `src/charts` on react-native-svg, made by the method of the dataviz skill.
+Each has a heading, a sentence saying what it shows, a legend naming every colour, a line VoiceOver reads in place of the drawing, and Show as a table, which swaps it for the same values in rows.
+Above each chart a readout gives today or this week, and pressing and dragging across the chart, or tapping a bar, reads out that day or week instead; `useScrub` in `src/charts/scrub.ts` does this.
+VoiceOver reads the readout as the chart's value, and swiping up or down steps a week at a time.
+At the accessibility text sizes the axis numbers, which cannot grow, give way to a pointer to the table.
+The table of Fitness and Fatigue has a row a week, with that week's highest Fatigue as its Peak, so a hard day between rows is not lost.
+
+Fitness and Fatigue have their own colours, `fitness` and `fatigue` in `src/global.css`, apart from the Sports', since a colour stands for one thing.
+The three Sport colours and those two pass the dataviz skill's validator together with `--pairs all`, in both themes, and Fatigue's line is also dashed, so none relies on colour alone.
+Mobility's bars keep the muted grey, as everywhere else, and the legend names it.
+
 ## Numbers and dates
 
 A time, distance or pace reads the same on every screen, so an Activity's "1 h 25" on Home is never "1:25" somewhere else.
@@ -230,8 +281,10 @@ Every screen formats through `src/format/format.ts`, and nothing else turns a nu
 | Power      | "245 W", and "136–186 W" for a range                        |
 | Heart rate | "171 bpm"                                                   |
 | Time       | "07:05", on the 24-hour clock                               |
-| Day        | "Sun 6 Dec", for a day near enough that the year is clear   |
+| Day        | "Sun 6 Dec", and "Wed 31 Dec 2025" in another year          |
 | Date       | "7 December 2026", for one that needs its year              |
+| Long day   | "Wednesday 14 January", with the year in another year       |
+| Change     | "+3", "−7" or "0", such as Form, with the minus sign U+2212 |
 
 The units are always metric; a setting for miles waits until an athlete needs one.
 The format is British English on every phone, whatever its region, rather than following the phone's locale.

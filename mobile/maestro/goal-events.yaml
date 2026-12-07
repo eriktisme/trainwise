@@ -3,6 +3,10 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
+# Home's Goal events sit below its Fitness and fatigue, so the link may be further down.
+- scrollUntilVisible:
+    element:
+      id: goal-events-link
 - tapOn:
     id: goal-events-link
 - extendedWaitUntil:
@@ -131,5 +135,6 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: goal-event-Maestro half marathon
 - tapOn: Back to Home
-- assertVisible:
-    id: goal-events-link
+- scrollUntilVisible:
+    element:
+      id: goal-events-link

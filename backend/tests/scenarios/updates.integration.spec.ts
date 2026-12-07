@@ -52,8 +52,9 @@ beforeAll(async () => {
           startedAt: new Date(Date.UTC(2020, 0, 1) + index * 86_400_000),
           durationSeconds: 1800,
           distanceMeters: 5000,
-          averageHeartRate: null,
-          averagePower: null,
+          // One stored before readings were checked, which the contract would refuse as it is.
+          averageHeartRate: index === 7 ? 0 : null,
+          averagePower: index === 7 ? 0 : null,
           trainingLoad: 30,
         }))
       )
@@ -103,6 +104,15 @@ describe('an Update', () => {
     expect(new Set(all).size).toBe(all.length)
     expect(all).toHaveLength(season.length + IMPORTED)
     expect(all).toEqual(expect.arrayContaining(season.map(({ id }) => id)))
+    // Analytics works out Fitness and Fatigue from these on the phone.
+    const sent = pages.flatMap((each) => each.activities.changed)
+    const sentAs = (id: string) => sent.find((each) => each.id === id)
+    for (const activity of season)
+      expect(sentAs(activity.id)).toMatchObject({
+        trainingLoad: activity.trainingLoad,
+        averageHeartRate: activity.averageHeartRate,
+        averagePower: activity.averagePower,
+      })
   })
 
   it("never shows one Athlete another's Activities", async () => {

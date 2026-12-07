@@ -15,7 +15,3 @@ export const describeGoalEvent = (event: GoalEventRow): string =>
 /** How many Goal Events the Athlete has. */
 export const countGoalEvents = (db: PhoneDatabase): number =>
   db.select({ count: count() }).from(goalEvents).get()?.count ?? 0
-
-/** The count on Home's link, such as "2 events", or "None yet". */
-export const describeGoalEventCount = (events: number): string =>
-  events === 0 ? 'None yet' : events === 1 ? '1 event' : `${events} events`

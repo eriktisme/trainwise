@@ -39,6 +39,22 @@ describe('an Activity from Intervals.icu', () => {
     })
   })
 
+  it('leaves out a reading that rounds to nothing', () => {
+    const activity = activityFromIntervals({
+      id: 'i43',
+      start_date: '2026-11-02T06:30:00Z',
+      type: 'Ride',
+      moving_time: 3600,
+      average_heartrate: 0.4,
+      icu_average_watts: 0.3,
+    })
+
+    expect(activity).toMatchObject({
+      averageHeartRate: null,
+      averagePower: null,
+    })
+  })
+
   it('is skipped when TrainWise has no Sport for it, or Intervals.icu lists it without its data', () => {
     expect(
       activityFromIntervals({

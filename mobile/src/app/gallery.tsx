@@ -3,6 +3,20 @@ import { type ReactNode, startTransition, useActionState } from 'react'
 import { useColorScheme, View } from 'react-native'
 import { ScopedTheme } from 'uniwind'
 
+import { hoursChartLabel, rangeStart, weeklyHours } from '@/analytics/hours'
+import { ChartSection } from '@/charts/chart-section'
+import { ChartTable } from '@/charts/chart-table'
+import { HoursChart } from '@/charts/hours-chart'
+import { Legend } from '@/charts/legend'
+import { TrendChart } from '@/charts/trend-chart'
+import { WeekBar } from '@/charts/week-bar'
+import { conditionByDay } from '@/condition/condition'
+import {
+  conditionRows,
+  daysSince,
+  describeTrend,
+  trendChartLabel,
+} from '@/condition/describe'
 import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
@@ -42,6 +56,21 @@ const GALLERY_BANDS = zoneBandsOf({
   heartRateZones: [],
   setAt: null,
 })
+
+// Six weeks of made-up training, so the charts show with sample content.
+const SAMPLE_TODAY = new Date(2026, 11, 9)
+const SAMPLE_ACTIVITIES = Array.from({ length: 42 }, (_, day) => ({
+  sport: (['running', 'cycling', 'strength'] as const)[day % 3] ?? 'running',
+  startedAt: new Date(2026, 9, 29 + day, 7),
+  durationSeconds: 1800 + (day % 5) * 900,
+  trainingLoad: day % 7 === 6 ? 0 : 40 + (day % 4) * 25,
+}))
+const SAMPLE_DAYS = daysSince(
+  conditionByDay(SAMPLE_ACTIVITIES, SAMPLE_TODAY) ?? [],
+  rangeStart(6, SAMPLE_TODAY)
+)
+const SAMPLE_WEEKS = weeklyHours(SAMPLE_ACTIVITIES, 6, SAMPLE_TODAY)
+const SAMPLE_WEEK = SAMPLE_WEEKS.at(-1)
 const RANGES = ['6 weeks', '3 months', '1 year'] as const
 const PRIORITIES = [
   {
@@ -313,6 +342,44 @@ export default function Gallery() {
               message="Your training on this phone is safe. Try again in a minute."
               onRetry={nothing}
             />
+          </Section>
+
+          <Section title="Charts">
+            <ChartSection
+              title="Fitness and fatigue"
+              summary={describeTrend(SAMPLE_DAYS, 'over 6 weeks') ?? ''}
+              legend={
+                <Legend
+                  items={[
+                    { label: 'Fitness', color: 'bg-fitness', mark: 'line' },
+                    { label: 'Fatigue', color: 'bg-fatigue', mark: 'dashed' },
+                  ]}
+                />
+              }
+              chart={
+                <TrendChart
+                  days={SAMPLE_DAYS}
+                  label={trendChartLabel(SAMPLE_DAYS, 'over 6 weeks')}
+                  today={SAMPLE_TODAY}
+                />
+              }
+              table={
+                <ChartTable
+                  columns={['Day', 'Fitness', 'Fatigue', 'Form']}
+                  rows={conditionRows(SAMPLE_DAYS).map((row) => ({
+                    label: row.day,
+                    values: [row.fitness, row.fatigue, row.form],
+                  }))}
+                />
+              }
+            />
+            <HoursChart
+              weeks={SAMPLE_WEEKS}
+              label={hoursChartLabel(SAMPLE_WEEKS)}
+              today={SAMPLE_TODAY}
+              sports={['running', 'cycling', 'strength']}
+            />
+            {SAMPLE_WEEK === undefined ? null : <WeekBar week={SAMPLE_WEEK} />}
           </Section>
 
           <Text testID="gallery-end" variant="caption" className="pt-4">

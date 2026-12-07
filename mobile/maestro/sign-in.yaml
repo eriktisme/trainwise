@@ -1,4 +1,4 @@
-# A person signs in with an emailed code, connects Intervals.icu and checks their thresholds if they have not, and lands on their Activities.
+# A person signs in with an emailed code, connects Intervals.icu and checks their thresholds if they have not, and lands on Home.
 # A `+clerk_test` address is one of Clerk's test addresses: in a development instance, no email is sent and the code is always 424242.
 # The first run signs the address up, and every later run signs it in; both ask for the same code.
 appId: dev.trainwise.app
@@ -46,4 +46,4 @@ appId: dev.trainwise.app
     visible:
       id: last-updated
     timeout: 30000
-- assertVisible: Activities
+- assertVisible: Today
