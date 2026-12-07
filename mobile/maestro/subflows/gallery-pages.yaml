@@ -2,12 +2,18 @@
 appId: dev.trainwise.app
 ---
 - evalScript: ${output.page = 1}
+# At most 60 pages, then the end must be in view, so a gallery that never shows its end fails rather than scrolling forever.
 - repeat:
+    times: 60
     while:
       notVisible:
         id: gallery-end
     commands:
-      - takeScreenshot: screenshots/gallery-${THEME}-${SIZE || 'default'}-${output.page}
+      - takeScreenshot: gallery-${THEME}-${SIZE || 'default'}-${output.page}
       - evalScript: ${output.page = output.page + 1}
-      - scroll
-- takeScreenshot: screenshots/gallery-${THEME}-${SIZE || 'default'}-${output.page}
+      - swipe:
+          direction: UP
+      - waitForAnimationToEnd
+- takeScreenshot: gallery-${THEME}-${SIZE || 'default'}-${output.page}
+- assertVisible:
+    id: gallery-end

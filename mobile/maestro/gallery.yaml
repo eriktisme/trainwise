@@ -1,5 +1,6 @@
 # Opens the component gallery, which only a development build has, and photographs every page of it in the light and the dark theme.
-# The pictures land in mobile/screenshots, named by theme and text size; `pnpm --filter mobile e2e:gallery` takes them at the default and the largest text size.
+# `pnpm --filter mobile e2e:gallery` takes the pictures at the default and the largest text size, into mobile/screenshots, named by theme, size and page.
+# Run on its own, Maestro keeps them with its debug output, under ~/.maestro/tests.
 appId: dev.trainwise.app
 ---
 - runFlow: subflows/open-app.yaml
@@ -8,6 +9,12 @@ appId: dev.trainwise.app
       id: sign-in
     timeout: 30000
 - openLink: trainwise://gallery
+# iOS sometimes asks before an app opens its own link.
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
 - extendedWaitUntil:
     visible:
       id: gallery
@@ -17,9 +24,12 @@ appId: dev.trainwise.app
     file: subflows/gallery-pages.yaml
     env:
       THEME: light
+# Back to the theme switch at the top; at the largest text size the gallery is about 25 screens long.
 - scrollUntilVisible:
     element: Dark
     direction: UP
+    speed: 100
+    timeout: 120000
 - tapOn: Dark
 - runFlow:
     file: subflows/gallery-pages.yaml

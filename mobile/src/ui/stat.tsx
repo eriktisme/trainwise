@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from 'react'
+import { Children, type ReactNode, useState } from 'react'
 import { Text, useWindowDimensions, View } from 'react-native'
 
 import { itemsPerRow, rows } from './layout'
@@ -33,21 +33,27 @@ export function Stat({ label, value, detail }: StatProps) {
 }
 
 interface StatGridProps {
-  /** How many tiles share a row at the default text size. */
+  /** The most tiles that share a row, when they fit. */
   readonly columns: number
   readonly children: ReactNode
 }
 
 /**
- * Stat tiles in equal columns, which give way to fewer as the text size
- * grows, so a number wraps onto a wider tile instead of breaking mid-digit.
+ * Stat tiles in equal columns, as many to a row as the space and the text
+ * size allow, so a number wraps onto a wider tile instead of breaking
+ * mid-digit.
  */
 export function StatGrid({ columns, children }: StatGridProps) {
-  const { fontScale } = useWindowDimensions()
-  const perRow = itemsPerRow(fontScale, columns)
+  const window = useWindowDimensions()
+  // Until the grid has been measured, it guesses the phone's full width.
+  const [width, setWidth] = useState(window.width)
+  const perRow = itemsPerRow(width, window.fontScale, columns)
   const tiles = Children.toArray(children)
   return (
-    <View className="gap-2">
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      className="gap-2"
+    >
       {rows(tiles, perRow).map((row, index) => (
         <View key={index} className="flex-row gap-2">
           {row}

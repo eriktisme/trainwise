@@ -129,10 +129,12 @@ A component the compiler cannot prove follows the rules of React is left as writ
 - **Logic** is plain TypeScript with a Vitest spec beside it, `*.spec.ts`, which `pnpm --filter mobile tests` and CI run.
 - **Screens and journeys** are Maestro flows in `maestro`, run on a simulator.
   Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
+  It expects the bundler on port 8081; when another checkout already has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.
   `sign-in.yaml` signs in as one of Clerk's test addresses, so it sends no email, and needs the Clerk instance to sign people in with an email code alone.
 - **The building blocks** show together in the gallery, which a development build opens at `trainwise://gallery` and a release build never reaches.
-  `gallery.yaml` photographs it page by page in the light and the dark theme, into `mobile/screenshots`.
-  `pnpm --filter mobile e2e:gallery` takes them at the default text size and again at iOS's largest accessibility size, then sets the simulator back.
+  `gallery.yaml` photographs it page by page in the light and the dark theme.
+  `pnpm --filter mobile e2e:gallery` takes those pictures at the default text size and again at iOS's largest accessibility size, into `mobile/screenshots`, then sets the simulator back.
+  It changes the text size of the booted simulator, so run it with only one booted.
   Look at every picture: no test checks how a screen looks.
 
 ## Building a screen

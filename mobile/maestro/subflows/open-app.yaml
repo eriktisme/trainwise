@@ -11,10 +11,18 @@ appId: dev.trainwise.app
       visible: DEVELOPMENT SERVERS
     commands:
       # The same flags `expo run:ios` passes: no first-run introduction and no floating menu button over the app.
-      - openLink: exp+trainwise://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_onboarding=1&__expo_disable_fab=1
+      # `-e BUNDLER_PORT=8082` points it at a bundler on another port, such as a second checkout's.
+      - openLink: exp+trainwise://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${BUNDLER_PORT || 8081}&__expo_disable_onboarding=1&__expo_disable_fab=1
+      # iOS sometimes asks before an app opens its own link.
+      - runFlow:
+          when:
+            visible: Open in .TrainWise.\?
+          commands:
+            - tapOn: Open
 # ...and opens its development menu over the app on the first launch after that.
 - runFlow:
     when:
-      visible: Toggle element inspector
+      # Its Reload button, whose name still shows at the largest text size, unlike the menu's lower items.
+      visible: Reload
     commands:
       - tapOn: Close

@@ -6,19 +6,34 @@
  * its three larger sizes are 1.118 to 1.353, and the five accessibility sizes,
  * turned on under Larger Text, are 1.786 to 3.571.
  */
-const LARGER = 1.2
 const ACCESSIBILITY_SIZES = 1.75
+
+/*
+ * The narrowest a stat tile can be at the default text size and still hold a
+ * seven-character value, such as 82.4 km or 3:05:12, in its 20-point type
+ * with its padding, and the gap between tiles. Both are in points.
+ */
+const TILE_WIDTH = 108
+const TILE_GAP = 8
 
 /** Whether side-by-side parts, such as a label and its value, should stack instead. */
 export function stacks(fontScale: number): boolean {
   return fontScale >= ACCESSIBILITY_SIZES
 }
 
-/** How many tiles fit on one row, given the most a layout wants at the default size. */
-export function itemsPerRow(fontScale: number, most: number): number {
-  if (stacks(fontScale)) return 1
-  if (fontScale >= LARGER) return Math.min(most, 2)
-  return most
+/**
+ * How many tiles fit on a row `width` points wide, never more than `most`,
+ * so a tile only shares a row while its number fits on one line.
+ */
+export function itemsPerRow(
+  width: number,
+  fontScale: number,
+  most: number
+): number {
+  const fit = Math.floor(
+    (width + TILE_GAP) / (TILE_WIDTH * fontScale + TILE_GAP)
+  )
+  return Math.max(1, Math.min(most, fit))
 }
 
 /** Splits items into rows of `perRow`, in order; the last row may be shorter. */

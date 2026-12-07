@@ -17,6 +17,20 @@ const VARIANTS = {
 
 export type TextVariant = keyof typeof VARIANTS
 
+/*
+ * How far each role grows with the text size. iOS grows its large titles to
+ * about twice their size at the largest setting, not the three and a half
+ * times body text grows, so a screen title still fits a word to a line.
+ * Headings stop near the size body text reaches, as iOS's do, so a section
+ * heading never outgrows the screen title above it.
+ */
+const MAX_SCALE: Record<TextVariant, number | undefined> = {
+  title: 2,
+  heading: 3.1,
+  body: undefined,
+  caption: undefined,
+}
+
 export interface TextProps extends NativeTextProps {
   readonly variant?: TextVariant
 }
@@ -32,10 +46,7 @@ export function Text({ variant = 'body', className, ...props }: TextProps) {
   return (
     <NativeText
       accessibilityRole={isHeader ? 'header' : undefined}
-      // iOS grows its large titles to about twice their size at the largest
-      // text size, not the three and a half times body text grows, so a
-      // screen title still fits a word to a line.
-      maxFontSizeMultiplier={variant === 'title' ? 2 : undefined}
+      maxFontSizeMultiplier={MAX_SCALE[variant]}
       {...props}
       className={`font-sans ${VARIANTS[variant]} ${className ?? ''}`}
     />
