@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "cloud:deploy": "alchemy deploy --stage prod",
     "cloud:destroy": "alchemy destroy --stage prod",
     "cloud:plan": "alchemy plan --stage prod",
     "db:generate": "drizzle-kit generate",

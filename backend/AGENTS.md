@@ -21,7 +21,8 @@ These are the rules that cost the most when missed.
 - **Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`,** from `tsconfig.aliases.json`.
 - **A Worker's name, compatibility settings and variable names live in its `wrangler.json`.** `alchemy.run.ts` reads them from there, so the local environment and the deploy cannot drift. A binding added to one is added to the other in the same change.
 - **Expected outcomes are returned as unions, and faults are thrown.** A log line names an error through `errorIdentity`, never by its message, and never carries a person's data.
-- **Never deploy without being asked.**
+- **A migration must work with the code that is live when it runs.** A deploy migrates before the new Workers go live, and phones keep old app versions for weeks, so a drop or a rename waits for a later deploy, as `README.md` under Changing the database describes. No migration is ever run backwards.
+- **Never deploy without being asked.** A deploy is the Deploy workflow, started by a person from `master`; never `alchemy deploy` from a machine.
 
 ## Integration tests
 
