@@ -9,6 +9,7 @@ import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
+import { ChangesNotice } from '@/outbox/changes-notice'
 import { type IntervalsState, useIntervals } from '@/providers/intervals'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { updateNow } from '@/update/background'
@@ -57,6 +58,7 @@ export default function Home() {
               </View>
             </View>
             <LastUpdatedLine />
+            <ChangesNotice />
             <ListRow
               testID="intervals-link"
               title="Intervals.icu"

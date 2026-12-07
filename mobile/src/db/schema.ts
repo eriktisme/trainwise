@@ -40,3 +40,22 @@ export const updateState = sqliteTable(
   },
   (table) => [check('update_state_one_row', sql`${table.id} = 1`)]
 )
+
+/**
+ * The outbox: Commands the Athlete made on this phone, in the order they made
+ * them, until TrainWise answers. An accepted one is removed; a refused one
+ * stays, with its reason, until the Athlete has seen it.
+ */
+export const outbox = sqliteTable('outbox', {
+  // The order the phone sends them in, which a UUIDv7 alone does not fix within a millisecond.
+  position: integer('position').primaryKey({ autoIncrement: true }),
+  id: text('id').notNull().unique(),
+  name: text('name').notNull(),
+  payload: text('payload', { mode: 'json' }).$type<unknown>().notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  status: text('status', { enum: ['waiting', 'refused'] })
+    .notNull()
+    .default('waiting'),
+  reason: text('reason'),
+  message: text('message'),
+})

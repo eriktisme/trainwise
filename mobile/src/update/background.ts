@@ -3,6 +3,7 @@ import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
 import { type Database, onDelete } from '@/db/database'
+import { sendNow } from '@/outbox/send'
 
 import { type UpdateOutcome, runUpdate } from './update'
 
@@ -16,16 +17,21 @@ const running = new WeakMap<Database, Promise<UpdateOutcome>>()
 export const updateNow = (db: Database): Promise<UpdateOutcome> => {
   const current = running.get(db)
   if (current !== undefined) return current
-  const next = runUpdate({
-    db,
-    fetchPage: (cursor) =>
-      callApi(
-        cursor === null
-          ? '/v1/updates'
-          : `/v1/updates?cursor=${encodeURIComponent(cursor)}`,
-        UpdatePage
-      ),
-  }).finally(() => running.delete(db))
+  // The outbox goes first, so an Update never brings back what a change waiting to be sent replaced.
+  const next = sendNow(db)
+    .then(() =>
+      runUpdate({
+        db,
+        fetchPage: (cursor) =>
+          callApi(
+            cursor === null
+              ? '/v1/updates'
+              : `/v1/updates?cursor=${encodeURIComponent(cursor)}`,
+            UpdatePage
+          ),
+      })
+    )
+    .finally(() => running.delete(db))
   running.set(db, next)
   return next
 }

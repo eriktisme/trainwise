@@ -25,9 +25,11 @@
     "drizzle-orm": "catalog:",
     "expo": "58.1.1",
     "expo-constants": "58.0.16",
+    "expo-crypto": "58.0.9",
     "expo-dev-client": "58.0.22",
     "expo-font": "58.0.12",
     "expo-linking": "58.0.17",
+    "expo-network": "58.0.6",
     "expo-router": "58.0.34",
     "expo-secure-store": "58.0.3",
     "expo-sqlite": "58.0.18",
@@ -41,6 +43,7 @@
     "react-native-svg": "15.16.0",
     "tailwindcss": "4.3.5",
     "uniwind": "1.14.0",
+    "uuid": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
