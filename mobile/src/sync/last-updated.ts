@@ -52,10 +52,16 @@ export const describeLastUpdated = (
   now: Date
 ): string => {
   const updatedAt = state?.updatedAt ?? null
-  const updated =
-    updatedAt === null ? 'not updated yet' : `updated ${when(updatedAt, now)}`
   const failure = state?.failure ?? null
-  if (failure === null)
-    return updated.charAt(0).toUpperCase() + updated.slice(1)
-  return `${failure === 'offline' ? 'Offline' : 'Could not update'} · ${updated}`
+  const problem =
+    failure === null
+      ? undefined
+      : failure === 'offline'
+        ? 'Offline'
+        : 'Could not update'
+  if (updatedAt === null) return problem ?? 'Not updated yet'
+  const updated = `updated ${when(updatedAt, now)}`
+  return problem === undefined
+    ? updated.charAt(0).toUpperCase() + updated.slice(1)
+    : `${problem} · ${updated}`
 }

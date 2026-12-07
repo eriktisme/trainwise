@@ -49,6 +49,6 @@ describe('describeLastUpdated', () => {
     expect(describeLastUpdated(undefined, now)).toBe('Not updated yet')
     expect(
       describeLastUpdated({ updatedAt: null, failure: 'failed' }, now)
-    ).toBe('Could not update · not updated yet')
+    ).toBe('Could not update')
   })
 })
