@@ -25,6 +25,7 @@ export const postgresAthletesGoalEvents = ({
         .insert(goalEvents)
         .values({ id: event.id, athleteId, ...toDetails(event) })
     },
+    // Never sets removed_at: the grant on it would let the database un-remove a Goal Event, and only this code forbids that.
     change: async (event) => {
       await tx.update(goalEvents).set(toDetails(event)).where(theirs(event.id))
     },
