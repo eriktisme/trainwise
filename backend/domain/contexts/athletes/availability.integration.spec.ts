@@ -12,6 +12,7 @@ import {
   endInterruption,
   type Interruption,
   interruptionsOf,
+  removeInterruption,
   setAvailability,
   signIn,
 } from '@/domain/contexts/athletes'
@@ -57,6 +58,7 @@ const injury = (): Interruption => ({
   startsOn: '2026-03-02',
   endsOn: null,
   restriction: 'easy-cycling-only',
+  easeBack: false,
 })
 
 describe('Availability and Interruptions in Postgres', () => {
@@ -119,8 +121,92 @@ describe('Availability and Interruptions in Postgres', () => {
   })
 })
 
+describe('removing time off', () => {
+  it('deletes the Interruption, and a second removal finds nothing', async () => {
+    const added = injury()
+
+    const answers = await as('user_removes', async (athlete) => {
+      await addInterruption(athlete, added)
+      return [
+        await removeInterruption(athlete, { id: added.id }),
+        await removeInterruption(athlete, { id: added.id }),
+      ]
+    })
+    const left = await as('user_removes', interruptionsOf)
+
+    expect(answers).toEqual([
+      { outcome: 'accepted' },
+      { outcome: 'refused', reason: 'not found' },
+    ])
+    expect(left).toEqual([])
+  })
+})
+
+// Drizzle wraps the driver's error, which carries the SQLSTATE.
+const postgresCode = (error: unknown): unknown =>
+  Reflect.get(
+    Reflect.get(error as object, 'cause') ?? (error as object),
+    'code'
+  )
+
+describe('a busy period', () => {
+  const busy = (): Interruption => ({
+    id: uuidv7(),
+    type: 'busy',
+    startsOn: '2026-05-04',
+    endsOn: '2026-05-15',
+    restriction: null,
+    easeBack: true,
+  })
+
+  it('is stored with whether training eases back in afterwards', async () => {
+    const added = busy()
+
+    const stored = await as('user_busy', async (athlete) => {
+      await addInterruption(athlete, added)
+      return interruptionsOf(athlete)
+    })
+
+    expect(stored).toEqual([added])
+  })
+
+  // The domain refuses these first; the checks hold even for a write that skips it.
+  it.each([
+    ['until cleared', { ends_on: null }],
+    ['with a restriction', { restriction: 'easy-only' }],
+  ])('is refused by Postgres %s', async (_, columns) => {
+    const row = { ...busy(), ...columns }
+    const code = await connection
+      .asUser('user_busy_refused', async (scope) => {
+        await signIn(scope)
+        await scope.tx.execute(
+          sql`insert into athletes.interruptions (id, athlete_id, type, starts_on, ends_on, restriction)
+              values (${row.id}, athletes.current_athlete_id(), 'busy', ${row.startsOn},
+                ${'ends_on' in row ? row.ends_on : row.endsOn}, ${row.restriction})`
+        )
+      })
+      .then(() => 'stored', postgresCode)
+
+    expect(code).toBe('23514')
+  })
+
+  it('is the only kind Postgres lets ease back in', async () => {
+    const code = await connection
+      .asUser('user_holiday_eased', async (scope) => {
+        await signIn(scope)
+        await scope.tx.execute(
+          sql`insert into athletes.interruptions (id, athlete_id, type, starts_on, ends_on, ease_back)
+              values (${uuidv7()}, athletes.current_athlete_id(), 'holiday', '2026-05-04', '2026-05-15', true)`
+        )
+      })
+      .then(() => 'stored', postgresCode)
+
+    expect(code).toBe('23514')
+  })
+})
+
 describe('another athlete', () => {
-  it("cannot see, change, end or take the first athlete's Interruption", async () => {
+  it("cannot see, change, end, remove or take the first athlete's Interruption", async () => {
     const theirs = injury()
     await as('user_owner', async (athlete) => {
       await setAvailability(athlete, availability)
@@ -136,6 +222,11 @@ describe('another athlete', () => {
         id: theirs.id,
         endsOn: '2026-03-03',
       }),
+      remove: await removeInterruption(athlete, { id: theirs.id }),
+      // With no WHERE or RETURNING, only the delete policy stands between this and every row.
+      deleted: await athlete.tx
+        .execute(sql`delete from athletes.interruptions`)
+        .then(() => 'ran'),
       add: await addInterruption(athlete, { ...theirs, restriction: null }),
       // Forgets to filter by athlete, as a buggy query would.
       seen: (
@@ -149,6 +240,8 @@ describe('another athlete', () => {
     expect(answers).toEqual({
       change: { outcome: 'refused', reason: 'not found' },
       end: { outcome: 'refused', reason: 'not found' },
+      remove: { outcome: 'refused', reason: 'not found' },
+      deleted: 'ran',
       add: { outcome: 'refused', reason: 'already exists' },
       seen: [],
     })

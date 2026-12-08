@@ -5,6 +5,7 @@ import {
   addInterruption,
   changeInterruption,
   endInterruption,
+  removeInterruption,
 } from './interruptions'
 import type { AthletesInterruptions } from './ports'
 
@@ -26,6 +27,10 @@ const inMemory = () => {
       rows.set(interruption.id, interruption)
       writes += 1
     },
+    remove: async (id) => {
+      rows.delete(id)
+      writes += 1
+    },
   }
   return { port, rows, writes: () => writes }
 }
@@ -36,6 +41,7 @@ const injury: Interruption = {
   startsOn: '2026-03-02',
   endsOn: null,
   restriction: 'no-running',
+  easeBack: false,
 }
 
 const holiday: Interruption = {
@@ -44,6 +50,7 @@ const holiday: Interruption = {
   startsOn: '2026-08-01',
   endsOn: '2026-08-14',
   restriction: null,
+  easeBack: false,
 }
 
 describe('an Interruption until cleared', () => {
@@ -158,6 +165,17 @@ describe('refusing', () => {
       { type: 'travel', endsOn: null },
       'until cleared needs medical type',
     ],
+    [
+      'a restriction on a busy period',
+      { type: 'busy', restriction: 'easy-only' },
+      'restriction needs medical type',
+    ],
+    ['easing a holiday back in', { easeBack: true }, 'ease back in needs busy'],
+    [
+      'a busy period until cleared',
+      { type: 'busy', endsOn: null },
+      'until cleared needs medical type',
+    ],
   ])('%s, when it is added or changed', async (_, change, reason) => {
     const { port, rows } = inMemory()
     await addInterruption(port, holiday)
@@ -215,5 +233,44 @@ describe('refusing', () => {
     expect(later).toEqual({ outcome: 'refused', reason: 'ends later' })
     expect(early).toEqual({ outcome: 'refused', reason: 'ends before start' })
     expect(rows.get(holiday.id)).toEqual(holiday)
+  })
+})
+
+describe('removing', () => {
+  it('takes the Interruption away for good', async () => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, injury)
+
+    const answer = await removeInterruption(port, { id: injury.id })
+
+    expect(answer).toEqual({ outcome: 'accepted' })
+    expect(rows.has(injury.id)).toBe(false)
+  })
+
+  it('refuses an ID that is not saved', async () => {
+    const { port, writes } = inMemory()
+
+    const answer = await removeInterruption(port, { id: injury.id })
+
+    expect(answer).toEqual({ outcome: 'refused', reason: 'not found' })
+    expect(writes()).toBe(0)
+  })
+})
+
+describe('easing back in after a busy period', () => {
+  const busy: Interruption = {
+    ...holiday,
+    type: 'busy',
+    easeBack: true,
+  }
+
+  it('keeps the stored choice when a change leaves it out', async () => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, busy)
+
+    const { easeBack: _, ...withoutIt } = busy
+    await changeInterruption(port, { ...withoutIt, endsOn: '2026-08-10' })
+
+    expect(rows.get(busy.id)).toEqual({ ...busy, endsOn: '2026-08-10' })
   })
 })

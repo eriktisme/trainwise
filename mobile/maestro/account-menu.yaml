@@ -11,6 +11,10 @@ appId: dev.trainwise.app
 - assertVisible:
     id: open-profile
 - assertVisible:
+    id: open-availability
+- assertVisible:
+    id: open-time-off
+- assertVisible:
     id: open-intervals
 - assertVisible:
     id: sign-out

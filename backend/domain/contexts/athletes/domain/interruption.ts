@@ -1,6 +1,8 @@
 export const INTERRUPTION_TYPES = [
   'holiday',
   'travel',
+  // Work, family or the rest of life: like a holiday, it has dates and no Restriction.
+  'busy',
   'illness',
   'injury',
   'surgery',
@@ -28,6 +30,13 @@ export interface Interruption {
   /** Null while it runs until cleared. */
   readonly endsOn: string | null
   readonly restriction: Restriction | null
+  /** A busy period only: whether training eases back in once it ends. */
+  readonly easeBack: boolean
+}
+
+/** A change as the phone sends it: one that leaves out easeBack keeps the stored value. */
+export type InterruptionChange = Omit<Interruption, 'easeBack'> & {
+  readonly easeBack?: boolean
 }
 
 export interface InterruptionEnd {
@@ -39,6 +48,7 @@ export type InterruptionRefusal =
   | 'ends before start'
   | 'restriction needs medical type'
   | 'until cleared needs medical type'
+  | 'ease back in needs busy'
   | 'ends later'
   | 'not found'
   | 'already exists'
@@ -49,12 +59,13 @@ const isMedical = (type: InterruptionType): boolean =>
 export const whyRefused = (
   interruption: Interruption
 ): InterruptionRefusal | undefined => {
-  const { type, startsOn, endsOn, restriction } = interruption
+  const { type, startsOn, endsOn, restriction, easeBack } = interruption
   if (endsOn !== null && endsOn < startsOn) return 'ends before start'
   if (restriction !== null && !isMedical(type))
     return 'restriction needs medical type'
   if (endsOn === null && !isMedical(type))
     return 'until cleared needs medical type'
+  if (easeBack && type !== 'busy') return 'ease back in needs busy'
   return undefined
 }
 
@@ -73,4 +84,5 @@ export const sameInterruption = (a: Interruption, b: Interruption): boolean =>
   a.type === b.type &&
   a.startsOn === b.startsOn &&
   a.endsOn === b.endsOn &&
-  a.restriction === b.restriction
+  a.restriction === b.restriction &&
+  a.easeBack === b.easeBack

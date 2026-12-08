@@ -43,6 +43,7 @@ export {
   Interruption,
   InterruptionRefusal,
   InterruptionType,
+  RemoveInterruption,
   Restriction,
 } from './interruptions'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'

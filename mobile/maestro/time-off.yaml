@@ -1,0 +1,71 @@
+# An Athlete adds an injury until they are cleared, must say what their doctor allows, sees what the plan will do, ends it, and removes it.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- tapOn:
+    id: open-time-off
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+# A run that stopped halfway may have left an injury behind, ended or not, past or future; remove it first, so this run starts clean.
+- repeat:
+    while:
+      visible: .*Injury · .*
+    commands:
+      - tapOn: .*Injury · .*
+      - runFlow: subflows/remove-time-off.yaml
+- tapOn: Add time off
+- extendedWaitUntil:
+    visible:
+      id: save-time-off
+    timeout: 15000
+# Nothing chosen yet, so it says what is missing rather than saving.
+- tapOn:
+    id: save-time-off
+- assertVisible: Choose what kind of time off this is.
+- tapOn:
+    id: type-injury
+- tapOn:
+    id: until-cleared
+# Nothing is chosen for them, and it does not save until they choose.
+- scrollUntilVisible:
+    element:
+      id: save-time-off
+- tapOn:
+    id: save-time-off
+- assertVisible: Choose what your doctor allows, or No limits if they set none.
+- assertVisible:
+    id: limit-no-running
+    text: 'radio button, unchecked'
+- tapOn:
+    id: limit-no-running
+- scrollUntilVisible:
+    element:
+      id: time-off-preview
+- assertVisible: .*No training from .* until you're cleared\..*
+- assertVisible: .*Your first 7 days back are easy\..*
+- scrollUntilVisible:
+    element:
+      id: save-time-off
+- tapOn:
+    id: save-time-off
+- extendedWaitUntil:
+    visible: .*Injury · No running.*until you're cleared.*
+    timeout: 15000
+- tapOn: .*Injury · No running.*until you're cleared.*
+- tapOn:
+    id: end-time-off
+# Ended, not removed: it stays in the list with its last day.
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+- assertNotVisible: .*until you're cleared.*
+- tapOn: .*Injury · No running.*
+- scrollUntilVisible:
+    element:
+      id: time-off-preview
+- assertVisible: .*No running on .*\. Easy cycling only, up to 45 minutes a day\..*
+- runFlow: subflows/remove-time-off.yaml
+- assertNotVisible: .*Injury · .*

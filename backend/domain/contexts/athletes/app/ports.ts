@@ -28,4 +28,5 @@ export interface AthletesInterruptions {
     interruption: Interruption
   ) => Promise<'added' | 'already-added' | 'taken'>
   readonly replace: (interruption: Interruption) => Promise<void>
+  readonly remove: (id: string) => Promise<void>
 }

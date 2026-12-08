@@ -1,4 +1,4 @@
-# Waits for the Thresholds to arrive on the second step of setup, and says they look right.
+# Waits for the Thresholds to arrive on the second step of setup, says they look right, and finishes the third.
 appId: dev.trainwise.app
 ---
 - extendedWaitUntil:
@@ -13,3 +13,22 @@ appId: dev.trainwise.app
 - takeScreenshot: check-thresholds-${THEME || 'default'}
 - tapOn:
     id: thresholds-look-right
+# The third step follows: one day is enough to finish, and any saved before are kept.
+- extendedWaitUntil:
+    visible:
+      id: setup-availability
+    timeout: 15000
+- assertVisible: Step 3 of 3
+- runFlow:
+    when:
+      visible:
+        id: tuesday-evening
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: tuesday-evening
+- scrollUntilVisible:
+    element:
+      id: save-availability
+- tapOn:
+    id: save-availability

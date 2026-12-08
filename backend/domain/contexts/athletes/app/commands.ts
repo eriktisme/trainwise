@@ -12,6 +12,7 @@ import {
   addInterruption,
   changeInterruption,
   endInterruption,
+  removeInterruption,
 } from './interruptions'
 import type { Outcome } from './outcome'
 import type { AthletesAvailability, AthletesInterruptions } from './ports'
@@ -32,7 +33,9 @@ const MESSAGES: Record<AvailabilityRefusal | InterruptionRefusal, string> = {
     'Only illness, injury or surgery can run until you are cleared, so give this time off an end date.',
   'ends later':
     'Ending time off cannot make it last longer; change its dates instead.',
-  'not found': "This time off isn't saved, so it can't be changed or ended.",
+  'ease back in needs busy': 'Only a busy period can ease back in afterwards.',
+  'not found':
+    "This time off isn't saved, so it can't be changed, ended or removed.",
   'already exists': 'This time off already exists.',
 }
 
@@ -55,9 +58,16 @@ export const athletesCommandsWith = <Scope>(
     setAvailability: async (athlete, payload) =>
       answer(await setAvailability(ports.availability(athlete), payload)),
     addInterruption: async (athlete, payload) =>
-      answer(await addInterruption(ports.interruptions(athlete), payload)),
+      answer(
+        await addInterruption(ports.interruptions(athlete), {
+          ...payload,
+          easeBack: payload.easeBack ?? false,
+        })
+      ),
     changeInterruption: async (athlete, payload) =>
       answer(await changeInterruption(ports.interruptions(athlete), payload)),
     endInterruption: async (athlete, payload) =>
       answer(await endInterruption(ports.interruptions(athlete), payload)),
+    removeInterruption: async (athlete, payload) =>
+      answer(await removeInterruption(ports.interruptions(athlete), payload)),
   }) satisfies CommandHandlers<Scope>

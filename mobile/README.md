@@ -18,6 +18,8 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/home`, what Home shows before there is a plan, described under [Home](#home).
 - `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
+- `src/availability`, when and how much the Athlete can usually train, and its form, described under [When you can train and time off](#when-you-can-train-and-time-off).
+- `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -140,7 +142,7 @@ Every Zone is set from a Threshold, so a wrong one makes each workout too easy o
 TrainWise copies them from Intervals.icu and never changes them itself, as [`athletes`](../backend/domain/contexts/athletes/README.md#thresholds-and-zones) explains, so wherever the app shows one, a tap opens Intervals.icu's settings, in the browser, to change it there.
 Such a row ends in an arrow out of a box rather than a chevron, since it leaves the app; a Synthetic Athlete, with no Intervals.icu, gets no tap at all.
 
-Connecting leads straight on to `check-thresholds`, the second and last step of setup, and only then: the guard that holds a not-yet-connected Athlete on `connect-intervals` sends them on to it once they are connected.
+Connecting leads straight on to `check-thresholds`, the second of three steps of setup, and only then: the guard that holds a not-yet-connected Athlete on `connect-intervals` sends them on to it once they are connected.
 The Thresholds follow the connection by a few seconds, so the screen updates the phone every few seconds until they arrive, with `useUpdatesUntil` from `src/update/keep-updating.ts`.
 It waits for ones copied after the connection's `connectedAt`, so after a reconnect it never offers the ones from before as the ones to check.
 After a minute it stops and says it could not bring them in yet, with Try again; the nightly run copies them anyway.
@@ -156,9 +158,35 @@ A zone named like "Zone 5a" takes its badge from the name, Z5a, rather than from
 
 ## The account menu
 
-The avatar at the top of Home opens `account`, a sheet with Your profile, Intervals.icu, and Sign out.
+The avatar at the top of Home opens `account`, a sheet with Your profile, When you can train, Time off, Intervals.icu, and Sign out.
 It shows the picture from Clerk, with the person's initials under it, so a picture that never loads leaves the initials.
 Sign out only asks Clerk to sign out; the phone keeps its database, as [Working offline](#working-offline) explains.
+
+## When you can train and time off
+
+A plan has to fit the Athlete's life, so they say when they can usually train, their Availability, and add time off, which the code calls an Interruption, as [`GLOSSARY.md`](../GLOSSARY.md) does.
+The rules behind both are in the [`athletes` context's README](../backend/domain/contexts/athletes/README.md#availability-and-interruptions), and each form follows them, in `src/availability/rules.ts` and `src/time-off/rules.ts`, so it says what is missing before TrainWise would refuse it.
+
+- `trainwise://availability` edits the hours a week, the days and times of day, the days with room for two sessions, and the gym, saved as a whole with `setAvailability`.
+- `trainwise://setup-availability` is the same form as the third and last step of setup, after checking the Thresholds, and leads on to Home, with the Import's progress above it.
+  `src/providers/connected-stack.tsx` sends an Athlete with Intervals.icu connected back to it until they save, but only once the first Update shows nothing was saved, so a reinstalled phone is never sent there.
+- `trainwise://time-off` lists time off, now and coming up, then past, and adds, changes, ends or removes it.
+  The account menu links to both screens.
+
+Time off asks for a type, dates and, for an illness, injury or surgery, what the doctor allows, never a diagnosis or a note.
+Only those types may run until the Athlete is cleared; a holiday, travel or a busy period always has dates.
+Ending one keeps it with its last day, and only makes it shorter, so it is offered only once it has started.
+
+Before saving, the form says what the plan will do, such as "No running from 3 to 17 March. Easy cycling only, up to 45 minutes a day."
+`src/time-off/preview.ts` writes it from the Training Engine's rules in [`backend/domain/engine/README.md`](../backend/domain/engine/README.md#interruptions-and-restrictions), not from the engine itself, which the phone cannot run.
+Time off with no Restriction, or until cleared, plans nothing; a Restriction is never broken; nothing missed is made up; and the first 7 days back after an illness, injury or surgery are easy, as are the first 3 after a holiday or travel of 3 days or more, or a busy period of that length the Athlete chose to ease back in from.
+The preview's spec checks those facts, the Sport, the 45-minute cap and the number of easy days, so a change to the engine's rules is a change here too.
+An illness, injury or surgery cannot be saved until the Athlete says what their doctor allows, with nothing chosen for them, and No limits is a choice of its own.
+Time off added by mistake can be removed, which deletes it everywhere; ending it is for time off that happened.
+
+Both screens wait for the phone's first Update, so a reinstalled phone never offers an empty form over what the Athlete saved before.
+With no signal, or when TrainWise asks the phone to slow down, they offer to fill it in anyway, and say that saving replaces what was saved before.
+If what was saved arrives while the Athlete is filling it in, the form starts again from it, so a save never overwrites it unseen.
 
 ## State and effects
 

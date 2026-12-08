@@ -93,6 +93,7 @@ export const interruptions = athletesSchema
       // Null while it runs until cleared.
       endsOn: date('ends_on', { mode: 'string' }),
       restriction: restriction('restriction'),
+      easeBack: boolean('ease_back').notNull().default(false),
     },
     (table) => [
       index('interruptions_athlete_starts_on').on(
@@ -107,6 +108,11 @@ export const interruptions = athletesSchema
       check(
         'interruptions_medical_only',
         sql`${table.type} in ('illness', 'injury', 'surgery') or (${table.restriction} is null and ${table.endsOn} is not null)`
+      ),
+      // As text: a migration may not compare with an enum value added in the same transaction.
+      check(
+        'interruptions_ease_back_busy',
+        sql`${table.type}::text = 'busy' or not ${table.easeBack}`
       ),
     ]
   )

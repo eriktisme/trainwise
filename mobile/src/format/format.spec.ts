@@ -5,6 +5,9 @@ import {
   formatCount,
   formatDate,
   formatDay,
+  formatDayOfYear,
+  formatDays,
+  formatHours,
   formatDistance,
   formatDuration,
   formatHeartRate,
@@ -158,5 +161,45 @@ describe('formatChange', () => {
 
   it('keeps the decimals it is asked for', () => {
     expect(formatChange(0.58, 1)).toBe('+0.6')
+  })
+})
+
+describe('formatHours', () => {
+  it('shows whole hours bare and half hours to one decimal', () => {
+    expect(formatHours(6)).toBe('6 h')
+    expect(formatHours(6.5)).toBe('6.5 h')
+  })
+})
+
+describe('formatDays', () => {
+  const today = new Date(2027, 0, 10)
+
+  it('says the month once within one month', () => {
+    expect(formatDays(new Date(2027, 2, 3), new Date(2027, 2, 17), today)).toBe(
+      '3 to 17 March'
+    )
+  })
+
+  it('names both months across two', () => {
+    expect(formatDays(new Date(2027, 2, 28), new Date(2027, 3, 4), today)).toBe(
+      '28 March to 4 April'
+    )
+  })
+
+  it('names both years across a new year, and a year other than this one', () => {
+    expect(
+      formatDays(new Date(2027, 11, 28), new Date(2028, 0, 4), today)
+    ).toBe('28 December 2027 to 4 January 2028')
+    expect(formatDays(new Date(2028, 2, 3), new Date(2028, 2, 17), today)).toBe(
+      '3 to 17 March 2028'
+    )
+  })
+})
+
+describe('formatDayOfYear', () => {
+  it('leaves out the year only when it is this one', () => {
+    const today = new Date(2027, 0, 10)
+    expect(formatDayOfYear(new Date(2027, 2, 3), today)).toBe('3 March')
+    expect(formatDayOfYear(new Date(2028, 2, 3), today)).toBe('3 March 2028')
   })
 })

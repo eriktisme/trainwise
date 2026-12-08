@@ -69,7 +69,7 @@ When and how much the **Athlete** can usually train: preferred days and times, h
 _Avoid_: schedule, capacity
 
 **Interruption**:
-A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, illness, injury or surgery.
+A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, an illness, an injury or surgery.
 An illness, injury or surgery may carry a **Restriction**.
 On screen it is called time off, a plainer word for the person reading it; code and the Coach's tools say Interruption.
 _Avoid_: absence, break, exception

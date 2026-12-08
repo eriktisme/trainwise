@@ -13,7 +13,9 @@ import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 
 import {
+  availabilityOf,
   currentAthlete,
+  interruptionsOf,
   type MirroredThresholds,
   signIn,
   thresholdsOf,
@@ -238,19 +240,25 @@ const aboveZero = (value: number | null) =>
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
   if (!after.ok) return c.json({ error: 'invalid cursor' }, 400)
-  const { stored, imported, thresholds, goalEvents } = await asSignedInAthlete(
-    c,
-    async (scope) => ({
-      stored: await activitiesStoredAfter(
-        scope,
-        after.position,
-        UPDATE_PAGE_SIZE
-      ),
-      imported: await intervalsImportOf(scope),
-      thresholds: await thresholdsOf(scope),
-      goalEvents: await goalEventsOf(scope),
-    })
-  )
+  const {
+    stored,
+    imported,
+    thresholds,
+    goalEvents,
+    availability,
+    interruptions,
+  } = await asSignedInAthlete(c, async (scope) => ({
+    stored: await activitiesStoredAfter(
+      scope,
+      after.position,
+      UPDATE_PAGE_SIZE
+    ),
+    imported: await intervalsImportOf(scope),
+    thresholds: await thresholdsOf(scope),
+    goalEvents: await goalEventsOf(scope),
+    availability: await availabilityOf(scope),
+    interruptions: await interruptionsOf(scope),
+  }))
   return c.json(
     UpdatePage.parse({
       activities: {
@@ -270,6 +278,18 @@ v1.get('/updates', updatesBudget, async (c) => {
       },
       thresholds: thresholdsForPhone(thresholds),
       goalEvents,
+      availability: availability ?? null,
+      // Field by field, so nothing but type, dates, restriction and easing back in leaves for the phone.
+      interruptions: interruptions.map(
+        ({ id, type, startsOn, endsOn, restriction, easeBack }) => ({
+          id,
+          type,
+          startsOn,
+          endsOn,
+          restriction,
+          easeBack,
+        })
+      ),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),

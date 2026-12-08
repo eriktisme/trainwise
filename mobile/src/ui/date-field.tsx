@@ -1,5 +1,7 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
-import { Keyboard, Pressable, View } from 'react-native'
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from '@react-native-community/datetimepicker'
+import { Keyboard, Platform, Pressable, View } from 'react-native'
 import { useCSSVariable, useUniwind } from 'uniwind'
 
 import { FieldProblem } from './field-problem'
@@ -25,8 +27,9 @@ interface DateFieldProps {
 }
 
 /**
- * A day to choose, shown in words, that opens the system calendar under
- * itself.
+ * A day to choose, shown in words, that opens the system calendar: under
+ * itself on iOS, and as the system's dialog on Android, which has no inline
+ * calendar.
  */
 export function DateField({
   label,
@@ -56,7 +59,15 @@ export function DateField({
         onPress={() => {
           // The keyboard would cover the calendar that opens below.
           Keyboard.dismiss()
-          onToggle()
+          if (Platform.OS === 'android')
+            DateTimePickerAndroid.open({
+              value: value ?? initial,
+              mode: 'date',
+              minimumDate,
+              maximumDate,
+              onValueChange: (_, day) => onChange(day),
+            })
+          else onToggle()
         }}
         className={`min-h-11 flex-row items-center gap-2 rounded-lg border bg-surface px-3 py-2.5 active:opacity-70 ${problem === undefined ? 'border-border' : 'border-caution'}`}
       >
@@ -75,6 +86,8 @@ export function DateField({
           mode="date"
           display="inline"
           value={value ?? initial}
+          // British English on every phone, as src/format does.
+          locale="en-GB"
           minimumDate={minimumDate}
           maximumDate={maximumDate}
           themeVariant={theme === 'dark' ? 'dark' : 'light'}
