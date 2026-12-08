@@ -1,7 +1,7 @@
 import type { Tab } from '@/ui/tab-bar'
 
 /** The Stage of the build plan the app has reached; each later one turns on more tabs. */
-export const STAGE = 1
+export const STAGE = 2
 
 /** The Stage that turns each tab on, so Stage 1 shows Home and Analytics. */
 export const TAB_STAGES: Readonly<Record<Tab, number>> = {

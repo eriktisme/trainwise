@@ -49,11 +49,12 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   const sent = await sendNow(db)
   const updated = await runUpdate({
     db,
-    fetchPage: (cursor) =>
+    fetchPage: (cursor, held) =>
       callApi(
-        cursor === null
-          ? '/v1/updates'
-          : `/v1/updates?cursor=${encodeURIComponent(cursor)}`,
+        `/v1/updates?${new URLSearchParams({
+          ...(cursor === null ? {} : { cursor }),
+          seasonPlans: held,
+        }).toString()}`,
         UpdatePage
       ),
   })

@@ -6,6 +6,7 @@ import {
   ConnectIntervals,
   ErasedAccount,
   ErasureRefusal,
+  heldSeasonPlans,
   type ImportProgress,
   type IntervalsConnection,
   IntervalsRefusal,
@@ -40,7 +41,7 @@ import {
   WEBHOOK_EVENTS_AT_ONCE,
   webhookEventsOf,
 } from '@/domain/contexts/providers'
-import { goalEventsOf } from '@/domain/contexts/planning'
+import { goalEventsOf, seasonPlansOf } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
 import { activityChangesAfter } from '@/domain/contexts/training'
 import {
@@ -58,6 +59,7 @@ import { checkSession, type Session } from '@/domain/platform/session'
 
 import wrangler from '../wrangler.json' with { type: 'json' }
 import { commandHandlersFor } from './commands'
+import { seasonPlansForPhone } from './season-plans'
 import { decodeCursor, encodeCursor } from './update-cursor'
 
 const SERVICE = 'api'
@@ -337,13 +339,17 @@ v1.get('/updates', updatesBudget, async (c) => {
     goalEvents,
     availability,
     interruptions,
+    seasonPlans,
+    athleteId,
   } = await asSignedInAthlete(c, async (scope) => ({
+    athleteId: scope.athleteId,
     stored: await activityChangesAfter(scope, after.position, UPDATE_PAGE_SIZE),
     imported: await intervalsImportOf(scope),
     thresholds: await thresholdsOf(scope),
     goalEvents: await goalEventsOf(scope),
     availability: await availabilityOf(scope),
     interruptions: await interruptionsOf(scope),
+    seasonPlans: await seasonPlansOf(scope),
   }))
   return c.json(
     UpdatePage.parse({
@@ -376,6 +382,15 @@ v1.get('/updates', updatesBudget, async (c) => {
           easeBack,
         })
       ),
+      // Left out while the phone holds these Versions, so an Import's quick Updates stay small.
+      seasonPlans:
+        c.req.query('seasonPlans') ===
+        heldSeasonPlans(
+          seasonPlans.current?.id ?? null,
+          seasonPlans.draft?.id ?? null
+        )
+          ? undefined
+          : seasonPlansForPhone(seasonPlans, athleteId),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),

@@ -1,6 +1,7 @@
 import type {
   GoalEventSport,
   InterruptionType,
+  PlannedPhase,
   PreferredDay,
   Priority,
   Restriction,
@@ -30,6 +31,8 @@ const activityColumns = () => ({
   trainingLoad: real('training_load'),
   averageHeartRate: real('average_heart_rate'),
   averagePower: real('average_power'),
+  /** The Workout it carried out, matched or named in the Athlete's answer; null when it carried out none. */
+  workoutId: text('workout_id'),
 })
 
 /** The Activities screens show: what TrainWise confirmed, with the Athlete's unsent changes on top. */
@@ -228,4 +231,30 @@ export const interruptions = sqliteTable('interruptions', interruptionColumns())
 export const confirmedInterruptions = sqliteTable(
   'confirmed_interruptions',
   interruptionColumns()
+)
+
+const seasonPlanColumns = () => ({
+  id: text('id').primaryKey(),
+  /** The Version that was current when this one was drafted, or null when none was. */
+  basedOnId: text('based_on_id'),
+  draftedAt: integer('drafted_at', { mode: 'timestamp_ms' }).notNull(),
+  /** True for the current Season Plan, false for the Draft waiting for approval. */
+  approved: integer('approved', { mode: 'boolean' }).notNull(),
+  /** When TrainWise recorded the approval; null for a Draft, or one approved on this phone and not yet confirmed. */
+  approvedAt: integer('approved_at', { mode: 'timestamp_ms' }),
+  /** Its first day, YYYY-MM-DD. */
+  startsOn: text('starts_on').notNull(),
+  phases: text('phases', { mode: 'json' }).$type<PlannedPhase[]>().notNull(),
+})
+
+/** The current Season Plan and the Draft waiting, at most one of each, with the Athlete's unsent approval on top. */
+export const seasonPlanVersions = sqliteTable(
+  'season_plan_versions',
+  seasonPlanColumns()
+)
+
+/** The Season Plan and Draft as TrainWise last confirmed them, which `season_plan_versions` is rebuilt from. */
+export const confirmedSeasonPlanVersions = sqliteTable(
+  'confirmed_season_plan_versions',
+  seasonPlanColumns()
 )

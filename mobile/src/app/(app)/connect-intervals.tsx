@@ -23,7 +23,7 @@ const WHY_NOT: Record<NotConnected, { title: string; message: string }> = {
   declined: {
     title: 'Access was not approved',
     message:
-      'TrainWise reads your training and only adds planned workouts to your calendar, but it cannot coach you without it.',
+      'Nothing was shared. TrainWise needs your training to coach you, so approve access to carry on.',
   },
   failed: {
     title: 'Intervals.icu did not answer',

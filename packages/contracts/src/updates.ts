@@ -5,6 +5,7 @@ import { GoalEvent } from './goal-events'
 import { Availability } from './availability'
 import { ImportProgress } from './imports'
 import { Interruption } from './interruptions'
+import { SeasonPlans } from './season-plans'
 import { Thresholds } from './thresholds'
 
 /** What changed in one kind of record: records to add or replace, and IDs to remove. */
@@ -41,6 +42,12 @@ export const UpdatePage = z.object({
    * has few, so one they removed stops arriving; absent from an older API.
    */
   interruptions: z.array(Interruption).optional(),
+  /**
+   * The current Season Plan and the newest Draft, whole on every page, never
+   * the Versions before them; absent from an older API, which leaves what
+   * the phone has.
+   */
+  seasonPlans: SeasonPlans.optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

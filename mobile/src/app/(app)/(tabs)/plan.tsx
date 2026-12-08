@@ -1,14 +1,341 @@
-import { Screen } from '@/ui/screen'
-import { EmptyState } from '@/ui/states'
+import { router } from 'expo-router'
+import { startTransition, useActionState } from 'react'
+import { View } from 'react-native'
 
-// Closed until Stage 2 turns the Plan tab on.
+import { useAvailability } from '@/availability/availability-form'
+import type { Database } from '@/db/database'
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { activities, goalEvents, outbox, updateState } from '@/db/schema'
+import { formatDayOfYear } from '@/format/format'
+import { readGoalEvents } from '@/goal-events/rows'
+import { ChangesNotice } from '@/outbox/changes-notice'
+import { newId, saveChange } from '@/outbox/send'
+import { dateOf } from '@/plan/days'
+import { DraftCard } from '@/plan/draft-card'
+import {
+  DRAFTING_TABLES,
+  isDrafting,
+  type PlanRow,
+  readSeasonPlans,
+  readSentApprovals,
+  SEASON_PLAN_TABLES,
+} from '@/plan/rows'
+import { SeasonView } from '@/plan/season-view'
+import {
+  doneSeconds,
+  seasonPlace,
+  seasonSpanOf,
+  weekOfToday,
+  weeksOf,
+} from '@/plan/week'
+import { WeekView } from '@/plan/week-view'
+import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
+import { useToday } from '@/time-off/today'
+import { updateNow } from '@/update/background'
+import { LastUpdatedLine } from '@/update/last-updated-line'
+import { screenState } from '@/update/screen-state'
+import { Button } from '@/ui/button'
+import { Screen } from '@/ui/screen'
+import { SegmentedControl } from '@/ui/segmented-control'
+import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { Text } from '@/ui/text'
+
+const VIEWS = ['Season', 'Week'] as const
+type PlanView = (typeof VIEWS)[number]
+
+const readUpdate = (db: Database) => db.select().from(updateState).get()
+const readActivities = (db: Database) =>
+  db
+    .select({
+      startedAt: activities.startedAt,
+      durationSeconds: activities.durationSeconds,
+      workoutId: activities.workoutId,
+    })
+    .from(activities)
+    .all()
+
+const UPDATE_TABLES = [updateState]
+const GOAL_EVENT_TABLES = [goalEvents]
+const ACTIVITY_TABLES = [activities]
+const OUTBOX_TABLES = [outbox]
+
+const choose = <T,>(_: T, next: T): T => next
+
+const statusOf = (
+  shown: PlanRow,
+  sent: readonly string[],
+  today: string
+): string => {
+  if (!shown.approved) return `Draft · waiting for your approval`
+  if (shown.approvedAt === null)
+    return sent.includes(shown.id)
+      ? 'Approved and sent'
+      : 'Approved on this phone, not sent yet'
+  return `Approved ${formatDayOfYear(shown.approvedAt, dateOf(today))}`
+}
+
 export default function Plan() {
+  const db = useDatabase()
+  const today = useToday()
+  const { current, draft } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  const drafting = useLiveQuery(isDrafting, DRAFTING_TABLES)
+  const sent = useLiveQuery(readSentApprovals, OUTBOX_TABLES)
+  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
+  const availability = useAvailability()
+  const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
+  const [looking, look] = useActionState(choose<boolean>, false)
+  // The Monday of the Week shown, or null for the Week today is in.
+  const [monday, showWeek] = useActionState(choose<string | null>, null)
+  const [, refresh, refreshing] = useActionState(async () => {
+    await updateNow(db)
+  }, undefined)
+
+  const shown =
+    current === undefined || (looking && draft !== undefined) ? draft : current
+  const facts = events.map(({ id, name, priority }) => ({ id, name, priority }))
+
+  const draftPlan = () => {
+    saveChange(db, {
+      name: 'draftSeasonPlan',
+      payload: { id: newId(), startsOn: today },
+    })
+    // An Update sends first, then brings the Draft the Training Engine made.
+    void updateNow(db)
+  }
+
+  const approve = (id: string) => {
+    saveChange(db, { name: 'approveSeasonPlan', payload: { id } })
+    // An Update sends first, then brings when TrainWise approved it.
+    void updateNow(db)
+    startTransition(() => look(false))
+  }
+
   return (
-    <Screen title="Plan">
+    <Screen
+      title="Plan"
+      refresh={{
+        onRefresh: () => startTransition(refresh),
+        refreshing,
+      }}
+    >
+      <View className="-mt-3 gap-1">
+        <LastUpdatedLine />
+        <ChangesNotice />
+      </View>
+      {shown === undefined ? (
+        <NoPlan
+          drafting={drafting}
+          state={screenState(false, update)}
+          hasAvailability={availability !== undefined}
+          onDraft={draftPlan}
+        />
+      ) : (
+        <>
+          <SegmentedControl
+            options={VIEWS}
+            value={view}
+            onChange={(next) => startTransition(() => chooseView(next))}
+          />
+          <Text testID="plan-status" variant="caption">
+            {statusOf(shown, sent, today)}
+          </Text>
+          {draft === undefined &&
+          seasonPlace(seasonSpanOf(shown), today) === 'over' ? (
+            <SeasonOver
+              endsOn={seasonSpanOf(shown).endsOn}
+              today={today}
+              drafting={drafting}
+              onDraft={draftPlan}
+            />
+          ) : null}
+          {draft === undefined ? null : (
+            <DraftCard
+              current={current}
+              draft={draft}
+              looking={shown === draft && current !== undefined}
+              onLook={() => startTransition(() => look(!looking))}
+              onApprove={() => approve(draft.id)}
+              today={today}
+            />
+          )}
+          {view === 'Season' ? (
+            <SeasonView
+              phases={shown.phases}
+              goalEvents={facts}
+              timeOff={timeOff}
+              today={today}
+            />
+          ) : (
+            <Week
+              plan={shown}
+              monday={monday}
+              onShow={(next) => startTransition(() => showWeek(next))}
+              goalEvents={facts}
+              trained={trained}
+              availability={availability}
+              today={today}
+            />
+          )}
+        </>
+      )}
+    </Screen>
+  )
+}
+
+function Week({
+  plan,
+  monday,
+  onShow,
+  goalEvents: facts,
+  trained,
+  availability,
+  today,
+}: {
+  readonly plan: PlanRow
+  readonly monday: string | null
+  readonly onShow: (monday: string | null) => void
+  readonly goalEvents: readonly {
+    readonly id: string
+    readonly name: string
+    readonly priority: string
+  }[]
+  readonly trained: ReturnType<typeof readActivities>
+  readonly availability: ReturnType<typeof useAvailability>
+  readonly today: string
+}) {
+  const weeks = weeksOf(plan.phases)
+  const season = seasonSpanOf(plan)
+  const now = weekOfToday(weeks, today)
+  const found =
+    monday === null ? -1 : weeks.findIndex((week) => week.startsOn === monday)
+  const at = found === -1 ? now : found
+  const week = weeks[at]
+  if (week === undefined)
+    return (
+      <EmptyState
+        title="No weeks in this plan"
+        message="This plan has no training to show yet."
+      />
+    )
+  return (
+    <WeekView
+      week={week}
+      isFirst={at === 0}
+      isLast={at === weeks.length - 1}
+      isThisWeek={at === now}
+      season={season}
+      onStep={(step) =>
+        onShow(
+          step === 'today'
+            ? null
+            : (weeks[at + (step === 'next' ? 1 : -1)]?.startsOn ??
+                week.startsOn)
+        )
+      }
+      goalEvents={facts}
+      done={doneSeconds(trained, week)}
+      doneWorkouts={
+        new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
+      }
+      availability={availability}
+      today={today}
+    />
+  )
+}
+
+function SeasonOver({
+  endsOn,
+  today,
+  drafting,
+  onDraft,
+}: {
+  readonly endsOn: string
+  readonly today: string
+  readonly drafting: boolean
+  readonly onDraft: () => void
+}) {
+  return (
+    <View
+      testID="season-over"
+      className="gap-3 rounded-2xl border border-border bg-surface p-4"
+    >
+      <View className="gap-1">
+        <Text variant="heading">Your season is over</Text>
+        <Text variant="caption" tone="foreground">
+          {`It ended on ${formatDayOfYear(dateOf(endsOn), dateOf(today))}. TrainWise drafts your next one from your goal events and when you can train.`}
+        </Text>
+      </View>
+      {drafting ? (
+        <LoadingState label="Drafting your next plan" />
+      ) : (
+        <Button label="Draft my next plan" onPress={onDraft} />
+      )}
+    </View>
+  )
+}
+
+function NoPlan({
+  drafting,
+  state,
+  hasAvailability,
+  onDraft,
+}: {
+  readonly drafting: boolean
+  readonly state: ReturnType<typeof screenState>
+  readonly hasAvailability: boolean
+  readonly onDraft: () => void
+}) {
+  const db = useDatabase()
+  const retry = () => void updateNow(db)
+  if (drafting)
+    return (
+      <View testID="plan-drafting" className="gap-2">
+        <LoadingState label="Drafting your season plan" />
+        <Text variant="caption">
+          It arrives with the next update, once your phone has signal.
+        </Text>
+      </View>
+    )
+  if (state === 'loading')
+    return <LoadingState label="Bringing in your season plan" />
+  if (state === 'offline')
+    return (
+      <ErrorState
+        title="No signal yet"
+        message="TrainWise needs signal once to bring in your season plan. After that it stays on this phone."
+        onRetry={retry}
+      />
+    )
+  if (state === 'failed')
+    return (
+      <ErrorState
+        title="Your season plan did not come in"
+        message="TrainWise could not reach its server. Trying again usually works."
+        onRetry={retry}
+      />
+    )
+  return (
+    <View testID="plan-empty">
       <EmptyState
         title="No plan yet"
-        message="Your season plan and this week's Workouts show up here."
+        message={
+          hasAvailability
+            ? 'TrainWise drafts your season from your goal events and when you can train. You approve it before anything changes.'
+            : 'TrainWise drafts your season from your goal events and when you can train. Start by saying when you can train.'
+        }
+        action={
+          hasAvailability
+            ? { label: 'Draft my plan', onPress: onDraft }
+            : {
+                label: 'Say when you can train',
+                onPress: () => router.push('/availability'),
+              }
+        }
       />
-    </Screen>
+    </View>
   )
 }

@@ -62,6 +62,11 @@ _Avoid_: block, mesocycle, period
 Seven days of a **Phase** and the **Workouts** planned in them.
 _Avoid_: weekly plan, microcycle
 
+**Milestone**:
+A day in the **Season Plan** that marks progress towards a **Goal Event**, such as the first time the long run reaches its longest, or the start of a taper.
+The app works them out from the **Season Plan**; they are not planned on their own.
+_Avoid_: checkpoint, key session
+
 **Anchor**:
 The **Goal Event** a stretch of the **Season Plan** is built towards: an A event, or a B or C event after the last A.
 _Avoid_: target event, key event, focus event
