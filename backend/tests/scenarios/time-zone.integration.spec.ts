@@ -88,7 +88,7 @@ describe("the Athlete's time zone", () => {
     ).toEqual([{ type: 'deliver workouts' }, { type: 'match activities' }])
   })
 
-  it("asks for matching at the first hourly run after the Athlete's midnight, and not for one without a zone", async () => {
+  it('asks for matching at the first hourly run after 04:00 where the Athlete is, and not for one without a zone', async () => {
     const tokyo = await approvedPlanFor('user_in_tokyo')
     const unknown = await approvedPlanFor('user_zone_unknown')
     await update('user_in_tokyo', 'Asia/Tokyo')
@@ -99,16 +99,16 @@ describe("the Athlete's time zone", () => {
         [athleteId]
       )
     const before = await matchingOf(unknown)
-    // Tokyo is nine hours ahead all year, so its last midnight was the last 15:00 UTC.
-    const midnight = new Date(
-      Date.now() - ((Date.now() / 3_600_000 + 9) % 24) * 3_600_000
+    // Tokyo is nine hours ahead all year, so its last 04:00 was the last 19:00 UTC.
+    const four = new Date(
+      Date.now() - ((Date.now() / 3_600_000 + 5) % 24) * 3_600_000
     )
-    midnight.setUTCMinutes(0, 0, 0)
+    four.setUTCMinutes(0, 0, 0)
 
-    await runCron(environment, HOURLY, midnight)
+    await runCron(environment, HOURLY, four)
 
     const id = messageIdFor(
-      `match-at-midnight:${tokyo}:${dayIn(midnight, 'Asia/Tokyo')}`
+      `match-each-day:${tokyo}:${dayIn(four, 'Asia/Tokyo')}`
     )
     await waitForRows(
       ownerUrl,

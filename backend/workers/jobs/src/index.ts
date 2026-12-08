@@ -41,7 +41,7 @@ import { afterFailure, RetryLater } from './retry'
 import { runOf } from './schedule'
 import {
   askForMatching,
-  askForMatchingAtMidnight,
+  askForDailyMatching,
   deliverMatchActivities,
 } from './matching'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
@@ -271,6 +271,30 @@ const deliver = async (
     })
 }
 
+const matchingFailed = (error: unknown) => {
+  log({
+    service: SERVICE,
+    event: 'daily matching not asked',
+    reason: errorIdentity(error),
+  })
+  Sentry.captureException(error, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: 'hourly matching' } },
+  })
+}
+
+// Last and on its own, so a failure here never holds back the hourly relay, and one Athlete's never another's.
+const askForDailyMatchingAlone = async (env: JobsEnv, at: Date) => {
+  try {
+    const asked = await withConnection(env, (connection) =>
+      askForDailyMatching(connection, at, matchingFailed)
+    )
+    log({ service: SERVICE, event: 'matching asked for', count: asked })
+    if (asked > 0) await relay(env, 'hourly matching')
+  } catch (error) {
+    matchingFailed(error)
+  }
+}
+
 const setAside = async (
   connection: JobsConnection,
   { id, type }: QueuedMessage
@@ -346,16 +370,12 @@ const handler = {
     if (run === undefined)
       throw new Error('A Cron Trigger has no run in schedule.ts.')
     if (run === 'relay') {
-      // Before the relay, so the matching asked for goes out with it.
-      const matching = await withConnection(env, (connection) =>
-        askForMatchingAtMidnight(connection, new Date(controller.scheduledTime))
-      )
-      log({ service: SERVICE, event: 'matching asked for', count: matching })
       await relay(env, 'hourly')
       const failed = await withConnection(env, (connection) =>
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
       log({ service: SERVICE, event: 'stalled imports failed', count: failed })
+      await askForDailyMatchingAlone(env, new Date(controller.scheduledTime))
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.

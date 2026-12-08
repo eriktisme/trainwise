@@ -73,7 +73,7 @@ A failed Command is reported by its name, such as `addInterruption`, and the `sy
 
 ## Time zone
 
-A Workout the Athlete did not do is marked missed soon after their own midnight, and the Workouts on their Intervals.icu calendar follow their own days, so TrainWise keeps the Athlete's time zone.
+A Workout the Athlete did not do is marked missed early on their own next morning, and the Workouts on their Intervals.icu calendar follow their own days, so TrainWise keeps the Athlete's time zone.
 
 - **Where it comes from.** The phone names its IANA zone, such as `Europe/Amsterdam`, in the `Time-Zone` header of every request, and `GET /v1/updates` keeps it, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
   So the zone follows the phone, after travelling too, with its next Update.
@@ -84,7 +84,7 @@ A Workout the Athlete did not do is marked missed soon after their own midnight,
 - **When it changes**, the same transaction records a `deliver workouts` and a `match activities` message, so the seven days on the watch and the Missed Workouts follow the new days at once rather than at the next approval or nightly run; a Synthetic Athlete gets neither.
 - **Until a phone sends one** it is null, and matching and sending to Intervals.icu fall back to the guess they made before, a day ended everywhere on Earth.
 - **Stored** in `athletes.athlete_profiles.time_zone`.
-  The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it, with the Athlete's ID, for every real Athlete, so the hourly run can ask for matching where a day just ended, as [`training`](../training/README.md#matching-activities-to-workouts) describes.
+  The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it, with the Athlete's ID, for every real Athlete, so the hourly run can ask for matching where a day reached 04:00, as [`training`](../training/README.md#matching-activities-to-workouts) describes.
   It goes with the Profile when the account is erased.
 
 ## Thresholds and Zones

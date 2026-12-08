@@ -73,18 +73,34 @@ export const deliverMatchActivities = async (
 }
 
 // One message each, recorded as its Athlete, with an ID that makes a repeated ask record nothing new.
-const askEach = async (
-  connection: JobsConnection,
-  asks: readonly { readonly athleteId: string; readonly key: string }[]
-): Promise<number> => {
-  let asked = 0
-  for (const { athleteId, key } of asks) {
-    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
+const recordAsk =
+  (connection: JobsConnection) =>
+  ({ athleteId, key }: Ask): Promise<boolean | undefined> =>
+    asRealAthlete(connection, athleteId, (athlete) =>
       recordMessage(
         { ...athlete, relayAfterCommit: () => {} },
         { type: 'match activities', payload: {}, id: messageIdFor(key) }
       )
     )
+
+interface Ask {
+  readonly athleteId: string
+  readonly key: string
+}
+
+/** Records each ask and counts the new ones; given `failed`, one Athlete's failure is handed to it and the rest are still asked. */
+export const askEach = async (
+  asks: readonly Ask[],
+  record: (ask: Ask) => Promise<boolean | undefined>,
+  failed?: (error: unknown) => void
+): Promise<number> => {
+  let asked = 0
+  for (const ask of asks) {
+    const recorded = await record(ask).catch((error: unknown) => {
+      if (failed === undefined) throw error
+      failed(error)
+      return false
+    })
     if (recorded === true) asked += 1
   }
   return asked
@@ -101,45 +117,56 @@ export const askForMatching = async (
   day: string
 ): Promise<number> =>
   askEach(
-    connection,
     (await connection.acrossAthletes(athletesWithApprovedPlans)).map(
       (athleteId) => ({
         athleteId,
         key: `match-activities:${athleteId}:${day}`,
       })
-    )
+    ),
+    recordAsk(connection)
   )
 
 const HOUR_MS = 60 * 60 * 1000
+// Late enough that a Workout done in the evening, whose watch syncs after midnight, has usually arrived.
+const MATCH_AT_HOUR = 4
 
-/** Whether a new day began in `timeZone` since the hourly run before `at`, which holds even where a clock change skips midnight. */
-export const dayBeganSinceLastHour = (at: Date, timeZone: string): boolean =>
-  dayIn(at, timeZone) !== dayIn(new Date(at.getTime() - HOUR_MS), timeZone)
+// The Athlete's day that reached MATCH_AT_HOUR at `at`, counting elapsed hours, so a clock change moves it by an hour at most.
+const dayMatchedAt = (at: Date, timeZone: string): string =>
+  dayIn(new Date(at.getTime() - MATCH_AT_HOUR * HOUR_MS), timeZone)
+
+/** Whether the Athlete's day reached 04:00 since the hourly run before `at`, which finds it in zones a half or quarter hour off too. */
+export const reachedMatchingHour = (at: Date, timeZone: string): boolean =>
+  dayMatchedAt(at, timeZone) !==
+  dayMatchedAt(new Date(at.getTime() - HOUR_MS), timeZone)
 
 /*
  * Asks, every hour, for every real Athlete with an approved Season Plan
- * whose day has just ended where they are, so a Workout they did not do is
- * missed soon after their midnight rather than at the nightly run. Only
- * Athletes whose phone sent a time zone; the nightly run still asks for all.
+ * whose day reached 04:00 where they are, so a Workout they did not do
+ * yesterday is missed early in their morning rather than at the nightly
+ * run, after most late syncs. Only Athletes whose phone sent a time zone;
+ * the nightly run still asks for all. One Athlete's failure is handed to
+ * `failed` and never stops the others.
  */
-export const askForMatchingAtMidnight = async (
+export const askForDailyMatching = async (
   connection: JobsConnection,
-  at: Date
+  at: Date,
+  failed: (error: unknown) => void
 ): Promise<number> => {
   const planned = await connection.acrossAthletes(athletesWithApprovedPlans)
   const zones = await connection.acrossAthletes(timeZonesAcrossAthletes)
   return askEach(
-    connection,
     planned.flatMap((athleteId) => {
       const timeZone = zones.get(athleteId)
-      return timeZone !== undefined && dayBeganSinceLastHour(at, timeZone)
+      return timeZone !== undefined && reachedMatchingHour(at, timeZone)
         ? [
             {
               athleteId,
-              key: `match-at-midnight:${athleteId}:${dayIn(at, timeZone)}`,
+              key: `match-each-day:${athleteId}:${dayMatchedAt(at, timeZone)}`,
             },
           ]
         : []
-    })
+    }),
+    recordAsk(connection),
+    failed
   )
 }

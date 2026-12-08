@@ -291,9 +291,11 @@ A crash after sending and before the commit sends those messages again on the ne
 
 A relay starts in two ways.
 Right after a request's transaction commits, if it recorded a message, the API asks the jobs Worker to relay, so the message reaches its handler without waiting for the hour.
-And the hourly Cron Trigger, `0 * * * *`, first records a `match activities` message for every real Athlete with an approved Season Plan whose day began, in their own [time zone](domain/contexts/athletes/README.md#time-zone), since the run an hour before, then relays those and whatever the requests missed, then marks failed any Import that has not moved on for 2 hours.
-Each of those messages has an ID made from the Athlete and their new day, so a repeated run records nothing new.
-Matching at each Athlete's midnight rather than at one time for everyone marks a Workout missed within the hour its day ends, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, and costs one query across athletes an hour, on a database the relay wakes every hour anyway, and one matching a day per Athlete with a zone, besides the nightly one.
+And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed, then marks failed any Import that has not moved on for 2 hours.
+Last, it records a `match activities` message for every real Athlete with an approved Season Plan whose day reached 04:00, in their own [time zone](domain/contexts/athletes/README.md#time-zone), since the run an hour before, and relays those.
+That step runs last and on its own: if it fails, the relay and the sweep have already run, and one Athlete's failure is logged as `daily matching not asked` and reported to Sentry while the others are still asked.
+Each of those messages has an ID made from the Athlete and their day, so a repeated run records nothing new.
+Matching at each Athlete's own 04:00 rather than at one time for everyone marks yesterday's Workout missed early in their morning, after most late watch syncs, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, and costs one query across athletes an hour, on a database the relay wakes every hour anyway, and one matching a day per Athlete with a zone, besides the nightly one.
 
 The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` entrypoint, so the jobs Worker needs no public address.
 A second binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint, hands it Intervals.icu's webhooks, since only the jobs Worker's login can find every Athlete one names.
