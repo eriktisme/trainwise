@@ -58,7 +58,7 @@ function Watch({ line }: { readonly line: WatchLine }) {
 // The strip's bars reach this share of its height at the hardest intensity, 1 to 6.
 const HEIGHTS = ['20%', '32%', '48%', '64%', '82%', '100%'] as const
 
-function IntensityStrip({
+export function IntensityStrip({
   workout,
   steps,
 }: {

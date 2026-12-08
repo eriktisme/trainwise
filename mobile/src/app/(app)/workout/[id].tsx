@@ -33,10 +33,17 @@ const readDeliveries = (db: Database) =>
 
 /** One Workout of the Season Plan, opened from its day on the Week, read from the phone so it opens offline. */
 export default function WorkoutScreen() {
-  const { id, version } = useLocalSearchParams<{
+  const {
+    id,
+    version,
+    from: opener,
+  } = useLocalSearchParams<{
     id: string
     version?: string
+    /** The screen it was opened from, such as Home, for the link back. */
+    from?: string
   }>()
+  const back = opener ?? 'Week'
   const db = useDatabase()
   const today = useToday()
   const { current, draft } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
@@ -61,7 +68,7 @@ export default function WorkoutScreen() {
     const retry = () => void updateNow(db)
     const state = screenState(versions.length > 0, update)
     return (
-      <Screen title="Workout" back="Week">
+      <Screen title="Workout" back={back}>
         {state === 'loading' ? (
           <LoadingState label="Bringing in your season plan" />
         ) : state === 'offline' ? (
@@ -91,7 +98,7 @@ export default function WorkoutScreen() {
     <Screen
       title={workoutTitle(workout, undefined)}
       eyebrow={workoutEyebrow(workout, today)}
-      back="Week"
+      back={back}
     >
       <WorkoutView
         workout={workout}

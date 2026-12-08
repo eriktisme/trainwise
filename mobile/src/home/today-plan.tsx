@@ -14,7 +14,14 @@ import {
   readSeasonPlans,
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
+import type { SeasonWeek } from '@/plan/week'
 import { spokenDetail } from '@/plan/workout'
+import {
+  type SharedSteps,
+  stepsOf,
+  whyThisWorkout,
+} from '@/plan/workout-detail'
+import { IntensityStrip } from '@/plan/workout-view'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
@@ -150,6 +157,8 @@ export function TodayPlan({
           <WorkoutCard
             key={workout.key}
             workout={workout}
+            version={home.current}
+            week={day.week}
             of={
               day.workouts.length > 1
                 ? `${at + 1} of ${day.workouts.length}`
@@ -260,10 +269,15 @@ const MARKS = {
 
 function WorkoutCard({
   workout,
+  version,
+  week,
   of,
   activity,
 }: {
   readonly workout: TodayWorkout
+  /** The Season Plan it is in, which holds its steps. */
+  readonly version: SharedSteps
+  readonly week: SeasonWeek
   /** "1 of 2" on a double day. */
   readonly of: string | undefined
   /** The Activity that carried it out, once one has. */
@@ -271,6 +285,18 @@ function WorkoutCard({
 }) {
   const eyebrow =
     of === undefined ? workout.detail : `${of} · ${workout.detail}`
+  const { planned, opens } = workout
+  const steps = stepsOf(planned, version)
+  const open = () =>
+    opens === undefined
+      ? router.push({
+          pathname: '/goal-event',
+          params: { id: planned.goalEventId ?? '' },
+        })
+      : router.push({
+          pathname: '/workout/[id]',
+          params: { id: opens, from: 'Home' },
+        })
   const mark =
     workout.status === 'done' || workout.status === 'missed'
       ? MARKS[workout.status]
@@ -320,6 +346,15 @@ function WorkoutCard({
             ))}
           </View>
         )}
+        {steps === undefined ? null : (
+          <IntensityStrip workout={planned} steps={steps} />
+        )}
+        {/* On a Goal Event's day the reason is the event itself. */}
+        {workout.isGoalEvent ? null : (
+          <Text testID="home-today-why" variant="caption" tone="foreground">
+            {`Why: ${whyThisWorkout(planned, week).join(' ')}`}
+          </Text>
+        )}
         {activity === undefined ? null : (
           <Button
             testID="home-today-activity"
@@ -327,6 +362,12 @@ function WorkoutCard({
             onPress={() => router.push(`/activity/${activity.id}`)}
           />
         )}
+        <Button
+          testID="home-today-open"
+          variant={activity === undefined ? 'filled' : 'outline'}
+          label={workout.isGoalEvent ? 'Open goal event' : 'Open workout'}
+          onPress={open}
+        />
       </View>
     </Card>
   )

@@ -74,3 +74,20 @@ appId: dev.trainwise.app
     timeout: 10000
 - assertVisible:
     id: week-glance
+# Today's Workout opens its own screen, which leads back to Home.
+- runFlow:
+    when:
+      visible:
+        id: home-today-open
+    commands:
+      - assertVisible:
+          id: home-today-why
+      - tapOn:
+          id: home-today-open
+      - extendedWaitUntil:
+          visible:
+            id: workout-summary
+          timeout: 10000
+      - tapOn: Back to Home
+      - assertVisible:
+          id: week-glance
