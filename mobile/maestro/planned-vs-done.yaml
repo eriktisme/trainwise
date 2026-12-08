@@ -90,11 +90,21 @@ appId: dev.trainwise.app
                 start: 50%, 30%
                 end: 50%, 80%
             - waitForAnimationToEnd
-      - tapOn: .*${output.name}.*
-      - extendedWaitUntil:
-          visible:
-            id: comparison-headline
-          timeout: 10000
+      # Home's card for the newest Activity, which this run is.
+      - tapOn: See the run
+      # The Match comes with a later Update than the run itself, once the server has compared them.
+      - repeat:
+          times: 10
+          while:
+            notVisible:
+              id: comparison-headline
+          commands:
+            - swipe:
+                start: 50%, 30%
+                end: 50%, 80%
+            - waitForAnimationToEnd
+      - assertVisible:
+          id: comparison-headline
       - assertVisible:
           id: step-by-step
       - takeScreenshot: activity-matched-${THEME || 'default'}
