@@ -1,18 +1,39 @@
 import type {
+  PlannedExercise,
   PlannedWorkout,
   SeasonPlans,
   SeasonPlanVersion as PhoneVersion,
 } from '@repo/contracts'
 
 import {
+  exercisesOf,
   keyedWorkoutsOf,
   type SeasonPlanVersion,
   type SeasonPlansNow,
   workoutIdOf,
 } from '@/domain/contexts/planning'
-import type { Step, Workout } from '@/domain/engine'
+import type { Exercise, Step, Workout } from '@/domain/engine'
 
 const zoneOf = (step: Step): number | null => step.targets.zone?.number ?? null
+
+// The phone names each exercise itself and needs no Hevy ID.
+const exerciseForPhone = ({
+  exercise,
+  sets,
+  eachSide,
+  restSeconds,
+  weight,
+}: Exercise): PlannedExercise => ({
+  exercise,
+  // Every set of a Template's exercise is alike, so the first speaks for all.
+  sets: sets.length,
+  reps: sets[0]?.reps ?? null,
+  seconds: sets[0]?.seconds ?? null,
+  eachSide,
+  restSeconds,
+  kilograms: weight?.kind === 'kilograms' ? weight.kilograms : null,
+  repsInReserve: weight?.kind === 'reps-in-reserve' ? weight.reps : null,
+})
 
 const workoutForPhone = (workout: Workout, id: string): PlannedWorkout => {
   if (workout.kind === 'goal-event')
@@ -39,7 +60,12 @@ const workoutForPhone = (workout: Workout, id: string): PlannedWorkout => {
     goalEventId: null,
   }
   if (workout.kind === 'strength')
-    return { ...shared, intervals: null, zone: null }
+    return {
+      ...shared,
+      intervals: null,
+      zone: null,
+      exercises: exercisesOf(workout)?.map(exerciseForPhone),
+    }
   const { main } = workout
   return 'repeats' in main
     ? {

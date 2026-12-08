@@ -60,6 +60,7 @@ export {
   ApproveSeasonPlan,
   DraftSeasonPlan,
   heldSeasonPlans,
+  PlannedExercise,
   PlannedPhase,
   PlannedWeek,
   PlannedWorkout,

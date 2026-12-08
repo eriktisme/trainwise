@@ -7,9 +7,11 @@ import type {
 } from '@/domain/contexts/training'
 import {
   BANDS,
+  type Exercise,
   loadOf,
   type SeasonPlan,
   type Step,
+  type StrengthWorkout,
   type Workout,
 } from '@/domain/engine'
 
@@ -52,6 +54,19 @@ export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
       }
   return keyed
 }
+
+/**
+ * A strength Workout's exercises, or null for one drafted before engine
+ * 1.3.0, which stored them as text such as `back squat 3x6`.
+ */
+export const exercisesOf = (
+  workout: StrengthWorkout
+): readonly Exercise[] | null =>
+  workout.exercises.every(
+    (each: unknown) => typeof each === 'object' && each !== null
+  )
+    ? workout.exercises
+    : null
 
 /** A Workout's ID: from the external ID Intervals.icu is sent for it, `trainwise:{athleteId}:{key}`. */
 export const workoutIdOf = (athleteId: string, key: string): string =>

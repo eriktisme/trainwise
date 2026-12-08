@@ -94,4 +94,54 @@ describe('the Season Plan an Update carries', () => {
       keyedWorkoutsOf(version.plan).map(({ key }) => workoutIdOf(ATHLETE, key))
     )
   })
+
+  it("carries each strength Workout's exercises, and none for one stored before they were structured", () => {
+    const version = versionOf('two-event', CURRENT)
+    const strengthOf = (plan: SeasonPlanVersion['plan']) => {
+      const { current } = seasonPlansForPhone(
+        {
+          current: { ...version, plan, approvedAt: new Date() },
+          draft: null,
+        },
+        ATHLETE
+      )
+      return (
+        current?.phases.flatMap((phase) =>
+          phase.weeks.flatMap((week) =>
+            week.workouts.filter((each) => each.kind === 'strength')
+          )
+        ) ?? []
+      )
+    }
+    // An engine before 1.3.0 stored them as text, as the oldest Versions still hold them.
+    const legacy = {
+      ...version.plan,
+      phases: version.plan.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) => ({
+          ...week,
+          workouts: week.workouts.map((each) =>
+            each.kind === 'strength'
+              ? { ...each, exercises: ['back squat 3x6'] as unknown as [] }
+              : each
+          ),
+        })),
+      })),
+    }
+
+    const [first] = strengthOf(version.plan)
+    expect(first?.exercises?.[0]).toEqual({
+      exercise: 'back-squat',
+      sets: 3,
+      reps: 6,
+      seconds: null,
+      eachSide: false,
+      restSeconds: 180,
+      kilograms: null,
+      repsInReserve: 2,
+    })
+    expect(strengthOf(legacy).map((each) => each.exercises)).toEqual(
+      strengthOf(version.plan).map(() => undefined)
+    )
+  })
 })
