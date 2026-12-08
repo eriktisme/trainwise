@@ -23,6 +23,7 @@ const plan = planSeason({
   thresholds, // Thresholds and Zones, as the Athlete Profile holds them
   recentActivities, // at least the four weeks before startsOn, from training
   strengthHistory, // what the Athlete lifted, once a Provider brings it
+  sports, // the Chosen Sports, from the athletes context, once the Athlete chose
 })
 renderPlan(plan) // the plan as text, one Workout to a line
 ```
@@ -35,8 +36,20 @@ The inputs mirror the contexts' shapes on purpose, so the mapping is a copy, but
 - **Thresholds and Zones**: threshold pace, power and heart rate per Sport, and the Zones as ceilings, often seven of each, as Intervals.icu keeps them.
 - **Recent Activities**: the day and the Training Load of each, for where the Athlete's training stands.
 - **Strength history**: the sets the Athlete lifted, each an exercise's key, kilograms and reps, to set the weight of each Exercise; absent or empty, as it is until Hevy (#84) brings it, every weight is a reps-in-reserve cue, as [Strength Exercises](#strength-exercises) describes.
+- **Chosen Sports**: the Sports the Athlete chose to train, as [Which Sports](#which-sports) describes; absent for an Athlete who never chose.
 
 The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, or for strength their Exercises, plus the trade-offs the season makes.
+
+## Which Sports
+
+The Athlete says which Sports they want to train, their Chosen Sports, as [`GLOSSARY.md`](../../../GLOSSARY.md) defines them, so a plan never trains a Sport they did not ask for.
+
+- **Running and cycling** are planned when chosen, whether or not the Athlete trained them before; a Sport with no history starts from its share of the same Training Load, so adding one splits the load rather than adding to it.
+- **A Goal Event ahead in a Sport left out** brings that Sport back for the plan, since the plan trains towards every Goal Event, and the plan names it as `goal-event-sport-added`, with the Goal Event and the Sport.
+- **Strength** is planned when chosen and the Athlete can get to a gym.
+  Every strength Workout uses weights for now, so strength chosen without a gym plans none, and the plan says so as `strength-needs-gym`, until bodyweight sessions come (#102).
+- **An Athlete who never chose**, whose input has no `sports`, is planned as before 1.4.0: every endurance Sport with a Goal Event ahead or an Activity before the plan, and strength whenever they can get to a gym.
+  So every stored Version's input still gives the same plan.
 
 ## The season
 
@@ -102,7 +115,7 @@ Then the Week is filled, in this order:
 4. **Most of the Week stays easy.** Hard sessions hold at most 40% of the Week's target Training Load.
    The approved number of hard sessions comes first: the last ones are shortened, a repeat or a minute of work at a time, until they fit (`hard-shortened`).
    Only when even a template's shortest form does not fit does a session go, the last first (`hard-share-capped`).
-5. **Strength**, with gym access: once a Week, 45 minutes in Base and Build loading Weeks, 30 minutes otherwise, and none in an Anchor's Goal Event Week or Recovery.
+5. **Strength**, when [planned](#which-sports): once a Week, 45 minutes in Base and Build loading Weeks, 30 minutes otherwise, and none in an Anchor's Goal Event Week or Recovery.
    It goes on a hard day that has room for two sessions, which keeps hard days hard, or else on an easy day that is not the day before a hard or long session or a Goal Event, so it does not spoil the sessions that matter (Rønnestad and Mujika, 2014).
    Without such a day the Week has none (`strength-no-room`).
 6. **Easy sessions** on the remaining preferred days, spread as far from the busy days as they go, then on the second half of double days.
@@ -266,6 +279,7 @@ Each one's engine inputs were made from its roster entry, its body as Thresholds
 Frozen, so a change to the simulator never changes a golden plan; only a change to the engine does.
 `golden/scenarios.ts` names each scenario and says what it tests.
 `two-a-events` adds the two-event Athlete aiming at a marathon and a 200 km ride eleven days apart, both A, to keep that trade-off in view.
+`chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength waits for a gym.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
 A change that alters any decision fails the spec until it is approved:

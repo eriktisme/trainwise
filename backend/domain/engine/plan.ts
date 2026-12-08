@@ -15,6 +15,8 @@ export type ReasonCode =
   | 'goal-event-during-interruption'
   | 'no-goal-event'
   | 'no-sport-known'
+  | 'goal-event-sport-added'
+  | 'strength-needs-gym'
   | 'anchored-on-lower-priority'
   | 'a-events-compete'
   | 'a-events-same-week'

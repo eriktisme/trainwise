@@ -45,16 +45,46 @@ export const ceilingAfter = (previous: readonly number[]): number =>
     FLOOR_LOAD
   )
 
-const sportsOf = (input: PlanInput, start: number): EnduranceSport[] =>
-  ENDURANCE_SPORTS.filter(
-    (sport) =>
-      input.goalEvents.some(
-        (event) => event.sport === sport && dayNumber(event.date) >= start
-      ) ||
-      input.recentActivities.some(
-        (each) => each.sport === sport && dayNumber(each.on) < start
+const sportsOf = (
+  input: PlanInput,
+  start: number,
+  ahead: readonly GoalEvent[],
+  tradeOffs: Reason[]
+): EnduranceSport[] => {
+  const chosen = input.sports
+  if (chosen === undefined)
+    return ENDURANCE_SPORTS.filter(
+      (sport) =>
+        input.goalEvents.some(
+          (event) => event.sport === sport && dayNumber(event.date) >= start
+        ) ||
+        input.recentActivities.some(
+          (each) => each.sport === sport && dayNumber(each.on) < start
+        )
+    )
+  // A Goal Event ahead in a Sport the Athlete left out brings that Sport back, so the plan still trains towards it.
+  for (const event of ahead)
+    if (!chosen.includes(event.sport))
+      tradeOffs.push(
+        reason('goal-event-sport-added', {
+          goalEvent: event.id,
+          sport: event.sport,
+        })
       )
+  return ENDURANCE_SPORTS.filter(
+    (sport) =>
+      chosen.includes(sport) || ahead.some((event) => event.sport === sport)
   )
+}
+
+/** Whether strength is planned: when chosen, or for an Athlete who never chose, whenever they can get to a gym. */
+const plansStrength = (input: PlanInput, tradeOffs: Reason[]): boolean => {
+  if (input.sports === undefined) return input.availability.gymAccess
+  if (!input.sports.includes('strength')) return false
+  // Every strength Workout uses weights for now (#102), so without a gym there is none to plan.
+  if (!input.availability.gymAccess) tradeOffs.push(reason('strength-needs-gym'))
+  return input.availability.gymAccess
+}
 
 const busiestSport = (
   input: PlanInput,
@@ -161,8 +191,9 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
         reason('until-cleared', { interruption: each.id, from: each.startsOn })
       )
 
-  const sports = sportsOf(input, startDay)
+  const sports = sportsOf(input, startDay, ahead, tradeOffs)
   if (sports.length === 0) tradeOffs.push(reason('no-sport-known'))
+  const strength = plansStrength(input, tradeOffs)
   const timeline = timelineOf(startDay, ahead, busiestSport(input, sports))
   tradeOffs.push(...timeline.tradeOffs)
 
@@ -287,9 +318,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
       anchor: frame.anchor,
       longSessions: kind !== 'event' && kind !== 'after-event',
       hardTemplates: hardTemplatesFor(frame, anchorSport, sports, wanted),
-      strength: input.availability.gymAccess
-        ? strengthFor(frame.phase, kind)
-        : null,
+      strength: strength ? strengthFor(frame.phase, kind) : null,
       progress: frame.progress,
       target,
       ceiling: room,
