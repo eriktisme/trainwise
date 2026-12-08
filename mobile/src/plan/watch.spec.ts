@@ -99,7 +99,14 @@ describe('what is on the watch', () => {
       [id(5), 'not-sent'],
       [id(6), 'not-sent'],
     ])
-    expect(watchProblem(rows)?.reconnect).toBe(true)
+    expect(watchProblem(rows, false)?.reconnect).toBe(true)
+  })
+
+  it('asks to connect again once Intervals.icu is lost, even with everything already on the watch', () => {
+    const sent = [2, 3, 5, 6, 7].map((each) => delivery(each, 'sent'))
+    const rows = watchRows(PLAN, sent, [], { ...HERE, connected: false })
+
+    expect(watchProblem(rows, false)?.reconnect).toBe(true)
   })
 
   it('leaves out a Goal Event no longer in the list, which TrainWise never sends', () => {
@@ -138,8 +145,8 @@ describe('what is on the watch', () => {
       HERE
     )
 
-    expect(watchProblem(unreachable)?.reconnect).toBe(false)
-    expect(watchProblem(notConnected)?.reconnect).toBe(true)
-    expect(watchProblem(watchRows(PLAN, [], [], HERE))).toBeUndefined()
+    expect(watchProblem(unreachable, true)?.reconnect).toBe(false)
+    expect(watchProblem(notConnected, true)?.reconnect).toBe(true)
+    expect(watchProblem(watchRows(PLAN, [], [], HERE), true)).toBeUndefined()
   })
 })

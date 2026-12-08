@@ -141,7 +141,7 @@ export default function WatchScreen() {
           done: new Set(done.flatMap(({ workoutId }) => workoutId ?? [])),
           connected: canSend(intervals.status),
         })
-  const problem = watchProblem(rows)
+  const problem = watchProblem(rows, canSend(intervals.status))
   const state = screenState(current !== undefined, update)
   const offline = update?.failure === 'offline'
 

@@ -132,7 +132,8 @@ export const watchRows = (
 
 /** What went wrong with the Workouts that did not send, and what happens next, or undefined when nothing did. */
 export const watchProblem = (
-  rows: readonly WatchRow[]
+  rows: readonly WatchRow[],
+  connected: boolean
 ):
   | {
       readonly title: string
@@ -142,6 +143,14 @@ export const watchProblem = (
   | undefined => {
   const failed = rows.filter((row) => row.status === 'not-sent')
   const first = failed[0]
+  // Already on the watch stays there, but nothing changed or new reaches it.
+  if (first === undefined && !connected)
+    return {
+      title: 'Intervals.icu is not connected',
+      message:
+        'What is on your watch stays there, but no changes reach it. Connect Intervals.icu again and TrainWise keeps it in step.',
+      reconnect: true,
+    }
   if (first === undefined) return undefined
   const what =
     failed.length === 1
