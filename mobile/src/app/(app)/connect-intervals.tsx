@@ -23,7 +23,7 @@ const WHY_NOT: Record<NotConnected, { title: string; message: string }> = {
   declined: {
     title: 'Access was not approved',
     message:
-      'TrainWise only reads your training, never changes it, but it cannot coach you without it.',
+      'TrainWise reads your training and only adds planned workouts to your calendar, but it cannot coach you without it.',
   },
   failed: {
     title: 'Intervals.icu did not answer',
@@ -71,8 +71,9 @@ export default function ConnectIntervalsScreen() {
           </Text>
         )}
         <Text variant="caption">
-          TrainWise only reads. It never changes anything in Intervals.icu, and
-          you can disconnect at any time.
+          TrainWise reads your training and puts your planned workouts on your
+          Intervals.icu calendar. It changes nothing else there, and you can
+          disconnect at any time.
         </Text>
       </ScrollView>
       <View className="px-4 pt-2 pb-4">

@@ -183,9 +183,9 @@ Everything imported keeps which **Provider** it came from.
 _Avoid_: integration, source, platform
 
 **Connection**:
-The **Athlete**'s permission for TrainWise to read their data at a **Provider**, which they give at the **Provider** and can take back at any time.
-Without one, nothing is imported from that **Provider**.
-A **Connection** is lost once the **Provider** stops accepting it, such as after the **Athlete** removed TrainWise there: nothing more is read until they connect again.
+The **Athlete**'s permission for TrainWise to read their data at a **Provider**, and to send it their **Workouts**, which they give at the **Provider** and can take back at any time.
+Without one, nothing is imported from that **Provider** and nothing is sent to it.
+A **Connection** is lost once the **Provider** stops accepting it, such as after the **Athlete** removed TrainWise there: nothing more is read or sent until they connect again.
 _Avoid_: link, authorization, account
 
 **Import**:
@@ -197,6 +197,13 @@ _Avoid_: backfill, historical sync, migration
 Every later copy of what changed at a **Provider** since the last one, whether the **Provider** announced it, a schedule ran it or the **Athlete** asked for it.
 Like an **Import**, it is safe to repeat.
 _Avoid_: refresh, pull
+
+**Delivery**:
+One **Workout** sent to a **Provider**, so it reaches the **Athlete**'s watch, and whether it got there.
+Only the approved **Season Plan**'s runs and rides of the coming days are sent; strength stays in the app.
+Sending it again updates the same **Workout** there rather than adding another.
+Where a **Sync** brings data into TrainWise, a **Delivery** takes a **Workout** out of it.
+_Avoid_: push, export, upload, sync
 
 **Update**:
 The phone copying from TrainWise everything that changed for the **Athlete** since its last **Update**, so its screens show the latest and still open with no signal.
