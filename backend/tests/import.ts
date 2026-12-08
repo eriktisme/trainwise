@@ -100,6 +100,7 @@ export const importHarness = async ({ retries = 3 } = {}) => {
       scope: 'ACTIVITY:READ',
       sealedAccessToken: await secrets.sealToken(token, ATHLETE),
       connectedAt,
+      lostAt: null,
     },
   }
   const progress: { current: Import | undefined } = {
@@ -144,6 +145,12 @@ export const importHarness = async ({ retries = 3 } = {}) => {
       work({
         athleteId: ATHLETE,
         holdConnection: async () => held.connection,
+        markLost: async (lostConnectedAt, at) => {
+          if (
+            held.connection?.connectedAt.getTime() === lostConnectedAt.getTime()
+          )
+            held.connection = { ...held.connection, lostAt: at }
+        },
         imports: {
           find: async () => progress.current,
           start: async () => {},
@@ -189,9 +196,17 @@ export const importHarness = async ({ retries = 3 } = {}) => {
       })
     ).json()
 
+  // As the Athlete removing TrainWise at Intervals.icu does to its token.
+  const fakeDelete = (path: string, bearer: string) =>
+    fetcher(`${FAKE_URL}${path}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${bearer}` },
+    })
+
   return {
     ports,
     run: () => runImport(ports, connectedAt),
+    fakeDelete,
     token,
     held,
     progress,

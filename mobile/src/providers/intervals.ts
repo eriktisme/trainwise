@@ -15,11 +15,18 @@ import { updateNow } from '@/update/background'
 import { type Database, onClose } from '@/db/database'
 
 import { approvalOf, type NotConnected, RETURN_URL } from './approval'
+import { afterRefresh, cameBack } from './refresh'
 import { rememberConnection } from './remembered'
 
 export type IntervalsState =
   | { readonly status: 'checking' }
   | { readonly status: 'connected'; readonly connectedAt: string }
+  /** Intervals.icu stopped accepting TrainWise's access; nothing new arrives until they connect again. */
+  | {
+      readonly status: 'lost'
+      readonly connectedAt: string
+      readonly lostAt: string
+    }
   /** `required` is false for a Synthetic Athlete, whose training is made up. */
   | { readonly status: 'not connected'; readonly required: boolean }
   /** No answer, such as with no signal: nothing is held back for it. */
@@ -34,9 +41,12 @@ const CHECK_TIMEOUT_MS = 4000
 let session: string | undefined
 let state: IntervalsState = CHECKING
 const listeners = new Set<() => void>()
+// Moves on with every answer settled, so a refresh can tell an action overtook it.
+let generation = 0
 
 const settle = (sessionId: string, next: IntervalsState) => {
   if (sessionId !== session) return
+  generation += 1
   state = next
   for (const listener of listeners) listener()
 }
@@ -47,9 +57,9 @@ const check = async (): Promise<IntervalsState> => {
     callApi('/v1/providers/intervals', IntervalsConnection),
   ])
   if (!me.ok || !connection.ok) return UNKNOWN
-  return connection.data.status === 'connected'
-    ? { status: 'connected', connectedAt: connection.data.connectedAt }
-    : { status: 'not connected', required: !me.data.synthetic }
+  return connection.data.status === 'not connected'
+    ? { status: 'not connected', required: !me.data.synthetic }
+    : connection.data
 }
 
 const checkInTime = (): Promise<IntervalsState> =>
@@ -67,18 +77,28 @@ const checkAgain = async (sessionId: string): Promise<undefined> => {
   return undefined
 }
 
-// An unanswered check may get through once the Athlete comes back to the app.
+// Asks again quietly, so a lost Connection shows without a known one turning into Could not check.
+const refreshQuietly = async (sessionId: string): Promise<void> => {
+  if (sessionId !== session) return
+  const startedAt = generation
+  const next = afterRefresh(
+    state,
+    await checkInTime(),
+    generation !== startedAt
+  )
+  if (next !== undefined) settle(sessionId, next)
+}
+
+// Intervals.icu may have stopped accepting TrainWise while the app was away, and an unanswered check may now get through.
 let watchingForeground = false
 const recheckOnForeground = () => {
   if (watchingForeground) return
   watchingForeground = true
+  let previous = AppState.currentState
   AppState.addEventListener('change', (next) => {
-    if (
-      next === 'active' &&
-      state.status === 'unknown' &&
-      session !== undefined
-    )
-      void checkAgain(session)
+    if (cameBack(previous, next) && session !== undefined)
+      void refreshQuietly(session)
+    previous = next
   })
 }
 
@@ -141,7 +161,11 @@ const disconnect = async (sessionId: string): Promise<'failed' | undefined> => {
 /** Keeps each answer in the phone's database until it closes, so Home can say the last one with no signal. */
 export const rememberIntervals = (db: Database): void => {
   const remember = () => {
-    if (state.status === 'connected' || state.status === 'not connected')
+    if (
+      state.status === 'connected' ||
+      state.status === 'lost' ||
+      state.status === 'not connected'
+    )
       rememberConnection(db, state.status)
   }
   remember()
@@ -172,5 +196,7 @@ export const useIntervals = () => {
     connect: () => connect(id).then(thenUpdate),
     disconnect: () => disconnect(id).then(thenUpdate),
     recheck: () => checkAgain(id),
+    /** Asks again without losing what is known, as pulling Home down does. */
+    refresh: () => refreshQuietly(id),
   }
 }

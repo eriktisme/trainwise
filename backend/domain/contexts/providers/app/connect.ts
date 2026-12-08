@@ -25,11 +25,13 @@ const withoutToken = ({
   providerAthleteId,
   scope,
   connectedAt,
+  lostAt,
 }: Connection): Connection => ({
   provider,
   providerAthleteId,
   scope,
   connectedAt,
+  lostAt,
 })
 
 /** Where to send the Athlete to approve read access at Intervals.icu. */
@@ -79,6 +81,7 @@ export const finishConnecting = async (
       providerAthleteId: exchange.providerAthleteId,
       scope: exchange.scope,
       connectedAt: ports.now(),
+      lostAt: null,
     }
     await ports.connections.save({
       ...connection,

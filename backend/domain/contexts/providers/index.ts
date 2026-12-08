@@ -3,9 +3,15 @@ import {
   currentAthlete,
   type Thresholds,
 } from '@/domain/contexts/athletes'
-import { recordActivitiesFrom } from '@/domain/contexts/training'
+import {
+  numberWaitingActivities,
+  recordActivitiesFrom,
+  removeActivitiesFrom,
+  removeEveryActivityFrom,
+  updatePositionOf,
+} from '@/domain/contexts/training'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
-import { recordMessage } from '@/domain/outbox'
+import { messageIdFor, recordMessage } from '@/domain/outbox'
 
 import {
   type ConnectPorts,
@@ -30,7 +36,15 @@ import {
   postgresAthletesImports,
   stalledImports,
 } from './adapters/imports-postgres'
-import { syncThresholds } from './app/sync-thresholds'
+import type { AskIntervalsPorts } from './app/ask-intervals'
+import {
+  catchUpActivities,
+  type SyncActivitiesPorts,
+  syncActivity,
+} from './app/sync-activities'
+import { checkAccess, syncThresholds } from './app/sync-thresholds'
+import { type WebhookEvent, webhookMessageName, workOf } from './domain/webhook'
+import { athletesHoldingIntervalsAccounts } from './queries/connected'
 import { httpIntervalsAthlete } from './adapters/intervals-athlete'
 import { postgresAthletesConnections } from './adapters/postgres'
 import { webCryptoSecrets } from './adapters/secrets'
@@ -38,7 +52,13 @@ import { connectionOf } from './queries/connection'
 
 export type { Connecting } from './app/connect'
 export type { Disconnecting, Revocation } from './app/disconnect'
-export type { SyncingThresholds } from './app/sync-thresholds'
+export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
+export type { SyncingActivities } from './app/sync-activities'
+export {
+  IntervalsWebhookBody,
+  type WebhookEvent,
+  webhookEventsOf,
+} from './domain/webhook'
 export { athletesConnectedToIntervals } from './queries/connected'
 export type { Connection, Provider } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
@@ -68,7 +88,14 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
   return {
     ...connections,
     save: async (connection) => {
+      const replaced = await connections.find(connection.provider)
       await connections.save(connection)
+      // Another Intervals.icu account: what the old one sent is not this account's training, and its Import brings this one's.
+      if (
+        replaced !== undefined &&
+        replaced.providerAthleteId !== connection.providerAthleteId
+      )
+        await removeEveryActivityFrom(athlete, connection.provider)
       // A Synthetic Athlete's training is made up, so nothing is imported for one.
       if ((await currentAthlete(athlete)).synthetic) return
       await postgresAthletesImports(athlete, INTERVALS).start(
@@ -171,6 +198,12 @@ export const importIntervalsHistory = async (
             work({
               athleteId: athlete.athleteId,
               holdConnection: () => holdConnection(athlete, INTERVALS),
+              markLost: (connectedAt, at) =>
+                postgresAthletesConnections(athlete).markLost(
+                  INTERVALS,
+                  connectedAt,
+                  at
+                ),
               imports: postgresAthletesImports(athlete, INTERVALS),
               record: (activities) =>
                 recordActivitiesFrom(athlete, INTERVALS, activities),
@@ -208,6 +241,32 @@ export const failStalledImports = async (
       failed += 1
   return failed
 }
+// Each port is its own short transaction as the Athlete, so none is held open while Intervals.icu answers.
+const askingPorts = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+): Promise<AskIntervalsPorts> => ({
+  athleteId,
+  connections: {
+    find: (provider) =>
+      asRealAthlete(connection, athleteId, (athlete) =>
+        postgresAthletesConnections(athlete).find(provider)
+      ),
+    markLost: async (provider, connectedAt, at) => {
+      await asRealAthlete(connection, athleteId, (athlete) =>
+        postgresAthletesConnections(athlete).markLost(provider, connectedAt, at)
+      )
+    },
+  },
+  secrets: await webCryptoSecrets(settings.tokenKey),
+  account: httpIntervalsAthlete(settings.intervalsUrl),
+  budget,
+  now: Date.now,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+})
+
 /**
  * Copies a real Athlete's Thresholds and Zones from Intervals.icu. It reads
  * the token as the Athlete through asRealAthlete in a short transaction,
@@ -224,17 +283,110 @@ export const syncIntervalsThresholds = async (
   mirror: (thresholds: Thresholds) => Promise<void>
 ) =>
   syncThresholds({
-    athleteId,
-    connections: {
-      find: (provider) =>
-        asRealAthlete(connection, athleteId, (athlete) =>
-          postgresAthletesConnections(athlete).find(provider)
-        ),
-    },
-    intervals: httpIntervalsAthlete(settings.intervalsUrl),
-    secrets: await webCryptoSecrets(settings.tokenKey),
+    ...(await askingPorts(connection, athleteId, settings, budget)),
     mirror,
-    budget,
-    now: Date.now,
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   })
+
+const syncingPorts = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+): Promise<SyncActivitiesPorts> => ({
+  ...(await askingPorts(connection, athleteId, settings, budget)),
+  intervals: httpIntervalsActivities(settings.intervalsUrl),
+  position: async () =>
+    (await asRealAthlete(connection, athleteId, updatePositionOf)) ?? 0,
+  write: async (connectedAt, { store, remove, notRemovedAfter }) => {
+    await asRealAthlete(connection, athleteId, async (athlete) => {
+      // Held, so a disconnect waits, and a Connection replaced since the fetch gets nothing from the old account.
+      const held = await holdConnection(athlete, INTERVALS)
+      if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
+      await recordActivitiesFrom(athlete, INTERVALS, store, { notRemovedAfter })
+      await removeActivitiesFrom(athlete, INTERVALS, remove)
+      // Rows a Worker on older code left without a place reach the phone too.
+      await numberWaitingActivities(athlete)
+    })
+  },
+})
+
+/**
+ * Brings one of a real Athlete's Activities at Intervals.icu up to date, as
+ * a webhook asks: stored, changed or removed, as their own token reads it.
+ */
+export const syncIntervalsActivity = async (
+  connection: JobsConnection,
+  athleteId: string,
+  activityId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+) =>
+  syncActivity(
+    await syncingPorts(connection, athleteId, settings, budget),
+    activityId
+  )
+
+/** The nightly pass for one real Athlete: every recent Activity a webhook missed, such as one that never came. */
+export const catchUpIntervalsActivities = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+) =>
+  catchUpActivities(await syncingPorts(connection, athleteId, settings, budget))
+
+/**
+ * Checks a real Athlete's Connection still works, as Intervals.icu's
+ * APP_SCOPE_CHANGED webhook asks, with one budgeted read of their account;
+ * only a refusal marks it lost.
+ */
+export const checkIntervalsAccess = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+) => checkAccess(await askingPorts(connection, athleteId, settings, budget))
+
+/** Webhook events received, recorded and handed on in groups of at most this many. */
+export const WEBHOOK_EVENTS_AT_ONCE = 500
+
+/**
+ * Records what each event of an Intervals.icu webhook asks, once per real
+ * Athlete holding the account it names, as found in TrainWise's own
+ * Connections and never taken from the webhook. Answers how many messages it
+ * recorded; an event repeated by Intervals.icu records nothing new.
+ */
+export const receiveIntervalsWebhook = async (
+  connection: JobsConnection,
+  events: readonly WebhookEvent[]
+): Promise<number> => {
+  const asked = events.flatMap((event) => {
+    const work = workOf(event)
+    return work === undefined ? [] : [{ event, work }]
+  })
+  const holders = await connection.acrossAthletes((tx) =>
+    athletesHoldingIntervalsAccounts(
+      tx,
+      asked.map(({ event }) => event.providerAthleteId)
+    )
+  )
+  let recorded = 0
+  for (const { event, work } of asked)
+    for (const athleteId of holders.get(event.providerAthleteId) ?? []) {
+      const added = await asRealAthlete(connection, athleteId, (athlete) =>
+        recordMessage(
+          { ...athlete, relayAfterCommit: () => {} },
+          {
+            type: work.type,
+            payload:
+              work.type === 'sync activity'
+                ? { activityId: work.activityId }
+                : {},
+            id: messageIdFor(webhookMessageName(athleteId, event)),
+          }
+        )
+      )
+      if (added === true) recorded += 1
+    }
+  return recorded
+}

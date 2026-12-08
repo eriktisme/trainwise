@@ -164,4 +164,27 @@ describe('the Import', () => {
     expect(end).toBe('stopped')
     expect(await harness.pagesAsked()).toEqual([])
   })
+
+  it('marks the Connection lost when Intervals.icu refuses the token, so nothing calls it again', async () => {
+    const harness = await importHarness()
+    await harness.fake('/_fake/history', { count: 10 })
+    await harness.fakeDelete('/api/v1/disconnect-app', harness.token)
+
+    const end = await harness.run()
+
+    expect(end).toBe('failed')
+    expect(harness.held.connection?.lostAt).toEqual(harness.clock)
+  })
+
+  it('sends nothing for a Connection already lost', async () => {
+    const harness = await importHarness()
+    const { connection } = harness.held
+    if (connection === undefined) throw new Error('Not connected.')
+    harness.held.connection = { ...connection, lostAt: harness.clock }
+
+    const end = await harness.run()
+
+    expect(end).toBe('failed')
+    expect(await harness.pagesAsked()).toEqual([])
+  })
 })

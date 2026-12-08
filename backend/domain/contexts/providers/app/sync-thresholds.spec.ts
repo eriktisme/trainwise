@@ -53,6 +53,7 @@ const connected = async () => {
         connection = saved
       },
       take: async () => connection,
+      markLost: async () => {},
     },
     intervals: httpIntervals({ url: INTERVALS_URL, ...FAKE_CLIENT }, fetcher),
     secrets: await webCryptoSecrets(KEY),
@@ -68,8 +69,13 @@ const connected = async () => {
 
 const portsFor = async (): Promise<SyncThresholdsPorts> => ({
   athleteId: ATHLETE,
-  connections: { find: async () => connection },
-  intervals: httpIntervalsAthlete(INTERVALS_URL, (input, init) =>
+  connections: {
+    find: async () => connection,
+    markLost: async (_provider, _connectedAt, at) => {
+      if (connection !== undefined) connection = { ...connection, lostAt: at }
+    },
+  },
+  account: httpIntervalsAthlete(INTERVALS_URL, (input, init) =>
     fetcher(input, init)
   ),
   secrets: await webCryptoSecrets(KEY),
@@ -172,8 +178,10 @@ describe('a Sync of Thresholds', () => {
     })
 
     const syncing = await syncThresholds(await portsFor())
+    const after = await syncThresholds(await portsFor())
 
     expect(syncing.outcome).toBe('refused')
+    expect(after.outcome).toBe('lost')
     expect(profile).toBe(HELD)
   })
 

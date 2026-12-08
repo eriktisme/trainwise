@@ -28,6 +28,7 @@ export const rememberedConnection = (db: PhoneDatabase): Status | undefined =>
 
 const LABELS: Record<Status, string> = {
   connected: 'Connected',
+  lost: 'Connection lost',
   'not connected': 'Not connected',
 }
 
@@ -39,8 +40,7 @@ export const connectionLabel = (
   status: 'checking' | 'unknown' | Status,
   remembered: Status | undefined
 ): string | undefined => {
-  if (status === 'connected' || status === 'not connected')
-    return LABELS[status]
+  if (status !== 'checking' && status !== 'unknown') return LABELS[status]
   return status === 'unknown' && remembered !== undefined
     ? LABELS[remembered]
     : undefined

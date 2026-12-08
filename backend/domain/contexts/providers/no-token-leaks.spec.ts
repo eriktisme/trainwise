@@ -73,6 +73,7 @@ describe('an Intervals.icu access token', () => {
         find: async () => saved,
         save: failingSave,
         take: async () => saved,
+        markLost: async () => {},
       },
       intervals: httpIntervals(
         { url: 'https://intervals.example', ...FAKE_CLIENT },
@@ -174,6 +175,7 @@ describe('a Sync of Thresholds', () => {
           saved = connection
         },
         take: async () => saved,
+        markLost: async () => {},
       },
       intervals: httpIntervals(
         { url: 'https://intervals.example', ...FAKE_CLIENT },
@@ -197,8 +199,8 @@ describe('a Sync of Thresholds', () => {
     ) =>
       syncThresholds({
         athleteId: ATHLETE,
-        connections: { find: async () => saved },
-        intervals: httpIntervalsAthlete('https://intervals.example', fetcher),
+        connections: { find: async () => saved, markLost: async () => {} },
+        account: httpIntervalsAthlete('https://intervals.example', fetcher),
         secrets,
         mirror,
         budget: { reserve: async () => Date.now(), pauseUntil: async () => {} },

@@ -28,6 +28,7 @@ const connectionFor = (token: string): StoredConnection => ({
   scope: 'ACTIVITY:READ',
   sealedAccessToken: token,
   connectedAt: new Date('2027-01-12T18:00:00Z'),
+  lostAt: null,
 })
 
 beforeAll(async () => {

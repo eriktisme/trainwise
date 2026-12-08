@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  bigint,
   check,
   index,
   integer,
@@ -38,6 +39,8 @@ export const activities = trainingSchema
       createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),
+      // Its place in the Athlete's Update, numbered as its transaction commits; null only until then.
+      storedSeq: bigint('stored_seq', { mode: 'number' }),
     },
     (table) => [
       index('activities_athlete_started_at').on(
@@ -49,6 +52,10 @@ export const activities = trainingSchema
         table.athleteId,
         table.createdAt,
         table.id
+      ),
+      index('activities_athlete_stored_seq').on(
+        table.athleteId,
+        table.storedSeq
       ),
       // Once each: the same Activity from the same Provider is never stored twice for an Athlete.
       uniqueIndex('activities_athlete_provider_activity').on(
@@ -67,4 +74,45 @@ export const activities = trainingSchema
       ),
     ]
   )
+  .enableRLS()
+
+// An Activity removed since a phone last asked: only its IDs, kept so the Update can say it went.
+// One small row per removal, never cleared: a phone that has not asked for months must still hear of each.
+export const removedActivities = trainingSchema
+  .table(
+    'removed_activities',
+    {
+      id: uuid('id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      removedAt: timestamp('removed_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+      storedSeq: bigint('stored_seq', { mode: 'number' }),
+      // Which Provider's Activity it was, so a fetch begun before the removal never brings it back.
+      provider: text('provider'),
+      providerActivityId: text('provider_activity_id'),
+    },
+    (table) => [
+      index('removed_activities_athlete_stored_seq').on(
+        table.athleteId,
+        table.storedSeq
+      ),
+      index('removed_activities_athlete_provider_activity').on(
+        table.athleteId,
+        table.provider,
+        table.providerActivityId
+      ),
+    ]
+  )
+  .enableRLS()
+
+/*
+ * The last place each Athlete's Update has handed out. A writer takes the
+ * row's lock before numbering, so numbers follow the order writers commit in.
+ */
+export const updateCounters = trainingSchema
+  .table('update_counters', {
+    athleteId: uuid('athlete_id').primaryKey(),
+    last: bigint('last', { mode: 'number' }).notNull().default(0),
+  })
   .enableRLS()

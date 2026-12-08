@@ -26,6 +26,7 @@ import {
 } from '@/home/sections'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { ImportNotice } from '@/providers/import-notice'
+import { LostNotice } from '@/providers/lost-notice'
 import { useIntervals } from '@/providers/intervals'
 import { connectionLabel, rememberedConnection } from '@/providers/remembered'
 import { LastUpdatedLine } from '@/update/last-updated-line'
@@ -52,10 +53,10 @@ export default function Home() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const progress = useLiveQuery(readImportProgress, IMPORT_TABLES)
   const db = useDatabase()
-  const { state } = useIntervals()
+  const { state, refresh: refreshIntervals } = useIntervals()
   const remembered = useLiveQuery(rememberedConnection, CONNECTION_TABLES)
   const [, refresh, isRefreshing] = useActionState(async () => {
-    await updateNow(db)
+    await Promise.all([updateNow(db), refreshIntervals()])
   }, undefined)
   const today = useToday()
   const shown = screenState(rows.length > 0, update)
@@ -102,6 +103,7 @@ export default function Home() {
                 value={connectionLabel(state.status, remembered)}
                 onPress={() => router.push('/intervals')}
               />
+              <LostNotice />
               <ImportNotice />
             </View>
             {arrival === undefined ? null : <Arriving arrival={arrival} />}

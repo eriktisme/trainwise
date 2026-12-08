@@ -1,0 +1,81 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
+import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
+import { importing } from '@/tests/importing'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+
+const NIGHTLY = '30 3 * * *'
+const USER = 'user_catching_up'
+
+const clerk = await localClerk()
+let environment: TestEnvironment
+let ownerUrl: string
+let athletes: ReturnType<typeof importing>
+let athleteId: string
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: [],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
+  athletes = importing(environment, clerk)
+  await athletes.fake('/_fake/history', { count: 3 })
+  const connection = await athletes.connectAs(USER)
+  athleteId = connection.athleteId
+  await athletes.importEnded(connection)
+})
+
+describe('the nightly catch-up', () => {
+  it('adds an Activity no webhook told TrainWise about, and the phone gets it', async () => {
+    // Uploaded after the Import, with no webhook, as a Strava-synced or missed one would be.
+    await athletes.fake('/_fake/activities/upload', {
+      id: 'i701',
+      name: 'Missed run',
+    })
+    const held = await athletes.updateOf(USER)
+
+    await runCron(environment, NIGHTLY)
+    await waitForRows(
+      ownerUrl,
+      "select 1 from training.activities where provider_activity_id = 'i701'",
+      (rows) => rows.length === 1
+    )
+    const next = await athletes.updateAfter(USER, held.cursor)
+
+    expect(next.activities.changed.map((activity) => activity.name)).toEqual([
+      'Missed run',
+    ])
+  })
+
+  it('gives a place to an Activity a Worker on older code left without one, even when nothing else changed', async () => {
+    const held = await athletes.updateOf(USER)
+    await asOwner(
+      ownerUrl,
+      `insert into training.activities (id, athlete_id, sport, name, started_at, duration_seconds, training_load)
+       values (gen_random_uuid(), $1, 'running', 'Written by an older Worker', now(), 600, 10)`,
+      [athleteId]
+    )
+
+    // i701 is unchanged at Intervals.icu, so syncing it again writes nothing of its own.
+    await athletes.fake('/_fake/webhooks/send', {
+      to: `${environment.services.api?.url}/providers/intervals/webhook`,
+      authorization: LOCAL_WEBHOOK_SECRET,
+      events: [{ type: 'ACTIVITY_UPDATED', activityId: 'i701' }],
+    })
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+       where m.type = 'sync activity'`,
+      (rows) => rows.length === 1
+    )
+    const next = await athletes.updateAfter(USER, held.cursor)
+
+    expect(next.activities.changed.map((activity) => activity.name)).toEqual([
+      'Written by an older Worker',
+    ])
+  })
+})

@@ -128,7 +128,9 @@ export const intervalsConnection = sqliteTable(
   'intervals_connection',
   {
     id: integer('id').primaryKey(),
-    status: text('status', { enum: ['connected', 'not connected'] }).notNull(),
+    status: text('status', {
+      enum: ['connected', 'lost', 'not connected'],
+    }).notNull(),
   },
   (table) => [check('intervals_connection_one_row', sql`${table.id} = 1`)]
 )

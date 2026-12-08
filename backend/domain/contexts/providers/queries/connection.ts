@@ -16,6 +16,7 @@ export const connectionOf = async (
       providerAthleteId: connections.providerAthleteId,
       scope: connections.scope,
       connectedAt: connections.connectedAt,
+      lostAt: connections.lostAt,
     })
     .from(connections)
     .where(

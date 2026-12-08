@@ -11,6 +11,7 @@ import {
   turnPage,
   UnreadablePage,
 } from '../domain/import'
+import type { IntervalsAnswer } from './ask-intervals'
 import type { Secrets } from './ports'
 
 /** A Workflow's steps: each `do` runs until it succeeds, retried on its own, and is never run again once done. */
@@ -38,9 +39,16 @@ export interface IntervalsActivitiesApi {
   readonly listActivities: (request: {
     readonly accessToken: string
     readonly providerAthleteId: string
+    /** The earliest local date to list, or the start of time. */
+    readonly oldest?: string
     readonly newest: string | null
     readonly limit: number
   }) => Promise<ActivitiesPage>
+  /** One Activity, or null once Intervals.icu no longer has it, such as after the Athlete deleted it. */
+  readonly activity: (request: {
+    readonly accessToken: string
+    readonly activityId: string
+  }) => Promise<IntervalsAnswer<IntervalsActivity | null>>
 }
 
 /** The Import of the one Athlete the repository was made for. */
@@ -62,6 +70,8 @@ export interface AthletesImportPorts {
   readonly athleteId: string
   /** The Athlete's Connection, held so that nobody can disconnect or replace it until the transaction ends. */
   readonly holdConnection: () => Promise<StoredConnection | undefined>
+  /** Marks the held Connection lost, after Intervals.icu refused its token. */
+  readonly markLost: (connectedAt: Date, at: Date) => Promise<void>
   readonly imports: AthletesImports
   readonly record: (activities: readonly ProviderActivity[]) => Promise<number>
 }
@@ -129,6 +139,11 @@ const importPage = async (
     )
       return { kind: 'end', end: 'stopped' }
     if (current.status !== 'running') return { kind: 'end', end: 'stopped' }
+    // Lost by another job, so its token is never sent again.
+    if (connection.lostAt !== null) {
+      await athlete.imports.fail(ports.now())
+      return { kind: 'end', end: 'failed' }
+    }
     const accessToken = await ports.secrets
       .openToken(connection.sealedAccessToken, athlete.athleteId)
       .catch(() => undefined)
@@ -148,6 +163,7 @@ const importPage = async (
       return { kind: 'rate limited' }
     }
     if (listed.outcome === 'refused') {
+      await athlete.markLost(connection.connectedAt, ports.now())
       await athlete.imports.fail(ports.now())
       return { kind: 'end', end: 'failed' }
     }

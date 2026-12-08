@@ -1,4 +1,5 @@
 import {
+  index,
   integer,
   pgSchema,
   primaryKey,
@@ -27,8 +28,17 @@ export const connections = providersSchema
       // Sealed with the Worker's key, so the database alone never hands out a token.
       sealedAccessToken: text('sealed_access_token').notNull(),
       connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
+      // Set once Intervals.icu refused the token; nothing calls it again until the Athlete connects again.
+      lostAt: timestamp('lost_at', { withTimezone: true }),
     },
-    (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.provider] }),
+      // A webhook names the Athlete's Intervals.icu ID, which may be connected to several Athletes.
+      index('connections_provider_athlete').on(
+        table.provider,
+        table.providerAthleteId
+      ),
+    ]
   )
   .enableRLS()
 

@@ -342,7 +342,7 @@ describe('the API', () => {
 
 describe('reading across athletes', () => {
   // trainwise_jobs is read-only; of an Import it sees only what finding a stalled one needs, and of a Connection only who is connected to what, never a token.
-  it('only reads, of an Import only its Athlete, status and when it last moved, and of a Connection only its Athlete and Provider', async () => {
+  it('only reads, of an Import only its Athlete, status and when it last moved, and of a Connection never its token', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_jobs', APP_SCHEMAS)
     )
@@ -356,7 +356,7 @@ describe('reading across athletes', () => {
       {
         table: 'providers.connections',
         privilege: 'SELECT',
-        columns: 'athlete_id, provider',
+        columns: 'athlete_id, lost_at, provider, provider_athlete_id',
       },
       {
         table: 'providers.imports',

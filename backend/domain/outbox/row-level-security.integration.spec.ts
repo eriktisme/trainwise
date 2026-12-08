@@ -102,6 +102,22 @@ describe('a message', () => {
     expect(forOther).toBe(INSUFFICIENT_PRIVILEGE)
     expect(read).toBe(INSUFFICIENT_PRIVILEGE)
   })
+
+  it('says whether it was new, though a request cannot read it back', async () => {
+    const id = uuidv7()
+    const answers = await worker.asUser(
+      'user_recording_twice',
+      async (user) => {
+        const athlete = await signIn(user)
+        return [
+          await recordMessage(athlete, { type: 'noop', payload: {}, id }),
+          await recordMessage(athlete, { type: 'noop', payload: {}, id }),
+        ]
+      }
+    )
+
+    expect(answers).toEqual([true, false])
+  })
 })
 
 describe("the jobs Worker's login", () => {

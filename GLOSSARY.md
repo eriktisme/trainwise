@@ -185,6 +185,7 @@ _Avoid_: integration, source, platform
 **Connection**:
 The **Athlete**'s permission for TrainWise to read their data at a **Provider**, which they give at the **Provider** and can take back at any time.
 Without one, nothing is imported from that **Provider**.
+A **Connection** is lost once the **Provider** stops accepting it, such as after the **Athlete** removed TrainWise there: nothing more is read until they connect again.
 _Avoid_: link, authorization, account
 
 **Import**:

@@ -69,6 +69,17 @@ export const importing = (environment: TestEnvironment, clerk: Clerk) => {
   const updateOf = async (userId: string): Promise<UpdatePage> =>
     UpdatePage.parse(await (await as(userId, '/v1/updates')).json())
 
+  /** The next page of an Update, after the cursor the phone kept. */
+  const updateAfter = async (
+    userId: string,
+    cursor: string
+  ): Promise<UpdatePage> =>
+    UpdatePage.parse(
+      await (
+        await as(userId, `/v1/updates?cursor=${encodeURIComponent(cursor)}`)
+      ).json()
+    )
+
   /** Waits for the Import's Workflow to end, a positive signal before asserting what it did not do. */
   const importEnded = async (
     connection: { athleteId: string; connectedAt: Date },
@@ -97,5 +108,5 @@ export const importing = (environment: TestEnvironment, clerk: Clerk) => {
     }
   }
 
-  return { as, fake, connectAs, updateOf, importEnded, pageHeld }
+  return { as, fake, connectAs, updateOf, updateAfter, importEnded, pageHeld }
 }

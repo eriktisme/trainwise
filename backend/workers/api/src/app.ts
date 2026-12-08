@@ -28,12 +28,16 @@ import {
   type Import,
   intervalsConnectionOf,
   intervalsImportOf,
+  IntervalsWebhookBody,
   type ProvidersSettings,
   startConnectingIntervals,
+  type WebhookEvent,
+  WEBHOOK_EVENTS_AT_ONCE,
+  webhookEventsOf,
 } from '@/domain/contexts/providers'
 import { goalEventsOf } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
-import { activitiesStoredAfter } from '@/domain/contexts/training'
+import { activityChangesAfter } from '@/domain/contexts/training'
 import {
   type AthleteScope,
   connect,
@@ -42,6 +46,7 @@ import {
 import { recordMessage } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
+import { isSharedSecret } from '@/domain/platform/secret'
 import { checkSession, type Session } from '@/domain/platform/session'
 
 import wrangler from '../wrangler.json' with { type: 'json' }
@@ -59,6 +64,10 @@ export type ApiEnv = Env & {
   readonly HYPERDRIVE?: Hyperdrive
   // The jobs Worker's Relay entrypoint, reached without a public URL.
   readonly JOBS: { readonly relay: () => Promise<number> }
+  // The jobs Worker's IntervalsWebhooks entrypoint, which records what a webhook asks for every Athlete it names.
+  readonly WEBHOOKS: {
+    readonly receive: (events: readonly WebhookEvent[]) => Promise<number>
+  }
 }
 
 const databaseUrlOf = (env: ApiEnv): string => {
@@ -248,11 +257,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     availability,
     interruptions,
   } = await asSignedInAthlete(c, async (scope) => ({
-    stored: await activitiesStoredAfter(
-      scope,
-      after.position,
-      UPDATE_PAGE_SIZE
-    ),
+    stored: await activityChangesAfter(scope, after.position, UPDATE_PAGE_SIZE),
     imported: await intervalsImportOf(scope),
     thresholds: await thresholdsOf(scope),
     goalEvents: await goalEventsOf(scope),
@@ -262,7 +267,7 @@ v1.get('/updates', updatesBudget, async (c) => {
   return c.json(
     UpdatePage.parse({
       activities: {
-        changed: stored.activities.map((activity) => ({
+        changed: stored.changed.map((activity) => ({
           id: activity.id,
           sport: activity.sport,
           name: activity.name,
@@ -273,8 +278,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           averageHeartRate: aboveZero(activity.averageHeartRate),
           averagePower: aboveZero(activity.averagePower),
         })),
-        // Activities are never removed yet, so nothing is.
-        removed: [],
+        removed: stored.removed,
       },
       thresholds: thresholdsForPhone(thresholds),
       goalEvents,
@@ -351,10 +355,13 @@ const RETURN_PATH = '/providers/intervals/return'
 const redirectUriOf = (c: Context): string =>
   `${new URL(c.req.url).origin}${RETURN_PATH}`
 
-const statusOf = (connection: Connection | undefined): IntervalsConnection =>
-  connection === undefined
-    ? { status: 'not connected' }
-    : { status: 'connected', connectedAt: connection.connectedAt.toISOString() }
+const statusOf = (connection: Connection | undefined): IntervalsConnection => {
+  if (connection === undefined) return { status: 'not connected' }
+  const connectedAt = connection.connectedAt.toISOString()
+  return connection.lostAt === null
+    ? { status: 'connected', connectedAt }
+    : { status: 'lost', connectedAt, lostAt: connection.lostAt.toISOString() }
+}
 
 v1.get('/providers/intervals', async (c) =>
   c.json(statusOf(await asSignedInAthlete(c, intervalsConnectionOf)))
@@ -418,6 +425,35 @@ app.route('/v1', v1)
 app.get(RETURN_PATH, (c) =>
   c.redirect(appReturnUrl(new URL(c.req.url).searchParams), 302)
 )
+
+/*
+ * Intervals.icu's webhooks. Only a request carrying the Authorization value
+ * set on the app's management page, compared in constant time, is taken.
+ * Nothing here trusts who a webhook says it is about: the jobs Worker finds
+ * every Athlete holding the account and records a message for each, and only
+ * then is Intervals.icu answered, so a failure is sent again by Intervals.icu.
+ */
+app.post('/providers/intervals/webhook', async (c) => {
+  if (
+    !(await isSharedSecret(
+      c.req.header('Authorization'),
+      c.env.INTERVALS_WEBHOOK_SECRET
+    ))
+  ) {
+    log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
+    return c.json({ error: 'unauthorized' }, 401)
+  }
+  const body = IntervalsWebhookBody.safeParse(
+    await c.req.json().catch(() => null)
+  )
+  if (!body.success) return c.json({ error: 'invalid webhook' }, 400)
+  const events = webhookEventsOf(body.data)
+  // In groups, so one long webhook never makes one huge call or transaction.
+  for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
+    await c.env.WEBHOOKS.receive(events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
+  // A body, since Intervals.icu has sent an empty 204 again as if it failed.
+  return c.json({ received: true })
+})
 
 /*
  * Ready means the database answers, so a deploy or a local start that cannot

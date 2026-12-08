@@ -9,11 +9,15 @@ export const API_HOST = 'api.trainwise.dev'
 // Served without a session, so the edge limits them by IP.
 export const SIGNED_OUT_PATHS = ['/health', '/providers/intervals/return']
 
+// Served without a session or a rate limit by IP: the API refuses any without the shared secret, and Intervals.icu may send many at once.
+export const WEBHOOK_PATHS = ['/providers/intervals/webhook']
+
 // Everything under these needs a session, which the API checks.
 export const SIGNED_IN_PREFIXES = ['/v1/']
 
 export const isServed = (path: string): boolean =>
   SIGNED_OUT_PATHS.includes(path) ||
+  WEBHOOK_PATHS.includes(path) ||
   SIGNED_IN_PREFIXES.some((prefix) => path.startsWith(prefix))
 
 const PATH = 'http.request.uri.path'
@@ -22,6 +26,7 @@ const signedOutPaths = `${PATH} in {${SIGNED_OUT_PATHS.map((path) => JSON.string
 
 const served = [
   signedOutPaths,
+  `${PATH} in {${WEBHOOK_PATHS.map((path) => JSON.stringify(path)).join(' ')}}`,
   ...SIGNED_IN_PREFIXES.map(
     (prefix) => `starts_with(${PATH}, ${JSON.stringify(prefix)})`
   ),

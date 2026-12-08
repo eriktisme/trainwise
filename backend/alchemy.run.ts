@@ -155,17 +155,18 @@ export default Alchemy.Stack(
     const [workflow, importWorkflow] = jobsWrangler.workflows
     const [budget] = jobsWrangler.durable_objects.bindings
     const [delivery, deadLettering] = jobsWrangler.queues.consumers
-    const [relayBinding] = wrangler.services
+    const [relayBinding, webhooksBinding] = wrangler.services
     if (
       workflow === undefined ||
       importWorkflow === undefined ||
       budget === undefined ||
       delivery === undefined ||
       deadLettering === undefined ||
-      relayBinding === undefined
+      relayBinding === undefined ||
+      webhooksBinding === undefined
     )
       throw new Error(
-        "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or the API's binding to the jobs Worker."
+        "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or one of the API's bindings to the jobs Worker."
       )
 
     const jobs = yield* Cloudflare.Worker('jobs', {
@@ -254,11 +255,15 @@ export default Alchemy.Stack(
         CLERK_ISSUER: Config.String('CLERK_ISSUER'),
         // Asks the jobs Worker to relay once a request's transaction commits.
         JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
+        // Records what an Intervals.icu webhook asks, for every Athlete holding the account it names.
+        WEBHOOKS: Cloudflare.WorkerEntrypoint(jobs, webhooksBinding.entrypoint),
         INTERVALS_URL: 'https://intervals.icu',
         INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),
         // Replacing it means every Athlete connects again.
         PROVIDER_TOKEN_KEY: providerTokenKey,
+        // The Webhook Authorization Header set on the Intervals.icu app's management page; empty refuses every webhook.
+        INTERVALS_WEBHOOK_SECRET: Config.Redacted('INTERVALS_WEBHOOK_SECRET'),
         ...rateLimits,
       },
       domain: API_HOST,

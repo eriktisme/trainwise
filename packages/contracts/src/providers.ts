@@ -1,8 +1,18 @@
 import { z } from 'zod'
 
-/** Whether the Athlete has connected Intervals.icu, which `GET`, `PUT` and `DELETE /v1/providers/intervals` answer. */
+/**
+ * Whether the Athlete has connected Intervals.icu, which `GET`, `PUT` and
+ * `DELETE /v1/providers/intervals` answer. `lost` means Intervals.icu stopped
+ * accepting TrainWise's access, such as after the Athlete removed it there:
+ * TrainWise reads nothing more until they connect again.
+ */
 export const IntervalsConnection = z.discriminatedUnion('status', [
   z.object({ status: z.literal('connected'), connectedAt: z.iso.datetime() }),
+  z.object({
+    status: z.literal('lost'),
+    connectedAt: z.iso.datetime(),
+    lostAt: z.iso.datetime(),
+  }),
   z.object({ status: z.literal('not connected') }),
 ])
 

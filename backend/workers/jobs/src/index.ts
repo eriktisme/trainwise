@@ -8,6 +8,8 @@ import {
 
 import {
   failStalledImports,
+  receiveIntervalsWebhook,
+  type WebhookEvent,
   type ImportEnd,
   importIntervalsHistory,
   type IntervalsConnected,
@@ -32,6 +34,12 @@ import { afterFailure, RetryLater } from './retry'
 import { runOf } from './schedule'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
+import {
+  askForCatchUps,
+  deliverCheckAccess,
+  deliverCatchUp,
+  deliverSyncActivity,
+} from './activities'
 
 export { IntervalsBudget } from './intervals-budget'
 
@@ -120,7 +128,12 @@ const handled =
     delivered: await handleOnce(connection, message, handle),
   })
 
-// One per message type; #16 adds the Sync's.
+const importSettings = (env: JobsEnv) => ({
+  intervalsUrl: env.INTERVALS_URL,
+  tokenKey: env.PROVIDER_TOKEN_KEY,
+})
+
+// One per message type.
 const deliveriesOf = (
   env: JobsEnv
 ): Readonly<Record<MessageType, Delivery>> => ({
@@ -135,12 +148,33 @@ const deliveriesOf = (
   'sync thresholds': (connection, message) =>
     deliverSyncThresholds(
       connection,
-      { intervalsUrl: env.INTERVALS_URL, tokenKey: env.PROVIDER_TOKEN_KEY },
+      importSettings(env),
       intervalsBudget(env),
       message
     ),
   'season plan inputs changed': (connection, message) =>
     deliverSeasonPlanInputsChanged(connection, message),
+  'sync activity': (connection, message) =>
+    deliverSyncActivity(
+      connection,
+      importSettings(env),
+      intervalsBudget(env),
+      message
+    ),
+  'catch up activities': (connection, message) =>
+    deliverCatchUp(
+      connection,
+      importSettings(env),
+      intervalsBudget(env),
+      message
+    ),
+  'check intervals access': (connection, message) =>
+    deliverCheckAccess(
+      connection,
+      importSettings(env),
+      intervalsBudget(env),
+      message
+    ),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
@@ -332,7 +366,33 @@ export class Relay extends WorkerEntrypoint<JobsEnv> {
   }
 }
 
-/** What runs once a night, each step retried on its own; #16 adds the nightly Sync of Activities. */
+/*
+ * The API's service binding for Intervals.icu's webhooks, which the API has
+ * already checked came from Intervals.icu. Only this Worker's login can find
+ * every Athlete holding an account, so the API hands the events on, and
+ * answers Intervals.icu once they are recorded; the fetching waits in the queue.
+ */
+export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
+  async receive(events: readonly WebhookEvent[]): Promise<number> {
+    const recorded = await withConnection(this.env, (connection) =>
+      receiveIntervalsWebhook(connection, events)
+    )
+    log({ service: SERVICE, event: 'webhook received', count: recorded })
+    if (recorded > 0)
+      this.ctx.waitUntil(
+        relay(this.env, 'on webhook').catch((error: unknown) => {
+          log({
+            service: SERVICE,
+            event: 'relay nudge failed',
+            reason: errorIdentity(error),
+          })
+        })
+      )
+    return recorded
+  }
+}
+
+/** What runs once a night, each step retried on its own. */
 class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
   override async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
     const now = event.timestamp.getTime()
@@ -369,8 +429,12 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       )
     )
     log({ service: SERVICE, event: 'thresholds asked for', count: asked })
+    const caughtUp = await step.do('ask for every catch-up of Activities', () =>
+      withConnection(this.env, (connection) => askForCatchUps(connection, day))
+    )
+    log({ service: SERVICE, event: 'catch-ups asked for', count: caughtUp })
     // Without it they would wait for the hourly relay.
-    if (asked > 0)
+    if (asked + caughtUp > 0)
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )

@@ -16,13 +16,19 @@
     "INTERVALS_URL": "",
     "INTERVALS_CLIENT_ID": "",
     "INTERVALS_CLIENT_SECRET": "",
-    "PROVIDER_TOKEN_KEY": ""
+    "PROVIDER_TOKEN_KEY": "",
+    "INTERVALS_WEBHOOK_SECRET": ""
   },
   "services": [
     {
       "binding": "JOBS",
       "service": "trainwise-jobs",
       "entrypoint": "Relay"
+    },
+    {
+      "binding": "WEBHOOKS",
+      "service": "trainwise-jobs",
+      "entrypoint": "IntervalsWebhooks"
     }
   ],
   "ratelimits": [

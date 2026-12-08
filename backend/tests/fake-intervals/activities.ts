@@ -125,9 +125,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
  */
 export const addFakeActivities = (
   app: Hono,
-  athleteId: string,
-  isLive: (token: string) => boolean
+  athleteOf: (token: string) => string | undefined
 ): void => {
+  const isLive = (token: string) => athleteOf(token) !== undefined
   let history: ReturnType<typeof fakeHistory> | undefined
   let failure: Failure | undefined
   let holding = false
@@ -136,6 +136,8 @@ export const addFakeActivities = (
   let held = 0
   let paceMs = 0
   const listed: Listed[] = []
+  // Every Activity asked for by ID, in order, whether or not the token worked.
+  const fetched: string[] = []
 
   app.get('/api/v1/athlete/:id/activities', async (c) => {
     const token = /^Bearer (\S+)$/.exec(
@@ -148,7 +150,7 @@ export const addFakeActivities = (
     }
     if (token === undefined || !isLive(token))
       return c.json({ error: 'unauthorized' }, answer(401) as 401)
-    if (c.req.param('id') !== athleteId && c.req.param('id') !== '0')
+    if (c.req.param('id') !== athleteOf(token) && c.req.param('id') !== '0')
       return c.json({ error: 'forbidden' }, answer(403) as 403)
     if (c.req.query('oldest') === undefined)
       return c.json({ error: 'oldest is required' }, answer(400) as 400)
@@ -181,7 +183,11 @@ export const addFakeActivities = (
     const limit = Number(c.req.query('limit') ?? history.length)
     const fields = (c.req.query('fields') ?? '').split(',').filter(Boolean)
     const page = history
-      .filter((activity) => newest === null || activity.local <= newest)
+      .filter(
+        (activity) =>
+          (newest === null || activity.local <= newest) &&
+          activity.local >= (c.req.query('oldest') ?? '')
+      )
       .slice(0, limit)
       .map(({ local: _local, ...activity }) =>
         fields.length === 0
@@ -194,6 +200,77 @@ export const addFakeActivities = (
       )
     answer(200)
     return c.json(page)
+  })
+
+  app.get('/api/v1/activity/:id', (c) => {
+    const token = /^Bearer (\S+)$/.exec(
+      c.req.header('Authorization') ?? ''
+    )?.[1]
+    fetched.push(c.req.param('id'))
+    if (token === undefined || !isLive(token))
+      return c.json({ error: 'unauthorized' }, 401)
+    if (failure !== undefined && failure.times > 0) {
+      failure.times -= 1
+      const { status, retryAfter } = failure
+      return c.json(
+        { error: 'failed on purpose' },
+        status as 500,
+        retryAfter === undefined ? {} : { 'Retry-After': retryAfter }
+      )
+    }
+    history ??= fakeHistory(DEFAULT_HISTORY)
+    const found = history.find((activity) => activity.id === c.req.param('id'))
+    if (found === undefined) return c.json({ error: 'not found' }, 404)
+    const { local: _local, ...activity } = found
+    return c.json(activity)
+  })
+
+  // An Activity the watch just synced, newest of all, as an upload to Intervals.icu adds it.
+  app.post('/_fake/activities/upload', async (c) => {
+    const {
+      id,
+      type = 'Run',
+      name,
+    } = await c.req.json<{
+      id: string
+      type?: string
+      name?: string
+    }>()
+    const start = new Date()
+    const moving = 2400
+    history = [
+      {
+        id,
+        start_date: start.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        start_date_local: localTime(start),
+        type,
+        name: name ?? `Uploaded ${type}`,
+        moving_time: moving,
+        elapsed_time: moving + 60,
+        distance: moving * 3.1,
+        average_heartrate: 144,
+        icu_training_load: 52,
+        local: localTime(start),
+      },
+      ...(history ?? fakeHistory(DEFAULT_HISTORY)),
+    ]
+    return c.json({ id })
+  })
+  // As the Athlete renames it, corrects its type, or Intervals.icu recalculates its load.
+  app.post('/_fake/activities/:id/change', async (c) => {
+    const change = await c.req.json<Record<string, string | number>>()
+    const id = c.req.param('id')
+    history = (history ?? fakeHistory(DEFAULT_HISTORY)).map((activity) =>
+      activity.id === id ? { ...activity, ...change } : activity
+    )
+    return c.json({ id })
+  })
+  app.post('/_fake/activities/:id/delete', (c) => {
+    const id = c.req.param('id')
+    history = (history ?? fakeHistory(DEFAULT_HISTORY)).filter(
+      (activity) => activity.id !== id
+    )
+    return c.json({ id })
   })
 
   app.post('/_fake/history', async (c) => {
@@ -221,5 +298,7 @@ export const addFakeActivities = (
     paceMs = (await c.req.json<{ ms: number }>()).ms
     return c.json({ paceMs })
   })
-  app.get('/_fake/activities/requests', (c) => c.json({ listed, held }))
+  app.get('/_fake/activities/requests', (c) =>
+    c.json({ listed, held, fetched })
+  )
 }

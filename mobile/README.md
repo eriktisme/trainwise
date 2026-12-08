@@ -130,7 +130,8 @@ Connecting starts the Import of the Athlete's history, as [`providers`](../backe
 `ImportNotice` in `src/providers/import-notice.tsx` shows a failed Import under the Intervals.icu row, from the phone's database, so it shows with no signal too: it says how many came in and to connect again for the rest.
 
 `trainwise://intervals` shows whether Intervals.icu is connected and since when, and disconnects it.
-Home links to it, under the title, saying Connected or Not connected.
+Home links to it, under the title, saying Connected, Connection lost or Not connected.
+A lost Connection, one Intervals.icu stopped accepting, keeps the Athlete in the app with the training they have, and `LostNotice` in `src/providers/lost-notice.tsx` says on Home that nothing new arrives until they connect again, which the Intervals.icu screen offers.
 Each answer is kept in the phone's database, `intervals_connection`, so with no signal Home says the last one it had, and nothing if it never had one.
 With no answer from the API it says it could not check, with Try again, rather than offering to connect.
 

@@ -35,6 +35,8 @@ sequenceDiagram
   It is accepted only from the same Athlete within 10 minutes; anything else is answered `expired`.
 - **Retries.** Intervals.icu takes each code once, so a retried `PUT` whose first answer was lost finds the Connection the first one made and answers connected again.
 - **Connecting again** replaces the Connection, as Intervals.icu replaces its token on each new approval.
+  Connecting to another Intervals.icu account removes every Activity the old one sent, in the same transaction, so the phone's next Update removes them too, and the new account's Import brings its own.
+  Disconnecting first forgets which account it was, so connecting another account after that keeps the old Activities for now.
 
 ## Importing history
 
@@ -78,7 +80,7 @@ sequenceDiagram
   An Activity whose type TrainWise has no Sport for yet, such as a swim, is skipped.
 - **Retries.** Each page is a Workflow step, retried on its own up to 8 times, 15 seconds apart and doubling, so a page that fails is asked for again and the pages before it never are.
   Once a page has run out of retries, the progress says `failed` rather than running for ever, and the Workflow reports the error to Sentry.
-  A token Intervals.icu no longer accepts, such as after the Athlete removed TrainWise there, also ends it as `failed`.
+  A token Intervals.icu no longer accepts, such as after the Athlete removed TrainWise there, also ends it as `failed`, and marks the Connection [lost](#a-lost-connection).
   A 429 is no failure: the page waits and tries again, up to `TRIES_PER_PAGE`, 10, after which the Import fails rather than wait for ever.
 - **Stalled.** An Import whose progress has not moved for 2 hours, such as one whose Workflow was lost, is marked `failed` by a sweep the jobs Worker runs every hour, with its relay.
   The sweep reads `providers.imports` across athletes as `trainwise_jobs`, which may see only `athlete_id`, `status` and `advanced_at`, and only for real Athletes, then marks each stalled one in its Athlete's own transaction.
@@ -103,7 +105,7 @@ Intervals.icu limits the requests one app sends, across all its Athletes, accord
 | A rolling 15 minutes | An eighth of the daily limit, at least 2,500                 | 2,000                        |
 | A second             | About 10 from one address                                    | 5                            |
 
-Every Import and every Sync of Thresholds asks one Durable Object, `IntervalsBudget`, for a time to send each request, so the limits hold however many run at once.
+Every Import, every Sync of Activities and every Sync of Thresholds asks one Durable Object, `IntervalsBudget`, for a time to send each request, so the limits hold however many run at once.
 It reserves the earliest time that fits every window, at least a fifth of a second after the last one it gave, so Imports that ask together each get their own time and never ask twice.
 The Workflow sleeps until that time once, then sends.
 The budget keeps only a count per minute for the last quarter hour and per quarter hour for the last day, so it stays small whatever the traffic, and it counts a minute or quarter in full while any of it is inside the window, so it never lets through too many.
@@ -143,13 +145,14 @@ A value of zero or less, which is how Intervals.icu says it was never set, is ke
 
 `syncThresholds` reads them with the Athlete's own token and hands the whole set to `athletes` to mirror.
 If Intervals.icu does not answer, refuses the token, or the Athlete has disconnected, it changes nothing, so a failure never leaves TrainWise with Thresholds Intervals.icu does not hold.
+A refused token marks the Connection [lost](#a-lost-connection).
 
 A Sync runs from a `sync thresholds` message, in three cases:
 
 - **Connecting.** `PUT /v1/providers/intervals` records one in the transaction that saves the Connection, so the Thresholds follow within seconds.
   A retried request records another, which only copies the same Thresholds twice.
 - **Every night.** The `NightlyRun` Workflow records one for every real Athlete connected to Intervals.icu, as [The nightly run](../../../README.md#the-nightly-run) describes.
-- **When Intervals.icu says they changed.** #16 adds the `SPORT_SETTINGS_UPDATED` webhook, which only needs to record the same message for each Athlete it names.
+- **When Intervals.icu says they changed.** The `SPORT_SETTINGS_UPDATED` [webhook](#webhooks) records the same message for each Athlete holding the account it names.
 
 The message carries only the Athlete's ID.
 Its handler reads the token as the Athlete through `asRealAthlete`, in one short transaction, so a Synthetic Athlete is never asked about and nothing is fetched or written for one.
@@ -157,13 +160,86 @@ It reserves a time with the same `IntervalsBudget` every Import asks, waits for 
 It asks Intervals.icu with no transaction open, so a slow answer holds no connection, then writes through `asRealAthlete` again, where `mirrorThresholds` takes `trainwise_mirror`, and only then marks the message handled; copying twice writes the same rows.
 If Intervals.icu answers 429, the handler tells the budget to hold every request back as long, as an Import does, and throws `RetryLater`; for that, a 5xx or no answer, the queue tries again after the `Retry-After` it gave, or a growing delay, as [When a message keeps failing](../../../README.md#when-a-message-keeps-failing) describes.
 
+## Webhooks
+
+A run or ride reaches TrainWise within a minute or so of the watch syncing it to Intervals.icu, because Intervals.icu tells TrainWise about it: it sends a webhook, a POST to `https://api.trainwise.dev/providers/intervals/webhook`, for each event the app's management page has ticked.
+Its body is a list of `events`, each naming the Intervals.icu Athlete in `athlete_id`, the event in `type`, when it happened in `timestamp`, and for an Activity event the Activity in `activity`, as the forum's [API Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090) shows.
+Intervals.icu sends no webhook for an Activity it got from Strava, which its API lists only as a stub anyway.
+
+```mermaid
+sequenceDiagram
+  participant ICU as Intervals.icu
+  participant API
+  participant Jobs as jobs Worker
+  participant Budget as IntervalsBudget
+  ICU->>API: POST /providers/intervals/webhook, with the Authorization header
+  API->>API: compares it with INTERVALS_WEBHOOK_SECRET, in constant time
+  API->>Jobs: receive(events), through the WEBHOOKS service binding
+  Jobs->>Jobs: finds every real Athlete holding the account, and records a message each
+  Jobs-->>API: recorded
+  API-->>ICU: 200
+  Jobs->>Jobs: relays, and the queue hands each message over
+  Jobs->>Budget: reserve a time for one request
+  Jobs->>ICU: GET /api/v1/activity/{id}, with the Athlete's own token
+  Jobs->>Jobs: stores, replaces or removes the Activity, as the Athlete
+```
+
+- **Who sent it.** Intervals.icu signs nothing: the app's management page has a Webhook Authorization Header, a value TrainWise chooses, which Intervals.icu sends in the `Authorization` header of every webhook.
+  The API compares it with the Worker secret `INTERVALS_WEBHOOK_SECRET` after hashing both, byte by byte without stopping at the first difference, so the time it takes never says how much of a guess was right, and refuses anything else with a 401.
+  With the secret unset, every webhook is refused.
+- **Who it is about.** A webhook is never trusted for who it is about.
+  Its `athlete_id` only says which Intervals.icu account to look up in TrainWise's own Connections, as `trainwise_jobs`, which sees only real Athletes; one account may be connected to several Athletes, and each gets its own message.
+  Each message carries only IDs, so the event's own Activity data is never kept.
+- **Answering fast.** The API only checks the header and hands the events to the jobs Worker, in groups of at most 500 so a long webhook is never refused, which records the messages and answers; Intervals.icu gets its 200 once they are committed, and a failure in between gets a 5xx, which Intervals.icu sends again with a growing delay.
+  The API cannot look across Athletes itself, since its login holds only `trainwise_api`, so it reaches the jobs Worker through a service binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint.
+- **Once each.** A message's ID is made from the Athlete, the event's type, its Activity and its `timestamp`, so Intervals.icu sending the same event again records nothing new, while a later change to the same Activity, with its own time, does.
+  An event without a `timestamp` gets its ID from every field it came with instead.
+- **What each event does.**
+  `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_ANALYZED` and `ACTIVITY_DELETED` record `sync activity`, `SPORT_SETTINGS_UPDATED` records `sync thresholds`, as [Thresholds and Zones](#thresholds-and-zones) describes, and `APP_SCOPE_CHANGED` records `check intervals access`, as [A lost Connection](#a-lost-connection) describes.
+  Any other type is answered and ignored.
+- **At the edge.** The path is served without a session, and left out of the edge's rate limit by IP, since Intervals.icu may send many webhooks from one address, as [At the edge](../../../README.md#at-the-edge) describes.
+
+### Syncing Activities
+
+`sync activity` brings the one Activity it names up to date, through `syncIntervalsActivity`.
+Whatever the event said, it asks Intervals.icu for the Activity again with the Athlete's own token, so an upload, a rename, a corrected type, a recalculated load and a deletion are all the same work.
+If Intervals.icu has it, it is stored, or replaces the one stored, through [`training`](../training/README.md); if Intervals.icu answers 404, or it is one TrainWise cannot keep, such as a type changed to a swim, it is removed, and the phone's next Update says so.
+A 403 says the token works but this one Activity is not the Athlete's to read, so it is skipped and the Connection kept.
+It never brings back an Activity a webhook handled meanwhile removed: it notes the Athlete's place in the Update before asking, and stores nothing removed after it.
+
+A watch upload sets off a burst of webhooks about one Activity, uploaded, analysed and updated, and each would cost a request from the budget all Athletes share.
+So a `sync activity` message with a later one about the same Activity, still to be handled or already handled, does nothing: the later one asks Intervals.icu after every event before it, and the last of a burst asks once.
+
+It runs as `sync thresholds` does: it reads the token as the Athlete through `asRealAthlete` in a short transaction, reserves a time with `IntervalsBudget`, asks Intervals.icu with no transaction open, and writes in a second short transaction as the Athlete.
+That transaction holds the Connection with `FOR SHARE` and writes only if it is still the one the request was sent for, so a reconnect to another account in between changes nothing.
+A 429, a 5xx or no answer throws `RetryLater`, and the queue tries again later.
+
+### The nightly catch-up
+
+A webhook can be missed, such as one Intervals.icu gave up sending while TrainWise was down.
+So the `NightlyRun` Workflow also records a `catch up activities` message for every real Athlete whose Connection still works, one each, with an ID made from the Athlete and the night's date, as it does for Thresholds.
+Its handler lists the Athlete's Activities of the last 14 days at Intervals.icu, in one request through the budget, and stores them; an Activity unchanged since it was stored keeps its place, so the phone is sent only what changed.
+One TrainWise cannot keep, such as a type changed to a swim, is removed, as a webhook does.
+It also gives a place in the Update to any row a Worker on older code wrote without one.
+It does not look for deletions: a missed `ACTIVITY_DELETED` leaves the Activity until a later webhook names it.
+
+### A lost Connection
+
+Once Intervals.icu refuses the Athlete's token, TrainWise can no longer read their training, so it marks the Connection lost in `lost_at`.
+A refusal can come from any request: the Import, a Sync of Thresholds, a Sync of Activities or the nightly catch-up.
+A refusal of one Activity alone could be a fluke, so a Sync of one Activity first reads the Athlete's account once more, through the budget, and marks the Connection lost only if that is refused too; otherwise the queue tries the Activity again later.
+`APP_SCOPE_CHANGED` carries no time, so one arriving late, after the Athlete reconnected, must not lose the new Connection: `check intervals access` reads the account once, through the budget, and only a refusal marks it lost.
+Nothing calls Intervals.icu for the Athlete again until they connect again, which replaces the Connection and clears it: each job checks before opening the token, and the nightly run leaves a lost Connection out.
+Only the Connection the refused request was sent for is marked, so a refusal of an old token never marks a newer Connection lost.
+`GET /v1/providers/intervals` answers `lost`, with when, and the app shows it on Home and offers to connect again, while the Athlete keeps the training already brought in.
+
 ## Background jobs
 
 The Import and every later Sync need the token from a background job.
 A job that works for one Athlete runs in that Athlete's scope, as a request does, and reads the token through this context.
-`trainwise_jobs`, the role for queries across athletes, may read only `athlete_id` and `provider` of `providers.connections`, so the nightly run can find who is connected, and on `providers.imports` only `athlete_id`, `status` and `advanced_at` of real Athletes, for the [stalled sweep](#importing-history).
+`trainwise_jobs`, the role for queries across athletes, may read only `athlete_id`, `provider`, `provider_athlete_id` and `lost_at` of `providers.connections`, so the nightly run can find who is connected, and on `providers.imports` only `athlete_id`, `status` and `advanced_at` of real Athletes, for the [stalled sweep](#importing-history).
 That keeps every Athlete's tokens out of reach of a query that looks across athletes.
-If a Sync ever needs to find the Athletes a webhook names, by their Intervals.icu ID, the narrowest grant adds `provider_athlete_id`, never the token.
+It reads `provider_athlete_id` to find the Athletes a [webhook](#webhooks) names, and `lost_at` so the nightly run leaves a lost Connection out.
 
 ## Tables
 
@@ -178,6 +254,7 @@ The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on both, each with its o
 `index.ts` exports `startConnectingIntervals`, `finishConnectingIntervals`, `disconnectIntervals`, `intervalsConnectionOf`, which answers the Connection without its token, and `appReturnUrl`, for the return.
 For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
 For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`.
+For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
 
 ## Testing
 
@@ -185,5 +262,6 @@ Nothing here ever calls the real Intervals.icu.
 `tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
 A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
 The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
+It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the Authorization header the test gives, as Intervals.icu would.
 It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
 The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.

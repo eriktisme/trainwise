@@ -35,4 +35,14 @@ describe("Home's Intervals.icu row", () => {
   it("says TrainWise's own answer over the remembered one", () => {
     expect(connectionLabel('not connected', 'connected')).toBe('Not connected')
   })
+
+  it('says a lost connection, and keeps saying it with no signal', () => {
+    const db = openDatabase()
+    rememberConnection(db, 'lost')
+
+    expect(connectionLabel('lost', 'connected')).toBe('Connection lost')
+    expect(connectionLabel('unknown', rememberedConnection(db))).toBe(
+      'Connection lost'
+    )
+  })
 })
