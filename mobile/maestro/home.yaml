@@ -41,6 +41,8 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: activity-row
+    # Centred, so the tap never lands on the tab bar under the first row.
+    centerElement: true
 - tapOn:
     id: activity-row
     index: 0
