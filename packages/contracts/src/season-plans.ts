@@ -20,6 +20,28 @@ export type ApproveSeasonPlan = z.infer<typeof ApproveSeasonPlan>
 // A word the Training Engine uses, such as `build` or `threshold-run`: open, so an engine with a new one never stops an older phone's Update.
 const EngineWord = z.string().min(1).max(64)
 
+/** One exercise of a strength Workout, in the order the Athlete does them. */
+export const PlannedExercise = z.object({
+  /** Its TrainWise key, such as `back-squat`, which never changes; the phone names it, as it names a Workout Template. */
+  exercise: EngineWord,
+  /** How many sets, each alike. */
+  sets: z.int().positive().max(20),
+  /** The reps of each set, or null for a hold. */
+  reps: z.int().positive().nullable(),
+  /** The seconds of each set for a hold such as a plank, otherwise null. */
+  seconds: z.int().positive().nullable(),
+  /** Each set done once on each side, such as a split squat on each leg. */
+  eachSide: z.boolean(),
+  /** Rest after each set. */
+  restSeconds: z.int().nonnegative(),
+  /** The weight from the Athlete's strength history, or null until there is one. */
+  kilograms: z.number().positive().nullable(),
+  /** Without a weight, lift one that leaves this many reps in reserve; null with a weight or for an exercise without one. */
+  repsInReserve: z.int().nonnegative().nullable(),
+})
+
+export type PlannedExercise = z.infer<typeof PlannedExercise>
+
 /** One Workout of a Season Plan, as much of it as the phone shows. */
 export const PlannedWorkout = z.object({
   /** Its ID, which an Activity's `match` names, kept from Version to Version for the same day and place; absent from an older API. */
@@ -44,6 +66,8 @@ export const PlannedWorkout = z.object({
     .nullable(),
   /** The Athlete's own Zone its main set sits in, counted from 1, or null when unknown. */
   zone: z.int().positive().nullable(),
+  /** A strength Workout's place in its Version's `exerciseLists`; absent for any other Workout, one drafted before exercises were structured, or from an older API. */
+  exerciseList: z.int().nonnegative().optional(),
 })
 
 export type PlannedWorkout = z.infer<typeof PlannedWorkout>
@@ -84,6 +108,11 @@ export const SeasonPlanVersion = z.object({
   /** Its first day. */
   startsOn: z.iso.date(),
   phases: z.array(PlannedPhase),
+  /**
+   * Each distinct list of exercises its strength Workouts ask for, once, since
+   * dozens of Workouts share a few; absent from an older API.
+   */
+  exerciseLists: z.array(z.array(PlannedExercise).max(30)).max(200).optional(),
 })
 
 export type SeasonPlanVersion = z.infer<typeof SeasonPlanVersion>

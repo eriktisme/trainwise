@@ -65,5 +65,7 @@ export const planInputOf =
         sport: activity.sport,
         trainingLoad: activity.trainingLoad,
       })),
+      // No Provider brings strength history yet, so every weight is a reps-in-reserve cue.
+      strengthHistory: [],
     }
   }

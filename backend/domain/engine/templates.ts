@@ -1,3 +1,4 @@
+import type { ExerciseKey, ExercisePrescription } from './exercises'
 import type { PlannedSport } from './inputs'
 import type { Intensity } from './intensity'
 
@@ -24,7 +25,7 @@ export interface SteadyShape {
 export interface StrengthShape {
   readonly kind: 'strength'
   readonly minutes: number
-  readonly exercises: readonly string[]
+  readonly exercises: readonly ExercisePrescription[]
 }
 
 export interface WorkoutTemplate {
@@ -59,6 +60,33 @@ const intervals = (
     coolDownMinutes: 10,
     ...shape,
   },
+})
+
+const reps = (
+  exercise: ExerciseKey,
+  sets: number,
+  each: number,
+  restSeconds: number,
+  eachSide = false
+): ExercisePrescription => ({
+  exercise,
+  sets,
+  set: { reps: each, seconds: null },
+  eachSide,
+  restSeconds,
+})
+
+const hold = (
+  exercise: ExerciseKey,
+  sets: number,
+  seconds: number,
+  restSeconds: number
+): ExercisePrescription => ({
+  exercise,
+  sets,
+  set: { reps: null, seconds },
+  eachSide: false,
+  restSeconds,
 })
 
 /** Every Workout comes from one of these; the README gives the coaching basis of each. */
@@ -124,11 +152,11 @@ export const TEMPLATES = {
       kind: 'strength',
       minutes: 45,
       exercises: [
-        'back squat 3x6',
-        'romanian deadlift 3x6',
-        'split squat 3x8 each leg',
-        'calf raise 3x12',
-        'plank 3x40s',
+        reps('back-squat', 3, 6, 180),
+        reps('romanian-deadlift', 3, 6, 180),
+        reps('split-squat', 3, 8, 90, true),
+        reps('calf-raise', 3, 12, 60),
+        hold('plank', 3, 40, 60),
       ],
     },
   },
@@ -140,10 +168,10 @@ export const TEMPLATES = {
       kind: 'strength',
       minutes: 30,
       exercises: [
-        'back squat 2x5',
-        'romanian deadlift 2x5',
-        'calf raise 2x12',
-        'plank 2x40s',
+        reps('back-squat', 2, 5, 180),
+        reps('romanian-deadlift', 2, 5, 180),
+        reps('calf-raise', 2, 12, 60),
+        hold('plank', 2, 40, 60),
       ],
     },
   },

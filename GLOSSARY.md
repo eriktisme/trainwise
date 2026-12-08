@@ -112,6 +112,10 @@ _Avoid_: preset, session type
 A session the **Athlete** is meant to do on a given day, with its structure and intensity, as part of a **Week**.
 _Avoid_: planned workout, session, training
 
+**Exercise**:
+One movement of a strength **Workout**, such as a back squat or a plank, with its sets, the reps or time of each, the rest between them and the weight to lift.
+_Avoid_: movement, lift, drill
+
 **Activity**:
 A session the **Athlete** actually did, recorded by a device and imported from a **Provider**.
 It may match a **Workout**, or have none.

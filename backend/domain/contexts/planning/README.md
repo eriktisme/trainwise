@@ -39,6 +39,7 @@ So it is kept as Versions, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names the
 Each Version holds the [Training Engine](../../engine/README.md)'s version, the whole input the engine planned from and the plan it made, with every reason and trade-off, so `planSeason(input)` under that engine version gives the same plan again and any decision can be replayed.
 
 - **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
+  Its strength history is empty until a Provider brings one (#84), so every strength Exercise asks for a weight that leaves two reps in reserve.
   The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
   A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
   Without Availability there is nothing to plan, and the Command is refused as `no availability`.
@@ -101,6 +102,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   The Training Engine names no Workout, so `keyedWorkoutsOf` gives each a key, its day and its place among that day's runs and rides, such as `2026-12-09/0`, a race by its Goal Event, `2026-12-09/race-{id}`, and strength by its place among that day's strength sessions, `2026-12-09/strength-0`.
   Its ID, `workoutIdOf`, is made from the Athlete and that key, the same key [sending Workouts](../providers/README.md#sending-workouts-to-the-watch) uses, so a new Version keeps the ID of a Workout on the same day and place, and an answer naming it still does.
   Each repeat of a set of intervals is a step of its own, with a recovery only between repeats, and each step carries its planned Training Load.
+  A Version drafted before engine 1.3.0 holds a strength Workout's Exercises as text, so read them with the engine's `exercisesOf`, which answers null for those.
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API may read, add, change and delete a Goal Event, but never change its ID, Athlete or creation time.

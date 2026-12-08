@@ -1,6 +1,12 @@
 import type { DayRule } from './calendar'
 import { byText, dayOf } from './days'
-import type { EnduranceSport, GoalEvent, SportThresholds } from './inputs'
+import { exercisesFor } from './exercises'
+import type {
+  EnduranceSport,
+  GoalEvent,
+  SportThresholds,
+  StrengthHistory,
+} from './inputs'
 import {
   BANDS,
   ENDURANCE_LOAD_PER_MINUTE,
@@ -52,6 +58,7 @@ export interface WeekRequest {
   /** A B race in this Week, which is its long effort: no long session comes before it. */
   readonly bRace: { readonly day: number; readonly goalEvent: string } | null
   readonly thresholds: readonly SportThresholds[]
+  readonly strengthHistory: StrengthHistory
 }
 
 export interface FilledWeek {
@@ -174,7 +181,7 @@ const workoutOf = (
       template: draft.template,
       minutes: shape.minutes,
       trainingLoad: Math.round(loadOf(shape.minutes, STRENGTH_FACTOR)),
-      exercises: shape.exercises,
+      exercises: exercisesFor(shape.exercises, request.strengthHistory),
       reasons: [...draft.reasons, ...dayReasons],
     }
   const sport = draft.sport as EnduranceSport

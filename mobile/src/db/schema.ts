@@ -1,6 +1,7 @@
 import type {
   GoalEventSport,
   InterruptionType,
+  PlannedExercise,
   PlannedPhase,
   PreferredDay,
   Priority,
@@ -245,6 +246,11 @@ const seasonPlanColumns = () => ({
   /** Its first day, YYYY-MM-DD. */
   startsOn: text('starts_on').notNull(),
   phases: text('phases', { mode: 'json' }).$type<PlannedPhase[]>().notNull(),
+  /** Each distinct list of exercises its strength Workouts name by `exerciseList`. */
+  exerciseLists: text('exercise_lists', { mode: 'json' })
+    .$type<PlannedExercise[][]>()
+    .notNull()
+    .default(sql`'[]'`),
 })
 
 /** The current Season Plan and the Draft waiting, at most one of each, with the Athlete's unsent approval on top. */

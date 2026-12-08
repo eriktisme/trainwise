@@ -1,4 +1,4 @@
-import type { PlannedWorkout } from '@repo/contracts'
+import type { PlannedExercise, PlannedWorkout } from '@repo/contracts'
 
 import { formatDuration } from '@/format/format'
 
@@ -66,6 +66,67 @@ export const workoutDetail = (
   ]
   return parts.filter((part) => part !== null).join(' · ')
 }
+
+// What each exercise is called on screen; one the app does not know yet is named from its key.
+const EXERCISE_NAMES: Readonly<Record<string, string>> = {
+  'back-squat': 'Back squat',
+  'romanian-deadlift': 'Romanian deadlift',
+  'split-squat': 'Split squat',
+  'calf-raise': 'Calf raise',
+  plank: 'Plank',
+}
+
+// No rest, as after the last of a circuit, says nothing.
+const restText = (seconds: number): string | null => {
+  if (seconds <= 0) return null
+  return seconds % 60 === 0 ? `rest ${seconds / 60} min` : `rest ${seconds} s`
+}
+
+const setsText = ({
+  sets,
+  reps,
+  seconds,
+  eachSide,
+}: PlannedExercise): string => {
+  const each =
+    reps !== null ? ` × ${reps}` : seconds !== null ? ` × ${seconds} s` : null
+  const side = eachSide ? ' each side' : ''
+  return each === null
+    ? `${sets} ${sets === 1 ? 'set' : 'sets'}${side}`
+    : `${sets}${each}${side}`
+}
+
+export interface ExerciseLine {
+  /** Stable while the Workout is, even when one exercise comes twice. */
+  readonly key: string
+  readonly text: string
+}
+
+/** A strength Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
+export const exerciseLines = (
+  exercises: readonly PlannedExercise[]
+): ExerciseLine[] =>
+  exercises.map((each, index) => {
+    const name =
+      EXERCISE_NAMES[each.exercise] ??
+      each.exercise.charAt(0).toUpperCase() +
+        each.exercise.slice(1).replaceAll('-', ' ')
+    const text = [
+      name,
+      setsText(each),
+      each.kilograms !== null
+        ? `${each.kilograms} kg`
+        : each.repsInReserve === null
+          ? null
+          : `${each.repsInReserve} reps in reserve`,
+      restText(each.restSeconds),
+    ]
+      .filter((part) => part !== null)
+      // No-break spaces inside each part and before each dot, so a line wraps only after a dot.
+      .map((part) => part.replaceAll(' ', '\u00a0'))
+      .join('\u00a0· ')
+    return { key: `${index}-${each.exercise}`, text }
+  })
 
 /** How VoiceOver reads a Zone, which the screen shortens to "Z4". */
 export const spokenDetail = (detail: string): string =>

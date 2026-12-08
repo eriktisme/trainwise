@@ -22,6 +22,7 @@ const plan = planSeason({
   interruptions, // from the athletes context
   thresholds, // Thresholds and Zones, as the Athlete Profile holds them
   recentActivities, // at least the four weeks before startsOn, from training
+  strengthHistory, // what the Athlete lifted, once a Provider brings it
 })
 renderPlan(plan) // the plan as text, one Workout to a line
 ```
@@ -33,8 +34,9 @@ The inputs mirror the contexts' shapes on purpose, so the mapping is a copy, but
 - **Interruptions**: type, first day, last day or until cleared, a Restriction from the closed list, and for busy time off whether the Athlete wants to ease back in.
 - **Thresholds and Zones**: threshold pace, power and heart rate per Sport, and the Zones as ceilings, often seven of each, as Intervals.icu keeps them.
 - **Recent Activities**: the day and the Training Load of each, for where the Athlete's training stands.
+- **Strength history**: the sets the Athlete lifted, each an exercise's key, kilograms and reps, to set the weight of each Exercise; absent or empty, as it is until Hevy (#84) brings it, every weight is a reps-in-reserve cue, as [Strength Exercises](#strength-exercises) describes.
 
-The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, plus the trade-offs the season makes.
+The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, or for strength their Exercises, plus the trade-offs the season makes.
 
 ## The season
 
@@ -162,10 +164,49 @@ A hard session grows through its Phase, from the fewest repeats in the first Wee
 | `threshold-ride`       | 2 to 3 x 8 to 15 min at threshold, 5 min easy                                       | The brief's own example, 3 x 15 min; Coggan and Allen                                  |
 | `vo2max-ride`          | 4 to 5 x 4 min at VO2max, 4 min easy                                                | Short intervals for shorter events (Stöggl and Sperlich, 2014)                         |
 | `strength-endurance`   | 45 min: squat, Romanian deadlift, split squat, calf raise, plank, 3 sets of 6 to 12 | Heavy strength for running and cycling economy (Rønnestad and Mujika, 2014)            |
-| `strength-maintenance` | 30 min of the same, 2 sets                                                          | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                   |
+| `strength-maintenance` | 30 min: squat and Romanian deadlift 2 x 5, calf raise 2 x 12, plank 2 x 40 s        | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                   |
 
 Every hard session starts with 15 minutes easy and ends with 10.
 Training Load is hours times the share of the Threshold squared times 100, the scale Intervals.icu uses, so a planned Week compares with recorded ones.
+
+### Strength Exercises
+
+A strength Workout is a list of Exercises, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, each with its sets, the reps or seconds of each set, whether each set is done on each side, the rest after each set, and the weight.
+The templates name each Exercise by a TrainWise key that never changes, such as `back-squat`, from the small catalogue in `exercises.ts`, which also holds its name and its Hevy `exercise_template_id`, so sending it to Hevy (#84) needs no guessing.
+
+| Key                 | Name              | Sets in `strength-endurance` | Rest  | Hevy exercise                  | Hevy ID    |
+| ------------------- | ----------------- | ---------------------------- | ----- | ------------------------------ | ---------- |
+| `back-squat`        | Back squat        | 3 x 6                        | 180 s | Squat (Barbell)                | `D04AC939` |
+| `romanian-deadlift` | Romanian deadlift | 3 x 6                        | 180 s | Romanian Deadlift (Barbell)    | `2B4B7310` |
+| `split-squat`       | Split squat       | 3 x 8 on each leg            | 90 s  | Split Squat (Dumbbell)         | `20C1A3CB` |
+| `calf-raise`        | Calf raise        | 3 x 12                       | 60 s  | Standing Calf Raise (Dumbbell) | `6DA40660` |
+| `plank`             | Plank             | 3 x 40 s, without weight     | 60 s  | Plank                          | `C6C9B8A0` |
+
+Hevy's API spec, at `https://developers.hevy.com/openapi.json`, gives no list of its built-in exercises, and `GET /v1/exercise_templates` needs an Athlete's key, so the IDs come from public copies of that list:
+
+- `D04AC939`, `2B4B7310` and `C6C9B8A0` are in Hevy's own exercise list for its routine-building GPT, in [`hevyapp/hevy-gpt`](https://github.com/hevyapp/hevy-gpt), and `D04AC939` is the example in Hevy's API spec.
+- All five are in two exports of `GET /v1/exercise_templates` that people published, [`johnson4601/AI_Fitness`](https://github.com/johnson4601/AI_Fitness) and [`SleepyPlaytapus/hevy-custom-routines`](https://github.com/SleepyPlaytapus/hevy-custom-routines), with these titles; the first also gives each one's type, `weight_reps` for all but the plank, which is `duration`.
+- `20C1A3CB` and `6DA40660` are only in those two exports, not in Hevy's own list, so the first call with a real key should check them.
+
+The weight comes from the Athlete's strength history.
+The history should hold the Athlete's recent sets; which ones, and how far back, is the caller's choice, since the engine reads no clock.
+From each set of 1 to 10 reps of an Exercise, the engine estimates the most the Athlete could lift once, with Epley's formula, the weight times one plus the reps over 30, and takes the best estimate.
+It plans the weight that would leave two reps in reserve at the planned reps, rounded down to 2.5 kg, and never more than the heaviest of those sets.
+So 100 kg for 5 reps plans 90 kg for 6.
+A single counts as it is, since Epley's formula adds 3% to it.
+A set of more than 10 reps is left out: the formula is unreliable there, and a light set of many reps would otherwise set the weight.
+The cap means that 100 kg for 10, which Epley's formula puts at 105 kg for 6, plans 100.
+A set with no weight or a negative one, or no reps, sets nothing.
+Without history for an Exercise, it plans no number but a cue: a weight that leaves two reps in reserve, the reps-in-reserve scale Helms and others (2016) describe for setting load by feel.
+Inventing a weight the Athlete never lifted could be far too heavy, so the engine never does.
+An Exercise without weight, the plank, has none.
+
+A plan an engine before 1.3.0 made holds each strength Workout's exercises as text, such as `back squat 3x6`, and Versions stored then still do, so the type admits both and `exercisesOf` answers the structured ones or null.
+
+For sending them to Hevy (#84), two things the engine's shape does not say the same way Hevy does:
+
+- A Hevy set has no field for each side, so an Exercise with `eachSide` must carry it in the routine exercise's notes, such as "each leg", or in the reps, as twice the reps.
+- A dumbbell Exercise's weight, the split squat and calf raise here, is for each dumbbell, as Hevy records it; the history Hevy brings back is in the same terms.
 
 ### Targets from the Athlete's Zones
 
@@ -198,23 +239,25 @@ The owner approved these decisions, which the sections above describe:
 Every other coaching number is a documented default, chosen within what the sources give or, where they give nothing, conservatively.
 They stand until the owner revisits them, and any change goes through the [golden scenarios](#golden-scenarios) and a new engine version.
 
-| Default                                      | Value                                                                                                                                                       | Basis                                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Taper length                                 | 3 Weeks for a marathon, 2 for a half marathon or an A ride of 150 km or more, 1 otherwise                                                                   | Bosquet and others (2007); Pfitzinger and Douglas for the marathon                     |
-| Taper shares of the training level           | 80, 65 and 45% over 3 Weeks; 70 and 50% over 2; 55% over 1                                                                                                  | Bosquet and others (2007), a 41 to 60% cut in volume; Mujika and Padilla (2003)        |
-| Peak and Build                               | Up to 2 Weeks of Peak, 2 once 6 Weeks are left before the Taper and 1 once 3 are, and up to 8 Weeks of Build, Base taking the rest                          | Bompa and Haff, a specific phase after a general one                                   |
-| Recovery after an Anchor                     | 2 Weeks after a marathon, 1 after any other A or B, none after a C; 50% of the training level, then 90% of it to build from                                 | Pfitzinger and Douglas on recovering from a marathon; the rest is our choice           |
-| B and C Goal Events inside the season        | A B Week at 80% with the 2 days before and the day after easy; a C trained through with the day before and after easy; either counted as a hard session     | The A, B and C race priorities of Friel's _Training Bible_; the numbers are our choice |
-| Days around a Goal Event                     | The day before easy and at most 40 minutes; the 2 days before an A or B easy; 3 easy days after an A and 1 after a B or C                                   | Pfitzinger and Douglas's race weeks; our choice                                        |
-| Training level after time off                | 90% after up to 3 days, 80% up to 7, 70% up to 14, 60% up to 28, 50% beyond                                                                                 | Our conservative choice; no single source sets it                                      |
-| Time off as rest                             | A recovery Week becomes a loading Week while the restart after 4 or more days off still runs                                                                | Our choice: the time off already gave the rest                                         |
-| Strength after an illness, injury or surgery | None for the 7 days of the restart                                                                                                                          | Our conservative choice                                                                |
-| No Goal Event                                | 12 Weeks of Base                                                                                                                                            | Bompa and Haff's general preparation; our choice of length                             |
-| Sport split                                  | 60 to 40 when the other Sport has a Goal Event, 75 to 25 when it does not                                                                                   | Section 4.2 of the [product brief](../../../PRODUCT.md)                                |
-| Long session shares                          | A long run 30% of the Week's running, 40% below 5 hours; a long ride 40% of the Week's riding; the other Sport's long session once it has 150 minutes       | Daniels, 25 to 30% at higher mileage; beginner half-marathon plans for the 40%         |
-| Long session caps                            | A long run 90 minutes towards a 10 km, 120 a half marathon, 180 a marathon, 75 otherwise; a long ride 210, or 330 towards 150 km or more, and 150 otherwise | Pfitzinger and Douglas; Coggan and Allen                                               |
-| Work in a hard run                           | Threshold work at most 10% of the Week's running, VO2max work 8%, race-pace work 20%                                                                        | Daniels for threshold and interval pace; race pace is our choice                       |
-| A Goal Event's own Training Load             | Left out of its Week's Training Load                                                                                                                        | Our simplification until the engine estimates it                                       |
+| Default                                      | Value                                                                                                                                                                                   | Basis                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Taper length                                 | 3 Weeks for a marathon, 2 for a half marathon or an A ride of 150 km or more, 1 otherwise                                                                                               | Bosquet and others (2007); Pfitzinger and Douglas for the marathon                     |
+| Taper shares of the training level           | 80, 65 and 45% over 3 Weeks; 70 and 50% over 2; 55% over 1                                                                                                                              | Bosquet and others (2007), a 41 to 60% cut in volume; Mujika and Padilla (2003)        |
+| Peak and Build                               | Up to 2 Weeks of Peak, 2 once 6 Weeks are left before the Taper and 1 once 3 are, and up to 8 Weeks of Build, Base taking the rest                                                      | Bompa and Haff, a specific phase after a general one                                   |
+| Recovery after an Anchor                     | 2 Weeks after a marathon, 1 after any other A or B, none after a C; 50% of the training level, then 90% of it to build from                                                             | Pfitzinger and Douglas on recovering from a marathon; the rest is our choice           |
+| B and C Goal Events inside the season        | A B Week at 80% with the 2 days before and the day after easy; a C trained through with the day before and after easy; either counted as a hard session                                 | The A, B and C race priorities of Friel's _Training Bible_; the numbers are our choice |
+| Days around a Goal Event                     | The day before easy and at most 40 minutes; the 2 days before an A or B easy; 3 easy days after an A and 1 after a B or C                                                               | Pfitzinger and Douglas's race weeks; our choice                                        |
+| Training level after time off                | 90% after up to 3 days, 80% up to 7, 70% up to 14, 60% up to 28, 50% beyond                                                                                                             | Our conservative choice; no single source sets it                                      |
+| Time off as rest                             | A recovery Week becomes a loading Week while the restart after 4 or more days off still runs                                                                                            | Our choice: the time off already gave the rest                                         |
+| Strength after an illness, injury or surgery | None for the 7 days of the restart                                                                                                                                                      | Our conservative choice                                                                |
+| No Goal Event                                | 12 Weeks of Base                                                                                                                                                                        | Bompa and Haff's general preparation; our choice of length                             |
+| Sport split                                  | 60 to 40 when the other Sport has a Goal Event, 75 to 25 when it does not                                                                                                               | Section 4.2 of the [product brief](../../../PRODUCT.md)                                |
+| Long session shares                          | A long run 30% of the Week's running, 40% below 5 hours; a long ride 40% of the Week's riding; the other Sport's long session once it has 150 minutes                                   | Daniels, 25 to 30% at higher mileage; beginner half-marathon plans for the 40%         |
+| Long session caps                            | A long run 90 minutes towards a 10 km, 120 a half marathon, 180 a marathon, 75 otherwise; a long ride 210, or 330 towards 150 km or more, and 150 otherwise                             | Pfitzinger and Douglas; Coggan and Allen                                               |
+| Work in a hard run                           | Threshold work at most 10% of the Week's running, VO2max work 8%, race-pace work 20%                                                                                                    | Daniels for threshold and interval pace; race pace is our choice                       |
+| A Goal Event's own Training Load             | Left out of its Week's Training Load                                                                                                                                                    | Our simplification until the engine estimates it                                       |
+| Strength weight                              | Two reps in reserve: a cue without history, and with it the weight that leaves them, by Epley's estimate from sets of 1 to 10 reps, at most the heaviest lifted, rounded down to 2.5 kg | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate             |
+| Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                                                        | The two to three minutes common for heavy compound lifts; our choice for the rest      |
 
 ## Golden scenarios
 
@@ -241,7 +284,7 @@ CI never writes a plan file, so a missing or changed one fails there too.
 
 All of them are unit tests, with no database.
 
-- `season.spec.ts`, `load.spec.ts`, `week.spec.ts`, `interruptions.spec.ts`, `targets.spec.ts` and `render.spec.ts` test each rule through `planSeason`.
+- `season.spec.ts`, `load.spec.ts`, `week.spec.ts`, `interruptions.spec.ts`, `targets.spec.ts`, `exercises.spec.ts` and `render.spec.ts` test each rule through `planSeason`.
 - `properties.spec.ts` uses fast-check on random inputs, with start dates across a dozen years, leap days and the weeks the clocks change among them:
   - nothing inside an Interruption that stops training, no Goal Event inside any Interruption, and only easy, allowed Workouts under a Restriction;
   - no Week over the load limit, and no limit below two easy hours;
@@ -264,6 +307,7 @@ All of them are unit tests, with no database.
 - Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
+- Choosing Exercises for the Athlete or their equipment: every strength Workout of a template has the same Exercises, and the weight grows only as the history does.
 
 ## Layout
 
@@ -278,6 +322,7 @@ All of them are unit tests, with no database.
 | `week.ts`        | Filling one Week                                                        |
 | `plan-season.ts` | The season Week by Week, with the training level and the load limit     |
 | `templates.ts`   | The Workout Templates                                                   |
+| `exercises.ts`   | The Exercises the strength templates use, and their weights             |
 | `intensity.ts`   | Intensity bands and Training Load                                       |
 | `targets.ts`     | Targets in the Athlete's own numbers and Zones                          |
 | `render.ts`      | The plan as text                                                        |
@@ -289,8 +334,10 @@ All of them are unit tests, with no database.
 - Bosquet, Montpetit, Arvisais and Mujika (2007), "Effects of tapering on performance: a meta-analysis", _Medicine and Science in Sports and Exercise_.
 - Coggan and Allen, _Training and Racing with a Power Meter_.
 - Daniels, _Daniels' Running Formula_.
+- Epley (1985), _Boyd Epley Workout_, the source of the one-repetition maximum estimate.
 - Friel, _The Cyclist's Training Bible_.
 - Gabbett (2016), "The training-injury prevention paradox: should athletes be training smarter and harder?", _British Journal of Sports Medicine_.
+- Helms, Cronin, Storey and Zourdos (2016), "Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training", _Strength and Conditioning Journal_.
 - Kenneally, Casado and Santos-Concejero (2018), "The effect of periodization and training intensity distribution on middle- and long-distance running performance: a systematic review", _International Journal of Sports Physiology and Performance_.
 - Mujika and Padilla (2003), "Scientific bases for precompetition tapering strategies", _Medicine and Science in Sports and Exercise_.
 - Nielsen and others (2014), "Excessive progression in weekly running distance and risk of running-related injuries", _Journal of Orthopaedic and Sports Physical Therapy_.

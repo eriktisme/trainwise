@@ -30,22 +30,25 @@ const DRAFT = '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a78'
 const ATHLETE = '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a79'
 
 describe('the Season Plan an Update carries', () => {
-  // Every page carries both, so a long season must not make each Update heavy.
-  it('fits the longest golden season, current and Draft, in under 100 KB', () => {
-    const sent = seasonPlansForPhone(
-      {
-        current: {
-          ...versionOf('two-event', CURRENT),
-          approvedAt: new Date('2026-12-02T08:00:00Z'),
+  // Every page carries both, so a long season must not make each Update heavy; a Draft usually re-plans the same season.
+  it.each(Object.keys(SCENARIOS))(
+    'fits the %s season, as current and as Draft, in under 100 KB',
+    (scenario) => {
+      const sent = seasonPlansForPhone(
+        {
+          current: {
+            ...versionOf(scenario, CURRENT),
+            approvedAt: new Date('2026-12-02T08:00:00Z'),
+          },
+          draft: versionOf(scenario, DRAFT),
         },
-        draft: versionOf('two-a-events', DRAFT),
-      },
-      ATHLETE
-    )
+        ATHLETE
+      )
 
-    expect(SeasonPlans.parse(sent)).toEqual(sent)
-    expect(JSON.stringify(sent).length).toBeLessThan(100_000)
-  })
+      expect(SeasonPlans.parse(sent)).toEqual(sent)
+      expect(JSON.stringify(sent).length).toBeLessThan(100_000)
+    }
+  )
 
   it("keeps each Workout's sets, Zone and Goal Event, so the week reads as the engine planned it", () => {
     const { current } = seasonPlansForPhone(
@@ -92,6 +95,62 @@ describe('the Season Plan an Update carries', () => {
 
     expect(sent).toEqual(
       keyedWorkoutsOf(version.plan).map(({ key }) => workoutIdOf(ATHLETE, key))
+    )
+  })
+
+  it("carries each strength Workout's exercises, and none for one stored before they were structured", () => {
+    const version = versionOf('two-event', CURRENT)
+    const strengthOf = (plan: SeasonPlanVersion['plan']) => {
+      const { current } = seasonPlansForPhone(
+        {
+          current: { ...version, plan, approvedAt: new Date() },
+          draft: null,
+        },
+        ATHLETE
+      )
+      return (
+        current?.phases.flatMap((phase) =>
+          phase.weeks.flatMap((week) =>
+            week.workouts
+              .filter((each) => each.kind === 'strength')
+              .map((each) =>
+                each.exerciseList === undefined
+                  ? undefined
+                  : current.exerciseLists?.[each.exerciseList]
+              )
+          )
+        ) ?? []
+      )
+    }
+    // An engine before 1.3.0 stored them as text, as the oldest Versions still hold them.
+    const legacy = {
+      ...version.plan,
+      phases: version.plan.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) => ({
+          ...week,
+          workouts: week.workouts.map((each) =>
+            each.kind === 'strength'
+              ? { ...each, exercises: ['back squat 3x6'] as unknown as [] }
+              : each
+          ),
+        })),
+      })),
+    }
+
+    const [first] = strengthOf(version.plan)
+    expect(first?.[0]).toEqual({
+      exercise: 'back-squat',
+      sets: 3,
+      reps: 6,
+      seconds: null,
+      eachSide: false,
+      restSeconds: 180,
+      kilograms: null,
+      repsInReserve: 2,
+    })
+    expect(strengthOf(legacy)).toEqual(
+      strengthOf(version.plan).map(() => undefined)
     )
   })
 })

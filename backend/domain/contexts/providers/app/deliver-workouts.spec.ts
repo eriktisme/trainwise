@@ -92,7 +92,7 @@ const strength = (date: string): StrengthWorkout => ({
   template: 'strength-maintenance',
   minutes: 30,
   trainingLoad: 15,
-  exercises: ['back squat 3x6'],
+  exercises: [],
   reasons: [],
 })
 

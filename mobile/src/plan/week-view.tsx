@@ -87,6 +87,7 @@ function Day({ day }: { readonly day: WeekDay }) {
           [
             workout.title,
             spokenDetail(workout.detail),
+            ...workout.exercises.map(({ text }) => spokenDetail(text)),
             workout.status === undefined || workout.status === 'today'
               ? ''
               : STATUS_WORDS[workout.status],
@@ -127,23 +128,36 @@ function Day({ day }: { readonly day: WeekDay }) {
           </View>
         ) : (
           day.workouts.map((workout) => (
-            <View
-              key={workout.key}
-              className="flex-row flex-wrap items-center gap-x-2"
-            >
-              <View
-                className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
-              />
-              <View className="flex-1">
-                <Text className="font-medium">{workout.title}</Text>
-                <Text variant="caption">{workout.detail}</Text>
-              </View>
-              {workout.status === undefined ? null : (
-                <NativeText
-                  className={`font-sans text-xs font-semibold ${STATUS_TONES[workout.status]}`}
+            <View key={workout.key} className="gap-1.5">
+              <View className="flex-row items-center gap-x-2">
+                <View
+                  className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
+                />
+                <View
+                  className={`flex-1 gap-x-2 ${stacked ? '' : 'flex-row items-center'}`}
                 >
-                  {STATUS_WORDS[workout.status]}
-                </NativeText>
+                  <View className={stacked ? '' : 'flex-1'}>
+                    <Text className="font-medium">{workout.title}</Text>
+                    <Text variant="caption">{workout.detail}</Text>
+                  </View>
+                  {workout.status === undefined ? null : (
+                    <NativeText
+                      className={`font-sans text-xs font-semibold ${STATUS_TONES[workout.status]}`}
+                    >
+                      {STATUS_WORDS[workout.status]}
+                    </NativeText>
+                  )}
+                </View>
+              </View>
+              {workout.exercises.length === 0 ? null : (
+                // Under the title, past the dot, so the dot and status stay beside the title.
+                <View className="ml-4 gap-0.5">
+                  {workout.exercises.map(({ key, text }) => (
+                    <Text key={key} variant="caption">
+                      {text}
+                    </Text>
+                  ))}
+                </View>
               )}
             </View>
           ))
