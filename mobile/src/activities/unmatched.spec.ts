@@ -50,6 +50,15 @@ describe('the Workout an unmatched Activity may have replaced', () => {
 
     expect(replaceableWorkout(RIDE, plan, new Set())).toBeUndefined()
   })
+
+  it('is never a later Workout, which answering would mark done early', () => {
+    const plan = [
+      workout(TWO_DAYS, '2026-12-07', 'cycling'),
+      workout(FAR, '2026-12-11', 'cycling'),
+    ]
+
+    expect(replaceableWorkout(RIDE, plan, new Set())?.id).toBe(TWO_DAYS)
+  })
 })
 
 describe('the answers an unmatched Activity offers', () => {

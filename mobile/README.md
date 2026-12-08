@@ -304,10 +304,12 @@ While a Draft asked for has not arrived, `isDrafting` says so and the tab shows 
 
 An Activity's screen shows how it went against its Workout once the server has matched them, from board ActivityDetail on the design canvas.
 The Workout's name becomes the title, a headline says whether it was done as planned, Time and Load say what was planned, and Step by step puts each planned step beside what was done in it.
+The headline says harder or lighter than planned when the server judged the load off target, by more than a tenth either way, and a planned step nothing was done in shows as Not done, so the table and the headline's count agree.
 Each step is measured the way its Sport is coached, pace first for running and power first for cycling, and says on target, or which way it was off, in words as well as colour, from `stepRows` in `src/activities/compare.ts`.
 
 An Activity that matched nothing asks once what it was, from board ActivityUnmatched: in place of a Workout, extra training, or a commute or not training.
-In place of is offered only when there is a Workout to name, the nearest one of the same Sport within a week that no other Activity counts as, from `replaceableWorkout` in `src/activities/unmatched.ts`.
+In place of is offered only when there is a Workout to name, the nearest one of the same Sport in the week up to the Activity's day that no other Activity counts as, from `replaceableWorkout` in `src/activities/unmatched.ts`.
+A later Workout is never offered, since answering would mark it done before its day.
 The answer saves `explainActivity`, whose apply in `src/activities/answer.ts` shows it at once and with no signal, and can be changed later.
 There is no effort rating yet, as the server has nowhere to keep one.
 

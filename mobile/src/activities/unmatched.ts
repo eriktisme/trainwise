@@ -21,8 +21,9 @@ const WITHIN_DAYS = 7
 
 /**
  * The Workout an unmatched Activity most likely stood in for: the nearest of
- * its Sport within a week that no other Activity counts as, the same day
- * first. A Goal Event is raced, never replaced.
+ * its Sport in the week up to its day that no other Activity counts as, the
+ * same day first. A later one is not offered, as answering would mark it done
+ * early, and a Goal Event is raced, never replaced.
  */
 export const replaceableWorkout = (
   activity: { readonly sport: Sport; readonly day: string },
@@ -37,16 +38,12 @@ export const replaceableWorkout = (
       taken.has(workout.id)
     )
       return []
-    const apart = Math.abs(daysBetween(activity.day, workout.date))
-    return apart > WITHIN_DAYS ? [] : [{ workout, apart, id: workout.id }]
+    const apart = daysBetween(workout.date, activity.day)
+    return apart < 0 || apart > WITHIN_DAYS
+      ? []
+      : [{ workout, apart, id: workout.id }]
   })
-  near.sort((a, b) =>
-    a.apart === b.apart
-      ? a.workout.date < b.workout.date
-        ? -1
-        : 1
-      : a.apart - b.apart
-  )
+  near.sort((a, b) => a.apart - b.apart)
   const nearest = near[0]
   return nearest === undefined
     ? undefined
