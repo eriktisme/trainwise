@@ -140,6 +140,61 @@ describe('setting when the Athlete can train', () => {
   })
 })
 
+const sportsShown = (db: PhoneDatabase) =>
+  db.select({ sports: schema.chosenSports.sports }).from(schema.chosenSports).get()
+    ?.sports
+
+describe('choosing what the Athlete trains', () => {
+  it('shows at once in one order, and never shows a choice TrainWise would refuse', () => {
+    const db = openDatabase()
+
+    save(db, 'chooseSports', { sports: ['strength', 'running'] })
+    save(db, 'chooseSports', { sports: ['strength'] })
+
+    expect(sportsShown(db)).toEqual(['running', 'strength'])
+  })
+
+  it('shows what an Update brings once TrainWise confirmed it', async () => {
+    const db = openDatabase()
+
+    await runUpdate({
+      db,
+      fetchPage: async () => ({
+        ok: true,
+        data: {
+          activities: { changed: [], removed: [] },
+          chosenSports: { sports: ['cycling'] },
+          cursor: `cursor-${(made += 1)}`,
+          hasMore: false,
+        },
+      }),
+    })
+
+    expect(sportsShown(db)).toEqual(['cycling'])
+  })
+
+  it('goes back to what TrainWise holds once refused', async () => {
+    const db = openDatabase()
+    await runUpdate({
+      db,
+      fetchPage: async () => ({
+        ok: true,
+        data: {
+          activities: { changed: [], removed: [] },
+          chosenSports: { sports: ['cycling'] },
+          cursor: `cursor-${(made += 1)}`,
+          hasMore: false,
+        },
+      }),
+    })
+    const chosen = save(db, 'chooseSports', { sports: ['running'] })
+
+    await sendWaiting({ db, post: refusing([chosen]) })
+
+    expect(sportsShown(db)).toEqual(['cycling'])
+  })
+})
+
 describe('time off', () => {
   it('shows at once when added or changed', () => {
     const db = openDatabase()

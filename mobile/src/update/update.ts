@@ -1,6 +1,7 @@
 import type {
   Activity,
   Availability,
+  ChosenSports,
   ImportProgress,
   Interruption,
   MissedWorkout,
@@ -92,6 +93,22 @@ const replaceAvailability = (
   const held = tx.select().from(schema.confirmedAvailability).all()
   if (sameRows(held, rows)) return
   for (const table of [schema.confirmedAvailability, schema.availability]) {
+    tx.delete(table).run()
+    for (const row of rows) tx.insert(table).values(row).run()
+  }
+}
+
+const CHOSEN_SPORTS_ID = 1
+
+// Whole on every page, as Availability is.
+const replaceChosenSports = (
+  tx: PhoneDatabase,
+  chosen: ChosenSports | null
+): void => {
+  const rows = chosen === null ? [] : [{ id: CHOSEN_SPORTS_ID, ...chosen }]
+  const held = tx.select().from(schema.confirmedChosenSports).all()
+  if (sameRows(held, rows)) return
+  for (const table of [schema.confirmedChosenSports, schema.chosenSports]) {
     tx.delete(table).run()
     for (const row of rows) tx.insert(table).values(row).run()
   }
@@ -250,6 +267,8 @@ export const storePage = (
     // Absent from an API older than them, which leaves what the phone has.
     if (page.availability !== undefined)
       replaceAvailability(tx, page.availability)
+    if (page.chosenSports !== undefined)
+      replaceChosenSports(tx, page.chosenSports)
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)
     if (page.seasonPlans !== undefined) replaceSeasonPlans(tx, page.seasonPlans)
@@ -268,7 +287,7 @@ export const storePage = (
     if (pending) rebuild(tx, applies)
     // Left as it was by an API that predates it.
     if (page.import !== undefined) writeImportProgress(tx, page.import)
-    // After Availability, so setup's guard never sees the first Update done without the Availability it brought, and bounces.
+    // After Availability and the Chosen Sports, so setup's guards never see the first Update done without what it brought, and bounce.
     // Updated only once caught up, so a screen never claims to be current halfway through.
     writeUpdateState(
       tx,

@@ -1,5 +1,6 @@
 import type {
   ActivityMatch,
+  ChosenSport,
   GoalEventSport,
   InterruptionType,
   PlannedExercise,
@@ -227,6 +228,25 @@ export const confirmedAvailability = sqliteTable(
   'confirmed_availability',
   availabilityColumns(),
   (table) => [check('confirmed_availability_one_row', sql`${table.id} = 1`)]
+)
+
+const chosenSportsColumns = () => ({
+  id: integer('id').primaryKey(),
+  sports: text('sports', { mode: 'json' }).$type<ChosenSport[]>().notNull(),
+})
+
+/** The Sports the Athlete chose to train, in a single row, with their unsent change on top. */
+export const chosenSports = sqliteTable(
+  'chosen_sports',
+  chosenSportsColumns(),
+  (table) => [check('chosen_sports_one_row', sql`${table.id} = 1`)]
+)
+
+/** The Chosen Sports as TrainWise last confirmed them, which `chosen_sports` is rebuilt from. */
+export const confirmedChosenSports = sqliteTable(
+  'confirmed_chosen_sports',
+  chosenSportsColumns(),
+  (table) => [check('confirmed_chosen_sports_one_row', sql`${table.id} = 1`)]
 )
 
 // Only type, dates and restriction: an illness, injury or surgery is health data.

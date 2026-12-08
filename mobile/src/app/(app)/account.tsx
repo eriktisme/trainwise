@@ -13,7 +13,7 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 
 /**
  * The account menu, a sheet over Home that the avatar opens: the Athlete's
- * profile, when they can train, their time off, their Intervals.icu
+ * profile, what and when they train, their time off, their Intervals.icu
  * connection, signing out, and deleting the account.
  */
 export default function AccountSheet() {
@@ -47,6 +47,11 @@ export default function AccountSheet() {
           title="Your profile"
           detail="Thresholds and zones"
           onPress={() => router.replace('/profile')}
+        />
+        <ListRow
+          testID="open-sports"
+          title="What you train"
+          onPress={() => router.replace('/sports')}
         />
         <ListRow
           testID="open-availability"
