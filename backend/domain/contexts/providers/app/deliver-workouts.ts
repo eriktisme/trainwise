@@ -1,5 +1,7 @@
 import type { GoalEvent, SeasonPlan } from '@/domain/engine'
 
+import { dayIn } from '@/domain/platform/time-zone'
+
 import {
   changesFor,
   type Delivery,
@@ -71,6 +73,8 @@ export interface DeliverWorkoutsPorts extends AskIntervalsPorts {
   readonly claim: (leaseId: string) => Promise<Claim>
   /** Reads, as the Athlete, in a transaction of its own. */
   readonly read: () => Promise<DeliveryState>
+  /** Whether an Activity is matched to a Workout of the Athlete's on that day, read as they are. */
+  readonly doneOn: (day: string) => Promise<boolean>
   /** Saves each Delivery's status while the lease holds; false once it does not. */
   readonly mark: (
     lease: Lease,
@@ -115,6 +119,22 @@ const failureOf = (outcome: Failed['outcome']): DeliveryFailure => {
   return 'not connected'
 }
 
+/** The days a run may change: today only with a zone, and only while its Workout is not done yet. */
+export const windowFor = async (
+  ports: {
+    readonly now: () => number
+    readonly doneOn: (day: string) => Promise<boolean>
+  },
+  timeZone: string | null
+) => {
+  const now = new Date(ports.now())
+  return deliveryWindow(
+    now,
+    timeZone,
+    timeZone !== null && (await ports.doneOn(dayIn(now, timeZone)))
+  )
+}
+
 /** Brings the Athlete's Intervals.icu calendar in step with the next seven days of their approved Season Plan, one run at a time. */
 export const deliverWorkouts = async (
   ports: DeliverWorkoutsPorts
@@ -126,7 +146,7 @@ export const deliverWorkouts = async (
   try {
     // Read only once the lease is held, so no run still sending an older plan can land after this one.
     const { approved, deliveries, timeZone } = await ports.read()
-    const window = deliveryWindow(new Date(ports.now()), timeZone)
+    const window = await windowFor(ports, timeZone)
     const wanted =
       approved === null
         ? []

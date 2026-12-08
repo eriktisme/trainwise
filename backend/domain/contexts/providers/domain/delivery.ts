@@ -74,10 +74,15 @@ export interface DeliveryWindow {
   readonly forgetBefore: string
 }
 
-/** The Athlete's seven days from their own today, or, with no time zone, from the first day not yet begun anywhere but in the furthest east. */
+/**
+ * The Athlete's seven days from their own today, or from tomorrow once
+ * today's Workout is done, so its event stays as it was done; with no time
+ * zone, from the first day not yet begun anywhere but in the furthest east.
+ */
 export const deliveryWindow = (
   now: Date,
-  timeZone: string | null
+  timeZone: string | null,
+  todayDone = false
 ): DeliveryWindow => {
   if (timeZone === null)
     return {
@@ -87,7 +92,11 @@ export const deliveryWindow = (
     }
   const today = dayIn(now, timeZone)
   const start = Date.parse(`${today}T00:00:00Z`)
-  return { from: today, to: dayAt(start + 6 * DAY_MS), forgetBefore: today }
+  return {
+    from: todayDone ? dayAt(start + DAY_MS) : today,
+    to: dayAt(start + 6 * DAY_MS),
+    forgetBefore: today,
+  }
 }
 
 const TITLES: Readonly<Record<TemplateName, string>> = {

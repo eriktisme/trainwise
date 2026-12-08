@@ -19,6 +19,7 @@ import {
   type PlannedWorkout,
   recordActivities,
   updatePositionOf,
+  workoutDoneOn,
 } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import { connect, type Connection } from '@/domain/db/connection'
@@ -127,13 +128,18 @@ afterAll(async () => {
 
 describe("a Synthetic Athlete's Workouts", () => {
   it('match the Activities done as them, which the next Update brings with their Match', async () => {
-    const { changes, missed } = await asAthlete(async (athlete) => {
+    const { changes, missed, done } = await asAthlete(async (athlete) => {
       const before = await updatePositionOf(athlete)
       await recordActivities(athlete, [doneAs(first)])
       await matchAfterBoth(athlete)
       return {
         changes: await activityChangesAfter(athlete, before, 100),
         missed: await missedWorkoutsOf(athlete),
+        // What sending to the watch reads before it changes the Athlete's today.
+        done: [
+          await workoutDoneOn(athlete, first.date),
+          await workoutDoneOn(athlete, second.date),
+        ],
       }
     })
 
@@ -146,6 +152,7 @@ describe("a Synthetic Athlete's Workouts", () => {
     ])
     expect(missed.map((workout) => workout.workoutId)).toContain(second.id)
     expect(missed.map((workout) => workout.workoutId)).not.toContain(first.id)
+    expect(done).toEqual([true, second.date === first.date])
   })
 
   it('are no longer missed once their Activity arrives late, and matching again changes nothing', async () => {

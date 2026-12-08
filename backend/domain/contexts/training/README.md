@@ -37,7 +37,7 @@ A measure a device did not record, such as the distance of a strength session, i
 - **Across athletes.** A query across athletes sees every real Athlete's Activities and no Synthetic Athlete's, as [Looking across athletes](../../../README.md#looking-across-athletes) explains.
 - **Erasing.** `trainingEraser` deletes every Activity of an Athlete whose account is erased, the IDs of those removed and their place in the Update, as [erasing an account](../../erasure/README.md) describes.
 - **Erasing matches.** `trainingEraser` also deletes what each Activity matched and the Athlete's Missed Workouts.
-- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
+- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
 
 ## Matching Activities to Workouts
 

@@ -45,6 +45,7 @@ export type { Explanation } from './app/explain-activity'
 export type { Matched } from './app/match-activities'
 export { MATCH_WINDOW_DAYS } from './app/match-activities'
 export { missedWorkoutsOf } from './queries/missed-workouts'
+export { workoutDoneOn } from './queries/workouts-done'
 export {
   type ActivityChanges,
   type ChangedActivity,

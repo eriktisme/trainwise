@@ -8,6 +8,7 @@ import {
 import { currentSeasonPlanOf } from '@/domain/contexts/planning'
 import {
   numberWaitingActivities,
+  workoutDoneOn,
   recordActivitiesFrom,
   removeActivitiesFrom,
   removeEveryActivityFrom,
@@ -490,6 +491,8 @@ export const clearIntervalsCalendar = async (
       )
     },
     timeZone: async () => (await asAthlete(timeZoneOf)) ?? null,
+    doneOn: async (day) =>
+      (await asAthlete((athlete) => workoutDoneOn(athlete, day))) === true,
     connections: {
       find: (provider) =>
         asAthlete((athlete) =>
@@ -540,6 +543,8 @@ export const deliverIntervalsWorkouts = async (
           timeZone: await timeZoneOf(athlete),
         }
       })) ?? { approved: null, deliveries: [], timeZone: null },
+    doneOn: async (day) =>
+      (await asAthlete((athlete) => workoutDoneOn(athlete, day))) === true,
     mark: async (lease, marked) =>
       (await asAthlete(async (athlete) => {
         // Nothing is written for a run another has taken over, or for a Connection gone meanwhile.
