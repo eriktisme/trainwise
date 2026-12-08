@@ -75,6 +75,7 @@ export function LastActivity({
         {note === undefined ? null : <Text variant="caption">{note}</Text>}
         <Button
           testID="see-last-activity"
+          variant="outline"
           label={seeLabel(activity.sport)}
           onPress={() => router.push(`/activity/${activity.id}`)}
         />
@@ -108,7 +109,9 @@ export function ThisWeek({
         </Text>
       </View>
       {glance === undefined ? null : <DayMarks days={glance.days} />}
-      {week.total === 0 ? null : <WeekBar week={week} />}
+      {week.total === 0 && glance === undefined ? null : (
+        <WeekBar week={week} of={glance?.plannedSeconds} />
+      )}
     </View>
   )
 }
@@ -118,6 +121,7 @@ const MARK_BOXES = {
   missed: 'border border-caution',
   planned: 'border border-border',
   rest: '',
+  outside: '',
 } as const
 
 // Each mark has its own shape, so none is told by colour alone.

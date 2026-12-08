@@ -135,7 +135,7 @@ export const todayOf = (
 }
 
 /** How a day of the Week reads at a glance: done, missed, today, planned, or rest. */
-export type DayMark = 'done' | 'missed' | 'planned' | 'rest'
+export type DayMark = 'done' | 'missed' | 'planned' | 'rest' | 'outside'
 
 export interface GlanceDay {
   readonly day: string
@@ -161,12 +161,14 @@ const SPOKEN_MARKS: Readonly<Record<DayMark, string>> = {
   missed: 'missed',
   planned: 'planned',
   rest: 'rest',
+  outside: 'not in your plan',
 }
 
 export interface WeekGlance {
   readonly days: readonly GlanceDay[]
   /** "6 h 10 of 9 h 30", the time trained of the time planned. */
   readonly caption: string
+  readonly plannedSeconds: number
 }
 
 /** This Week's seven days, each marked, and how much of its planned time is done. */
@@ -189,7 +191,7 @@ export const weekGlance = (
     ...track,
     waiting: [],
   }).map((day): GlanceDay => {
-    const mark = day.place === 'during' ? markOf(day) : 'rest'
+    const mark = day.place === 'during' ? markOf(day) : 'outside'
     return {
       day: day.day,
       letter: day.weekday.charAt(0),
@@ -201,5 +203,6 @@ export const weekGlance = (
   return {
     days,
     caption: `${formatDuration(doneSeconds(trained, week))} of ${formatDuration(week.minutes * 60)}`,
+    plannedSeconds: week.minutes * 60,
   }
 }

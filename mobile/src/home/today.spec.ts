@@ -167,6 +167,17 @@ describe('the week at a glance', () => {
     expect(both?.days[1]?.mark).toBe('done')
   })
 
+  it('never reads a day before the plan starts as rest', () => {
+    const glance = weekGlance(
+      { ...planOf([run]), startsOn: TUESDAY },
+      [],
+      TUESDAY,
+      NOTHING,
+      []
+    )
+    expect(glance?.days[0]?.mark).toBe('outside')
+  })
+
   it('is left out on a day the plan does not cover', () => {
     expect(
       weekGlance(planOf([run]), [], addDays(MONDAY, -1), NOTHING, [])
