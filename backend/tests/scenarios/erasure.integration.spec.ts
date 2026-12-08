@@ -41,7 +41,7 @@ const command = <N extends CommandName>(
   createdAt: new Date().toISOString(),
 })
 
-// Everything an Athlete can tell TrainWise or have it bring in: a Connection, its Import, Activities, Thresholds, a Goal Event, Availability, time off, an approved Season Plan, and the messages and Commands that carried them.
+// Everything an Athlete can tell TrainWise or have it bring in: a Connection, its Import, Activities, Thresholds, a Goal Event, Availability, time off, an approved Season Plan and the Workouts it sent, and the messages and Commands that carried them.
 const athleteWithEverything = async (userId: string) => {
   const draft = uuidv7()
   const connection = await athletes.connectAs(userId)
@@ -64,7 +64,11 @@ const athleteWithEverything = async (userId: string) => {
             }),
             command('setAvailability', {
               hoursPerWeek: 6,
-              preferredDays: [{ day: 'sunday', times: ['morning'] }],
+              preferredDays: [
+                { day: 'tuesday', times: ['evening'] },
+                { day: 'thursday', times: ['evening'] },
+                { day: 'sunday', times: ['morning'] },
+              ],
               doubleDays: [],
               gymAccess: false,
             }),
@@ -72,7 +76,7 @@ const athleteWithEverything = async (userId: string) => {
               id: uuidv7(),
               type: 'surgery',
               startsOn: '2026-05-04',
-              endsOn: null,
+              endsOn: '2026-05-31',
               restriction: 'no-training',
             }),
             command('draftSeasonPlan', {
