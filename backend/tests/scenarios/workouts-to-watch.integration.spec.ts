@@ -7,7 +7,7 @@ import type { SeasonPlan } from '@/domain/engine'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
-import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import { asOwner, leaseFreed, runCron, waitForRows } from '@/tests/jobs'
 import {
   AVAILABILITY,
   command,
@@ -218,6 +218,8 @@ describe("an approved Season Plan on the Athlete's watch", () => {
     const user = 'user_erased_from_the_watch'
     const erased = await athletes.connectAs(user)
     await athletes.importEnded(erased)
+    // The run connecting started, so it cannot put off the approval's run until the queue retries it.
+    await leaseFreed(ownerUrl, erased.athleteId)
     const versionId = await approvePlan(AVAILABILITY, user)
     const planned = await plannedOnTheWatch(versionId)
     await deliveriesAre(
@@ -226,6 +228,8 @@ describe("an approved Season Plan on the Athlete's watch", () => {
         rows.every(({ status }) => status === 'sent'),
       erased.athleteId
     )
+    // A run marks its Workouts sent before it lets go of the lease, and erasing meanwhile is put off.
+    await leaseFreed(ownerUrl, erased.athleteId)
     await athletes.fake('/_fake/events/fail', { status: 503, times: 1 })
 
     const delayed = await athletes.as(user, '/v1/me', { method: 'DELETE' })

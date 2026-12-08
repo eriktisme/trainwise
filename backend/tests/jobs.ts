@@ -42,6 +42,14 @@ export const waitForRows = async (
   }
 }
 
+/** Waits until a run sending the Athlete's Workouts has taken the lease and let it go, since the row stays once freed. */
+export const leaseFreed = (ownerUrl: string, athleteId: string) =>
+  waitForRows(
+    ownerUrl,
+    `select lease from providers.delivery_leases where athlete_id = '${athleteId}'`,
+    (rows) => rows.length === 1 && rows[0]?.lease === null
+  )
+
 export const asOwner = async (
   ownerUrl: string,
   query: string,
