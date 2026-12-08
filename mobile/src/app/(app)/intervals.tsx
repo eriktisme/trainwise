@@ -3,6 +3,7 @@ import { Alert, View } from 'react-native'
 
 import { formatDate } from '@/format/format'
 import { type IntervalsState, useIntervals } from '@/providers/intervals'
+import { INTERVALS_ACCESS } from '@/providers/intervals-settings'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
@@ -34,10 +35,7 @@ export default function IntervalsScreen() {
           busy={busy}
           act={(action) => startTransition(() => act(action))}
         />
-        <Text variant="caption">
-          TrainWise reads your training and puts your planned workouts on your
-          Intervals.icu calendar. It changes nothing else there.
-        </Text>
+        <Text variant="caption">{INTERVALS_ACCESS}</Text>
       </Screen>
     </View>
   )
@@ -120,7 +118,7 @@ function Connection({
         <Text variant="caption">
           {connected
             ? `Since ${formatDate(new Date(state.connectedAt))}`
-            : 'TrainWise reads your training history from Intervals.icu.'}
+            : 'Connect it so your runs and rides reach TrainWise and your workouts reach your watch.'}
         </Text>
       </View>
       {busy ? (

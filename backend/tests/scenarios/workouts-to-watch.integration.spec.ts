@@ -1,5 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import type { CommandPayload } from '@repo/contracts'
+import { type CommandPayload, UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -168,6 +168,23 @@ describe("an approved Season Plan on the Athlete's watch", () => {
     expect(
       sent.map(({ event_id }) => Number(event_id)).toSorted((a, b) => a - b)
     ).toEqual((await eventsOf()).map(({ id }) => id).toSorted((a, b) => a - b))
+  })
+
+  it("reaches the phone with the next Update, as each of the plan's Workouts' status", async () => {
+    const response = await athletes.as(USER, '/v1/updates')
+    const page = UpdatePage.parse(await response.json())
+
+    const workouts = new Map(
+      (page.seasonPlans?.current?.phases ?? [])
+        .flatMap((phase) => phase.weeks.flatMap((week) => week.workouts))
+        .map((workout) => [workout.id, workout.date])
+    )
+    const delivered = page.deliveries ?? []
+    expect(delivered.length).toBeGreaterThan(0)
+    for (const delivery of delivered) {
+      expect(delivery.status).toBe('sent')
+      expect(workouts.get(delivery.workoutId)).toBe(delivery.date)
+    }
   })
 
   it('moves to the days of a newly approved plan: changed Workouts are updated there and removed ones deleted', async () => {

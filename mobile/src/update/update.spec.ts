@@ -87,7 +87,7 @@ describe('runUpdate', () => {
     expect(names(db)).toEqual(['Long run', 'Easy run'])
   })
 
-  it('keeps which Workout each Activity carried out, and none for one waiting for an answer', async () => {
+  it('keeps which Workout each Activity carried out and how it compared, and none for one waiting for an answer', async () => {
     const db = openDatabase()
     const workoutId = '0193a1b2-0000-7000-8000-0000000000b1'
     const comparison = {
@@ -124,13 +124,23 @@ describe('runUpdate', () => {
         .select({
           id: schema.activities.id,
           workoutId: schema.activities.workoutId,
+          match: schema.activities.match,
         })
         .from(schema.activities)
         .orderBy(schema.activities.startedAt)
         .all()
     ).toEqual([
-      { id: EASY, workoutId },
-      { id: LONG, workoutId: null },
+      {
+        id: EASY,
+        workoutId,
+        match: {
+          status: 'matched',
+          workoutId,
+          workoutDate: '2026-12-05',
+          comparison,
+        },
+      },
+      { id: LONG, workoutId: null, match: { status: 'unmatched' } },
     ])
   })
 
@@ -256,6 +266,92 @@ describe('runUpdate', () => {
       ok: false,
       reason: 'failed',
     })
+  })
+})
+
+describe('what is on the watch and what was missed, on the phone', () => {
+  const SENT = '0193a1b2-0000-7000-8000-0000000000d1'
+  const FAILED = '0193a1b2-0000-7000-8000-0000000000d2'
+  const MISSED = '0193a1b2-0000-7000-8000-0000000000e1'
+
+  it('keeps the Deliveries and Missed Workouts each page carries, replacing them whole', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      {
+        ok: true,
+        data: {
+          ...page('c1', {}),
+          deliveries: [
+            {
+              workoutId: SENT,
+              date: '2026-12-09',
+              status: 'sending',
+              failure: null,
+              updatedAt: '2026-12-08T06:50:00Z',
+            },
+            {
+              workoutId: FAILED,
+              date: '2026-12-10',
+              status: 'failed',
+              failure: 'unreachable',
+              updatedAt: '2026-12-08T06:52:00Z',
+            },
+          ],
+          missedWorkouts: [{ workoutId: MISSED, date: '2026-12-07' }],
+        },
+      },
+      {
+        ok: true,
+        data: {
+          ...page('c2', {}),
+          deliveries: [
+            {
+              workoutId: SENT,
+              date: '2026-12-09',
+              status: 'sent',
+              failure: null,
+              updatedAt: '2026-12-08T06:51:00Z',
+            },
+          ],
+          missedWorkouts: [],
+        },
+      }
+    )
+
+    await runUpdate({ db, fetchPage })
+    const first = db.select().from(schema.missedWorkouts).all()
+    await runUpdate({ db, fetchPage })
+
+    expect(first).toEqual([{ workoutId: MISSED, date: '2026-12-07' }])
+    expect(db.select().from(schema.workoutDeliveries).all()).toEqual([
+      {
+        workoutId: SENT,
+        date: '2026-12-09',
+        status: 'sent',
+        failure: null,
+        updatedAt: new Date('2026-12-08T06:51:00Z'),
+      },
+    ])
+    expect(db.select().from(schema.missedWorkouts).all()).toEqual([])
+  })
+
+  it('keeps them when an older API says nothing about them', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      {
+        ok: true,
+        data: {
+          ...page('c1', {}),
+          missedWorkouts: [{ workoutId: MISSED, date: '2026-12-07' }],
+        },
+      },
+      { ok: true, data: page('c2', {}) }
+    )
+
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+
+    expect(db.select().from(schema.missedWorkouts).all()).toHaveLength(1)
   })
 })
 

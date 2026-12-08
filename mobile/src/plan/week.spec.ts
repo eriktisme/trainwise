@@ -13,7 +13,11 @@ import {
   weeksOf,
 } from './week'
 
-const NONE_DONE: ReadonlySet<string> = new Set()
+const NOTHING = {
+  done: new Set<string>(),
+  missed: new Set<string>(),
+  waiting: [],
+}
 
 // One Week as the Week view gets it, alone in its Phase.
 const alone = (
@@ -81,7 +85,7 @@ describe("a Week's days", () => {
     const [first] = weeks
     if (first === undefined) throw new Error('A week expected.')
 
-    const days = daysOf(first, [], '2026-12-01', SEASON, NONE_DONE)
+    const days = daysOf(first, [], '2026-12-01', SEASON, NOTHING)
 
     expect(days.map(({ weekday }) => weekday)).toEqual([
       'Mon',
@@ -111,7 +115,7 @@ describe("a Week's days", () => {
         ...SEASON,
         startsOn: '2026-12-02',
       },
-      NONE_DONE
+      NOTHING
     )
 
     expect(days.map(({ place }) => place).slice(0, 3)).toEqual([
@@ -129,10 +133,58 @@ describe("a Week's days", () => {
       workout('2026-12-05', 'cycling', 90, { id: rode }),
     ])
 
-    const days = daysOf(alone(both), [], '2026-12-01', SEASON, new Set([ran]))
+    const days = daysOf(alone(both), [], '2026-12-01', SEASON, {
+      ...NOTHING,
+      done: new Set([ran]),
+    })
 
     expect(days[1]?.workouts[0]?.status).toBe('done')
     expect(days[5]?.workouts[0]?.status).toBeUndefined()
+  })
+
+  it('says a Workout is missed once TrainWise marked it, unless an Activity has since carried it out', () => {
+    const ran = '0193a1b2-0000-7000-8000-0000000000a1'
+    const rode = '0193a1b2-0000-7000-8000-0000000000a2'
+    const both = week('2026-11-30', [
+      workout('2026-12-01', 'running', 45, { id: ran }),
+      workout('2026-12-05', 'cycling', 90, { id: rode }),
+    ])
+
+    const days = daysOf(alone(both), [], '2026-12-07', SEASON, {
+      ...NOTHING,
+      done: new Set([ran]),
+      missed: new Set([ran, rode]),
+    })
+
+    expect(days[1]?.workouts[0]?.status).toBe('done')
+    expect(days[5]?.workouts[0]?.status).toBe('missed')
+  })
+
+  it('shows an Activity that matched nothing on the day it was done, waiting for an answer', () => {
+    const [first] = weeks
+    if (first === undefined) throw new Error('A week expected.')
+    const lunch = {
+      id: '0193a1b2-0000-7000-8000-0000000000c1',
+      sport: 'cycling' as const,
+      name: 'Lunch ride',
+      startedAt: new Date(2026, 11, 3, 12, 10),
+      durationSeconds: 5520,
+    }
+
+    const days = daysOf(first, [], '2026-12-03', SEASON, {
+      ...NOTHING,
+      waiting: [lunch],
+    })
+
+    expect(days.map(({ waiting }) => waiting.map(({ id }) => id))).toEqual([
+      [],
+      [],
+      [],
+      [lunch.id],
+      [],
+      [],
+      [],
+    ])
   })
 
   it("names each Workout's Sport in words, and its sets and Zone", () => {
@@ -150,7 +202,7 @@ describe("a Week's days", () => {
       [],
       '2026-12-01',
       SEASON,
-      NONE_DONE
+      NOTHING
     )
 
     expect(wednesday?.workouts[0]).toMatchObject({
@@ -198,7 +250,7 @@ describe("a Week's days", () => {
       workout('2026-12-04', 'strength', 30),
     ])
 
-    const days = daysOf(alone(gym, lists), [], '2026-12-01', SEASON, NONE_DONE)
+    const days = daysOf(alone(gym, lists), [], '2026-12-01', SEASON, NOTHING)
 
     expect(
       days[2]?.workouts[0]?.exercises.map(({ text }) =>
@@ -234,13 +286,8 @@ describe("a Week's days", () => {
     ])
 
     const [line] =
-      daysOf(
-        alone(gym, [[squat, squat]]),
-        [],
-        '2026-12-01',
-        SEASON,
-        NONE_DONE
-      )[2]?.workouts ?? []
+      daysOf(alone(gym, [[squat, squat]]), [], '2026-12-01', SEASON, NOTHING)[2]
+        ?.workouts ?? []
 
     expect(new Set(line?.exercises.map(({ key }) => key)).size).toBe(2)
   })

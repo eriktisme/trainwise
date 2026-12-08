@@ -37,6 +37,7 @@ import {
   intervalsConnectionOf,
   intervalsImportOf,
   IntervalsWebhookBody,
+  workoutDeliveriesOf,
   type ProvidersSettings,
   startConnectingIntervals,
   type WebhookEvent,
@@ -45,7 +46,10 @@ import {
 } from '@/domain/contexts/providers'
 import { goalEventsOf, seasonPlansOf } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
-import { activityChangesAfter } from '@/domain/contexts/training'
+import {
+  activityChangesAfter,
+  missedWorkoutsOf,
+} from '@/domain/contexts/training'
 import {
   type AthleteScope,
   connect,
@@ -348,19 +352,34 @@ v1.get('/updates', updatesBudget, async (c) => {
     availability,
     interruptions,
     seasonPlans,
+    deliveries,
+    missedWorkouts,
     athleteId,
     timeZone,
-  } = await asSignedInAthlete(c, async (scope) => ({
-    timeZone: await keepSentTimeZone(scope, c.req.header(TIME_ZONE_HEADER)),
-    athleteId: scope.athleteId,
-    stored: await activityChangesAfter(scope, after.position, UPDATE_PAGE_SIZE),
-    imported: await intervalsImportOf(scope),
-    thresholds: await thresholdsOf(scope),
-    goalEvents: await goalEventsOf(scope),
-    availability: await availabilityOf(scope),
-    interruptions: await interruptionsOf(scope),
-    seasonPlans: await seasonPlansOf(scope),
-  }))
+  } = await asSignedInAthlete(c, async (scope) => {
+    const plans = await seasonPlansOf(scope)
+    return {
+      timeZone: await keepSentTimeZone(scope, c.req.header(TIME_ZONE_HEADER)),
+      athleteId: scope.athleteId,
+      stored: await activityChangesAfter(
+        scope,
+        after.position,
+        UPDATE_PAGE_SIZE
+      ),
+      imported: await intervalsImportOf(scope),
+      thresholds: await thresholdsOf(scope),
+      goalEvents: await goalEventsOf(scope),
+      availability: await availabilityOf(scope),
+      interruptions: await interruptionsOf(scope),
+      seasonPlans: plans,
+      deliveries: await workoutDeliveriesOf(scope),
+      // Only the current plan's, the days the phone shows, so the list never outgrows one season.
+      missedWorkouts:
+        plans.current === null
+          ? []
+          : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
+    }
+  })
   // Never the zone itself, which says roughly where the Athlete is.
   if (timeZone === 'refused')
     log({
@@ -408,6 +427,14 @@ v1.get('/updates', updatesBudget, async (c) => {
         )
           ? undefined
           : seasonPlansForPhone(seasonPlans, athleteId),
+      deliveries: deliveries.map((delivery) => ({
+        ...delivery,
+        updatedAt: delivery.updatedAt.toISOString(),
+      })),
+      missedWorkouts: missedWorkouts.map(({ workoutId, date }) => ({
+        workoutId,
+        date,
+      })),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),

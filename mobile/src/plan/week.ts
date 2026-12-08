@@ -143,9 +143,33 @@ const LONG_WEEKDAYS = [
 
 /**
  * How a Workout went: done once an Activity matched to it, or named in the
- * Athlete's answer, reaches the phone. Missed comes once missed Workouts do.
+ * Athlete's answer, reaches the phone, and missed once TrainWise marked it so.
  */
 export type WorkoutStatus = 'today' | 'done' | 'missed' | undefined
+
+/** What the Athlete did against the plan, as the phone holds it. */
+export interface WeekTrack {
+  /** The IDs of the Workouts an Activity carried out. */
+  readonly done: ReadonlySet<string>
+  /** The IDs of the Workouts TrainWise marked missed. */
+  readonly missed: ReadonlySet<string>
+  /** Activities that matched nothing and wait for the Athlete to say what they were. */
+  readonly waiting: readonly {
+    readonly id: string
+    readonly sport: Sport
+    readonly name: string
+    readonly startedAt: Date
+    readonly durationSeconds: number
+  }[]
+}
+
+/** An Activity on the day that waits for the Athlete's answer. */
+export interface WaitingActivity {
+  readonly id: string
+  readonly sport: Sport
+  readonly title: string
+  readonly detail: string
+}
 
 export interface DayWorkout {
   readonly key: string
@@ -167,16 +191,29 @@ export interface WeekDay {
   readonly place: 'before' | 'during' | 'over'
   /** Empty on a rest day. */
   readonly workouts: readonly DayWorkout[]
+  readonly waiting: readonly WaitingActivity[]
 }
 
-/** The Week's seven days, Monday first, each with its Workouts. */
+// Done wins: an Activity arriving late takes its Workout back from missed.
+const statusOf = (
+  id: string | undefined,
+  day: string,
+  today: string,
+  done: ReadonlySet<string>,
+  missed: ReadonlySet<string>
+): WorkoutStatus => {
+  if (id !== undefined && done.has(id)) return 'done'
+  if (id !== undefined && missed.has(id)) return 'missed'
+  return day === today ? 'today' : undefined
+}
+
+/** The Week's seven days, Monday first, each with its Workouts and the Activities waiting for an answer. */
 export const daysOf = (
   week: SeasonWeek,
   goalEvents: readonly GoalEventFacts[],
   today: string,
   season: SeasonSpan,
-  /** The IDs of the Workouts an Activity carried out. */
-  done: ReadonlySet<string>
+  { done, missed, waiting }: WeekTrack
 ): WeekDay[] => {
   const events = new Map(goalEvents.map((event) => [event.id, event]))
   return WEEKDAYS.map((weekday, index) => {
@@ -195,12 +232,7 @@ export const daysOf = (
           // The Sport by name, so its colour is never the only way to tell.
           detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, event?.priority)}`,
           exercises: exerciseLines(workout.exercises),
-          status:
-            workout.id !== undefined && done.has(workout.id)
-              ? 'done'
-              : day === today
-                ? 'today'
-                : undefined,
+          status: statusOf(workout.id, day, today, done, missed),
         }
       })
     return {
@@ -211,6 +243,14 @@ export const daysOf = (
       isToday: day === today,
       place: seasonPlace(season, day),
       workouts,
+      waiting: waiting
+        .filter((activity) => dayOf(activity.startedAt) === day)
+        .map((activity) => ({
+          id: activity.id,
+          sport: activity.sport,
+          title: activity.name,
+          detail: `${sportLabel[activity.sport]} · ${formatDuration(activity.durationSeconds)}`,
+        })),
     }
   })
 }

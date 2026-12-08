@@ -6,7 +6,14 @@ import { useAvailability } from '@/availability/availability-form'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, goalEvents, outbox, updateState } from '@/db/schema'
+import {
+  activities,
+  goalEvents,
+  missedWorkouts,
+  outbox,
+  updateState,
+  workoutDeliveries,
+} from '@/db/schema'
 import { formatDayOfYear } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
@@ -29,6 +36,8 @@ import {
   weekOfToday,
   weeksOf,
 } from '@/plan/week'
+import { canSend, watchRows, watchSummary } from '@/plan/watch'
+import { useIntervals } from '@/providers/intervals'
 import { WeekView } from '@/plan/week-view'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
@@ -48,16 +57,35 @@ const readUpdate = (db: Database) => db.select().from(updateState).get()
 const readActivities = (db: Database) =>
   db
     .select({
+      id: activities.id,
+      sport: activities.sport,
+      name: activities.name,
       startedAt: activities.startedAt,
       durationSeconds: activities.durationSeconds,
       workoutId: activities.workoutId,
+      match: activities.match,
     })
     .from(activities)
     .all()
+// The Workouts an Activity on the phone counts as.
+const doneOf = (trained: readonly { readonly workoutId: string | null }[]) =>
+  new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
+const readMissed = (db: Database) =>
+  new Set(
+    db
+      .select({ workoutId: missedWorkouts.workoutId })
+      .from(missedWorkouts)
+      .all()
+      .map(({ workoutId }) => workoutId)
+  )
+const readDeliveries = (db: Database) =>
+  db.select().from(workoutDeliveries).all()
 
 const UPDATE_TABLES = [updateState]
 const GOAL_EVENT_TABLES = [goalEvents]
 const ACTIVITY_TABLES = [activities]
+const MISSED_TABLES = [missedWorkouts]
+const DELIVERY_TABLES = [workoutDeliveries]
 const OUTBOX_TABLES = [outbox]
 
 const choose = <T,>(_: T, next: T): T => next
@@ -85,6 +113,9 @@ export default function Plan() {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
+  const missed = useLiveQuery(readMissed, MISSED_TABLES)
+  const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
+  const { state: intervals } = useIntervals()
   const availability = useAvailability()
   const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
   const [looking, look] = useActionState(choose<boolean>, false)
@@ -116,6 +147,8 @@ export default function Plan() {
 
   return (
     <Screen
+      // Each view starts at the top, so a shorter one never clamps the header part-way under the status bar.
+      key={view}
       title="Plan"
       refresh={{
         onRefresh: () => startTransition(refresh),
@@ -176,6 +209,18 @@ export default function Plan() {
               onShow={(next) => startTransition(() => showWeek(next))}
               goalEvents={facts}
               trained={trained}
+              missed={missed}
+              watch={
+                shown === current
+                  ? watchSummary(
+                      watchRows(shown.phases, deliveries, facts, {
+                        today,
+                        done: doneOf(trained),
+                        connected: canSend(intervals.status),
+                      })
+                    )
+                  : undefined
+              }
               availability={availability}
               today={today}
             />
@@ -192,6 +237,8 @@ function Week({
   onShow,
   goalEvents: facts,
   trained,
+  missed,
+  watch,
   availability,
   today,
 }: {
@@ -204,6 +251,8 @@ function Week({
     readonly priority: string
   }[]
   readonly trained: ReturnType<typeof readActivities>
+  readonly missed: ReadonlySet<string>
+  readonly watch: string | undefined
   readonly availability: ReturnType<typeof useAvailability>
   readonly today: string
 }) {
@@ -238,9 +287,12 @@ function Week({
       }
       goalEvents={facts}
       done={doneSeconds(trained, week)}
-      doneWorkouts={
-        new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
-      }
+      track={{
+        done: doneOf(trained),
+        missed,
+        waiting: trained.filter(({ match }) => match?.status === 'unmatched'),
+      }}
+      watch={watch}
       availability={availability}
       today={today}
     />

@@ -66,6 +66,7 @@ import {
   syncActivity,
 } from './app/sync-activities'
 import { checkAccess, syncThresholds } from './app/sync-thresholds'
+import { workoutDeliveriesTo } from './queries/deliveries'
 import { type WebhookEvent, webhookMessageName, workOf } from './domain/webhook'
 import { athletesHoldingIntervalsAccounts } from './queries/connected'
 import { httpIntervalsAthlete } from './adapters/intervals-athlete'
@@ -91,6 +92,7 @@ export {
 export type { Revoking } from './app/revoke'
 export type { Clearing } from './app/clear-calendar'
 export { athletesConnectedToIntervals } from './queries/connected'
+export type { WorkoutDelivery } from './queries/deliveries'
 export type { Connection, Provider } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
 export type { ImportEnd, RequestBudget, Steps } from './app/import'
@@ -591,9 +593,9 @@ export const deliverIntervalsWorkouts = async (
   })
 }
 
-/** Each of the Athlete's Workouts sent to Intervals.icu, and where it stands, soonest first. */
+/** Each of the Athlete's Workouts sent to Intervals.icu, by the Workout's ID, and where it stands, soonest first. */
 export const workoutDeliveriesOf = (athlete: AthleteScope) =>
-  postgresAthletesDeliveries(athlete, INTERVALS).list()
+  workoutDeliveriesTo(athlete, INTERVALS)
 
 /** Deletes the Connections, sealed tokens included, Imports, Deliveries and leases of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
 export const providersEraser = eraserOf(

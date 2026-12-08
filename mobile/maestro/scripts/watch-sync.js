@@ -1,0 +1,29 @@
+// Uploads an Activity to the fake Intervals.icu and sends its webhook, as a Garmin syncing does.
+// The webhook's Authorization is the fixed local secret, LOCAL_WEBHOOK_SECRET in backend/tests/fake-intervals/local.ts.
+// A new ID each run, as the fake keeps its history across runs.
+const id = `${PREFIX}-${Date.now()}`
+// Named apart too, so a flow finds this run's Activity rather than an earlier run's.
+const name = `${NAME} ${String(Date.now()).slice(-4)}`
+output.name = name
+const started = new Date(Date.now() - Number(HOURS_AGO) * 3600 * 1000)
+const activity = {
+  id,
+  type: TYPE,
+  name,
+  startedAt: started.toISOString(),
+  moving: Number(MOVING),
+}
+if (typeof INTERVALS_JSON !== 'undefined')
+  activity.intervals = JSON.parse(INTERVALS_JSON)
+http.post(`${INTERVALS_URL}/_fake/activities/upload`, {
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(activity),
+})
+http.post(`${INTERVALS_URL}/_fake/webhooks/send`, {
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    to: `${API_URL}/providers/intervals/webhook`,
+    authorization: 'local-only-intervals-webhook-secret',
+    events: [{ type: 'ACTIVITY_UPLOADED', activityId: id }],
+  }),
+})

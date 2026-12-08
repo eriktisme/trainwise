@@ -81,6 +81,6 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   The nightly run still asks for every Athlete, zone or not, so a missed hourly run costs a day at most.
   What the plan then does about it is for Stage 3.
 - **On the phone.** An Update sends each Activity with its `match`, and an Activity whose Match changed is numbered again, so the phone hears of it in order.
-  Missed Workouts do not reach the phone yet, since the Season Plan they belong to does not either.
+  `missedWorkoutsOf`, given the current Season Plan's first day, answers the Missed Workouts an Update carries whole on every page, the days the phone shows.
 - **Tables.** `training.activity_matches`, one row per Activity on a covered day, and `training.missed_workouts`, one row per Missed Workout, each with its own policies on `athletes.current_athlete_id()` for the API, which may read, add and delete both and change a match.
   A Workout is a plain ID from planning, with its date, and no foreign key.

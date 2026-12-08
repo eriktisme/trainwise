@@ -78,3 +78,11 @@ export const MatchRefusal = z.enum([
   'workout not found',
   'workout already done',
 ])
+
+/** A Workout whose day ended everywhere with no Activity matched to it or answered as it. */
+export const MissedWorkout = z.object({
+  workoutId: z.uuid(),
+  date: z.iso.date(),
+})
+
+export type MissedWorkout = z.infer<typeof MissedWorkout>

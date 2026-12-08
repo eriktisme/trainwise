@@ -37,3 +37,21 @@ export const IntervalsRefusal = z.object({
 })
 
 export type IntervalsRefusal = z.infer<typeof IntervalsRefusal>
+
+// A word the providers context uses, such as `sent` or `unreachable`: open, so a new one never stops an older phone's Update.
+const DeliveryWord = z.string().min(1).max(64)
+
+/** Where one Workout's Delivery to Intervals.icu stands, as an Update carries it. */
+export const WorkoutDelivery = z.object({
+  /** The Workout's ID, the one a Season Plan Version and a Match name. */
+  workoutId: z.uuid(),
+  date: z.iso.date(),
+  /** `sending`, `sent` or `failed`. */
+  status: DeliveryWord,
+  /** Why it failed: `unreachable`, `no calendar access` or `not connected`; null unless failed. */
+  failure: DeliveryWord.nullable(),
+  /** When it last changed, such as when Intervals.icu last did not answer. */
+  updatedAt: z.iso.datetime(),
+})
+
+export type WorkoutDelivery = z.infer<typeof WorkoutDelivery>
