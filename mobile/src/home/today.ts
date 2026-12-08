@@ -5,6 +5,7 @@ import type { GoalEventFacts } from '@/plan/season'
 import {
   type DayWorkout,
   daysOf,
+  doneSeconds,
   type SeasonWeek,
   seasonPlace,
   seasonSpanOf,
@@ -16,23 +17,28 @@ import {
 import { workoutTitle } from '@/plan/workout'
 
 /** What Home's today slot shows, from the Season Plans the phone holds. */
-export type HomePlan =
+export type HomePlan<P> =
   | { readonly kind: 'no-plan' }
   | { readonly kind: 'drafting' }
   /** The first Draft, waiting for approval before there is any plan. */
   | { readonly kind: 'draft' }
   | {
       readonly kind: 'plan'
+      readonly current: P
       /** Whether a newer Draft waits for approval beside the current plan. */
       readonly draftWaiting: boolean
     }
 
-export const homePlanOf = (
-  plans: { readonly current: unknown; readonly draft: unknown },
+export const homePlanOf = <P>(
+  plans: { readonly current: P | undefined; readonly draft: unknown },
   drafting: boolean
-): HomePlan => {
+): HomePlan<P> => {
   if (plans.current !== undefined)
-    return { kind: 'plan', draftWaiting: plans.draft !== undefined }
+    return {
+      kind: 'plan',
+      current: plans.current,
+      draftWaiting: plans.draft !== undefined,
+    }
   if (plans.draft !== undefined) return { kind: 'draft' }
   return drafting ? { kind: 'drafting' } : { kind: 'no-plan' }
 }
@@ -155,16 +161,23 @@ const SPOKEN_MARKS: Readonly<Record<DayMark, string>> = {
   rest: 'rest',
 }
 
+export interface WeekGlance {
+  readonly days: readonly GlanceDay[]
+  /** "6 h 10 of 9 h 30", the time trained of the time planned. */
+  readonly caption: string
+}
+
 /** This Week's seven days, each marked, and how much of its planned time is done. */
 export const weekGlance = (
   plan: Plan,
   goalEvents: readonly GoalEventFacts[],
   today: string,
   track: Omit<WeekTrack, 'waiting'>,
-  doneSeconds: number
-):
-  | { readonly days: readonly GlanceDay[]; readonly caption: string }
-  | undefined => {
+  trained: readonly {
+    readonly startedAt: Date
+    readonly durationSeconds: number
+  }[]
+): WeekGlance | undefined => {
   const season = seasonSpanOf(plan)
   if (seasonPlace(season, today) !== 'during') return undefined
   const weeks = weeksOf(plan.phases, plan.exerciseLists)
@@ -185,6 +198,6 @@ export const weekGlance = (
   })
   return {
     days,
-    caption: `${formatDuration(doneSeconds)} of ${formatDuration(week.minutes * 60)}`,
+    caption: `${formatDuration(doneSeconds(trained, week))} of ${formatDuration(week.minutes * 60)}`,
   }
 }

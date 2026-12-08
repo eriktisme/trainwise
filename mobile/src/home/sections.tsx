@@ -17,12 +17,14 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { formatDuration, formatRecentDay } from '@/format/format'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
+import { Icon } from '@/ui/icon'
 import { Stat, StatGrid } from '@/ui/stat'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 
 import type { Arrival } from './arriving'
 import { upcomingGoalEvents } from './goal-events'
+import type { GlanceDay, WeekGlance } from './today'
 import { lastActivityNote, lastActivityStats, seeLabel } from './last-activity'
 
 type HomeActivity = ActivityFacts & {
@@ -81,13 +83,15 @@ export function LastActivity({
   )
 }
 
-/** Time trained so far this week, split by Sport. */
+/** Time trained so far this week, split by Sport, and with a plan, each day's Workouts at a glance. */
 export function ThisWeek({
   all,
   today,
+  glance,
 }: {
   readonly all: readonly HomeActivity[]
   readonly today: Date
+  readonly glance?: WeekGlance
 }) {
   const [week] = weeklyHours(all, 1, today)
   if (week === undefined) return null
@@ -95,13 +99,63 @@ export function ThisWeek({
     <View testID="this-week" className="gap-2.5">
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
         <Text variant="heading">This week</Text>
-        <Text variant="caption">
-          {week.total === 0
-            ? 'Nothing yet'
-            : `${formatDuration(week.total)} so far`}
+        <Text testID="this-week-done" variant="caption">
+          {glance !== undefined
+            ? glance.caption
+            : week.total === 0
+              ? 'Nothing yet'
+              : `${formatDuration(week.total)} so far`}
         </Text>
       </View>
+      {glance === undefined ? null : <DayMarks days={glance.days} />}
       {week.total === 0 ? null : <WeekBar week={week} />}
+    </View>
+  )
+}
+
+const MARK_BOXES = {
+  done: 'bg-foreground',
+  missed: 'border border-caution',
+  planned: 'border border-border',
+  rest: '',
+} as const
+
+// Each mark has its own shape, so none is told by colour alone.
+function DayMark({ day }: { readonly day: GlanceDay }) {
+  const ring = day.isToday ? 'border-2 border-accent' : MARK_BOXES[day.mark]
+  return (
+    <View className={`size-8 items-center justify-center rounded-full ${day.mark === 'done' ? MARK_BOXES.done : ring}`}>
+      {day.mark === 'done' ? (
+        <Icon name="check" className="size-4" colorClassName="accent-background" />
+      ) : day.mark === 'missed' ? (
+        <Icon name="cross" className="size-3.5" colorClassName="accent-caution" />
+      ) : day.mark === 'rest' ? (
+        <View className="h-0.5 w-2.5 rounded-full bg-border" />
+      ) : day.isToday ? (
+        <View className="size-1.5 rounded-full bg-accent" />
+      ) : null}
+    </View>
+  )
+}
+
+function DayMarks({ days }: { readonly days: readonly GlanceDay[] }) {
+  return (
+    <View
+      testID="week-glance"
+      accessible
+      accessibilityLabel={days.map(({ spoken }) => spoken).join('. ')}
+      className="flex-row justify-between"
+    >
+      {days.map((day) => (
+        <View key={day.day} className="items-center gap-1">
+          <NativeText
+            className={`font-sans text-xs ${day.isToday ? 'font-semibold text-accent' : 'text-muted'}`}
+          >
+            {day.letter}
+          </NativeText>
+          <DayMark day={day} />
+        </View>
+      ))}
     </View>
   )
 }

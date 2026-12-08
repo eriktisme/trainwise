@@ -43,11 +43,11 @@ describe("Home's today slot", () => {
   })
 
   it('shows the current plan, and says when a newer Draft waits beside it', () => {
-    expect(homePlanOf({ current: {}, draft: undefined }, false)).toEqual({
+    expect(homePlanOf({ current: {}, draft: undefined }, false)).toMatchObject({
       kind: 'plan',
       draftWaiting: false,
     })
-    expect(homePlanOf({ current: {}, draft: {} }, false)).toEqual({
+    expect(homePlanOf({ current: {}, draft: {} }, false)).toMatchObject({
       kind: 'plan',
       draftWaiting: true,
     })
@@ -133,7 +133,7 @@ describe('the week at a glance', () => {
       [],
       addDays(MONDAY, 2),
       { done: new Set(['monday']), missed: new Set(['run']) },
-      30 * 60
+      []
     )
     expect(glance?.days.map(({ mark }) => mark)).toEqual([
       'done',
@@ -157,14 +157,14 @@ describe('the week at a glance', () => {
       [],
       TUESDAY,
       { ...NOTHING, done: new Set(['run']) },
-      0
+      []
     )
     const both = weekGlance(
       plan,
       [],
       TUESDAY,
       { ...NOTHING, done: new Set(['run', 'gym']) },
-      0
+      []
     )
     expect(half?.days[1]?.mark).toBe('planned')
     expect(both?.days[1]?.mark).toBe('done')
@@ -172,7 +172,7 @@ describe('the week at a glance', () => {
 
   it('is left out on a day the plan does not cover', () => {
     expect(
-      weekGlance(planOf([run]), [], addDays(MONDAY, -1), NOTHING, 0)
+      weekGlance(planOf([run]), [], addDays(MONDAY, -1), NOTHING, [])
     ).toBeUndefined()
   })
 })
