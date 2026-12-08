@@ -129,22 +129,25 @@ function Day({ day }: { readonly day: WeekDay }) {
         ) : (
           day.workouts.map((workout) => (
             <View key={workout.key} className="gap-1.5">
-              <View className="flex-row flex-wrap items-center gap-x-2">
+              <View className="flex-row items-center gap-x-2">
                 <View
                   className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
                 />
-                {/* At large text sizes the status wraps, not the title. */}
-                <View className="grow basis-48">
-                  <Text className="font-medium">{workout.title}</Text>
-                  <Text variant="caption">{workout.detail}</Text>
+                <View
+                  className={`flex-1 gap-x-2 ${stacked ? '' : 'flex-row items-center'}`}
+                >
+                  <View className={stacked ? '' : 'flex-1'}>
+                    <Text className="font-medium">{workout.title}</Text>
+                    <Text variant="caption">{workout.detail}</Text>
+                  </View>
+                  {workout.status === undefined ? null : (
+                    <NativeText
+                      className={`font-sans text-xs font-semibold ${STATUS_TONES[workout.status]}`}
+                    >
+                      {STATUS_WORDS[workout.status]}
+                    </NativeText>
+                  )}
                 </View>
-                {workout.status === undefined ? null : (
-                  <NativeText
-                    className={`font-sans text-xs font-semibold ${STATUS_TONES[workout.status]}`}
-                  >
-                    {STATUS_WORDS[workout.status]}
-                  </NativeText>
-                )}
               </View>
               {workout.exercises.length === 0 ? null : (
                 // Under the title, past the dot, so the dot and status stay beside the title.
