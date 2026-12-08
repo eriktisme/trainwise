@@ -109,10 +109,10 @@ export const unmatchedQuestion = (
     | undefined
 ): string => {
   if (sameDay === undefined || sameDay.workout.minutes === null)
-    return "This doesn't match anything planned. What was it?"
+    return "This doesn't match anything planned."
   const planned = sameDay.workout.minutes * 60
   const than = activity.durationSeconds > planned ? 'longer' : 'shorter'
-  return `This doesn't match anything planned. ${sameDay.weekday} had ${sameDay.workout.title.toLowerCase()}, ${formatDuration(planned)}, and this was much ${than}. What was it?`
+  return `This doesn't match anything planned. ${sameDay.weekday} had ${sameDay.workout.title.toLowerCase()}, ${formatDuration(planned)}, and this was much ${than}.`
 }
 
 /** What the Athlete answered, in their words, for an Activity they already explained. */
