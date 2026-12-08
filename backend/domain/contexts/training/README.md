@@ -30,9 +30,50 @@ A measure a device did not record, such as the distance of a strength session, i
   The lock is taken only once the write is ready, after any request to a Provider, and only for one Athlete, so writers for different Athletes never wait on each other.
   A row written without a number, such as by a Worker still running older code during a deploy, is numbered by the next write for that Athlete.
   Changes and removals come from one statement, so both are read from the same snapshot.
+- **Matching.** Each Activity on a day an approved Season Plan covers is matched to the Workout it carried out, and compared with it, as [Matching Activities to Workouts](#matching-activities-to-workouts) describes.
 - **Tables.** `training.activities`, in the context's own `training` schema.
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on it, and `SELECT`, `INSERT` and `UPDATE` on `training.removed_activities` and `training.update_counters`, each with its own policy on `athletes.current_athlete_id()`.
 - **Across athletes.** A query across athletes sees every real Athlete's Activities and no Synthetic Athlete's, as [Looking across athletes](../../../README.md#looking-across-athletes) explains.
 - **Erasing.** `trainingEraser` deletes every Activity of an Athlete whose account is erased, the IDs of those removed and their place in the Update, as [erasing an account](../../erasure/README.md) describes.
-- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter` the `Activity` type and `trainingEraser`.
+- **Erasing matches.** `trainingEraser` also deletes what each Activity matched and the Athlete's Missed Workouts.
+- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
+
+## Matching Activities to Workouts
+
+After a run, the Athlete sees it next to what was planned: whether it carried out a Workout, step by step on target or not, and which Workouts went missed.
+Planned versus done is how TrainWise knows what really happened, which every later adaptation of the plan depends on.
+
+The Workouts live in the [planning](../planning/README.md) context's Season Plan, and planning already reads this context's Activities, so this context never reads planning.
+Its use cases take the Workouts as `PlannedWorkout`s through a function, `WorkoutsPlanned`, which the jobs Worker and the API's Command registry give them from planning's `workoutsPlannedBetween`.
+
+- **When.** Storing or removing Activities from a Provider records a `match activities` message in the same transaction, naming the first and last day it touched, with an ID made from the Athlete and the place in the Update the write took.
+  So an Activity fetched again unchanged asks for nothing, and the Import asks once per page and relays them as its last step.
+  The jobs Worker matches as the Athlete, through `asRealAthlete`, and records the message handled in the same transaction, so a message delivered twice matches once.
+  The nightly run also asks for matching once for every real Athlete whose Connection still works, so a Workout is marked missed even when nothing arrived.
+  The jobs Worker never acts for a Synthetic Athlete, so one is matched only by calling `matchActivities` directly, as `matching.integration.spec.ts` does.
+- **Which days.** Every run matches the last 14 days, as far back as the nightly catch-up of Activities looks, and any days the message names.
+  Each of those days is matched again from scratch, so running it twice changes nothing, and an Activity arriving late takes its Workout back.
+  A day no approved Season Plan covers is left alone, so years of imported history never wait for an answer.
+- **The day of an Activity.** A Workout's date is the Athlete's own day, so an Activity is matched by the day it started on where they were, which Intervals.icu gives as its local start time.
+  An Activity without one, such as a Synthetic Athlete's, counts on its day in UTC.
+- **Matching.** An Activity matches a Workout of the same Sport on the same day, lasting from half to twice its planned time; a Goal Event has no planned time, so racing it on its day is it.
+  When several could pair, the closest pairs go first: nearest in time, and for intervals nearest in the number of repeats done, a repeat more or fewer weighing as much as a tenth of the time.
+  Each Activity matches at most one Workout and each Workout at most one Activity, and ties go by ID, so the same day always pairs the same way.
+  TrainWise never plans mobility, so a mobility Activity is filed as extra without asking.
+- **Unmatched.** An Activity that matches nothing waits for the Athlete to say what it was, through the `explainActivity` Command: done in place of a Workout planned within a week of it, extra training, or not training at all.
+  Matching never overwrites an answer, and the Athlete may change it; an Activity matched without asking, or on a day no plan covers, is refused as `activity not waiting`.
+  A Workout another Activity already counts as is refused as `workout already done`, one not in the plan within a week as `workout not found`, and an Activity the Athlete does not have as `activity not found`.
+- **Comparing.** A matched or replacing Activity is compared with its Workout as a whole, its time and Training Load, and step by step: time, pace, power, heart rate and Training Load for each.
+  A Workout of one step is compared with the whole Activity.
+  For more steps, the Activity's intervals are used, which Intervals.icu sends when one Activity is fetched with `?intervals=true`, in the request a webhook makes anyway: one for one when it told apart as many parts as were planned, and otherwise each planned repeat with the next part done as work.
+  An Activity that came only from a list, as the Import and the nightly catch-up fetch them, has no intervals, so only the whole is compared until a webhook brings them.
+  Time and Training Load within a tenth either way are on target; pace, power and heart rate are on target inside the planned band.
+  A Workout is partly completed when the Activity lasted under four fifths of its time or did fewer repeats than planned, and completed otherwise.
+- **Missed.** A Workout whose day has ended everywhere on Earth, at noon UTC the day after, with no Activity matched to it or answered as it, is a Missed Workout, kept in `training.missed_workouts`.
+  TrainWise does not know where the Athlete is, so it waits for the last time zone.
+  What the plan then does about it is for Stage 3.
+- **On the phone.** An Update sends each Activity with its `match`, and an Activity whose Match changed is numbered again, so the phone hears of it in order.
+  Missed Workouts do not reach the phone yet, since the Season Plan they belong to does not either.
+- **Tables.** `training.activity_matches`, one row per Activity on a covered day, and `training.missed_workouts`, one row per Missed Workout, each with its own policies on `athletes.current_athlete_id()` for the API, which may read, add and delete both and change a match.
+  A Workout is a plain ID from planning, with its date, and no foreign key.
