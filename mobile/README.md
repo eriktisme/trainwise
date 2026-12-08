@@ -58,7 +58,18 @@ Once, on the Mac and the phone:
    After the restart, tap Turn On.
    The switch only appears once the phone has been connected to Xcode.
 
-Then, with the phone plugged in and on the same Wi-Fi as the Mac:
+Then start the backend so the phone can reach it, on a Wi-Fi network you trust, such as your own at home:
+
+```bash
+pnpm env:start backend --lan
+```
+
+`--lan` lets the local API listen on the Mac's address on the network as well as on the Mac itself, and `pnpm env:info --json` shows that address as the API's `lanUrl`.
+While it is on, anyone on the same Wi-Fi can reach your local API, so never use it on a café's, an office's or any other shared network.
+The database stays on the Mac only.
+The next `pnpm env:start backend` without `--lan` puts the API back on the Mac alone, on the same port and with the same data.
+
+With the backend running and the phone plugged in and on the same Wi-Fi as the Mac:
 
 ```bash
 pnpm --filter mobile ios --device   # pick the iPhone from the list, and the Personal Team if asked
@@ -67,10 +78,20 @@ pnpm --filter mobile ios --device   # pick the iPhone from the list, and the Per
 Expo registers the phone and the app with your Personal Team, builds the app, installs it and starts the bundler.
 The first time, iOS will not open an app from a developer it does not know.
 Open Settings, General, VPN & Device Management, tap your Apple ID under Developer App, and trust it.
-When TrainWise asks to find devices on your local network, allow it: that is how it reaches the bundler on the Mac.
+When TrainWise asks to find devices on your local network, allow it: that is how it reaches the bundler and the API on the Mac.
+If you tapped Don't Allow, turn TrainWise on under Settings, Privacy & Security, Local Network.
 
 Sign in as you would on the simulator: sign-in talks to Clerk over the internet, not to the Mac.
-The line under the title on the home screen reads Offline on the phone, because the local API listens only on the Mac's own loopback address, which dev-env chooses, and setting `EXPO_PUBLIC_API_URL` to the Mac's network address does not change that.
+Once the phone reaches the API, the line under the title on the home screen reads Updated with a time, and Offline when it cannot.
+
+The app learns the API's address once, when the bundler starts, from `pnpm env:info --json`.
+When the Mac joins another Wi-Fi network, its address changes, so stop the bundler and start it again, with the phone on the same network:
+
+```bash
+pnpm --filter mobile start   # the bundler alone, for the build already on the phone
+```
+
+The backend can keep running: it listens on every network the Mac is on, and `pnpm env:info --json` reports the new address.
 If Google sign-in fails on the phone but works on the simulator, set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
 
 Each week, when the app stops opening, plug the phone in and build it again:
