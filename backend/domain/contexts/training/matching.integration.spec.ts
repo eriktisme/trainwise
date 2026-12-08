@@ -56,6 +56,7 @@ const matchAfterBoth = (athlete: AthleteScope) =>
       workoutsPlanned: (from, until) =>
         workoutsPlannedBetween(athlete, from, until),
       now: () => new Date(Date.parse(`${second.date}T00:00:00Z`) + 2 * DAY_MS),
+      timeZone: null,
     },
     { from: first.date, until: second.date }
   )
@@ -193,6 +194,7 @@ describe("a Synthetic Athlete's Workouts", () => {
             workoutsPlannedBetween(athlete, from, until),
           now: () =>
             new Date(Date.parse(`${second.date}T00:00:00Z`) + 2 * DAY_MS),
+          timeZone: null,
         },
         { from: first.date, until: second.date }
       )

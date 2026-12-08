@@ -42,6 +42,8 @@ export interface DeliveryState {
     readonly goalEvents: readonly GoalEvent[]
   } | null
   readonly deliveries: readonly Delivery[]
+  /** The Athlete's IANA zone, or null while their phone has sent none. */
+  readonly timeZone: string | null
 }
 
 /** The run that holds the Athlete's Connection for sending, and the Connection it holds. */
@@ -117,14 +119,14 @@ const failureOf = (outcome: Failed['outcome']): DeliveryFailure => {
 export const deliverWorkouts = async (
   ports: DeliverWorkoutsPorts
 ): Promise<DeliveringWorkouts> => {
-  const window = deliveryWindow(new Date(ports.now()))
   const leaseId = ports.newLeaseId()
   const claim = await ports.claim(leaseId)
   if (claim.outcome !== 'claimed') return claim
   const lease: Lease = { id: leaseId, connectedAt: claim.connectedAt }
   try {
     // Read only once the lease is held, so no run still sending an older plan can land after this one.
-    const { approved, deliveries } = await ports.read()
+    const { approved, deliveries, timeZone } = await ports.read()
+    const window = deliveryWindow(new Date(ports.now()), timeZone)
     const wanted =
       approved === null
         ? []

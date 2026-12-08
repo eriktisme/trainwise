@@ -19,6 +19,8 @@ export interface ClearCalendarPorts {
   /** Each opens a transaction of its own, as the Athlete. */
   readonly deliveries: () => Promise<readonly Delivery[]>
   readonly forget: (keys: readonly string[]) => Promise<void>
+  /** The Athlete's IANA zone, or null while their phone has sent none. */
+  readonly timeZone: () => Promise<string | null>
   readonly connections: Pick<AthletesConnections, 'find'>
   readonly secrets: Pick<Secrets, 'openToken'>
   readonly calendar: Pick<IntervalsCalendarApi, 'remove'>
@@ -48,7 +50,7 @@ export const clearCalendar = async (
   if (claim.outcome === 'busy')
     return { outcome: 'unavailable', retryAfterSeconds: LEASE_MS / 1000 }
   if (claim.outcome !== 'claimed') return { outcome: claim.outcome }
-  const { from } = deliveryWindow(new Date(ports.now()))
+  const { from } = deliveryWindow(new Date(ports.now()), await ports.timeZone())
   const doomed = (await ports.deliveries()).filter(({ date }) => date >= from)
   if (doomed.length === 0) return { outcome: 'cleared' }
   const connection = await ports.connections.find(INTERVALS)

@@ -366,6 +366,7 @@ Every word in the app is English, and a Dutch decimal comma inside an English se
 The Coach will write numbers into its sentences too, and one fixed format lets its words and the app's agree.
 It also keeps the specs honest: Node and the phone ship different locale data, so a locale-driven format could pass in Vitest and read differently on a phone.
 Dates and times are shown in the phone's own time zone.
+Every request to the API names that zone in its `Time-Zone` header, so TrainWise marks a Workout missed and sends Workouts to the watch by the Athlete's own days, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
 When the app is translated, this module is the one place to change, by passing the person's locale to `Intl`.
 
 ## Working offline

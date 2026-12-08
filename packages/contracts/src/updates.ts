@@ -8,6 +8,9 @@ import { Interruption } from './interruptions'
 import { SeasonPlans } from './season-plans'
 import { Thresholds } from './thresholds'
 
+/** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
+export const TIME_ZONE_HEADER = 'Time-Zone'
+
 /** What changed in one kind of record: records to add or replace, and IDs to remove. */
 const RecordChanges = <T extends z.ZodType>(record: T) =>
   z.object({

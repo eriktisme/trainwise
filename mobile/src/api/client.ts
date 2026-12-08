@@ -1,4 +1,5 @@
 import { getClerkInstance } from '@clerk/expo'
+import { TIME_ZONE_HEADER } from '@repo/contracts'
 import Constants from 'expo-constants'
 import type { z } from 'zod'
 
@@ -59,6 +60,8 @@ export const callApi = async <T>(
       method: change?.method,
       headers: {
         Authorization: `Bearer ${token}`,
+        // Read on each request, so a phone that travelled names its new zone at once.
+        [TIME_ZONE_HEADER]: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(json ? { 'Content-Type': 'application/json' } : {}),
       },
       body: json ? JSON.stringify(change.body) : undefined,

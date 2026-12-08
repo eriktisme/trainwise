@@ -94,11 +94,12 @@ export const numberWaitingActivities = (athlete: AthleteScope): Promise<void> =>
 /**
  * Matches the Athlete's Activities to the Workouts `workoutsPlanned` gives,
  * over the last weeks and any days given, and marks the Workouts whose day
- * has ended without one missed. Safe to repeat.
+ * has ended in `timeZone`, or everywhere without one, missed. Safe to repeat.
  */
 export const matchActivities = (
   athlete: AthleteScope,
   workoutsPlanned: WorkoutsPlanned,
+  timeZone: string | null,
   stored?: { readonly from: string; readonly until: string }
 ): Promise<Matched> =>
   matching.matchActivities(
@@ -106,6 +107,7 @@ export const matchActivities = (
       matches: postgresAthletesMatches(athlete),
       workoutsPlanned,
       now: () => new Date(),
+      timeZone,
     },
     stored
   )

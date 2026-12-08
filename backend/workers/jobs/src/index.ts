@@ -39,7 +39,11 @@ import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { importInstanceId } from './import-instance'
 import { afterFailure, RetryLater } from './retry'
 import { runOf } from './schedule'
-import { askForMatching, deliverMatchActivities } from './matching'
+import {
+  askForMatching,
+  askForMatchingAtMidnight,
+  deliverMatchActivities,
+} from './matching'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 import {
@@ -342,6 +346,11 @@ const handler = {
     if (run === undefined)
       throw new Error('A Cron Trigger has no run in schedule.ts.')
     if (run === 'relay') {
+      // Before the relay, so the matching asked for goes out with it.
+      const matching = await withConnection(env, (connection) =>
+        askForMatchingAtMidnight(connection, new Date(controller.scheduledTime))
+      )
+      log({ service: SERVICE, event: 'matching asked for', count: matching })
       await relay(env, 'hourly')
       const failed = await withConnection(env, (connection) =>
         failStalledImports(connection, new Date(controller.scheduledTime))

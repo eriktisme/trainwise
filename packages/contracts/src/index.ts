@@ -67,4 +67,4 @@ export {
   SeasonPlanVersion,
 } from './season-plans'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
-export { UpdatePage } from './updates'
+export { TIME_ZONE_HEADER, UpdatePage } from './updates'

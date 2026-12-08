@@ -10,6 +10,7 @@ import {
   type ImportProgress,
   type IntervalsConnection,
   IntervalsRefusal,
+  TIME_ZONE_HEADER,
   UpdatePage,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
@@ -21,6 +22,7 @@ import {
   availabilityOf,
   currentAthlete,
   interruptionsOf,
+  keepTimeZone,
   type MirroredThresholds,
   signIn,
   thresholdsOf,
@@ -328,6 +330,12 @@ const atLeast = (floor: number, value: number | null) =>
 const aboveZero = (value: number | null) =>
   value !== null && value > 0 ? value : null
 
+// An older app sends no zone, and a refused one keeps the last good zone, so neither stops the Update.
+const keepSentTimeZone = async (
+  scope: AthleteScope,
+  sent: string | undefined
+) => (sent === undefined ? 'not sent' : keepTimeZone(scope, sent))
+
 // One page of an Update: what changed for the signed-in Athlete after the cursor, and the Import as it stands.
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
@@ -341,7 +349,9 @@ v1.get('/updates', updatesBudget, async (c) => {
     interruptions,
     seasonPlans,
     athleteId,
+    timeZone,
   } = await asSignedInAthlete(c, async (scope) => ({
+    timeZone: await keepSentTimeZone(scope, c.req.header(TIME_ZONE_HEADER)),
     athleteId: scope.athleteId,
     stored: await activityChangesAfter(scope, after.position, UPDATE_PAGE_SIZE),
     imported: await intervalsImportOf(scope),
@@ -351,6 +361,13 @@ v1.get('/updates', updatesBudget, async (c) => {
     interruptions: await interruptionsOf(scope),
     seasonPlans: await seasonPlansOf(scope),
   }))
+  // Never the zone itself, which says roughly where the Athlete is.
+  if (timeZone === 'refused')
+    log({
+      service: SERVICE,
+      event: 'time zone refused',
+      route: c.req.routePath,
+    })
   return c.json(
     UpdatePage.parse({
       activities: {

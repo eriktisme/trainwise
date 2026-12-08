@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
 
 import type { Athlete } from '../domain/athlete'
+import type { AthletesTimeZone } from '../app/time-zone'
 import type {
   AthleteProfiles,
   AthletesAvailability,
@@ -65,6 +66,25 @@ export const postgresAthleteProfiles = ({
     await tx.execute(
       sql`insert into ${athleteProfiles} (athlete_id) values (${athleteId})`
     )
+  },
+})
+
+export const postgresAthletesTimeZone = ({
+  tx,
+  athleteId,
+}: AthleteScope): AthletesTimeZone => ({
+  set: async (timeZone) => {
+    // Writes only when it moved, so an Update from a phone that stayed put changes no row.
+    const changed = await tx
+      .update(athleteProfiles)
+      .set({ timeZone })
+      .where(
+        and(
+          eq(athleteProfiles.athleteId, athleteId),
+          sql`${athleteProfiles.timeZone} is distinct from ${timeZone}`
+        )
+      )
+    return (changed.rowCount ?? 0) > 0
   },
 })
 

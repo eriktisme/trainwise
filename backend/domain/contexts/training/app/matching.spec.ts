@@ -106,7 +106,8 @@ const inMemory = (
   const workoutsPlanned = async (from: string, until: string) =>
     days.filter((day) => day.date >= from && day.date <= until)
   return {
-    match: () => matchActivities({ matches, workoutsPlanned, now: () => NOW }),
+    match: (at = NOW, timeZone: string | null = null) =>
+      matchActivities({ matches, workoutsPlanned, now: () => at, timeZone }),
     explain: (explanation: Parameters<typeof explainActivity>[1]) =>
       explainActivity({ matches, workoutsPlanned }, explanation),
     matchOf: (id: string): Match | null => activities.get(id)?.match ?? null,
@@ -161,6 +162,21 @@ describe('matching Activities to Workouts', () => {
     await athlete.match()
 
     expect(athlete.missed.size).toBe(0)
+  })
+
+  it('marks a Workout missed once its day has ended where the Athlete is, not everywhere', async () => {
+    const athlete = inMemory(
+      [{ date: MONDAY, workouts: [easyRun('w-monday', MONDAY)] }],
+      []
+    )
+    // Tuesday 00:30 in Amsterdam, when Monday has not yet ended in Hawaii.
+    const afterMidnight = new Date('2027-01-04T23:30:00Z')
+
+    await athlete.match(afterMidnight)
+    expect(athlete.missed.size).toBe(0)
+
+    await athlete.match(afterMidnight, 'Europe/Amsterdam')
+    expect([...athlete.missed.keys()]).toEqual(['w-monday'])
   })
 
   it('takes a Workout back from the missed ones when its Activity arrives late', async () => {

@@ -1,4 +1,8 @@
-import { asRealAthlete } from '@/domain/contexts/athletes'
+import {
+  asRealAthlete,
+  timeZoneOf,
+  timeZonesAcrossAthletes,
+} from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
   workoutsPlannedBetween,
@@ -12,6 +16,7 @@ import {
   recordHandledIn,
   recordMessage,
 } from '@/domain/outbox'
+import { dayIn } from '@/domain/platform/time-zone'
 
 /** Rolls back matching whose message turned out to be handled already. */
 class AlreadyHandled extends Error {
@@ -47,6 +52,7 @@ export const deliverMatchActivities = async (
       const matched = await matchActivities(
         athlete,
         (first, last) => workoutsPlannedBetween(athlete, first, last),
+        await timeZoneOf(athlete),
         stored
       )
       if (!(await recordHandledIn(athlete, message.id)))
@@ -66,6 +72,24 @@ export const deliverMatchActivities = async (
   return { delivered: 'handled', outcome }
 }
 
+// One message each, recorded as its Athlete, with an ID that makes a repeated ask record nothing new.
+const askEach = async (
+  connection: JobsConnection,
+  asks: readonly { readonly athleteId: string; readonly key: string }[]
+): Promise<number> => {
+  let asked = 0
+  for (const { athleteId, key } of asks) {
+    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
+      recordMessage(
+        { ...athlete, relayAfterCommit: () => {} },
+        { type: 'match activities', payload: {}, id: messageIdFor(key) }
+      )
+    )
+    if (recorded === true) asked += 1
+  }
+  return asked
+}
+
 /*
  * Asks every real Athlete with an approved Season Plan, connected or not,
  * to be matched once a night, so a Workout whose day ended with no Activity
@@ -75,21 +99,47 @@ export const deliverMatchActivities = async (
 export const askForMatching = async (
   connection: JobsConnection,
   day: string
+): Promise<number> =>
+  askEach(
+    connection,
+    (await connection.acrossAthletes(athletesWithApprovedPlans)).map(
+      (athleteId) => ({
+        athleteId,
+        key: `match-activities:${athleteId}:${day}`,
+      })
+    )
+  )
+
+const HOUR_MS = 60 * 60 * 1000
+
+/** Whether a new day began in `timeZone` since the hourly run before `at`, which holds even where a clock change skips midnight. */
+export const dayBeganSinceLastHour = (at: Date, timeZone: string): boolean =>
+  dayIn(at, timeZone) !== dayIn(new Date(at.getTime() - HOUR_MS), timeZone)
+
+/*
+ * Asks, every hour, for every real Athlete with an approved Season Plan
+ * whose day has just ended where they are, so a Workout they did not do is
+ * missed soon after their midnight rather than at the nightly run. Only
+ * Athletes whose phone sent a time zone; the nightly run still asks for all.
+ */
+export const askForMatchingAtMidnight = async (
+  connection: JobsConnection,
+  at: Date
 ): Promise<number> => {
   const planned = await connection.acrossAthletes(athletesWithApprovedPlans)
-  let asked = 0
-  for (const athleteId of planned) {
-    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
-      recordMessage(
-        { ...athlete, relayAfterCommit: () => {} },
-        {
-          type: 'match activities',
-          payload: {},
-          id: messageIdFor(`match-activities:${athleteId}:${day}`),
-        }
-      )
-    )
-    if (recorded === true) asked += 1
-  }
-  return asked
+  const zones = await connection.acrossAthletes(timeZonesAcrossAthletes)
+  return askEach(
+    connection,
+    planned.flatMap((athleteId) => {
+      const timeZone = zones.get(athleteId)
+      return timeZone !== undefined && dayBeganSinceLastHour(at, timeZone)
+        ? [
+            {
+              athleteId,
+              key: `match-at-midnight:${athleteId}:${dayIn(at, timeZone)}`,
+            },
+          ]
+        : []
+    })
+  )
 }
