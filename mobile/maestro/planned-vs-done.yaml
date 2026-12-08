@@ -11,9 +11,10 @@ appId: dev.trainwise.app
     env:
       PREFIX: e2e-ride
       TYPE: Ride
-      NAME: E2E lunch ride
+      NAME: E2E short ride
       HOURS_AGO: '0.5'
-      MOVING: '5520'
+      # Under half the shortest Workout TrainWise plans, 30 minutes, so it matches nothing even on a day with a ride.
+      MOVING: '600'
 # The webhook starts the sync on the server, and the Update after it brings the ride with its Match.
 - tapOn:
     id: tab-home
