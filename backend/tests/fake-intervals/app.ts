@@ -208,7 +208,6 @@ export const fakeIntervals = () => {
     return c.json({ failing: failingRevocations.length })
   })
 
-
   addFakeActivities(app, (token) => tokens.get(token))
 
   /*

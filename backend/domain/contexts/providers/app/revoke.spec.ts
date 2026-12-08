@@ -29,6 +29,7 @@ const connected = async () => {
         connection = saved
       },
       take: async () => connection,
+      markLost: async () => {},
     },
     intervals: httpIntervals({ url: INTERVALS_URL, ...FAKE_CLIENT }, fetcher),
     secrets,

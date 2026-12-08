@@ -81,9 +81,10 @@ Only the jobs Worker's login holds it, with `INHERIT FALSE`, and takes it for th
 
 Nothing about the Athlete at Clerk, at Intervals.icu, which no longer lists TrainWise, or in Postgres beyond one day.
 
-- **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, Connection and its sealed token, Import progress, the ledger of Commands they sent, their outbox messages or the handled records of those.
+- **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, Connection and its sealed token, Import progress, the ledger of Commands they sent, their outbox messages or the handled records of those.
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.
   There are no anonymous counters, since nothing yet needs them.
+- **Webhooks.** An Intervals.icu webhook that arrives after the erasure names an account no Connection holds any more, so it records nothing.
 - **Messages in flight.** A message relayed to Cloudflare's queue before the erasure still arrives, carrying the Athlete's ID and nothing else; its handler finds no Athlete through `asRealAthlete` and does nothing.
   Its handled record holds only the message's own random ID, and the nightly run forgets it after 14 days.
   The queue forgets the message within its 4 days.

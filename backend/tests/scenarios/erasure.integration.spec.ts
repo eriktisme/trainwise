@@ -10,6 +10,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
+import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { migratedDatabase } from '@/tests/database'
 import { handledOf, rowsOf } from '@/tests/erasure'
 import { importing } from '@/tests/importing'
@@ -102,6 +103,35 @@ const athleteWithEverything = async (userId: string) => {
   return connection.athleteId
 }
 
+// Both hold the one fake Intervals.icu account, so a deletion there leaves each a removed Activity's IDs.
+const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
+  const webhook = (type: string) =>
+    athletes.fake('/_fake/webhooks/send', {
+      to: `${environment.services.api?.url}/providers/intervals/webhook`,
+      authorization: LOCAL_WEBHOOK_SECRET,
+      events: [{ type, activityId: 'i9001' }],
+    })
+  const stored = (count: number, table: string) =>
+    waitForRows(
+      ownerUrl,
+      `select athlete_id from ${table} where provider_activity_id = 'i9001'`,
+      (rows) => rows.length === count
+    )
+  await athletes.fake('/_fake/activities/upload', { id: 'i9001' })
+  await webhook('ACTIVITY_UPLOADED')
+  await stored(athleteIds.length, 'training.activities')
+  await athletes.fake('/_fake/activities/i9001/delete', {})
+  await webhook('ACTIVITY_DELETED')
+  await stored(athleteIds.length, 'training.removed_activities')
+  await waitForRows(
+    ownerUrl,
+    `select m.id from outbox.messages m
+     left join outbox.handled_messages h on h.message_id = m.id
+     where h.message_id is null and m.dead_at is null`,
+    (rows) => rows.length === 0
+  )
+}
+
 const tokens = async () =>
   (await athletes.fake('/_fake/tokens')) as {
     issued: string[]
@@ -112,6 +142,7 @@ describe('erasing an account', () => {
   it('revokes the token, deletes every row of that Athlete and none of another, and deletes the User at Clerk', async () => {
     const erased = await athleteWithEverything('user_erased')
     const kept = await athleteWithEverything('user_kept')
+    await bothRemoveAnActivity([erased, kept])
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)

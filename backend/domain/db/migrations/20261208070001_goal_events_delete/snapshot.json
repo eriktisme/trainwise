@@ -2,71 +2,10 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "1644f17d-128f-41ea-a5a8-470160503086",
+  "id": "3d6c3b4d-2fc3-44a2-8f4e-ea1dab38d9a9",
   "prevIds": [
-    "f5c6bbeb-4c86-449f-8186-cddc3f83ce74"
+    "932edcab-9862-480f-b2b0-0466665b2371"
   ],
-  "footprints": [
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "outbox",
-        "messages",
-        "messages_athlete_type"
-      ],
-      "writes": [
-        "s|idx|outbox.messages_athlete_type",
-        "n|idx|outbox.messages_athlete_type",
-        "e|idx|outbox.messages_athlete_type",
-        "n|rel|outbox.messages_athlete_type"
-      ],
-      "reads": [
-        "n|tbl|outbox.messages",
-        "n|sch|outbox",
-        "n|col|outbox.messages.athlete_id",
-        "n|col|outbox.messages.type",
-        "n|col|outbox.messages.id"
-      ]
-    }
-  ],
-  "deltas": [
-    {
-      "op": "create",
-      "row": {
-        "schema": "outbox",
-        "table": "messages",
-        "name": "messages_athlete_type",
-        "nameExplicit": true,
-        "columns": [
-          {
-            "value": "athlete_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "type",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": "\"dead_at\" is null",
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    }
-  ]
+  "footprints": [],
+  "deltas": []
 }

@@ -87,6 +87,22 @@ CREATE POLICY activities_erase_select ON training.activities FOR SELECT TO train
 CREATE POLICY activities_erase ON training.activities FOR DELETE TO trainwise_erasure
   USING (athlete_id = (SELECT athletes.current_athlete_id()));
 --> statement-breakpoint
+GRANT SELECT (athlete_id), DELETE ON training.removed_activities TO trainwise_erasure;
+--> statement-breakpoint
+CREATE POLICY removed_activities_erase_select ON training.removed_activities FOR SELECT TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+CREATE POLICY removed_activities_erase ON training.removed_activities FOR DELETE TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+GRANT SELECT (athlete_id), DELETE ON training.update_counters TO trainwise_erasure;
+--> statement-breakpoint
+CREATE POLICY update_counters_erase_select ON training.update_counters FOR SELECT TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+CREATE POLICY update_counters_erase ON training.update_counters FOR DELETE TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
 GRANT SELECT (athlete_id), DELETE ON providers.imports TO trainwise_erasure;
 --> statement-breakpoint
 CREATE POLICY imports_erase_select ON providers.imports FOR SELECT TO trainwise_erasure
