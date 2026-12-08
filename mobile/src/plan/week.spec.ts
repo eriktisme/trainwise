@@ -252,9 +252,7 @@ describe("a Week's days", () => {
 
     const days = daysOf(alone(gym, lists), [], '2026-12-01', SEASON, NOTHING)
 
-    expect(
-      days[2]?.workouts[0]?.exercises.map(({ text }) => text)
-    ).toEqual([
+    expect(days[2]?.workouts[0]?.exercises.map(({ text }) => text)).toEqual([
       'Back squat · 3 × 6 · 2 reps in reserve · rest 3 min',
       'Split squat · 3 × 8 each side · 22.5 kg · rest 90 s',
       'Plank · 3 × 40 s · rest 1 min',

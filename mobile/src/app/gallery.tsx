@@ -20,7 +20,7 @@ import {
 } from '@/condition/describe'
 import { phase, workout } from '@/plan/fixtures'
 import { weeksOf } from '@/plan/week'
-import { stepsOf, watchLine } from '@/plan/workout-detail'
+import { stepsOf } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
 import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
@@ -497,10 +497,7 @@ export default function Gallery() {
                   workout={{ ...SAMPLE_RIDE, exercises: [] }}
                   steps={SAMPLE_RIDE_STEPS}
                   week={SAMPLE_PLAN_WEEK}
-                  watch={{
-                    text: 'On your watch, sent through Intervals.icu',
-                    tone: 'positive',
-                  }}
+                  watch={{ text: 'On your watch', tone: 'positive' }}
                 />
               </Section>
               <Section title="A strength workout">
@@ -508,7 +505,7 @@ export default function Gallery() {
                   workout={SAMPLE_STRENGTH}
                   steps={undefined}
                   week={SAMPLE_PLAN_WEEK}
-                  watch={watchLine(SAMPLE_STRENGTH)}
+                  watch={{ text: 'Stays in the app for now', tone: 'muted' }}
                 />
               </Section>
             </>

@@ -16,6 +16,13 @@ import {
 import { sportLabel } from '@/ui/sport'
 
 import { dateOf } from './days'
+import {
+  type DeliveryRow,
+  lastWatchDay,
+  notSentReason,
+  type WatchContext,
+  watchStatusOf,
+} from './watch'
 import { type SeasonWeek, weeksOf } from './week'
 
 /** A Workout of the season, a strength one with its exercises. */
@@ -486,11 +493,28 @@ export interface WatchLine {
 }
 
 /**
- * Whether the Workout goes to the watch. Strength stays in the app for now.
- * A run or ride says nothing until the phone knows its Delivery, since
- * TrainWise may well have sent it already.
+ * Whether the Workout is on the watch, as the watch screen says it: nothing
+ * once it is done or past, and when it goes for one beyond the coming week.
  */
-export const watchLine = (workout: PlannedWorkout): WatchLine | undefined =>
-  workout.sport === 'strength' || workout.sport === 'mobility'
-    ? { text: 'Stays in the app for now', tone: 'muted' }
-    : undefined
+export const watchLine = (
+  workout: Pick<PlannedWorkout, 'id' | 'sport' | 'date'>,
+  delivery: DeliveryRow | undefined,
+  { today, done, connected }: WatchContext
+): WatchLine | undefined => {
+  if (workout.date < today) return undefined
+  if (workout.id !== undefined && done.has(workout.id)) return undefined
+  const where = watchStatusOf(workout, delivery, { done, connected })
+  if (where === undefined) return undefined
+  if (where.status === 'app-only')
+    return { text: 'Stays in the app for now', tone: 'muted' }
+  if (workout.date > lastWatchDay(today))
+    return { text: 'Goes to your watch in the week before it', tone: 'muted' }
+  if (where.status === 'on-watch')
+    return { text: 'On your watch', tone: 'positive' }
+  if (where.status === 'not-sent')
+    return {
+      text: `Not on your watch: ${notSentReason(where.failure)}`,
+      tone: 'caution',
+    }
+  return { text: 'On its way to your watch', tone: 'muted' }
+}

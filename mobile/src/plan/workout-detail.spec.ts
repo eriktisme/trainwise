@@ -9,6 +9,7 @@ import {
 } from '@/format/format'
 
 import { phase, workout } from './fixtures'
+import { notSentReason } from './watch'
 import { weeksOf } from './week'
 import {
   findWorkout,
@@ -203,9 +204,48 @@ describe('the intensity strip', () => {
 })
 
 describe('whether it is on the watch', () => {
-  it('says strength stays in the app, and nothing for a run until the phone knows its Delivery', () => {
-    expect(watchLine(workout('2026-12-15', 'strength', 45))).toBeDefined()
-    expect(watchLine(THRESHOLD_RUN)).toBeUndefined()
+  const RUN_ID = '0193a1b2-0000-7000-8000-000000000a01'
+  const TODAY = '2026-12-15'
+  const HERE = { today: TODAY, done: new Set<string>(), connected: true }
+  const run = { ...THRESHOLD_RUN, id: RUN_ID, date: TODAY }
+  const sent = (status: string, failure: string | null = null) => ({
+    workoutId: RUN_ID,
+    status,
+    failure,
+    updatedAt: new Date('2026-12-15T06:52:00Z'),
+  })
+
+  it('says a run is on the watch once its Delivery is sent, and on its way before', () => {
+    expect(watchLine(run, sent('sent'), HERE)?.tone).toBe('positive')
+    expect(watchLine(run, undefined, HERE)?.tone).toBe('muted')
+  })
+
+  it('says a run did not reach the watch, and why, once Intervals.icu is lost or disconnected', () => {
+    const lost = watchLine(run, sent('sending'), { ...HERE, connected: false })
+
+    expect(lost?.tone).toBe('caution')
+    expect(lost?.text).toContain(notSentReason('not connected'))
+    // What already reached the watch stays there.
+    expect(
+      watchLine(run, sent('sent'), { ...HERE, connected: false })?.tone
+    ).toBe('positive')
+  })
+
+  it('says nothing of a Workout done today, or past', () => {
+    expect(
+      watchLine(run, sent('sent'), { ...HERE, done: new Set([RUN_ID]) })
+    ).toBeUndefined()
+    expect(
+      watchLine({ ...run, date: '2026-12-14' }, sent('sent'), HERE)
+    ).toBeUndefined()
+  })
+
+  it('says a strength Workout stays in the app, and a run beyond the coming week is not sent yet', () => {
+    const strength = workout(TODAY, 'strength', 45)
+    expect(watchLine(strength, undefined, HERE)?.tone).toBe('muted')
+    expect(
+      watchLine({ ...run, date: '2026-12-22' }, undefined, HERE)?.text
+    ).not.toBe(watchLine(run, undefined, HERE)?.text)
   })
 })
 
