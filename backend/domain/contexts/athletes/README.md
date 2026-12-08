@@ -81,6 +81,7 @@ A Workout the Athlete did not do is marked missed soon after their own midnight,
   The Update is answered as usual either way, so a phone with an odd zone still gets its data.
 - **Spelled one way.** It is stored as the Worker's `Intl` spells it, so `europe/amsterdam` and `Europe/Amsterdam` are the same zone, and only written when it changed, so an Update from a phone that stayed put changes no row.
 - **One zone per Athlete.** Two phones in different zones, such as one left at home while travelling, each write theirs with their Updates, so the stored zone follows whichever phone asked last.
+- **When it changes**, the same transaction records a `deliver workouts` and a `match activities` message, so the seven days on the watch and the Missed Workouts follow the new days at once rather than at the next approval or nightly run; a Synthetic Athlete gets neither.
 - **Until a phone sends one** it is null, and matching and sending to Intervals.icu fall back to the guess they made before, a day ended everywhere on Earth.
 - **Stored** in `athletes.athlete_profiles.time_zone`.
   The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it, with the Athlete's ID, for every real Athlete, so the hourly run can ask for matching where a day just ended, as [`training`](../training/README.md#matching-activities-to-workouts) describes.
