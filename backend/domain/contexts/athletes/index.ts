@@ -1,8 +1,12 @@
 import { v7 as uuidv7 } from 'uuid'
 
-import { eq } from 'drizzle-orm'
+import { eq, lt, sql } from 'drizzle-orm'
 
-import type { AthleteScope, UserScope } from '@/domain/db/connection'
+import type {
+  AthleteScope,
+  Transaction,
+  UserScope,
+} from '@/domain/db/connection'
 import { type Eraser, eraserOf, tableName } from '@/domain/db/eraser'
 
 import { addSynthetic, type AddedSynthetic } from './app/add-synthetic'
@@ -15,7 +19,11 @@ import {
   removeInterruption as removeInterruptionWith,
 } from './app/interruptions'
 import type { Outcome } from './app/outcome'
-import { type SignInPorts, signIn as signInWith } from './app/sign-in'
+import {
+  AccountErased,
+  type SignInPorts,
+  signIn as signInWith,
+} from './app/sign-in'
 import {
   postgresAthleteProfiles,
   postgresAthletesAvailability,
@@ -26,6 +34,7 @@ import {
   athleteProfiles,
   athletes,
   availabilities,
+  erasedUsers,
   interruptions,
   sportThresholds,
 } from './adapters/tables'
@@ -53,6 +62,7 @@ export type {
   InterruptionType,
   Restriction,
 } from './domain/interruption'
+export { AccountErased }
 export { athleteOfUser, currentAthlete } from './queries/athlete'
 export { availabilityOf } from './queries/availability'
 export { interruptionsOf } from './queries/interruptions'
@@ -80,7 +90,7 @@ const portsFor = (user: UserScope): SignInPorts<AthleteScope> => ({
   now: () => new Date(),
 })
 
-// Made on the first request, so no request can reach a User without an Athlete.
+// Made on the first request, so no request can reach a User without an Athlete; throws AccountErased for a User just erased.
 export const signIn = (user: UserScope): Promise<AthleteScope> =>
   signInWith(portsFor(user))
 
@@ -144,4 +154,19 @@ export const athletesEraser: Eraser = {
     await profileRows.erase(athlete)
     await athlete.tx.delete(athletes).where(eq(athletes.id, athlete.athleteId))
   },
+}
+
+/** Remembers, in the erasing transaction, that its User was erased, so signIn refuses their session. */
+export const rememberErased = async ({ tx }: AthleteScope): Promise<void> => {
+  await tx.execute(
+    sql`insert into ${erasedUsers} (user_id) values (current_setting('app.user_id'))`
+  )
+}
+
+/** As trainwise_erasure, whose policy lets it delete only a row older than a day. */
+export const forgetErased = async (tx: Transaction): Promise<number> => {
+  const deleted = await tx
+    .delete(erasedUsers)
+    .where(lt(erasedUsers.erasedAt, sql`now() - interval '1 day'`))
+  return deleted.rowCount ?? 0
 }

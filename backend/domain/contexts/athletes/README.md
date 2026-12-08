@@ -7,6 +7,7 @@ The Athlete is made on the User's first signed-in request, with an empty Athlete
 The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and Zones](#thresholds-and-zones) describes; later slices add what TrainWise learns about their training.
 
 - **Making the Athlete.** `signIn` adds the Athlete with `ON CONFLICT DO NOTHING` on the unique User, then reads it if it was already there.
+  It throws `AccountErased` instead for a User in `athletes.erased_users`, erased within the last day, so a session still valid makes them no new Athlete; the API answers it with 401.
   When two first requests arrive together, Postgres makes the second wait for the first and then add nothing, so a User never gets two Athletes.
 - **Synthetic Athletes.** `addSyntheticAthlete` makes the User's Athlete a [Synthetic Athlete](../../simulation/README.md), flagged as made up, or finds the one already made.
   The flag is set when the Athlete is made and never changes, since no role may update the table, and a User whose Athlete is real is refused, so a person's own training is never flagged or mixed with made-up data.
@@ -14,6 +15,7 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
 - **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Erasing.** `athletesEraser` deletes every row of these tables for an Athlete whose account is erased, the Athlete last, as [erasing an account](../../erasure/README.md) describes; `athleteOfUser` finds a User's Athlete without making one, for the retry of an erasure whose rows are already gone.
+  `rememberErased` adds the erasing transaction's User to `athletes.erased_users`, and `forgetErased` deletes the rows older than a day.
 - **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete, and `thresholdsOf` and `mirrorThresholds`.
   For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the five Commands of the same names, which the API's registry runs.
 

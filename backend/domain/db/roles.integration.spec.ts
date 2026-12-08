@@ -591,6 +591,7 @@ const OWN_ATHLETE =
 
 // Erasing an account deletes everything, so the role that may is held to the one Athlete it acts for.
 describe('the erasure', () => {
+  // Besides deleting, it only remembers its User was erased, and forgets that a day later.
   it('only deletes, reading no more than the column each delete is filtered by', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_erasure', APP_SCHEMAS)
@@ -622,6 +623,21 @@ describe('the erasure', () => {
         table: 'athletes.availabilities',
         privilege: 'SELECT',
         columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.erased_users',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.erased_users',
+        privilege: 'INSERT',
+        columns: 'user_id',
+      },
+      {
+        table: 'athletes.erased_users',
+        privilege: 'SELECT',
+        columns: 'erased_at',
       },
       {
         table: 'athletes.interruptions',
@@ -674,6 +690,26 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'planning.season_plan_approvals',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.season_plan_approvals',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'planning.season_plan_versions',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.season_plan_versions',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'providers.connections',
         privilege: 'DELETE',
         columns: 'every column',
@@ -722,11 +758,16 @@ describe('the erasure', () => {
       from pg_policy p
       where 'trainwise_erasure'::regrole = any (p.polroles)
         and not (
-          p.polcmd in ('r', 'd') and p.polwithcheck is null
+          -- Remembering its User was erased, which no other User's session can be refused by.
+          (p.polrelid = 'athletes.erased_users'::regclass and p.polcmd = 'a' and p.polqual is null
+            and pg_get_expr(p.polwithcheck, p.polrelid) = '(user_id = NULLIF(current_setting(''app.user_id''::text, true), ''''::text))')
+          or p.polcmd in ('r', 'd') and p.polwithcheck is null
           and (
             pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'
             or (p.polrelid = 'athletes.athletes'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))')
+            or (p.polrelid = 'athletes.erased_users'::regclass
+              and pg_get_expr(p.polqual, p.polrelid) = '(erased_at < (now() - ''1 day''::interval))')
             or (p.polrelid = 'outbox.handled_messages'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(message_id IN ( SELECT messages.id
    FROM outbox.messages

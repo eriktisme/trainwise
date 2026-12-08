@@ -35,6 +35,19 @@ type AsUser = <T>(
 ) => Promise<T>
 
 /**
+ * How a transaction for a User holds that User's advisory lock: every one
+ * shares it, and erasing the account holds it alone, so an erasure waits for
+ * the transactions already running and every later one sees it finished.
+ */
+export type UserLock = 'shared' | 'exclusive'
+
+type ActForUser = <T>(
+  userId: string,
+  work: (scope: UserScope) => Promise<T>,
+  lock?: UserLock
+) => Promise<T>
+
+/**
  * How the jobs login acts for a User, kept off its connection's own methods,
  * so a job acts for an Athlete only through athletes' asRealAthlete, which
  * never acts for a Synthetic one.
@@ -60,7 +73,7 @@ export interface Connection extends AnyConnection {
 
 /** The jobs Worker's login. */
 export interface JobsConnection extends AnyConnection {
-  readonly [actForUser]: AsUser
+  readonly [actForUser]: ActForUser
 }
 
 // Drizzle binds a query to its transaction when it is built, so every builder the transaction hands out is guarded too.
@@ -126,7 +139,7 @@ export async function connect(
       busy = false
     }
   }
-  const asUser: AsUser = async (userId, work) => {
+  const asUser: ActForUser = async (userId, work, lock = 'shared') => {
     let relay = false
     const relayAfterCommit = () => {
       relay = true
@@ -136,6 +149,9 @@ export async function connect(
         ...(options.login === 'jobs'
           ? [sql`set local role trainwise_api`]
           : []),
+        lock === 'exclusive'
+          ? sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`
+          : sql`select pg_advisory_xact_lock_shared(hashtextextended(${userId}, 0))`,
         // Transaction-local, so it never reaches the next transaction on a pooled connection.
         sql`select set_config('app.user_id', ${userId}, true)`,
       ],
@@ -161,5 +177,5 @@ export async function connect(
   }
   return options.login === 'jobs'
     ? { ...shared, [actForUser]: asUser }
-    : { ...shared, asUser }
+    : { ...shared, asUser: (userId, work) => asUser(userId, work) }
 }

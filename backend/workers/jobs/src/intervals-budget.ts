@@ -5,6 +5,7 @@ import {
   EMPTY_BUDGET,
   pauseBudget,
   reserveRequest,
+  reserveRequestWithin,
 } from '@/domain/contexts/providers'
 
 const STATE = 'budget'
@@ -20,8 +21,12 @@ export class IntervalsBudget extends DurableObject<Env> {
     return this.ctx.storage.kv.get<BudgetState>(STATE) ?? EMPTY_BUDGET
   }
 
-  reserve(): number {
-    const { at, state } = reserveRequest(this.read(), Date.now())
+  reserve(longestWaitMs?: number): number {
+    const now = Date.now()
+    const { at, state } =
+      longestWaitMs === undefined
+        ? reserveRequest(this.read(), now)
+        : reserveRequestWithin(this.read(), now, longestWaitMs)
     this.ctx.storage.kv.put(STATE, state)
     return at
   }

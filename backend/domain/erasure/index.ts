@@ -1,6 +1,11 @@
 import { sql } from 'drizzle-orm'
 
-import { asRealAthlete, athletesEraser } from '@/domain/contexts/athletes'
+import {
+  asRealAthlete,
+  athletesEraser,
+  forgetErased,
+  rememberErased,
+} from '@/domain/contexts/athletes'
 import { planningEraser } from '@/domain/contexts/planning'
 import {
   type ImportSettings,
@@ -20,14 +25,16 @@ export type { Erasure } from './erase'
 
 /**
  * Every context's eraser, which a new context or table joins in the same
- * change; erasure.integration.spec.ts fails while a table holding an
- * athlete_id is missing. athletes goes last, since every other policy finds
- * the Athlete through its row.
+ * change; erasure.integration.spec.ts fails while a table in the app's
+ * schemas is neither named here nor kept for a reason. providers goes first,
+ * so a History Import page holding the Connection finishes before the
+ * Activities it stores are deleted, and athletes last, since every other
+ * policy finds the Athlete through its row.
  */
 export const ERASERS: readonly Eraser[] = [
+  providersEraser,
   planningEraser,
   trainingEraser,
-  providersEraser,
   syncEraser,
   outboxEraser,
   athletesEraser,
@@ -36,12 +43,18 @@ export const ERASERS: readonly Eraser[] = [
 /**
  * Erases a real Athlete's account: revokes their Intervals.icu token, then
  * deletes every row of theirs in one transaction as trainwise_erasure, which
- * may delete only that Athlete's rows. asRealAthlete never acts for a
- * Synthetic Athlete, so one is never erased this way.
+ * may delete only that Athlete's rows, and remembers the User was erased, so
+ * signIn makes them no new Athlete. The transaction holds the User's lock
+ * alone, so it waits for every transaction of theirs already running.
+ * asRealAthlete never acts for a Synthetic Athlete, or for an Athlete that is
+ * not this User's, so neither is erased this way.
  */
 export const eraseAthlete = (
   connection: JobsConnection,
-  athleteId: string,
+  {
+    athleteId,
+    userId,
+  }: { readonly athleteId: string; readonly userId: string },
   settings: ImportSettings,
   budget: RequestBudget
 ) =>
@@ -49,9 +62,24 @@ export const eraseAthlete = (
     revoke: () =>
       revokeIntervalsBeforeErasure(connection, athleteId, settings, budget),
     deleteRows: async () =>
-      (await asRealAthlete(connection, athleteId, async (athlete) => {
-        await athlete.tx.execute(sql`set local role trainwise_erasure`)
-        for (const eraser of ERASERS) await eraser.erase(athlete)
-        return true
-      })) === true,
+      (await asRealAthlete(
+        connection,
+        athleteId,
+        async (athlete) => {
+          await athlete.tx.execute(sql`set local role trainwise_erasure`)
+          for (const eraser of ERASERS) await eraser.erase(athlete)
+          await rememberErased(athlete)
+          return true
+        },
+        userId
+      )) === true,
+  })
+
+/** Forgets the Users erased more than a day ago, whose sessions ran out long before. */
+export const forgetErasedUsers = (
+  connection: JobsConnection
+): Promise<number> =>
+  connection.acrossAthletes(async (tx) => {
+    await tx.execute(sql`set local role trainwise_erasure`)
+    return forgetErased(tx)
   })

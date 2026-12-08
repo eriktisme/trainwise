@@ -29,7 +29,8 @@ The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `re
 - **Removing.** A removed Goal Event is deleted, with every detail it held, since what an Athlete trains for can say more about them than they meant to keep.
   A repeated add, which the app sends again whenever it did not hear the answer, cannot bring it back, because it carries the same Command ID and the ledger in `sync` answers it without running it.
   Changing or removing it afterwards is refused as `goal event not found`.
-  The table's `removed_at` column, from when a removal only marked the row, is no longer written; the migration that made removing delete also deleted every row already marked, and a later deploy drops the column once no live Worker writes it.
+  The table's `removed_at` column, from when a removal only marked the row, is no longer written; the migration that made removing delete also deleted every row already marked.
+  A Worker still running the old code during a deploy can mark one more, so finding a Goal Event skips a marked row, and the later migration that drops the column deletes any marked row first.
 
 ## Season Plans
 

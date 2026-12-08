@@ -72,4 +72,21 @@ describe('acting for a real Athlete from a job', () => {
     expect(acted).toBeUndefined()
     expect(ran).toBe(false)
   })
+
+  it('erases an Athlete only for their own User, so a mixed-up ID erases no one', async () => {
+    let ran = false
+
+    const acted = await asRealAthlete(
+      jobs,
+      real,
+      async () => {
+        ran = true
+        return 'erased'
+      },
+      'user_someone_else'
+    )
+
+    expect(acted).toBeUndefined()
+    expect(ran).toBe(false)
+  })
 })

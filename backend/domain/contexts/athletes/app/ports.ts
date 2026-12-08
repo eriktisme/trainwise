@@ -9,6 +9,8 @@ export type FoundOrAdded =
 export interface UsersAthlete {
   /** Safe under concurrent first requests: only one candidate is ever added. */
   readonly findOrAdd: (candidate: Athlete) => Promise<FoundOrAdded>
+  /** True for a day after the User's account was erased. */
+  readonly wasErased: () => Promise<boolean>
 }
 
 export interface AthleteProfiles {

@@ -330,10 +330,11 @@ A second trigger on the same night finds that night's instance and starts nothin
 
 Its first step forgets messages handled more than 14 days ago, with their handled records, since a duplicate can only arrive while a message is still in the queue, which keeps it 4 days.
 It forgets only a message with a handled record, so a message that was relayed and never handled is not lost silently.
-Its second step looks for such messages: relayed more than two days ago, neither handled nor dead.
+Its second step forgets Users erased more than a day ago, as [erasing an account](domain/erasure/README.md#what-is-guaranteed) explains.
+Its third step looks for messages relayed and never handled: relayed more than two days ago, neither handled nor dead.
 The queue would have handed one over and finished retrying it within about a day, so it was lost, for instance because the queue let it expire, or because the dead-letter consumer failed to mark it dead.
 The step clears its `relayed_at`, so the next relay sends it again, and reports a `MessageLost` error to Sentry, named by the message's type and never by its IDs.
-Its third step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
+Its fourth step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
 It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
 Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
 Its fourth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each, and the last relays them all.
@@ -362,7 +363,7 @@ The login holds it with `INHERIT FALSE` too, and `mirrorThresholds` takes it wit
 Seeding gives Synthetic Athletes their Thresholds the same way, acting for each one's User directly, since `asRealAthlete` refuses a Synthetic Athlete by design.
 Drafting a Season Plan after a change takes `trainwise_relay` the same way, at the end of the Athlete's transaction, to record the message handled in the transaction that drafted, so the two commit together, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) explains.
 
-`trainwise_erasure` deletes every row of one Athlete when they erase their account, and only theirs, as [erasing an account](domain/erasure/README.md#the-role) explains; `eraseAthlete` takes it the same way, inside the Athlete's transaction, through the jobs Worker's `Erasure` entrypoint, which the API reaches through its `ERASURE` service binding.
+`trainwise_erasure` deletes every row of one Athlete when they erase their account, and only theirs, and remembers their User for a day, so a session still valid makes them no new Athlete, as [erasing an account](domain/erasure/README.md#the-role) explains; `eraseAthlete` takes it the same way, inside the Athlete's transaction, through the jobs Worker's `Erasure` entrypoint, which the API reaches through its `ERASURE` service binding.
 
 `domain/outbox/row-level-security.integration.spec.ts` proves this through the code and logins the Workers use.
 `domain/db/roles.integration.spec.ts` reads the catalogue as the owner, so a change fails it even where no test reads the object:
@@ -376,7 +377,7 @@ Drafting a Season Plan after a change takes `trainwise_relay` the same way, at t
 - an outbox privilege `trainwise_api` holds beyond adding the four columns above;
 - a privilege `trainwise_relay` holds beyond the ones listed above, a function it can call, a role it holds, a schema it may use other than `outbox`, or anything it may create;
 - any write `trainwise_api` holds on Thresholds and Zones;
-- a privilege `trainwise_erasure` holds beyond deleting and reading the column each delete is filtered by, a policy of its own not scoped to its Athlete, a function it can call other than `athletes.current_athlete_id()`, a role it holds, or a privilege on a schema other than `USAGE`;
+- a privilege `trainwise_erasure` holds beyond deleting and reading the column each delete is filtered by, and remembering and forgetting an erased User, a policy of its own not scoped to its Athlete or, in `athletes.erased_users`, to its User or a row older than a day, a function it can call other than `athletes.current_athlete_id()`, a role it holds, or a privilege on a schema other than `USAGE`;
 - a privilege `trainwise_mirror` holds beyond writing them, a policy of its own not scoped to its Athlete, a function it can call other than `athletes.current_athlete_id()`, a role it holds, or a schema it may use other than `athletes`.
 
 Postgres gives every role `USAGE` on `public`, so the schema guard reads only what is granted to `trainwise_relay` itself; there it can read and call nothing.

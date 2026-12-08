@@ -1,6 +1,6 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { ErasedAccount, ErasureRefusal } from '@repo/contracts'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { addSyntheticAthlete } from '@/domain/contexts/athletes'
 import { connect } from '@/domain/db/connection'
@@ -8,8 +8,10 @@ import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { asOwner } from '@/tests/jobs'
+import { localSentry } from '@/tests/sentry'
 
 const clerk = await localClerk()
+const sentry = await localSentry()
 let environment: TestEnvironment
 let ownerUrl: string
 let workerUrl: string
@@ -18,7 +20,11 @@ let athletes: ReturnType<typeof importing>
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
-    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+    settings: {
+      clerkJwtKey: clerk.jwtKey,
+      clerkIssuer: clerk.issuer,
+      sentryDsn: sentry.dsn,
+    },
   })
   ;({ ownerUrl, workerUrl } = await migratedDatabase(environment))
   athletes = importing(environment, clerk)
@@ -43,6 +49,10 @@ const connectionOf = (athleteId: string) =>
 const clerkDeleted = async () =>
   ((await athletes.fake('/_fake/clerk/deleted')) as { deleted: string[] })
     .deleted
+
+afterAll(async () => {
+  await sentry.close()
+})
 
 describe('erasing an account that fails part-way', () => {
   it('deletes nothing while Intervals.icu cannot revoke the token, and the same request again finishes', async () => {
@@ -69,19 +79,38 @@ describe('erasing an account that fails part-way', () => {
     expect(await clerkDeleted()).toContain('user_intervals_down')
   })
 
-  it('finishes at Clerk on a retry once the rows are already gone, without making the Athlete again', async () => {
+  it('finishes at Clerk on a retry once the rows are already gone, and no request meanwhile makes the Athlete again', async () => {
     await athletes.as('user_clerk_down', '/v1/me')
     await athletes.fake('/_fake/clerk/fail', { status: 503, times: 1 })
 
     const first = await erase('user_clerk_down')
+    const meanwhile = await athletes.as('user_clerk_down', '/v1/me')
     const between = await athleteOf('user_clerk_down')
     const second = await erase('user_clerk_down')
 
     expect(first.status).toBe(503)
+    expect(meanwhile.status).toBe(401)
     expect(between).toEqual([])
     expect(second.status).toBe(200)
     expect(await athleteOf('user_clerk_down')).toEqual([])
     expect(await clerkDeleted()).toContain('user_clerk_down')
+  })
+
+  it('reports a Clerk refusal, which no retry fixes, naming no one, and still asks the Athlete to try again', async () => {
+    await athletes.as('user_clerk_refuses', '/v1/me')
+    await athletes.fake('/_fake/clerk/fail', { status: 422, times: 1 })
+
+    const first = await erase('user_clerk_refuses')
+    const reported = await sentry.nextEvent()
+    const second = await erase('user_clerk_refuses')
+
+    expect(first.status).toBe(503)
+    expect(reported.event.exception?.values?.at(-1)?.value).toBe(
+      'ClerkRefused 422'
+    )
+    expect(reported.raw).not.toContain('user_clerk_refuses')
+    expect(second.status).toBe(200)
+    expect(await clerkDeleted()).toContain('user_clerk_refuses')
   })
 })
 

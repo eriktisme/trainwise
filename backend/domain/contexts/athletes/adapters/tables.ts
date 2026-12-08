@@ -32,6 +32,20 @@ export const athletes = athletesSchema
   })
   .enableRLS()
 
+/*
+ * A User whose account was just erased, so a request still carrying their
+ * session cannot make them a new Athlete; forgotten a day later, long after
+ * Clerk has deleted the User and their last session has run out.
+ */
+export const erasedUsers = athletesSchema
+  .table('erased_users', {
+    userId: text('user_id').primaryKey(),
+    erasedAt: timestamp('erased_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  })
+  .enableRLS()
+
 export const athleteProfiles = athletesSchema
   .table('athlete_profiles', {
     athleteId: uuid('athlete_id')

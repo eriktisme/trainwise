@@ -40,8 +40,9 @@ const command = <N extends CommandName>(
   createdAt: new Date().toISOString(),
 })
 
-// Everything an Athlete can tell TrainWise or have it bring in: a Connection, its Import, Activities, Thresholds, a Goal Event, Availability, time off, and the messages and Commands that carried them.
+// Everything an Athlete can tell TrainWise or have it bring in: a Connection, its Import, Activities, Thresholds, a Goal Event, Availability, time off, an approved Season Plan, and the messages and Commands that carried them.
 const athleteWithEverything = async (userId: string) => {
+  const draft = uuidv7()
   const connection = await athletes.connectAs(userId)
   await athletes.importEnded(connection)
   const answers = CommandAnswers.parse(
@@ -73,6 +74,11 @@ const athleteWithEverything = async (userId: string) => {
               endsOn: null,
               restriction: 'no-training',
             }),
+            command('draftSeasonPlan', {
+              id: draft,
+              startsOn: new Date().toISOString().slice(0, 10),
+            }),
+            command('approveSeasonPlan', { id: draft }),
           ],
         }),
       })
@@ -82,14 +88,16 @@ const athleteWithEverything = async (userId: string) => {
     'accepted',
     'accepted',
     'accepted',
+    'accepted',
+    'accepted',
   ])
-  // Both messages connecting records, starting the Import and copying the Thresholds, handled.
+  // Every message handled, those starting the Import and copying the Thresholds and those drafting after a change, so none lands mid-test.
   await waitForRows(
     ownerUrl,
-    `select h.message_id from outbox.handled_messages h
-     join outbox.messages m on m.id = h.message_id
-     where m.athlete_id = '${connection.athleteId}'`,
-    (rows) => rows.length >= 2
+    `select m.id from outbox.messages m
+     left join outbox.handled_messages h on h.message_id = m.id
+     where m.athlete_id = '${connection.athleteId}' and h.message_id is null`,
+    (rows) => rows.length === 0
   )
   return connection.athleteId
 }

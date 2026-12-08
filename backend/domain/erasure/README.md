@@ -5,7 +5,7 @@ Illness, injury and surgery are health data, and what someone trains for and how
 
 ## What the Athlete sees
 
-The app asks twice, naming what goes, then sends `DELETE /v1/me`, which answers once nothing is left.
+The app asks twice, naming what goes, stops syncing and closes the phone's database, then sends `DELETE /v1/me`, which answers once nothing is left.
 The app then signs out and deletes the phone's own database file for that person, as [`mobile/README.md`](../../../mobile/README.md#deleting-an-account) describes.
 With no signal, the app says erasing needs a connection and sends nothing.
 
@@ -21,11 +21,12 @@ sequenceDiagram
   participant Clerk
   App->>API: DELETE /v1/me
   API->>API: finds the User's Athlete, without making one; refuses a Synthetic Athlete
-  API->>Jobs: Erasure.erase(athleteId)
+  API->>Jobs: Erasure.erase(athleteId, userId)
   Jobs->>Budget: reserve a time for one request
   Jobs->>ICU: DELETE /api/v1/disconnect-app, with the Athlete's token
-  Jobs->>Jobs: one transaction as trainwise_erasure: every context's eraser
+  Jobs->>Jobs: one transaction holding the User's lock alone, as trainwise_erasure: every context's eraser, then the erased User remembered
   Jobs-->>API: erased
+  API->>API: checks the User has no Athlete left
   API->>Clerk: DELETE /v1/users/{id}
   API-->>App: erased
 ```
@@ -35,46 +36,59 @@ sequenceDiagram
 2. **The token.** The jobs Worker revokes the Athlete's Intervals.icu token at Intervals.icu with `DELETE /api/v1/disconnect-app`, after reserving a time with the same `IntervalsBudget` every Import and Sync asks, as [`providers`](../contexts/providers/README.md#erasing-an-account) describes.
    A token Intervals.icu already refuses counts as revoked, and one that does not open, such as one sealed with an old key, can be used by nobody, so neither stops erasing.
    If Intervals.icu does not answer, or the budget is spent for more than 5 seconds, nothing is deleted and the API answers 503 `unavailable` with `Retry-After`, so the token is still there to revoke on the retry.
-3. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
+   A request that will not wait that long reserves nothing, so it costs no Import a request.
+   So while Intervals.icu is down, however long, every retry answers 503 and nothing is erased; the Athlete's rows stay whole until it answers again.
+3. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
-4. **The User.** The API deletes the User at Clerk through its Backend API, with `CLERK_SECRET_KEY`, which signs them out everywhere and stops them signing in again.
-   A User Clerk no longer has counts as deleted; any other failure answers 503 `unavailable`, and the retry finds no Athlete and goes straight to Clerk.
+   The same transaction adds the User to `athletes.erased_users`, so a request still carrying their session makes them no new Athlete, as [what is guaranteed](#what-is-guaranteed) explains.
+4. **The User.** The API checks the User has no Athlete left, since deleting them at Clerk cannot be undone, then deletes the User at Clerk through its Backend API, with `CLERK_SECRET_KEY`, which signs them out everywhere and stops them signing in again.
+   A User Clerk no longer has counts as deleted.
+   When Clerk is unreachable, busy or failing, with a 429 or a 5xx, the API answers 503 `unavailable` with Clerk's `Retry-After`, or a minute, and the retry finds no Athlete and goes straight to Clerk.
+   Any other answer, such as a 401 for a revoked key or a 422, is TrainWise's own fault, which no retry fixes until someone does: the API reports `ClerkRefused` with its status, and no ID, to Sentry, logs `erasure failed`, and still answers 503, since the rows are already gone and the retry only has Clerk left to do.
 
 Each step done twice changes nothing, so the same request, sent again after any failure, finishes the erasure.
 The app sends it again when the Athlete taps Try again.
 
-Between the rows going and Clerk deleting the User, the User could still sign in, and a request would make them a new, empty Athlete, which the retry erases too.
-A session token Clerk signed before the deletion still passes the API's check until it expires, at most a minute later, since the API checks signatures without calling Clerk.
-A second phone still signed in could send a change in that minute and make an empty Athlete with it; TrainWise assumes one phone per Athlete for now, as [`planning`](../contexts/planning/README.md#sending-a-command-twice) says.
+## What is guaranteed
+
+- **Nothing is left behind by work already running.** Every transaction that acts for a User, every request and every job through `asRealAthlete`, holds that User's advisory lock, shared, from its first statement; the erasing transaction holds it alone.
+  So erasing waits for each one already running, such as a History Import page holding the Connection while it fetches, and each one after sees the rows gone.
+  `providersEraser` also runs first, so a page holding the Connection finishes before its Activities are deleted, even without the lock.
+- **No request makes the User a new Athlete.** A session token Clerk signed before the deletion still passes the API's check until it expires, about a minute later, since the API checks signatures without calling Clerk, and a User Clerk has not yet deleted can still sign in.
+  So signIn refuses a User in `athletes.erased_users` with 401, which the app treats as signed out, and a request after erasing finds no Athlete and makes none.
+  The row holds the User's Clerk ID and when they were erased, nothing else, and the nightly run forgets it a day later, long after Clerk has deleted the User and their last session has run out.
+- **What is not guaranteed.** If Clerk refuses for longer than that day, a User Clerk still has can sign in again and gets a new, empty Athlete; the refusal was reported to Sentry from its first retry.
 
 ## Each context's eraser
 
 An eraser, the `Eraser` type in `domain/db/eraser.ts`, names every table a context keeps an Athlete's rows in and deletes them.
 `eraserOf` makes one for tables with an `athlete_id`; `athletes` deletes the Athlete itself last, since `athletes.current_athlete_id()`, which every policy calls, finds the Athlete through that row, and `outbox` finds its handled records through the Athlete's messages.
 
-A new table that holds an `athlete_id` joins its context's eraser in the same change.
-`erasure.integration.spec.ts` reads every such table from the catalogue and fails until an eraser names it, and until `trainwise_erasure` may delete from every table an eraser names.
-A new context adds its eraser to `ERASERS`, before `athletesEraser`.
+A new table joins its context's eraser in the same change, or `KEPT` in `erasure.integration.spec.ts` with the reason it holds nothing about a person.
+That spec reads every table in the app's schemas from the catalogue and fails until each is named by an eraser or kept, and until `trainwise_erasure` may delete from every table an eraser names, through a policy of its own.
+A new context adds its eraser to `ERASERS`, after `providersEraser` and before `athletesEraser`.
 
 ## The role
 
 `trainwise_erasure` holds only `DELETE`, and `SELECT` on the one column each delete is filtered by, on every table an eraser names.
 Every policy of its own is `athlete_id = (SELECT athletes.current_athlete_id())`, or the same match on the Athlete's `id`, or, for a handled record, that its message is the Athlete's.
 So the role can only ever delete the rows of the Athlete whose User the transaction names, even with a delete that forgets its filter.
+Besides deleting, it may add the transaction's own User to `athletes.erased_users`, and the nightly run takes it to forget a row there, whose policy lets it delete only one older than a day.
 Only the jobs Worker's login holds it, with `INHERIT FALSE`, and takes it for the erasing transaction alone, after `asRealAthlete` has named the User.
 `domain/db/roles.integration.spec.ts` fails on any other privilege, policy, function, role or schema it gains.
 
 ## What is kept
 
-Nothing that names the Athlete, in Postgres, at Clerk or at Intervals.icu's end of TrainWise.
+Nothing about the Athlete at Clerk, at Intervals.icu, which no longer lists TrainWise, or in Postgres beyond one day.
 
-- **Postgres.** Nothing: not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Activities, Connection and its sealed token, Import progress, the ledger of Commands they sent, their outbox messages or the handled records of those.
+- **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, Connection and its sealed token, Import progress, the ledger of Commands they sent, their outbox messages or the handled records of those.
+  Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.
   There are no anonymous counters, since nothing yet needs them.
 - **Messages in flight.** A message relayed to Cloudflare's queue before the erasure still arrives, carrying the Athlete's ID and nothing else; its handler finds no Athlete through `asRealAthlete` and does nothing.
   Its handled record holds only the message's own random ID, and the nightly run forgets it after 14 days.
   The queue forgets the message within its 4 days.
 - **Workflows.** A History Import's Workflow instance is named after the Athlete's ID and when they connected, and keeps them as its parameters, until Cloudflare's retention for Workflow instances removes it.
-- **Logs and Sentry.** They never carry a person's data, as [Errors and Sentry](../../README.md#errors-and-sentry) explains; erasing logs `erasure erased` and `account erased`, with no ID.
+- **Logs and Sentry.** They never carry a person's data, as [Errors and Sentry](../../README.md#errors-and-sentry) explains; an erasure logs `erasure erased` and `account erased`, and a refusal at Clerk `erasure failed`, with no ID.
 - **Intervals.icu** keeps the Athlete's own account and training, which were never TrainWise's; it only stops listing TrainWise as connected.
 - **Backups.** Neon's point-in-time restore keeps the database's history for its retention window, after which the erased rows are gone from it too.
 

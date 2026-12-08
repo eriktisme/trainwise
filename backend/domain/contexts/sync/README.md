@@ -32,6 +32,7 @@ The phone sends those again later, in the same order, so a later change never la
 
 The ledger is per Athlete, so one Athlete's Command ID never answers for another's, and the API may claim, read and answer an entry but never forget or rename one.
 It keeps every entry for now; a phone can wait weeks offline, so how long an ID must be remembered is decided once the table grows.
+Trimming it must wait until no context deletes a row a repeated Command could bring back, since a removed Goal Event is deleted and only its ledger entry stops a repeated add from making it again.
 Erasing an account forgets every entry of that Athlete, through `syncEraser`, as [erasing an account](../../erasure/README.md) describes.
 
 ## Adding a Command

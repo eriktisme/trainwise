@@ -135,3 +135,16 @@ export const retryAfterMs = (header: string | null, now: number): number => {
   const at = Date.parse(header)
   return Number.isNaN(at) ? fallback : Math.max(SECOND_MS, at - now)
 }
+
+/** For a taker that will not wait past `longestWaitMs`: a later time is answered but not reserved, so it costs no other taker a request. */
+export const reserveWithin = (
+  state: BudgetState,
+  now: number,
+  longestWaitMs: number,
+  limits: RequestLimits = INTERVALS_LIMITS
+): { readonly at: number; readonly state: BudgetState } => {
+  const reserved = reserve(state, now, limits)
+  return reserved.at - now > longestWaitMs
+    ? { at: reserved.at, state }
+    : reserved
+}

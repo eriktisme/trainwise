@@ -15,7 +15,10 @@ export const postgresAthletesGoalEvents = ({
     and(eq(goalEvents.athleteId, athleteId), eq(goalEvents.id, id))
   return {
     find: async (id) => {
-      const [row] = await tx.select().from(goalEvents).where(theirs(id))
+      const [row] = await tx
+        .select()
+        .from(goalEvents)
+        .where(and(theirs(id), isNull(goalEvents.removedAt)))
       return row === undefined ? null : toGoalEvent(row)
     },
     count: async () => {

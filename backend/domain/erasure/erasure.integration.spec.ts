@@ -1,50 +1,97 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { connect, type JobsConnection } from '@/domain/db/connection'
+import { localJobsUrl } from '@/domain/db/migrate-local'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
-import { ERASERS } from '.'
+import { ERASERS, forgetErasedUsers } from '.'
 
 let ownerUrl: string
+let jobs: JobsConnection
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     without: ['api', 'jobs', 'intervals'],
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
+  jobs = await connect(
+    localJobsUrl(environment.services.postgres?.address ?? ''),
+    { login: 'jobs' }
+  )
 })
 
-// Read from the catalogue, so a table added with an athlete_id fails here before anyone erases an account that keeps its rows.
+afterAll(async () => {
+  await jobs.close()
+})
+
+/*
+ * Every table in the app's schemas that no eraser names, with why erasing an
+ * account may leave it: none of these holds anything about a person.
+ */
+const KEPT: Readonly<Record<string, string>> = {
+  'athletes.erased_users':
+    'remembers for a day that a User was erased, by their Clerk ID alone, so a session still valid cannot make them a new Athlete',
+  'drizzle.__drizzle_migrations': 'the record of applied migrations',
+}
+
+const APP_TABLES = `
+  select c.oid::regclass::text as table from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+  where c.relkind in ('r', 'p')
+    and n.nspname not in ('pg_catalog', 'information_schema')
+    and n.nspname not like 'pg\\_%'
+  order by 1
+`
+
+// Read from the catalogue, so a table added without an eraser fails here before anyone erases an account that keeps its rows.
 describe('erasing an account', () => {
-  it('has an eraser for every table that holds an athlete_id', async () => {
-    const keyed = await asOwner(
-      ownerUrl,
-      `select table_schema || '.' || table_name as table
-       from information_schema.columns
-       where column_name = 'athlete_id'
-         and table_schema not in ('pg_catalog', 'information_schema')
-       order by 1`
-    )
-    const erased = new Set(ERASERS.flatMap(({ tables }) => tables))
+  it('names every table in the app schemas in an eraser, or keeps it for a reason', async () => {
+    const tables = await asOwner(ownerUrl, APP_TABLES)
+    const erased = new Set(ERASERS.flatMap((eraser) => eraser.tables))
 
     expect(
-      keyed
+      tables
         .map(({ table }) => String(table))
-        .filter((table) => !erased.has(table))
+        .filter((table) => !erased.has(table) && !(table in KEPT))
     ).toEqual([])
   })
 
-  it('may delete from every table an eraser names', async () => {
-    const named = ERASERS.flatMap(({ tables }) => tables)
+  it('may delete from every table an eraser names, through a policy of its own', async () => {
+    const named = ERASERS.flatMap((eraser) => eraser.tables)
 
     const refused = await asOwner(
       ownerUrl,
       `select t from unnest($1::text[]) t
-       where not has_table_privilege('trainwise_erasure', t, 'DELETE')`,
+       where not has_table_privilege('trainwise_erasure', t, 'DELETE')
+          or not exists (
+            select 1 from pg_policies p
+            where p.schemaname || '.' || p.tablename = t
+              and p.cmd in ('DELETE', 'ALL')
+              and 'trainwise_erasure' = any (p.roles)
+          )`,
       [named]
     )
 
     expect(refused).toEqual([])
+  })
+})
+
+describe('an erased User', () => {
+  it('is forgotten a day after erasing, and remembered until then', async () => {
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.erased_users (user_id, erased_at)
+       values ('user_erased_long_ago', now() - interval '2 days'),
+              ('user_erased_just_now', now())`
+    )
+
+    const forgotten = await forgetErasedUsers(jobs)
+
+    expect(forgotten).toBe(1)
+    expect(
+      await asOwner(ownerUrl, 'select user_id from athletes.erased_users')
+    ).toEqual([{ user_id: 'user_erased_just_now' }])
   })
 })

@@ -11,9 +11,18 @@ export interface SignInPorts<Bound> {
   readonly now: () => Date
 }
 
+/** Thrown for a User whose account was just erased: their session may still be valid, but they get no new Athlete. */
+export class AccountErased extends Error {
+  constructor() {
+    super('The User was erased.')
+    this.name = 'AccountErased'
+  }
+}
+
 export const signIn = async <Bound>(
   ports: SignInPorts<Bound>
 ): Promise<Bound> => {
+  if (await ports.usersAthlete.wasErased()) throw new AccountErased()
   const { outcome, athlete } = await ports.usersAthlete.findOrAdd({
     id: ports.newAthleteId(),
     synthetic: false,

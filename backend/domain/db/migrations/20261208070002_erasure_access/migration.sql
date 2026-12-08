@@ -63,6 +63,22 @@ CREATE POLICY goal_events_erase_select ON planning.goal_events FOR SELECT TO tra
 CREATE POLICY goal_events_erase ON planning.goal_events FOR DELETE TO trainwise_erasure
   USING (athlete_id = (SELECT athletes.current_athlete_id()));
 --> statement-breakpoint
+GRANT SELECT (athlete_id), DELETE ON planning.season_plan_approvals TO trainwise_erasure;
+--> statement-breakpoint
+CREATE POLICY season_plan_approvals_erase_select ON planning.season_plan_approvals FOR SELECT TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+CREATE POLICY season_plan_approvals_erase ON planning.season_plan_approvals FOR DELETE TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+GRANT SELECT (athlete_id), DELETE ON planning.season_plan_versions TO trainwise_erasure;
+--> statement-breakpoint
+CREATE POLICY season_plan_versions_erase_select ON planning.season_plan_versions FOR SELECT TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+CREATE POLICY season_plan_versions_erase ON planning.season_plan_versions FOR DELETE TO trainwise_erasure
+  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
 GRANT SELECT (athlete_id), DELETE ON training.activities TO trainwise_erasure;
 --> statement-breakpoint
 CREATE POLICY activities_erase_select ON training.activities FOR SELECT TO trainwise_erasure

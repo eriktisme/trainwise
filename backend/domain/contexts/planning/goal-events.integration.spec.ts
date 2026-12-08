@@ -18,6 +18,7 @@ import {
   type Connection,
 } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 
 const INSUFFICIENT_PRIVILEGE = '42501'
 
@@ -86,6 +87,25 @@ describe('Goal Events', () => {
         expect.objectContaining({ id: event.id }),
       ]),
     })
+  })
+
+  // Marked removed before removing deleted a Goal Event, and stays until a later migration drops removed_at.
+  it('treat one marked removed as gone, so a change cannot bring it back', async () => {
+    const event = marathon()
+    await asFirst((athlete) => addGoalEvent(athlete, event, made()))
+    await asOwner(
+      ownerUrl,
+      'update planning.goal_events set removed_at = now() where id = $1',
+      [event.id]
+    )
+
+    const changed = await asFirst((athlete) =>
+      changeGoalEvent(athlete, { ...event, name: 'Back again' }, made())
+    )
+
+    expect(changed).toEqual(
+      expect.objectContaining({ reason: 'goal event not found' })
+    )
   })
 
   it("are the athlete's own: a second athlete can neither see nor change them", async () => {

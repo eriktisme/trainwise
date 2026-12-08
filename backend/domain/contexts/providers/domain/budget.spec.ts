@@ -8,6 +8,7 @@ import {
   QUARTER_HOUR_MS,
   type RequestLimits,
   reserve,
+  reserveWithin,
   retryAfterMs,
   SECOND_MS,
 } from './budget'
@@ -67,6 +68,17 @@ describe('the request budget', () => {
     const { times } = reserveMany(13, (index) => NOW + index * QUARTER_HOUR_MS)
 
     expect(times[12]).toBeGreaterThanOrEqual(NOW + DAY_MS)
+  })
+
+  it('spends nothing on a taker that will not wait that long, so the next taker keeps its time', () => {
+    const { state: full } = reserveMany(6, () => NOW)
+    const expected = reserve(full, NOW, LIMITS).at
+
+    const declined = reserveWithin(full, NOW, 5_000, LIMITS)
+    const next = reserve(declined.state, NOW, LIMITS)
+
+    expect(declined.at).toBeGreaterThan(NOW + 5_000)
+    expect(next.at).toBe(expected)
   })
 
   it('holds every reservation back while Intervals.icu asked to wait', () => {

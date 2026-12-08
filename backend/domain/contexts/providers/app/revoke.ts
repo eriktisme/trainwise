@@ -40,7 +40,7 @@ export const revokeBeforeErasure = async (
     .openToken(connection.sealedAccessToken, ports.athleteId)
     .catch(() => undefined)
   if (token === undefined) return { outcome: 'unopenable' }
-  const waitMs = (await ports.budget.reserve()) - ports.now()
+  const waitMs = (await ports.budget.reserve(LONGEST_WAIT_MS)) - ports.now()
   if (waitMs > LONGEST_WAIT_MS)
     return {
       outcome: 'unavailable',

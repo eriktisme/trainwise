@@ -16,7 +16,9 @@ import { athletes } from '../adapters/tables'
 export const asRealAthlete = async <T>(
   connection: JobsConnection,
   athleteId: string,
-  work: (athlete: AthleteScope) => Promise<T>
+  work: (athlete: AthleteScope) => Promise<T>,
+  /** For erasing that User's account: holds their lock alone, and acts only if the Athlete is still theirs. */
+  erasingUserId?: string
 ): Promise<T | undefined> => {
   const [found] = await connection.acrossAthletes((tx) =>
     tx
@@ -25,7 +27,11 @@ export const asRealAthlete = async <T>(
       .where(eq(athletes.id, athleteId))
   )
   if (found === undefined) return undefined
-  return connection[actForUser](found.userId, (user) =>
-    work(user.forAthlete(athleteId))
+  if (erasingUserId !== undefined && found.userId !== erasingUserId)
+    return undefined
+  return connection[actForUser](
+    found.userId,
+    (user) => work(user.forAthlete(athleteId)),
+    erasingUserId === undefined ? 'shared' : 'exclusive'
   )
 }
