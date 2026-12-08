@@ -1,0 +1,186 @@
+import type { PlannedWorkout } from '@repo/contracts'
+import { describe, expect, it } from 'vitest'
+
+import { addDays } from '@/plan/days'
+import { phase, week, workout } from '@/plan/fixtures'
+
+import { homePlanOf, todayOf, weekGlance } from './today'
+
+const MONDAY = '2026-11-30'
+const NOTHING = { done: new Set<string>(), missed: new Set<string>() }
+
+// One Week from MONDAY, alone in its Phase, with these Workouts.
+const planOf = (workouts: readonly PlannedWorkout[]) => ({
+  startsOn: MONDAY,
+  phases: [
+    {
+      kind: 'base',
+      startsOn: MONDAY,
+      endsOn: addDays(MONDAY, 6),
+      weeks: [week(MONDAY, workouts)],
+    },
+  ],
+})
+
+const TUESDAY = addDays(MONDAY, 1)
+const run = workout(TUESDAY, 'running', 55, { id: 'run' })
+const ride = workout(addDays(MONDAY, 5), 'cycling', 90, { id: 'ride' })
+
+describe("Home's today slot", () => {
+  it('says there is no plan, or that one is being drafted', () => {
+    expect(homePlanOf({ current: undefined, draft: undefined }, false)).toEqual(
+      { kind: 'no-plan' }
+    )
+    expect(homePlanOf({ current: undefined, draft: undefined }, true)).toEqual({
+      kind: 'drafting',
+    })
+  })
+
+  it('waits for the first Draft to be approved before it shows a Workout', () => {
+    expect(homePlanOf({ current: undefined, draft: {} }, false)).toEqual({
+      kind: 'draft',
+    })
+  })
+
+  it('shows the current plan, and says when a newer Draft waits beside it', () => {
+    expect(homePlanOf({ current: {}, draft: undefined }, false)).toMatchObject({
+      kind: 'plan',
+      draftWaiting: false,
+    })
+    expect(homePlanOf({ current: {}, draft: {} }, false)).toMatchObject({
+      kind: 'plan',
+      draftWaiting: true,
+    })
+  })
+})
+
+describe('today in the plan', () => {
+  it("is the Workout planned on today's date", () => {
+    const today = todayOf(planOf([run, ride]), [], TUESDAY, NOTHING)
+    expect(today.kind).toBe('training')
+    if (today.kind !== 'training') return
+    expect(today.workouts.map(({ planned }) => planned.id)).toEqual(['run'])
+  })
+
+  it('is a rest day with nothing planned, and names the next Workout', () => {
+    const today = todayOf(planOf([run, ride]), [], addDays(MONDAY, 2), NOTHING)
+    expect(today.kind).toBe('rest')
+    if (today.kind !== 'rest') return
+    expect(today.next?.day).toBe(addDays(MONDAY, 5))
+  })
+
+  it('holds both Workouts of a double day, in the order planned', () => {
+    const strength = workout(TUESDAY, 'strength', 40, { id: 'gym' })
+    const today = todayOf(planOf([run, strength]), [], TUESDAY, NOTHING)
+    if (today.kind !== 'training') throw new Error('A training day expected.')
+    expect(today.workouts.map(({ planned }) => planned.id)).toEqual([
+      'run',
+      'gym',
+    ])
+  })
+
+  it('reads done once an Activity carried the Workout out', () => {
+    const today = todayOf(planOf([run]), [], TUESDAY, {
+      ...NOTHING,
+      done: new Set(['run']),
+    })
+    if (today.kind !== 'training') throw new Error('A training day expected.')
+    expect(today.workouts[0]?.status).toBe('done')
+  })
+
+  it('knows a goal event day, by the Goal Event its Workout names', () => {
+    const race = workout(TUESDAY, 'running', 240, {
+      id: 'race',
+      kind: 'goal-event',
+      goalEventId: 'marathon',
+    })
+    const today = todayOf(
+      planOf([race]),
+      [{ id: 'marathon', name: 'Spring marathon', priority: 'A' }],
+      TUESDAY,
+      NOTHING
+    )
+    if (today.kind !== 'training') throw new Error('A training day expected.')
+    expect(today.workouts[0]).toMatchObject({
+      isGoalEvent: true,
+      title: 'Spring marathon',
+    })
+  })
+
+  it('is before or after the season on a day the plan does not cover', () => {
+    const plan = planOf([run])
+    expect(todayOf(plan, [], addDays(MONDAY, -1), NOTHING).kind).toBe('before')
+    expect(todayOf(plan, [], addDays(MONDAY, 7), NOTHING).kind).toBe('over')
+  })
+
+  it('finds today in a later Week of the season', () => {
+    const plan = { startsOn: MONDAY, phases: [phase('base', MONDAY, 3)] }
+    const today = todayOf(plan, [], addDays(TUESDAY, 14), NOTHING)
+    if (today.kind !== 'training') throw new Error('A training day expected.')
+    expect(today.workouts[0]?.planned.date).toBe(addDays(TUESDAY, 14))
+  })
+})
+
+describe('the week at a glance', () => {
+  it('marks each day done, missed, planned or rest, and today', () => {
+    const glance = weekGlance(
+      planOf([
+        workout(MONDAY, 'running', 30, { id: 'monday' }),
+        run,
+        workout(addDays(MONDAY, 2), 'cycling', 60, { id: 'wednesday' }),
+        ride,
+      ]),
+      [],
+      addDays(MONDAY, 2),
+      { done: new Set(['monday']), missed: new Set(['run']) },
+      []
+    )
+    expect(glance?.days.map(({ mark }) => mark)).toEqual([
+      'done',
+      'missed',
+      'planned',
+      'rest',
+      'rest',
+      'planned',
+      'rest',
+    ])
+    expect(glance?.days.findIndex(({ isToday }) => isToday)).toBe(2)
+  })
+
+  it('reads a double day as done only once both Workouts are', () => {
+    const plan = planOf([run, workout(TUESDAY, 'strength', 40, { id: 'gym' })])
+    const half = weekGlance(
+      plan,
+      [],
+      TUESDAY,
+      { ...NOTHING, done: new Set(['run']) },
+      []
+    )
+    const both = weekGlance(
+      plan,
+      [],
+      TUESDAY,
+      { ...NOTHING, done: new Set(['run', 'gym']) },
+      []
+    )
+    expect(half?.days[1]?.mark).toBe('planned')
+    expect(both?.days[1]?.mark).toBe('done')
+  })
+
+  it('never reads a day before the plan starts as rest', () => {
+    const glance = weekGlance(
+      { ...planOf([run]), startsOn: TUESDAY },
+      [],
+      TUESDAY,
+      NOTHING,
+      []
+    )
+    expect(glance?.days[0]?.mark).toBe('outside')
+  })
+
+  it('is left out on a day the plan does not cover', () => {
+    expect(
+      weekGlance(planOf([run]), [], addDays(MONDAY, -1), NOTHING, [])
+    ).toBeUndefined()
+  })
+})

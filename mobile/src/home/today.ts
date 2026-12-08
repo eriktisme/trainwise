@@ -1,0 +1,208 @@
+import type { PlannedExercise, PlannedPhase } from '@repo/contracts'
+
+import { formatDuration } from '@/format/format'
+import type { GoalEventFacts } from '@/plan/season'
+import {
+  type DayWorkout,
+  daysOf,
+  doneSeconds,
+  type SeasonWeek,
+  seasonPlace,
+  seasonSpanOf,
+  type WeekDay,
+  type WeekTrack,
+  weekOfToday,
+  weeksOf,
+} from '@/plan/week'
+import { workoutTitle } from '@/plan/workout'
+
+/** What Home's today slot shows, from the Season Plans the phone holds. */
+export type HomePlan<P> =
+  | { readonly kind: 'no-plan' }
+  | { readonly kind: 'drafting' }
+  /** The first Draft, waiting for approval before there is any plan. */
+  | { readonly kind: 'draft' }
+  | {
+      readonly kind: 'plan'
+      readonly current: P
+      /** Whether a newer Draft waits for approval beside the current plan. */
+      readonly draftWaiting: boolean
+    }
+
+export const homePlanOf = <P>(
+  plans: { readonly current: P | undefined; readonly draft: unknown },
+  drafting: boolean
+): HomePlan<P> => {
+  if (plans.current !== undefined)
+    return {
+      kind: 'plan',
+      current: plans.current,
+      draftWaiting: plans.draft !== undefined,
+    }
+  if (plans.draft !== undefined) return { kind: 'draft' }
+  return drafting ? { kind: 'drafting' } : { kind: 'no-plan' }
+}
+
+type Plan = {
+  readonly startsOn: string
+  readonly phases: readonly PlannedPhase[]
+  readonly exerciseLists?: readonly (readonly PlannedExercise[])[]
+}
+
+type SeasonWorkout = SeasonWeek['workouts'][number]
+
+/** One of today's Workouts: as the Week shows it, and as planned, for its own screen and why it is planned. */
+export interface TodayWorkout extends DayWorkout {
+  readonly planned: SeasonWorkout
+  readonly isGoalEvent: boolean
+}
+
+/** Today in the Season Plan. */
+export type Today =
+  | { readonly kind: 'before'; readonly startsOn: string }
+  | { readonly kind: 'over'; readonly endsOn: string }
+  | {
+      readonly kind: 'rest'
+      /** The next Workout, or undefined when none is left. */
+      readonly next:
+        | { readonly day: string; readonly title: string }
+        | undefined
+    }
+  | {
+      readonly kind: 'training'
+      /** Two on a double day. */
+      readonly workouts: readonly TodayWorkout[]
+      readonly week: SeasonWeek
+    }
+
+/** Today's Workouts, or why there are none: a rest day, or a day outside the season. */
+export const todayOf = (
+  plan: Plan,
+  goalEvents: readonly GoalEventFacts[],
+  today: string,
+  track: Omit<WeekTrack, 'waiting'>
+): Today => {
+  const season = seasonSpanOf(plan)
+  const place = seasonPlace(season, today)
+  if (place === 'before') return { kind: 'before', startsOn: season.startsOn }
+  if (place === 'over') return { kind: 'over', endsOn: season.endsOn }
+  const weeks = weeksOf(plan.phases, plan.exerciseLists)
+  const week = weeks[weekOfToday(weeks, today)]
+  const day = week
+    ? daysOf(week, goalEvents, today, season, { ...track, waiting: [] }).find(
+        (each) => each.isToday
+      )
+    : undefined
+  if (week === undefined || day === undefined || day.workouts.length === 0) {
+    const names = new Map(goalEvents.map((event) => [event.id, event.name]))
+    const next = weeks
+      .flatMap((each) => each.workouts)
+      .find((workout) => workout.date > today)
+    return {
+      kind: 'rest',
+      next:
+        next === undefined
+          ? undefined
+          : {
+              day: next.date,
+              title: workoutTitle(
+                next,
+                next.goalEventId === null
+                  ? undefined
+                  : names.get(next.goalEventId)
+              ),
+            },
+    }
+  }
+  // daysOf keeps the Week's order, so the day's Workouts line up with its planned ones.
+  const planned = week.workouts.filter((each) => each.date === today)
+  return {
+    kind: 'training',
+    week,
+    workouts: day.workouts.flatMap((shown, at) => {
+      const workout = planned[at]
+      return workout === undefined
+        ? []
+        : [
+            {
+              ...shown,
+              planned: workout,
+              isGoalEvent: workout.kind === 'goal-event',
+            },
+          ]
+    }),
+  }
+}
+
+/** How a day of the Week reads at a glance: done, missed, today, planned, or rest. */
+export type DayMark = 'done' | 'missed' | 'planned' | 'rest' | 'outside'
+
+export interface GlanceDay {
+  readonly day: string
+  /** "M", the weekday's first letter. */
+  readonly letter: string
+  readonly isToday: boolean
+  readonly mark: DayMark
+  /** "Monday, done", as VoiceOver reads it. */
+  readonly spoken: string
+}
+
+const markOf = (day: WeekDay): DayMark => {
+  const { workouts } = day
+  if (workouts.length === 0) return 'rest'
+  if (workouts.every((each) => each.status === 'done')) return 'done'
+  return workouts.some((each) => each.status === 'missed')
+    ? 'missed'
+    : 'planned'
+}
+
+const SPOKEN_MARKS: Readonly<Record<DayMark, string>> = {
+  done: 'done',
+  missed: 'missed',
+  planned: 'planned',
+  rest: 'rest',
+  outside: 'not in your plan',
+}
+
+export interface WeekGlance {
+  readonly days: readonly GlanceDay[]
+  /** "6 h 10 of 9 h 30", the time trained of the time planned. */
+  readonly caption: string
+  readonly plannedSeconds: number
+}
+
+/** This Week's seven days, each marked, and how much of its planned time is done. */
+export const weekGlance = (
+  plan: Plan,
+  goalEvents: readonly GoalEventFacts[],
+  today: string,
+  track: Omit<WeekTrack, 'waiting'>,
+  trained: readonly {
+    readonly startedAt: Date
+    readonly durationSeconds: number
+  }[]
+): WeekGlance | undefined => {
+  const season = seasonSpanOf(plan)
+  if (seasonPlace(season, today) !== 'during') return undefined
+  const weeks = weeksOf(plan.phases, plan.exerciseLists)
+  const week = weeks[weekOfToday(weeks, today)]
+  if (week === undefined) return undefined
+  const days = daysOf(week, goalEvents, today, season, {
+    ...track,
+    waiting: [],
+  }).map((day): GlanceDay => {
+    const mark = day.place === 'during' ? markOf(day) : 'outside'
+    return {
+      day: day.day,
+      letter: day.weekday.charAt(0),
+      isToday: day.isToday,
+      mark,
+      spoken: `${day.longWeekday}${day.isToday ? ', today' : ''}, ${SPOKEN_MARKS[mark]}`,
+    }
+  })
+  return {
+    days,
+    caption: `${formatDuration(doneSeconds(trained, week))} of ${formatDuration(week.minutes * 60)}`,
+    plannedSeconds: week.minutes * 60,
+  }
+}

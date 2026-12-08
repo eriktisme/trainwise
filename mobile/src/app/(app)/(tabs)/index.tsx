@@ -24,7 +24,9 @@ import {
   LastActivity,
   ThisWeek,
 } from '@/home/sections'
+import { TodayPlan, useHomePlan } from '@/home/today-plan'
 import { ChangesNotice } from '@/outbox/changes-notice'
+import { dayOf } from '@/plan/days'
 import { ImportNotice } from '@/providers/import-notice'
 import { LostNotice } from '@/providers/lost-notice'
 import { useIntervals } from '@/providers/intervals'
@@ -35,7 +37,6 @@ import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
 import { readImportProgress } from '@/update/update'
 import { ListRow } from '@/ui/list-row'
-import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
 const readActivities = (db: Database) =>
@@ -59,6 +60,8 @@ export default function Home() {
     await Promise.all([updateNow(db), refreshIntervals()])
   }, undefined)
   const today = useToday()
+  const day = dayOf(today)
+  const plan = useHomePlan(day, rows)
   const shown = screenState(rows.length > 0, update)
   const [last] = rows
   const arrival = describeArrival(
@@ -107,10 +110,10 @@ export default function Home() {
               <ImportNotice />
             </View>
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
-            <EmptyState
-              title="No plan yet"
-              message="Today's workout will appear here once your season plan is ready. Until then, here is the training you have done."
-            />
+            <TodayPlan plan={plan} today={day} trained={rows} />
+            {plan.glance === undefined ? null : (
+              <ThisWeek all={rows} today={today} glance={plan.glance} />
+            )}
             {last === undefined ? (
               <NotYet
                 state={shown === 'ready' ? 'empty' : shown}
@@ -123,7 +126,9 @@ export default function Home() {
             ) : (
               <>
                 <LastActivity activity={last} all={rows} today={today} />
-                <ThisWeek all={rows} today={today} />
+                {plan.glance === undefined ? (
+                  <ThisWeek all={rows} today={today} />
+                ) : null}
                 <Condition today={today} />
               </>
             )}

@@ -15,7 +15,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/outbox`, the outbox that keeps each change the Athlete makes until TrainWise answers it, described under [Sending changes](#sending-changes).
 - `src/activities`, how an Activity reads on screen, in a list and on its own screen, `trainwise://activity/<id>`.
 - `src/goal-events`, the Athlete's Goal Events on the phone: their applies, the form's checks and what each of its actions does, and how one reads on screen, described under [Goal Events](#goal-events).
-- `src/home`, what Home shows before there is a plan, described under [Home](#home).
+- `src/home`, what Home shows: today in the Season Plan, the week at a glance and the training done, described under [Home](#home).
 - `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [When you can train and time off](#when-you-can-train-and-time-off).
@@ -391,15 +391,33 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
 
 ## Home
 
-Home is what an Athlete sees first, so before there is a Season Plan it shows the training they have done, from board A-HomePhase1 on the design canvas.
+Home is what an Athlete sees first: today's Workout and why it is planned, once there is a Season Plan, from boards Main and A-HomeLarge on the design canvas, and the training they have done, from board A-HomePhase1.
 Under the title, the date and when the phone last updated, the notices about changes and the Intervals.icu row, it has, in order:
 
-1. **No plan yet**, where today's Workout appears once there is a Season Plan.
+1. **Today**, from the current Season Plan, as described below.
 2. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
-3. **This week**: the time trained since Monday, split by Sport.
+3. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, and marks each day done, missed, planned or rest.
 4. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
 5. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
 6. **Recent activities**: every Activity, newest first, each opening its own screen.
+
+### Today
+
+`todayOf` in `src/home/today.ts` finds today's Workouts in the current Season Plan, by the phone's own calendar day, from the same `daysOf` the Week uses, so Home and the Plan tab never disagree.
+Each Workout is a card with its Sport, time and Zone in words, its name, and Done or Missed with a mark, as on the Week; a run or ride shows its intensity strip, and a strength Workout lists its Exercises.
+Under it is whether it is on the watch, from `watchLine`, why it is planned, from `whyThisWorkout`, and Open workout, which opens the Workout's own screen with a link back to Home.
+A double day shows both, each saying which of the two it is.
+On a Goal Event's day the card is the Goal Event, by name and Priority, and opens it.
+Once an Activity has carried the Workout out, See how it went opens it, with planned against done.
+A day with nothing planned is a rest day, and names the next Workout; a day before the plan starts or after it ends says so instead.
+Readiness and the Coach stay hidden until the Stages that build them.
+
+Before there is a current plan, the slot says what stands in the way, from `homePlanOf`: a first Draft waiting for approval, a Draft being drafted, or no plan yet, each leading to the Plan tab.
+While a newer Draft waits beside the current plan, a line under today's Workout leads there too.
+With no plan on the phone, it has the four states of `screenState` below.
+`weekGlance` marks the days of This week: a day reads done once every Workout on it is, and missed once any is.
+Each mark has its own shape, a tick, a cross, a ring or a dash, and VoiceOver reads the seven days as one line, so none relies on colour.
+`maestro/home.yaml` walks Home in whichever state the Athlete is in, and `maestro/plan.yaml` ends on Home with the plan it approved.
 
 While the Import of the Athlete's history runs, Home also shows its arriving state, from board FR-C5-Home: how many Activities have come in, and a bar for each year on the phone.
 The Import brings the newest Activities first, so every year after the oldest one is complete, and the oldest is still arriving.

@@ -1,8 +1,10 @@
 # An Athlete opens a Workout from its day on the Week and reads its steps, why it is planned and whether it is on the watch, then goes back.
 appId: dev.trainwise.app
 ---
-# Leaves an approved Season Plan on the Season view.
+# Approves a Season Plan, and ends on Home.
 - runFlow: plan.yaml
+- tapOn:
+    id: tab-plan
 - tapOn: Week
 - extendedWaitUntil:
     visible:

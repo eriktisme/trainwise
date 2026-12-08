@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Text as NativeText, View } from 'react-native'
+import { Text as NativeText, useWindowDimensions, View } from 'react-native'
 
 import type { ActivityFacts } from '@/activities/detail'
 import { weeklyHours } from '@/analytics/hours'
@@ -17,12 +17,15 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { formatDuration, formatRecentDay } from '@/format/format'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
+import { Icon } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
 import { Stat, StatGrid } from '@/ui/stat'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 
 import type { Arrival } from './arriving'
 import { upcomingGoalEvents } from './goal-events'
+import type { GlanceDay, WeekGlance } from './today'
 import { lastActivityNote, lastActivityStats, seeLabel } from './last-activity'
 
 type HomeActivity = ActivityFacts & {
@@ -41,6 +44,7 @@ export function LastActivity({
   readonly today: Date
 }) {
   const note = lastActivityNote(activity, all, today)
+  const stacked = stacks(useWindowDimensions().fontScale)
   return (
     <Card>
       <View testID="last-activity" className="gap-3">
@@ -59,7 +63,8 @@ export function LastActivity({
               key={label}
               accessible
               accessibilityLabel={`${label}, ${value}`}
-              className="min-w-24 flex-1 gap-0.5"
+              // At the largest sizes each number gets the width, so none breaks mid-number.
+              className={`gap-0.5 ${stacked ? 'w-full' : 'min-w-24 flex-1'}`}
             >
               <NativeText className="font-sans text-xl font-semibold text-foreground">
                 {value}
@@ -73,6 +78,7 @@ export function LastActivity({
         {note === undefined ? null : <Text variant="caption">{note}</Text>}
         <Button
           testID="see-last-activity"
+          variant="outline"
           label={seeLabel(activity.sport)}
           onPress={() => router.push(`/activity/${activity.id}`)}
         />
@@ -81,13 +87,15 @@ export function LastActivity({
   )
 }
 
-/** Time trained so far this week, split by Sport. */
+/** Time trained so far this week, split by Sport, and with a plan, each day's Workouts at a glance. */
 export function ThisWeek({
   all,
   today,
+  glance,
 }: {
   readonly all: readonly HomeActivity[]
   readonly today: Date
+  readonly glance?: WeekGlance
 }) {
   const [week] = weeklyHours(all, 1, today)
   if (week === undefined) return null
@@ -95,13 +103,76 @@ export function ThisWeek({
     <View testID="this-week" className="gap-2.5">
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
         <Text variant="heading">This week</Text>
-        <Text variant="caption">
-          {week.total === 0
-            ? 'Nothing yet'
-            : `${formatDuration(week.total)} so far`}
+        <Text testID="this-week-done" variant="caption">
+          {glance !== undefined
+            ? glance.caption
+            : week.total === 0
+              ? 'Nothing yet'
+              : `${formatDuration(week.total)} so far`}
         </Text>
       </View>
-      {week.total === 0 ? null : <WeekBar week={week} />}
+      {glance === undefined ? null : <DayMarks days={glance.days} />}
+      {week.total === 0 && glance === undefined ? null : (
+        <WeekBar week={week} of={glance?.plannedSeconds} />
+      )}
+    </View>
+  )
+}
+
+const MARK_BOXES = {
+  done: 'bg-foreground',
+  missed: 'border border-caution',
+  planned: 'border border-border',
+  rest: '',
+  outside: '',
+} as const
+
+// Each mark has its own shape, so none is told by colour alone.
+function DayMark({ day }: { readonly day: GlanceDay }) {
+  const ring = day.isToday ? 'border-2 border-accent' : MARK_BOXES[day.mark]
+  return (
+    <View
+      className={`size-8 items-center justify-center rounded-full ${day.mark === 'done' ? MARK_BOXES.done : ring}`}
+    >
+      {day.mark === 'done' ? (
+        <Icon
+          name="check"
+          className="size-4"
+          colorClassName="accent-background"
+        />
+      ) : day.mark === 'missed' ? (
+        <Icon
+          name="cross"
+          className="size-3.5"
+          colorClassName="accent-caution"
+        />
+      ) : day.mark === 'rest' ? (
+        <View className="h-0.5 w-2.5 rounded-full bg-border" />
+      ) : day.isToday ? (
+        <View className="size-1.5 rounded-full bg-accent" />
+      ) : null}
+    </View>
+  )
+}
+
+function DayMarks({ days }: { readonly days: readonly GlanceDay[] }) {
+  return (
+    <View
+      testID="week-glance"
+      accessible
+      accessibilityLabel={days.map(({ spoken }) => spoken).join('. ')}
+      className="flex-row justify-between"
+    >
+      {days.map((day) => (
+        <View key={day.day} className="items-center gap-1">
+          <NativeText
+            className={`font-sans text-xs ${day.isToday ? 'font-semibold text-accent' : 'text-muted'}`}
+          >
+            {day.letter}
+          </NativeText>
+          <DayMark day={day} />
+        </View>
+      ))}
     </View>
   )
 }
