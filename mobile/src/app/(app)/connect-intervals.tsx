@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native'
 
 import type { NotConnected } from '@/providers/approval'
 import { useIntervals } from '@/providers/intervals'
+import { INTERVALS_ACCESS } from '@/providers/intervals-settings'
 import { Button } from '@/ui/button'
 import { NumberedSteps } from '@/ui/numbered-steps'
 import { ErrorState, LoadingState } from '@/ui/states'
@@ -55,8 +56,8 @@ export default function ConnectIntervalsScreen() {
           <>
             <Text>
               Your Garmin already sends every activity to Intervals.icu.
-              TrainWise reads your history from there, so your plan starts from
-              the training you have really done.
+              Connecting it lets your plan start from the training you have
+              really done.
             </Text>
             <NumberedSteps
               title="Three steps, about three minutes"
@@ -66,14 +67,12 @@ export default function ConnectIntervalsScreen() {
           </>
         ) : (
           <Text>
-            TrainWise reads your training history from Intervals.icu. Without it
-            there is nothing to coach from, so this step cannot be skipped.
+            Without your training history there is nothing to coach from, so
+            this step cannot be skipped.
           </Text>
         )}
         <Text variant="caption">
-          TrainWise reads your training and puts your planned workouts on your
-          Intervals.icu calendar. It changes nothing else there, and you can
-          disconnect at any time.
+          {`${INTERVALS_ACCESS} You can disconnect at any time.`}
         </Text>
       </ScrollView>
       <View className="px-4 pt-2 pb-4">
