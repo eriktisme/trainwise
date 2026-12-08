@@ -304,6 +304,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
           : null,
       bRace: bRaceOf(eventsInWeek, frame),
       thresholds: input.thresholds,
+      strengthHistory: input.strengthHistory ?? [],
     })
 
     const lastDay = dayOf(frame.monday + 6)

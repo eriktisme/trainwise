@@ -95,6 +95,16 @@ export interface RecentActivity {
   readonly trainingLoad: number
 }
 
+/** One set the Athlete lifted, from their strength history: the heaviest recent set of an exercise is enough. */
+export interface Lift {
+  /** The exercise's TrainWise key, such as `back-squat`; one the engine does not know is ignored. */
+  readonly exercise: string
+  readonly kilograms: number
+  readonly reps: number
+}
+
+export type StrengthHistory = readonly Lift[]
+
 export interface PlanInput {
   /** The first day Workouts may be planned on, usually today; the engine never reads a clock. */
   readonly startsOn: Day
@@ -104,4 +114,6 @@ export interface PlanInput {
   readonly thresholds: readonly SportThresholds[]
   /** At least the four weeks before `startsOn`; older ones are ignored. */
   readonly recentActivities: readonly RecentActivity[]
+  /** What the Athlete lifted, to set each exercise's weight; absent or empty plans two reps in reserve instead. */
+  readonly strengthHistory?: StrengthHistory
 }

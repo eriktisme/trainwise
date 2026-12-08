@@ -119,6 +119,32 @@ export interface EnduranceWorkout {
   readonly reasons: readonly Reason[]
 }
 
+/** One set of an exercise: a number of reps, or seconds of a hold such as a plank. */
+export type ExerciseSet =
+  | { readonly reps: number; readonly seconds: null }
+  | { readonly reps: null; readonly seconds: number }
+
+/** The weight to lift: kilograms from the Athlete's history, or else one that leaves this many reps in reserve. */
+export type Weight =
+  | { readonly kind: 'kilograms'; readonly kilograms: number }
+  | { readonly kind: 'reps-in-reserve'; readonly reps: number }
+
+/** One exercise of a strength Workout, in the order the Athlete does them. */
+export interface Exercise {
+  /** Its TrainWise key, such as `back-squat`, which never changes. */
+  readonly exercise: string
+  readonly name: string
+  /** The Hevy exercise template it is, so it can be sent there. */
+  readonly hevyTemplateId: string
+  readonly sets: readonly ExerciseSet[]
+  /** Each set done once on each side, such as a split squat on each leg. */
+  readonly eachSide: boolean
+  /** Rest after each set. */
+  readonly restSeconds: number
+  /** Null for an exercise without weight, such as a plank. */
+  readonly weight: Weight | null
+}
+
 export interface StrengthWorkout {
   readonly kind: 'strength'
   readonly date: Day
@@ -126,7 +152,7 @@ export interface StrengthWorkout {
   readonly template: TemplateName
   readonly minutes: number
   readonly trainingLoad: number
-  readonly exercises: readonly string[]
+  readonly exercises: readonly Exercise[]
   readonly reasons: readonly Reason[]
 }
 
