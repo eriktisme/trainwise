@@ -200,12 +200,20 @@ describe("a Week's days", () => {
 
     const days = daysOf(alone(gym, lists), [], '2026-12-01', SEASON, NONE_DONE)
 
-    expect(days[2]?.workouts[0]?.exercises.map(({ text }) => text)).toEqual([
+    expect(
+      days[2]?.workouts[0]?.exercises.map(({ text }) =>
+        text.replaceAll('\u00a0', ' ')
+      )
+    ).toEqual([
       'Back squat · 3 × 6 · 2 reps in reserve · rest 3 min',
       'Split squat · 3 × 8 each side · 22.5 kg · rest 90 s',
       'Plank · 3 × 40 s · rest 1 min',
       'Leg press · 3 sets · 2 reps in reserve',
     ])
+    // A narrow line breaks only after a dot, never inside a part or before a dot.
+    for (const { text } of days[2]?.workouts[0]?.exercises ?? []) {
+      expect(text.match(/[^·] /g)).toBeNull()
+    }
     // A Version from an older API, or drafted before exercises, has none to list.
     expect(days[4]?.workouts[0]?.exercises).toEqual([])
   })

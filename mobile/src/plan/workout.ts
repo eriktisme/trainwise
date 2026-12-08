@@ -122,7 +122,9 @@ export const exerciseLines = (
       restText(each.restSeconds),
     ]
       .filter((part) => part !== null)
-      .join(' · ')
+      // No-break spaces inside each part and before each dot, so a line wraps only after a dot.
+      .map((part) => part.replaceAll(' ', '\u00a0'))
+      .join('\u00a0· ')
     return { key: `${index}-${each.exercise}`, text }
   })
 
