@@ -6,7 +6,7 @@ import { sportLabel } from '@/ui/sport'
 import { addDays, dateOf, dayOf, daysBetween } from './days'
 import { phaseNames } from './season'
 import type { GoalEventFacts } from './season'
-import { workoutDetail, workoutTitle } from './workout'
+import { exerciseLines, workoutDetail, workoutTitle } from './workout'
 
 /** Every Week of the season in order, with the Phase it belongs to. */
 export const weeksOf = (phases: readonly PlannedPhase[]) => {
@@ -132,6 +132,8 @@ export interface DayWorkout {
   readonly sport: Sport
   readonly title: string
   readonly detail: string
+  /** A strength Workout's exercises, one a line; empty for any other. */
+  readonly exercises: readonly string[]
   readonly status: WorkoutStatus
 }
 
@@ -172,6 +174,7 @@ export const daysOf = (
           title: workoutTitle(workout, event?.name),
           // The Sport by name, so its colour is never the only way to tell.
           detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, event?.priority)}`,
+          exercises: exerciseLines(workout),
           status:
             workout.id !== undefined && done.has(workout.id)
               ? 'done'

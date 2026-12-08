@@ -67,6 +67,41 @@ export const workoutDetail = (
   return parts.filter((part) => part !== null).join(' · ')
 }
 
+// What each exercise is called on screen; one the app does not know yet is named from its key.
+const EXERCISE_NAMES: Readonly<Record<string, string>> = {
+  'back-squat': 'Back squat',
+  'romanian-deadlift': 'Romanian deadlift',
+  'split-squat': 'Split squat',
+  'calf-raise': 'Calf raise',
+  plank: 'Plank',
+}
+
+const restText = (seconds: number): string =>
+  seconds % 60 === 0 ? `rest ${seconds / 60} min` : `rest ${seconds} s`
+
+/** A strength Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
+export const exerciseLines = (workout: PlannedWorkout): string[] =>
+  (workout.exercises ?? []).map((each) => {
+    const name =
+      EXERCISE_NAMES[each.exercise] ??
+      each.exercise.charAt(0).toUpperCase() +
+        each.exercise.slice(1).replaceAll('-', ' ')
+    const perSet =
+      each.reps === null ? `${each.seconds ?? 0} s` : `${each.reps}`
+    return [
+      name,
+      `${each.sets} × ${perSet}${each.eachSide ? ' each side' : ''}`,
+      each.kilograms !== null
+        ? `${each.kilograms} kg`
+        : each.repsInReserve === null
+          ? null
+          : `${each.repsInReserve} reps in reserve`,
+      restText(each.restSeconds),
+    ]
+      .filter((part) => part !== null)
+      .join(' · ')
+  })
+
 /** How VoiceOver reads a Zone, which the screen shortens to "Z4". */
 export const spokenDetail = (detail: string): string =>
   detail.replace(/\bZ(\d+)\b/g, 'zone $1').replaceAll(' × ', ' times ')
