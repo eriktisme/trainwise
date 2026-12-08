@@ -82,7 +82,8 @@ When TrainWise asks to find devices on your local network, allow it: that is how
 If you tapped Don't Allow, turn TrainWise on under Settings, Privacy & Security, Local Network.
 
 Sign in as you would on the simulator: sign-in talks to Clerk over the internet, not to the Mac.
-Once the phone reaches the API, the line under the title on the home screen reads Updated with a time, and Offline when it cannot.
+Once the phone reaches the API, the line above Today on the home screen reads the date and updated at a time, with Offline in front when it cannot.
+If Google sign-in fails on the phone but works on the simulator, set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
 
 The app learns the API's address once, when the bundler starts, from `pnpm env:info --json`.
 When the Mac joins another Wi-Fi network, its address changes, so stop the bundler and start it again, with the phone on the same network:
@@ -92,7 +93,6 @@ pnpm --filter mobile start   # the bundler alone, for the build already on the p
 ```
 
 The backend can keep running: it listens on every network the Mac is on, and `pnpm env:info --json` reports the new address.
-If Google sign-in fails on the phone but works on the simulator, set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
 
 Each week, when the app stops opening, plug the phone in and build it again:
 
@@ -107,6 +107,24 @@ For the same reason, leave `ios.appleTeamId` unset in `app.config.ts` while sign
 A free Apple ID cannot use TestFlight or the App Store, Sign in with Apple, or push notifications, according to Apple's [supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios).
 It signs up to 3 devices, 3 apps on each and 10 app identifiers in a week.
 That table lists HealthKit as available to a free Apple ID, so a paid account waits until the app needs one of the things above.
+
+#### A Release build for real training
+
+A development build needs the bundler on the Mac, so it stops working once you leave the house.
+A Release build carries its JavaScript inside the app, so it works anywhere, and talks to the production API and the production Clerk instance:
+
+```bash
+EXPO_PUBLIC_API_URL=https://api.trainwise.dev \
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=<the production publishable key, pk_live_...> \
+SENTRY_DISABLE_AUTO_UPLOAD=true \
+pnpm --filter mobile ios --device "<your iPhone's name>" --configuration Release
+```
+
+`SENTRY_DISABLE_AUTO_UPLOAD=true` skips uploading source maps to Sentry, which needs `SENTRY_ORG` and a token that only a build on EAS has, and otherwise fails the build at Bundle React Native code and images.
+Name the iPhone, as Settings, General, About shows it, because the list to pick it from only appears in an interactive terminal.
+
+Like the development build, it runs for 7 days with a free Apple ID.
+Both use the same app identifier, so installing one replaces the other on the phone.
 
 ## Settings
 
