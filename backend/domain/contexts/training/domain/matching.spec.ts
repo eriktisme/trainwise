@@ -48,8 +48,22 @@ describe('pairing Activities with Workouts', () => {
 })
 
 describe('the last day that has ended', () => {
-  it('is the one whose midnight has passed twelve hours behind UTC', () => {
-    expect(lastDayEnded(new Date('2027-01-06T11:59:00Z'))).toBe('2027-01-04')
-    expect(lastDayEnded(new Date('2027-01-06T12:00:00Z'))).toBe('2027-01-05')
+  it('is, without a time zone, the one whose midnight has passed twelve hours behind UTC', () => {
+    expect(lastDayEnded(new Date('2027-01-06T11:59:00Z'), null)).toBe(
+      '2027-01-04'
+    )
+    expect(lastDayEnded(new Date('2027-01-06T12:00:00Z'), null)).toBe(
+      '2027-01-05'
+    )
+  })
+
+  it("is the Athlete's yesterday where they are", () => {
+    // Midnight in Amsterdam in winter is 23:00 UTC the day before.
+    expect(
+      lastDayEnded(new Date('2027-01-04T22:59:00Z'), 'Europe/Amsterdam')
+    ).toBe('2027-01-03')
+    expect(
+      lastDayEnded(new Date('2027-01-04T23:00:00Z'), 'Europe/Amsterdam')
+    ).toBe('2027-01-04')
   })
 })

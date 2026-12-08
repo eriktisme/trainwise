@@ -37,7 +37,7 @@ A measure a device did not record, such as the distance of a strength session, i
 - **Across athletes.** A query across athletes sees every real Athlete's Activities and no Synthetic Athlete's, as [Looking across athletes](../../../README.md#looking-across-athletes) explains.
 - **Erasing.** `trainingEraser` deletes every Activity of an Athlete whose account is erased, the IDs of those removed and their place in the Update, as [erasing an account](../../erasure/README.md) describes.
 - **Erasing matches.** `trainingEraser` also deletes what each Activity matched and the Athlete's Missed Workouts.
-- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
+- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
 
 ## Matching Activities to Workouts
 
@@ -52,7 +52,7 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   The jobs Worker matches as the Athlete, through `asRealAthlete`, and records the message handled in the same transaction, so a message delivered twice matches once.
   A run and an Athlete's answer each take the Athlete's matching lock first, a transaction-scoped advisory lock, so neither reads before the other has committed, and a run's save never replaces an answer.
   Approving a Season Plan asks for it too, so Activities are matched to the new plan's Workouts.
-  The nightly run also asks for matching once for every real Athlete with an approved Season Plan, connected or not, so a Workout is marked missed even when nothing arrived.
+  The nightly run also asks for matching once for every real Athlete with an approved Season Plan, connected or not, so a Workout is marked missed even when nothing arrived, and the hourly run asks for each one whose day reached 04:00 where they are, as Missed below describes.
   The jobs Worker never acts for a Synthetic Athlete, so one is matched only by calling `matchActivities` directly, as `matching.integration.spec.ts` does.
 - **Which days.** Every run matches the last 14 days, as far back as the nightly catch-up of Activities looks, and any days the message names.
   Each of those days is matched again from scratch, so running it twice changes nothing, and an Activity arriving late takes its Workout back.
@@ -73,9 +73,12 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   An Activity that came only from a list, as the Import and the nightly catch-up fetch them, has no intervals, so only the whole is compared until a webhook brings them.
   Time and Training Load within a tenth either way are on target; pace, power and heart rate are on target inside the planned band.
   A Workout is partly completed when the Activity lasted under four fifths of its time or did fewer repeats than planned, and completed otherwise.
-- **Missed.** A Workout whose day has ended everywhere on Earth, at noon UTC the day after, with no Activity matched to it or answered as it, is a Missed Workout, kept in `training.missed_workouts`.
-  It is marked by the first matching after that noon: the next Activity to arrive, or else the nightly run at 03:30 UTC, so Monday's Workout is marked missed by Wednesday at 03:30 UTC at the latest.
-  TrainWise does not know where the Athlete is, so it waits for the last time zone.
+- **Missed.** A Workout whose day has ended where the Athlete is, with no Activity matched to it or answered as it, is a Missed Workout, kept in `training.missed_workouts`.
+  Where they are is the [time zone](../athletes/README.md#time-zone) their phone last sent; the jobs Worker reads it and hands it to `matchActivities`.
+  It is marked by the first matching after their midnight: the next Activity to arrive, or else the hourly run, which asks for matching for every real Athlete with an approved Season Plan whose day reached 04:00 since the run before, so an Athlete in `Europe/Amsterdam` has Monday's Workout marked missed by about 04:00 on their Tuesday.
+  It waits until 04:00 rather than midnight so a Workout done late in the evening, whose watch syncs only after midnight, has usually arrived first; one that arrives later still takes its Workout back.
+  Until their phone has sent a zone, a day ends only once it has ended everywhere on Earth, at noon UTC the day after, and the nightly run at 03:30 UTC marks it, so Monday's Workout is missed by Wednesday at 03:30 UTC at the latest.
+  The nightly run still asks for every Athlete, zone or not, so a missed hourly run costs a day at most.
   What the plan then does about it is for Stage 3.
 - **On the phone.** An Update sends each Activity with its `match`, and an Activity whose Match changed is numbered again, so the phone hears of it in order.
   Missed Workouts do not reach the phone yet, since the Season Plan they belong to does not either.

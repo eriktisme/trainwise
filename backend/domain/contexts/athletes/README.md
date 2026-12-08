@@ -12,6 +12,7 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
 - **Synthetic Athletes.** `addSyntheticAthlete` makes the User's Athlete a [Synthetic Athlete](../../simulation/README.md), flagged as made up, or finds the one already made.
   The flag is set when the Athlete is made and never changes, since no role may update the table, and a User whose Athlete is real is refused, so a person's own training is never flagged or mixed with made-up data.
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
+- **Time zone.** `keepTimeZone` stores the IANA zone the phone sends with each Update, and `timeZoneOf` reads it, as [Time zone](#time-zone) describes.
 - **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Erasing.** `athletesEraser` deletes every row of these tables for an Athlete whose account is erased, the Athlete last, as [erasing an account](../../erasure/README.md) describes; `athleteOfUser` finds a User's Athlete without making one, for the retry of an erasure whose rows are already gone.
@@ -51,7 +52,7 @@ Nothing here rebuilds a plan; the Training Engine reads these when it plans.
 - **Removing is for a mistake.** `removeInterruption` deletes the row, so time off added by error leaves no trace, health data included.
   It deletes rather than keeps a tombstone because the Update sends every Interruption whole, so a phone drops one that stops arriving, and a repeat of the add that made it is answered from the `sync` ledger rather than run again.
   Removing what the Athlete holds about themselves altogether is erasure, which comes later.
-- **Dates are calendar days** in the Athlete's own time zone, as the phone sends them, and are never compared with today on the server, which knows neither the Athlete's time zone nor how long a command waited on an offline phone.
+- **Dates are calendar days** in the Athlete's own time zone, as the phone sends them, and are never compared with today on the server, which may not know the Athlete's [time zone](#time-zone) and never knows how long a command waited on an offline phone.
 
 ### Commands arriving twice
 
@@ -69,6 +70,22 @@ An illness, injury or surgery is health data, so an Interruption keeps only its 
 Neither table is granted to `trainwise_jobs`, so no query across athletes can read them, until a later change needs it and adds a policy that leaves Synthetic Athletes out.
 A refusal names its reason and nothing of the Interruption, and an error reaches the logs and Sentry only by its class and code, as [Errors and Sentry](../../../README.md#errors-and-sentry) explains, so neither carries an Interruption's details.
 A failed Command is reported by its name, such as `addInterruption`, and the `sync` ledger keeps each Command's answer, never its payload.
+
+## Time zone
+
+A Workout the Athlete did not do is marked missed early on their own next morning, and the Workouts on their Intervals.icu calendar follow their own days, so TrainWise keeps the Athlete's time zone.
+
+- **Where it comes from.** The phone names its IANA zone, such as `Europe/Amsterdam`, in the `Time-Zone` header of every request, and `GET /v1/updates` keeps it, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+  So the zone follows the phone, after travelling too, with its next Update.
+- **Checked first.** A zone the Worker's `Intl` does not know, or an offset such as `+02:00`, which is not a place, is refused and the last good zone stays; the API logs `time zone refused`, never the zone.
+  The Update is answered as usual either way, so a phone with an odd zone still gets its data.
+- **Spelled one way.** It is stored as the Worker's `Intl` spells it, so `europe/amsterdam` and `Europe/Amsterdam` are the same zone, and only written when it changed, so an Update from a phone that stayed put changes no row.
+- **One zone per Athlete.** Two phones in different zones, such as one left at home while travelling, each write theirs with their Updates, so the stored zone follows whichever phone asked last.
+- **When it changes**, the same transaction records a `deliver workouts` and a `match activities` message, so the seven days on the watch and the Missed Workouts follow the new days at once rather than at the next approval or nightly run; a Synthetic Athlete gets neither.
+- **Until a phone sends one** it is null, and matching and sending to Intervals.icu fall back to the guess they made before, a day ended everywhere on Earth.
+- **Stored** in `athletes.athlete_profiles.time_zone`.
+  The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it, with the Athlete's ID, for every real Athlete, so the hourly run can ask for matching where a day reached 04:00, as [`training`](../training/README.md#matching-activities-to-workouts) describes.
+  It goes with the Profile when the account is erased.
 
 ## Thresholds and Zones
 

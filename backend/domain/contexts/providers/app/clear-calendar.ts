@@ -1,7 +1,7 @@
 import { INTERVALS } from '../domain/connection'
-import { type Delivery, deliveryWindow, externalIdOf } from '../domain/delivery'
+import { type Delivery, externalIdOf } from '../domain/delivery'
 import type { Claim, IntervalsCalendarApi } from './deliver-workouts'
-import { LEASE_MS } from './deliver-workouts'
+import { LEASE_MS, windowFor } from './deliver-workouts'
 import type { RequestBudget } from './import'
 import type { AthletesConnections, Secrets } from './ports'
 
@@ -19,6 +19,9 @@ export interface ClearCalendarPorts {
   /** Each opens a transaction of its own, as the Athlete. */
   readonly deliveries: () => Promise<readonly Delivery[]>
   readonly forget: (keys: readonly string[]) => Promise<void>
+  /** The Athlete's IANA zone, or null while their phone has sent none. */
+  readonly timeZone: () => Promise<string | null>
+  readonly doneOn: (day: string) => Promise<boolean>
   readonly connections: Pick<AthletesConnections, 'find'>
   readonly secrets: Pick<Secrets, 'openToken'>
   readonly calendar: Pick<IntervalsCalendarApi, 'remove'>
@@ -48,7 +51,7 @@ export const clearCalendar = async (
   if (claim.outcome === 'busy')
     return { outcome: 'unavailable', retryAfterSeconds: LEASE_MS / 1000 }
   if (claim.outcome !== 'claimed') return { outcome: claim.outcome }
-  const { from } = deliveryWindow(new Date(ports.now()))
+  const { from } = await windowFor(ports, await ports.timeZone())
   const doomed = (await ports.deliveries()).filter(({ date }) => date >= from)
   if (doomed.length === 0) return { outcome: 'cleared' }
   const connection = await ports.connections.find(INTERVALS)

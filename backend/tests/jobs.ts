@@ -1,15 +1,17 @@
 import type { TestEnvironment } from '@evandam93/dev-env'
 import { Client, type QueryResultRow } from 'pg'
 
-/** Fires one of the jobs Worker's Cron Triggers, as Cloudflare would on its schedule. */
+/** Fires one of the jobs Worker's Cron Triggers, as Cloudflare would on its schedule, at `at` or now. */
 export const runCron = async (
   environment: TestEnvironment,
-  cron: string
+  cron: string,
+  at?: Date
 ): Promise<void> => {
   const url = environment.services.jobs?.url
   if (url === undefined) throw new Error('The jobs Worker is not running.')
+  const time = at === undefined ? '' : `&time=${at.getTime()}`
   const response = await fetch(
-    `${url}/cdn-cgi/local/scheduled?cron=${encodeURIComponent(cron)}`
+    `${url}/cdn-cgi/local/scheduled?cron=${encodeURIComponent(cron)}${time}`
   )
   if (response.status !== 200)
     throw new Error(`The ${cron} run failed with ${response.status}.`)

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "97c59c69-d838-4f27-b039-2e02f108d5f7",
+  "prevIds": [
+    "f9a37a6b-90d2-479d-8381-2b33841dd1fa"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "time_zone"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.time_zone",
+        "n|col|athletes.athlete_profiles.time_zone",
+        "e|col|athletes.athlete_profiles.time_zone"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "time_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

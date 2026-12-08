@@ -9,6 +9,7 @@ import type {
 } from '@/domain/engine'
 import { keyedWorkoutsOf } from '@/domain/contexts/planning'
 import { canonical } from '@/domain/platform/canonical'
+import { dayIn } from '@/domain/platform/time-zone'
 
 /** Where a Workout's Delivery stands: on its way, at Intervals.icu, or not there. */
 export const DELIVERY_STATUSES = ['sending', 'sent', 'failed'] as const
@@ -73,12 +74,31 @@ export interface DeliveryWindow {
   readonly forgetBefore: string
 }
 
-// The time zone is unknown, so only days not yet begun anywhere but in the furthest east, never one already past for the Athlete.
-export const deliveryWindow = (now: Date): DeliveryWindow => ({
-  from: dayAt(now.getTime() + AHEAD_MS),
-  to: dayAt(now.getTime() + AHEAD_MS + 6 * DAY_MS),
-  forgetBefore: dayAt(now.getTime() - BEHIND_MS),
-})
+/**
+ * The Athlete's seven days from their own today, or from tomorrow once
+ * today's Workout is done, so its event stays as it was done; with no time
+ * zone, from the first day not yet begun anywhere but in the furthest east.
+ */
+export const deliveryWindow = (
+  now: Date,
+  timeZone: string | null,
+  todayDone = false
+): DeliveryWindow => {
+  if (timeZone === null)
+    return {
+      from: dayAt(now.getTime() + AHEAD_MS),
+      to: dayAt(now.getTime() + AHEAD_MS + 6 * DAY_MS),
+      forgetBefore: dayAt(now.getTime() - BEHIND_MS),
+    }
+  const today = dayIn(now, timeZone)
+  const start = Date.parse(`${today}T00:00:00Z`)
+  return {
+    from: todayDone ? dayAt(start + DAY_MS) : today,
+    to: dayAt(start + 6 * DAY_MS),
+    // Past everywhere, not only here, so an Athlete who flies west still has its Deliveries to remove.
+    forgetBefore: dayAt(now.getTime() - BEHIND_MS),
+  }
+}
 
 const TITLES: Readonly<Record<TemplateName, string>> = {
   'easy-run': 'Easy run',

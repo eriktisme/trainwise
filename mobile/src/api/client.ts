@@ -1,8 +1,10 @@
 import { getClerkInstance } from '@clerk/expo'
+import { TIME_ZONE_HEADER } from '@repo/contracts'
 import Constants from 'expo-constants'
 import type { z } from 'zod'
 
 import { failureOf } from './status'
+import { phoneTimeZone } from './time-zone'
 
 const API_URL: unknown = Constants.expoConfig?.extra?.apiUrl
 
@@ -59,6 +61,7 @@ export const callApi = async <T>(
       method: change?.method,
       headers: {
         Authorization: `Bearer ${token}`,
+        [TIME_ZONE_HEADER]: phoneTimeZone(),
         ...(json ? { 'Content-Type': 'application/json' } : {}),
       },
       body: json ? JSON.stringify(change.body) : undefined,

@@ -3,6 +3,10 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
 
 import type { Athlete } from '../domain/athlete'
+import { recordMessage } from '@/domain/outbox'
+
+import type { AthletesTimeZone } from '../app/time-zone'
+import { currentAthlete } from '../queries/athlete'
 import type {
   AthleteProfiles,
   AthletesAvailability,
@@ -65,6 +69,30 @@ export const postgresAthleteProfiles = ({
     await tx.execute(
       sql`insert into ${athleteProfiles} (athlete_id) values (${athleteId})`
     )
+  },
+})
+
+export const postgresAthletesTimeZone = (
+  scope: AthleteScope
+): AthletesTimeZone => ({
+  set: async (timeZone) => {
+    // Writes only when it moved, so an Update from a phone that stayed put changes no row.
+    const changed = await scope.tx
+      .update(athleteProfiles)
+      .set({ timeZone })
+      .where(
+        and(
+          eq(athleteProfiles.athleteId, scope.athleteId),
+          sql`${athleteProfiles.timeZone} is distinct from ${timeZone}`
+        )
+      )
+    return (changed.rowCount ?? 0) > 0
+  },
+  followDays: async () => {
+    // A Synthetic Athlete has no watch, and no job acts for one.
+    if ((await currentAthlete(scope)).synthetic) return
+    await recordMessage(scope, { type: 'deliver workouts', payload: {} })
+    await recordMessage(scope, { type: 'match activities', payload: {} })
   },
 })
 

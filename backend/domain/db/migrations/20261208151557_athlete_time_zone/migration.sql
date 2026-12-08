@@ -1,0 +1,1 @@
+ALTER TABLE "athletes"."athlete_profiles" ADD COLUMN "time_zone" text;

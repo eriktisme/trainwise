@@ -1,3 +1,5 @@
+import { dayIn } from '@/domain/platform/time-zone'
+
 import type { Sport } from './activity'
 import { type DoneActivity, workDoneIn, workRepeatsOf } from './comparison'
 import type { PlannedWorkout } from './workout'
@@ -70,9 +72,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
 // The last time zone, twelve hours behind UTC, ends a day at noon UTC the day after.
 const BEHIND_MS = 12 * 60 * 60 * 1000
 
-/** The last day that has ended everywhere on Earth, since TrainWise does not know where the Athlete is. */
-export const lastDayEnded = (now: Date): string =>
-  new Date(now.getTime() - BEHIND_MS - DAY_MS).toISOString().slice(0, 10)
+/** The last day that has ended where the Athlete is, or everywhere on Earth while their phone has sent no time zone. */
+export const lastDayEnded = (now: Date, timeZone: string | null): string =>
+  timeZone === null
+    ? new Date(now.getTime() - BEHIND_MS - DAY_MS).toISOString().slice(0, 10)
+    : addDays(dayIn(now, timeZone), -1)
 
 export const dayOf = (at: Date): string => at.toISOString().slice(0, 10)
 

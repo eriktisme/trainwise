@@ -1,0 +1,120 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { TIME_ZONE_HEADER } from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { messageIdFor } from '@/domain/outbox'
+import { dayIn } from '@/domain/platform/time-zone'
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import {
+  AVAILABILITY,
+  command,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
+
+const HOURLY = '0 * * * *'
+const clerk = await localClerk()
+let environment: TestEnvironment
+let ownerUrl: string
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: ['intervals'],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
+})
+
+// An Update as the app asks for one, naming the phone's zone when it has one.
+const update = async (userId: string, timeZone?: string) => {
+  const url = environment.services.api?.url
+  if (url === undefined) throw new Error('The API is not running.')
+  const response = await fetch(`${url}/v1/updates`, {
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      ...(timeZone === undefined ? {} : { [TIME_ZONE_HEADER]: timeZone }),
+    },
+  })
+  expect(response.status).toBe(200)
+}
+
+const timeZoneOf = async (userId: string) =>
+  (
+    await asOwner(
+      ownerUrl,
+      `select p.time_zone from athletes.athlete_profiles p
+       join athletes.athletes a on a.id = p.athlete_id where a.user_id = $1`,
+      [userId]
+    )
+  )[0]?.time_zone
+
+const approvedPlanFor = async (userId: string): Promise<string> => {
+  const plan = uuidv7()
+  await sendCommands(environment, clerk, userId, [
+    command('setAvailability', AVAILABILITY),
+    command('draftSeasonPlan', { id: plan, startsOn: today() }),
+    command('approveSeasonPlan', { id: plan }),
+  ])
+  const [athlete] = await asOwner(
+    ownerUrl,
+    'select id from athletes.athletes where user_id = $1',
+    [userId]
+  )
+  return String(athlete?.id)
+}
+
+describe("the Athlete's time zone", () => {
+  it('is kept from each Update, and an unknown one keeps the last good zone', async () => {
+    const userId = 'user_time_zone'
+
+    await update(userId, 'Europe/Amsterdam')
+    const sent = await timeZoneOf(userId)
+    await update(userId, 'Europe/Atlantis')
+    await update(userId)
+
+    expect(sent).toBe('Europe/Amsterdam')
+    expect(await timeZoneOf(userId)).toBe('Europe/Amsterdam')
+    // Only the change asks for the watch and matching to follow the Athlete's days.
+    expect(
+      await asOwner(
+        ownerUrl,
+        `select m.type from outbox.messages m join athletes.athletes a on a.id = m.athlete_id
+         where a.user_id = $1 order by m.type`,
+        [userId]
+      )
+    ).toEqual([{ type: 'deliver workouts' }, { type: 'match activities' }])
+  })
+
+  it('asks for matching at the first hourly run after 04:00 where the Athlete is, and not for one without a zone', async () => {
+    const tokyo = await approvedPlanFor('user_in_tokyo')
+    const unknown = await approvedPlanFor('user_zone_unknown')
+    await update('user_in_tokyo', 'Asia/Tokyo')
+    const matchingOf = (athleteId: string) =>
+      asOwner(
+        ownerUrl,
+        `select id from outbox.messages where type = 'match activities' and athlete_id = $1`,
+        [athleteId]
+      )
+    const before = await matchingOf(unknown)
+    // Tokyo is nine hours ahead all year, so its last 04:00 was the last 19:00 UTC.
+    const four = new Date(
+      Date.now() - ((Date.now() / 3_600_000 + 5) % 24) * 3_600_000
+    )
+    four.setUTCMinutes(0, 0, 0)
+
+    await runCron(environment, HOURLY, four)
+
+    const id = messageIdFor(
+      `match-each-day:${tokyo}:${dayIn(four, 'Asia/Tokyo')}`
+    )
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages where id = '${id}'`,
+      (rows) => rows.length === 1
+    )
+    expect(await matchingOf(unknown)).toEqual(before)
+  })
+})

@@ -20,6 +20,10 @@ import {
 } from './app/interruptions'
 import type { Outcome } from './app/outcome'
 import {
+  keepTimeZone as keepTimeZoneWith,
+  type KeptTimeZone,
+} from './app/time-zone'
+import {
   AccountErased,
   type SignInPorts,
   signIn as signInWith,
@@ -28,6 +32,7 @@ import {
   postgresAthleteProfiles,
   postgresAthletesAvailability,
   postgresAthletesInterruptions,
+  postgresAthletesTimeZone,
   postgresUsersAthlete,
 } from './adapters/postgres'
 import {
@@ -48,6 +53,8 @@ import type {
 export type { Athlete, AthleteProfile } from './domain/athlete'
 export type { AddedSynthetic } from './app/add-synthetic'
 export type { Outcome } from './app/outcome'
+export type { KeptTimeZone } from './app/time-zone'
+export { timeZoneOf, timeZonesAcrossAthletes } from './queries/time-zone'
 export type {
   Availability,
   AvailabilityRefusal,
@@ -129,6 +136,13 @@ export const removeInterruption = (
   removal: { readonly id: string }
 ): Promise<Outcome<InterruptionRefusal>> =>
   removeInterruptionWith(postgresAthletesInterruptions(athlete), removal)
+
+/** Stores the IANA zone the phone sent, when it knows it; an unknown one keeps the last good zone. */
+export const keepTimeZone = (
+  athlete: AthleteScope,
+  sent: string
+): Promise<KeptTimeZone> =>
+  keepTimeZoneWith(postgresAthletesTimeZone(athlete), sent)
 
 /** The Commands this context owns, for the API's registry. */
 export const athletesCommands = athletesCommandsWith<AthleteScope>({

@@ -186,7 +186,11 @@ const counted: typeof fetch = async (input, init) => {
   return fetcher(input, init)
 }
 
-const portsFor = async (now = NOW): Promise<DeliverWorkoutsPorts> => ({
+const portsFor = async (
+  now = NOW,
+  timeZone: string | null = null,
+  done: readonly string[] = []
+): Promise<DeliverWorkoutsPorts> => ({
   athleteId: ATHLETE,
   connections: {
     find: async () => connection,
@@ -205,7 +209,9 @@ const portsFor = async (now = NOW): Promise<DeliverWorkoutsPorts> => ({
   read: async () => ({
     approved: { versionId: 'v1', plan, goalEvents },
     deliveries: [...deliveries.values()],
+    timeZone,
   }),
+  doneOn: async (day) => done.includes(day),
   mark: async (held, marked) => {
     if (lease !== held.id) return false
     for (const each of marked) deliveries.set(each.key, each)
@@ -371,6 +377,87 @@ describe('sending Workouts to the watch', () => {
     expect(
       (await calendar()).map(({ start_date_local }) => start_date_local)
     ).toEqual(['2027-01-03T00:00:00', '2027-01-04T00:00:00'])
+  })
+
+  it("never changes the Athlete's yesterday, approving just after their midnight", async () => {
+    plan = planOf(ride('2027-01-03'), ride('2027-01-04'))
+    // Sunday 12:00 in Amsterdam, then Monday 00:30 there, still Sunday in UTC.
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-03T11:00:00Z'), 'Europe/Amsterdam')
+    )
+
+    plan = planOf(ride('2027-01-03', 90), ride('2027-01-04', 90))
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-03T23:30:00Z'), 'Europe/Amsterdam')
+    )
+
+    expect(
+      (await calendar()).map(({ start_date_local, moving_time }) => [
+        start_date_local,
+        moving_time,
+      ])
+    ).toEqual([
+      ['2027-01-03T00:00:00', 60 * 60],
+      ['2027-01-04T00:00:00', 90 * 60],
+    ])
+  })
+
+  it("brings a change to the Athlete's today to the watch, once it knows where they are", async () => {
+    plan = planOf(ride('2027-01-04'))
+    // Monday 12:00 in Amsterdam, when Monday may already be past in Auckland.
+    const noon = Date.parse('2027-01-04T11:00:00Z')
+
+    await deliverWorkouts(await portsFor(noon))
+    const unknown = await calendar()
+    await deliverWorkouts(await portsFor(noon, 'Europe/Amsterdam'))
+
+    expect(unknown).toEqual([])
+    expect(
+      (await calendar()).map(({ start_date_local }) => start_date_local)
+    ).toEqual(['2027-01-04T00:00:00'])
+  })
+
+  it("leaves today's event as it is once its Workout is done", async () => {
+    plan = planOf(ride('2027-01-04'), ride('2027-01-05'))
+    // Monday 07:00 in Amsterdam, then the evening after the morning's ride.
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-04T06:00:00Z'), 'Europe/Amsterdam')
+    )
+
+    plan = planOf(ride('2027-01-05', 90))
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-04T18:00:00Z'), 'Europe/Amsterdam', [
+        '2027-01-04',
+      ])
+    )
+
+    expect(
+      (await calendar()).map(({ start_date_local, moving_time }) => [
+        start_date_local,
+        moving_time,
+      ])
+    ).toEqual([
+      ['2027-01-04T00:00:00', 60 * 60],
+      ['2027-01-05T00:00:00', 90 * 60],
+    ])
+  })
+
+  it('still removes an event of a day past where the Athlete was, once they flew west to where it is today', async () => {
+    plan = planOf(ride('2027-01-04'))
+    // Monday 08:00 in Auckland, then Tuesday 08:00 there, then Monday 09:00 in Honolulu.
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-03T19:00:00Z'), 'Pacific/Auckland')
+    )
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-04T19:00:00Z'), 'Pacific/Auckland')
+    )
+
+    plan = planOf()
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-04T19:00:00Z'), 'Pacific/Honolulu')
+    )
+
+    expect(await calendar()).toEqual([])
   })
 
   it('forgets the Deliveries of days past everywhere, even with nothing to send', async () => {

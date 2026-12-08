@@ -8,6 +8,8 @@ export interface MatchPorts {
   readonly matches: AthletesMatches
   readonly workoutsPlanned: WorkoutsPlanned
   readonly now: () => Date
+  /** The Athlete's IANA zone, or null while their phone has sent none. */
+  readonly timeZone: string | null
 }
 
 /** How far back every run looks, as the nightly catch-up of Activities does, so a late Activity still finds its Workout. */
@@ -44,7 +46,7 @@ export const matchActivities = async (
   if (days.length === 0) return { changed: 0, missed: 0 }
   const activities = await ports.matches.activitiesOn(from, until)
   const answered = await ports.matches.answeredWorkouts(from, until)
-  const ended = lastDayEnded(now)
+  const ended = lastDayEnded(now, ports.timeZone)
   const next = new Map<string, Match>()
   const missed: MissedWorkout[] = []
   for (const day of days) {

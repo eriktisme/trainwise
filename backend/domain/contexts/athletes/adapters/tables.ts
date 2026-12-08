@@ -59,6 +59,8 @@ export const athleteProfiles = athletesSchema
     thresholdsMirroredAt: timestamp('thresholds_mirrored_at', {
       withTimezone: true,
     }),
+    // The IANA zone the phone last sent; null until one did, when the backend assumes any zone on Earth.
+    timeZone: text('time_zone'),
   })
   .enableRLS()
 
