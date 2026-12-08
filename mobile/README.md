@@ -18,7 +18,8 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/home`, what Home shows: today in the Season Plan, the week at a glance and the training done, described under [Home](#home).
 - `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
-- `src/availability`, when and how much the Athlete can usually train, and its form, described under [When you can train and time off](#when-you-can-train-and-time-off).
+- `src/availability`, when and how much the Athlete can usually train, and its form, described under [What and when you train, and time off](#what-and-when-you-train-and-time-off).
+- `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval and what it changes, and each Workout's own screen, described under [The Season Plan](#the-season-plan).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
@@ -223,16 +224,20 @@ So signing out after an erasure that began and never finished deletes the file t
 The decision logic lives in `src/account/erasure.ts`, with its spec, and `maestro/delete-account.yaml` walks through it.
 The confirming button uses the `danger` colour, red in both themes, which its label reads on at 6.5:1 in light and 6.9:1 in dark.
 
-## When you can train and time off
+## What and when you train, and time off
 
-A plan has to fit the Athlete's life, so they say when they can usually train, their Availability, and add time off, which the code calls an Interruption, as [`GLOSSARY.md`](../GLOSSARY.md) does.
-The rules behind both are in the [`athletes` context's README](../backend/domain/contexts/athletes/README.md#availability-and-interruptions), and each form follows them, in `src/availability/rules.ts` and `src/time-off/rules.ts`, so it says what is missing before TrainWise would refuse it.
+A plan has to fit the Athlete's life, so they say what they train, their Chosen Sports, when they can usually train, their Availability, and add time off, which the code calls an Interruption, as [`GLOSSARY.md`](../GLOSSARY.md) does.
+The rules behind them are in the [`athletes` context's README](../backend/domain/contexts/athletes/README.md#availability-and-interruptions), and each form follows them, in `src/sports/rules.ts`, `src/availability/rules.ts` and `src/time-off/rules.ts`, so it says what is missing before TrainWise would refuse it.
 
 - `trainwise://availability` edits the hours a week, the days and times of day, the days with room for two sessions, and the gym, saved as a whole with `setAvailability`.
-- `trainwise://setup-availability` is the same form as the third and last step of setup, after checking the Thresholds, and leads on to Home, with the Import's progress above it.
+- `trainwise://setup-availability` is the same form as the fourth and last step of setup, after choosing what to train, and leads on to Home, with the Import's progress above it.
   `src/providers/connected-stack.tsx` sends an Athlete with Intervals.icu connected back to it until they save, but only once the first Update shows nothing was saved, so a reinstalled phone is never sent there.
+- `trainwise://sports` chooses what the Athlete trains, their Chosen Sports: Run, Ride or both, and whether strength goes alongside, saved as a whole with `chooseSports`.
+- `trainwise://setup-sports` is the same choice as the third step of setup, after checking the Thresholds.
+  Until the Athlete has chosen, it ticks each Sport they trained at least twice in the last twelve weeks, and each with a Goal Event still ahead, by the rule in `src/sports/rules.ts`; while the Import has brought nothing yet, it says the history is arriving.
+  The same guard sends a connected Athlete there before Availability, so an Athlete who set up before this step existed is asked once, on its own, and lands back on Home.
 - `trainwise://time-off` lists time off, now and coming up, then past, and adds, changes, ends or removes it.
-  The account menu links to both screens.
+  The account menu links to all three editors.
 
 Time off asks for a type, dates and, for an illness, injury or surgery, what the doctor allows, never a diagnosis or a note.
 Only those types may run until the Athlete is cleared; a holiday, travel or a busy period always has dates.

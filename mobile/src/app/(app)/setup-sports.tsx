@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router'
+import { Redirect, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { ScrollView, View } from 'react-native'
 
@@ -18,14 +18,18 @@ export default function SetupSportsScreen() {
   const held = useChosenSports()
   const availability = useAvailability()
   const [saved, markSaved] = useActionState(() => true, false)
-  // An Athlete who already said when they can train set up before this step existed.
-  const setUp = availability !== undefined
+  const { then } = useLocalSearchParams<{ then?: string }>()
+  // Asked on its own of an Athlete who set up before this step existed; setup itself always goes on to Availability.
+  const setUp = then !== 'availability' && availability !== undefined
   // Moves on once the saved choice is on the phone, or the guard that asks for it would send the Athlete straight back.
   if (saved && held !== undefined)
     return <Redirect href={setUp ? '/' : '/setup-availability'} />
 
   return (
-    <View testID="setup-sports" className="flex-1 bg-background pt-safe pb-safe">
+    <View
+      testID="setup-sports"
+      className="flex-1 bg-background pt-safe pb-safe"
+    >
       <ScrollView contentContainerClassName="grow gap-4 px-4 pt-5 pb-4">
         {setUp ? null : <StepProgress step={3} of={4} />}
         <ImportNotice />

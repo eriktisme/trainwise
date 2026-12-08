@@ -1,8 +1,4 @@
-import type {
-  Availability,
-  ChooseSports,
-  Interruption,
-} from '@repo/contracts'
+import type { Availability, ChooseSports, Interruption } from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'

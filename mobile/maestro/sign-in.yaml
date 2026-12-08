@@ -39,7 +39,7 @@ appId: dev.trainwise.app
           id: connect
       - runFlow: subflows/at-intervals.yaml
       - tapOn: Approve
-      # Connecting leads on to checking the Thresholds, the last step of setup.
+      # Connecting leads on to the rest of setup: the Thresholds, what to train and when.
       - runFlow: subflows/check-thresholds.yaml
 # Home reads from the phone's database, and says when it last fetched what changed.
 - extendedWaitUntil:

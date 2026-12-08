@@ -141,8 +141,10 @@ describe('setting when the Athlete can train', () => {
 })
 
 const sportsShown = (db: PhoneDatabase) =>
-  db.select({ sports: schema.chosenSports.sports }).from(schema.chosenSports).get()
-    ?.sports
+  db
+    .select({ sports: schema.chosenSports.sports })
+    .from(schema.chosenSports)
+    .get()?.sports
 
 describe('choosing what the Athlete trains', () => {
   it('shows at once in one order, and never shows a choice TrainWise would refuse', () => {

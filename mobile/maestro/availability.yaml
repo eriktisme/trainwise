@@ -1,4 +1,4 @@
-# An Athlete says when they can train in setup's third step, lands on Home, and finds it kept in the editor, opened from the account menu.
+# An Athlete says when they can train in setup's last step, lands on Home, and finds it kept in the editor, opened from the account menu.
 # The step is opened by its link, as the connect-intervals flow reaches it the way a new Athlete does.
 appId: dev.trainwise.app
 ---
@@ -13,7 +13,7 @@ appId: dev.trainwise.app
     visible:
       id: setup-availability
     timeout: 15000
-- assertVisible: Step 3 of 3
+- assertVisible: Step 4 of 4
 # Another run may have saved some already, so each tap makes sure rather than toggles.
 # iOS reports a checkbox's state in its value, such as "checkbox, checked", not as Maestro's `checked`.
 - runFlow:

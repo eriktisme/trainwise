@@ -53,7 +53,7 @@ export default function CheckThresholdsScreen() {
       testID="thresholds-look-right"
       // With no thresholds on screen there is nothing to confirm, only to move past.
       label={lines.length === 0 ? 'Carry on' : 'These look right'}
-      onPress={() => router.replace('/setup-sports')}
+      onPress={() => router.replace('/setup-sports?then=availability')}
     />
   )
 
