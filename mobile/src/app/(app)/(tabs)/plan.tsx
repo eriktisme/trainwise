@@ -66,6 +66,9 @@ const readActivities = (db: Database) =>
     })
     .from(activities)
     .all()
+// The Workouts an Activity on the phone counts as.
+const doneOf = (trained: readonly { readonly workoutId: string | null }[]) =>
+  new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
 const readMissed = (db: Database) =>
   new Set(
     db
@@ -218,7 +221,7 @@ export default function Plan() {
                           deliveries,
                           facts,
                           today,
-                          update?.updatedAt ?? null
+                          doneOf(trained)
                         )
                       )
                     : undefined
@@ -291,7 +294,7 @@ function Week({
       goalEvents={facts}
       done={doneSeconds(trained, week)}
       track={{
-        done: new Set(trained.flatMap(({ workoutId }) => workoutId ?? [])),
+        done: doneOf(trained),
         missed,
         waiting: trained.filter(({ match }) => match?.status === 'unmatched'),
       }}

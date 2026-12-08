@@ -5,7 +5,12 @@ import { Text as NativeText, useWindowDimensions, View } from 'react-native'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents, updateState, workoutDeliveries } from '@/db/schema'
+import {
+  activities,
+  goalEvents,
+  updateState,
+  workoutDeliveries,
+} from '@/db/schema'
 import { readGoalEvents } from '@/goal-events/rows'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import {
@@ -27,11 +32,14 @@ import { EmptyState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
+const readDone = (db: Database) =>
+  db.select({ workoutId: activities.workoutId }).from(activities).all()
 const readDeliveries = (db: Database) =>
   db.select().from(workoutDeliveries).all()
 
 const UPDATE_TABLES = [updateState]
 const DELIVERY_TABLES = [workoutDeliveries]
+const ACTIVITY_TABLES = [activities]
 const GOAL_EVENT_TABLES = [goalEvents]
 
 // Each status in words and a mark, so none is told by colour alone.
@@ -115,6 +123,7 @@ export default function WatchScreen() {
   const today = useToday()
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
+  const done = useLiveQuery(readDone, ACTIVITY_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const [, refresh, refreshing] = useActionState(async () => {
@@ -129,7 +138,7 @@ export default function WatchScreen() {
           deliveries,
           events,
           today,
-          update?.updatedAt ?? null
+          new Set(done.flatMap(({ workoutId }) => workoutId ?? []))
         )
   const problem = watchProblem(rows)
   const state = screenState(current !== undefined, update)
@@ -146,7 +155,7 @@ export default function WatchScreen() {
       </View>
       <Text variant="caption" tone="foreground">
         Approved workouts go to Intervals.icu, which puts them on your Garmin
-        calendar. The next seven days are kept in step.
+        calendar. Today and the next six days are kept in step.
       </Text>
       {state === 'loading' ? (
         <LoadingState label="Bringing in your season plan" />

@@ -8,8 +8,7 @@ const id = (n: number) =>
   `0193a1b2-0000-7000-8000-${String(n).padStart(12, '0')}`
 
 const TODAY = '2026-12-09'
-// Early in the day, when TrainWise still sends today's Workouts.
-const MORNING = new Date('2026-12-09T08:00:00Z')
+const NONE_DONE = new Set<string>()
 
 const PLAN: PlannedPhase[] = [
   {
@@ -55,7 +54,7 @@ describe('what is on the watch', () => {
       ],
       [],
       TODAY,
-      MORNING
+      NONE_DONE
     )
 
     expect(rows.map(({ workoutId, status }) => [workoutId, status])).toEqual([
@@ -67,21 +66,19 @@ describe('what is on the watch', () => {
     ])
   })
 
-  it('leaves out a day already begun somewhere that was never sent, as it never will be, and keeps one that was', () => {
-    const afternoon = new Date('2026-12-09T12:00:00Z')
+  it('leaves out a Workout already done that was never sent, as it never will be, and keeps one that was', () => {
     const shown = (sent: ReturnType<typeof delivery>[]) =>
-      watchRows(PLAN, sent, [], TODAY, afternoon).map(
+      watchRows(PLAN, sent, [], TODAY, new Set([id(2)])).map(
         ({ workoutId }) => workoutId
       )
 
-    expect(shown([])).toEqual([id(3), id(4), id(5), id(6), id(7)])
+    expect(shown([])).toEqual([id(3), id(4), id(5), id(6)])
     expect(shown([delivery(2, 'sent')])).toEqual([
       id(2),
       id(3),
       id(4),
       id(5),
       id(6),
-      id(7),
     ])
   })
 
@@ -91,7 +88,7 @@ describe('what is on the watch', () => {
       [delivery(3, 'failed', 'unreachable')],
       [],
       TODAY,
-      MORNING
+      NONE_DONE
     )
     const notConnected = watchRows(
       PLAN,
@@ -101,13 +98,13 @@ describe('what is on the watch', () => {
       ],
       [],
       TODAY,
-      MORNING
+      NONE_DONE
     )
 
     expect(watchProblem(unreachable)?.reconnect).toBe(false)
     expect(watchProblem(notConnected)?.reconnect).toBe(true)
     expect(
-      watchProblem(watchRows(PLAN, [], [], TODAY, MORNING))
+      watchProblem(watchRows(PLAN, [], [], TODAY, NONE_DONE))
     ).toBeUndefined()
   })
 })

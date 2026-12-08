@@ -34,12 +34,8 @@ export interface WatchRow {
   readonly failedAt: Date | null
 }
 
-// The days TrainWise keeps on the watch: seven, from the first not yet begun anywhere, as the server's deliveryWindow.
+// The days TrainWise keeps on the watch, today and the six after it, in the Athlete's time zone as the server's deliveryWindow.
 const WINDOW_DAYS = 7
-const AHEAD_MS = 14 * 60 * 60 * 1000
-
-const firstSentDay = (at: Date): string =>
-  new Date(at.getTime() + AHEAD_MS).toISOString().slice(0, 10)
 
 // The watch cannot follow sets, so strength stays in the app.
 const ON_WATCH: ReadonlySet<Sport> = new Set(['running', 'cycling'])
@@ -52,19 +48,18 @@ const statusOf = (delivery: DeliveryRow | undefined): WatchStatus => {
 }
 
 /**
- * Each Workout from today to the last day TrainWise keeps on the watch, with
- * where its Delivery stands, as of the last Update; a day already begun
- * somewhere then is left out unless it was sent, as TrainWise no longer sends it.
+ * Each Workout of today and the six days after, with where its Delivery
+ * stands; one already done that was never sent is left out, as TrainWise
+ * leaves the watch as it was once a day's Workout is done.
  */
 export const watchRows = (
   phases: readonly PlannedPhase[],
   deliveries: readonly DeliveryRow[],
   goalEvents: readonly GoalEventFacts[],
   today: string,
-  updatedAt: Date | null
+  done: ReadonlySet<string>
 ): readonly WatchRow[] => {
-  const first = updatedAt === null ? today : firstSentDay(updatedAt)
-  const last = addDays(first, WINDOW_DAYS - 1)
+  const last = addDays(today, WINDOW_DAYS - 1)
   const byWorkout = new Map(deliveries.map((each) => [each.workoutId, each]))
   const names = new Map(goalEvents.map((event) => [event.id, event.name]))
   const todayDate = dateOf(today)
@@ -94,7 +89,7 @@ export const watchRows = (
           },
         ]
       const delivery = byWorkout.get(workout.id)
-      if (delivery === undefined && workout.date < first) return []
+      if (delivery === undefined && done.has(workout.id)) return []
       const status = statusOf(delivery)
       return [
         {

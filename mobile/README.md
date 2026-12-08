@@ -313,7 +313,7 @@ There is no effort rating yet, as the server has nowhere to keep one.
 
 ### On your watch
 
-The watch screen, from board WatchSync, lists the next seven days, and where each Workout stands on its way to the Athlete's Garmin: on the watch, on the way, or not sent, each with words and a mark.
+The watch screen, from board WatchSync, lists today and the six days after, and where each Workout stands on its way to the Athlete's Garmin: on the watch, on the way, or not sent, each with words and a mark.
 Strength and mobility stay in the app, as the watch cannot follow sets.
 When a Workout did not send, a card says why and what happens next, with the way to connect Intervals.icu again when that is the cause, from `watchProblem` in `src/plan/watch.ts`.
 It reads the `workout_deliveries` table, which each Update replaces whole, so it opens with no signal and says how things stood at the last update.
