@@ -442,6 +442,24 @@ describe('sending Workouts to the watch', () => {
     ])
   })
 
+  it('still removes an event of a day past where the Athlete was, once they flew west to where it is today', async () => {
+    plan = planOf(ride('2027-01-04'))
+    // Monday 08:00 in Auckland, then Tuesday 08:00 there, then Monday 09:00 in Honolulu.
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-03T19:00:00Z'), 'Pacific/Auckland')
+    )
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-04T19:00:00Z'), 'Pacific/Auckland')
+    )
+
+    plan = planOf()
+    await deliverWorkouts(
+      await portsFor(Date.parse('2027-01-04T19:00:00Z'), 'Pacific/Honolulu')
+    )
+
+    expect(await calendar()).toEqual([])
+  })
+
   it('forgets the Deliveries of days past everywhere, even with nothing to send', async () => {
     plan = planOf(ride('2027-01-04'))
     await deliverWorkouts(await portsFor())

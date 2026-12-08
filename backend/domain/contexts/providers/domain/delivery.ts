@@ -95,7 +95,8 @@ export const deliveryWindow = (
   return {
     from: todayDone ? dayAt(start + DAY_MS) : today,
     to: dayAt(start + 6 * DAY_MS),
-    forgetBefore: today,
+    // Past everywhere, not only here, so an Athlete who flies west still has its Deliveries to remove.
+    forgetBefore: dayAt(now.getTime() - BEHIND_MS),
   }
 }
 

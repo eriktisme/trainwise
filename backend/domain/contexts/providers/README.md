@@ -285,7 +285,7 @@ sequenceDiagram
   One Intervals.icu account may be connected to several Athletes, so the Athlete's ID keeps each one's events apart.
 - **Kept in step.** `providers.deliveries` holds a Delivery per Workout sent: its key, its day, Intervals.icu's event ID, what was sent, and where it stands.
   A Workout unchanged since it was sent is not sent again, one that changed is sent again and updated in place, and one no longer planned on a day still to come is deleted with `deleteEventsBulk` by its `external_id`, which ignores one already gone.
-  A Delivery of a day past for the Athlete, or past everywhere without a zone, is forgotten here, even when nothing else changed, and left as it is there.
+  A Delivery of a day past everywhere is forgotten here, even when nothing else changed, and left as it is there; with a zone too, so an Athlete who flies west, where that day is today again, still has its Deliveries for removing what a new Version drops.
   A move to another day is a deletion and a new event, since the key holds the day.
 - **Status.** Each Delivery is `sending` while TrainWise asks, `sent` once Intervals.icu answered, with its event ID, or `failed`, with why: `unreachable`, which passes on its own, `no calendar access`, for a Connection without `CALENDAR:WRITE` or a 403, or `not connected`.
   `workoutDeliveriesOf` answers them for the app; no screen shows them yet.
