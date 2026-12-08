@@ -32,8 +32,12 @@ beforeAll(async () => {
 const send = (userId: string, commands: readonly Command[]) =>
   sendCommands(environment, clerk, userId, commands)
 
-// The local wait before a change drafts is 2 seconds; this burst lasts as long, so no single wait covers it.
-const BETWEEN_CHANGES_MS = 1000
+/*
+ * The local wait before a change drafts is 2 seconds. Changes 1.5 seconds
+ * apart keep the burst going, while the first change's own Draft, were it
+ * made, would come before the last change and miss it.
+ */
+const BETWEEN_CHANGES_MS = 1500
 
 const pause = () =>
   new Promise((resolve) => setTimeout(resolve, BETWEEN_CHANGES_MS))
@@ -48,7 +52,6 @@ describe('a burst of changes', () => {
       command('approveSeasonPlan', { id: first }),
     ])
 
-    await pause()
     await send('user_changes_a_lot', [
       command('addInterruption', busyTimeOff(away, 13)),
     ])
@@ -56,13 +59,17 @@ describe('a burst of changes', () => {
     await send('user_changes_a_lot', [
       command('changeInterruption', busyTimeOff(away, 20)),
     ])
-    await planInputsSettled(ownerUrl, 'user_changes_a_lot', 3)
+    await pause()
+    await send('user_changes_a_lot', [
+      command('changeInterruption', busyTimeOff(away, 27)),
+    ])
+    await planInputsSettled(ownerUrl, 'user_changes_a_lot', 4)
     const versions = await seasonPlanVersionsOf(ownerUrl, 'user_changes_a_lot')
 
     expect(versions.map(({ id }) => id)).toEqual([first, expect.any(String)])
     const input = versions[1]?.engine_input as PlanInput | undefined
     expect(input?.interruptions).toEqual([
-      expect.objectContaining({ id: away, endsOn: inDays(20) }),
+      expect.objectContaining({ id: away, endsOn: inDays(27) }),
     ])
   })
 })

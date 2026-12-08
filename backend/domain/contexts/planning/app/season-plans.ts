@@ -63,10 +63,12 @@ export const redraftSeasonPlan = async (
   if ((await seasonPlans.find(id)) !== null) return ACCEPTED
   const newest = await seasonPlans.newest()
   if (newest === null) return 'no season plan yet'
-  if (newest.draftedAt >= changedAt) return 'drafted since the change'
+  if (newest !== null && newest.draftedAt >= changedAt)
+    return 'drafted since the change'
   const input = await inputFor(redraftFirstDay(newest, now()))
   if (input === null) return refused('no availability')
-  if (wouldRepeat(newest, ENGINE_VERSION, input)) return 'unchanged'
+  if (newest !== null && wouldRepeat(newest, ENGINE_VERSION, input))
+    return 'unchanged'
   return store(ports, id, input)
 }
 

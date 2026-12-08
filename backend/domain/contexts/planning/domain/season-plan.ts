@@ -101,7 +101,11 @@ const utcToday = (now: Date): string => now.toISOString().slice(0, 10)
  * while it is still today somewhere; TrainWise does not know their time zone
  * otherwise, so an older one gives way to today in UTC.
  */
-export const redraftFirstDay = (newest: SeasonPlanVersion, now: Date): string =>
+export const redraftFirstDay = (
+  newest: SeasonPlanVersion | null,
+  now: Date
+): string =>
+  newest !== null &&
   firstDayOf(newest.input.startsOn, now) === newest.input.startsOn
     ? newest.input.startsOn
     : utcToday(now)
