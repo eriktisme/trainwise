@@ -164,6 +164,7 @@ export function WeekView({
   done,
   availability,
   season,
+  doneWorkouts,
   today,
 }: {
   readonly week: SeasonWeek
@@ -172,6 +173,8 @@ export function WeekView({
   /** Whether this is the Week the view opens on: today's, or the nearest one outside the season. */
   readonly isThisWeek: boolean
   readonly season: SeasonSpan
+  /** The IDs of the Workouts an Activity carried out. */
+  readonly doneWorkouts: ReadonlySet<string>
   readonly onStep: (step: 'previous' | 'next' | 'today') => void
   readonly goalEvents: readonly GoalEventFacts[]
   /** Seconds trained in the Week so far. */
@@ -250,7 +253,7 @@ export function WeekView({
       </View>
 
       <View>
-        {daysOf(week, goalEvents, today, season).map((day) => (
+        {daysOf(week, goalEvents, today, season, doneWorkouts).map((day) => (
           <Day key={day.day} day={day} />
         ))}
       </View>

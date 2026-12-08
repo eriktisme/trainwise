@@ -87,6 +87,53 @@ describe('runUpdate', () => {
     expect(names(db)).toEqual(['Long run', 'Easy run'])
   })
 
+  it('keeps which Workout each Activity carried out, and none for one waiting for an answer', async () => {
+    const db = openDatabase()
+    const workoutId = '0193a1b2-0000-7000-8000-0000000000b1'
+    const comparison = {
+      completion: 'completed',
+      time: null,
+      trainingLoad: null,
+      steps: null,
+    } as const
+    const { fetchPage } = api({
+      ok: true,
+      data: page('c1', {
+        changed: [
+          {
+            ...activity(EASY, 'Easy run', '2026-12-05T07:00:00Z'),
+            match: {
+              status: 'matched',
+              workoutId,
+              workoutDate: '2026-12-05',
+              comparison,
+            },
+          },
+          {
+            ...activity(LONG, 'Long run', '2026-12-06T08:00:00Z'),
+            match: { status: 'unmatched' },
+          },
+        ],
+      }),
+    })
+
+    await runUpdate({ db, fetchPage })
+
+    expect(
+      db
+        .select({
+          id: schema.activities.id,
+          workoutId: schema.activities.workoutId,
+        })
+        .from(schema.activities)
+        .orderBy(schema.activities.startedAt)
+        .all()
+    ).toEqual([
+      { id: EASY, workoutId },
+      { id: LONG, workoutId: null },
+    ])
+  })
+
   it('applies a later change and removal to what it already has', async () => {
     const db = openDatabase()
     const { fetchPage } = api(

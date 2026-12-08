@@ -122,9 +122,8 @@ const LONG_WEEKDAYS = [
 ] as const
 
 /**
- * How a Workout went. Matching Activities to Workouts, and so done and
- * missed, comes with the training context's matching; until then a Workout
- * only says whether it is today.
+ * How a Workout went: done once an Activity matched to it, or named in the
+ * Athlete's answer, reaches the phone. Missed comes once missed Workouts do.
  */
 export type WorkoutStatus = 'today' | 'done' | 'missed' | undefined
 
@@ -153,7 +152,9 @@ export const daysOf = (
   week: SeasonWeek,
   goalEvents: readonly GoalEventFacts[],
   today: string,
-  season: SeasonSpan
+  season: SeasonSpan,
+  /** The IDs of the Workouts an Activity carried out. */
+  done: ReadonlySet<string>
 ): WeekDay[] => {
   const events = new Map(goalEvents.map((event) => [event.id, event]))
   return WEEKDAYS.map((weekday, index) => {
@@ -171,7 +172,12 @@ export const daysOf = (
           title: workoutTitle(workout, event?.name),
           // The Sport by name, so its colour is never the only way to tell.
           detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, event?.priority)}`,
-          status: day === today ? 'today' : undefined,
+          status:
+            workout.id !== undefined && done.has(workout.id)
+              ? 'done'
+              : day === today
+                ? 'today'
+                : undefined,
         }
       })
     return {

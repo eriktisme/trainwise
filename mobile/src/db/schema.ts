@@ -31,6 +31,8 @@ const activityColumns = () => ({
   trainingLoad: real('training_load'),
   averageHeartRate: real('average_heart_rate'),
   averagePower: real('average_power'),
+  /** The Workout it carried out, matched or named in the Athlete's answer; null when it carried out none. */
+  workoutId: text('workout_id'),
 })
 
 /** The Activities screens show: what TrainWise confirmed, with the Athlete's unsent changes on top. */

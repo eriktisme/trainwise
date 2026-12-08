@@ -340,7 +340,9 @@ v1.get('/updates', updatesBudget, async (c) => {
     availability,
     interruptions,
     seasonPlans,
+    athleteId,
   } = await asSignedInAthlete(c, async (scope) => ({
+    athleteId: scope.athleteId,
     stored: await activityChangesAfter(scope, after.position, UPDATE_PAGE_SIZE),
     imported: await intervalsImportOf(scope),
     thresholds: await thresholdsOf(scope),
@@ -388,7 +390,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           seasonPlans.draft?.id ?? null
         )
           ? undefined
-          : seasonPlansForPhone(seasonPlans),
+          : seasonPlansForPhone(seasonPlans, athleteId),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),

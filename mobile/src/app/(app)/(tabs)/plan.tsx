@@ -50,6 +50,7 @@ const readActivities = (db: Database) =>
     .select({
       startedAt: activities.startedAt,
       durationSeconds: activities.durationSeconds,
+      workoutId: activities.workoutId,
     })
     .from(activities)
     .all()
@@ -237,6 +238,9 @@ function Week({
       }
       goalEvents={facts}
       done={doneSeconds(trained, week)}
+      doneWorkouts={
+        new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
+      }
       availability={availability}
       today={today}
     />

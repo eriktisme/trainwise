@@ -11,6 +11,7 @@ import {
   weeksOf,
 } from './week'
 
+const NONE_DONE: ReadonlySet<string> = new Set()
 const SEASON = { startsOn: '2026-11-30', endsOn: '2027-01-03' }
 
 const weeks = weeksOf([
@@ -58,7 +59,7 @@ describe("a Week's days", () => {
     const [first] = weeks
     if (first === undefined) throw new Error('A week expected.')
 
-    const days = daysOf(first, [], '2026-12-01', SEASON)
+    const days = daysOf(first, [], '2026-12-01', SEASON, NONE_DONE)
 
     expect(days.map(({ weekday }) => weekday)).toEqual([
       'Mon',
@@ -80,16 +81,42 @@ describe("a Week's days", () => {
     const [first] = weeks
     if (first === undefined) throw new Error('A week expected.')
 
-    const days = daysOf(first, [], '2026-12-02', {
-      ...SEASON,
-      startsOn: '2026-12-02',
-    })
+    const days = daysOf(
+      first,
+      [],
+      '2026-12-02',
+      {
+        ...SEASON,
+        startsOn: '2026-12-02',
+      },
+      NONE_DONE
+    )
 
     expect(days.map(({ place }) => place).slice(0, 3)).toEqual([
       'before',
       'before',
       'during',
     ])
+  })
+
+  it('says a Workout is done once an Activity carried it out, today included', () => {
+    const ran = '0193a1b2-0000-7000-8000-0000000000a1'
+    const rode = '0193a1b2-0000-7000-8000-0000000000a2'
+    const both = week('2026-11-30', [
+      workout('2026-12-01', 'running', 45, { id: ran }),
+      workout('2026-12-05', 'cycling', 90, { id: rode }),
+    ])
+
+    const days = daysOf(
+      { ...both, phase: 'Base', number: 1, of: 1 },
+      [],
+      '2026-12-01',
+      SEASON,
+      new Set([ran])
+    )
+
+    expect(days[1]?.workouts[0]?.status).toBe('done')
+    expect(days[5]?.workouts[0]?.status).toBeUndefined()
   })
 
   it("names each Workout's Sport in words, and its sets and Zone", () => {
@@ -106,7 +133,8 @@ describe("a Week's days", () => {
       { ...hard, phase: 'Build', number: 1, of: 1 },
       [],
       '2026-12-01',
-      SEASON
+      SEASON,
+      NONE_DONE
     )
 
     expect(wednesday?.workouts[0]).toMatchObject({

@@ -1,7 +1,11 @@
 import { SeasonPlans } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
-import type { SeasonPlanVersion } from '@/domain/contexts/planning'
+import {
+  keyedWorkoutsOf,
+  type SeasonPlanVersion,
+  workoutIdOf,
+} from '@/domain/contexts/planning'
 import { planSeason } from '@/domain/engine'
 import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 
@@ -23,27 +27,34 @@ const versionOf = (scenario: string, id: string): SeasonPlanVersion => {
 
 const CURRENT = '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a77'
 const DRAFT = '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a78'
+const ATHLETE = '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a79'
 
 describe('the Season Plan an Update carries', () => {
   // Every page carries both, so a long season must not make each Update heavy.
   it('fits the longest golden season, current and Draft, in under 100 KB', () => {
-    const sent = seasonPlansForPhone({
-      current: {
-        ...versionOf('two-event', CURRENT),
-        approvedAt: new Date('2026-12-02T08:00:00Z'),
+    const sent = seasonPlansForPhone(
+      {
+        current: {
+          ...versionOf('two-event', CURRENT),
+          approvedAt: new Date('2026-12-02T08:00:00Z'),
+        },
+        draft: versionOf('two-a-events', DRAFT),
       },
-      draft: versionOf('two-a-events', DRAFT),
-    })
+      ATHLETE
+    )
 
     expect(SeasonPlans.parse(sent)).toEqual(sent)
     expect(JSON.stringify(sent).length).toBeLessThan(100_000)
   })
 
   it("keeps each Workout's sets, Zone and Goal Event, so the week reads as the engine planned it", () => {
-    const { current } = seasonPlansForPhone({
-      current: { ...versionOf('two-event', CURRENT), approvedAt: new Date() },
-      draft: null,
-    })
+    const { current } = seasonPlansForPhone(
+      {
+        current: { ...versionOf('two-event', CURRENT), approvedAt: new Date() },
+        draft: null,
+      },
+      ATHLETE
+    )
     const workouts =
       current?.phases.flatMap((phase) =>
         phase.weeks.flatMap((week) => week.workouts)
@@ -67,5 +78,20 @@ describe('the Season Plan an Update carries', () => {
         each.goalEventId === null ? [] : [each.goalEventId]
       )
     ).toEqual(engine.map(({ id }) => id))
+  })
+
+  it('names each Workout by the ID an Activity matched to it carries', () => {
+    const version = versionOf('two-event', CURRENT)
+    const { current } = seasonPlansForPhone(
+      { current: { ...version, approvedAt: new Date() }, draft: null },
+      ATHLETE
+    )
+    const sent = current?.phases.flatMap((phase) =>
+      phase.weeks.flatMap((week) => week.workouts.map(({ id }) => id))
+    )
+
+    expect(sent).toEqual(
+      keyedWorkoutsOf(version.plan).map(({ key }) => workoutIdOf(ATHLETE, key))
+    )
   })
 })

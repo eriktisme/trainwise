@@ -22,6 +22,8 @@ const EngineWord = z.string().min(1).max(64)
 
 /** One Workout of a Season Plan, as much of it as the phone shows. */
 export const PlannedWorkout = z.object({
+  /** Its ID, which an Activity's `match` names, kept from Version to Version for the same day and place; absent from an older API. */
+  id: z.uuid().optional(),
   date: z.iso.date(),
   sport: Sport,
   /** `easy`, `long`, `hard`, `strength` or `goal-event`. */
