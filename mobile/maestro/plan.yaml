@@ -65,3 +65,12 @@ appId: dev.trainwise.app
 - tapOn: Season
 - assertVisible:
     id: plan-season
+# Home shows today from the plan just approved, and the week at a glance.
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-today|home-rest|home-before
+    timeout: 10000
+- assertVisible:
+    id: week-glance

@@ -1,9 +1,13 @@
-# Before there is a plan, Home shows the last Activity, this week, Fitness and Fatigue, and every Activity, each of which opens.
-# Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
+# Home shows today in the Season Plan, or what stands before there is one, then the last Activity, this week, Fitness and Fatigue, and every Activity, each of which opens.
+# Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env; plan.yaml walks Home with a plan.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-- assertVisible: No plan yet
+# Today's slot holds whichever state the Athlete is in, with or without a plan.
+- extendedWaitUntil:
+    visible:
+      id: home-no-plan|home-drafting|home-draft|home-today|home-rest|home-before|home-over
+    timeout: 30000
 - extendedWaitUntil:
     visible:
       id: last-activity
