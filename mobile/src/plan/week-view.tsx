@@ -1,10 +1,16 @@
 import type { Availability } from '@repo/contracts'
 import { router } from 'expo-router'
-import { Pressable, Text as NativeText, View } from 'react-native'
+import {
+  Pressable,
+  Text as NativeText,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 
 import { formatDuration } from '@/format/format'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
 import { SPORT_FILLS } from '@/ui/sport'
 import { Text } from '@/ui/text'
 
@@ -60,6 +66,8 @@ function Step({
 }
 
 function Day({ day }: { readonly day: WeekDay }) {
+  const { fontScale } = useWindowDimensions()
+  const stacked = stacks(fontScale)
   const spoken = [
     `${day.longWeekday} ${day.date}${day.isToday ? ', today' : ''}`,
     ...(day.workouts.length === 0
@@ -81,9 +89,9 @@ function Day({ day }: { readonly day: WeekDay }) {
       testID={day.isToday ? 'plan-today' : 'plan-day'}
       accessible
       accessibilityLabel={spoken}
-      className="flex-row gap-3 border-b border-border py-2.5"
+      className={`gap-x-3 gap-y-1 border-b border-border py-2.5 ${stacked ? '' : 'flex-row'}`}
     >
-      <View className="w-9">
+      <View className={stacked ? 'flex-row items-baseline gap-2' : 'w-9'}>
         <NativeText
           className={`font-sans text-base font-bold ${day.isToday ? 'text-accent' : 'text-foreground'}`}
         >
@@ -103,7 +111,10 @@ function Day({ day }: { readonly day: WeekDay }) {
           </View>
         ) : (
           day.workouts.map((workout) => (
-            <View key={workout.key} className="flex-row items-center gap-2">
+            <View
+              key={workout.key}
+              className="flex-row flex-wrap items-center gap-x-2"
+            >
               <View
                 className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
               />
