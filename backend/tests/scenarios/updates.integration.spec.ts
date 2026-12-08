@@ -342,9 +342,9 @@ describe('an Update with Missed Workouts', () => {
       [user, workout.id, workout.date, uuidv7(), before]
     )
 
-    const [page] = await everyPage(user)
+    const [first] = await everyPage(user)
 
-    expect(page?.missedWorkouts).toEqual([
+    expect(first?.missedWorkouts).toEqual([
       { workoutId: workout.id, date: workout.date },
     ])
   })
