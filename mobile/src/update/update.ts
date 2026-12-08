@@ -268,6 +268,7 @@ export const storePage = (
     if (pending) rebuild(tx, applies)
     // Left as it was by an API that predates it.
     if (page.import !== undefined) writeImportProgress(tx, page.import)
+    // After Availability, so setup's guard never sees the first Update done without the Availability it brought, and bounces.
     // Updated only once caught up, so a screen never claims to be current halfway through.
     writeUpdateState(
       tx,
