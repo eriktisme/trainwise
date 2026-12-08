@@ -500,6 +500,7 @@ Each page also carries the Import as it stands, which the phone keeps in `import
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
+It hears of a change through `watchTables` in `src/db/table-changes.ts`, which knows the database by the file name SQLite reports rather than the path it was opened at: SQLite follows symlinks, and on an iPhone, where the app's files sit under `/var`, a link to `/private/var`, the two differ, so screens once kept showing what they first read.
 Every screen reading the same query moves to the new answer in the same frame, through `changeStore` in `src/db/change-store.ts`, so a screen never sees a change before the layout that guards it: setup's last step once sent itself back to itself that way, and its first Save and finish did nothing.
 A change the Athlete makes is saved on the phone at once and sent later, as [Sending changes](#sending-changes) describes.
 
