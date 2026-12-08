@@ -275,8 +275,8 @@ The form's date picker is `@react-native-community/datetimepicker`, a native mod
 The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek on the design canvas, and is where they approve a Draft.
 It turns on in Stage 2, as [Tabs](#tabs) describes.
 
-Every Update page carries the current Season Plan and the newest Draft, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and the phone keeps both in `season_plan_versions`, with its confirmed copy, so the plan opens with no signal.
-A Version never changes, so a page bringing the same two, by ID and approval, writes nothing.
+An Update brings the current Season Plan and the newest Draft, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and the phone keeps both in `season_plan_versions`, with its confirmed copy, so the plan opens with no signal.
+A Version never changes, so each Update sends back the IDs of the confirmed copy, from `heldSeasonPlansOf`, and the API leaves the plans out while they match.
 
 - **Season** lists each Phase with its dates, what it is for, its run and ride share of the Training Load, in words as well as a bar, and its lightest and heaviest week, with "You are here" on today's.
   Time off and Goal Events sit among the Phases on the days they fall, and Milestones list the days ahead when the long run and the long ride first reach their longest, and when each taper starts.
@@ -286,6 +286,7 @@ A Version never changes, so a page bringing the same two, by ID and approval, wr
   A Workout's done and missed come with matching Activities to Workouts in the training context; until then `daysOf` marks only today, and `WorkoutStatus` already has room for both.
 - **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, Look at the draft, which shows it in place of the current one, and Approve.
   Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
+  It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
   The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
 
 With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and runs an Update to bring the Draft back, or, with no Availability yet, the way to set it.

@@ -1,4 +1,8 @@
-import type { SeasonPlans, SeasonPlanVersion } from '@repo/contracts'
+import {
+  heldSeasonPlans,
+  type SeasonPlans,
+  type SeasonPlanVersion,
+} from '@repo/contracts'
 import { and, eq, inArray } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
@@ -54,6 +58,21 @@ export const replaceSeasonPlans = (
   }
 }
 
+/** The Versions TrainWise last sent, as `heldSeasonPlans` names them for the next Update. */
+export const heldSeasonPlansOf = (db: PhoneDatabase): string => {
+  const held = db
+    .select({
+      id: schema.confirmedSeasonPlanVersions.id,
+      approved: schema.confirmedSeasonPlanVersions.approved,
+    })
+    .from(schema.confirmedSeasonPlanVersions)
+    .all()
+  return heldSeasonPlans(
+    held.find(({ approved }) => approved)?.id ?? null,
+    held.find(({ approved }) => !approved)?.id ?? null
+  )
+}
+
 /**
  * Makes the Draft the current Season Plan on the phone, by TrainWise's own
  * rule: only the newest Draft, made from the plan that is current now.
@@ -90,6 +109,23 @@ export const readSeasonPlans = (db: PhoneDatabase): SeasonPlansOnPhone => {
     draft: rows.find((row) => !row.approved),
   }
 }
+
+/**
+ * The Versions whose approval TrainWise has accepted, while the Update that
+ * brings when it was approved has yet to arrive.
+ */
+export const readSentApprovals = (db: PhoneDatabase): readonly string[] =>
+  db
+    .select({ payload: schema.outbox.payload })
+    .from(schema.outbox)
+    .where(
+      and(
+        eq(schema.outbox.name, 'approveSeasonPlan'),
+        eq(schema.outbox.status, 'accepted')
+      )
+    )
+    .all()
+    .map(({ payload }) => (payload as { readonly id: string }).id)
 
 export const DRAFTING_TABLES = [schema.outbox, schema.seasonPlanVersions]
 

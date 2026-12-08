@@ -1,4 +1,8 @@
-import type { SeasonPlans, SeasonPlanVersion } from '@repo/contracts'
+import {
+  heldSeasonPlans,
+  type SeasonPlans,
+  type SeasonPlanVersion,
+} from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
@@ -7,7 +11,12 @@ import { describe, expect, it } from 'vitest'
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { isDrafting, readSeasonPlans } from './rows'
+import {
+  heldSeasonPlansOf,
+  isDrafting,
+  readSeasonPlans,
+  readSentApprovals,
+} from './rows'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -118,6 +127,45 @@ describe('approving a Draft on the phone', () => {
     save(db, 'approveSeasonPlan', { id: DRAFT })
 
     expect(shownIds(db)).toEqual({ current: CURRENT, draft: DRAFT })
+  })
+})
+
+describe('an approval on its way', () => {
+  it('counts as sent once TrainWise accepts it, before the Update brings when it was approved', async () => {
+    const db = openDatabase()
+    await update(db, {
+      current: version(CURRENT, null, '2026-12-02T08:00:00Z'),
+      draft: version(DRAFT, CURRENT, null),
+    })
+    save(db, 'approveSeasonPlan', { id: DRAFT })
+    const before = readSentApprovals(db)
+
+    await sendWaiting({
+      db,
+      post: async (commands) => ({
+        ok: true,
+        data: {
+          answers: commands.map(({ id }) => ({ id, status: 'accepted' })),
+        },
+      }),
+    })
+
+    expect(before).toEqual([])
+    expect(readSentApprovals(db)).toEqual([DRAFT])
+  })
+})
+
+describe('the Season Plans the phone holds', () => {
+  it('names the current Version and the Draft TrainWise sent, not one approved only on the phone', async () => {
+    const db = openDatabase()
+    await update(db, {
+      current: version(CURRENT, null, '2026-12-02T08:00:00Z'),
+      draft: version(DRAFT, CURRENT, null),
+    })
+
+    save(db, 'approveSeasonPlan', { id: DRAFT })
+
+    expect(heldSeasonPlansOf(db)).toBe(heldSeasonPlans(CURRENT, DRAFT))
   })
 })
 

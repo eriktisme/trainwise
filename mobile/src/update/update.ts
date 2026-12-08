@@ -12,7 +12,7 @@ import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
-import { replaceSeasonPlans } from '@/plan/rows'
+import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
 
@@ -241,7 +241,11 @@ export const runUpdate = async ({
   now = () => new Date(),
 }: {
   readonly db: PhoneDatabase
-  readonly fetchPage: (cursor: string | null) => Promise<ApiResult<UpdatePage>>
+  /** `held` names the Season Plan Versions the phone has, so the API can leave them out. */
+  readonly fetchPage: (
+    cursor: string | null,
+    held: string
+  ) => Promise<ApiResult<UpdatePage>>
   readonly applies?: AnyApplies
   readonly now?: () => Date
 }): Promise<UpdateOutcome> => {
@@ -253,7 +257,7 @@ export const runUpdate = async ({
   }
   for (;;) {
     const cursor = readUpdateState(db)?.cursor ?? null
-    const result = await fetchPage(cursor)
+    const result = await fetchPage(cursor, heldSeasonPlansOf(db))
     if (!result.ok) return fail(result)
     // A page that promises more without moving on would have the phone ask forever.
     if (result.data.hasMore && result.data.cursor === cursor)

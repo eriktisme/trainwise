@@ -3,6 +3,7 @@ import {
   type Availability,
   type Command,
   CommandAnswers,
+  heldSeasonPlans,
   type Interruption,
   UpdatePage,
 } from '@repo/contracts'
@@ -79,10 +80,14 @@ const apiUrl = (): string => {
 
 const page = async (
   userId: string,
-  cursor: string | null
+  cursor: string | null,
+  held?: string
 ): Promise<UpdatePage> => {
-  const query = cursor === null ? '' : `?cursor=${encodeURIComponent(cursor)}`
-  const response = await fetch(`${apiUrl()}/v1/updates${query}`, {
+  const query = new URLSearchParams({
+    ...(cursor === null ? {} : { cursor }),
+    ...(held === undefined ? {} : { seasonPlans: held }),
+  }).toString()
+  const response = await fetch(`${apiUrl()}/v1/updates?${query}`, {
     headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
   })
   expect(response.status).toBe(200)
@@ -258,5 +263,47 @@ describe('an Update with a Season Plan', () => {
       approvedAt: null,
     })
     expect(none?.seasonPlans).toEqual({ current: null, draft: null })
+  })
+
+  it('leaves the Season Plans out while the phone already holds them, and sends them again once one changes', async () => {
+    const first = uuidv7()
+    const today = new Date().toISOString().slice(0, 10)
+    await send(
+      'user_updates_held_plan',
+      {
+        name: 'setAvailability',
+        payload: {
+          hoursPerWeek: 5,
+          preferredDays: [{ day: 'saturday', times: ['morning'] }],
+          doubleDays: [],
+          gymAccess: false,
+        },
+      },
+      { name: 'draftSeasonPlan', payload: { id: first, startsOn: today } }
+    )
+
+    const held = await page(
+      'user_updates_held_plan',
+      null,
+      heldSeasonPlans(null, first)
+    )
+    const stale = await page(
+      'user_updates_held_plan',
+      null,
+      heldSeasonPlans(null, null)
+    )
+    await send('user_updates_held_plan', {
+      name: 'approveSeasonPlan',
+      payload: { id: first },
+    })
+    const approved = await page(
+      'user_updates_held_plan',
+      null,
+      heldSeasonPlans(null, first)
+    )
+
+    expect(held.seasonPlans).toBeUndefined()
+    expect(stale.seasonPlans?.draft?.id).toBe(first)
+    expect(approved.seasonPlans?.current?.id).toBe(first)
   })
 })

@@ -93,3 +93,13 @@ export const SeasonPlans = z.object({
 })
 
 export type SeasonPlans = z.infer<typeof SeasonPlans>
+
+/**
+ * The Versions a phone already holds, as it sends them back with an Update in
+ * `?seasonPlans=`. A Version never changes once drafted, so its ID is enough:
+ * the API leaves `seasonPlans` out of a page when this matches what it has.
+ */
+export const heldSeasonPlans = (
+  current: string | null,
+  draft: string | null
+): string => `${current ?? ''}.${draft ?? ''}`

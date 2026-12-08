@@ -59,9 +59,11 @@ If that limit ever needs to rise much past 100, Goal Events should move to the c
 The cursor is opaque to the app, which stores it with the page's records in one transaction.
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
 
-Every page also carries `seasonPlans`: the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
+A page carries `seasonPlans`, the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
 A Version is only the Phases, Weeks and Workouts the screens show: each Workout's day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, and none of the engine's input or reasons.
-Both of the longest golden seasons together come to about 60 KB, so they ride on every page whole, like Goal Events, rather than following the cursor.
+Both of the longest golden seasons together come to about 60 KB, too much to send again every few seconds while an Import runs.
+So the phone sends back the IDs of the Versions it holds, as `heldSeasonPlans` writes them, in `?seasonPlans=`, and the API leaves `seasonPlans` out of a page while they still match.
+A Version never changes once drafted, so matching IDs mean the phone has it all; a phone that sends nothing gets them on every page.
 A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.
 An API older than the field leaves it out, and the phone keeps what it has.
 

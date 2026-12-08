@@ -6,7 +6,7 @@ import { useAvailability } from '@/availability/availability-form'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, goalEvents, updateState } from '@/db/schema'
+import { activities, goalEvents, outbox, updateState } from '@/db/schema'
 import { formatDayOfYear } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
@@ -18,6 +18,7 @@ import {
   isDrafting,
   type PlanRow,
   readSeasonPlans,
+  readSentApprovals,
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
 import { SeasonView } from '@/plan/season-view'
@@ -49,12 +50,20 @@ const readActivities = (db: Database) =>
 const UPDATE_TABLES = [updateState]
 const GOAL_EVENT_TABLES = [goalEvents]
 const ACTIVITY_TABLES = [activities]
+const OUTBOX_TABLES = [outbox]
 
 const choose = <T,>(_: T, next: T): T => next
 
-const statusOf = (shown: PlanRow, today: string): string => {
+const statusOf = (
+  shown: PlanRow,
+  sent: readonly string[],
+  today: string
+): string => {
   if (!shown.approved) return `Draft · waiting for your approval`
-  if (shown.approvedAt === null) return 'Approved on this phone, not sent yet'
+  if (shown.approvedAt === null)
+    return sent.includes(shown.id)
+      ? 'Approved and sent'
+      : 'Approved on this phone, not sent yet'
   return `Approved ${formatDayOfYear(shown.approvedAt, dateOf(today))}`
 }
 
@@ -63,6 +72,7 @@ export default function Plan() {
   const today = useToday()
   const { current, draft } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const drafting = useLiveQuery(isDrafting, DRAFTING_TABLES)
+  const sent = useLiveQuery(readSentApprovals, OUTBOX_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
@@ -82,6 +92,8 @@ export default function Plan() {
 
   const approve = (id: string) => {
     saveChange(db, { name: 'approveSeasonPlan', payload: { id } })
+    // An Update sends first, then brings when TrainWise approved it.
+    void updateNow(db)
     startTransition(() => look(false))
   }
 
@@ -119,7 +131,7 @@ export default function Plan() {
             onChange={(next) => startTransition(() => chooseView(next))}
           />
           <Text testID="plan-status" variant="caption">
-            {statusOf(shown, today)}
+            {statusOf(shown, sent, today)}
           </Text>
           {draft === undefined ? null : (
             <DraftCard

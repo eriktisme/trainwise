@@ -6,6 +6,7 @@ import {
   ConnectIntervals,
   ErasedAccount,
   ErasureRefusal,
+  heldSeasonPlans,
   type ImportProgress,
   type IntervalsConnection,
   IntervalsRefusal,
@@ -379,7 +380,15 @@ v1.get('/updates', updatesBudget, async (c) => {
           easeBack,
         })
       ),
-      seasonPlans: seasonPlansForPhone(seasonPlans),
+      // Left out while the phone holds these Versions, so an Import's quick Updates stay small.
+      seasonPlans:
+        c.req.query('seasonPlans') ===
+        heldSeasonPlans(
+          seasonPlans.current?.id ?? null,
+          seasonPlans.draft?.id ?? null
+        )
+          ? undefined
+          : seasonPlansForPhone(seasonPlans),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),
