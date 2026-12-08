@@ -64,10 +64,12 @@ export {
   heldSeasonPlans,
   PlannedExercise,
   PlannedPhase,
+  PlannedStep,
   PlannedWeek,
   PlannedWorkout,
   SeasonPlans,
   SeasonPlanVersion,
+  StepTargets,
 } from './season-plans'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
 export { TIME_ZONE_HEADER, UpdatePage } from './updates'

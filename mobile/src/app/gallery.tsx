@@ -1,3 +1,4 @@
+import type { PlannedExercise } from '@repo/contracts'
 import { StatusBar } from 'expo-status-bar'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { useColorScheme, View } from 'react-native'
@@ -17,6 +18,10 @@ import {
   describeTrend,
   trendChartLabel,
 } from '@/condition/describe'
+import { phase, workout } from '@/plan/fixtures'
+import { weeksOf } from '@/plan/week'
+import { stepsOf } from '@/plan/workout-detail'
+import { WorkoutView } from '@/plan/workout-view'
 import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
@@ -101,6 +106,76 @@ const LIMITS = [
   'Easy cycling only',
 ] as const
 
+// A ride set in watts and a strength Workout, as the Training Engine plans them, for the Workout screen's two shapes.
+const SAMPLE_PLAN_WEEK = weeksOf([phase('build', '2026-12-07', 4)])[2]
+const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {
+  kind: 'hard',
+  template: 'sweet-spot-ride',
+  trainingLoad: 92,
+  intervals: { repeats: 3, minutes: 15 },
+  zone: 3,
+  steps: [0, 1, 2, 3],
+})
+const SAMPLE_RIDE_STEPS = stepsOf(SAMPLE_RIDE, {
+  steps: [
+    { kind: 'warm-up', minutes: 15, intensity: 'endurance' },
+    { kind: 'work', minutes: 15, intensity: 'sweet-spot' },
+    { kind: 'recovery', minutes: 5, intensity: 'recovery' },
+    { kind: 'cool-down', minutes: 10, intensity: 'endurance' },
+  ],
+  targets: [
+    {
+      sport: 'cycling',
+      intensity: 'endurance',
+      zone: 2,
+      power: { low: 139, high: 186 },
+    },
+    {
+      sport: 'cycling',
+      intensity: 'sweet-spot',
+      zone: 3,
+      power: { low: 218, high: 233 },
+      heartRate: { low: 150, high: 157 },
+    },
+    {
+      sport: 'cycling',
+      intensity: 'recovery',
+      zone: 1,
+      power: { low: 112, high: 136 },
+    },
+  ],
+})
+const lift = (
+  exercise: string,
+  sets: number,
+  reps: number,
+  restSeconds: number,
+  more: Partial<PlannedExercise> = {}
+): PlannedExercise => ({
+  exercise,
+  sets,
+  reps,
+  seconds: null,
+  eachSide: false,
+  restSeconds,
+  kilograms: null,
+  repsInReserve: 2,
+  ...more,
+})
+const SAMPLE_STRENGTH = {
+  ...workout('2026-12-23', 'strength', 45, {
+    template: 'strength-endurance',
+    trainingLoad: 30,
+  }),
+  exercises: [
+    lift('back-squat', 3, 6, 180, { kilograms: 80, repsInReserve: null }),
+    lift('romanian-deadlift', 3, 6, 180),
+    lift('split-squat', 3, 8, 90, { eachSide: true }),
+    lift('calf-raise', 3, 12, 60),
+    lift('plank', 3, 1, 60, { reps: null, seconds: 40, repsInReserve: null }),
+  ],
+}
+
 const nothing = () => undefined
 
 // A choice the person makes replaces the last one.
@@ -182,7 +257,7 @@ export default function Gallery() {
           </Section>
 
           <Section title="Buttons">
-            <Button label="Open guided view" onPress={nothing} />
+            <Button label="Draft my plan" onPress={nothing} />
             <Button
               label="Ask the Coach about it"
               onPress={nothing}
@@ -414,6 +489,27 @@ export default function Gallery() {
               onRetry={nothing}
             />
           </Section>
+
+          {SAMPLE_PLAN_WEEK === undefined ? null : (
+            <>
+              <Section title="A ride">
+                <WorkoutView
+                  workout={{ ...SAMPLE_RIDE, exercises: [] }}
+                  steps={SAMPLE_RIDE_STEPS}
+                  week={SAMPLE_PLAN_WEEK}
+                  watch={{ text: 'On your watch', tone: 'positive' }}
+                />
+              </Section>
+              <Section title="A strength workout">
+                <WorkoutView
+                  workout={SAMPLE_STRENGTH}
+                  steps={undefined}
+                  week={SAMPLE_PLAN_WEEK}
+                  watch={{ text: 'Stays in the app for now', tone: 'muted' }}
+                />
+              </Section>
+            </>
+          )}
 
           <Section title="Charts">
             <ChartSection

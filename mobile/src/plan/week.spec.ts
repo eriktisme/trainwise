@@ -262,10 +262,11 @@ describe("a Week's days", () => {
       'Plank · 3 × 40 s · rest 1 min',
       'Leg press · 3 sets · 2 reps in reserve',
     ])
-    // A narrow line breaks only after a dot, never inside a part or before a dot.
-    for (const { text } of days[2]?.workouts[0]?.exercises ?? []) {
-      expect(text.match(/[^·] /g)).toBeNull()
-    }
+    // The Week wraps a narrow line between its parts, so it shows them apart.
+    expect(days[2]?.workouts[0]?.exercises[0]?.parts).toHaveLength(4)
+    // A wrapped line never parts a number from its unit.
+    for (const { text } of days[2]?.workouts[0]?.exercises ?? [])
+      expect(text).not.toMatch(/\d (min|s|kg)\b/)
     // A Version from an older API, or drafted before exercises, has none to list.
     expect(days[4]?.workouts[0]?.exercises).toEqual([])
   })

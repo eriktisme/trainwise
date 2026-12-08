@@ -1,0 +1,521 @@
+import type {
+  PlannedExercise,
+  PlannedPhase,
+  PlannedStep,
+  PlannedWorkout,
+  StepTargets,
+} from '@repo/contracts'
+
+import {
+  formatDuration,
+  formatHeartRate,
+  formatLongDay,
+  formatPaceRange,
+  formatPowerRange,
+} from '@/format/format'
+import { sportLabel } from '@/ui/sport'
+
+import { dateOf } from './days'
+import {
+  type DeliveryRow,
+  lastWatchDay,
+  notSentReason,
+  type WatchContext,
+  watchStatusOf,
+} from './watch'
+import { type SeasonWeek, weeksOf } from './week'
+
+/** A Workout of the season, a strength one with its exercises. */
+export type WeekWorkout = SeasonWeek['workouts'][number]
+
+/** A Workout found by its ID, with the Week it sits in. */
+export interface FoundWorkout {
+  readonly workout: WeekWorkout
+  readonly week: SeasonWeek
+}
+
+/** The Workout with this ID in a Version, or undefined when the Version has none. */
+export const findWorkout = (
+  {
+    phases,
+    exerciseLists,
+  }: {
+    readonly phases: readonly PlannedPhase[]
+    readonly exerciseLists?: readonly (readonly PlannedExercise[])[]
+  },
+  id: string
+): FoundWorkout | undefined => {
+  for (const week of weeksOf(phases, exerciseLists)) {
+    const workout = week.workouts.find((each) => each.id === id)
+    if (workout !== undefined) return { workout, week }
+  }
+  return undefined
+}
+
+/**
+ * A step as the screen shows it: its Version's shared step, with the
+ * Workout's minutes and repeats and the bands of its Sport filled in.
+ */
+export interface WorkoutStep extends Omit<StepTargets, 'sport'> {
+  readonly kind: string
+  readonly minutes: number
+  readonly repeats: number
+}
+
+/** What a Version holds once for all its Workouts' steps. */
+export interface SharedSteps {
+  readonly steps?: readonly PlannedStep[]
+  readonly targets?: readonly StepTargets[]
+}
+
+/**
+ * A run's or ride's steps, read from its Version: a set's work step repeats
+ * `intervals.repeats` times and its recovery once fewer. Undefined when the
+ * Workout or its Version came from an API older than steps.
+ */
+export const stepsOf = (
+  workout: PlannedWorkout,
+  { steps, targets }: SharedSteps
+): WorkoutStep[] | undefined => {
+  if (workout.steps === undefined || steps === undefined) return undefined
+  const repeats = workout.intervals?.repeats ?? 1
+  const shared = workout.steps.map((at) => steps[at])
+  if (shared.some((step) => step === undefined)) return undefined
+  return shared.flatMap((step) => {
+    if (step === undefined) return []
+    const minutes = step.minutes ?? workout.minutes
+    if (minutes === null) return []
+    const bands = targets?.find(
+      (each) =>
+        each.sport === workout.sport && each.intensity === step.intensity
+    )
+    return [
+      {
+        kind: step.kind,
+        minutes,
+        repeats:
+          step.kind === 'work'
+            ? repeats
+            : step.kind === 'recovery'
+              ? repeats - 1
+              : 1,
+        intensity: step.intensity,
+        zone: bands?.zone ?? null,
+        ...(bands?.power === undefined ? {} : { power: bands.power }),
+        ...(bands?.pace === undefined ? {} : { pace: bands.pace }),
+        ...(bands?.heartRate === undefined
+          ? {}
+          : { heartRate: bands.heartRate }),
+      },
+    ]
+  })
+}
+
+interface Effort {
+  /** Out of 10, the scale athletes rate how hard something felt on. */
+  readonly score: number
+  /** The talk test, which needs no device. */
+  readonly feel: string
+  readonly name: string
+  /** How high it stands in the intensity strip, 1 the easiest. */
+  readonly level: number
+}
+
+// The Training Engine's intensities, as an effort a person can feel without a device.
+const EFFORTS: Readonly<Record<string, Effort>> = {
+  recovery: { score: 2, feel: 'very easy', name: 'easy', level: 1 },
+  endurance: {
+    score: 3,
+    feel: 'easy enough to talk in full sentences',
+    name: 'easy',
+    level: 2,
+  },
+  tempo: {
+    score: 5,
+    feel: 'comfortably hard, talking in short sentences',
+    name: 'tempo',
+    level: 3,
+  },
+  'sweet-spot': {
+    score: 7,
+    feel: 'hard, a few words at a time',
+    name: 'sweet spot',
+    level: 4,
+  },
+  threshold: {
+    score: 8,
+    feel: 'very hard, a word or two at a time',
+    name: 'threshold',
+    level: 5,
+  },
+  vo2max: {
+    score: 9,
+    feel: 'close to all-out, no talking',
+    name: 'hard',
+    level: 6,
+  },
+}
+
+// An intensity a newer engine added has no effort to give, so it is named and drawn midway.
+const effortOf = (step: Pick<PlannedStep, 'intensity'>): Effort | undefined =>
+  EFFORTS[step.intensity]
+
+const effortName = (step: Pick<PlannedStep, 'intensity'>): string =>
+  effortOf(step)?.name ?? step.intensity.replaceAll('-', ' ')
+
+const levelOf = (step: Pick<PlannedStep, 'intensity'>): number =>
+  effortOf(step)?.level ?? 3
+
+/** "Effort 3 out of 10, easy enough to talk in full sentences", or nothing for an intensity the app does not know. */
+const effortWords = (step: WorkoutStep): string => {
+  const effort = effortOf(step)
+  return effort === undefined
+    ? ''
+    : `Effort ${effort.score} out of 10, ${effort.feel}`
+}
+
+const paceOf = (step: WorkoutStep) =>
+  step.pace === undefined
+    ? undefined
+    : formatPaceRange(step.pace.low, step.pace.high)
+const powerOf = (step: WorkoutStep) =>
+  step.power === undefined
+    ? undefined
+    : formatPowerRange(step.power.low, step.power.high)
+const heartRateOf = (step: WorkoutStep) =>
+  step.heartRate === undefined
+    ? undefined
+    : `${Math.round(step.heartRate.low)}–${formatHeartRate(step.heartRate.high)}`
+
+/**
+ * What a step asks for, in the Athlete's own numbers: pace on a run, with
+ * heart rate as the other way to judge it, power on a ride, heart rate when
+ * that is all there is, and otherwise how hard it should feel.
+ */
+export const stepTarget = (
+  sport: PlannedWorkout['sport'],
+  step: WorkoutStep
+): string => {
+  const pace = paceOf(step)
+  const power = powerOf(step)
+  const heartRate = heartRateOf(step)
+  if (sport === 'running' && pace !== undefined)
+    return heartRate === undefined ? pace : `${pace}, or ${heartRate}`
+  if (sport === 'cycling' && power !== undefined) return power
+  return heartRate ?? effortWords(step)
+}
+
+/** Whether no step has a band, because the Athlete has no Threshold for the Sport. */
+export const noThreshold = (steps: readonly WorkoutStep[]): boolean =>
+  steps.every(
+    (step) =>
+      step.pace === undefined &&
+      step.power === undefined &&
+      step.heartRate === undefined
+  )
+
+/** "No running threshold yet", which is why a step has no band. */
+export const noThresholdWords = (sport: PlannedWorkout['sport']): string =>
+  `No ${sport} threshold yet, so each step goes by how it feels`
+
+export interface StepRow {
+  readonly key: string
+  /** The left column: "15 min", "3 ×", or nothing for the recovery between repeats. */
+  readonly time: string
+  readonly name: string
+  readonly target: string
+  readonly zone: number | null
+  /** The whole row as VoiceOver reads it. */
+  readonly spoken: string
+}
+
+const recoveryName = (
+  sport: PlannedWorkout['sport'],
+  step: WorkoutStep
+): string =>
+  `${formatDuration(step.minutes * 60)} easy${sport === 'running' ? ' jog' : ''}`
+
+const capitalised = (words: string) =>
+  `${words.charAt(0).toUpperCase()}${words.slice(1)}`
+
+const rowOf = (
+  sport: PlannedWorkout['sport'],
+  step: WorkoutStep,
+  index: number
+): StepRow => {
+  const minutes = formatDuration(step.minutes * 60)
+  const target = stepTarget(sport, step)
+  const zone = step.zone
+  const effort = effortName(step)
+  const named = {
+    'warm-up': { time: minutes, name: 'Warm-up' },
+    'cool-down': { time: minutes, name: 'Cool-down' },
+    steady: {
+      time: minutes,
+      name: effort === 'easy' ? 'Easy and steady' : `Steady ${effort}`,
+    },
+    work: {
+      time: step.repeats > 1 ? `${step.repeats} ×` : minutes,
+      name: step.repeats > 1 ? `${minutes} ${effort}` : capitalised(effort),
+    },
+    recovery: { time: '', name: recoveryName(sport, step) },
+  }[step.kind] ?? { time: minutes, name: capitalised(step.kind) }
+  const shown =
+    step.kind === 'recovery' && target !== ''
+      ? `${target}, between each one`
+      : target
+  const spokenTime = named.time.replace(' ×', ' times')
+  return {
+    key: `${index}-${step.kind}`,
+    time: named.time,
+    name: named.name,
+    target: shown,
+    zone,
+    spoken: [
+      spokenTime,
+      named.name,
+      shown.replace(/–/g, ' to ').replace(/\/⁠?km/, 'per kilometre'),
+      zone === null ? null : `zone ${zone}`,
+    ]
+      .filter((part) => part !== null && part !== '')
+      .join(', '),
+  }
+}
+
+/**
+ * A run's or ride's steps as the screen lists them. A Workout from an older
+ * API has no steps, so it shows its main set alone, which it does know.
+ */
+export const stepRows = (
+  workout: PlannedWorkout,
+  steps: readonly WorkoutStep[] | undefined
+): StepRow[] => {
+  if (steps !== undefined)
+    return steps.map((step, index) => rowOf(workout.sport, step, index))
+  if (workout.minutes === null) return []
+  const zone = workout.zone
+  const { intervals } = workout
+  const time =
+    intervals === null
+      ? formatDuration(workout.minutes * 60)
+      : `${intervals.repeats} ×`
+  const name =
+    intervals === null
+      ? 'Steady'
+      : `${formatDuration(intervals.minutes * 60)} main set`
+  // The engine leaves the Zone out only when the Athlete has no Threshold for the Sport.
+  const target =
+    zone === null ? noThresholdWords(workout.sport) : `Zone ${zone}`
+  return [
+    {
+      key: 'main',
+      time,
+      name,
+      target,
+      zone,
+      spoken: `${time.replace(' ×', ' times')}, ${name}, ${target}`,
+    },
+  ]
+}
+
+/** One bar of the intensity strip: how long it lasts and how hard it is. */
+export interface StripBar {
+  readonly key: string
+  readonly minutes: number
+  /** 1 the easiest, 6 the hardest. */
+  readonly level: number
+  readonly work: boolean
+}
+
+/** Every step in the order the Athlete does them, a set's recoveries between its repeats. */
+const doneInOrder = (steps: readonly WorkoutStep[]): WorkoutStep[] =>
+  steps.flatMap((step, index) => {
+    if (step.kind === 'recovery') return []
+    const next = steps[index + 1]
+    const between = next?.kind === 'recovery' ? next : undefined
+    return Array.from({ length: step.repeats }, (_, repeat) => [
+      step,
+      ...(between !== undefined && repeat < step.repeats - 1 ? [between] : []),
+    ]).flat()
+  })
+
+/** The intensity strip, and what it shows in words for VoiceOver; empty with no steps. */
+export const intensityStrip = (
+  steps: readonly WorkoutStep[]
+): { readonly bars: StripBar[]; readonly spoken: string } => {
+  const bars = doneInOrder(steps).map((step, index) => ({
+    key: `${index}`,
+    minutes: step.minutes,
+    level: levelOf(step),
+    // A steady Workout's one step is its main set, drawn in the Sport's colour as a set of intervals is.
+    work: step.kind === 'work' || step.kind === 'steady',
+  }))
+  const spoken = steps
+    .map((step) => {
+      const minutes = formatDuration(step.minutes * 60)
+      const effort = effortName(step)
+      if (step.kind === 'work' && step.repeats > 1)
+        return `${step.repeats} ${effort} blocks of ${minutes}`
+      if (step.kind === 'recovery') return `${minutes} easy between them`
+      const what = step.kind === 'steady' ? '' : ` ${step.kind}`
+      return `${minutes} ${effort}${what}`
+    })
+    .join(', ')
+  return { bars, spoken: `Intensity over time: ${spoken}` }
+}
+
+// The hardest step, which the advice without a power meter is about.
+const hardest = (steps: readonly WorkoutStep[]): WorkoutStep | undefined =>
+  steps.reduce<WorkoutStep | undefined>(
+    (most, step) =>
+      most === undefined || levelOf(step) > levelOf(most) ? step : most,
+    undefined
+  )
+
+/**
+ * How to ride it without a power meter, by heart rate or by feel, for a ride
+ * set in watts; undefined for any other Workout.
+ */
+export const withoutPowerMeter = (
+  workout: PlannedWorkout,
+  steps: readonly WorkoutStep[] | undefined
+): string | undefined => {
+  if (workout.sport !== 'cycling') return undefined
+  const main = hardest(steps ?? [])
+  if (main === undefined || main.power === undefined) return undefined
+  const what = main.kind === 'work' ? 'the efforts' : 'it'
+  const heartRate = heartRateOf(main)
+  const effort = effortOf(main)
+  const byFeel =
+    effort === undefined
+      ? undefined
+      : `a ${effort.score} out of 10, ${effort.feel}`
+  if (heartRate === undefined)
+    return byFeel === undefined ? undefined : `Ride ${what} at ${byFeel}.`
+  return byFeel === undefined
+    ? `Ride ${what} at ${heartRate}.`
+    : `Ride ${what} at ${heartRate}, or at ${byFeel}.`
+}
+
+// What each Workout Template is for, in plain words, from the basis in backend/domain/engine/README.md.
+const PURPOSES: Readonly<Record<string, string>> = {
+  'easy-run':
+    'Easy running builds the aerobic base everything else stands on, and is easy enough to recover from by tomorrow.',
+  'long-run': 'The long run teaches your body to keep going for hours.',
+  'tempo-run':
+    'One steady tempo block raises the pace you can hold comfortably, without the strain of harder intervals.',
+  'threshold-run':
+    'Threshold work raises the pace you can hold for about an hour. Short breaks let you hold it for longer than one block would.',
+  'vo2max-run':
+    'Short, hard repeats raise the most oxygen your body can use, which lifts every pace below it.',
+  'race-pace-run':
+    'Running at the pace you plan to race makes it familiar, so on the day it feels controlled.',
+  'endurance-ride':
+    'Easy riding builds the aerobic base for both sports, with little strain on your legs.',
+  'long-ride': 'The long ride builds the endurance for hours in the saddle.',
+  'sweet-spot-ride':
+    'Sweet spot gives most of the gain of threshold work for less fatigue, so you recover in time for your next workout.',
+  'threshold-ride':
+    'Threshold efforts raise the power you can hold for about an hour.',
+  'vo2max-ride':
+    'Short, hard efforts raise the most oxygen your body can use, which lifts the power you can hold for longer.',
+  'strength-endurance':
+    'Heavy strength work makes running and cycling more economical, so the same pace costs you less.',
+  'strength-maintenance':
+    'Fewer sets keep the strength you built without tiring your legs before your goal event.',
+}
+
+const KIND_PURPOSES: Readonly<Record<string, string>> = {
+  easy: 'Easy training builds your aerobic base and is easy to recover from.',
+  long: 'The long workout builds endurance for your goal event.',
+  hard: 'A harder workout that lifts the pace or power you can hold.',
+  strength: 'Strength work makes running and cycling more economical.',
+}
+
+// What the kind of Week means for this Workout, from the engine's Week kinds.
+const WEEK_REASONS: Readonly<Record<string, string>> = {
+  recovery:
+    'It is a lighter week, so your body absorbs the work of the weeks before.',
+  peak: 'It is the hardest stretch of your season, before training eases off for your goal event.',
+  taper:
+    'Training eases off this week, so you arrive at your goal event fresh.',
+  event:
+    'Your goal event is this week, so the rest of the week stays short and easy.',
+  'after-event':
+    'It follows your goal event, so the week stays easy while you recover.',
+  'b-event':
+    'A smaller goal event falls this week, so training eases off around it.',
+}
+
+/**
+ * Why this Workout, in plain words, from what the phone holds: what its
+ * Workout Template is for, and where it sits in its Phase.
+ */
+export const whyThisWorkout = (
+  workout: PlannedWorkout,
+  week: SeasonWeek
+): readonly string[] => {
+  const purpose =
+    (workout.template === null ? undefined : PURPOSES[workout.template]) ??
+    KIND_PURPOSES[workout.kind]
+  const place = `This is week ${week.number} of ${week.of} of your ${week.phase.toLowerCase()} phase.`
+  const because = WEEK_REASONS[week.kind]
+  return [
+    ...(purpose === undefined ? [] : [purpose]),
+    because === undefined ? place : `${place} ${because}`,
+  ]
+}
+
+/** "Run · Wednesday 14 January", above the title. */
+export const workoutEyebrow = (
+  workout: PlannedWorkout,
+  today: string
+): string =>
+  `${sportLabel[workout.sport]} · ${formatLongDay(dateOf(workout.date), dateOf(today))}`
+
+/** "55 min · load 78", or "45 min · 5 exercises · load 30" for strength. */
+export const workoutSummary = (workout: WeekWorkout): string =>
+  [
+    workout.minutes === null ? null : formatDuration(workout.minutes * 60),
+    workout.exercises.length === 0
+      ? null
+      : `${workout.exercises.length} exercises`,
+    workout.trainingLoad === null
+      ? null
+      : `load ${Math.round(workout.trainingLoad)}`,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
+
+export interface WatchLine {
+  readonly text: string
+  /** Positive once it is on the watch, caution when it did not get there, muted otherwise. */
+  readonly tone: 'positive' | 'caution' | 'muted'
+}
+
+/**
+ * Whether the Workout is on the watch, as the watch screen says it: nothing
+ * once it is done or past, and when it goes for one beyond the coming week.
+ */
+export const watchLine = (
+  workout: Pick<PlannedWorkout, 'id' | 'sport' | 'date'>,
+  delivery: DeliveryRow | undefined,
+  { today, done, connected }: WatchContext
+): WatchLine | undefined => {
+  if (workout.date < today) return undefined
+  if (workout.id !== undefined && done.has(workout.id)) return undefined
+  const where = watchStatusOf(workout, delivery, { done, connected })
+  if (where === undefined) return undefined
+  if (where.status === 'app-only')
+    return { text: 'Stays in the app for now', tone: 'muted' }
+  if (workout.date > lastWatchDay(today))
+    return { text: 'Goes to your watch in the week before it', tone: 'muted' }
+  if (where.status === 'on-watch')
+    return { text: 'On your watch', tone: 'positive' }
+  if (where.status === 'not-sent')
+    return {
+      text: `Not on your watch: ${notSentReason(where.failure)}`,
+      tone: 'caution',
+    }
+  return { text: 'On its way to your watch', tone: 'muted' }
+}

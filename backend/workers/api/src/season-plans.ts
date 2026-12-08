@@ -1,8 +1,10 @@
 import type {
   PlannedExercise,
+  PlannedStep,
   PlannedWorkout,
   SeasonPlans,
   SeasonPlanVersion as PhoneVersion,
+  StepTargets,
 } from '@repo/contracts'
 
 import {
@@ -12,6 +14,7 @@ import {
   workoutIdOf,
 } from '@/domain/contexts/planning'
 import {
+  type EnduranceWorkout,
   type Exercise,
   exercisesOf,
   type Step,
@@ -39,10 +42,31 @@ const exerciseForPhone = ({
   repsInReserve: weight?.kind === 'reps-in-reserve' ? weight.reps : null,
 })
 
+// Gives a step its place in the Version's `steps`, adding it the first time, and records its bands in `targets`.
+type StepOf = (workout: EnduranceWorkout, step: Step) => number
+
+// Repeats are left to the Workout's `intervals`, so the steps of every set share one work step and one recovery.
+const stepsForPhone = (workout: EnduranceWorkout, stepOf: StepOf): number[] => {
+  const { warmUp, main, coolDown } = workout
+  const middle =
+    'repeats' in main
+      ? [
+          main.work,
+          ...(main.recovery === null || main.repeats < 2
+            ? []
+            : [main.recovery]),
+        ]
+      : [main]
+  return [warmUp, ...middle, coolDown]
+    .filter((step) => step !== null)
+    .map((step) => stepOf(workout, step))
+}
+
 const workoutForPhone = (
   workout: Workout,
   id: string,
-  listOf: (exercises: readonly Exercise[]) => number
+  listOf: (exercises: readonly Exercise[]) => number,
+  stepOf: StepOf
 ): PlannedWorkout => {
   if (workout.kind === 'goal-event')
     return {
@@ -77,16 +101,18 @@ const workoutForPhone = (
     }
   }
   const { main } = workout
+  const steps = stepsForPhone(workout, stepOf)
   return 'repeats' in main
     ? {
         ...shared,
         intervals: { repeats: main.repeats, minutes: main.work.minutes },
         zone: zoneOf(main.work),
+        steps,
       }
-    : { ...shared, intervals: null, zone: zoneOf(main) }
+    : { ...shared, intervals: null, zone: zoneOf(main), steps }
 }
 
-// Only what the screens show: the engine's input, reasons and step targets stay on the server.
+// Only what the screens show: the engine's input and reasons stay on the server.
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -108,6 +134,36 @@ const versionForPhone = (
     lists.push(list)
     return lists.length - 1
   }
+  // A Version has a few hundred steps but a few dozen distinct ones, and its bands depend only on Sport and intensity, so each is sent once.
+  const steps: PlannedStep[] = []
+  const stepIndex = new Map<string, number>()
+  const targets = new Map<string, StepTargets>()
+  const stepOf: StepOf = ({ sport, minutes }, step) => {
+    const targetsKey = `${sport}:${step.intensity}`
+    if (!targets.has(targetsKey)) {
+      const { power, pace, heartRate } = step.targets
+      targets.set(targetsKey, {
+        sport,
+        intensity: step.intensity,
+        zone: zoneOf(step),
+        ...(power === null ? {} : { power }),
+        ...(pace === null ? {} : { pace }),
+        ...(heartRate === null ? {} : { heartRate }),
+      })
+    }
+    // A step that is the whole Workout leaves its minutes to it, so steady Workouts of any length share one.
+    const sent: PlannedStep = {
+      kind: step.kind,
+      ...(step.minutes === minutes ? {} : { minutes: step.minutes }),
+      intensity: step.intensity,
+    }
+    const key = JSON.stringify(sent)
+    const known = stepIndex.get(key)
+    if (known !== undefined) return known
+    stepIndex.set(key, steps.length)
+    steps.push(sent)
+    return steps.length - 1
+  }
   const phases = version.plan.phases.map((phase) => ({
     kind: phase.kind,
     startsOn: phase.startsOn,
@@ -118,7 +174,7 @@ const versionForPhone = (
       trainingLoad: week.trainingLoad,
       minutes: week.minutes,
       workouts: week.workouts.map((workout) =>
-        workoutForPhone(workout, ids[next++] ?? '', listOf)
+        workoutForPhone(workout, ids[next++] ?? '', listOf, stepOf)
       ),
     })),
   }))
@@ -130,6 +186,8 @@ const versionForPhone = (
     startsOn: version.plan.startsOn,
     phases,
     exerciseLists: lists,
+    steps,
+    targets: [...targets.values()],
   }
 }
 

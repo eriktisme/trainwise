@@ -42,6 +42,45 @@ export const PlannedExercise = z.object({
 
 export type PlannedExercise = z.infer<typeof PlannedExercise>
 
+// A band of the Athlete's own numbers, `low` to `high`.
+const Band = z.object({ low: z.number(), high: z.number() })
+
+/**
+ * One step of a Workout as the engine planned it, which any number of its
+ * Version's Workouts can share. Its bands are its Version's `targets` for the
+ * Workout's Sport and the step's `intensity`.
+ */
+export const PlannedStep = z.object({
+  /** `warm-up`, `work`, `recovery`, `cool-down` or `steady`. */
+  kind: EngineWord,
+  /** Absent for a step that is the whole Workout, which takes the Workout's minutes. */
+  minutes: z.number().positive().optional(),
+  /** Such as `endurance` or `threshold`, which reads as an effort when there is no band. */
+  intensity: EngineWord,
+})
+
+export type PlannedStep = z.infer<typeof PlannedStep>
+
+/**
+ * The bands of every step of one Sport at one intensity, the same all through
+ * a Version, since the engine sets them from the Athlete's Thresholds alone.
+ * A band is absent when the Athlete has no Threshold for it.
+ */
+export const StepTargets = z.object({
+  sport: Sport,
+  intensity: EngineWord,
+  /** The Athlete's own Zone the bands sit in, counted from 1, or null when unknown. */
+  zone: z.int().positive().nullable(),
+  /** Watts. */
+  power: Band.optional(),
+  /** Seconds per kilometre, `low` the fastest. */
+  pace: Band.optional(),
+  /** Beats per minute. */
+  heartRate: Band.optional(),
+})
+
+export type StepTargets = z.infer<typeof StepTargets>
+
 /** One Workout of a Season Plan, as much of it as the phone shows. */
 export const PlannedWorkout = z.object({
   /** Its ID, which an Activity's `match` names, kept from Version to Version for the same day and place; absent from an older API. */
@@ -68,6 +107,13 @@ export const PlannedWorkout = z.object({
   zone: z.int().positive().nullable(),
   /** A strength Workout's place in its Version's `exerciseLists`; absent for any other Workout, one drafted before exercises were structured, or from an older API. */
   exerciseList: z.int().nonnegative().optional(),
+  /**
+   * A run's or ride's steps in order, each its place in its Version's `steps`.
+   * A set's `work` step is done `intervals.repeats` times, with the
+   * `recovery` after it once fewer, between them. Absent from an older API,
+   * and for strength and a Goal Event.
+   */
+  steps: z.array(z.int().nonnegative()).max(30).optional(),
 })
 
 export type PlannedWorkout = z.infer<typeof PlannedWorkout>
@@ -113,6 +159,10 @@ export const SeasonPlanVersion = z.object({
    * dozens of Workouts share a few; absent from an older API.
    */
   exerciseLists: z.array(z.array(PlannedExercise).max(30)).max(200).optional(),
+  /** Each distinct step its Workouts take, once, since hundreds of steps share a few dozen; absent from an older API. */
+  steps: z.array(PlannedStep).max(500).optional(),
+  /** The bands its steps ask for, once for each Sport and intensity; absent from an older API. */
+  targets: z.array(StepTargets).max(100).optional(),
 })
 
 export type SeasonPlanVersion = z.infer<typeof SeasonPlanVersion>

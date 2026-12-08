@@ -1,0 +1,47 @@
+# An Athlete opens a Workout from its day on the Week and reads its steps, why it is planned and whether it is on the watch, then goes back.
+appId: dev.trainwise.app
+---
+# Leaves an approved Season Plan on the Season view.
+- runFlow: plan.yaml
+- tapOn: Week
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 5000
+# A week with no Workout ahead, such as one of time off, steps on to the next.
+- repeat:
+    while:
+      notVisible:
+        id: week-workout
+    times: 4
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: next-week
+          direction: UP
+      - tapOn:
+          id: next-week
+- scrollUntilVisible:
+    element:
+      id: week-workout
+- tapOn:
+    id: week-workout
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- assertVisible:
+    id: workout-steps|workout-exercises
+- scrollUntilVisible:
+    element:
+      id: workout-why
+- assertVisible: Why this workout
+- scrollUntilVisible:
+    element:
+      id: workout-watch
+- scrollUntilVisible:
+    element: Back to Week
+    direction: UP
+- tapOn: Back to Week
+- assertVisible:
+    id: plan-week

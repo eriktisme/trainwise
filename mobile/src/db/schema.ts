@@ -4,10 +4,12 @@ import type {
   InterruptionType,
   PlannedExercise,
   PlannedPhase,
+  PlannedStep,
   PreferredDay,
   Priority,
   Restriction,
   Sport,
+  StepTargets,
   ThresholdSport,
   Weekday,
   Zone,
@@ -264,6 +266,16 @@ const seasonPlanColumns = () => ({
   /** Each distinct list of exercises its strength Workouts name by `exerciseList`. */
   exerciseLists: text('exercise_lists', { mode: 'json' })
     .$type<PlannedExercise[][]>()
+    .notNull()
+    .default(sql`'[]'`),
+  /** Each distinct step its runs and rides name by place in their `steps`. */
+  steps: text('steps', { mode: 'json' })
+    .$type<PlannedStep[]>()
+    .notNull()
+    .default(sql`'[]'`),
+  /** The bands of its steps, once for each Sport and intensity. */
+  targets: text('targets', { mode: 'json' })
+    .$type<StepTargets[]>()
     .notNull()
     .default(sql`'[]'`),
 })

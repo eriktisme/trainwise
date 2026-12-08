@@ -77,9 +77,12 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
 }
 
 // No rest, as after the last of a circuit, says nothing.
+// A no-break space keeps each number with its unit when a narrow line wraps.
 const restText = (seconds: number): string | null => {
   if (seconds <= 0) return null
-  return seconds % 60 === 0 ? `rest ${seconds / 60} min` : `rest ${seconds} s`
+  return seconds % 60 === 0
+    ? `rest ${seconds / 60}\u00a0min`
+    : `rest ${seconds}\u00a0s`
 }
 
 const setsText = ({
@@ -89,43 +92,65 @@ const setsText = ({
   eachSide,
 }: PlannedExercise): string => {
   const each =
-    reps !== null ? ` × ${reps}` : seconds !== null ? ` × ${seconds} s` : null
+    reps !== null
+      ? ` × ${reps}`
+      : seconds !== null
+        ? ` × ${seconds}\u00a0s`
+        : null
   const side = eachSide ? ' each side' : ''
   return each === null
     ? `${sets} ${sets === 1 ? 'set' : 'sets'}${side}`
     : `${sets}${each}${side}`
 }
 
-export interface ExerciseLine {
+export interface ExerciseRow {
   /** Stable while the Workout is, even when one exercise comes twice. */
   readonly key: string
-  readonly text: string
+  readonly name: string
+  /** "3 × 6", "3 × 8 each side" or "3 × 40 s". */
+  readonly sets: string
+  /** "60 kg" or "2 reps in reserve", null for one without a weight. */
+  readonly load: string | null
+  /** "rest 3 min", null with no rest. */
+  readonly rest: string | null
 }
 
-/** A strength Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
-export const exerciseLines = (
+/** A strength Workout's exercises, each in its parts. */
+export const exerciseRows = (
   exercises: readonly PlannedExercise[]
-): ExerciseLine[] =>
-  exercises.map((each, index) => {
-    const name =
+): ExerciseRow[] =>
+  exercises.map((each, index) => ({
+    key: `${index}-${each.exercise}`,
+    name:
       EXERCISE_NAMES[each.exercise] ??
       each.exercise.charAt(0).toUpperCase() +
-        each.exercise.slice(1).replaceAll('-', ' ')
-    const text = [
-      name,
-      setsText(each),
+        each.exercise.slice(1).replaceAll('-', ' '),
+    sets: setsText(each),
+    load:
       each.kilograms !== null
-        ? `${each.kilograms} kg`
+        ? `${each.kilograms}\u00a0kg`
         : each.repsInReserve === null
           ? null
           : `${each.repsInReserve} reps in reserve`,
-      restText(each.restSeconds),
-    ]
-      .filter((part) => part !== null)
-      // No-break spaces inside each part and before each dot, so a line wraps only after a dot.
-      .map((part) => part.replaceAll(' ', '\u00a0'))
-      .join('\u00a0· ')
-    return { key: `${index}-${each.exercise}`, text }
+    rest: restText(each.restSeconds),
+  }))
+
+export interface ExerciseLine {
+  /** Stable while the Workout is, even when one exercise comes twice. */
+  readonly key: string
+  /** "Back squat", "3 × 6", "2 reps in reserve", "rest 3 min": what the line shows, part by part. */
+  readonly parts: readonly string[]
+  /** The whole line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
+  readonly text: string
+}
+
+/** A strength Workout's exercises, one a line. */
+export const exerciseLines = (
+  exercises: readonly PlannedExercise[]
+): ExerciseLine[] =>
+  exerciseRows(exercises).map(({ key, name, sets, load, rest }) => {
+    const parts = [name, sets, load, rest].filter((part) => part !== null)
+    return { key, parts, text: parts.join(' · ') }
   })
 
 /** How VoiceOver reads a Zone, which the screen shortens to "Z4". */

@@ -272,6 +272,7 @@ function Week({
     )
   return (
     <WeekView
+      versionId={plan.id}
       week={week}
       isFirst={at === 0}
       isLast={at === weeks.length - 1}

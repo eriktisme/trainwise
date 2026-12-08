@@ -1,4 +1,4 @@
-import type { PlannedPhase, Sport } from '@repo/contracts'
+import type { PlannedPhase, PlannedWorkout, Sport } from '@repo/contracts'
 
 import { formatDay, formatTime } from '@/format/format'
 import type { IntervalsState } from '@/providers/intervals'
@@ -64,6 +64,52 @@ const statusOf = (delivery: DeliveryRow | undefined): WatchStatus => {
   return delivery.status === 'sending' ? 'sending' : 'waiting'
 }
 
+/** The last day TrainWise keeps on the watch, six days after today. */
+export const lastWatchDay = (today: string): string =>
+  addDays(today, WINDOW_DAYS - 1)
+
+/** Where one Workout stands with the watch. */
+export type WorkoutOnWatch = Pick<WatchRow, 'status' | 'failure' | 'failedAt'>
+
+/**
+ * Where one Workout stands with the watch, as the watch screen and the
+ * Workout's own screen both show it; undefined for one TrainWise will never
+ * send, done before it was sent.
+ */
+export const watchStatusOf = (
+  workout: Pick<PlannedWorkout, 'id' | 'sport'>,
+  delivery: DeliveryRow | undefined,
+  { done, connected }: Pick<WatchContext, 'done' | 'connected'>
+): WorkoutOnWatch | undefined => {
+  if (!ON_WATCH.has(workout.sport))
+    return { status: 'app-only', failure: null, failedAt: null }
+  if (
+    delivery === undefined &&
+    workout.id !== undefined &&
+    done.has(workout.id)
+  )
+    return undefined
+  const unsent = !connected && delivery?.status !== 'sent'
+  const status = unsent ? 'not-sent' : statusOf(delivery)
+  return {
+    status,
+    failure: unsent
+      ? NOT_CONNECTED
+      : status === 'not-sent'
+        ? (delivery?.failure ?? null)
+        : null,
+    failedAt: status === 'not-sent' ? (delivery?.updatedAt ?? null) : null,
+  }
+}
+
+/** Why a Workout did not reach the watch, in a few words. */
+export const notSentReason = (failure: string | null): string => {
+  if (failure === NOT_CONNECTED) return 'Intervals.icu is not connected'
+  if (failure === 'no calendar access')
+    return 'TrainWise may not write to your Intervals.icu calendar'
+  return "Intervals.icu didn't answer, and TrainWise tries again on its own"
+}
+
 /**
  * Each Workout of today and the six days after, with where its Delivery
  * stands. One TrainWise will never send is left out: done before it was
@@ -75,7 +121,7 @@ export const watchRows = (
   goalEvents: readonly GoalEventFacts[],
   { today, done, connected }: WatchContext
 ): readonly WatchRow[] => {
-  const last = addDays(today, WINDOW_DAYS - 1)
+  const last = lastWatchDay(today)
   const byWorkout = new Map(deliveries.map((each) => [each.workoutId, each]))
   const names = new Map(goalEvents.map((event) => [event.id, event.name]))
   const todayDate = dateOf(today)
@@ -93,38 +139,20 @@ export const watchRows = (
           ? undefined
           : names.get(workout.goalEventId)
       )
-      if (!ON_WATCH.has(workout.sport))
-        return [
-          {
-            workoutId: workout.id,
-            date: workout.date,
-            sport: workout.sport,
-            title,
-            detail: `${day} · sets are in the app`,
-            status: 'app-only',
-            failure: null,
-            failedAt: null,
-          },
-        ]
-      const delivery = byWorkout.get(workout.id)
-      if (delivery === undefined && done.has(workout.id)) return []
-      const unsent = !connected && delivery?.status !== 'sent'
-      const status = unsent ? 'not-sent' : statusOf(delivery)
+      const where = watchStatusOf(workout, byWorkout.get(workout.id), {
+        done,
+        connected,
+      })
+      if (where === undefined) return []
       return [
         {
           workoutId: workout.id,
           date: workout.date,
           sport: workout.sport,
           title,
-          detail: day,
-          status,
-          failure: unsent
-            ? NOT_CONNECTED
-            : status === 'not-sent'
-              ? (delivery?.failure ?? null)
-              : null,
-          failedAt:
-            status === 'not-sent' ? (delivery?.updatedAt ?? null) : null,
+          detail:
+            where.status === 'app-only' ? `${day} · sets are in the app` : day,
+          ...where,
         },
       ]
     })
