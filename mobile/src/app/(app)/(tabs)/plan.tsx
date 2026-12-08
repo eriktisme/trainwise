@@ -36,7 +36,8 @@ import {
   weekOfToday,
   weeksOf,
 } from '@/plan/week'
-import { watchRows, watchSummary } from '@/plan/watch'
+import { canSend, watchRows, watchSummary } from '@/plan/watch'
+import { useIntervals } from '@/providers/intervals'
 import { WeekView } from '@/plan/week-view'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
@@ -114,6 +115,7 @@ export default function Plan() {
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
+  const { state: intervals } = useIntervals()
   const availability = useAvailability()
   const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
   const { height } = useWindowDimensions()
@@ -216,13 +218,11 @@ export default function Plan() {
                 watch={
                   shown === current
                     ? watchSummary(
-                        watchRows(
-                          shown.phases,
-                          deliveries,
-                          facts,
+                        watchRows(shown.phases, deliveries, facts, {
                           today,
-                          doneOf(trained)
-                        )
+                          done: doneOf(trained),
+                          connected: canSend(intervals.status),
+                        })
                       )
                     : undefined
                 }

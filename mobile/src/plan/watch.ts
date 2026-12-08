@@ -1,6 +1,7 @@
 import type { PlannedPhase, Sport } from '@repo/contracts'
 
 import { formatDay, formatTime } from '@/format/format'
+import type { IntervalsState } from '@/providers/intervals'
 
 import { addDays, dateOf } from './days'
 import type { GoalEventFacts } from './season'
@@ -40,6 +41,22 @@ const WINDOW_DAYS = 7
 // The watch cannot follow sets, so strength stays in the app.
 const ON_WATCH: ReadonlySet<Sport> = new Set(['running', 'cycling'])
 
+/** Where the phone stands with the Athlete's watch: what is done, and whether TrainWise can still send. */
+export interface WatchContext {
+  readonly today: string
+  /** The Workouts an Activity counts as. */
+  readonly done: ReadonlySet<string>
+  /** False once Intervals.icu is disconnected or stopped accepting TrainWise, when nothing new is sent. */
+  readonly connected: boolean
+}
+
+/** Whether TrainWise can still send; while unknown, such as with no signal, it is taken as yes rather than alarm the Athlete. */
+export const canSend = (status: IntervalsState['status']): boolean =>
+  status !== 'lost' && status !== 'not connected'
+
+// The server stops before writing a Delivery without a working Connection, so nothing else is on its way.
+const NOT_CONNECTED = 'not connected'
+
 const statusOf = (delivery: DeliveryRow | undefined): WatchStatus => {
   if (delivery === undefined) return 'waiting'
   if (delivery.status === 'sent') return 'on-watch'
@@ -49,15 +66,14 @@ const statusOf = (delivery: DeliveryRow | undefined): WatchStatus => {
 
 /**
  * Each Workout of today and the six days after, with where its Delivery
- * stands; one already done that was never sent is left out, as TrainWise
- * leaves the watch as it was once a day's Workout is done.
+ * stands. One TrainWise will never send is left out: done before it was
+ * sent, or a Goal Event no longer in the Athlete's list.
  */
 export const watchRows = (
   phases: readonly PlannedPhase[],
   deliveries: readonly DeliveryRow[],
   goalEvents: readonly GoalEventFacts[],
-  today: string,
-  done: ReadonlySet<string>
+  { today, done, connected }: WatchContext
 ): readonly WatchRow[] => {
   const last = addDays(today, WINDOW_DAYS - 1)
   const byWorkout = new Map(deliveries.map((each) => [each.workoutId, each]))
@@ -68,6 +84,8 @@ export const watchRows = (
     .filter((workout) => workout.date >= today && workout.date <= last)
     .flatMap((workout): WatchRow[] => {
       if (workout.id === undefined) return []
+      if (workout.goalEventId !== null && !names.has(workout.goalEventId))
+        return []
       const day = formatDay(dateOf(workout.date), todayDate)
       const title = workoutTitle(
         workout,
@@ -90,7 +108,8 @@ export const watchRows = (
         ]
       const delivery = byWorkout.get(workout.id)
       if (delivery === undefined && done.has(workout.id)) return []
-      const status = statusOf(delivery)
+      const unsent = !connected && delivery?.status !== 'sent'
+      const status = unsent ? 'not-sent' : statusOf(delivery)
       return [
         {
           workoutId: workout.id,
@@ -99,7 +118,11 @@ export const watchRows = (
           title,
           detail: day,
           status,
-          failure: status === 'not-sent' ? (delivery?.failure ?? null) : null,
+          failure: unsent
+            ? NOT_CONNECTED
+            : status === 'not-sent'
+              ? (delivery?.failure ?? null)
+              : null,
           failedAt:
             status === 'not-sent' ? (delivery?.updatedAt ?? null) : null,
         },
@@ -124,7 +147,7 @@ export const watchProblem = (
     failed.length === 1
       ? `${first.title} on ${first.detail} didn't send`
       : `${failed.length} workouts didn't send`
-  if (failed.some((row) => row.failure === 'not connected'))
+  if (failed.some((row) => row.failure === NOT_CONNECTED))
     return {
       title: what,
       message:

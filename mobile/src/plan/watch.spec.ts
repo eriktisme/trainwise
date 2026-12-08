@@ -8,7 +8,7 @@ const id = (n: number) =>
   `0193a1b2-0000-7000-8000-${String(n).padStart(12, '0')}`
 
 const TODAY = '2026-12-09'
-const NONE_DONE = new Set<string>()
+const HERE = { today: TODAY, done: new Set<string>(), connected: true }
 
 const PLAN: PlannedPhase[] = [
   {
@@ -53,8 +53,7 @@ describe('what is on the watch', () => {
         delivery(6, 'sending'),
       ],
       [],
-      TODAY,
-      NONE_DONE
+      HERE
     )
 
     expect(rows.map(({ workoutId, status }) => [workoutId, status])).toEqual([
@@ -68,7 +67,7 @@ describe('what is on the watch', () => {
 
   it('leaves out a Workout already done that was never sent, as it never will be, and keeps one that was', () => {
     const shown = (sent: ReturnType<typeof delivery>[]) =>
-      watchRows(PLAN, sent, [], TODAY, new Set([id(2)])).map(
+      watchRows(PLAN, sent, [], { ...HERE, done: new Set([id(2)]) }).map(
         ({ workoutId }) => workoutId
       )
 
@@ -82,13 +81,52 @@ describe('what is on the watch', () => {
     ])
   })
 
+  it('calls nothing on its way once Intervals.icu is disconnected or lost, and asks to connect again', () => {
+    const rows = watchRows(
+      PLAN,
+      [delivery(2, 'sent'), delivery(6, 'sending')],
+      [],
+      {
+        ...HERE,
+        connected: false,
+      }
+    )
+
+    expect(rows.map(({ workoutId, status }) => [workoutId, status])).toEqual([
+      [id(2), 'on-watch'],
+      [id(3), 'not-sent'],
+      [id(4), 'app-only'],
+      [id(5), 'not-sent'],
+      [id(6), 'not-sent'],
+    ])
+    expect(watchProblem(rows)?.reconnect).toBe(true)
+  })
+
+  it('leaves out a Goal Event no longer in the list, which TrainWise never sends', () => {
+    const race = id(9)
+    const plan: PlannedPhase[] = [
+      {
+        ...PLAN[0]!,
+        weeks: [
+          week('2026-12-07', [
+            workout('2026-12-12', 'running', 60, {
+              id: race,
+              goalEventId: 'gone',
+            }),
+          ]),
+        ],
+      },
+    ]
+
+    expect(watchRows(plan, [], [], HERE)).toEqual([])
+  })
+
   it('asks the Athlete to connect again only when that is what stops it, and otherwise says TrainWise tries again', () => {
     const unreachable = watchRows(
       PLAN,
       [delivery(3, 'failed', 'unreachable')],
       [],
-      TODAY,
-      NONE_DONE
+      HERE
     )
     const notConnected = watchRows(
       PLAN,
@@ -97,14 +135,11 @@ describe('what is on the watch', () => {
         delivery(5, 'failed', 'not connected'),
       ],
       [],
-      TODAY,
-      NONE_DONE
+      HERE
     )
 
     expect(watchProblem(unreachable)?.reconnect).toBe(false)
     expect(watchProblem(notConnected)?.reconnect).toBe(true)
-    expect(
-      watchProblem(watchRows(PLAN, [], [], TODAY, NONE_DONE))
-    ).toBeUndefined()
+    expect(watchProblem(watchRows(PLAN, [], [], HERE))).toBeUndefined()
   })
 })

@@ -14,11 +14,13 @@ import {
 import { readGoalEvents } from '@/goal-events/rows'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import {
+  canSend,
   type WatchRow,
   type WatchStatus,
   watchProblem,
   watchRows,
 } from '@/plan/watch'
+import { useIntervals } from '@/providers/intervals'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
@@ -124,6 +126,7 @@ export default function WatchScreen() {
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
+  const { state: intervals } = useIntervals()
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const [, refresh, refreshing] = useActionState(async () => {
@@ -133,13 +136,11 @@ export default function WatchScreen() {
   const rows =
     current === undefined
       ? []
-      : watchRows(
-          current.phases,
-          deliveries,
-          events,
+      : watchRows(current.phases, deliveries, events, {
           today,
-          new Set(done.flatMap(({ workoutId }) => workoutId ?? []))
-        )
+          done: new Set(done.flatMap(({ workoutId }) => workoutId ?? [])),
+          connected: canSend(intervals.status),
+        })
   const problem = watchProblem(rows)
   const state = screenState(current !== undefined, update)
   const offline = update?.failure === 'offline'
