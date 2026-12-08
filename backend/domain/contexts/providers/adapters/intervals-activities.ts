@@ -37,6 +37,7 @@ export const httpIntervalsActivities = (
     listActivities: async ({
       accessToken,
       providerAthleteId,
+      oldest = '1970-01-01',
       newest,
       limit,
     }) => {
@@ -45,7 +46,7 @@ export const httpIntervalsActivities = (
         url
       )
       at.search = new URLSearchParams({
-        oldest: '1970-01-01',
+        oldest,
         ...(newest === null ? {} : { newest }),
         limit: String(limit),
         fields: INTERVALS_ACTIVITY_FIELDS.join(','),
@@ -79,6 +80,45 @@ export const httpIntervalsActivities = (
           'Intervals.icu answered a page of Activities in an unknown shape.'
         )
       return { outcome: 'page', activities: body.data }
+    },
+    activity: async ({ accessToken, activityId }) => {
+      let response: Response
+      try {
+        response = await fetcher(
+          new URL(`/api/v1/activity/${encodeURIComponent(activityId)}`, url),
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              Accept: 'application/json',
+            },
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+          }
+        )
+      } catch {
+        return { outcome: 'unavailable' }
+      }
+      if (response.status === 429)
+        return {
+          outcome: 'rate limited',
+          retryAfterMs: retryAfterMs(
+            response.headers.get('Retry-After'),
+            now()
+          ),
+        }
+      if (response.status === 401) return { outcome: 'refused' }
+      // The token works but this Activity is not the Athlete's to read; askIntervals never loses the Connection over it.
+      if (response.status === 403) return { outcome: 'forbidden' }
+      // Deleted at Intervals.icu, or never there.
+      if (response.status === 404) return { outcome: 'answered', value: null }
+      if (!response.ok) return { outcome: 'unavailable' }
+      const body = ListedActivity.safeParse(
+        await response.json().catch(() => null)
+      )
+      if (!body.success)
+        throw new Error(
+          'Intervals.icu answered an Activity in an unknown shape.'
+        )
+      return { outcome: 'answered', value: body.data }
     },
   }
 }

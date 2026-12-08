@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -24,6 +24,7 @@ export const postgresAthletesConnections = ({
           scope: connections.scope,
           sealedAccessToken: connections.sealedAccessToken,
           connectedAt: connections.connectedAt,
+          lostAt: connections.lostAt,
         })
         .from(connections)
         .where(ofAthlete(provider))
@@ -40,6 +41,7 @@ export const postgresAthletesConnections = ({
             scope: connection.scope,
             sealedAccessToken: connection.sealedAccessToken,
             connectedAt: connection.connectedAt,
+            lostAt: connection.lostAt,
           },
         })
     },
@@ -53,8 +55,21 @@ export const postgresAthletesConnections = ({
           scope: connections.scope,
           sealedAccessToken: connections.sealedAccessToken,
           connectedAt: connections.connectedAt,
+          lostAt: connections.lostAt,
         })
       return taken
+    },
+    markLost: async (provider, connectedAt, at) => {
+      await tx
+        .update(connections)
+        .set({ lostAt: at })
+        .where(
+          and(
+            ofAthlete(provider),
+            eq(connections.connectedAt, connectedAt),
+            isNull(connections.lostAt)
+          )
+        )
     },
   }
 }

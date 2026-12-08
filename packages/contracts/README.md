@@ -23,7 +23,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
-- `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
+- `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, or that the Connection was lost and when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
 - `src/commands.ts`: `Command`, one change the Athlete made on the phone, `COMMAND_PAYLOADS`, each Command's name and the shape of its payload, and what `POST /v1/commands` takes and answers.
 - `src/index.ts`: everything the package exports.
 
@@ -34,6 +34,7 @@ An Update, as [`GLOSSARY.md`](../../GLOSSARY.md) names it, asks the API only for
 
 `GET /v1/updates` answers with the first page of everything, and `GET /v1/updates?cursor=<cursor>` with what changed after the page that cursor came from.
 Each page lists, per kind of record, the records to add or replace in full, and the IDs of records to remove.
+An Activity changed at Intervals.icu, such as renamed, comes again in full, and one deleted there comes as its ID under `removed`.
 When `hasMore` is true, the app asks again straight away with the page's cursor.
 A page holds up to 1,000 records, so even a 10,000-Activity history arrives in 10 pages, well inside the API's 60 Updates a minute.
 A 429 means the app asked too often: it tries again later and shows no failure.

@@ -19,12 +19,15 @@ import type {
 
 import { handledMessages, messages } from './tables'
 
-/** Every kind of message a producer may record; #16 adds the Sync's. */
+/** Every kind of message a producer may record. */
 export const MESSAGE_TYPES = [
   'noop',
   'intervals connected',
   'sync thresholds',
   'season plan inputs changed',
+  'sync activity',
+  'catch up activities',
+  'check intervals access',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]
@@ -49,7 +52,7 @@ const MESSAGE_NAMESPACE = '6f1c2b8e-3d4a-5b6c-9d7e-8f9a0b1c2d3e'
 export const messageIdFor = (name: string): string =>
   uuidv5(name, MESSAGE_NAMESPACE)
 
-// In the transaction of the change it announces; the relay is asked for only once that commits.
+// In the transaction of the change it announces; the relay is asked for only once that commits. Answers whether it was new.
 export const recordMessage = async (
   { tx, athleteId, relayAfterCommit }: AthleteScope,
   message: {
@@ -58,14 +61,17 @@ export const recordMessage = async (
     /** From messageIdFor, for a message that must be recorded at most once. */
     readonly id?: string
   }
-): Promise<void> => {
+): Promise<boolean> => {
   // Only the columns the API may write; Drizzle's insert would name every column, even as default.
-  await tx.execute(sql`
+  const inserted = await tx.execute<{ id: string }>(sql`
     insert into ${messages} (id, athlete_id, type, payload)
     values (${message.id ?? uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify(message.payload)}::jsonb)
     on conflict do nothing
+    returning id
   `)
+  if (inserted.rows.length === 0) return false
   relayAfterCommit()
+  return true
 }
 
 const RELAY_BATCH = 100

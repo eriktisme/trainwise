@@ -9,6 +9,8 @@ A measure a device did not record, such as the distance of a strength session, i
   The [simulation](../../simulation/README.md) records them this way.
 - **Recording from a Provider.** `recordActivitiesFrom` stores Activities a Provider sent, with which Provider and the Provider's own ID for each, and gives each its UUIDv7 here.
   A unique index on the Athlete, the Provider and that ID keeps one copy of each, so the [Import](../providers/README.md#importing-history) fetching the same page twice, or running again after a reconnect, changes nothing, and an Activity already stored keeps the ID the phone has.
+  An Activity the Provider changed, such as renamed, given another type or a recalculated load, replaces the stored one in place; one that arrives unchanged is left alone, so fetching it again sends the phone nothing.
+- **Removing.** `removeActivitiesFrom` deletes the Activities a Provider deleted, by the Provider's ID for each, and keeps only each one's ID in `training.removed_activities`, so the next Update can tell the phone it went.
 - **Reading.** `activitiesOf` answers every Activity of the Athlete a transaction is for, oldest first.
 - **Fitness, Fatigue and Form.** They come from Training Load alone, so the app works them out from the Activities on the phone, where they open offline and move as soon as an Activity arrives.
   The model is the one Intervals.icu uses: each day, Fitness moves towards that day's total Training Load by 1 - e^(-1/42) of the gap, an exponentially weighted average over about 42 days, and Fatigue by 1 - e^(-1/7), over about 7 days.
@@ -17,13 +19,16 @@ A measure a device did not record, such as the distance of a strength session, i
   Form is read by its share of Fitness, in Intervals.icu's zones: above +20% transition, +5% to +20% fresh, -10% to +5% grey zone, -30% to -10% optimal, and below -30% high risk.
   Intervals.icu publishes no page of these bounds; the fresh and optimal bands and the -30% edge are as its users and its developer give them on the [Intervals.icu forum](https://forum.intervals.icu/t/zones-of-form-in-fitness-chart/3623), with transition and grey zone the bands either side.
   The [mobile README](../../../../mobile/README.md#fitness-and-fatigue) has where the code is.
-- **Updates.** `activitiesStoredAfter` answers a page of the Athlete's Activities in the order TrainWise stored them, after a position in that order, for the phone's Update.
-  Since an Activity is never changed or removed, what changed since the phone last asked is what was stored after the last Activity it was given, so a page never lists a removal.
-  The position keeps the storing time to the microsecond, as text, because a JavaScript `Date` drops the microseconds and a position would then repeat a row forever.
-  The storing time is when its transaction began, so an Activity whose transaction began before, but committed after, one already handed out would be skipped.
-  Only the Import stores one Athlete's Activities today, one page at a time, and an Import outlived by a newer Connection stops before it stores; once the Import and the nightly Sync can overlap, the order needs one that follows commits.
+- **Updates.** `activityChangesAfter` answers a page of what changed for the Athlete after a place in their Update: Activities added or changed, and the IDs of Activities removed, in one order.
+  Every write numbers what it changed from a counter per Athlete, `training.update_counters`, in the same transaction, and the phone's cursor is the last number it was given.
+  The writer takes the counter's row lock before numbering and holds it until it commits, so a second writer for the same Athlete numbers only after the first has committed, and numbers follow the order writes commit in.
+  An Update that has handed out a number has therefore seen every write numbered before it, and anything that commits later gets a higher number, however long its transaction stayed open, as the Import's does across a request to Intervals.icu.
+  An order by when a transaction began, which the Update used before, would skip a row whose transaction began first but committed after a later one was handed out.
+  The lock is taken only once the write is ready, after any request to a Provider, and only for one Athlete, so writers for different Athletes never wait on each other.
+  A row written without a number, such as by a Worker still running older code during a deploy, is numbered by the next write for that Athlete.
+  Changes and removals come from one statement, so both are read from the same snapshot.
 - **Tables.** `training.activities`, in the context's own `training` schema.
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
-  An Activity is recorded and read, never changed, so the API holds only `SELECT` and `INSERT` on it.
+  The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on it, and `SELECT`, `INSERT` and `UPDATE` on `training.removed_activities` and `training.update_counters`, each with its own policy on `athletes.current_athlete_id()`.
 - **Across athletes.** A query across athletes sees every real Athlete's Activities and no Synthetic Athlete's, as [Looking across athletes](../../../README.md#looking-across-athletes) explains.
-- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `activitiesOf`, `activitiesStoredAfter` and the `Activity` type.
+- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter` and the `Activity` type.

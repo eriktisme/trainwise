@@ -19,3 +19,6 @@ export const localIntervalsBindings = async (
     INTERVALS_CLIENT_SECRET: FAKE_CLIENT.clientSecret,
   }
 }
+
+/** The webhook Authorization value locally and in every test, which the fake Intervals.icu sends; deployed, the owner sets a long random one. */
+export const LOCAL_WEBHOOK_SECRET = 'local-only-intervals-webhook-secret'

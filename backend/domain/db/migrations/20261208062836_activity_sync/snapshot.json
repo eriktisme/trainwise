@@ -1,0 +1,503 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0055da6f-64f6-4b31-bae0-805991b395af",
+  "prevIds": [
+    "ab64add6-97b8-4744-b4a2-83326329f120"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "training",
+        "removed_activities"
+      ],
+      "writes": [
+        "s|tbl|training.removed_activities",
+        "n|tbl|training.removed_activities",
+        "e|tbl|training.removed_activities",
+        "n|rel|training.removed_activities",
+        "n|type|training.removed_activities",
+        "n|rel|training.removed_activities_pkey"
+      ],
+      "reads": [
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "training",
+        "update_counters"
+      ],
+      "writes": [
+        "s|tbl|training.update_counters",
+        "n|tbl|training.update_counters",
+        "e|tbl|training.update_counters",
+        "n|rel|training.update_counters",
+        "n|type|training.update_counters",
+        "n|rel|training.update_counters_pkey"
+      ],
+      "reads": [
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "stored_seq"
+      ],
+      "writes": [
+        "s|col|training.activities.stored_seq",
+        "n|col|training.activities.stored_seq",
+        "e|col|training.activities.stored_seq"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "providers",
+        "connections",
+        "lost_at"
+      ],
+      "writes": [
+        "s|col|providers.connections.lost_at",
+        "n|col|providers.connections.lost_at",
+        "e|col|providers.connections.lost_at"
+      ],
+      "reads": [
+        "n|tbl|providers.connections",
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "activities",
+        "activities_athlete_stored_seq"
+      ],
+      "writes": [
+        "s|idx|training.activities_athlete_stored_seq",
+        "n|idx|training.activities_athlete_stored_seq",
+        "e|idx|training.activities_athlete_stored_seq",
+        "n|rel|training.activities_athlete_stored_seq"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training",
+        "n|col|training.activities.athlete_id",
+        "n|col|training.activities.stored_seq"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "removed_activities",
+        "removed_activities_athlete_stored_seq"
+      ],
+      "writes": [
+        "s|idx|training.removed_activities_athlete_stored_seq",
+        "n|idx|training.removed_activities_athlete_stored_seq",
+        "e|idx|training.removed_activities_athlete_stored_seq",
+        "n|rel|training.removed_activities_athlete_stored_seq"
+      ],
+      "reads": [
+        "n|tbl|training.removed_activities",
+        "n|sch|training",
+        "n|col|training.removed_activities.athlete_id",
+        "n|col|training.removed_activities.stored_seq"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "removed_activities",
+        "removed_activities_athlete_provider_activity"
+      ],
+      "writes": [
+        "s|idx|training.removed_activities_athlete_provider_activity",
+        "n|idx|training.removed_activities_athlete_provider_activity",
+        "e|idx|training.removed_activities_athlete_provider_activity",
+        "n|rel|training.removed_activities_athlete_provider_activity"
+      ],
+      "reads": [
+        "n|tbl|training.removed_activities",
+        "n|sch|training",
+        "n|col|training.removed_activities.athlete_id",
+        "n|col|training.removed_activities.provider",
+        "n|col|training.removed_activities.provider_activity_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "providers",
+        "connections",
+        "connections_provider_athlete"
+      ],
+      "writes": [
+        "s|idx|providers.connections_provider_athlete",
+        "n|idx|providers.connections_provider_athlete",
+        "e|idx|providers.connections_provider_athlete",
+        "n|rel|providers.connections_provider_athlete"
+      ],
+      "reads": [
+        "n|tbl|providers.connections",
+        "n|sch|providers",
+        "n|col|providers.connections.provider",
+        "n|col|providers.connections.provider_athlete_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "removed_activities",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "update_counters",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "stored_seq",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "stored_seq",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "provider",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "provider_activity_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "update_counters",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "update_counters",
+        "name": "last",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "lost_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "activities_athlete_stored_seq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "stored_seq",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "removed_activities_athlete_stored_seq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "stored_seq",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "removed_activities_athlete_provider_activity",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "provider",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "provider_activity_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "connections_provider_athlete",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "provider",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "provider_athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "removed_activities",
+        "name": "removed_activities_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "update_counters",
+        "name": "update_counters_pkey",
+        "columns": [
+          "athlete_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

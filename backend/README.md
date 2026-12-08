@@ -22,6 +22,8 @@ flowchart LR
   jobs --> import[[HistoryImport Workflow]]
   import -->|asks first| budget[(IntervalsBudget)]
   import -->|Activities| icu
+  icu -.->|webhooks| api
+  api -->|webhook events| jobs
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
   api -->|OAuth| icu[Intervals.icu]
@@ -33,7 +35,8 @@ flowchart LR
 - `workers/api`, the API Worker.
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
-  `GET /v1/updates` answers one page of an Update, the Activities stored since the phone's cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
+  `GET /v1/updates` answers one page of an Update, the Activities changed or removed since the phone's cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
+  `POST /providers/intervals/webhook` takes Intervals.icu's webhooks, as [`providers`](domain/contexts/providers/README.md#webhooks) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
@@ -85,13 +88,16 @@ https://api.trainwise.dev/providers/intervals/return
 http://127.0.0.1/providers/intervals/return   # local; Intervals.icu ignores the port on a loopback address
 ```
 
-The API needs three values:
+The API needs four values:
 
 ```bash
-INTERVALS_CLIENT_ID=...       # the app's management page
-INTERVALS_CLIENT_SECRET=...   # the same page; a secret, never committed
-PROVIDER_TOKEN_KEY=...        # seals stored tokens; Alchemy makes it deployed, and dev-env locally
+INTERVALS_CLIENT_ID=...        # the app's management page
+INTERVALS_CLIENT_SECRET=...    # the same page; a secret, never committed
+INTERVALS_WEBHOOK_SECRET=...   # the Webhook Authorization Header set on the same page; a secret
+PROVIDER_TOKEN_KEY=...         # seals stored tokens; Alchemy makes it deployed, and dev-env locally
 ```
+
+Locally and in tests `INTERVALS_WEBHOOK_SECRET` is a fixed local value, `LOCAL_WEBHOOK_SECRET` in `tests/fake-intervals/local.ts`, which the fake Intervals.icu sends with its webhooks.
 
 The jobs Worker gets the same `PROVIDER_TOKEN_KEY`, to open a token for the [Import](domain/contexts/providers/README.md#importing-history), and Intervals.icu's address, but never the client ID or secret.
 
@@ -254,7 +260,7 @@ User, tags, extra data, the log entry, the fingerprint, request headers, the bod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-It handles four kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, and `noop`, which does nothing and exists for the tests; #16 adds the Sync's.
+It handles seven kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, and `noop`, which does nothing and exists for the tests.
 
 ### The outbox
 
@@ -273,6 +279,7 @@ Right after a request's transaction commits, if it recorded a message, the API a
 And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed, then marks failed any Import that has not moved on for 2 hours.
 
 The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` entrypoint, so the jobs Worker needs no public address.
+A second binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint, hands it Intervals.icu's webhooks, since only the jobs Worker's login can find every Athlete one names.
 `recordMessage` only marks the request's transaction, and `connect` asks for the relay once that transaction commits, never inside it, so a relay never sees a message whose change could still roll back.
 The request does not wait for the relay: it runs in `waitUntil`, and a failure is logged and reported to Sentry as `relay nudge`, while the request still answers.
 A failed or lost request only delays its message until the hourly run, since the message is already committed and waiting.
@@ -306,7 +313,7 @@ Both queues hand a batch over at once, with `max_batch_timeout` at 0; every retr
 
 The Cron Trigger `30 3 * * *`, in UTC, starts the `NightlyRun` Workflow, one instance per night, named after its date.
 A Workflow retries each step on its own, so a long job with several steps does not start again from the beginning when one step fails.
-A second trigger on the same night finds that night's instance and starts nothing; #16 adds the nightly Sync of Activities.
+A second trigger on the same night finds that night's instance and starts nothing.
 
 Its first step forgets messages handled more than 14 days ago, with their handled records, since a duplicate can only arrive while a message is still in the queue, which keeps it 4 days.
 It forgets only a message with a handled record, so a message that was relayed and never handled is not lost silently.
@@ -316,6 +323,8 @@ The step clears its `relayed_at`, so the next relay sends it again, and reports 
 Its third step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
 It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
 Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
+Its fourth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each, and the last relays them all.
+Both leave out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection).
 
 ### The jobs Worker's login and roles
 
@@ -453,12 +462,12 @@ So Cloudflare's edge turns most of that away before it reaches the Worker, and t
 It owns the zone's whole custom rules phase and rate limiting phase, not only the API's part: every deploy replaces each phase with exactly the rules in `alchemy.run.ts`, so a rule added in the dashboard is wiped, and a rule for any other hostname in the zone, such as a future site, must be added there.
 
 - On `api.trainwise.dev`, every path the API does not serve is blocked, such as `/.env` or `/wp-login.php`.
-  The API serves `/health`, `/providers/intervals/return` and everything under `/v1/`, and `workers/api/src/edge.ts` lists them.
+  The API serves `/health`, `/providers/intervals/return`, `/providers/intervals/webhook` and everything under `/v1/`, and `workers/api/src/edge.ts` lists them.
   This is an allowlist rather than a list of scanner paths, so a new scanner needs no new rule.
 - A request to the API with no user agent is blocked; the app and a browser always send one.
 - The paths that need no sign-in, `/health` and `/providers/intervals/return`, are limited to 10 requests from one IP in 10 seconds, and an IP past that is blocked for 10 seconds.
   The Free plan allows one such rule, with a 10 second period and a block action, and its expression may match only the path, not the host, as [Cloudflare's availability table](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) shows, so the rule applies to those paths on every hostname in the zone.
-  A future Intervals.icu webhook outside `/v1/` would share this rule's 10 requests in 10 seconds per IP, so the webhook slice has to plan for it, since Intervals.icu may send many events from one address.
+  The Intervals.icu webhook is left out of this rule, since Intervals.icu may send many events from one address, and the API refuses any webhook without the shared secret before it reaches the database.
 - Bot Fight Mode is off, because it can challenge the app's requests and the Free plan cannot exempt them.
 
 No rule challenges a request or filters by country: the app and Intervals.icu cannot solve a challenge, so it would only break them, and athletes travel abroad for races.
@@ -502,7 +511,7 @@ Only what needs real Postgres or the Worker runtime:
 - Guarantees that come from Postgres, such as a retried write made harmless by a unique constraint, two writes racing, or a version check refusing a stale write.
 - Events crossing contexts, from the outbox through the queue to the handler.
 - For each HTTP endpoint or sync command, one test that it works and one that it is refused, signed out or for another athlete.
-- Webhook signature checks, end to end.
+- Webhook secret checks, end to end.
 
 Everything else is a unit test, without Docker:
 

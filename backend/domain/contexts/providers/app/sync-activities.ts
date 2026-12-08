@@ -1,0 +1,120 @@
+import type { ProviderActivity } from '@/domain/contexts/training'
+
+import {
+  activityFromIntervals,
+  type IntervalsActivity,
+  PAGE_SIZE,
+} from '../domain/import'
+import {
+  type AskIntervalsPorts,
+  type Asking,
+  askIntervals,
+} from './ask-intervals'
+import type { IntervalsActivitiesApi } from './import'
+
+export interface SyncActivitiesPorts extends AskIntervalsPorts {
+  readonly intervals: IntervalsActivitiesApi
+  /** The last place the Athlete's Update has handed out, read before asking Intervals.icu. */
+  readonly position: () => Promise<number>
+  /**
+   * Stores and removes, as the Athlete, in one transaction of its own, only
+   * while the Connection made at `connectedAt` still stands, so a reconnect
+   * to another account in between changes nothing. It stores nothing removed
+   * after `notRemovedAfter`, which a webhook handled meanwhile has deleted.
+   */
+  readonly write: (
+    connectedAt: Date,
+    change: {
+      readonly store: readonly ProviderActivity[]
+      readonly remove: readonly string[]
+      readonly notRemovedAfter: number
+    }
+  ) => Promise<void>
+}
+
+// One rule for webhooks and the nightly pass: one TrainWise cannot keep, such as a swim, is removed.
+const sorted = (
+  listed: readonly IntervalsActivity[]
+): { store: ProviderActivity[]; remove: string[] } => {
+  const store: ProviderActivity[] = []
+  const remove: string[] = []
+  for (const each of listed) {
+    const activity = activityFromIntervals(each)
+    if (activity === undefined) remove.push(each.id)
+    else store.push(activity)
+  }
+  return { store, remove }
+}
+
+/** What became of a Sync; only `synced` changed anything, and only `unavailable` is worth trying again. */
+export type SyncingActivities =
+  | { readonly outcome: 'synced' }
+  | Exclude<Asking<unknown>, { readonly outcome: 'answered' }>
+
+/*
+ * Brings one Activity at Intervals.icu up to date in TrainWise: stored or
+ * replaced as Intervals.icu holds it, or removed once Intervals.icu no longer
+ * has it or it is one TrainWise cannot keep, such as a type changed to a
+ * swim. The webhook only says which Activity to look at; what is stored is
+ * always what the Athlete's own token reads.
+ */
+export const syncActivity = async (
+  ports: SyncActivitiesPorts,
+  activityId: string
+): Promise<SyncingActivities> => {
+  const notRemovedAfter = await ports.position()
+  const asked = await askIntervals(ports, (accessToken) =>
+    ports.intervals.activity({ accessToken, activityId })
+  )
+  if (asked.outcome !== 'answered') return asked
+  await ports.write(asked.connection.connectedAt, {
+    ...(asked.value === null
+      ? { store: [], remove: [activityId] }
+      : sorted([asked.value])),
+    notRemovedAfter,
+  })
+  return { outcome: 'synced' }
+}
+
+/** How far back the nightly pass looks, in days: past any webhook Intervals.icu gave up retrying. */
+export const CATCH_UP_DAYS = 14
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/*
+ * The nightly pass: stores every Activity of the last CATCH_UP_DAYS that a
+ * webhook missed or that changed since, in one request. An unchanged
+ * Activity keeps its place, so the phone is sent only what changed.
+ */
+export const catchUpActivities = async (
+  ports: SyncActivitiesPorts
+): Promise<SyncingActivities> => {
+  // A day early, since Intervals.icu reads it as the Athlete's local date.
+  const oldest = new Date(ports.now() - (CATCH_UP_DAYS + 1) * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+  const notRemovedAfter = await ports.position()
+  const asked = await askIntervals(
+    ports,
+    async (accessToken, providerAthleteId) => {
+      const listed = await ports.intervals.listActivities({
+        accessToken,
+        providerAthleteId,
+        oldest,
+        newest: null,
+        limit: PAGE_SIZE,
+      })
+      return listed.outcome === 'page'
+        ? { outcome: 'answered', value: listed.activities }
+        : listed
+    },
+    // The list is of the Athlete's own account, so a refusal of it is the account's.
+    { accountLevel: true }
+  )
+  if (asked.outcome !== 'answered') return asked
+  await ports.write(asked.connection.connectedAt, {
+    ...sorted(asked.value as readonly IntervalsActivity[]),
+    notRemovedAfter,
+  })
+  return { outcome: 'synced' }
+}

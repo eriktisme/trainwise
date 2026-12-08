@@ -117,26 +117,27 @@ export const DEFAULT_RESTING_HEART_RATE = 48
 
 export const addSportSettings = (
   app: Hono,
-  athlete: { readonly id: string; readonly name: string },
-  isToken: (token: string) => boolean
+  name: string,
+  athleteOf: (token: string) => string | undefined
 ) => {
   let sportSettings = defaultSportSettings()
 
-  const authorised = (header: string | undefined) => {
-    const token = /^Bearer (\S+)$/.exec(header ?? '')?.[1]
-    return token !== undefined && isToken(token)
-  }
+  const tokenOf = (header: string | undefined) =>
+    /^Bearer (\S+)$/.exec(header ?? '')?.[1] ?? ''
+  const authorised = (header: string | undefined) =>
+    athleteOf(tokenOf(header)) !== undefined
   // "0" names the athlete the token belongs to, as on Intervals.icu.
-  const isAthlete = (id: string) => id === '0' || id === athlete.id
+  const isAthlete = (id: string, header: string | undefined) =>
+    id === '0' || id === athleteOf(tokenOf(header))
 
   app.get('/api/v1/athlete/:id', (c) => {
     if (!authorised(c.req.header('Authorization')))
       return c.json({ error: 'unauthorized' }, 401)
-    if (!isAthlete(c.req.param('id')))
+    if (!isAthlete(c.req.param('id'), c.req.header('Authorization')))
       return c.json({ error: 'forbidden' }, 403)
     return c.json({
-      id: athlete.id,
-      name: athlete.name,
+      id: athleteOf(tokenOf(c.req.header('Authorization'))),
+      name,
       icu_resting_hr: DEFAULT_RESTING_HEART_RATE,
       sportSettings,
     })
@@ -146,7 +147,7 @@ export const addSportSettings = (
   app.put('/api/v1/athlete/:athleteId/sport-settings/:id', async (c) => {
     if (!authorised(c.req.header('Authorization')))
       return c.json({ error: 'unauthorized' }, 401)
-    if (!isAthlete(c.req.param('athleteId')))
+    if (!isAthlete(c.req.param('athleteId'), c.req.header('Authorization')))
       return c.json({ error: 'forbidden' }, 403)
     const id = c.req.param('id')
     const found = sportSettings.find(

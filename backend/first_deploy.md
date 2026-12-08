@@ -110,6 +110,15 @@ The steps follow the Intervals.icu developer's [OAuth support post](https://foru
 
 Note them as `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET`.
 
+New Activities reach TrainWise through the app's webhooks, so set them up on the same Manage App page:
+
+1. Set the Webhook URL to `https://api.trainwise.dev/providers/intervals/webhook`.
+2. Set the Webhook Authorization Header to a long random value, such as the output of `openssl rand -hex 32`.
+   Intervals.icu sends it with every webhook, and the API refuses any webhook without it.
+3. Tick these webhook types: `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_DELETED`, `ACTIVITY_ANALYZED`, `APP_SCOPE_CHANGED` and `SPORT_SETTINGS_UPDATED`.
+
+Note the header's value as `INTERVALS_WEBHOOK_SECRET`.
+
 ## 6. Clerk: the production instance
 
 The API only accepts sign-ins signed by the production Clerk instance, so it needs that instance's address and public key.
@@ -160,6 +169,7 @@ gh secret set CLOUDFLARE_API_TOKEN --env production
 gh secret set NEON_API_KEY --env production
 gh secret set ALCHEMY_STATE_PASSPHRASE --env production
 gh secret set INTERVALS_CLIENT_SECRET --env production
+gh secret set INTERVALS_WEBHOOK_SECRET --env production
 
 gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLERK_ISSUER --env production

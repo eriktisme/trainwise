@@ -16,6 +16,8 @@ export interface Connection {
   /** What the Athlete granted, as the Provider wrote it. */
   readonly scope: string
   readonly connectedAt: Date
+  /** When Intervals.icu refused its token, or null while it works; a lost Connection is never called again. */
+  readonly lostAt: Date | null
 }
 
 /** A Connection as it is stored, with its access token sealed. */

@@ -4,6 +4,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useIntervals } from '@/providers/intervals'
+import { connectionLabel } from '@/providers/remembered'
 import { stacks } from '@/ui/layout'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -60,7 +61,11 @@ export default function AccountSheet() {
         <ListRow
           testID="open-intervals"
           title="Intervals.icu"
-          value={state.status === 'connected' ? 'Connected' : undefined}
+          value={
+            state.status === 'connected' || state.status === 'lost'
+              ? connectionLabel(state.status, undefined)
+              : undefined
+          }
           onPress={() => router.replace('/intervals')}
         />
         <ListRow

@@ -3,7 +3,7 @@ import { and, asc, eq, gte, lt, sql } from 'drizzle-orm'
 import type { AthleteScope } from '@/domain/db/connection'
 
 import type { Activity } from '../domain/activity'
-import { activities } from '../adapters/tables'
+import { activities, removedActivities } from '../adapters/tables'
 
 const ACTIVITY = {
   id: activities.id,
@@ -46,63 +46,82 @@ export const activitiesStartedBetween = (
     )
     .orderBy(asc(activities.startedAt), asc(activities.id))
 
-/** Where a reader stopped in the order Activities were stored: the last one it was given. */
-export interface StoredPosition {
-  /** When TrainWise stored it, to the microsecond, as Postgres prints it in UTC. */
-  readonly storedAt: string
-  readonly id: string
-}
+/** Where a reader stopped in an Athlete's Update: the place of the last change it was given. */
+export type StoredPosition = number
 
-export interface ActivitiesStored {
-  readonly activities: readonly Activity[]
-  /** The last Activity in `activities`, or `after` when there were none. */
+export interface ActivityChanges {
+  /** Activities added or changed, in the order they were stored. */
+  readonly changed: readonly Activity[]
+  /** IDs of Activities removed. */
+  readonly removed: readonly string[]
+  /** The place of the last change on this page, or `after` when there were none. */
   readonly position: StoredPosition | null
   readonly hasMore: boolean
 }
 
+interface ChangeRow extends Record<string, unknown> {
+  readonly id: string
+  readonly removed: boolean
+  readonly sport: Activity['sport'] | null
+  readonly name: string | null
+  readonly started_at: Date | string | null
+  readonly duration_seconds: number | null
+  readonly distance_meters: number | null
+  readonly average_heart_rate: number | null
+  readonly average_power: number | null
+  readonly training_load: number | null
+  readonly stored_seq: string | number
+}
+
 /*
- * Activities are only ever added, never changed or removed, so what changed
- * since a position is what was stored after it.
+ * What changed for the Athlete after a place in their Update: Activities
+ * added or changed, and Activities removed, in the one order every writer
+ * numbers them in as it commits. One statement, so both come from the same
+ * snapshot.
  */
-export const activitiesStoredAfter = async (
+export const activityChangesAfter = async (
   { tx, athleteId }: AthleteScope,
   after: StoredPosition | null,
   limit: number
-): Promise<ActivitiesStored> => {
-  const rows = await tx
-    .select({
-      ...ACTIVITY,
-      // Text keeps the microseconds a JavaScript Date would drop, so a position never repeats a row.
-      storedAt: sql<string>`to_char(${activities.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
-    })
-    .from(activities)
-    .where(
-      and(
-        eq(activities.athleteId, athleteId),
-        after === null
-          ? undefined
-          : sql`(${activities.createdAt}, ${activities.id}) > (${after.storedAt}::timestamptz, ${after.id}::uuid)`
-      )
-    )
-    .orderBy(asc(activities.createdAt), asc(activities.id))
-    .limit(limit + 1)
+): Promise<ActivityChanges> => {
+  const from = after ?? 0
+  const { rows } = await tx.execute<ChangeRow>(sql`
+    select * from (
+      select id, false as removed, sport, name, started_at, duration_seconds,
+        distance_meters, average_heart_rate, average_power, training_load, stored_seq
+      from ${activities}
+      where athlete_id = ${athleteId} and stored_seq > ${from}
+      union all
+      select id, true, null, null, null, null, null, null, null, null, stored_seq
+      from ${removedActivities}
+      where athlete_id = ${athleteId} and stored_seq > ${from}
+    ) as changes
+    order by stored_seq
+    limit ${limit + 1}
+  `)
   const page = rows.slice(0, limit)
   const last = page.at(-1)
   return {
-    activities: page.map((row): Activity => ({
-      id: row.id,
-      athleteId: row.athleteId,
-      sport: row.sport,
-      name: row.name,
-      startedAt: row.startedAt,
-      durationSeconds: row.durationSeconds,
-      distanceMeters: row.distanceMeters,
-      averageHeartRate: row.averageHeartRate,
-      averagePower: row.averagePower,
-      trainingLoad: row.trainingLoad,
-    })),
-    position:
-      last === undefined ? after : { storedAt: last.storedAt, id: last.id },
+    changed: page.flatMap((row): Activity[] =>
+      row.removed
+        ? []
+        : [
+            {
+              id: row.id,
+              athleteId,
+              sport: row.sport ?? 'running',
+              name: row.name ?? '',
+              startedAt: new Date(row.started_at ?? 0),
+              durationSeconds: Number(row.duration_seconds),
+              distanceMeters: row.distance_meters,
+              averageHeartRate: row.average_heart_rate,
+              averagePower: row.average_power,
+              trainingLoad: Number(row.training_load),
+            },
+          ]
+    ),
+    removed: page.flatMap((row) => (row.removed ? [row.id] : [])),
+    position: last === undefined ? after : Number(last.stored_seq),
     hasMore: rows.length > limit,
   }
 }

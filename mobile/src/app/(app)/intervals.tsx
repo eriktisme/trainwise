@@ -66,6 +66,7 @@ function Connection({
     )
 
   const connected = state.status === 'connected'
+  const lost = state.status === 'lost'
   const confirmDisconnect = () =>
     Alert.alert(
       'Disconnect Intervals.icu?',
@@ -78,6 +79,35 @@ function Connection({
           onPress: () => act('disconnect'),
         },
       ]
+    )
+
+  if (lost)
+    return (
+      <Card>
+        <View className="gap-1">
+          <Text variant="heading">Connection lost</Text>
+          <Text variant="caption">
+            {`Since ${formatDate(new Date(state.lostAt))}, Intervals.icu no longer lets TrainWise read your training, usually because TrainWise was removed or its access changed there. Connect again to bring in new runs and rides.`}
+          </Text>
+        </View>
+        {busy ? (
+          <LoadingState label="Waiting for Intervals.icu" />
+        ) : (
+          <View className="gap-3">
+            <Button
+              testID="connect"
+              label="Connect again"
+              onPress={() => act('connect')}
+            />
+            <Button
+              testID="disconnect"
+              label="Disconnect Intervals.icu"
+              variant="outline"
+              onPress={confirmDisconnect}
+            />
+          </View>
+        )}
+      </Card>
     )
 
   return (

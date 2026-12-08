@@ -10,7 +10,10 @@ import {
   migrateLocal,
   setLocalWorkerPassword,
 } from './domain/db/migrate-local'
-import { localIntervalsBindings } from './tests/fake-intervals/local'
+import {
+  LOCAL_WEBHOOK_SECRET,
+  localIntervalsBindings,
+} from './tests/fake-intervals/local'
 import {
   LOCAL_SEED,
   seedSyntheticAthletes,
@@ -140,6 +143,7 @@ export default defineManifest({
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
+        INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
         ...(await intervalsBindings(settings, addressOf)),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()

@@ -9,6 +9,12 @@ export interface AthletesConnections {
   readonly save: (connection: StoredConnection) => Promise<void>
   /** Deletes the Athlete's Connection to the Provider, and answers what it held. */
   readonly take: (provider: Provider) => Promise<StoredConnection | undefined>
+  /** Marks the Connection made at `connectedAt` lost, so a newer one is never marked for an older token. */
+  readonly markLost: (
+    provider: Provider,
+    connectedAt: Date,
+    at: Date
+  ) => Promise<void>
 }
 
 /** Keeps tokens and approvals unreadable to anyone without the Worker's key. */

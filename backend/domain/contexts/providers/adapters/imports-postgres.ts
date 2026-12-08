@@ -80,6 +80,7 @@ export const holdConnection = async (
       scope: connections.scope,
       sealedAccessToken: connections.sealedAccessToken,
       connectedAt: connections.connectedAt,
+      lostAt: connections.lostAt,
     })
     .from(connections)
     .where(

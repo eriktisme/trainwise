@@ -38,7 +38,10 @@ const challengeOf = async (verifier: string) =>
 
 export const fakeIntervals = () => {
   const grants = new Map<string, Grant>()
-  const tokens = new Set<string>()
+  // Each live token, and the Intervals.icu Athlete it reads.
+  const tokens = new Map<string, string>()
+  // The account the next approval connects, which a test may switch to another.
+  let nextAthleteId: string = FAKE_ATHLETE.id
   const issued: string[] = []
   const revoked: string[] = []
   const app = new Hono()
@@ -158,13 +161,13 @@ export const fakeIntervals = () => {
     )
       return c.json({ error: 'invalid_grant' }, 400)
     const accessToken = `fake-token-${randomId()}`
-    tokens.add(accessToken)
+    tokens.set(accessToken, nextAthleteId)
     issued.push(accessToken)
     return c.json({
       token_type: 'Bearer',
       access_token: accessToken,
       scope: grant.scope,
-      athlete: FAKE_ATHLETE,
+      athlete: { ...FAKE_ATHLETE, id: nextAthleteId },
     })
   })
 
@@ -178,12 +181,58 @@ export const fakeIntervals = () => {
     return c.json({})
   })
 
-  addSportSettings(app, FAKE_ATHLETE, (token) => tokens.has(token))
+  addSportSettings(app, FAKE_ATHLETE.name, (token) => tokens.get(token))
+
+  // For tests: the next approval connects this Intervals.icu account, as an Athlete signed in to another one would.
+  app.post('/_fake/athlete', async (c) => {
+    nextAthleteId = (await c.req.json<{ id: string }>()).id
+    return c.json({ id: nextAthleteId })
+  })
 
   // For tests: every token handed out and every token revoked, in order.
   app.get('/_fake/tokens', (c) => c.json({ issued, revoked }))
 
-  addFakeActivities(app, FAKE_ATHLETE.id, (token) => tokens.has(token))
+  addFakeActivities(app, (token) => tokens.get(token))
+
+  /*
+   * Sends a webhook as Intervals.icu does, to the app's webhook URL with the
+   * Authorization header set on its management page, and answers how the
+   * app answered. Each event names the fake Athlete, and gets the time now
+   * unless the test gives one, as a repeated delivery keeps its own.
+   */
+  app.post('/_fake/webhooks/send', async (c) => {
+    const { to, authorization, events } = await c.req.json<{
+      to: string
+      authorization?: string
+      events: {
+        type: string
+        activityId?: string
+        timestamp?: string
+        athleteId?: string
+      }[]
+    }>()
+    const body = {
+      events: events.map((event) => ({
+        athlete_id: event.athleteId ?? FAKE_ATHLETE.id,
+        type: event.type,
+        timestamp: event.timestamp ?? new Date().toISOString(),
+        ...(event.activityId === undefined
+          ? {}
+          : { activity: { id: event.activityId } }),
+      })),
+    }
+    const response = await fetch(to, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authorization === undefined
+          ? {}
+          : { Authorization: authorization }),
+      },
+      body: JSON.stringify(body),
+    })
+    return c.json({ status: response.status, sent: body })
+  })
 
   return app
 }

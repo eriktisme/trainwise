@@ -36,6 +36,11 @@ const inMemoryConnections = () => {
       rows.delete(provider)
       return taken
     },
+    markLost: async (provider, connectedAt, at) => {
+      const held = rows.get(provider)
+      if (held?.connectedAt.getTime() === connectedAt.getTime())
+        rows.set(provider, { ...held, lostAt: at })
+    },
   }
   return { port, rows }
 }
