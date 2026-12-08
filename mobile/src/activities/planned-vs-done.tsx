@@ -132,8 +132,9 @@ export function StepByStep({
               ))}
             </View>
           )}
-          {rows.map((row) => (
-            <Row key={row.name} row={row} stacked={stacked} />
+          {rows.map((row, index) => (
+            // Names repeat, as every recovery is "Recovery".
+            <Row key={index} row={row} stacked={stacked} />
           ))}
         </View>
       )}
