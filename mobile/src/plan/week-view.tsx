@@ -25,6 +25,7 @@ import {
   type SeasonSpan,
   type SeasonWeek,
   type WeekDay,
+  type WeekTrack,
   weekSpan,
   weekTotals,
 } from './week'
@@ -76,13 +77,52 @@ function Step({
   )
 }
 
+function Waiting({
+  activity,
+}: {
+  readonly activity: WeekDay['waiting'][number]
+}) {
+  return (
+    <Pressable
+      testID="waiting-activity"
+      accessibilityRole="button"
+      accessibilityLabel={`${activity.title}, ${activity.detail}, matched nothing in your plan`}
+      accessibilityHint="Say what it was"
+      onPress={() => router.push(`/activity/${activity.id}?from=Plan`)}
+      className="min-h-11 flex-row flex-wrap items-center gap-x-2 active:opacity-70"
+    >
+      <View className={`size-2 rounded-full ${SPORT_FILLS[activity.sport]}`} />
+      <View className="flex-1">
+        <Text className="font-medium">{activity.title}</Text>
+        <Text variant="caption">{`${activity.detail} · not in the plan`}</Text>
+      </View>
+      <View className="flex-row items-center gap-0.5">
+        <NativeText className="font-sans text-xs font-semibold text-accent">
+          What was it?
+        </NativeText>
+        <Icon
+          name="forward"
+          className="size-3.5"
+          colorClassName="accent-accent"
+        />
+      </View>
+    </Pressable>
+  )
+}
+
 function Day({ day }: { readonly day: WeekDay }) {
   const { fontScale } = useWindowDimensions()
   const stacked = stacks(fontScale)
   const spoken = [
     `${day.longWeekday} ${day.date}${day.isToday ? ', today' : ''}`,
     ...(day.workouts.length === 0
-      ? [day.place === 'during' ? 'Rest' : OUTSIDE_WORDS[day.place]]
+      ? [
+          day.waiting.length > 0
+            ? 'Nothing planned'
+            : day.place === 'during'
+              ? 'Rest'
+              : OUTSIDE_WORDS[day.place],
+        ]
       : day.workouts.map((workout) =>
           [
             workout.title,
@@ -99,11 +139,13 @@ function Day({ day }: { readonly day: WeekDay }) {
   return (
     <View
       testID={day.isToday ? 'plan-today' : 'plan-day'}
-      accessible
-      accessibilityLabel={spoken}
       className={`gap-x-3 gap-y-1 border-b border-border py-2.5 ${stacked ? '' : 'flex-row'}`}
     >
-      <View className={stacked ? 'flex-row items-baseline gap-2' : 'w-9'}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className={stacked ? 'flex-row items-baseline gap-2' : 'w-9'}
+      >
         <NativeText
           className={`font-sans text-base font-bold ${day.isToday ? 'text-accent' : 'text-foreground'}`}
         >
@@ -112,56 +154,73 @@ function Day({ day }: { readonly day: WeekDay }) {
         <Text variant="caption">{String(day.date)}</Text>
       </View>
       <View className="flex-1 gap-2">
-        {day.workouts.length === 0 ? (
-          <View className="flex-row items-center gap-2">
-            <View
-              className={`size-2 rounded-full ${day.place === 'during' ? 'bg-border' : 'border border-border'}`}
-            />
-            <View className="flex-1">
-              <Text
-                tone="muted"
-                className={day.place === 'during' ? 'font-medium' : 'italic'}
-              >
-                {day.place === 'during' ? 'Rest' : OUTSIDE_WORDS[day.place]}
-              </Text>
-            </View>
-          </View>
-        ) : (
-          day.workouts.map((workout) => (
-            <View key={workout.key} className="gap-1.5">
-              <View className="flex-row items-center gap-x-2">
+        <View accessible accessibilityLabel={spoken} className="gap-2">
+          {day.workouts.length === 0 ? (
+            day.waiting.length > 0 ? null : (
+              <View className="flex-row items-center gap-2">
                 <View
-                  className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
+                  className={`size-2 rounded-full ${day.place === 'during' ? 'bg-border' : 'border border-border'}`}
                 />
-                <View
-                  className={`flex-1 gap-x-2 ${stacked ? '' : 'flex-row items-center'}`}
-                >
-                  <View className={stacked ? '' : 'flex-1'}>
-                    <Text className="font-medium">{workout.title}</Text>
-                    <Text variant="caption">{workout.detail}</Text>
-                  </View>
-                  {workout.status === undefined ? null : (
-                    <NativeText
-                      className={`font-sans text-xs font-semibold ${STATUS_TONES[workout.status]}`}
-                    >
-                      {STATUS_WORDS[workout.status]}
-                    </NativeText>
-                  )}
+                <View className="flex-1">
+                  <Text
+                    tone="muted"
+                    className={
+                      day.place === 'during' ? 'font-medium' : 'italic'
+                    }
+                  >
+                    {day.place === 'during' ? 'Rest' : OUTSIDE_WORDS[day.place]}
+                  </Text>
                 </View>
               </View>
-              {workout.exercises.length === 0 ? null : (
-                // Under the title, past the dot, so the dot and status stay beside the title.
-                <View className="ml-4 gap-0.5">
-                  {workout.exercises.map(({ key, text }) => (
-                    <Text key={key} variant="caption">
-                      {text}
-                    </Text>
-                  ))}
+            )
+          ) : (
+            day.workouts.map((workout) => (
+              <View
+                key={workout.key}
+                testID={
+                  workout.status === undefined
+                    ? undefined
+                    : `workout-${workout.status}-${workout.sport}`
+                }
+                className="gap-1.5"
+              >
+                <View className="flex-row items-center gap-x-2">
+                  <View
+                    className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
+                  />
+                  <View
+                    className={`flex-1 gap-x-2 ${stacked ? '' : 'flex-row items-center'}`}
+                  >
+                    <View className={stacked ? '' : 'flex-1'}>
+                      <Text className="font-medium">{workout.title}</Text>
+                      <Text variant="caption">{workout.detail}</Text>
+                    </View>
+                    {workout.status === undefined ? null : (
+                      <NativeText
+                        className={`font-sans text-xs font-semibold ${STATUS_TONES[workout.status]}`}
+                      >
+                        {STATUS_WORDS[workout.status]}
+                      </NativeText>
+                    )}
+                  </View>
                 </View>
-              )}
-            </View>
-          ))
-        )}
+                {workout.exercises.length === 0 ? null : (
+                  // Under the title, past the dot, so the dot and status stay beside the title.
+                  <View className="ml-4 gap-0.5">
+                    {workout.exercises.map(({ key, text }) => (
+                      <Text key={key} variant="caption">
+                        {text}
+                      </Text>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ))
+          )}
+        </View>
+        {day.waiting.map((activity) => (
+          <Waiting key={activity.id} activity={activity} />
+        ))}
       </View>
     </View>
   )
@@ -178,7 +237,8 @@ export function WeekView({
   done,
   availability,
   season,
-  doneWorkouts,
+  track,
+  watch,
   today,
 }: {
   readonly week: SeasonWeek
@@ -187,8 +247,9 @@ export function WeekView({
   /** Whether this is the Week the view opens on: today's, or the nearest one outside the season. */
   readonly isThisWeek: boolean
   readonly season: SeasonSpan
-  /** The IDs of the Workouts an Activity carried out. */
-  readonly doneWorkouts: ReadonlySet<string>
+  readonly track: WeekTrack
+  /** How the coming week stands on the watch, for the current plan only; a Draft is never sent. */
+  readonly watch: string | undefined
   readonly onStep: (step: 'previous' | 'next' | 'today') => void
   readonly goalEvents: readonly GoalEventFacts[]
   /** Seconds trained in the Week so far. */
@@ -267,10 +328,30 @@ export function WeekView({
       </View>
 
       <View>
-        {daysOf(week, goalEvents, today, season, doneWorkouts).map((day) => (
+        {daysOf(week, goalEvents, today, season, track).map((day) => (
           <Day key={day.day} day={day} />
         ))}
       </View>
+
+      {watch === undefined ? null : (
+        <Pressable
+          testID="open-watch"
+          accessibilityRole="button"
+          accessibilityLabel={`On your watch, ${watch}`}
+          onPress={() => router.push('/watch')}
+          className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
+        >
+          <View className="flex-1 gap-0.5">
+            <Text className="font-semibold">On your watch</Text>
+            <Text variant="caption">{watch}</Text>
+          </View>
+          <Icon
+            name="forward"
+            className="size-4.5"
+            colorClassName="accent-muted"
+          />
+        </Pressable>
+      )}
 
       <Pressable
         testID="edit-availability"

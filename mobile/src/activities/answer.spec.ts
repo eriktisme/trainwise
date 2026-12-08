@@ -1,4 +1,4 @@
-import type { Activity } from '@repo/contracts'
+import type { Activity, ExplainActivity } from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
@@ -56,10 +56,7 @@ const holding = async (...activities: Activity[]) => {
 }
 
 let made = 0
-const answer = (
-  db: PhoneDatabase,
-  payload: Parameters<typeof saveCommand>[1]['payload']
-) => {
+const answer = (db: PhoneDatabase, payload: ExplainActivity) => {
   made += 1
   saveCommand(db, {
     id: `0193a1b2-0000-7000-8000-${String(made).padStart(12, '3')}`,

@@ -287,7 +287,10 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   A phone that held Versions before it could keep Exercises forgets them as it upgrades, in the `exercise-lists` migration, since a Version never changes and the next Update would otherwise never send them again.
   It counts the time already trained that week from the Athlete's Activities.
   A day before the plan starts or after it ends says so rather than reading as rest, and once the season is over the tab says when it ended and offers to draft the next one, from `seasonPlace` in `src/plan/week.ts`.
-  A Workout reads Done once an Activity matched to it, or named in the Athlete's answer, reaches the phone: each Activity keeps the `workoutId` its Match names, and each Workout of a Version carries that ID. Missed waits for missed Workouts to reach the phone, and `WorkoutStatus` already has room for it.
+  A Workout reads Done once an Activity matched to it, or named in the Athlete's answer, reaches the phone: each Activity keeps the `workoutId` its Match names, and each Workout of a Version carries that ID.
+  It reads Missed once the server has marked it missed, from the `missed_workouts` table, and Done wins when both are true.
+  An Activity that matched nothing shows on its day with What was it?, and opens the Activity to answer.
+  For the current plan, On your watch leads to the watch screen, below.
 - **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, Look at the draft, which shows it in place of the current one, and Approve.
   Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
   It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
@@ -296,6 +299,26 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
 With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and runs an Update to bring the Draft back, or, with no Availability yet, the way to set it.
 While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.
 `maestro/plan.yaml` walks it: drafting a first plan, approving it, the season, and stepping through the weeks.
+
+### Planned versus done
+
+An Activity's screen shows how it went against its Workout once the server has matched them, from board ActivityDetail on the design canvas.
+The Workout's name becomes the title, a headline says whether it was done as planned, Time and Load say what was planned, and Step by step puts each planned step beside what was done in it.
+Each step is measured the way its Sport is coached, pace first for running and power first for cycling, and says on target, or which way it was off, in words as well as colour, from `stepRows` in `src/activities/compare.ts`.
+
+An Activity that matched nothing asks once what it was, from board ActivityUnmatched: in place of a Workout, extra training, or a commute or not training.
+In place of is offered only when there is a Workout to name, the nearest one of the same Sport within a week that no other Activity counts as, from `replaceableWorkout` in `src/activities/unmatched.ts`.
+The answer saves `explainActivity`, whose apply in `src/activities/answer.ts` shows it at once and with no signal, and can be changed later.
+There is no effort rating yet, as the server has nowhere to keep one.
+
+### On your watch
+
+The watch screen, from board WatchSync, lists today and the six days after, and where each Workout stands on its way to the Athlete's Garmin: on the watch, on the way, or not sent, each with words and a mark.
+Strength and mobility stay in the app, as the watch cannot follow sets.
+When a Workout did not send, a card says why and what happens next, with the way to connect Intervals.icu again when that is the cause, from `watchProblem` in `src/plan/watch.ts`.
+It reads the `workout_deliveries` table, which each Update replaces whole, so it opens with no signal and says how things stood at the last update.
+
+`maestro/planned-vs-done.yaml` walks both screens and the Week: it makes a watch sync through the fake Intervals.icu, so `pnpm --filter mobile e2e` passes it this checkout's API and fake Intervals.icu addresses, from `scripts/e2e.mjs`.
 
 ## Home
 

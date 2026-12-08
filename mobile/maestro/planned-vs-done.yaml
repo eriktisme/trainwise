@@ -1,0 +1,115 @@
+# An Athlete's watch syncs a ride the plan has no place for: the Week shows it waiting, they say what it was, and it is filed.
+# On a day with a planned run, a run syncs too and shows against its Workout, step by step.
+# Then the Athlete checks what is on their watch for the coming week.
+# Run it with `pnpm --filter mobile e2e maestro/planned-vs-done.yaml`, which passes the local API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+# Signs in, sets when the Athlete can train, and approves a plan.
+- runFlow: plan.yaml
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-ride
+      TYPE: Ride
+      NAME: E2E lunch ride
+      HOURS_AGO: '0.5'
+      MOVING: '5520'
+# The webhook starts the sync on the server, and the Update after it brings the ride with its Match.
+- tapOn:
+    id: tab-home
+- repeat:
+    times: 10
+    while:
+      notVisible: E2E lunch ride
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- tapOn:
+    id: tab-plan
+- tapOn: Week
+- scrollUntilVisible:
+    element:
+      id: waiting-activity
+      text: E2E lunch ride.*
+    timeout: 20000
+- takeScreenshot: week-waiting-${THEME || 'default'}
+- tapOn:
+    id: waiting-activity
+    text: E2E lunch ride.*
+- extendedWaitUntil:
+    visible:
+      id: answer-form
+    timeout: 10000
+- takeScreenshot: activity-unmatched-${THEME || 'default'}
+# Saving with nothing chosen asks for a choice rather than guessing.
+- scrollUntilVisible:
+    element:
+      id: save-answer
+- tapOn:
+    id: save-answer
+- assertVisible: Choose what it was.
+- tapOn:
+    id: answer-extra
+- tapOn:
+    id: save-answer
+# The answer shows at once, from the phone, before the server has it.
+- extendedWaitUntil:
+    visible:
+      id: activity-answer
+    timeout: 10000
+- tapOn: Back to Plan
+- assertNotVisible:
+    id: waiting-activity
+    text: E2E lunch ride.*
+# Only on a day with a planned run, so the flow passes on any day.
+- runFlow:
+    when:
+      visible:
+        id: workout-today-running
+    commands:
+      - runScript:
+          file: scripts/watch-sync.js
+          env:
+            PREFIX: e2e-run
+            TYPE: Run
+            NAME: E2E evening run
+            HOURS_AGO: '0.25'
+            MOVING: '2700'
+            INTERVALS_JSON: '[{"type":"WARMUP","moving_time":900,"distance":2687},{"type":"WORK","moving_time":1200,"distance":3934},{"type":"COOLDOWN","moving_time":600,"distance":1765}]'
+      - tapOn:
+          id: tab-home
+      - repeat:
+          times: 10
+          while:
+            notVisible: E2E evening run
+          commands:
+            - swipe:
+                start: 50%, 30%
+                end: 50%, 80%
+            - waitForAnimationToEnd
+      - tapOn: E2E evening run
+      - extendedWaitUntil:
+          visible:
+            id: comparison-headline
+          timeout: 10000
+      - assertVisible:
+          id: step-by-step
+      - takeScreenshot: activity-matched-${THEME || 'default'}
+      - tapOn: Back to Home
+      - tapOn:
+          id: tab-plan
+# What is on the watch for today and the six days after.
+- scrollUntilVisible:
+    element:
+      id: open-watch
+    timeout: 20000
+- tapOn:
+    id: open-watch
+- extendedWaitUntil:
+    visible:
+      id: watch-rows
+    timeout: 10000
+- takeScreenshot: watch-${THEME || 'default'}
+- tapOn: Back to Plan

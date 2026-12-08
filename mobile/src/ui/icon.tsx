@@ -13,6 +13,7 @@ const PATHS = {
   analytics: 'M5 20V11M12 20V5M19 20v-6',
   back: 'M15 6l-6 6 6 6',
   forward: 'M9 6l6 6-6 6',
+  check: 'M5 12l5 5 9-10',
   external:
     'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5',
   caution:
