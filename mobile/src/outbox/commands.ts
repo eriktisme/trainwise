@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
+import { applyApprove } from '@/plan/rows'
 import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
 import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
 import type { PhoneDatabase } from '@/update/update'
@@ -81,9 +82,9 @@ export const COMMAND_APPLIES = {
   removeInterruption: (tx, { id }) => {
     tx.delete(schema.interruptions).where(eq(schema.interruptions.id, id)).run()
   },
-  // The phone keeps no Season Plan yet, so neither changes what a screen shows.
+  // Only the Training Engine drafts, so the Draft arrives with an Update.
   draftSeasonPlan: () => undefined,
-  approveSeasonPlan: () => undefined,
+  approveSeasonPlan: applyApprove,
   // The phone keeps no Match yet, so an answer changes nothing a screen shows.
   explainActivity: () => undefined,
 } satisfies Applies

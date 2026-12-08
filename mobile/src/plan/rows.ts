@@ -1,0 +1,115 @@
+import type { SeasonPlans, SeasonPlanVersion } from '@repo/contracts'
+import { and, eq, inArray } from 'drizzle-orm'
+
+import * as schema from '@/db/schema'
+import type { Apply } from '@/outbox/replay'
+import type { PhoneDatabase } from '@/update/update'
+
+export type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
+
+export const SEASON_PLAN_TABLES = [schema.seasonPlanVersions]
+
+const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
+  id: version.id,
+  basedOnId: version.basedOnId,
+  draftedAt: new Date(version.draftedAt),
+  approved,
+  approvedAt: version.approvedAt === null ? null : new Date(version.approvedAt),
+  startsOn: version.startsOn,
+  phases: version.phases,
+})
+
+// A Version never changes, so its ID and approval say whether the phone already holds it.
+const keyOf = ({ id, approvedAt }: Pick<PlanRow, 'id' | 'approvedAt'>) =>
+  `${id}:${approvedAt?.getTime() ?? ''}`
+
+/** Replaces both copies with an Update page's current Season Plan and Draft, unless the phone already holds those. */
+export const replaceSeasonPlans = (
+  tx: PhoneDatabase,
+  { current, draft }: SeasonPlans
+): void => {
+  const rows = [
+    ...(current === null ? [] : [toRow(current, true)]),
+    ...(draft === null ? [] : [toRow(draft, false)]),
+  ]
+  const held = tx
+    .select({
+      id: schema.confirmedSeasonPlanVersions.id,
+      approvedAt: schema.confirmedSeasonPlanVersions.approvedAt,
+    })
+    .from(schema.confirmedSeasonPlanVersions)
+    .all()
+  // Hermes has no toSorted, and map makes copies to sort in place.
+  if (held.map(keyOf).sort().join() === rows.map(keyOf).sort().join()) return
+  for (const table of [
+    schema.confirmedSeasonPlanVersions,
+    schema.seasonPlanVersions,
+  ]) {
+    tx.delete(table).run()
+    for (const row of rows) tx.insert(table).values(row).run()
+  }
+}
+
+/**
+ * Makes the Draft the current Season Plan on the phone, by TrainWise's own
+ * rule: only the newest Draft, made from the plan that is current now.
+ * Anything else TrainWise refuses, so the phone leaves it as it is.
+ */
+export const applyApprove: Apply<'approveSeasonPlan'> = (tx, { id }) => {
+  const rows = tx.select().from(schema.seasonPlanVersions).all()
+  const draft = rows.find((row) => row.id === id)
+  if (draft === undefined || draft.approved) return
+  const current = rows.find((row) => row.approved)
+  if (draft.basedOnId !== (current?.id ?? null)) return
+  if (rows.some((row) => row.draftedAt > draft.draftedAt)) return
+  if (current !== undefined)
+    tx.delete(schema.seasonPlanVersions)
+      .where(eq(schema.seasonPlanVersions.id, current.id))
+      .run()
+  tx.update(schema.seasonPlanVersions)
+    .set({ approved: true })
+    .where(eq(schema.seasonPlanVersions.id, id))
+    .run()
+}
+
+export interface SeasonPlansOnPhone {
+  /** The current Season Plan, or undefined before the Athlete approved one. */
+  readonly current: PlanRow | undefined
+  /** The Draft waiting for approval, or undefined when there is none. */
+  readonly draft: PlanRow | undefined
+}
+
+export const readSeasonPlans = (db: PhoneDatabase): SeasonPlansOnPhone => {
+  const rows = db.select().from(schema.seasonPlanVersions).all()
+  return {
+    current: rows.find((row) => row.approved),
+    draft: rows.find((row) => !row.approved),
+  }
+}
+
+export const DRAFTING_TABLES = [schema.outbox, schema.seasonPlanVersions]
+
+/**
+ * Whether the Athlete asked for a Draft that has not reached the phone yet,
+ * since the phone cannot run the Training Engine and waits for an Update.
+ */
+export const isDrafting = (db: PhoneDatabase): boolean => {
+  const asked = db
+    .select({ payload: schema.outbox.payload })
+    .from(schema.outbox)
+    .where(
+      and(
+        eq(schema.outbox.name, 'draftSeasonPlan'),
+        inArray(schema.outbox.status, ['waiting', 'accepted'])
+      )
+    )
+    .all()
+    .map(({ payload }) => (payload as { readonly id: string }).id)
+  if (asked.length === 0) return false
+  const arrived = db
+    .select({ id: schema.seasonPlanVersions.id })
+    .from(schema.seasonPlanVersions)
+    .where(inArray(schema.seasonPlanVersions.id, asked))
+    .all()
+  return arrived.length < asked.length
+}

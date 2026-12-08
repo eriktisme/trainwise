@@ -11,6 +11,7 @@ import m0007 from './20261207172308_thresholds/migration.sql';
 import m0008 from './20261207190553_goal-events/migration.sql';
 import m0009 from './20261207191546_activity-load/migration.sql';
 import m0010 from './20261207195310_availability-and-time-off/migration.sql';
+import m0011 from './20261208125345_season-plans/migration.sql';
 
   export default {
     migrations: {
@@ -24,7 +25,8 @@ import m0010 from './20261207195310_availability-and-time-off/migration.sql';
 "20261207172308_thresholds": m0007,
 "20261207190553_goal-events": m0008,
 "20261207191546_activity-load": m0009,
-"20261207195310_availability-and-time-off": m0010
+"20261207195310_availability-and-time-off": m0010,
+"20261208125345_season-plans": m0011
 }
   }
   

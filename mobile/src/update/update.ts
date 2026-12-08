@@ -12,6 +12,7 @@ import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
+import { replaceSeasonPlans } from '@/plan/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
 
@@ -206,6 +207,7 @@ export const storePage = (
       replaceAvailability(tx, page.availability)
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)
+    if (page.seasonPlans !== undefined) replaceSeasonPlans(tx, page.seasonPlans)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(
