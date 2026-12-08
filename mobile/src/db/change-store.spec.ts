@@ -37,7 +37,13 @@ const setUp = () => {
     pending.clear()
     for (const callback of callbacks) callback()
   }
-  return { store, write, runFrame, reads: () => reads }
+  return {
+    store,
+    write,
+    runFrame,
+    reads: () => reads,
+    framesPending: () => pending.size,
+  }
 }
 
 describe('changeStore', () => {
@@ -78,5 +84,26 @@ describe('changeStore', () => {
     write(3)
 
     expect(store.getSnapshot().rows).toBe(3)
+  })
+
+  it('answers a write made between the first read and the first reader subscribing', () => {
+    const { store, write, runFrame } = setUp()
+    expect(store.getSnapshot().rows).toBe(0)
+
+    write(1)
+    store.subscribe(() => {})
+    runFrame()
+
+    expect(store.getSnapshot().rows).toBe(1)
+  })
+
+  it('cancels a frame still to come once the last reader leaves', () => {
+    const { store, write, framesPending } = setUp()
+    const stop = store.subscribe(() => {})
+
+    write(1)
+    stop()
+
+    expect(framesPending()).toBe(0)
   })
 })

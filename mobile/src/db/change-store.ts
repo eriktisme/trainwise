@@ -13,9 +13,9 @@ export interface ChangeStore<T> {
 /**
  * Keeps what `read` answers until a table it reads changes, then reads again
  * at most once a frame, since SQLite tells of each row on its own. Every
- * reader moves to the new answer in that same frame: a screen and the layout
- * guarding it never see different answers, or a guard could send the screen
- * back to itself.
+ * reader of the same query moves to the new answer in that same frame: a
+ * screen and the layout guarding it never see different answers from one
+ * query, or a guard could send the screen back to itself.
  */
 export const changeStore = <T>({
   read,
@@ -43,7 +43,11 @@ export const changeStore = <T>({
   return {
     subscribe: (onChange) => {
       readers.add(onChange)
-      stopWatching ??= watch(changed)
+      if (stopWatching === undefined) {
+        stopWatching = watch(changed)
+        // A write between the first read and watching went unseen, so the check React makes after subscribing reads afresh.
+        snapshot = undefined
+      }
       return () => {
         readers.delete(onChange)
         if (readers.size > 0) return
