@@ -283,8 +283,10 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   `seasonEntries` and `milestones` in `src/plan/season.ts` work them out.
 - **Week** opens on the week today is in, steps a week at a time with Back to this week, and shows the week's planned time and Training Load, each Sport's share of the load, and every day's Workouts, named in words with their Sport, sets and Zone, from `src/plan/week.ts`.
   A strength Workout lists its Exercises under it, one a line, such as "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min", from `exerciseLines` in `src/plan/workout.ts`; one drafted before Exercises were structured shows only its time.
+  A narrow line wraps between its parts, each keeping the dot after it, so no line starts with a dot or holds one alone, and the Sport's dot stays beside the Workout's title however tall its lines grow.
   A Version keeps each distinct list of Exercises once, in `exercise_lists`, and `weeksOf` gives each strength Workout its own.
   A phone that held Versions before it could keep Exercises forgets them as it upgrades, in the `exercise-lists` migration, since a Version never changes and the next Update would otherwise never send them again.
+  The `step-targets` migration does the same for the steps and bands a Workout's screen shows, kept in `steps` and `targets`.
   It counts the time already trained that week from the Athlete's Activities.
   A day before the plan starts or after it ends says so rather than reading as rest, and once the season is over the tab says when it ended and offers to draft the next one, from `seasonPlace` in `src/plan/week.ts`.
   A Workout reads Done once an Activity matched to it, or named in the Athlete's answer, reaches the phone: each Activity keeps the `workoutId` its Match names, and each Workout of a Version carries that ID.
