@@ -46,6 +46,42 @@ describe('what a Draft changes', () => {
     ])
   })
 
+  it('knows a Phase by its kind and days, not its place, when one is added in front', () => {
+    const draft = {
+      phases: [
+        phase('base', '2026-11-30', 2),
+        phase('build', '2026-12-14', 2),
+        phase('build', '2027-01-04', 3),
+        phase('taper', '2027-01-25', 1),
+      ],
+    }
+
+    expect(whatChanged(current, draft, TODAY).slice(0, 3)).toEqual([
+      'Base is now 30 November to 13 December, was 30 November to 27 December.',
+      'Adds Build 1, 14 to 27 December.',
+      'Build 2 is now 4 to 24 January 2027, was 28 December 2026 to 24 January 2027.',
+    ])
+  })
+
+  it('says the Workouts change when only their load or Zone does', () => {
+    const harder = {
+      phases: current.phases.map((each) => ({
+        ...each,
+        weeks: each.weeks.map((week) => ({
+          ...week,
+          workouts: week.workouts.map((workout) => ({
+            ...workout,
+            trainingLoad: (workout.trainingLoad ?? 0) + 10,
+          })),
+        })),
+      })),
+    }
+
+    expect(whatChanged(current, harder, TODAY)).toEqual([
+      'Workouts change on 16 days, from 8 December.',
+    ])
+  })
+
   it('says when nothing the Athlete would see changes', () => {
     expect(whatChanged(current, current, TODAY)).toEqual([
       'The same phases and workouts, made from your latest changes.',

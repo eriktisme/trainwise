@@ -20,7 +20,7 @@ appId: dev.trainwise.app
     visible:
       id: plan-draft|plan-season
     timeout: 30000
-# A Draft waits for approval; approving shows it as the plan at once, before TrainWise answers.
+# A Draft waits for approval; approving shows it as the plan at once, then the Update that follows brings the day TrainWise approved it.
 - runFlow:
     when:
       visible:
@@ -29,8 +29,10 @@ appId: dev.trainwise.app
       - tapOn:
           id: approve-draft
       - extendedWaitUntil:
-          visible: Approved.*
-          timeout: 15000
+          visible:
+            id: plan-status
+            text: 'Approved \d+ .*'
+          timeout: 30000
 - assertVisible:
     id: plan-season
 - assertVisible:

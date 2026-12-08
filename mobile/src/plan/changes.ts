@@ -2,7 +2,7 @@ import type { PlannedPhase, PlannedWorkout } from '@repo/contracts'
 
 import { formatDay, formatDayOfYear, formatDays } from '@/format/format'
 
-import { dateOf } from './days'
+import { dateOf, daysBetween } from './days'
 import { phaseNames } from './season'
 
 interface Plan {
@@ -20,6 +20,8 @@ const workoutKey = (workout: PlannedWorkout) =>
     workout.kind,
     workout.template,
     workout.minutes,
+    workout.trainingLoad,
+    workout.zone,
     workout.intervals?.repeats,
     workout.intervals?.minutes,
     workout.goalEventId,
@@ -48,6 +50,68 @@ const averageHours = (plan: Plan, today: string): number | undefined => {
   return Math.round(minutes / weeks.length / 30) / 2
 }
 
+interface Named {
+  readonly name: string
+  readonly phase: PlannedPhase
+}
+
+const named = (phases: readonly PlannedPhase[]): Named[] =>
+  phaseNames(phases).flatMap((name, index) => {
+    const phase = phases[index]
+    return phase === undefined ? [] : [{ name, phase }]
+  })
+
+const overlapDays = (a: PlannedPhase, b: PlannedPhase): number => {
+  const start = a.startsOn > b.startsOn ? a.startsOn : b.startsOn
+  const end = a.endsOn < b.endsOn ? a.endsOn : b.endsOn
+  return start > end ? 0 : daysBetween(start, end) + 1
+}
+
+/**
+ * Pairs each Phase of the Draft with the one it replaces: the same kind on
+ * the same days first, then the same kind it overlaps most. A Phase has no ID
+ * and its name ("Build 2") moves when one is added in front, so neither will do.
+ */
+const pairPhases = (
+  before: readonly Named[],
+  after: readonly Named[]
+): Map<Named, Named> => {
+  const pairs = new Map<Named, Named>()
+  const free = new Set(before)
+  const take = (each: Named, was: Named | undefined) => {
+    if (was === undefined) return
+    pairs.set(each, was)
+    free.delete(was)
+  }
+  for (const each of after)
+    take(
+      each,
+      [...free].find(
+        ({ phase }) =>
+          phase.kind === each.phase.kind &&
+          phase.startsOn === each.phase.startsOn &&
+          phase.endsOn === each.phase.endsOn
+      )
+    )
+  for (const each of after) {
+    if (pairs.has(each)) continue
+    let best: Named | undefined
+    let most = 0
+    for (const was of free) {
+      const days =
+        was.phase.kind === each.phase.kind
+          ? overlapDays(was.phase, each.phase)
+          : 0
+      if (days > most) {
+        best = was
+        most = days
+      }
+    }
+    take(each, best)
+  }
+  return pairs
+}
+
 const hoursText = (hours: number) =>
   `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`
 
@@ -63,25 +127,24 @@ export const whatChanged = (
 ): string[] => {
   const now = dateOf(today)
   const lines: string[] = []
-  const before = phaseNames(current.phases).map((name, index) => ({
-    name,
-    phase: current.phases[index],
-  }))
-  const after = phaseNames(draft.phases).map((name, index) => ({
-    name,
-    phase: draft.phases[index],
-  }))
-  for (const { name, phase } of after) {
-    if (phase === undefined) continue
-    const was = before.find((each) => each.name === name)?.phase
-    if (was === undefined) lines.push(`Adds ${name}, ${spanOf(phase, now)}.`)
-    else if (was.startsOn !== phase.startsOn || was.endsOn !== phase.endsOn)
+  const before = named(current.phases)
+  const after = named(draft.phases)
+  const pairs = pairPhases(before, after)
+  for (const each of after) {
+    const was = pairs.get(each)
+    if (was === undefined)
+      lines.push(`Adds ${each.name}, ${spanOf(each.phase, now)}.`)
+    else if (
+      was.phase.startsOn !== each.phase.startsOn ||
+      was.phase.endsOn !== each.phase.endsOn
+    )
       lines.push(
-        `${name} is now ${spanOf(phase, now)}, was ${spanOf(was, now)}.`
+        `${each.name} is now ${spanOf(each.phase, now)}, was ${spanOf(was.phase, now)}.`
       )
   }
-  for (const { name } of before)
-    if (!after.some((each) => each.name === name)) lines.push(`Drops ${name}.`)
+  const kept = new Set(pairs.values())
+  for (const each of before)
+    if (!kept.has(each)) lines.push(`Drops ${each.name}.`)
 
   const hoursBefore = averageHours(current, today)
   const hoursAfter = averageHours(draft, today)
