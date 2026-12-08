@@ -1,0 +1,65 @@
+# An Athlete opens the Plan tab, asks for a first Draft if they have none, approves it, and reads the season and a week.
+# The Training Engine drafts on the server, so the Draft arrives with the Update that follows sending the request.
+appId: dev.trainwise.app
+---
+# Sets when the Athlete can train, which a Draft needs, and lands on Home signed in.
+- runFlow: availability.yaml
+- tapOn:
+    id: tab-plan
+- extendedWaitUntil:
+    visible:
+      id: plan-empty|plan-draft|plan-season|plan-drafting
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: plan-empty
+    commands:
+      - tapOn: Draft my plan
+- extendedWaitUntil:
+    visible:
+      id: plan-draft|plan-season
+    timeout: 30000
+# A Draft waits for approval; approving shows it as the plan at once, before TrainWise answers.
+- runFlow:
+    when:
+      visible:
+        id: approve-draft
+    commands:
+      - tapOn:
+          id: approve-draft
+      - extendedWaitUntil:
+          visible: Approved.*
+          timeout: 15000
+- assertVisible:
+    id: plan-season
+- assertVisible:
+    id: season-phase
+- tapOn: Week
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 5000
+- assertVisible:
+    id: week-load
+# The plan starts today, so the week it opens on holds today.
+- scrollUntilVisible:
+    element:
+      id: plan-today
+- scrollUntilVisible:
+    element:
+      id: next-week
+    direction: UP
+- tapOn:
+    id: next-week
+- extendedWaitUntil:
+    visible:
+      id: this-week
+    timeout: 5000
+- tapOn:
+    id: this-week
+- assertNotVisible:
+    id: this-week
+- tapOn: Season
+- assertVisible:
+    id: plan-season

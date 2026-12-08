@@ -102,12 +102,14 @@ export default function Plan() {
           drafting={drafting}
           state={screenState(false, update)}
           hasAvailability={availability !== undefined}
-          onDraft={() =>
+          onDraft={() => {
             saveChange(db, {
               name: 'draftSeasonPlan',
               payload: { id: newId(), startsOn: today },
             })
-          }
+            // An Update sends first, then brings the Draft the Training Engine made.
+            void updateNow(db)
+          }}
         />
       ) : (
         <>

@@ -20,6 +20,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [When you can train and time off](#when-you-can-train-and-time-off).
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
+- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval and what it changes, described under [The Season Plan](#the-season-plan).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -252,7 +253,7 @@ A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)`
 ## Goal Events
 
 An Athlete adds the events they train for, says how much each matters, and the time they would be happy with, as [`GLOSSARY.md`](../GLOSSARY.md) names Goal Events, Priority and Target.
-Until the Plan tab turns on in Stage 2, Home is where they are reached: its Goal events section lists the next three still ahead, soonest first, each opening its own, and its link opens `goal-events`, the list, soonest first.
+Home is where they are reached, since the Plan tab's boards have no list of them: its Goal events section lists the next three still ahead, soonest first, each opening its own, and its link opens `goal-events`, the list, soonest first.
 The list opens `goal-event`, the form that adds one, or with `?id=` changes or removes it.
 
 The form checks what TrainWise would refuse before it saves, in `src/goal-events/form.ts`: a name, a day that has not passed, a distance up to 2,000 km, times in hours and minutes with the stretch one faster than the one the Athlete would be happy with, and no more than 100 Goal Events.
@@ -268,6 +269,28 @@ Every Update page brings all of the Athlete's Goal Events, and the phone replace
 Changes still waiting in the outbox are replayed on top, as for any change, and a page from an older API without Goal Events leaves them alone.
 The day is a calendar date with no time, kept as `YYYY-MM-DD`, so it reads the same in any time zone.
 The form's date picker is `@react-native-community/datetimepicker`, a native module, so a build from before it needs `pnpm ios` again.
+
+## The Season Plan
+
+The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek on the design canvas, and is where they approve a Draft.
+It turns on in Stage 2, as [Tabs](#tabs) describes.
+
+Every Update page carries the current Season Plan and the newest Draft, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and the phone keeps both in `season_plan_versions`, with its confirmed copy, so the plan opens with no signal.
+A Version never changes, so a page bringing the same two, by ID and approval, writes nothing.
+
+- **Season** lists each Phase with its dates, what it is for, its run and ride share of the Training Load, in words as well as a bar, and its lightest and heaviest week, with "You are here" on today's.
+  Time off and Goal Events sit among the Phases on the days they fall, and Milestones list the days ahead when the long run and the long ride first reach their longest, and when each taper starts.
+  `seasonEntries` and `milestones` in `src/plan/season.ts` work them out.
+- **Week** opens on the week today is in, steps a week at a time with Back to this week, and shows the week's planned time and Training Load, each Sport's share of the load, and every day's Workouts, named in words with their Sport, sets and Zone, from `src/plan/week.ts`.
+  It counts the time already trained that week from the Athlete's Activities.
+  A Workout's done and missed come with matching Activities to Workouts in the training context; until then `daysOf` marks only today, and `WorkoutStatus` already has room for both.
+- **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, Look at the draft, which shows it in place of the current one, and Approve.
+  Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
+  The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
+
+With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and runs an Update to bring the Draft back, or, with no Availability yet, the way to set it.
+While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.
+`maestro/plan.yaml` walks it: drafting a first plan, approving it, the season, and stepping through the weeks.
 
 ## Home
 

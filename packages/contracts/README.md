@@ -19,7 +19,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`.
   An Interruption carries its type, dates, restriction and, for a busy period, whether training eases back in afterwards, and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
 - `src/season-plans.ts`: the payloads `DraftSeasonPlan`, which asks the Training Engine for a Draft of the Season Plan with an ID made on the phone and the phone's today, and `ApproveSeasonPlan`, which makes a Draft the current Season Plan; `COMMAND_PAYLOADS` names them `draftSeasonPlan` and `approveSeasonPlan`.
-  The Season Plan does not reach the phone in an Update yet; the season plan screens add it.
+  `SeasonPlanVersion`, with its `PlannedPhase`, `PlannedWeek` and `PlannedWorkout`, is one Version as the phone keeps it, and `SeasonPlans` the current one and the Draft waiting, as [Updates](#updates) describes.
   The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#season-plans).
 - `src/matches.ts`: `ActivityMatch`, what became of an Activity on a day an approved Season Plan covers, which each Activity in an Update carries as `match`: `matched` to a Workout without asking, `unmatched` and waiting for the Athlete, or their answer, `replaced`, `extra` or `not-training`.
   A matched or replacing one carries the Workout's ID and date and its `Comparison`: the whole Workout's time and Training Load, and each step's time, pace, power, heart rate and Training Load, each an `Amount` or an `InBand` with a `Verdict` of `under`, `on-target` or `over`, where under is shorter, slower or lower.
@@ -58,6 +58,12 @@ If that limit ever needs to rise much past 100, Goal Events should move to the c
 
 The cursor is opaque to the app, which stores it with the page's records in one transaction.
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
+
+Every page also carries `seasonPlans`: the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
+A Version is only the Phases, Weeks and Workouts the screens show: each Workout's day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, and none of the engine's input or reasons.
+Both of the longest golden seasons together come to about 60 KB, so they ride on every page whole, like Goal Events, rather than following the cursor.
+A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.
+An API older than the field leaves it out, and the phone keeps what it has.
 
 Every page also carries `import`, the Import as it stands right now rather than a change since the cursor, so the phone shows its progress with no signal and from any page.
 It is `null` when there is no Import, such as before connecting Intervals.icu or after disconnecting, and the phone then forgets the one it kept.
