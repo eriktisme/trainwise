@@ -382,7 +382,7 @@ function WorkoutCard({
         )}
         {/* On a Goal Event's day the reason is the event itself. */}
         {workout.isGoalEvent ? null : (
-          <Text testID="home-today-why" variant="caption" tone="foreground">
+          <Text testID="home-today-why" variant="caption">
             {`Why: ${whyThisWorkout(planned, week).join(' ')}`}
           </Text>
         )}
