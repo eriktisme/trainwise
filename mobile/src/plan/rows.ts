@@ -39,8 +39,12 @@ export const replaceSeasonPlans = (
     })
     .from(schema.confirmedSeasonPlanVersions)
     .all()
-  // Hermes has no toSorted, and map makes copies to sort in place.
-  if (held.map(keyOf).sort().join() === rows.map(keyOf).sort().join()) return
+  // Hermes has no toSorted, so copies are sorted in place.
+  const heldKeys = held.map(keyOf)
+  heldKeys.sort()
+  const newKeys = rows.map(keyOf)
+  newKeys.sort()
+  if (heldKeys.join() === newKeys.join()) return
   for (const table of [
     schema.confirmedSeasonPlanVersions,
     schema.seasonPlanVersions,

@@ -1,0 +1,249 @@
+import type { Availability } from '@repo/contracts'
+import { router } from 'expo-router'
+import { Pressable, Text as NativeText, View } from 'react-native'
+
+import { formatDuration } from '@/format/format'
+import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
+import { SPORT_FILLS } from '@/ui/sport'
+import { Text } from '@/ui/text'
+
+import type { GoalEventFacts } from './season'
+import {
+  daysOf,
+  describeAvailability,
+  describeShares,
+  hasBegun,
+  loadShares,
+  type SeasonWeek,
+  type WeekDay,
+  weekSpan,
+  weekTotals,
+} from './week'
+import { spokenDetail } from './workout'
+
+const STATUS_WORDS = { today: 'Today', done: 'Done', missed: 'Missed' }
+const STATUS_TONES = {
+  today: 'text-accent',
+  done: 'text-positive',
+  missed: 'text-caution',
+}
+
+function Step({
+  label,
+  icon,
+  disabled,
+  onPress,
+}: {
+  readonly label: string
+  readonly icon: 'back' | 'forward'
+  readonly disabled: boolean
+  readonly onPress: () => void
+}) {
+  return (
+    <Pressable
+      testID={icon === 'back' ? 'previous-week' : 'next-week'}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      className={`size-11 items-center justify-center ${disabled ? 'opacity-30' : 'active:opacity-70'}`}
+    >
+      <Icon
+        name={icon}
+        className="size-4.5"
+        colorClassName="accent-foreground"
+      />
+    </Pressable>
+  )
+}
+
+function Day({ day }: { readonly day: WeekDay }) {
+  const spoken = [
+    `${day.longWeekday} ${day.date}${day.isToday ? ', today' : ''}`,
+    ...(day.workouts.length === 0
+      ? ['Rest']
+      : day.workouts.map((workout) =>
+          [
+            workout.title,
+            spokenDetail(workout.detail),
+            workout.status === undefined || workout.status === 'today'
+              ? ''
+              : STATUS_WORDS[workout.status],
+          ]
+            .filter((part) => part !== '')
+            .join(', ')
+        )),
+  ].join('. ')
+  return (
+    <View
+      testID={day.isToday ? 'plan-today' : 'plan-day'}
+      accessible
+      accessibilityLabel={spoken}
+      className="flex-row gap-3 border-b border-border py-2.5"
+    >
+      <View className="w-9">
+        <NativeText
+          className={`font-sans text-base font-bold ${day.isToday ? 'text-accent' : 'text-foreground'}`}
+        >
+          {day.weekday}
+        </NativeText>
+        <Text variant="caption">{String(day.date)}</Text>
+      </View>
+      <View className="flex-1 gap-2">
+        {day.workouts.length === 0 ? (
+          <View className="flex-row items-center gap-2">
+            <View className="size-2 rounded-full bg-border" />
+            <View className="flex-1">
+              <Text tone="muted" className="font-medium">
+                Rest
+              </Text>
+            </View>
+          </View>
+        ) : (
+          day.workouts.map((workout) => (
+            <View key={workout.key} className="flex-row items-center gap-2">
+              <View
+                className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
+              />
+              <View className="flex-1">
+                <Text className="font-medium">{workout.title}</Text>
+                <Text variant="caption">{workout.detail}</Text>
+              </View>
+              {workout.status === undefined ? null : (
+                <NativeText
+                  className={`font-sans text-xs font-semibold ${STATUS_TONES[workout.status]}`}
+                >
+                  {STATUS_WORDS[workout.status]}
+                </NativeText>
+              )}
+            </View>
+          ))
+        )}
+      </View>
+    </View>
+  )
+}
+
+/** One Week of the season, day by day, with its load by Sport, and the way to the Weeks either side. */
+export function WeekView({
+  week,
+  isFirst,
+  isLast,
+  isThisWeek,
+  onStep,
+  goalEvents,
+  done,
+  availability,
+  today,
+}: {
+  readonly week: SeasonWeek
+  readonly isFirst: boolean
+  readonly isLast: boolean
+  readonly isThisWeek: boolean
+  readonly onStep: (step: 'previous' | 'next' | 'today') => void
+  readonly goalEvents: readonly GoalEventFacts[]
+  /** Seconds trained in the Week so far. */
+  readonly done: number
+  readonly availability: Availability | undefined
+  readonly today: string
+}) {
+  const shares = loadShares(week.workouts)
+  const span = weekSpan(week, today)
+  const place = `${week.phase} · week ${week.number} of ${week.of}`
+  return (
+    <View testID="plan-week" className="gap-4">
+      <View className="gap-1">
+        <View className="flex-row items-center justify-between">
+          <Step
+            label="Previous week"
+            icon="back"
+            disabled={isFirst}
+            onPress={() => onStep('previous')}
+          />
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={`${span}. ${place}`}
+            className="flex-1 items-center"
+          >
+            <Text testID="week-span" className="text-center font-semibold">
+              {span}
+            </Text>
+            <Text variant="caption" className="text-center">
+              {place}
+            </Text>
+          </View>
+          <Step
+            label="Next week"
+            icon="forward"
+            disabled={isLast}
+            onPress={() => onStep('next')}
+          />
+        </View>
+        {isThisWeek ? null : (
+          <View className="items-center">
+            <Button
+              testID="this-week"
+              variant="plain"
+              label="Back to this week"
+              onPress={() => onStep('today')}
+            />
+          </View>
+        )}
+      </View>
+
+      <View testID="week-load" className="gap-1.5">
+        <View className="flex-row flex-wrap justify-between gap-x-2">
+          <Text className="font-semibold">{weekTotals(week)}</Text>
+          {hasBegun(week, today) ? (
+            <Text variant="caption">{`${formatDuration(done)} done`}</Text>
+          ) : null}
+        </View>
+        {shares.length === 0 ? null : (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="h-2 flex-row gap-0.5 overflow-hidden rounded-full"
+          >
+            {shares.map(({ sport, percent }) => (
+              <View
+                key={sport}
+                className={SPORT_FILLS[sport]}
+                style={{ flex: percent }}
+              />
+            ))}
+          </View>
+        )}
+        <Text variant="caption">{describeShares(shares)}</Text>
+      </View>
+
+      <View accessibilityLabel="Days">
+        {daysOf(week, goalEvents, today).map((day) => (
+          <Day key={day.day} day={day} />
+        ))}
+      </View>
+
+      <Pressable
+        testID="edit-availability"
+        accessibilityRole="button"
+        accessibilityLabel={`Your availability, ${availability === undefined ? 'not set' : describeAvailability(availability)}. Edit`}
+        onPress={() => router.push('/availability')}
+        className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
+      >
+        <View className="flex-1 gap-0.5">
+          <Text className="font-semibold">Your availability</Text>
+          <Text variant="caption">
+            {availability === undefined
+              ? 'Not set yet'
+              : describeAvailability(availability)}
+          </Text>
+        </View>
+        <NativeText className="font-sans text-md font-medium text-accent">
+          Edit
+        </NativeText>
+      </Pressable>
+    </View>
+  )
+}

@@ -59,7 +59,7 @@ const save = (
   saveCommand(db, {
     id,
     name,
-    payload: payload as never,
+    payload,
     createdAt: new Date(),
   })
   return id

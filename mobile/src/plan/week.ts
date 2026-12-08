@@ -1,0 +1,233 @@
+import type { PlannedPhase, PlannedWorkout, Sport } from '@repo/contracts'
+
+import { formatDays, formatDuration, formatHours } from '@/format/format'
+import { sportLabel } from '@/ui/sport'
+
+import { addDays, dateOf, dayOf, daysBetween } from './days'
+import { phaseNames } from './season'
+import type { GoalEventFacts } from './season'
+import { workoutDetail, workoutTitle } from './workout'
+
+/** Every Week of the season in order, with the Phase it belongs to. */
+export const weeksOf = (phases: readonly PlannedPhase[]) => {
+  const names = phaseNames(phases)
+  return phases.flatMap((phase, index) =>
+    phase.weeks.map((week, at) => ({
+      ...week,
+      phase: names[index] ?? phase.kind,
+      number: at + 1,
+      of: phase.weeks.length,
+    }))
+  )
+}
+
+export type SeasonWeek = ReturnType<typeof weeksOf>[number]
+
+/** The Week today is in, or the first one when the season starts later, or the last once it is over. */
+export const weekOfToday = (
+  weeks: readonly SeasonWeek[],
+  today: string
+): number => {
+  const at = weeks.findIndex(
+    (week) => week.startsOn <= today && today < addDays(week.startsOn, 7)
+  )
+  if (at !== -1) return at
+  const first = weeks[0]
+  return first === undefined || today < first.startsOn ? 0 : weeks.length - 1
+}
+
+/** Where the Week view stands, moved a Week at a time and never past either end. */
+export const stepWeek = (
+  at: number,
+  step: 'previous' | 'next' | 'today',
+  weeks: readonly SeasonWeek[],
+  today: string
+): number => {
+  if (step === 'today') return weekOfToday(weeks, today)
+  const moved = at + (step === 'next' ? 1 : -1)
+  return Math.min(Math.max(moved, 0), Math.max(weeks.length - 1, 0))
+}
+
+const SHARE_SPORTS = ['running', 'cycling', 'strength'] as const
+
+const SHARE_NAMES: Readonly<Record<(typeof SHARE_SPORTS)[number], string>> = {
+  running: 'Run',
+  cycling: 'Ride',
+  strength: 'Strength',
+}
+
+/** Each Sport's share of the Week's Training Load, in whole percent, largest remainder first so they add up to 100. */
+export const loadShares = (
+  workouts: readonly PlannedWorkout[]
+): { readonly sport: Sport; readonly percent: number }[] => {
+  const load = (sport: Sport) =>
+    workouts
+      .filter((each) => each.sport === sport)
+      .reduce((sum, each) => sum + (each.trainingLoad ?? 0), 0)
+  const loads = SHARE_SPORTS.map((sport) => ({ sport, load: load(sport) }))
+  const total = loads.reduce((sum, each) => sum + each.load, 0)
+  if (total === 0) return []
+  const exact = loads.map((each) => ({
+    ...each,
+    percent: Math.floor((100 * each.load) / total),
+    rest: ((100 * each.load) / total) % 1,
+  }))
+  let left = 100 - exact.reduce((sum, each) => sum + each.percent, 0)
+  // Hermes has no toSorted, so a copy is sorted in place.
+  const byRest = [...exact]
+  byRest.sort((a, b) => b.rest - a.rest)
+  for (const each of byRest) {
+    if (left === 0) break
+    each.percent += 1
+    left -= 1
+  }
+  return exact
+    .filter((each) => each.load > 0)
+    .map(({ sport, percent }) => ({ sport, percent }))
+}
+
+/** "Run 52% · Ride 38% · Strength 10% of the week's load." */
+export const describeShares = (
+  shares: readonly { readonly sport: Sport; readonly percent: number }[]
+): string =>
+  shares.length === 0
+    ? 'No training planned this week.'
+    : `${shares
+        .map(
+          ({ sport, percent }) =>
+            `${SHARE_NAMES[sport as keyof typeof SHARE_NAMES] ?? sport} ${percent}%`
+        )
+        .join(' · ')} of the week's load.`
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
+const LONG_WEEKDAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const
+
+/**
+ * How a Workout went. Matching Activities to Workouts, and so done and
+ * missed, comes with the training context's matching; until then a Workout
+ * only says whether it is today.
+ */
+export type WorkoutStatus = 'today' | 'done' | 'missed' | undefined
+
+export interface DayWorkout {
+  readonly key: string
+  readonly sport: Sport
+  readonly title: string
+  readonly detail: string
+  readonly status: WorkoutStatus
+}
+
+export interface WeekDay {
+  readonly day: string
+  readonly weekday: string
+  readonly longWeekday: string
+  readonly date: number
+  readonly isToday: boolean
+  /** Empty on a rest day. */
+  readonly workouts: readonly DayWorkout[]
+}
+
+/** The Week's seven days, Monday first, each with its Workouts. */
+export const daysOf = (
+  week: SeasonWeek,
+  goalEvents: readonly GoalEventFacts[],
+  today: string
+): WeekDay[] => {
+  const events = new Map(goalEvents.map((event) => [event.id, event]))
+  return WEEKDAYS.map((weekday, index) => {
+    const day = addDays(week.startsOn, index)
+    const workouts = week.workouts
+      .filter((each) => each.date === day)
+      .map((workout, at): DayWorkout => {
+        const event =
+          workout.goalEventId === null
+            ? undefined
+            : events.get(workout.goalEventId)
+        return {
+          key: `${day}-${at}`,
+          sport: workout.sport,
+          title: workoutTitle(workout, event?.name),
+          // The Sport by name, so its colour is never the only way to tell.
+          detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, event?.priority)}`,
+          status: day === today ? 'today' : undefined,
+        }
+      })
+    return {
+      day,
+      weekday,
+      longWeekday: LONG_WEEKDAYS[index] ?? weekday,
+      date: dateOf(day).getDate(),
+      isToday: day === today,
+      workouts,
+    }
+  })
+}
+
+/** "12 to 18 January", the Week's days. */
+export const weekSpan = (week: SeasonWeek, today: string): string =>
+  formatDays(
+    dateOf(week.startsOn),
+    dateOf(addDays(week.startsOn, 6)),
+    dateOf(today)
+  )
+
+/** "9 h 30 planned · load 520". */
+export const weekTotals = (week: SeasonWeek): string =>
+  `${formatDuration(week.minutes * 60)} planned · load ${Math.round(week.trainingLoad)}`
+
+/** Whether the Week has begun, so time already trained in it means something. */
+export const hasBegun = (week: SeasonWeek, today: string): boolean =>
+  daysBetween(week.startsOn, today) >= 0
+
+/** The time the Athlete trained in the Week, from their Activities, in seconds. */
+export const doneSeconds = (
+  activities: readonly {
+    readonly startedAt: Date
+    readonly durationSeconds: number
+  }[],
+  week: SeasonWeek
+): number => {
+  const end = addDays(week.startsOn, 7)
+  return activities
+    .filter(({ startedAt }) => {
+      const day = dayOf(startedAt)
+      return week.startsOn <= day && day < end
+    })
+    .reduce((sum, { durationSeconds }) => sum + durationSeconds, 0)
+}
+
+const SHORT_DAYS: Readonly<Record<string, string>> = {
+  monday: 'Mon',
+  tuesday: 'Tue',
+  wednesday: 'Wed',
+  thursday: 'Thu',
+  friday: 'Fri',
+  saturday: 'Sat',
+  sunday: 'Sun',
+}
+
+/** "Up to 10 h · 4 days · doubles Thu · gym", what the plan fits into. */
+export const describeAvailability = (availability: {
+  readonly hoursPerWeek: number
+  readonly preferredDays: readonly { readonly day: string }[]
+  readonly doubleDays: readonly string[]
+  readonly gymAccess: boolean
+}): string =>
+  [
+    `Up to ${formatHours(availability.hoursPerWeek)}`,
+    `${availability.preferredDays.length} ${availability.preferredDays.length === 1 ? 'day' : 'days'}`,
+    availability.doubleDays.length === 0
+      ? null
+      : `doubles ${availability.doubleDays.map((day) => SHORT_DAYS[day] ?? day).join(', ')}`,
+    availability.gymAccess ? 'gym' : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
