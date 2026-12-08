@@ -1,0 +1,263 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3a679204-664e-41f3-af4d-560d751ffc6a",
+  "prevIds": [
+    "f7f79634-92a3-4394-9c19-6970f39cb631"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "providers",
+        "delivery_failure"
+      ],
+      "writes": [
+        "s|enum|providers.delivery_failure",
+        "n|enum|providers.delivery_failure",
+        "e|enum|providers.delivery_failure",
+        "n|type|providers.delivery_failure"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "providers",
+        "delivery_status"
+      ],
+      "writes": [
+        "s|enum|providers.delivery_status",
+        "n|enum|providers.delivery_status",
+        "e|enum|providers.delivery_status",
+        "n|type|providers.delivery_status"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "providers",
+        "deliveries"
+      ],
+      "writes": [
+        "s|tbl|providers.deliveries",
+        "n|tbl|providers.deliveries",
+        "e|tbl|providers.deliveries",
+        "n|rel|providers.deliveries",
+        "n|type|providers.deliveries",
+        "n|rel|providers.deliveries_pkey"
+      ],
+      "reads": [
+        "n|sch|providers",
+        "n|enum|providers.provider",
+        "n|enum|providers.delivery_status",
+        "n|enum|providers.delivery_failure"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "deliveries",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "delivery_failure",
+        "values": [
+          "unreachable",
+          "no calendar access",
+          "not connected"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "delivery_status",
+        "values": [
+          "sending",
+          "sent",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "provider",
+        "type": "provider",
+        "typeSchema": "providers",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "status",
+        "type": "delivery_status",
+        "typeSchema": "providers",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "failure",
+        "type": "delivery_failure",
+        "typeSchema": "providers",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "deliveries",
+        "name": "deliveries_pkey",
+        "columns": [
+          "athlete_id",
+          "provider",
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

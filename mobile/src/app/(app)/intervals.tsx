@@ -35,7 +35,8 @@ export default function IntervalsScreen() {
           act={(action) => startTransition(() => act(action))}
         />
         <Text variant="caption">
-          TrainWise only reads. It never changes anything in Intervals.icu.
+          TrainWise reads your training and puts your planned workouts on your
+          Intervals.icu calendar. It changes nothing else there.
         </Text>
       </Screen>
     </View>

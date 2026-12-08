@@ -7,6 +7,8 @@ import {
 } from 'cloudflare:workers'
 
 import {
+  type Clearing,
+  clearIntervalsCalendar,
   failStalledImports,
   receiveIntervalsWebhook,
   type WebhookEvent,
@@ -45,6 +47,7 @@ import {
   deliverCatchUp,
   deliverSyncActivity,
 } from './activities'
+import { askForDeliveries, deliverWorkoutsMessage } from './workouts'
 
 export { IntervalsBudget } from './intervals-budget'
 
@@ -175,6 +178,13 @@ const deliveriesOf = (
     ),
   'check intervals access': (connection, message) =>
     deliverCheckAccess(
+      connection,
+      importSettings(env),
+      intervalsBudget(env),
+      message
+    ),
+  'deliver workouts': (connection, message) =>
+    deliverWorkoutsMessage(
       connection,
       importSettings(env),
       intervalsBudget(env),
@@ -416,6 +426,22 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
   }
 }
 
+// The API's service binding for a disconnect, which deletes TrainWise's events still to come before the token goes.
+export class IntervalsCalendar extends WorkerEntrypoint<JobsEnv> {
+  async clear(athleteId: string): Promise<Clearing> {
+    const clearing = await withConnection(this.env, (connection) =>
+      clearIntervalsCalendar(
+        connection,
+        athleteId,
+        importSettings(this.env),
+        intervalsBudget(this.env)
+      )
+    )
+    log({ service: SERVICE, event: `calendar ${clearing.outcome}` })
+    return clearing
+  }
+}
+
 /** What runs once a night, each step retried on its own. */
 class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
   override async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
@@ -461,8 +487,14 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForCatchUps(connection, day))
     )
     log({ service: SERVICE, event: 'catch-ups asked for', count: caughtUp })
+    const deliveries = await step.do('ask for every Delivery of Workouts', () =>
+      withConnection(this.env, (connection) =>
+        askForDeliveries(connection, day)
+      )
+    )
+    log({ service: SERVICE, event: 'deliveries asked for', count: deliveries })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp > 0)
+    if (asked + caughtUp + deliveries > 0)
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )

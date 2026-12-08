@@ -1,0 +1,136 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "033f2cf5-0c80-48fe-ba5c-f6be7929d80b",
+  "prevIds": [
+    "b46bf1f4-af75-4ac6-ac54-5feb8567d3f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "providers",
+        "delivery_leases"
+      ],
+      "writes": [
+        "s|tbl|providers.delivery_leases",
+        "n|tbl|providers.delivery_leases",
+        "e|tbl|providers.delivery_leases",
+        "n|rel|providers.delivery_leases",
+        "n|type|providers.delivery_leases",
+        "n|rel|providers.delivery_leases_pkey"
+      ],
+      "reads": [
+        "n|sch|providers",
+        "n|enum|providers.provider"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "delivery_leases",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "delivery_leases",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "delivery_leases",
+        "name": "provider",
+        "type": "provider",
+        "typeSchema": "providers",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "delivery_leases",
+        "name": "lease",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "delivery_leases",
+        "name": "connected_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "delivery_leases",
+        "name": "until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "delivery_leases",
+        "name": "delivery_leases_pkey",
+        "columns": [
+          "athlete_id",
+          "provider"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

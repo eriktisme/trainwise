@@ -118,13 +118,13 @@ describe('connecting Intervals.icu', () => {
     ).toBe(issued)
   })
 
-  it('asks Intervals.icu for read access only', async () => {
+  it('asks Intervals.icu to read training and write only the calendar', async () => {
     const authorizeUrl = new URL(
       await startConnecting(await portsFor(), REDIRECT)
     )
 
     expect(authorizeUrl.searchParams.get('scope')).toBe(
-      'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ'
+      'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ,CALENDAR:WRITE'
     )
   })
 

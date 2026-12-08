@@ -30,6 +30,7 @@ flowchart LR
   jobs -.->|errors, dead letters| sentry
   api -->|OAuth| icu[Intervals.icu]
   jobs -->|Thresholds| icu
+  jobs -->|planned Workouts| icu
 ```
 
 ## What you will find
@@ -273,7 +274,7 @@ User, tags, extra data, the log entry, the fingerprint, request headers, the bod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-It handles seven kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, and `noop`, which does nothing and exists for the tests.
+It handles eight kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, `deliver workouts`, which sends the approved Workouts of the next seven days to the Athlete's Intervals.icu calendar, as [Sending Workouts to the watch](domain/contexts/providers/README.md#sending-workouts-to-the-watch) describes, and `noop`, which does nothing and exists for the tests.
 
 ### The outbox
 
@@ -293,6 +294,7 @@ And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed,
 
 The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` entrypoint, so the jobs Worker needs no public address.
 A second binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint, hands it Intervals.icu's webhooks, since only the jobs Worker's login can find every Athlete one names.
+A third, `CALENDAR`, to its `IntervalsCalendar` entrypoint, deletes TrainWise's events still to come from an Athlete's Intervals.icu calendar before they disconnect, since only the jobs Worker holds `IntervalsBudget`.
 `recordMessage` only marks the request's transaction, and `connect` asks for the relay once that transaction commits, never inside it, so a relay never sees a message whose change could still roll back.
 The request does not wait for the relay: it runs in `waitUntil`, and a failure is logged and reported to Sentry as `relay nudge`, while the request still answers.
 A failed or lost request only delays its message until the hourly run, since the message is already committed and waiting.
@@ -337,8 +339,8 @@ The step clears its `relayed_at`, so the next relay sends it again, and reports 
 Its fourth step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
 It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
 Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
-Its fourth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each, and the last relays them all.
-Both leave out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection).
+Its fourth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each, the next for [sending Workouts](domain/contexts/providers/README.md#sending-workouts-to-the-watch), with a `deliver workouts` message each, so the seven days sent move on with the date, and the last relays them all.
+All three leave out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection).
 
 ### The jobs Worker's login and roles
 

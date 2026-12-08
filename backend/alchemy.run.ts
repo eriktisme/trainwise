@@ -155,7 +155,8 @@ export default Alchemy.Stack(
     const [workflow, importWorkflow] = jobsWrangler.workflows
     const [budget] = jobsWrangler.durable_objects.bindings
     const [delivery, deadLettering] = jobsWrangler.queues.consumers
-    const [relayBinding, webhooksBinding, erasureBinding] = wrangler.services
+    const [relayBinding, webhooksBinding, erasureBinding, calendarBinding] =
+      wrangler.services
     if (
       workflow === undefined ||
       importWorkflow === undefined ||
@@ -164,7 +165,8 @@ export default Alchemy.Stack(
       deadLettering === undefined ||
       relayBinding === undefined ||
       webhooksBinding === undefined ||
-      erasureBinding === undefined
+      erasureBinding === undefined ||
+      calendarBinding === undefined
     )
       throw new Error(
         "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or one of the API's bindings to the jobs Worker."
@@ -260,6 +262,8 @@ export default Alchemy.Stack(
         WEBHOOKS: Cloudflare.WorkerEntrypoint(jobs, webhooksBinding.entrypoint),
         // Erases an account: the jobs Worker revokes the token through the budget and deletes the rows as trainwise_erasure.
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
+        // Before a disconnect, deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, through the budget.
+        CALENDAR: Cloudflare.WorkerEntrypoint(jobs, calendarBinding.entrypoint),
         // Deletes the erased Athlete's User at Clerk; the API's only call to Clerk's Backend API.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),

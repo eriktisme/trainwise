@@ -1,8 +1,10 @@
+import { v7 as uuidv7 } from 'uuid'
 import {
   asRealAthlete,
   currentAthlete,
   type Thresholds,
 } from '@/domain/contexts/athletes'
+import { currentSeasonPlanOf } from '@/domain/contexts/planning'
 import {
   numberWaitingActivities,
   recordActivitiesFrom,
@@ -15,8 +17,16 @@ import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   connections as connectionsTable,
+  deliveries as deliveriesTable,
+  deliveryLeases as deliveryLeasesTable,
   imports as importsTable,
 } from './adapters/tables'
+import {
+  postgresAthletesDeliveries,
+  postgresDeliveryLease,
+} from './adapters/deliveries-postgres'
+import { httpIntervalsCalendar } from './adapters/intervals-calendar'
+import { deliverWorkouts, LEASE_MS } from './app/deliver-workouts'
 
 import {
   type ConnectPorts,
@@ -37,7 +47,8 @@ import {
   httpRevoke,
   type IntervalsSettings,
 } from './adapters/intervals'
-import { revokeBeforeErasure } from './app/revoke'
+import { type Revoking, revokeBeforeErasure } from './app/revoke'
+import { type Clearing, clearCalendar } from './app/clear-calendar'
 import { httpIntervalsActivities } from './adapters/intervals-activities'
 import {
   failIfStalled,
@@ -64,12 +75,19 @@ export type { Connecting } from './app/connect'
 export type { Disconnecting, Revocation } from './app/disconnect'
 export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
 export type { SyncingActivities } from './app/sync-activities'
+export type { DeliveringWorkouts } from './app/deliver-workouts'
+export type {
+  Delivery,
+  DeliveryFailure,
+  DeliveryStatus,
+} from './domain/delivery'
 export {
   IntervalsWebhookBody,
   type WebhookEvent,
   webhookEventsOf,
 } from './domain/webhook'
 export type { Revoking } from './app/revoke'
+export type { Clearing } from './app/clear-calendar'
 export { athletesConnectedToIntervals } from './queries/connected'
 export type { Connection, Provider } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
@@ -106,8 +124,13 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
       if (
         replaced !== undefined &&
         replaced.providerAthleteId !== connection.providerAthleteId
-      )
+      ) {
         await removeEveryActivityFrom(athlete, connection.provider)
+        await postgresAthletesDeliveries(
+          athlete,
+          connection.provider
+        ).forgetAll()
+      }
       // A Synthetic Athlete's training is made up, so nothing is imported for one.
       if ((await currentAthlete(athlete)).synthetic) return
       await postgresAthletesImports(athlete, INTERVALS).start(
@@ -118,6 +141,7 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
       }
       await recordMessage(athlete, { type: 'intervals connected', payload })
       await recordMessage(athlete, { type: 'sync thresholds', payload: {} })
+      await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
     },
   }
 }
@@ -161,6 +185,9 @@ export const disconnectIntervals = async (
         const connection =
           await postgresAthletesConnections(athlete).take(INTERVALS)
         await forgetImport(athlete, INTERVALS)
+        // The API cleared the events still to come first, best effort; any left are found again by their external IDs on reconnecting.
+        await postgresAthletesDeliveries(athlete, INTERVALS).forgetAll()
+        await postgresDeliveryLease(athlete, INTERVALS).forget()
         return { athleteId: athlete.athleteId, connection }
       }),
     intervals: httpIntervals(settings.intervals),
@@ -412,8 +439,16 @@ export const revokeIntervalsBeforeErasure = async (
   athleteId: string,
   settings: ImportSettings,
   budget: RequestBudget
-) =>
-  revokeBeforeErasure({
+): Promise<Revoking> => {
+  // Part of the step that must succeed, so a 503 and the Athlete's retry clear what is left.
+  const cleared = await clearIntervalsCalendar(
+    connection,
+    athleteId,
+    settings,
+    budget
+  )
+  if (cleared.outcome === 'unavailable') return cleared
+  return revokeBeforeErasure({
     athleteId,
     connections: {
       find: (provider) =>
@@ -427,6 +462,135 @@ export const revokeIntervalsBeforeErasure = async (
     now: Date.now,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   })
+}
 
-/** Deletes the Connections, sealed tokens included, and Imports of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
-export const providersEraser = eraserOf(importsTable, connectionsTable)
+/** Deletes TrainWise's events of the days still to come from a real Athlete's Intervals.icu calendar, through the budget, before their token goes. */
+export const clearIntervalsCalendar = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+): Promise<Clearing> => {
+  const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
+    asRealAthlete(connection, athleteId, work)
+  return clearCalendar({
+    athleteId,
+    claim: async (leaseId) =>
+      (await asAthlete((athlete) =>
+        postgresDeliveryLease(athlete, INTERVALS).claim(leaseId, LEASE_MS)
+      )) ?? { outcome: 'not connected' },
+    deliveries: async () =>
+      (await asAthlete((athlete) =>
+        postgresAthletesDeliveries(athlete, INTERVALS).list()
+      )) ?? [],
+    forget: async (keys) => {
+      await asAthlete((athlete) =>
+        postgresAthletesDeliveries(athlete, INTERVALS).forget(keys)
+      )
+    },
+    connections: {
+      find: (provider) =>
+        asAthlete((athlete) =>
+          postgresAthletesConnections(athlete).find(provider)
+        ),
+    },
+    secrets: await webCryptoSecrets(settings.tokenKey),
+    calendar: httpIntervalsCalendar(settings.intervalsUrl),
+    budget,
+    now: Date.now,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  })
+}
+
+/** Sends a real Athlete's approved Workouts of the next seven days to their Intervals.icu calendar, acting only through asRealAthlete. */
+export const deliverIntervalsWorkouts = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+) => {
+  const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
+    asRealAthlete(connection, athleteId, work)
+  return deliverWorkouts({
+    ...(await askingPorts(connection, athleteId, settings, budget)),
+    calendar: httpIntervalsCalendar(settings.intervalsUrl),
+    newLeaseId: () => uuidv7(),
+    claim: async (leaseId) =>
+      (await asAthlete((athlete) =>
+        postgresDeliveryLease(athlete, INTERVALS).claim(leaseId, LEASE_MS)
+      )) ?? { outcome: 'not connected' },
+    read: async () =>
+      (await asAthlete(async (athlete) => {
+        const current = await currentSeasonPlanOf(athlete)
+        return {
+          approved:
+            current === null
+              ? null
+              : {
+                  versionId: current.id,
+                  plan: current.plan,
+                  goalEvents: current.input.goalEvents,
+                },
+          deliveries: await postgresAthletesDeliveries(
+            athlete,
+            INTERVALS
+          ).list(),
+        }
+      })) ?? { approved: null, deliveries: [] },
+    mark: async (lease, marked) =>
+      (await asAthlete(async (athlete) => {
+        // Nothing is written for a run another has taken over, or for a Connection gone meanwhile.
+        if (
+          (await postgresDeliveryLease(athlete, INTERVALS).holds(lease)) !==
+          'held'
+        )
+          return false
+        await postgresAthletesDeliveries(athlete, INTERVALS).save(marked)
+        return true
+      })) === true,
+    settle: async (lease, versionId, { sent, forgotten }) =>
+      (await asAthlete(async (athlete) => {
+        const deliveries = postgresAthletesDeliveries(athlete, INTERVALS)
+        const holds = await postgresDeliveryLease(athlete, INTERVALS).holds(
+          lease
+        )
+        // A disconnect forgot the Deliveries, and nothing may put them back.
+        if (holds === 'gone') return false
+        if (holds === 'held') {
+          await deliveries.save(sent)
+          await deliveries.forget(forgotten)
+        } else
+          // Another run may have stored these after this one's request landed, so they are sent again.
+          await deliveries.save(
+            sent.map((each) => ({ ...each, status: 'sending', content: null }))
+          )
+        // Approved while this one was sending, or sent by another run meanwhile: ask again.
+        if (
+          holds === 'lost' ||
+          ((await currentSeasonPlanOf(athlete))?.id ?? null) !== versionId
+        )
+          await recordMessage(athlete, {
+            type: 'deliver workouts',
+            payload: {},
+          })
+        return holds === 'held'
+      })) === true,
+    release: async (lease) => {
+      await asAthlete((athlete) =>
+        postgresDeliveryLease(athlete, INTERVALS).release(lease)
+      )
+    },
+  })
+}
+
+/** Each of the Athlete's Workouts sent to Intervals.icu, and where it stands, soonest first. */
+export const workoutDeliveriesOf = (athlete: AthleteScope) =>
+  postgresAthletesDeliveries(athlete, INTERVALS).list()
+
+/** Deletes the Connections, sealed tokens included, Imports, Deliveries and leases of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+export const providersEraser = eraserOf(
+  importsTable,
+  deliveriesTable,
+  deliveryLeasesTable,
+  connectionsTable
+)

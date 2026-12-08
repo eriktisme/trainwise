@@ -30,6 +30,7 @@ export const MESSAGE_TYPES = [
   'sync activity',
   'catch up activities',
   'check intervals access',
+  'deliver workouts',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]
@@ -111,15 +112,15 @@ export const whenRecorded = (
   })
 
 /**
- * Whether a message of the same type about the same thing, by `key` in its
- * payload, was recorded after this one and is not dead, so handling that one
+ * Whether a message of the same type, about the same thing by `key` in its
+ * payload when given, was recorded after this one and is not dead, so handling that one
  * covers this one too. Ordered by when each was recorded, since an ID made
  * from a name says nothing of time.
  */
 export const hasLaterAbout = (
   connection: AnyConnection,
   message: QueuedMessage,
-  key: string
+  key?: string
 ): Promise<boolean> =>
   connection.asRelay(async (tx) => {
     const later = await tx.execute<{ id: string }>(sql`
@@ -127,7 +128,7 @@ export const hasLaterAbout = (
       join ${messages} later
         on later.athlete_id = own.athlete_id
         and later.type = own.type
-        and later.payload->>${key} = own.payload->>${key}
+        and ${key === undefined ? sql`true` : sql`later.payload->>${key} = own.payload->>${key}`}
         and (later.created_at, later.id) > (own.created_at, own.id)
         and later.dead_at is null
       where own.id = ${message.id}
