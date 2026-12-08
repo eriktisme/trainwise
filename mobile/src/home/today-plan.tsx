@@ -4,7 +4,12 @@ import { Pressable, Text as NativeText, View } from 'react-native'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents, missedWorkouts, updateState } from '@/db/schema'
+import {
+  goalEvents,
+  missedWorkouts,
+  updateState,
+  workoutDeliveries,
+} from '@/db/schema'
 import { formatDay, formatLongDay } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
@@ -19,9 +24,13 @@ import { spokenDetail } from '@/plan/workout'
 import {
   type SharedSteps,
   stepsOf,
+  type WatchLine,
+  watchLine,
   whyThisWorkout,
 } from '@/plan/workout-detail'
-import { IntensityStrip } from '@/plan/workout-view'
+import { canSend } from '@/plan/watch'
+import { IntensityStrip, Watch } from '@/plan/workout-view'
+import { useIntervals } from '@/providers/intervals'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
@@ -42,7 +51,11 @@ const readMissed = (db: Database) =>
       .map(({ workoutId }) => workoutId)
   )
 
+const readDeliveries = (db: Database) =>
+  db.select().from(workoutDeliveries).all()
+
 const UPDATE_TABLES = [updateState]
+const DELIVERY_TABLES = [workoutDeliveries]
 const MISSED_TABLES = [missedWorkouts]
 const GOAL_EVENT_TABLES = [goalEvents]
 
@@ -88,6 +101,8 @@ export function TodayPlan({
 }) {
   const db = useDatabase()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
+  const { state: intervals } = useIntervals()
   const retry = () => void updateNow(db)
 
   if (home.kind === 'drafting')
@@ -150,6 +165,7 @@ export function TodayPlan({
   }
 
   if (day === undefined) return null
+  const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
   return (
     <View className="gap-3">
       {day.kind === 'training' ? (
@@ -167,6 +183,17 @@ export function TodayPlan({
             activity={trained.find(
               ({ workoutId }) =>
                 workoutId !== null && workoutId === workout.planned.id
+            )}
+            watch={watchLine(
+              workout.planned,
+              deliveries.find(
+                ({ workoutId }) => workoutId === workout.planned.id
+              ),
+              {
+                today,
+                done,
+                connected: canSend(intervals.status),
+              }
             )}
           />
         ))
@@ -273,6 +300,7 @@ function WorkoutCard({
   week,
   of,
   activity,
+  watch,
 }: {
   readonly workout: TodayWorkout
   /** The Season Plan it is in, which holds its steps. */
@@ -282,6 +310,8 @@ function WorkoutCard({
   readonly of: string | undefined
   /** The Activity that carried it out, once one has. */
   readonly activity: Trained | undefined
+  /** Whether it is on the watch, or undefined once it is done or never goes there. */
+  readonly watch: WatchLine | undefined
 }) {
   const eyebrow =
     of === undefined ? workout.detail : `${of} · ${workout.detail}`
@@ -346,6 +376,7 @@ function WorkoutCard({
             ))}
           </View>
         )}
+        {watch === undefined ? null : <Watch line={watch} />}
         {steps === undefined ? null : (
           <IntensityStrip workout={planned} steps={steps} />
         )}

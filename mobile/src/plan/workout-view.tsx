@@ -33,7 +33,7 @@ const WATCH_ICONS = {
   caution: { name: 'caution', color: 'accent-caution' },
 } as const
 
-function Watch({ line }: { readonly line: WatchLine }) {
+export function Watch({ line }: { readonly line: WatchLine }) {
   const icon = line.tone === 'muted' ? undefined : WATCH_ICONS[line.tone]
   return (
     <View testID="workout-watch" className="flex-row items-start gap-2">
