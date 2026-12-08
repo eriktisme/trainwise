@@ -158,9 +158,15 @@ describe('the Thresholds and Zones', () => {
     const count = async () => Number((await asOwner(ownerUrl, asked))[0]?.count)
     const jobs = await connect(jobsUrl, { login: 'jobs' })
     try {
+      // A past day of its own, so neither the real nightly run nor an earlier test run has asked already.
+      const day = new Date(
+        Date.UTC(1990, 0, 1 + Math.floor(Math.random() * 3650))
+      )
+        .toISOString()
+        .slice(0, 10)
       const before = await count()
-      await askForThresholds(jobs, '2026-12-08')
-      await askForThresholds(jobs, '2026-12-08')
+      await askForThresholds(jobs, day)
+      await askForThresholds(jobs, day)
       expect(await count()).toBe(before + 1)
     } finally {
       await jobs.close()
