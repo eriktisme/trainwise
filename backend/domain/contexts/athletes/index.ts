@@ -47,10 +47,7 @@ import {
   sportThresholds,
 } from './adapters/tables'
 import type { Availability, AvailabilityRefusal } from './domain/availability'
-import type {
-  ChosenSport,
-  ChosenSportsRefusal,
-} from './domain/chosen-sports'
+import type { ChosenSport, ChosenSportsRefusal } from './domain/chosen-sports'
 import type {
   Interruption,
   InterruptionEnd,
@@ -69,10 +66,7 @@ export type {
   TimeOfDay,
   Weekday,
 } from './domain/availability'
-export type {
-  ChosenSport,
-  ChosenSportsRefusal,
-} from './domain/chosen-sports'
+export type { ChosenSport, ChosenSportsRefusal } from './domain/chosen-sports'
 export type {
   Interruption,
   InterruptionEnd,

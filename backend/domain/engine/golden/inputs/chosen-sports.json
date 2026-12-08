@@ -323,44 +323,30 @@
     "preferredDays": [
       {
         "day": "tuesday",
-        "times": [
-          "morning"
-        ]
+        "times": ["morning"]
       },
       {
         "day": "wednesday",
-        "times": [
-          "evening"
-        ]
+        "times": ["evening"]
       },
       {
         "day": "thursday",
-        "times": [
-          "morning"
-        ]
+        "times": ["morning"]
       },
       {
         "day": "friday",
-        "times": [
-          "midday"
-        ]
+        "times": ["midday"]
       },
       {
         "day": "saturday",
-        "times": [
-          "morning"
-        ]
+        "times": ["morning"]
       },
       {
         "day": "sunday",
-        "times": [
-          "morning"
-        ]
+        "times": ["morning"]
       }
     ],
-    "doubleDays": [
-      "wednesday"
-    ],
+    "doubleDays": ["wednesday"],
     "gymAccess": false
   },
   "interruptions": [
@@ -379,8 +365,5 @@
       "restriction": "easy-only"
     }
   ],
-  "sports": [
-    "running",
-    "strength"
-  ]
+  "sports": ["running", "strength"]
 }

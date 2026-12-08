@@ -82,7 +82,8 @@ const plansStrength = (input: PlanInput, tradeOffs: Reason[]): boolean => {
   if (input.sports === undefined) return input.availability.gymAccess
   if (!input.sports.includes('strength')) return false
   // Every strength Workout uses weights for now (#102), so without a gym there is none to plan.
-  if (!input.availability.gymAccess) tradeOffs.push(reason('strength-needs-gym'))
+  if (!input.availability.gymAccess)
+    tradeOffs.push(reason('strength-needs-gym'))
   return input.availability.gymAccess
 }
 

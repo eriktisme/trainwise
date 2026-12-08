@@ -18,6 +18,9 @@ export const ChooseSports = ChosenSports
 export type ChooseSports = z.infer<typeof ChooseSports>
 
 /** Why the API refused a choice of Sports. */
-export const ChosenSportsRefusal = z.enum(['no endurance sport', 'sport listed twice'])
+export const ChosenSportsRefusal = z.enum([
+  'no endurance sport',
+  'sport listed twice',
+])
 
 export type ChosenSportsRefusal = z.infer<typeof ChosenSportsRefusal>

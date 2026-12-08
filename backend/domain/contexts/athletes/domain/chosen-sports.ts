@@ -15,6 +15,5 @@ export const whyRefused = (
 }
 
 // In one order, so the same choice is stored the same way however the phone listed it.
-export const inSportOrder = (
-  sports: readonly ChosenSport[]
-): ChosenSport[] => CHOSEN_SPORTS.filter((sport) => sports.includes(sport))
+export const inSportOrder = (sports: readonly ChosenSport[]): ChosenSport[] =>
+  CHOSEN_SPORTS.filter((sport) => sports.includes(sport))

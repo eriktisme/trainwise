@@ -410,7 +410,8 @@ v1.get('/updates', updatesBudget, async (c) => {
       thresholds: thresholdsForPhone(thresholds),
       goalEvents,
       availability: availability ?? null,
-      chosenSports: chosenSports === undefined ? null : { sports: chosenSports },
+      chosenSports:
+        chosenSports === undefined ? null : { sports: chosenSports },
       // Field by field, so nothing but type, dates, restriction and easing back in leaves for the phone.
       interruptions: interruptions.map(
         ({ id, type, startsOn, endsOn, restriction, easeBack }) => ({
