@@ -1,4 +1,5 @@
 import {
+  date,
   index,
   integer,
   pgSchema,
@@ -9,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import { PROVIDERS } from '../domain/connection'
+import { DELIVERY_FAILURES, DELIVERY_STATUSES } from '../domain/delivery'
 import { IMPORT_STATUSES } from '../domain/import'
 
 // Grants, policies and FORCE are in the providers_access and imports_access migrations, which drizzle-kit cannot write.
@@ -67,5 +69,38 @@ export const imports = providersSchema
       finishedAt: timestamp('finished_at', { withTimezone: true }),
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]
+  )
+  .enableRLS()
+
+export const deliveryStatus = providersSchema.enum(
+  'delivery_status',
+  DELIVERY_STATUSES
+)
+
+export const deliveryFailure = providersSchema.enum(
+  'delivery_failure',
+  DELIVERY_FAILURES
+)
+
+// One per Workout sent to a Provider, by its day and place that day, so sending it again updates the same event.
+export const deliveries = providersSchema
+  .table(
+    'deliveries',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      provider: provider('provider').notNull(),
+      key: text('key').notNull(),
+      date: date('date', { mode: 'string' }).notNull(),
+      status: deliveryStatus('status').notNull(),
+      failure: deliveryFailure('failure'),
+      eventId: text('event_id'),
+      content: text('content'),
+      updatedAt: timestamp('updated_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.provider, table.key] }),
+    ]
   )
   .enableRLS()

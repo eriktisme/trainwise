@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { html } from 'hono/html'
 
 import { addFakeActivities } from './activities'
+import { addFakeCalendar } from './calendar'
 import { addSportSettings } from './sport-settings'
 
 // Keeps codes and tokens in memory, so nothing local or in a test ever reaches Intervals.icu.
@@ -40,6 +41,8 @@ export const fakeIntervals = () => {
   const grants = new Map<string, Grant>()
   // Each live token, and the Intervals.icu Athlete it reads.
   const tokens = new Map<string, string>()
+  // What each live token was granted.
+  const scopes = new Map<string, string>()
   // The account the next approval connects, which a test may switch to another.
   let nextAthleteId: string = FAKE_ATHLETE.id
   const issued: string[] = []
@@ -162,6 +165,7 @@ export const fakeIntervals = () => {
       return c.json({ error: 'invalid_grant' }, 400)
     const accessToken = `fake-token-${randomId()}`
     tokens.set(accessToken, nextAthleteId)
+    scopes.set(accessToken, grant.scope)
     issued.push(accessToken)
     return c.json({
       token_type: 'Bearer',
@@ -209,6 +213,13 @@ export const fakeIntervals = () => {
   })
 
   addFakeActivities(app, (token) => tokens.get(token))
+
+  addFakeCalendar(app, (token) => {
+    const athleteId = tokens.get(token)
+    return athleteId === undefined
+      ? undefined
+      : { athleteId, scope: scopes.get(token) ?? '' }
+  })
 
   /*
    * Sends a webhook as Intervals.icu does, to the app's webhook URL with the

@@ -3,6 +3,7 @@ import {
   currentAthlete,
   type Thresholds,
 } from '@/domain/contexts/athletes'
+import { currentSeasonPlanOf } from '@/domain/contexts/planning'
 import {
   numberWaitingActivities,
   recordActivitiesFrom,
@@ -15,8 +16,12 @@ import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   connections as connectionsTable,
+  deliveries as deliveriesTable,
   imports as importsTable,
 } from './adapters/tables'
+import { postgresAthletesDeliveries } from './adapters/deliveries-postgres'
+import { httpIntervalsCalendar } from './adapters/intervals-calendar'
+import { deliverWorkouts } from './app/deliver-workouts'
 
 import {
   type ConnectPorts,
@@ -64,6 +69,12 @@ export type { Connecting } from './app/connect'
 export type { Disconnecting, Revocation } from './app/disconnect'
 export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
 export type { SyncingActivities } from './app/sync-activities'
+export type { DeliveringWorkouts } from './app/deliver-workouts'
+export type {
+  Delivery,
+  DeliveryFailure,
+  DeliveryStatus,
+} from './domain/delivery'
 export {
   IntervalsWebhookBody,
   type WebhookEvent,
@@ -106,8 +117,13 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
       if (
         replaced !== undefined &&
         replaced.providerAthleteId !== connection.providerAthleteId
-      )
+      ) {
         await removeEveryActivityFrom(athlete, connection.provider)
+        await postgresAthletesDeliveries(
+          athlete,
+          connection.provider
+        ).forgetAll()
+      }
       // A Synthetic Athlete's training is made up, so nothing is imported for one.
       if ((await currentAthlete(athlete)).synthetic) return
       await postgresAthletesImports(athlete, INTERVALS).start(
@@ -118,6 +134,7 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
       }
       await recordMessage(athlete, { type: 'intervals connected', payload })
       await recordMessage(athlete, { type: 'sync thresholds', payload: {} })
+      await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
     },
   }
 }
@@ -161,6 +178,8 @@ export const disconnectIntervals = async (
         const connection =
           await postgresAthletesConnections(athlete).take(INTERVALS)
         await forgetImport(athlete, INTERVALS)
+        // The events stay on the Athlete's calendar; reconnecting finds them by their external IDs.
+        await postgresAthletesDeliveries(athlete, INTERVALS).forgetAll()
         return { athleteId: athlete.athleteId, connection }
       }),
     intervals: httpIntervals(settings.intervals),
@@ -428,5 +447,66 @@ export const revokeIntervalsBeforeErasure = async (
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   })
 
-/** Deletes the Connections, sealed tokens included, and Imports of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
-export const providersEraser = eraserOf(importsTable, connectionsTable)
+/**
+ * Sends a real Athlete's approved Workouts for the next seven days to their
+ * Intervals.icu calendar, which passes them to their watch, and deletes there
+ * any no longer planned. It reads and writes as the Athlete through
+ * asRealAthlete, each in a short transaction, and asks Intervals.icu with
+ * none open, through the request budget.
+ */
+export const deliverIntervalsWorkouts = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+) =>
+  deliverWorkouts({
+    ...(await askingPorts(connection, athleteId, settings, budget)),
+    calendar: httpIntervalsCalendar(settings.intervalsUrl),
+    read: async () =>
+      (await asRealAthlete(connection, athleteId, async (athlete) => {
+        const current = await currentSeasonPlanOf(athlete)
+        return {
+          approved:
+            current === null
+              ? null
+              : { versionId: current.id, plan: current.plan },
+          deliveries: await postgresAthletesDeliveries(
+            athlete,
+            INTERVALS
+          ).list(),
+        }
+      })) ?? { approved: null, deliveries: [] },
+    mark: async (marked) => {
+      await asRealAthlete(connection, athleteId, (athlete) =>
+        postgresAthletesDeliveries(athlete, INTERVALS).save(marked)
+      )
+    },
+    settle: async (connectedAt, versionId, { sent, forgotten }) => {
+      await asRealAthlete(connection, athleteId, async (athlete) => {
+        // Held, so a disconnect waits, and a Connection replaced meanwhile is not written for.
+        const held = await holdConnection(athlete, INTERVALS)
+        if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
+        const deliveries = postgresAthletesDeliveries(athlete, INTERVALS)
+        await deliveries.save(sent)
+        await deliveries.forget(forgotten)
+        // Approved while this one was sending, which may have landed after the newer plan's.
+        if (((await currentSeasonPlanOf(athlete))?.id ?? null) !== versionId)
+          await recordMessage(athlete, {
+            type: 'deliver workouts',
+            payload: {},
+          })
+      })
+    },
+  })
+
+/** Each of the Athlete's Workouts sent to Intervals.icu, and where it stands, soonest first. */
+export const workoutDeliveriesOf = (athlete: AthleteScope) =>
+  postgresAthletesDeliveries(athlete, INTERVALS).list()
+
+/** Deletes the Connections, sealed tokens included, Imports and Deliveries of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+export const providersEraser = eraserOf(
+  importsTable,
+  deliveriesTable,
+  connectionsTable
+)

@@ -45,6 +45,7 @@ import {
   deliverCatchUp,
   deliverSyncActivity,
 } from './activities'
+import { askForDeliveries, deliverWorkoutsMessage } from './workouts'
 
 export { IntervalsBudget } from './intervals-budget'
 
@@ -175,6 +176,13 @@ const deliveriesOf = (
     ),
   'check intervals access': (connection, message) =>
     deliverCheckAccess(
+      connection,
+      importSettings(env),
+      intervalsBudget(env),
+      message
+    ),
+  'deliver workouts': (connection, message) =>
+    deliverWorkoutsMessage(
       connection,
       importSettings(env),
       intervalsBudget(env),
@@ -461,8 +469,14 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForCatchUps(connection, day))
     )
     log({ service: SERVICE, event: 'catch-ups asked for', count: caughtUp })
+    const deliveries = await step.do('ask for every Delivery of Workouts', () =>
+      withConnection(this.env, (connection) =>
+        askForDeliveries(connection, day)
+      )
+    )
+    log({ service: SERVICE, event: 'deliveries asked for', count: deliveries })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp > 0)
+    if (asked + caughtUp + deliveries > 0)
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )

@@ -720,6 +720,16 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'providers.deliveries',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'providers.deliveries',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'providers.imports',
         privilege: 'DELETE',
         columns: 'every column',

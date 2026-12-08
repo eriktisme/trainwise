@@ -1,6 +1,8 @@
+import { currentAthlete } from '@/domain/contexts/athletes'
 import type { CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
+import { recordMessage } from '@/domain/outbox'
 import {
   goalEvents,
   seasonPlanApprovals,
@@ -38,8 +40,21 @@ const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   now: () => new Date(),
 })
 
+// An approval asks, in its own transaction, for the Workouts to be sent to the watch.
+const approvingSeasonPlans = (athlete: AthleteScope) => {
+  const stored = postgresAthletesSeasonPlans(athlete)
+  return {
+    ...stored,
+    approve: async (id: string) => {
+      await stored.approve(id)
+      if ((await currentAthlete(athlete)).synthetic) return
+      await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
+    },
+  }
+}
+
 const seasonPlanPortsFor = (athlete: AthleteScope): SeasonPlanPorts => ({
-  seasonPlans: postgresAthletesSeasonPlans(athlete),
+  seasonPlans: approvingSeasonPlans(athlete),
   inputFor: planInputOf(athlete),
   now: () => new Date(),
 })

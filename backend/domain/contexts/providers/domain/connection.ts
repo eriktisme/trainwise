@@ -5,10 +5,11 @@ export type Provider = (typeof PROVIDERS)[number]
 
 export const INTERVALS: Provider = 'intervals.icu'
 
-// Read only, as the connect screen promises: Activities, wellness, and the settings that hold the Thresholds.
-export const INTERVALS_SCOPE = 'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ'
+// Reads Activities, wellness and the settings that hold the Thresholds; writes only the calendar, for planned Workouts.
+export const INTERVALS_SCOPE =
+  'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ,CALENDAR:WRITE'
 
-/** The Athlete's permission for TrainWise to read their data at a Provider. */
+/** The Athlete's permission for TrainWise to read their data at a Provider, and send it their Workouts. */
 export interface Connection {
   readonly provider: Provider
   /** The Athlete's own ID at the Provider, which its webhooks name. */
