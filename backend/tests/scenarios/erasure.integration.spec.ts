@@ -14,7 +14,7 @@ import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { migratedDatabase } from '@/tests/database'
 import { handledOf, rowsOf } from '@/tests/erasure'
 import { importing } from '@/tests/importing'
-import { waitForRows } from '@/tests/jobs'
+import { asOwner, waitForRows } from '@/tests/jobs'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -107,13 +107,13 @@ const athleteWithEverything = async (userId: string) => {
   return connection.athleteId
 }
 
-// Both hold the one fake Intervals.icu account, so a deletion there leaves each a removed Activity's IDs.
+// Both hold the one fake Intervals.icu account, so a deletion there leaves each a removed Activity's IDs, and a run today a Match.
 const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
-  const webhook = (type: string) =>
+  const webhook = (type: string, ids = ['i9001']) =>
     athletes.fake('/_fake/webhooks/send', {
       to: `${environment.services.api?.url}/providers/intervals/webhook`,
       authorization: LOCAL_WEBHOOK_SECRET,
-      events: [{ type, activityId: 'i9001' }],
+      events: ids.map((activityId) => ({ type, activityId })),
     })
   const stored = (count: number, table: string) =>
     waitForRows(
@@ -122,7 +122,8 @@ const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
       (rows) => rows.length === count
     )
   await athletes.fake('/_fake/activities/upload', { id: 'i9001' })
-  await webhook('ACTIVITY_UPLOADED')
+  await athletes.fake('/_fake/activities/upload', { id: 'i9002' })
+  await webhook('ACTIVITY_UPLOADED', ['i9001', 'i9002'])
   await stored(athleteIds.length, 'training.activities')
   await athletes.fake('/_fake/activities/i9001/delete', {})
   await webhook('ACTIVITY_DELETED')
@@ -133,6 +134,13 @@ const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
      left join outbox.handled_messages h on h.message_id = m.id
      where h.message_id is null and m.dead_at is null`,
     (rows) => rows.length === 0
+  )
+  // A Workout is missed only once its day has ended everywhere, and the Season Plan starts today.
+  await asOwner(
+    ownerUrl,
+    `insert into training.missed_workouts (workout_id, athlete_id, date, sport)
+     select gen_random_uuid(), id, current_date - 2, 'running' from unnest($1::uuid[]) as id`,
+    [athleteIds]
   )
 }
 

@@ -47,6 +47,7 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   The current Season Plan is the Version approved last.
   Approving the current one again, as a repeated Command does, changes nothing.
   A real Athlete's approval records a `deliver workouts` message in the same transaction, so the new plan's next seven days reach their watch, as [`providers`](../providers/README.md#sending-workouts-to-the-watch) describes.
+  It records a `match activities` message too, so their Activities are [matched](../training/README.md#matching-activities-to-workouts) to the new plan's Workouts.
 - **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
   A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
   Each refusal carries one sentence the app shows.
@@ -95,6 +96,11 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
 - **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
+- **Workouts.** `workoutsPlannedBetween` answers the days between two dates that an approved Season Plan covers, each with its Workouts, for [matching](../training/README.md#matching-activities-to-workouts) in the `training` context.
+  The Version approved last decides every day from its first on, and no day after its last; a day before it keeps the Version that decided it then, so approving a Draft, which starts today, leaves the days before it as they were planned.
+  The Training Engine names no Workout, so `keyedWorkoutsOf` gives each a key, its day and its place among that day's runs and rides, such as `2026-12-09/0`, a race by its Goal Event, `2026-12-09/race-{id}`, and strength by its place among that day's strength sessions, `2026-12-09/strength-0`.
+  Its ID, `workoutIdOf`, is made from the Athlete and that key, the same key [sending Workouts](../providers/README.md#sending-workouts-to-the-watch) uses, so a new Version keeps the ID of a Workout on the same day and place, and an answer naming it still does.
+  Each repeat of a set of intervals is a step of its own, with a recovery only between repeats, and each step carries its planned Training Load.
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API may read, add, change and delete a Goal Event, but never change its ID, Athlete or creation time.
@@ -105,5 +111,5 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
   Erasing an account deletes the Athlete's rows from both as `trainwise_erasure`, approvals first because of that foreign key.
   `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
-- **Entry points.** `index.ts` exports `planningCommands`, each of its five handlers, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Season Plan Version and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
+- **Entry points.** `index.ts` exports `planningCommands`, each of its five handlers, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Season Plan Version and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
 - **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.

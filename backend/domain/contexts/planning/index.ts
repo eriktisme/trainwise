@@ -34,13 +34,22 @@ export type {
 } from './domain/season-plan'
 export { goalEventsOf } from './queries/goal-events'
 export { currentSeasonPlanOf } from './queries/season-plans'
+export {
+  athletesWithApprovedPlans,
+  workoutsPlannedBetween,
+} from './queries/workouts'
+export {
+  type KeyedWorkout,
+  keyedWorkoutsOf,
+  workoutIdOf,
+} from './domain/workouts'
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),
   now: () => new Date(),
 })
 
-// An approval asks, in its own transaction, for the Workouts to be sent to the watch.
+// An approval asks, in its own transaction, for the Workouts to be sent to the watch, and matched again.
 const approvingSeasonPlans = (athlete: AthleteScope) => {
   const stored = postgresAthletesSeasonPlans(athlete)
   return {
@@ -49,6 +58,7 @@ const approvingSeasonPlans = (athlete: AthleteScope) => {
       await stored.approve(id)
       if ((await currentAthlete(athlete)).synthetic) return
       await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
+      await recordMessage(athlete, { type: 'match activities', payload: {} })
     },
   }
 }

@@ -213,6 +213,7 @@ sequenceDiagram
 
 `sync activity` brings the one Activity it names up to date, through `syncIntervalsActivity`.
 Whatever the event said, it asks Intervals.icu for the Activity again with the Athlete's own token, so an upload, a rename, a corrected type, a recalculated load and a deletion are all the same work.
+It asks with `?intervals=true`, so the same request brings the parts Intervals.icu told apart, such as each repeat, which [matching](../training/README.md#matching-activities-to-workouts) compares step by step; a list of Activities never carries them, so storing one from a list keeps the intervals already stored.
 If Intervals.icu has it, it is stored, or replaces the one stored, through [`training`](../training/README.md); if Intervals.icu answers 404, or it is one TrainWise cannot keep, such as a type changed to a swim, it is removed, and the phone's next Update says so.
 A 403 says the token works but this one Activity is not the Athlete's to read, so it is skipped and the Connection kept.
 It never brings back an Activity a webhook handled meanwhile removed: it notes the Athlete's place in the Update before asking, and stores nothing removed after it.
@@ -277,7 +278,7 @@ sequenceDiagram
 - **The format.** Each Workout becomes an event in Intervals.icu's `EventEx` shape, from its [OpenAPI document](https://intervals.icu/api/v1/docs): category `WORKOUT`, `start_date_local` at the start of its day, type `Run` or `Ride`, its name, `moving_time`, and its steps as `description`, in the text syntax of Intervals.icu's [Workout Builder Syntax Quick Guide](https://forum.intervals.icu/t/workout-builder-syntax-quick-guide/123701), which Intervals.icu turns into the steps the watch shows.
   A ride's targets are watts, such as `- Work 8m 238-263w`, a run's a pace per kilometre, such as `- Work 8m 4:05/km-4:18/km Pace`, and where TrainWise knows neither, the heart-rate Zone, such as `Z4 HR`, since the guide documents no target in beats per minute; a step with no target at all is sent by time alone.
   Repeats are a `Main set 3x` block.
-- **Once each.** Each event carries an `external_id` made from the Athlete and the Workout's key, its day and its place among that day's runs and rides, such as `trainwise:{athlete}:2026-12-09/0`.
+- **Once each.** Each event carries an `external_id` made from the Athlete and the Workout's [key](../planning/README.md), `keyedWorkoutsOf`, its day and its place among that day's runs and rides, such as `trainwise:{athlete}:2026-12-09/0`.
   `createMultipleEvents` with `upsert=true` updates the event this OAuth app made with the same `external_id` rather than adding one, so sending again after a lost answer, a retry or a reconnect never makes a duplicate.
   One Intervals.icu account may be connected to several Athletes, so the Athlete's ID keeps each one's events apart.
 - **Kept in step.** `providers.deliveries` holds a Delivery per Workout sent: its key, its day, Intervals.icu's event ID, what was sent, and where it stands.

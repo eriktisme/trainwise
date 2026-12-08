@@ -31,6 +31,7 @@ export const MESSAGE_TYPES = [
   'catch up activities',
   'check intervals access',
   'deliver workouts',
+  'match activities',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]

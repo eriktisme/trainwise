@@ -112,12 +112,28 @@ A session the **Athlete** actually did, recorded by a device and imported from a
 It may match a **Workout**, or have none.
 _Avoid_: completed workout, ride, run, session
 
+**Match**:
+The pairing of an **Activity** with the **Workout** it carried out, found by their day, **Sport**, duration and structure, with how the two compare step by step.
+_Avoid_: link, pairing
+
+**Unmatched Activity**:
+An **Activity** on a day the **Season Plan** covers that matches no **Workout**, which waits for the **Athlete** to say what it was: done in place of a **Workout**, extra training, or not training at all.
+_Avoid_: unknown activity, unplanned activity
+
 **Missed Workout**:
 A **Workout** with no matching **Activity**, as opposed to one that is completed or partly completed.
 _Avoid_: skipped workout, failed workout
 
 **Resolution**:
-How the **Coach** answers a **Missed Workout**: skip it, replace it or reschedule it.
+How the **Coach** answers a **Match**:
+The pairing of an **Activity** with the **Workout** it carried out, found by their day, **Sport**, duration and structure, with how the two compare step by step.
+_Avoid_: link, pairing
+
+**Unmatched Activity**:
+An **Activity** on a day the **Season Plan** covers that matches no **Workout**, which waits for the **Athlete** to say what it was: done in place of a **Workout**, extra training, or not training at all.
+_Avoid_: unknown activity, unplanned activity
+
+**Missed Workout**: skip it, replace it or reschedule it.
 A **Resolution** that changes the **Season Plan** is a **Proposal**.
 _Avoid_: fix, adjustment, catch-up
 

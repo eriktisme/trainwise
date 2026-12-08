@@ -84,4 +84,6 @@ export const COMMAND_APPLIES = {
   // The phone keeps no Season Plan yet, so neither changes what a screen shows.
   draftSeasonPlan: () => undefined,
   approveSeasonPlan: () => undefined,
+  // The phone keeps no Match yet, so an answer changes nothing a screen shows.
+  explainActivity: () => undefined,
 } satisfies Applies

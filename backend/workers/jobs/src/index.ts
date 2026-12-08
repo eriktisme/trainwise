@@ -39,6 +39,7 @@ import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { importInstanceId } from './import-instance'
 import { afterFailure, RetryLater } from './retry'
 import { runOf } from './schedule'
+import { askForMatching, deliverMatchActivities } from './matching'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 import {
@@ -190,6 +191,8 @@ const deliveriesOf = (
       intervalsBudget(env),
       message
     ),
+  'match activities': (connection, message) =>
+    deliverMatchActivities(connection, message),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
@@ -493,8 +496,12 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       )
     )
     log({ service: SERVICE, event: 'deliveries asked for', count: deliveries })
+    const matching = await step.do('ask for every match of Activities', () =>
+      withConnection(this.env, (connection) => askForMatching(connection, day))
+    )
+    log({ service: SERVICE, event: 'matching asked for', count: matching })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp + deliveries > 0)
+    if (asked + caughtUp + deliveries + matching > 0)
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )
@@ -532,6 +539,10 @@ class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
       }
     )
     log({ service: SERVICE, event: `import ${end}` })
+    // Each page stored asked for its Activities to be matched, which would otherwise wait for the hourly relay.
+    await step.do('relay the matching asked for', () =>
+      relay(this.env, 'after an import')
+    )
   }
 }
 

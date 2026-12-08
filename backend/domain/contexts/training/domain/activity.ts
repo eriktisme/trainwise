@@ -17,7 +17,23 @@ export interface Activity {
   readonly trainingLoad: number
 }
 
-export type NewActivity = Omit<Activity, 'athleteId'>
+/** One part of an Activity the Provider told apart, such as one repeat of a set of intervals. */
+export interface ActivityInterval {
+  readonly kind: 'work' | 'recovery'
+  // Moving time.
+  readonly seconds: number
+  readonly distanceMeters: number | null
+  readonly averageHeartRate: number | null
+  readonly averagePower: number | null
+  readonly trainingLoad: number | null
+}
+
+export type NewActivity = Omit<Activity, 'athleteId'> & {
+  /** The day it started on where the Athlete was, which a Workout's date is in; absent when unknown. */
+  readonly startedOn?: string | null
+  /** Its parts in order, when the Provider sent them; absent or null when it did not. */
+  readonly intervals?: readonly ActivityInterval[] | null
+}
 
 /** An Activity as a Provider sent it, stored once under the Provider's own ID for it. */
 export type ProviderActivity = Omit<NewActivity, 'id'> & {

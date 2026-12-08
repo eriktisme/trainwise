@@ -1,0 +1,92 @@
+import { compare } from '../domain/comparison'
+import { isAnswered, type Match } from '../domain/match'
+import { addDays, dayOf, lastDayEnded, pair } from '../domain/matching'
+import type { WorkoutsPlanned } from '../domain/workout'
+import type { AthletesMatches, MissedWorkout } from './ports'
+
+export interface MatchPorts {
+  readonly matches: AthletesMatches
+  readonly workoutsPlanned: WorkoutsPlanned
+  readonly now: () => Date
+}
+
+/** How far back every run looks, as the nightly catch-up of Activities does, so a late Activity still finds its Workout. */
+export const MATCH_WINDOW_DAYS = 14
+
+export interface Matched {
+  /** Activities whose Match changed. */
+  readonly changed: number
+  readonly missed: number
+}
+
+/*
+ * Matches the Athlete's Activities to their Workouts on the days an approved
+ * Season Plan covers: the last MATCH_WINDOW_DAYS, and any days Activities
+ * were just stored on. Each day is matched again from scratch, so running it
+ * twice changes nothing, and an Activity arriving late takes its Workout
+ * back from the Missed Workouts. An Athlete's answer is never overwritten.
+ */
+export const matchActivities = async (
+  ports: MatchPorts,
+  stored?: { readonly from: string; readonly until: string }
+): Promise<Matched> => {
+  // Before reading, so an answer committed meanwhile is read rather than overwritten.
+  await ports.matches.lock()
+  const now = ports.now()
+  // A day ahead of UTC, where it is already tomorrow somewhere.
+  const latest = addDays(dayOf(now), 1)
+  const earliest = addDays(dayOf(now), -MATCH_WINDOW_DAYS)
+  const from =
+    stored !== undefined && stored.from < earliest ? stored.from : earliest
+  const until =
+    stored !== undefined && stored.until > latest ? stored.until : latest
+  const days = await ports.workoutsPlanned(from, until)
+  if (days.length === 0) return { changed: 0, missed: 0 }
+  const activities = await ports.matches.activitiesOn(from, until)
+  const answered = await ports.matches.answeredWorkouts(from, until)
+  const ended = lastDayEnded(now)
+  const next = new Map<string, Match>()
+  const missed: MissedWorkout[] = []
+  for (const day of days) {
+    const open = activities.filter(
+      (activity) => activity.day === day.date && !isAnswered(activity.match)
+    )
+    const free = day.workouts.filter((workout) => !answered.has(workout.id))
+    // TrainWise never plans mobility, so it is extra without asking.
+    for (const activity of open)
+      if (activity.sport === 'mobility')
+        next.set(activity.id, { status: 'extra' })
+    const paired = pair(
+      open.filter((activity) => activity.sport !== 'mobility'),
+      free
+    )
+    for (const activity of open) {
+      if (activity.sport === 'mobility') continue
+      const workout = paired.get(activity.id)
+      next.set(
+        activity.id,
+        workout === undefined
+          ? { status: 'unmatched' }
+          : {
+              status: 'matched',
+              workoutId: workout.id,
+              workoutDate: workout.date,
+              comparison: compare(workout, activity),
+            }
+      )
+    }
+    if (day.date > ended) continue
+    const done = new Set([...paired.values()].map((workout) => workout.id))
+    for (const workout of free)
+      if (!done.has(workout.id))
+        missed.push({
+          workoutId: workout.id,
+          date: workout.date,
+          sport: workout.sport,
+        })
+  }
+  const changed = await ports.matches.save(next)
+  if (from <= ended)
+    await ports.matches.markMissed(from, until < ended ? until : ended, missed)
+  return { changed, missed: missed.length }
+}

@@ -3,7 +3,13 @@ import { and, asc, eq, gte, lt, sql } from 'drizzle-orm'
 import type { AthleteScope } from '@/domain/db/connection'
 
 import type { Activity } from '../domain/activity'
-import { activities, removedActivities } from '../adapters/tables'
+import type { Match, MatchStatus } from '../domain/match'
+import { toMatch } from '../adapters/matches-postgres'
+import {
+  activities,
+  activityMatches,
+  removedActivities,
+} from '../adapters/tables'
 
 const ACTIVITY = {
   id: activities.id,
@@ -49,9 +55,12 @@ export const activitiesStartedBetween = (
 /** Where a reader stopped in an Athlete's Update: the place of the last change it was given. */
 export type StoredPosition = number
 
+/** An Activity as an Update sends it, with what it matched, or null on a day no Season Plan covers. */
+export type ChangedActivity = Activity & { readonly match: Match | null }
+
 export interface ActivityChanges {
   /** Activities added or changed, in the order they were stored. */
-  readonly changed: readonly Activity[]
+  readonly changed: readonly ChangedActivity[]
   /** IDs of Activities removed. */
   readonly removed: readonly string[]
   /** The place of the last change on this page, or `after` when there were none. */
@@ -71,6 +80,10 @@ interface ChangeRow extends Record<string, unknown> {
   readonly average_power: number | null
   readonly training_load: number | null
   readonly stored_seq: string | number
+  readonly status: MatchStatus | null
+  readonly workout_id: string | null
+  readonly workout_date: string | null
+  readonly comparison: unknown
 }
 
 /*
@@ -87,12 +100,15 @@ export const activityChangesAfter = async (
   const from = after ?? 0
   const { rows } = await tx.execute<ChangeRow>(sql`
     select * from (
-      select id, false as removed, sport, name, started_at, duration_seconds,
-        distance_meters, average_heart_rate, average_power, training_load, stored_seq
-      from ${activities}
-      where athlete_id = ${athleteId} and stored_seq > ${from}
+      select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
+        a.distance_meters, a.average_heart_rate, a.average_power, a.training_load, a.stored_seq,
+        m.status, m.workout_id, m.workout_date::text, m.comparison
+      from ${activities} a
+      left join ${activityMatches} m on m.activity_id = a.id
+      where a.athlete_id = ${athleteId} and a.stored_seq > ${from}
       union all
-      select id, true, null, null, null, null, null, null, null, null, stored_seq
+      select id, true, null, null, null, null, null, null, null, null, stored_seq,
+        null, null, null, null
       from ${removedActivities}
       where athlete_id = ${athleteId} and stored_seq > ${from}
     ) as changes
@@ -102,7 +118,7 @@ export const activityChangesAfter = async (
   const page = rows.slice(0, limit)
   const last = page.at(-1)
   return {
-    changed: page.flatMap((row): Activity[] =>
+    changed: page.flatMap((row): ChangedActivity[] =>
       row.removed
         ? []
         : [
@@ -117,6 +133,12 @@ export const activityChangesAfter = async (
               averageHeartRate: row.average_heart_rate,
               averagePower: row.average_power,
               trainingLoad: Number(row.training_load),
+              match: toMatch({
+                status: row.status,
+                workoutId: row.workout_id,
+                workoutDate: row.workout_date,
+                comparison: row.comparison,
+              }),
             },
           ]
     ),

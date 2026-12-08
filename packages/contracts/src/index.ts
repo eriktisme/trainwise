@@ -46,6 +46,16 @@ export {
   RemoveInterruption,
   Restriction,
 } from './interruptions'
+export {
+  ActivityMatch,
+  Amount,
+  Comparison,
+  ExplainActivity,
+  InBand,
+  MatchRefusal,
+  StepComparison,
+  Verdict,
+} from './matches'
 export { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
 export { UpdatePage } from './updates'

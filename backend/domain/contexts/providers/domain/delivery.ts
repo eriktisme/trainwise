@@ -7,6 +7,7 @@ import type {
   Targets,
   TemplateName,
 } from '@/domain/engine'
+import { keyedWorkoutsOf } from '@/domain/contexts/planning'
 import { canonical } from '@/domain/platform/canonical'
 
 /** Where a Workout's Delivery stands: on its way, at Intervals.icu, or not there. */
@@ -181,50 +182,33 @@ export const wantedEvents = (
   goalEvents: readonly GoalEvent[],
   window: DeliveryWindow
 ): Wanted[] => {
-  const perDay = new Map<string, number>()
   const wanted: Wanted[] = []
-  for (const phase of plan.phases)
-    for (const week of phase.weeks)
-      for (const workout of week.workouts) {
-        if (workout.kind === 'strength') continue
-        if (workout.date < window.from || workout.date > window.to) continue
-        if (workout.kind === 'goal-event') {
-          const goal = goalEvents.find(({ id }) => id === workout.goalEventId)
-          if (goal === undefined) continue
-          // Keyed by its Goal Event, so a race never shifts the places of the day's runs and rides.
-          wanted.push(
-            wantedOf(
-              athleteId,
-              `${workout.date}/race-${goal.id}`,
-              workout.date,
-              {
-                category: `RACE_${goal.priority}`,
-                type: goal.sport === 'running' ? 'Run' : 'Ride',
-                name: goal.name,
-              }
-            )
-          )
-          continue
-        }
-        const place = perDay.get(workout.date) ?? 0
-        perDay.set(workout.date, place + 1)
-        const key = `${workout.date}/${place}`
-        const event: IntervalsEvent = {
-          category: 'WORKOUT',
-          start_date_local: `${workout.date}T00:00:00`,
-          type: workout.sport === 'running' ? 'Run' : 'Ride',
-          name: TITLES[workout.template],
-          description: workoutText(workout),
-          moving_time: Math.round(workout.minutes * 60),
-          external_id: externalIdOf(athleteId, key),
-        }
-        wanted.push({
-          key,
-          date: workout.date,
-          event,
-          content: canonical(event),
+  for (const { key, workout } of keyedWorkoutsOf(plan)) {
+    if (workout.kind === 'strength') continue
+    if (workout.date < window.from || workout.date > window.to) continue
+    if (workout.kind === 'goal-event') {
+      const goal = goalEvents.find(({ id }) => id === workout.goalEventId)
+      if (goal === undefined) continue
+      wanted.push(
+        wantedOf(athleteId, key, workout.date, {
+          category: `RACE_${goal.priority}`,
+          type: goal.sport === 'running' ? 'Run' : 'Ride',
+          name: goal.name,
         })
-      }
+      )
+      continue
+    }
+    const event: IntervalsEvent = {
+      category: 'WORKOUT',
+      start_date_local: `${workout.date}T00:00:00`,
+      type: workout.sport === 'running' ? 'Run' : 'Ride',
+      name: TITLES[workout.template],
+      description: workoutText(workout),
+      moving_time: Math.round(workout.minutes * 60),
+      external_id: externalIdOf(athleteId, key),
+    }
+    wanted.push({ key, date: workout.date, event, content: canonical(event) })
+  }
   return wanted
 }
 

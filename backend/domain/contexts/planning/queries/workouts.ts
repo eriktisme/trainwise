@@ -1,0 +1,79 @@
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+
+import type { PlannedDay } from '@/domain/contexts/training'
+import type { AthleteScope, Transaction } from '@/domain/db/connection'
+
+import { seasonPlanApprovals, seasonPlanVersions } from '../adapters/tables'
+import { daysDecidedBy, plannedDaysOf } from '../domain/workouts'
+
+/*
+ * The days from `from` to `until`, both included, that an approved Season
+ * Plan covers, each with its Workouts. The Version approved last decides
+ * every day from its first on, so a later Goal Event moved earlier leaves
+ * no Workouts after the new plan's end. A day before it keeps the Version
+ * that decided it then, so approving a Draft, which starts today, leaves
+ * the days before it as they were planned.
+ */
+export const workoutsPlannedBetween = async (
+  { tx, athleteId }: AthleteScope,
+  from: string,
+  until: string
+): Promise<PlannedDay[]> => {
+  // Only each Version's first and last day at first, since a whole plan is large.
+  const approved = await tx
+    .select({
+      id: seasonPlanVersions.id,
+      startsOn: sql<string>`${seasonPlanVersions.plan}->>'startsOn'`,
+      endsOn: sql<
+        string | null
+      >`${seasonPlanVersions.plan}->'phases'->-1->>'endsOn'`,
+    })
+    .from(seasonPlanApprovals)
+    .innerJoin(
+      seasonPlanVersions,
+      eq(seasonPlanVersions.id, seasonPlanApprovals.versionId)
+    )
+    .where(
+      and(
+        eq(seasonPlanVersions.athleteId, athleteId),
+        eq(seasonPlanApprovals.athleteId, athleteId)
+      )
+    )
+    .orderBy(desc(seasonPlanApprovals.approvedAt))
+  const decided = daysDecidedBy(approved, from, until)
+  if (decided.length === 0) return []
+  const plans = new Map(
+    (
+      await tx
+        .select({ id: seasonPlanVersions.id, plan: seasonPlanVersions.plan })
+        .from(seasonPlanVersions)
+        .where(
+          and(
+            eq(seasonPlanVersions.athleteId, athleteId),
+            inArray(
+              seasonPlanVersions.id,
+              decided.map((version) => version.id)
+            )
+          )
+        )
+    ).map((row) => [row.id, row.plan])
+  )
+  return decided
+    .flatMap((version) => {
+      const plan = plans.get(version.id)
+      return plan === undefined
+        ? []
+        : plannedDaysOf(athleteId, plan, version.from, version.until)
+    })
+    .toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+}
+
+/** Every real Athlete who has approved a Season Plan; run as trainwise_jobs, which reads of planning only that. */
+export const athletesWithApprovedPlans = async (
+  tx: Transaction
+): Promise<string[]> =>
+  (
+    await tx
+      .selectDistinct({ athleteId: seasonPlanApprovals.athleteId })
+      .from(seasonPlanApprovals)
+  ).map((row) => row.athleteId)

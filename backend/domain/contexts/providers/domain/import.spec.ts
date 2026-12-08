@@ -36,6 +36,51 @@ describe('an Activity from Intervals.icu', () => {
       averageHeartRate: null,
       averagePower: null,
       trainingLoad: 32,
+      startedOn: null,
+      intervals: null,
+    })
+  })
+
+  it("keeps the Athlete's own day it started on, and the parts Intervals.icu told apart", () => {
+    const activity = activityFromIntervals({
+      id: 'i44',
+      // An evening run in New York is the next day in UTC.
+      start_date: '2026-11-03T00:30:00Z',
+      start_date_local: '2026-11-02T19:30:00',
+      type: 'Run',
+      moving_time: 1800,
+      icu_intervals: [
+        { type: 'RECOVERY', moving_time: 600, distance: 1500 },
+        {
+          type: 'WORK',
+          moving_time: 360,
+          distance: 1250.4,
+          average_heartrate: 171.6,
+          training_load: 9.4,
+        },
+      ],
+    })
+
+    expect(activity).toMatchObject({
+      startedOn: '2026-11-02',
+      intervals: [
+        {
+          kind: 'recovery',
+          seconds: 600,
+          distanceMeters: 1500,
+          averageHeartRate: null,
+          averagePower: null,
+          trainingLoad: null,
+        },
+        {
+          kind: 'work',
+          seconds: 360,
+          distanceMeters: 1250,
+          averageHeartRate: 172,
+          averagePower: null,
+          trainingLoad: 9,
+        },
+      ],
     })
   })
 

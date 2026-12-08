@@ -2,22 +2,52 @@ import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   activities as activitiesTable,
+  activityMatches,
+  missedWorkouts,
   removedActivities,
   updateCounters,
 } from './adapters/tables'
 
+import * as explaining from './app/explain-activity'
+import type { Explanation } from './app/explain-activity'
+import * as matching from './app/match-activities'
+import type { Matched } from './app/match-activities'
 import type { NewActivity, ProviderActivity } from './domain/activity'
+import type { MatchAnswer } from './domain/match'
+import type { WorkoutsPlanned } from './domain/workout'
 import { postgresAthletesActivities } from './adapters/postgres'
+import { postgresAthletesMatches } from './adapters/matches-postgres'
 
 export type {
   Activity,
+  ActivityInterval,
   NewActivity,
   ProviderActivity,
   Sport,
 } from './domain/activity'
 export { SPORTS } from './domain/activity'
+export type {
+  Amount,
+  Comparison,
+  InBand,
+  StepComparison,
+  Verdict,
+} from './domain/comparison'
+export type { Match, MatchAnswer, MatchRefusal } from './domain/match'
+export type {
+  Band,
+  PlannedDay,
+  PlannedStep,
+  PlannedWorkout,
+  WorkoutsPlanned,
+} from './domain/workout'
+export type { Explanation } from './app/explain-activity'
+export type { Matched } from './app/match-activities'
+export { MATCH_WINDOW_DAYS } from './app/match-activities'
+export { missedWorkoutsOf } from './queries/missed-workouts'
 export {
   type ActivityChanges,
+  type ChangedActivity,
   activitiesOf,
   activitiesStartedBetween,
   activityChangesAfter,
@@ -61,8 +91,40 @@ export const updatePositionOf = (athlete: AthleteScope): Promise<number> =>
 export const numberWaitingActivities = (athlete: AthleteScope): Promise<void> =>
   postgresAthletesActivities(athlete).numberWaiting()
 
-/** Deletes every Activity of an Athlete whose account is erased, the IDs of those removed, and their place in the Update. */
+/**
+ * Matches the Athlete's Activities to the Workouts `workoutsPlanned` gives,
+ * over the last weeks and any days given, and marks the Workouts whose day
+ * has ended without one missed. Safe to repeat.
+ */
+export const matchActivities = (
+  athlete: AthleteScope,
+  workoutsPlanned: WorkoutsPlanned,
+  stored?: { readonly from: string; readonly until: string }
+): Promise<Matched> =>
+  matching.matchActivities(
+    {
+      matches: postgresAthletesMatches(athlete),
+      workoutsPlanned,
+      now: () => new Date(),
+    },
+    stored
+  )
+
+/** The Athlete's answer to what an unmatched Activity was, as the `explainActivity` Command carries it. */
+export const explainActivity = (
+  athlete: AthleteScope,
+  explanation: Explanation,
+  workoutsPlanned: WorkoutsPlanned
+): Promise<MatchAnswer> =>
+  explaining.explainActivity(
+    { matches: postgresAthletesMatches(athlete), workoutsPlanned },
+    explanation
+  )
+
+/** Deletes every Activity of an Athlete whose account is erased, what each matched, the Workouts they missed, the IDs of those removed, and their place in the Update. */
 export const trainingEraser = eraserOf(
+  activityMatches,
+  missedWorkouts,
   activitiesTable,
   removedActivities,
   updateCounters

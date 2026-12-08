@@ -1,6 +1,10 @@
 import type { CommandName } from '@repo/contracts'
 
-import { planningCommands } from '@/domain/contexts/planning'
+import {
+  planningCommands,
+  workoutsPlannedBetween,
+} from '@/domain/contexts/planning'
+import { explainActivity } from '@/domain/contexts/training'
 import { athletesCommands } from '@/domain/contexts/athletes'
 import {
   type CommandHandler,
@@ -28,6 +32,11 @@ const HANDLERS = {
   ...syncCommands,
   ...planningCommands,
   ...athletesCommands,
+  // Training reads the Season Plan only through what planning gives it here.
+  explainActivity: (athlete, payload) =>
+    explainActivity(athlete, payload, (from, until) =>
+      workoutsPlannedBetween(athlete, from, until)
+    ),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 /*
