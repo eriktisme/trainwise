@@ -38,7 +38,7 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
 
 - **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
   The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
-  A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past.
+  A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
   Without Availability there is nothing to plan, and the Command is refused as `no availability`.
 - **Drafting after a change.** Each accepted Command that changes what the engine reads, a Goal Event, the Availability or an Interruption, records a `season plan inputs changed` message, and so does a Sync of Thresholds that finds them changed; the jobs Worker then drafts again, as [Drafts after a change](#drafts-after-a-change) describes.
 - **Approving.** `approveSeasonPlan` makes a Draft the current Season Plan by adding an approval; the Version it replaces stays as it was.
@@ -56,11 +56,16 @@ So a change waits before it drafts: the jobs Worker relays a `season plan inputs
 
 1. If a later message of the same kind for the same Athlete was recorded, it does nothing, since that one drafts with every change so far.
    So a burst of changes, each within the delay of the one before, makes one Draft, from the last change, however long the burst lasts.
-2. Otherwise it drafts as the Athlete, through `asRealAthlete`, so it never drafts for a Synthetic Athlete.
-3. It drafts nothing when the newest Version was made by the same engine version from the same input, such as a change that was undone.
+   A later message that died does not count, since it will never be handled; if it dies after this one was handled, the burst makes no Draft, the dead letter is reported to Sentry, and the next change drafts.
+2. Otherwise it acts as the Athlete, through `asRealAthlete`, so it never drafts for a Synthetic Athlete.
+3. It drafts nothing for an Athlete without any Version, who asks for their first themselves.
+4. It drafts nothing when the newest Version was drafted after the change was recorded, since that Version already holds it.
+   So when the phone sets the Availability and asks for a Draft at once, as setting up does, the change's own Draft never pushes the Athlete's aside, which approving would then refuse as `newer draft`.
+5. It drafts nothing when the new input would be exactly the newest Version's, from the same engine version, such as a Goal Event changed and changed back within the delay.
 
-The Draft's ID is made from the message's, so a second delivery finds it rather than drafting twice.
-TrainWise does not know the Athlete's time zone yet, so a Draft made after a change starts on today in UTC, and an Activity counts on its UTC date.
+The Draft and the record that the message was handled commit in one transaction, the Athlete's, which takes the relay's role for the record, so a message delivered twice drafts once.
+A Draft made after a change starts on the newest Version's first day while that is still today somewhere, since it was the Athlete's own today; once it is not, it starts on today in UTC, because TrainWise does not know the Athlete's time zone yet.
+For the same reason an Activity counts on its UTC date.
 The approved Season Plan stays as it is until the Athlete approves the new Draft.
 
 A Synthetic Athlete gets their Availability and an approved Season Plan from seeding instead, as [the simulation](../../simulation/README.md#in-the-local-environment) describes.
@@ -95,6 +100,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   The API may only read and add rows to either, never change or delete one, so a Version stays as it was made.
   An approval's foreign key names the Version and its Athlete together, since a foreign key check reads past row-level security.
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
-  Erasing an Athlete erases their rows in both, by `athlete_id`, approvals first.
+  Account erasure, #54, which is being built, must erase the Athlete's rows from both by `athlete_id`, approvals first because of that foreign key.
+  `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
 - **Entry points.** `index.ts` exports `planningCommands`, each of its five handlers, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, and the `GoalEvent` and `SeasonPlanVersion` types.
-- **Tests.** `app/season-plans.spec.ts` covers drafting and every refusal with an in-memory adapter; `row-level-security.integration.spec.ts` covers the tables; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, a Draft after time off changes, the delay and Synthetic Athletes.
+- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.

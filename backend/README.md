@@ -338,6 +338,7 @@ The jobs login's connection has no `asUser`, so the type checker refuses jobs co
 `trainwise_mirror` writes an Athlete's Thresholds and Zones, which no other role may, and reads only the IDs it needs to find their rows, as [`athletes`](domain/contexts/athletes/README.md#thresholds-and-zones) explains.
 The login holds it with `INHERIT FALSE` too, and `mirrorThresholds` takes it with `SET LOCAL ROLE` inside the Athlete's transaction, after `asRealAthlete` has named their User, so the write is held to that one Athlete.
 Seeding gives Synthetic Athletes their Thresholds the same way, acting for each one's User directly, since `asRealAthlete` refuses a Synthetic Athlete by design.
+Drafting a Season Plan after a change takes `trainwise_relay` the same way, at the end of the Athlete's transaction, to record the message handled in the transaction that drafted, so the two commit together, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) explains.
 
 `domain/outbox/row-level-security.integration.spec.ts` proves this through the code and logins the Workers use.
 `domain/db/roles.integration.spec.ts` reads the catalogue as the owner, so a change fails it even where no test reads the object:

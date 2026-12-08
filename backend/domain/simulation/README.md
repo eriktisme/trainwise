@@ -48,6 +48,6 @@ Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_
 `seedSyntheticAthletes` writes through the athletes and training contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
 It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
 
-Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan from the day the season ends, through the planning context's own Commands, unless they already have one.
+Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan starting on the day, in UTC, of the start that seeds it, through the planning context's own Commands, unless they already have one.
 The jobs Worker never drafts for a Synthetic Athlete, since it acts for an Athlete only through `asRealAthlete`, so seeding is how their Season Plan is made; `pnpm env:reset backend` makes a fresh one.
 Their Goal Events are not stored yet, so their Season Plan is the engine's 12 Weeks of Base.

@@ -30,6 +30,10 @@ export const messages = outboxSchema
       index('messages_waiting')
         .on(table.id)
         .where(sql`${table.relayedAt} is null`),
+      // whenRecorded looks for a later message of the same type for the same Athlete.
+      index('messages_athlete_type')
+        .on(table.athleteId, table.type, table.id)
+        .where(sql`${table.deadAt} is null`),
     ]
   )
   .enableRLS()

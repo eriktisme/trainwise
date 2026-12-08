@@ -1,0 +1,115 @@
+import type { TestEnvironment } from '@evandam93/dev-env'
+import {
+  type Command,
+  CommandAnswers,
+  type CommandAnswer,
+  type CommandName,
+  type CommandPayload,
+} from '@repo/contracts'
+import type { QueryResultRow } from 'pg'
+import { v7 as uuidv7 } from 'uuid'
+
+import type { localClerk } from '@/tests/clerk'
+import { asOwner, waitForRows } from '@/tests/jobs'
+
+type Clerk = Awaited<ReturnType<typeof localClerk>>
+
+export const command = <N extends CommandName>(
+  name: N,
+  payload: CommandPayload<N>
+): Command => ({
+  id: uuidv7(),
+  name,
+  payload,
+  createdAt: new Date().toISOString(),
+})
+
+/** Sends Commands as the app does, through POST /v1/commands, and answers what the API answered. */
+export const sendCommands = async (
+  environment: TestEnvironment,
+  clerk: Clerk,
+  userId: string,
+  commands: readonly Command[]
+): Promise<CommandAnswer[]> => {
+  const url = environment.services.api?.url
+  if (url === undefined) throw new Error('The API is not running.')
+  const response = await fetch(`${url}/v1/commands`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ commands }),
+  })
+  if (response.status !== 200)
+    throw new Error(`POST /v1/commands answered ${response.status}.`)
+  return CommandAnswers.parse(await response.json()).answers
+}
+
+export const today = (): string => new Date().toISOString().slice(0, 10)
+
+export const inDays = (days: number): string =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+export const AVAILABILITY = {
+  hoursPerWeek: 6,
+  preferredDays: [
+    { day: 'tuesday' as const, times: ['evening' as const] },
+    { day: 'thursday' as const, times: ['evening' as const] },
+    { day: 'sunday' as const, times: ['morning' as const] },
+  ],
+  doubleDays: [],
+  gymAccess: false,
+}
+
+/** Busy time off from a week from now until the given day. */
+export const busyTimeOff = (id: string, endsInDays: number) => ({
+  id,
+  type: 'busy' as const,
+  startsOn: inDays(7),
+  endsOn: inDays(endsInDays),
+  restriction: null,
+})
+
+/** Waits until the jobs Worker has handled every change the Athlete announced, so no Draft is still to come. */
+export const planInputsSettled = (
+  ownerUrl: string,
+  userId: string,
+  changes: number
+): Promise<QueryResultRow[]> =>
+  waitForRows(
+    ownerUrl,
+    `select h.message_id from outbox.handled_messages h
+     join outbox.messages m on m.id = h.message_id
+     join athletes.athletes a on a.id = m.athlete_id
+     where a.user_id = '${userId}' and m.type = 'season plan inputs changed'`,
+    (rows) => rows.length === changes
+  )
+
+/** The Athlete's Season Plan Versions, oldest first. */
+export const seasonPlanVersionsOf = (
+  ownerUrl: string,
+  userId: string
+): Promise<QueryResultRow[]> =>
+  asOwner(
+    ownerUrl,
+    `select v.id, v.based_on_id, v.engine_input, v.plan from planning.season_plan_versions v
+     join athletes.athletes a on a.id = v.athlete_id
+     where a.user_id = $1 order by v.drafted_at`,
+    [userId]
+  )
+
+/** The Version the Athlete approved last, or undefined. */
+export const currentVersionOf = async (
+  ownerUrl: string,
+  userId: string
+): Promise<unknown> => {
+  const [row] = await asOwner(
+    ownerUrl,
+    `select p.version_id from planning.season_plan_approvals p
+     join athletes.athletes a on a.id = p.athlete_id
+     where a.user_id = $1 order by p.approved_at desc limit 1`,
+    [userId]
+  )
+  return row?.version_id
+}

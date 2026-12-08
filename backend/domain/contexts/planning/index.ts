@@ -4,6 +4,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import type { GoalEventPorts, SeasonPlanPorts } from './app/ports'
 import * as useCases from './app/goal-events'
 import * as seasonPlans from './app/season-plans'
+import type { RedraftSkipped } from './app/season-plans'
 import { planInputOf } from './adapters/plan-input'
 import { postgresAthletesGoalEvents } from './adapters/postgres'
 import { postgresAthletesSeasonPlans } from './adapters/season-plans-postgres'
@@ -37,11 +38,11 @@ const seasonPlanPortsFor = (athlete: AthleteScope): SeasonPlanPorts => ({
   now: () => new Date(),
 })
 
-/** Drafts the Season Plan again after something it plans from changed, unless nothing the engine reads did. */
+/** Drafts the Season Plan again after something it plans from changed, unless the newest Version already holds the change. */
 export const redraftSeasonPlan = (
   athlete: AthleteScope,
-  draft: { readonly id: string; readonly startsOn: string }
-): Promise<SeasonPlanAnswer | 'unchanged'> =>
+  draft: { readonly id: string; readonly changedAt: Date }
+): Promise<SeasonPlanAnswer | RedraftSkipped> =>
   seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
 /** The Commands this context owns, each answering in the Command's own transaction. */

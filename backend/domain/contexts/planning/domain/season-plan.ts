@@ -1,4 +1,5 @@
 import type { PlanInput, SeasonPlan } from '@/domain/engine'
+import { canonical } from '@/domain/platform/canonical'
 
 /**
  * One Version of the Athlete's Season Plan, as the Training Engine made it.
@@ -62,16 +63,6 @@ export const whyNotApprovable = (
   return null
 }
 
-// Keys sorted, so the same input compares equal however it was stored.
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_, each: unknown) =>
-    each !== null && typeof each === 'object' && !Array.isArray(each)
-      ? Object.fromEntries(
-          Object.entries(each).toSorted(([a], [b]) => (a < b ? -1 : 1))
-        )
-      : each
-  )
-
 /** Whether a new Draft would only repeat this Version: the same engine, from the same input. */
 export const wouldRepeat = (
   version: SeasonPlanVersion,
@@ -101,6 +92,19 @@ export const firstDayOf = (phoneToday: string, now: Date): string => {
   if (phoneToday > latest) return latest
   return phoneToday
 }
+
+const utcToday = (now: Date): string => now.toISOString().slice(0, 10)
+
+/*
+ * The first day of a Draft made after a change, which no phone names. The
+ * newest Version's first day was the Athlete's own today, so it is kept
+ * while it is still today somewhere; TrainWise does not know their time zone
+ * otherwise, so an older one gives way to today in UTC.
+ */
+export const redraftFirstDay = (newest: SeasonPlanVersion, now: Date): string =>
+  firstDayOf(newest.input.startsOn, now) === newest.input.startsOn
+    ? newest.input.startsOn
+    : utcToday(now)
 
 /** The days of Activities a Draft reads before its first day: the engine's four Weeks before the first day's Week. */
 export const RECENT_DAYS = 35

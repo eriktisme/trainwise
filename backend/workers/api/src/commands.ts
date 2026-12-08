@@ -10,22 +10,6 @@ import {
 import type { AthleteScope } from '@/domain/db/connection'
 import { recordMessage } from '@/domain/outbox'
 
-/*
- * The Commands that change what the Training Engine plans from. Each one
- * accepted records a message in its own transaction, and the jobs Worker
- * drafts the Season Plan again once the Athlete's changes settle.
- */
-const CHANGES_PLAN_INPUTS = [
-  'addGoalEvent',
-  'changeGoalEvent',
-  'removeGoalEvent',
-  'setAvailability',
-  'addInterruption',
-  'changeInterruption',
-  'endInterruption',
-  'removeInterruption',
-] as const satisfies readonly CommandName[]
-
 const announcingPlanInputs =
   <N extends CommandName>(
     handle: CommandHandler<N, AthleteScope>
@@ -46,18 +30,23 @@ const HANDLERS = {
   ...athletesCommands,
 } satisfies Required<CommandHandlers<AthleteScope>>
 
-/** Every Command's handler, from the context that owns it; a Command in the contract without one fails type-check. */
-const COMMAND_HANDLERS: Required<CommandHandlers<AthleteScope>> = {
+/*
+ * Every Command's handler, from the context that owns it; a Command in the
+ * contract without one fails type-check. Those that change what the Training
+ * Engine plans from announce it in their own transaction, and the jobs
+ * Worker drafts the Season Plan again once the Athlete's changes settle.
+ */
+const COMMAND_HANDLERS = {
   ...HANDLERS,
-  ...Object.fromEntries(
-    CHANGES_PLAN_INPUTS.map((name) => [
-      name,
-      announcingPlanInputs(
-        HANDLERS[name] as CommandHandler<CommandName, AthleteScope>
-      ),
-    ])
-  ),
-}
+  addGoalEvent: announcingPlanInputs(HANDLERS.addGoalEvent),
+  changeGoalEvent: announcingPlanInputs(HANDLERS.changeGoalEvent),
+  removeGoalEvent: announcingPlanInputs(HANDLERS.removeGoalEvent),
+  setAvailability: announcingPlanInputs(HANDLERS.setAvailability),
+  addInterruption: announcingPlanInputs(HANDLERS.addInterruption),
+  changeInterruption: announcingPlanInputs(HANDLERS.changeInterruption),
+  endInterruption: announcingPlanInputs(HANDLERS.endInterruption),
+  removeInterruption: announcingPlanInputs(HANDLERS.removeInterruption),
+} satisfies Required<CommandHandlers<AthleteScope>>
 
 // Only locally, for the tests: anyone signed in could fill a deployed outbox with it.
 const LOCAL_ONLY: ReadonlySet<CommandName> = new Set(['noop'])

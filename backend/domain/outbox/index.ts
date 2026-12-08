@@ -71,15 +71,22 @@ export const recordMessage = async (
 const RELAY_BATCH = 100
 
 /**
- * Whether a later message of the same type for the same Athlete waits or was
- * handled, so a burst of changes is handled once, by its last message. IDs
- * from recordMessage are UUIDv7s, which order by when they were made.
+ * When a message was recorded, by the database's clock, and whether a later
+ * one of the same type for the same Athlete waits or was handled, so a burst
+ * of changes is handled once, by its last message. A dead one does not count,
+ * since it will never be handled. IDs from recordMessage are UUIDv7s, which
+ * order by when they were made. Null once the message is forgotten.
  */
-export const hasLater = (
+export const whenRecorded = (
   connection: AnyConnection,
   message: QueuedMessage
-): Promise<boolean> =>
+): Promise<{ readonly recordedAt: Date; readonly hasLater: boolean } | null> =>
   connection.asRelay(async (tx) => {
+    const [own] = await tx
+      .select({ createdAt: messages.createdAt })
+      .from(messages)
+      .where(eq(messages.id, message.id))
+    if (own === undefined) return null
     const [later] = await tx
       .select({ id: messages.id })
       .from(messages)
@@ -92,8 +99,27 @@ export const hasLater = (
         )
       )
       .limit(1)
-    return later !== undefined
+    return { recordedAt: own.createdAt, hasLater: later !== undefined }
   })
+
+/**
+ * Records the message handled inside the transaction of the work it asked
+ * for, so the two commit together or not at all. It takes the relay's role
+ * for the rest of that transaction, which only the jobs Worker's login may.
+ * False when it was handled already, and the caller then rolls back.
+ */
+export const recordHandledIn = async (
+  { tx }: AthleteScope,
+  messageId: string
+): Promise<boolean> => {
+  await tx.execute(sql`set local role trainwise_relay`)
+  const [claimed] = await tx
+    .insert(handledMessages)
+    .values({ messageId })
+    .onConflictDoNothing({ target: handledMessages.messageId })
+    .returning({ id: handledMessages.messageId })
+  return claimed !== undefined
+}
 
 // A crash between sending and committing sends a batch again, which handleOnce makes harmless.
 export const relayWaiting = async (

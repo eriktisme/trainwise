@@ -72,13 +72,15 @@ export const postgresAthletesSeasonPlans = ({
         engineVersion: version.engineVersion,
         engineInput: version.input,
         plan: version.plan,
-        draftedAt: version.draftedAt,
+        draftedAt: sql`clock_timestamp()`,
       })
     },
-    approve: async (id, at) => {
-      await tx
-        .insert(seasonPlanApprovals)
-        .values({ versionId: id, athleteId, approvedAt: at })
+    approve: async (id) => {
+      await tx.insert(seasonPlanApprovals).values({
+        versionId: id,
+        athleteId,
+        approvedAt: sql`clock_timestamp()`,
+      })
     },
   }
 }

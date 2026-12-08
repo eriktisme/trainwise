@@ -34,9 +34,14 @@ export interface AthletesSeasonPlans {
   readonly current: () => Promise<SeasonPlanVersion | null>
   /** The Version drafted last, approved or not. */
   readonly newest: () => Promise<SeasonPlanVersion | null>
-  /** Fails with a unique violation when its ID is taken, even by another Athlete. */
-  readonly add: (version: SeasonPlanVersion) => Promise<void>
-  readonly approve: (id: string, at: Date) => Promise<void>
+  /**
+   * Stores a new Version, drafted at the database's clock rather than the
+   * transaction's start, so two in one transaction still order. Fails with a
+   * unique violation when its ID is taken, even by another Athlete.
+   */
+  readonly add: (version: Omit<SeasonPlanVersion, 'draftedAt'>) => Promise<void>
+  /** Approved at the database's clock, so the Version approved last is always the one approved last. */
+  readonly approve: (id: string) => Promise<void>
 }
 
 export interface SeasonPlanPorts {

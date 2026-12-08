@@ -47,6 +47,19 @@ describe('sameThresholds', () => {
     ).toBe(true)
   })
 
+  it('finds nothing new in the same values with their keys in another order, as the database may return them', () => {
+    const reordered = Object.fromEntries(
+      Object.entries(RIDE).toReversed()
+    ) as unknown as SportThresholds
+
+    expect(
+      sameThresholds(
+        { restingHeartRate: 48, sports: [RIDE] },
+        { restingHeartRate: 48, sports: [reordered] }
+      )
+    ).toBe(true)
+  })
+
   it('finds a change in any value, and in Thresholds held for the first time', () => {
     const held = { restingHeartRate: 48, sports: [RIDE] }
 

@@ -1,11 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import {
-  type Command,
-  CommandAnswers,
-  type CommandAnswer,
-  type CommandName,
-  type CommandPayload,
-} from '@repo/contracts'
+import type { Command } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -13,6 +7,12 @@ import { ENGINE_VERSION, type PlanInput, planSeason } from '@/domain/engine'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import {
+  command,
+  currentVersionOf,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -25,36 +25,6 @@ beforeAll(async () => {
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
 })
-
-const command = <N extends CommandName>(
-  name: N,
-  payload: CommandPayload<N>
-): Command => ({
-  id: uuidv7(),
-  name,
-  payload,
-  createdAt: new Date().toISOString(),
-})
-
-const send = async (
-  userId: string,
-  commands: readonly Command[]
-): Promise<CommandAnswer[]> => {
-  const url = environment.services.api?.url
-  if (url === undefined) throw new Error('The API is not running.')
-  const response = await fetch(`${url}/v1/commands`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ commands }),
-  })
-  expect(response.status).toBe(200)
-  return CommandAnswers.parse(await response.json()).answers
-}
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 const settingUp = () => [
   command('setAvailability', {
@@ -86,16 +56,10 @@ const draft = (id = uuidv7()) =>
 
 const approve = (id: string) => command('approveSeasonPlan', { id })
 
-const currentOf = async (userId: string): Promise<unknown> => {
-  const [row] = await asOwner(
-    ownerUrl,
-    `select a.version_id from planning.season_plan_approvals a
-     join athletes.athletes t on t.id = a.athlete_id
-     where t.user_id = $1 order by a.approved_at desc limit 1`,
-    [userId]
-  )
-  return row?.version_id
-}
+const send = (userId: string, commands: readonly Command[]) =>
+  sendCommands(environment, clerk, userId, commands)
+
+const currentOf = (userId: string) => currentVersionOf(ownerUrl, userId)
 
 describe('Season Plan Commands', () => {
   it('draft a Season Plan with its engine version and inputs, which replay to the same plan', async () => {

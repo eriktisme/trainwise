@@ -1,0 +1,1 @@
+CREATE INDEX "messages_athlete_type" ON "outbox"."messages" ("athlete_id","type","id") WHERE "dead_at" is null;

@@ -3,6 +3,8 @@ import {
   Thresholds as ThresholdsShape,
 } from '@repo/contracts'
 
+import { canonical } from '@/domain/platform/canonical'
+
 /** The Sports whose Thresholds and Zones the Athlete Profile holds. */
 export const THRESHOLD_SPORTS = ['running', 'cycling'] as const
 
@@ -67,7 +69,7 @@ export const canCarry = (thresholds: Thresholds): boolean =>
   )
 
 const comparable = (thresholds: Thresholds): string =>
-  JSON.stringify({
+  canonical({
     restingHeartRate: thresholds.restingHeartRate,
     sports: thresholds.sports
       .map((each) => ({ ...each, setAt: each.setAt?.toISOString() ?? null }))

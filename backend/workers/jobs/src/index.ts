@@ -140,7 +140,7 @@ const deliveriesOf = (
       message
     ),
   'season plan inputs changed': (connection, message) =>
-    deliverSeasonPlanInputsChanged(connection, message, new Date()),
+    deliverSeasonPlanInputsChanged(connection, message),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
