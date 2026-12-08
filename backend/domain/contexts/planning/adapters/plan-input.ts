@@ -1,5 +1,6 @@
 import {
   availabilityOf,
+  chosenSportsOf,
   interruptionsOf,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
@@ -21,6 +22,7 @@ export const planInputOf =
     const availability = await availabilityOf(athlete)
     if (availability === undefined) return null
     const thresholds = await thresholdsOf(athlete)
+    const chosen = await chosenSportsOf(athlete)
     const recent = await activitiesStartedBetween(
       athlete,
       new Date(`${daysBefore(startsOn, RECENT_DAYS)}T00:00:00Z`),
@@ -67,5 +69,7 @@ export const planInputOf =
       })),
       // No Provider brings strength history yet, so every weight is a reps-in-reserve cue.
       strengthHistory: [],
+      // Left out until the Athlete chooses, so the engine works their Sports out as it did before.
+      ...(chosen === undefined ? {} : { sports: [...chosen] }),
     }
   }

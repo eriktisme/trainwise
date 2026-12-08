@@ -38,6 +38,12 @@ export {
   Weekday,
 } from './availability'
 export {
+  ChooseSports,
+  ChosenSport,
+  ChosenSports,
+  ChosenSportsRefusal,
+} from './chosen-sports'
+export {
   AddInterruption,
   ChangeInterruption,
   EndInterruption,

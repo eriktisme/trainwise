@@ -1,5 +1,6 @@
 import type { Athlete } from '../domain/athlete'
 import type { Availability } from '../domain/availability'
+import type { ChosenSport } from '../domain/chosen-sports'
 import type { Interruption } from '../domain/interruption'
 
 export type FoundOrAdded =
@@ -20,6 +21,12 @@ export interface AthleteProfiles {
 export interface AthletesAvailability {
   readonly read: () => Promise<Availability | undefined>
   readonly set: (availability: Availability) => Promise<void>
+}
+
+export interface AthletesChosenSports {
+  /** Undefined until the Athlete first chooses. */
+  readonly read: () => Promise<readonly ChosenSport[] | undefined>
+  readonly set: (sports: readonly ChosenSport[]) => Promise<void>
 }
 
 export interface AthletesInterruptions {

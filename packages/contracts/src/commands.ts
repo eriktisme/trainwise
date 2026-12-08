@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
 import { SetAvailability } from './availability'
+import { ChooseSports } from './chosen-sports'
 import {
   AddInterruption,
   ChangeInterruption,
@@ -25,6 +26,7 @@ export const COMMAND_PAYLOADS = {
   changeGoalEvent: ChangeGoalEvent,
   removeGoalEvent: RemoveGoalEvent,
   setAvailability: SetAvailability,
+  chooseSports: ChooseSports,
   addInterruption: AddInterruption,
   changeInterruption: ChangeInterruption,
   endInterruption: EndInterruption,

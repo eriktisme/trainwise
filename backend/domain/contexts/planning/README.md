@@ -43,12 +43,12 @@ The Season Plan is the promise that the Athlete stays in control: it changes onl
 So it is kept as Versions, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them, which never change once stored.
 Each Version holds the [Training Engine](../../engine/README.md)'s version, the whole input the engine planned from and the plan it made, with every reason and trade-off, so `planSeason(input)` under that engine version gives the same plan again and any decision can be replayed.
 
-- **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
+- **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Chosen Sports once they chose, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
   Its strength history is empty until a Provider brings one (#84), so every strength Exercise asks for a weight that leaves two reps in reserve.
   The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
   A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
   Without Availability there is nothing to plan, and the Command is refused as `no availability`.
-- **Drafting after a change.** Each accepted Command that changes what the engine reads, a Goal Event, the Availability or an Interruption, records a `season plan inputs changed` message, and so does a Sync of Thresholds that finds them changed; the jobs Worker then drafts again, as [Drafts after a change](#drafts-after-a-change) describes.
+- **Drafting after a change.** Each accepted Command that changes what the engine reads, a Goal Event, the Availability, the Chosen Sports or an Interruption, records a `season plan inputs changed` message, and so does a Sync of Thresholds that finds them changed; the jobs Worker then drafts again, as [Drafts after a change](#drafts-after-a-change) describes.
 - **Approving.** `approveSeasonPlan` makes a Draft the current Season Plan by adding an approval; the Version it replaces stays as it was.
   The current Season Plan is the Version approved last.
   Approving the current one again, as a repeated Command does, changes nothing.

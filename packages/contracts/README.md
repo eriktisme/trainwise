@@ -15,6 +15,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it, with its Training Load, from which the app works out Fitness and Fatigue, and its `match`, null on a day no approved Season Plan covers and absent from an older API.
 - `src/goal-events.ts`: `GoalEvent`, a Goal Event as an Update brings it, and the payloads of the Commands that add, change and remove a Goal Event, with its `Priority` and `Target`, as [Goal Events](#goal-events) describes.
 - `src/availability.ts`: `Availability`, when and how much the Athlete can usually train, `SetAvailability`, the payload of the command that replaces it, and `AvailabilityRefusal`, why the API refused one.
+- `src/chosen-sports.ts`: `ChosenSports`, the Sports the Athlete chose to train, from running, cycling and strength, `ChooseSports`, the payload of `chooseSports`, the command that replaces them, and `ChosenSportsRefusal`, why the API refused one; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#chosen-sports).
 - `src/interruptions.ts`: `Interruption`, a dated period that limits training, which the app shows as time off, the payloads `AddInterruption`, `ChangeInterruption`, `EndInterruption` and `RemoveInterruption`, and `InterruptionRefusal`.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`.
   An Interruption carries its type, dates, restriction and, for a busy period, whether training eases back in afterwards, and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
@@ -44,7 +45,7 @@ An Activity changed at Intervals.icu, such as renamed, comes again in full, and 
 When `hasMore` is true, the app asks again straight away with the page's cursor.
 A page holds up to 1,000 records, so even a 10,000-Activity history arrives in 10 pages, well inside the API's 60 Updates a minute.
 A 429 means the app asked too often: it tries again later and shows no failure.
-Availability and Interruptions come whole on every page instead, since there is one Availability and an Athlete has few Interruptions, and one the Athlete removed simply stops arriving, so a reinstalled phone gets them back from its first page.
+Availability, the Chosen Sports and Interruptions come whole on every page instead, since there is one Availability and one set of Chosen Sports and an Athlete has few Interruptions, and one the Athlete removed simply stops arriving, so a reinstalled phone gets them back from its first page.
 An Interruption carries its ID, type, dates, restriction and `easeBack` and nothing more, and the schema drops any other field the API might send.
 
 Thresholds and Zones are small and change rarely, so each page carries them whole, rather than as changes: the phone replaces what it held with them.

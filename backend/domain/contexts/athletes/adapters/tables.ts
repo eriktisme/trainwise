@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import type { PreferredDay, Weekday } from '../domain/availability'
+import type { ChosenSport } from '../domain/chosen-sports'
 import { INTERRUPTION_TYPES, RESTRICTIONS } from '../domain/interruption'
 
 import { THRESHOLD_SPORTS, type Zone } from '../domain/thresholds'
@@ -86,6 +87,16 @@ export const availabilities = athletesSchema
       ),
     ]
   )
+  .enableRLS()
+
+// In the order of CHOSEN_SPORTS, as chooseSports stores them.
+export const chosenSports = athletesSchema
+  .table('chosen_sports', {
+    athleteId: uuid('athlete_id')
+      .primaryKey()
+      .references(() => athletes.id),
+    sports: jsonb('sports').$type<readonly ChosenSport[]>().notNull(),
+  })
   .enableRLS()
 
 export const interruptionType = athletesSchema.enum(

@@ -82,7 +82,14 @@ _Avoid_: simulation, alternative plan
 
 **Availability**:
 When and how much the **Athlete** can usually train: preferred days and times, hours per **Week**, double days and gym access.
+Gym access says what equipment strength can use, not whether the **Athlete** wants strength; their **Chosen Sports** say that.
 _Avoid_: schedule, capacity
+
+**Chosen Sports**:
+The **Sports** the **Athlete** wants their **Season Plan** to train: running, cycling or both, and whether strength goes alongside.
+The **Training Engine** plans only these, except that a **Goal Event** in a **Sport** left out brings that **Sport** back, and the **Draft** says so.
+On screen it is called what you train.
+_Avoid_: disciplines, sport selection, sport preferences, training sports
 
 **Interruption**:
 A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, an illness, an injury or surgery.

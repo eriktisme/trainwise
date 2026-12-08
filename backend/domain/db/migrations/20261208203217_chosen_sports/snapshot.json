@@ -1,0 +1,129 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "99edb261-6195-4af7-9f7b-65c1af4d857d",
+  "prevIds": [
+    "01b08b71-ea8f-4425-8941-dd7a51d04f23"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "chosen_sports"
+      ],
+      "writes": [
+        "s|tbl|athletes.chosen_sports",
+        "n|tbl|athletes.chosen_sports",
+        "e|tbl|athletes.chosen_sports",
+        "n|rel|athletes.chosen_sports",
+        "n|type|athletes.chosen_sports",
+        "n|rel|athletes.chosen_sports_pkey"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "chosen_sports"
+      ],
+      "writes": [
+        "s|fk|athletes.chosen_sports.chosen_sports_athlete_id_athletes_id_fkey",
+        "n|fk|athletes.chosen_sports.chosen_sports_athlete_id_athletes_id_fkey",
+        "e|fk|athletes.chosen_sports.chosen_sports_athlete_id_athletes_id_fkey",
+        "n|con|athletes.chosen_sports.chosen_sports_athlete_id_athletes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|athletes.chosen_sports",
+        "n|sch|athletes",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|athletes.chosen_sports.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "chosen_sports",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "chosen_sports",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "chosen_sports",
+        "name": "sports",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "chosen_sports",
+        "name": "chosen_sports_athlete_id_athletes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "chosen_sports",
+        "name": "chosen_sports_pkey",
+        "columns": [
+          "athlete_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -20,6 +20,7 @@ import {
   AccountErased,
   athleteOfUser,
   availabilityOf,
+  chosenSportsOf,
   currentAthlete,
   interruptionsOf,
   keepTimeZone,
@@ -350,6 +351,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     thresholds,
     goalEvents,
     availability,
+    chosenSports,
     interruptions,
     seasonPlans,
     deliveries,
@@ -370,6 +372,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       thresholds: await thresholdsOf(scope),
       goalEvents: await goalEventsOf(scope),
       availability: await availabilityOf(scope),
+      chosenSports: await chosenSportsOf(scope),
       interruptions: await interruptionsOf(scope),
       seasonPlans: plans,
       deliveries: await workoutDeliveriesOf(scope),
@@ -407,6 +410,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       thresholds: thresholdsForPhone(thresholds),
       goalEvents,
       availability: availability ?? null,
+      chosenSports: chosenSports === undefined ? null : { sports: chosenSports },
       // Field by field, so nothing but type, dates, restriction and easing back in leaves for the phone.
       interruptions: interruptions.map(
         ({ id, type, startsOn, endsOn, restriction, easeBack }) => ({

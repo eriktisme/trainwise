@@ -13,11 +13,12 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
   The flag is set when the Athlete is made and never changes, since no role may update the table, and a User whose Athlete is real is refused, so a person's own training is never flagged or mixed with made-up data.
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
 - **Time zone.** `keepTimeZone` stores the IANA zone the phone sends with each Update, and `timeZoneOf` reads it, as [Time zone](#time-zone) describes.
-- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities` and `athletes.interruptions`, in the context's own `athletes` schema.
+- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities`, `athletes.chosen_sports` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Erasing.** `athletesEraser` deletes every row of these tables for an Athlete whose account is erased, the Athlete last, as [erasing an account](../../erasure/README.md) describes; `athleteOfUser` finds a User's Athlete without making one, for the retry of an erasure whose rows are already gone.
   `rememberErased` adds the erasing transaction's User to `athletes.erased_users`, and `forgetErased` deletes the rows older than a day.
 - **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete, and `thresholdsOf` and `mirrorThresholds`.
+  For [Chosen Sports](#chosen-sports) it exports the use case `chooseSports`, the read `chosenSportsOf`, and the Command of the same name in `athletesCommands`.
   For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the five Commands of the same names, which the API's registry runs.
 
 ## Availability and Interruptions
@@ -70,6 +71,21 @@ An illness, injury or surgery is health data, so an Interruption keeps only its 
 Neither table is granted to `trainwise_jobs`, so no query across athletes can read them, until a later change needs it and adds a policy that leaves Synthetic Athletes out.
 A refusal names its reason and nothing of the Interruption, and an error reaches the logs and Sentry only by its class and code, as [Errors and Sentry](../../../README.md#errors-and-sentry) explains, so neither carries an Interruption's details.
 A failed Command is reported by its name, such as `addInterruption`, and the `sync` ledger keeps each Command's answer, never its payload.
+
+## Chosen Sports
+
+A plan should train what the Athlete wants to train, not only what they trained before, so they choose their Sports, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines Chosen Sports.
+Setup asks for them, pre-filled from what the Athlete trained lately, and the app sends them with `chooseSports`, a Command like `setAvailability`.
+
+- **From a closed list**: running, cycling and strength.
+  Mobility is left out, since the Training Engine plans none.
+- **At least one of running and cycling**, since strength is planned around the runs and rides; a choice without either is refused as `no endurance sport`, and one naming a Sport twice as `sport listed twice`.
+- **Set as a whole**, and stored in one order, running, cycling, strength, so the same choice made in any order writes nothing the second time.
+- **Strength and the gym are two things.** Choosing strength says the Athlete wants it; the gym in their Availability says what equipment they have, as the [Training Engine](../../engine/README.md#which-sports) describes.
+- **Nothing is refused for a Goal Event.** A Goal Event in a Sport left out brings that Sport back for the plan, which says so, so the order Commands arrive in never matters.
+- **Until the Athlete chooses** there is no row, `chosenSportsOf` answers undefined, the Update carries null, and the Training Engine works their Sports out from their Goal Events and recent Activities, as it did before.
+  The app asks an Athlete without a choice once, so this lasts only until their next setup screen.
+- **Stored** in `athletes.chosen_sports`, one row per Athlete; the API may read, add and change its own Athlete's, and no other role reads it but the erasure, which deletes it with the rest.
 
 ## Time zone
 

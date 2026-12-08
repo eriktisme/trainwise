@@ -298,7 +298,7 @@ CI never writes a plan file, so a missing or changed one fails there too.
 
 All of them are unit tests, with no database.
 
-- `season.spec.ts`, `load.spec.ts`, `week.spec.ts`, `interruptions.spec.ts`, `targets.spec.ts`, `exercises.spec.ts` and `render.spec.ts` test each rule through `planSeason`.
+- `season.spec.ts`, `load.spec.ts`, `week.spec.ts`, `sports.spec.ts`, `interruptions.spec.ts`, `targets.spec.ts`, `exercises.spec.ts` and `render.spec.ts` test each rule through `planSeason`.
 - `properties.spec.ts` uses fast-check on random inputs, with start dates across a dozen years, leap days and the weeks the clocks change among them:
   - nothing inside an Interruption that stops training, no Goal Event inside any Interruption, and only easy, allowed Workouts under a Restriction;
   - no Week over the load limit, and no limit below two easy hours;
