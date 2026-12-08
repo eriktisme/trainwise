@@ -15,6 +15,7 @@ import { migratedDatabase } from '@/tests/database'
 import { handledOf, rowsOf } from '@/tests/erasure'
 import { importing } from '@/tests/importing'
 import { asOwner, waitForRows } from '@/tests/jobs'
+import { inDays } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -56,7 +57,8 @@ const everythingOf = async (userId: string, connection: Connection) => {
             command('addGoalEvent', {
               id: uuidv7(),
               name: 'Autumn marathon',
-              date: '2099-10-10',
+              // Near, as Base fills every Week before a far-off race and makes the plan slow to draft.
+              date: inDays(182),
               sport: 'running',
               distanceMeters: 42_195,
               priority: 'A',
