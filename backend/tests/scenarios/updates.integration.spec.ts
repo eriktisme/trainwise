@@ -218,3 +218,45 @@ describe('an Update to a phone with nothing on it', () => {
     expect(someoneElse?.interruptions).toEqual([])
   })
 })
+
+describe('an Update with a Season Plan', () => {
+  it('brings the current Season Plan and the newest Draft, and no Version before them', async () => {
+    const [first, second, newest] = [uuidv7(), uuidv7(), uuidv7()]
+    const today = new Date().toISOString().slice(0, 10)
+    await send(
+      'user_updates_season_plan',
+      {
+        name: 'setAvailability',
+        payload: {
+          hoursPerWeek: 6,
+          preferredDays: [
+            { day: 'tuesday', times: ['evening'] },
+            { day: 'sunday', times: ['morning'] },
+          ],
+          doubleDays: [],
+          gymAccess: false,
+        },
+      },
+      { name: 'draftSeasonPlan', payload: { id: first, startsOn: today } },
+      { name: 'approveSeasonPlan', payload: { id: first } },
+      { name: 'draftSeasonPlan', payload: { id: second, startsOn: today } },
+      { name: 'draftSeasonPlan', payload: { id: newest, startsOn: today } }
+    )
+
+    const [page] = await everyPage('user_updates_season_plan')
+    const [none] = await everyPage('user_updates_no_season_plan')
+
+    expect(page?.seasonPlans?.current).toMatchObject({
+      id: first,
+      approvedAt: expect.any(String),
+      startsOn: today,
+    })
+    expect(page?.seasonPlans?.current?.phases.length).toBeGreaterThan(0)
+    expect(page?.seasonPlans?.draft).toMatchObject({
+      id: newest,
+      basedOnId: first,
+      approvedAt: null,
+    })
+    expect(none?.seasonPlans).toEqual({ current: null, draft: null })
+  })
+})

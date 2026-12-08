@@ -33,7 +33,11 @@ export type {
   SeasonPlanVersion,
 } from './domain/season-plan'
 export { goalEventsOf } from './queries/goal-events'
-export { currentSeasonPlanOf } from './queries/season-plans'
+export {
+  currentSeasonPlanOf,
+  type SeasonPlansNow,
+  seasonPlansOf,
+} from './queries/season-plans'
 export {
   athletesWithApprovedPlans,
   workoutsPlannedBetween,

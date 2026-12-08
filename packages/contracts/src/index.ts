@@ -56,6 +56,14 @@ export {
   StepComparison,
   Verdict,
 } from './matches'
-export { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
+export {
+  ApproveSeasonPlan,
+  DraftSeasonPlan,
+  PlannedPhase,
+  PlannedWeek,
+  PlannedWorkout,
+  SeasonPlans,
+  SeasonPlanVersion,
+} from './season-plans'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
 export { UpdatePage } from './updates'

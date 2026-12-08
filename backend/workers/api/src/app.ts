@@ -40,7 +40,7 @@ import {
   WEBHOOK_EVENTS_AT_ONCE,
   webhookEventsOf,
 } from '@/domain/contexts/providers'
-import { goalEventsOf } from '@/domain/contexts/planning'
+import { goalEventsOf, seasonPlansOf } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
 import { activityChangesAfter } from '@/domain/contexts/training'
 import {
@@ -58,6 +58,7 @@ import { checkSession, type Session } from '@/domain/platform/session'
 
 import wrangler from '../wrangler.json' with { type: 'json' }
 import { commandHandlersFor } from './commands'
+import { seasonPlansForPhone } from './season-plans'
 import { decodeCursor, encodeCursor } from './update-cursor'
 
 const SERVICE = 'api'
@@ -337,6 +338,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     goalEvents,
     availability,
     interruptions,
+    seasonPlans,
   } = await asSignedInAthlete(c, async (scope) => ({
     stored: await activityChangesAfter(scope, after.position, UPDATE_PAGE_SIZE),
     imported: await intervalsImportOf(scope),
@@ -344,6 +346,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     goalEvents: await goalEventsOf(scope),
     availability: await availabilityOf(scope),
     interruptions: await interruptionsOf(scope),
+    seasonPlans: await seasonPlansOf(scope),
   }))
   return c.json(
     UpdatePage.parse({
@@ -376,6 +379,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           easeBack,
         })
       ),
+      seasonPlans: seasonPlansForPhone(seasonPlans),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),
