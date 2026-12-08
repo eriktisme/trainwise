@@ -21,9 +21,11 @@ import {
 } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
+let ownerUrl: string
 
 const SEEDED = 'user_updates_seeded'
 // More than a page of 1,000 together with the season, as a full history brings, so an Update takes several pages.
@@ -40,6 +42,7 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
   await withSeedConnections(database, (connections) =>
     seedSyntheticAthletes(
       connections,
@@ -305,5 +308,44 @@ describe('an Update with a Season Plan', () => {
     expect(held.seasonPlans).toBeUndefined()
     expect(stale.seasonPlans?.draft?.id).toBe(first)
     expect(approved.seasonPlans?.current?.id).toBe(first)
+  })
+})
+
+describe('an Update with Missed Workouts', () => {
+  it("brings the current Season Plan's, and none from before it began", async () => {
+    const user = 'user_updates_missed'
+    const plan = uuidv7()
+    const today = new Date().toISOString().slice(0, 10)
+    await send(
+      user,
+      {
+        name: 'setAvailability',
+        payload: {
+          hoursPerWeek: 5,
+          preferredDays: [{ day: 'saturday', times: ['morning'] }],
+          doubleDays: [],
+          gymAccess: false,
+        },
+      },
+      { name: 'draftSeasonPlan', payload: { id: plan, startsOn: today } },
+      { name: 'approveSeasonPlan', payload: { id: plan } }
+    )
+    const workout = { id: uuidv7(), date: today }
+    const before = '2020-01-06'
+    // As matching marks them once a day has ended everywhere.
+    await asOwner(
+      ownerUrl,
+      `insert into training.missed_workouts (workout_id, athlete_id, date, sport)
+       select w.id::uuid, a.id, w.date::date, 'running'
+       from athletes.athletes a, (values ($2, $3), ($4, $5)) as w(id, date)
+       where a.user_id = $1`,
+      [user, workout.id, workout.date, uuidv7(), before]
+    )
+
+    const [page] = await everyPage(user)
+
+    expect(page?.missedWorkouts).toEqual([
+      { workoutId: workout.id, date: workout.date },
+    ])
   })
 })

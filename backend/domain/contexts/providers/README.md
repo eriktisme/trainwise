@@ -288,7 +288,7 @@ sequenceDiagram
   A Delivery of a day past everywhere is forgotten here, even when nothing else changed, and left as it is there; with a zone too, so an Athlete who flies west, where that day is today again, still has its Deliveries for removing what a new Version drops.
   A move to another day is a deletion and a new event, since the key holds the day.
 - **Status.** Each Delivery is `sending` while TrainWise asks, `sent` once Intervals.icu answered, with its event ID, or `failed`, with why: `unreachable`, which passes on its own, `no calendar access`, for a Connection without `CALENDAR:WRITE` or a 403, or `not connected`.
-  `workoutDeliveriesOf` answers them for the app; no screen shows them yet.
+  `workoutDeliveriesOf` answers them for the app by the Workout's ID, `workoutIdOf` of its key, so the phone finds each beside the Workout it holds; an Update carries them, and the app's On your watch screen shows them.
   An answer that leaves out an event's `external_id`, which the OpenAPI document allows, still counts as sent, with the event ID TrainWise knew before, if any.
 - **Retries.** A 429, a 5xx or no answer marks the Deliveries `failed` and `unreachable`, then throws `RetryLater`, so the queue tries again later, as [When a message keeps failing](../../../README.md#when-a-message-keeps-failing) describes, and the next night's run tries again in any case.
   A 401 marks the Connection [lost](#a-lost-connection), as every request does.
@@ -331,7 +331,7 @@ The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all four, each with i
 For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
 For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`.
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
-For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf`, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
+For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf` with its `WorkoutDelivery` type, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
 For erasing an account it exports `revokeIntervalsBeforeErasure` and `providersEraser`.
 
 ## Testing

@@ -75,6 +75,14 @@ A Version never changes once drafted, so matching IDs mean the phone has it all;
 A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.
 An API older than the field leaves it out, and the phone keeps what it has.
 
+Every page also carries `deliveries`, each Workout TrainWise sent to Intervals.icu, by the Workout's ID, with its day, `sending`, `sent` or `failed`, why it failed, and when it last changed.
+They come whole rather than as changes, since only the coming week's are kept and each changes several times while it is sent, and a Delivery forgotten once its day has passed simply stops arriving.
+A status or a reason is any short word, so a new one never stops an older phone's Update.
+
+`missedWorkouts` come whole on every page too, each a Workout's ID and day: those of the current Season Plan, from its first day, which are the days the Plan tab shows.
+A Workout an Activity took back after it was missed stops arriving, so the set needs no list of removed IDs, and it never grows past one season.
+Both are absent from an older API, which leaves what the phone has.
+
 Every page also carries `import`, the Import as it stands right now rather than a change since the cursor, so the phone shows its progress with no signal and from any page.
 It is `null` when there is no Import, such as before connecting Intervals.icu or after disconnecting, and the phone then forgets the one it kept.
 An API older than the field leaves it out, which the phone takes as nothing to change.

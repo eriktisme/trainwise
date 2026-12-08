@@ -27,6 +27,7 @@ export {
   IntervalsAuthorization,
   IntervalsConnection,
   IntervalsRefusal,
+  WorkoutDelivery,
 } from './providers'
 export {
   Availability,
@@ -53,6 +54,7 @@ export {
   ExplainActivity,
   InBand,
   MatchRefusal,
+  MissedWorkout,
   StepComparison,
   Verdict,
 } from './matches'

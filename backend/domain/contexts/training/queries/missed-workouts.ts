@@ -1,15 +1,15 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, gte } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
 import type { MissedWorkout } from '../app/ports'
 import { missedWorkouts } from '../adapters/tables'
 
-/** The Athlete's Missed Workouts, earliest first. */
-export const missedWorkoutsOf = ({
-  tx,
-  athleteId,
-}: AthleteScope): Promise<MissedWorkout[]> =>
+/** The Athlete's Missed Workouts, earliest first, from a day on when given one. */
+export const missedWorkoutsOf = (
+  { tx, athleteId }: AthleteScope,
+  from?: string
+): Promise<MissedWorkout[]> =>
   tx
     .select({
       workoutId: missedWorkouts.workoutId,
@@ -17,5 +17,10 @@ export const missedWorkoutsOf = ({
       sport: missedWorkouts.sport,
     })
     .from(missedWorkouts)
-    .where(and(eq(missedWorkouts.athleteId, athleteId)))
+    .where(
+      and(
+        eq(missedWorkouts.athleteId, athleteId),
+        from === undefined ? undefined : gte(missedWorkouts.date, from)
+      )
+    )
     .orderBy(asc(missedWorkouts.date), asc(missedWorkouts.workoutId))

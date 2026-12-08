@@ -5,6 +5,8 @@ import { GoalEvent } from './goal-events'
 import { Availability } from './availability'
 import { ImportProgress } from './imports'
 import { Interruption } from './interruptions'
+import { MissedWorkout } from './matches'
+import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
 import { Thresholds } from './thresholds'
 
@@ -51,6 +53,16 @@ export const UpdatePage = z.object({
    * the phone has.
    */
   seasonPlans: SeasonPlans.optional(),
+  /**
+   * Every Workout sent to Intervals.icu and where it stands, whole on every
+   * page, since only the coming week's are kept; absent from an older API.
+   */
+  deliveries: z.array(WorkoutDelivery).optional(),
+  /**
+   * The current Season Plan's Missed Workouts, whole on every page, so one
+   * an Activity took back simply stops arriving; absent from an older API.
+   */
+  missedWorkouts: z.array(MissedWorkout).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */
