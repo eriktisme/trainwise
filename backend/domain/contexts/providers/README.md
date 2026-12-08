@@ -268,8 +268,9 @@ sequenceDiagram
 
 - **What is sent.** The Workouts of the current Season Plan, the Version the Athlete approved last, as [`planning`](../planning/README.md#season-plans) keeps it; a Draft is never sent, since the plan changes only when the Athlete approves.
   An approved Week reaches the watch as its days come within seven days.
-  TrainWise does not know the Athlete's time zone, so those seven start with the first day not yet begun anywhere but in the furthest east, UTC+14: a new Version never adds, replaces or deletes an event on a day that may already be past for the Athlete, where Intervals.icu may have paired it with what they did.
-  So the day itself is in step only from about 10:00 UTC the day before, and what a new Version changes for today reaches the app but not the calendar.
+  Those seven start with the Athlete's own today, in the [time zone](../athletes/README.md#time-zone) their phone last sent, so a new Version never adds, replaces or deletes an event on a day already past for them, where Intervals.icu may have paired it with what they did, while a change to today's Workout does reach the watch.
+  Approving at 00:30 their time leaves yesterday's event as it was.
+  Until their phone has sent a zone, the seven start with the first day not yet begun anywhere but in the furthest east, UTC+14, so the day itself is in step only from about 10:00 UTC the day before, and what a new Version changes for today reaches the app but not the calendar.
   Runs, rides and Goal Events: strength stays in the app, since the watch cannot track sets.
 - **When.** A `deliver workouts` message is recorded when the Athlete approves a Draft, when they connect, and every night for each real Athlete whose Connection works, so the seven days move on by one each day.
   Only the newest message of a burst asks Intervals.icu, as a later one sends everything an earlier one would.
@@ -283,7 +284,7 @@ sequenceDiagram
   One Intervals.icu account may be connected to several Athletes, so the Athlete's ID keeps each one's events apart.
 - **Kept in step.** `providers.deliveries` holds a Delivery per Workout sent: its key, its day, Intervals.icu's event ID, what was sent, and where it stands.
   A Workout unchanged since it was sent is not sent again, one that changed is sent again and updated in place, and one no longer planned on a day still to come is deleted with `deleteEventsBulk` by its `external_id`, which ignores one already gone.
-  A Delivery of a day past everywhere is forgotten here, even when nothing else changed, and left as it is there.
+  A Delivery of a day past for the Athlete, or past everywhere without a zone, is forgotten here, even when nothing else changed, and left as it is there.
   A move to another day is a deletion and a new event, since the key holds the day.
 - **Status.** Each Delivery is `sending` while TrainWise asks, `sent` once Intervals.icu answered, with its event ID, or `failed`, with why: `unreachable`, which passes on its own, `no calendar access`, for a Connection without `CALENDAR:WRITE` or a 403, or `not connected`.
   `workoutDeliveriesOf` answers them for the app; no screen shows them yet.
@@ -300,7 +301,7 @@ sequenceDiagram
   A lease runs out after two minutes, longer than a run's two requests and their waits can take, so a run that dies never holds it for good, and every write checks it still holds the lease: one that lost it saves nothing as sent, marks what it sent to be sent again and asks again, since another run may have stored its own after this one's request landed.
   A lease rather than a stamp the writes compare, because only a lease keeps the older request from reaching Intervals.icu at all; a stamp would find out only after the calendar had changed.
   A lease names the Connection it was taken on, so a new Connection never waits for one, and a disconnect deletes it.
-- **Disconnecting and erasing.** Before the token goes, TrainWise deletes its own events still to come from the Athlete's calendar, by their `external_id`, through `IntervalsBudget`, and forgets their Deliveries; events of days that may already be past stay, as the Athlete's record of what was planned.
+- **Disconnecting and erasing.** Before the token goes, TrainWise deletes its own events still to come from the Athlete's calendar, by their `external_id`, through `IntervalsBudget`, and forgets their Deliveries; events of days that may already be past stay, as the Athlete's record of what was planned, with today counted as still to come once the Athlete's zone is known, as for sending.
   `clearIntervalsCalendar` does it in the jobs Worker, which holds the budget, and takes the lease first, with one fixed ID, so no run lands an event after the deletion: it keeps the lease until the Connection is gone.
   While a run is sending, it answers `unavailable` rather than wait.
   A disconnect clears it best effort, as it revokes: the API asks the jobs Worker through its `CALENDAR` service binding first, then deletes the Connection however that went, and logs `intervals calendar not cleared` with the reason; leaving TrainWise never waits on Intervals.icu, and an event left behind is only a planned workout the Athlete can delete.

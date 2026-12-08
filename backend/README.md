@@ -39,7 +39,7 @@ flowchart LR
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
   `DELETE /v1/me` erases their account, as [erasing an account](domain/erasure/README.md) describes.
-  `GET /v1/updates` answers one page of an Update, the Activities changed or removed since the phone's cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
+  `GET /v1/updates` keeps the phone's time zone from its `Time-Zone` header and answers one page of an Update, the Activities changed or removed since the phone's cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
   `POST /providers/intervals/webhook` takes Intervals.icu's webhooks, as [`providers`](domain/contexts/providers/README.md#webhooks) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
@@ -237,6 +237,7 @@ CREATE POLICY activities_across ON training.activities FOR SELECT TO trainwise_j
   USING (athlete_id IN (SELECT athletes.real_athlete_ids()));
 ```
 
+Of `athletes.athlete_profiles` it reads only `athlete_id` and `time_zone`, for the hourly run's matching.
 It also reads three columns of `providers.imports`, `athlete_id`, `status` and `advanced_at`, under the same kind of policy, so the hourly sweep can find a stalled Import without seeing anything else about it, as [`providers`](domain/contexts/providers/README.md#importing-history) explains.
 
 `athletes.real_athlete_ids()` runs as its caller, so the role's policy on `athletes.athletes` filters it as well, and either one alone keeps Synthetic Athletes out.
@@ -290,7 +291,9 @@ A crash after sending and before the commit sends those messages again on the ne
 
 A relay starts in two ways.
 Right after a request's transaction commits, if it recorded a message, the API asks the jobs Worker to relay, so the message reaches its handler without waiting for the hour.
-And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed, then marks failed any Import that has not moved on for 2 hours.
+And the hourly Cron Trigger, `0 * * * *`, first records a `match activities` message for every real Athlete with an approved Season Plan whose day began, in their own [time zone](domain/contexts/athletes/README.md#time-zone), since the run an hour before, then relays those and whatever the requests missed, then marks failed any Import that has not moved on for 2 hours.
+Each of those messages has an ID made from the Athlete and their new day, so a repeated run records nothing new.
+Matching at each Athlete's midnight rather than at one time for everyone marks a Workout missed within the hour its day ends, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, and costs one query across athletes an hour, on a database the relay wakes every hour anyway, and one matching a day per Athlete with a zone, besides the nightly one.
 
 The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` entrypoint, so the jobs Worker needs no public address.
 A second binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint, hands it Intervals.icu's webhooks, since only the jobs Worker's login can find every Athlete one names.
