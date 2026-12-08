@@ -96,8 +96,9 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 - **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
 - **Workouts.** `workoutsPlannedBetween` answers the days between two dates that an approved Season Plan covers, each with its Workouts, for [matching](../training/README.md#matching-activities-to-workouts) in the `training` context.
-  A day's Workouts come from the Version approved last among those that cover it, so approving a Draft, which starts today, leaves the days before it as they were planned.
-  The Training Engine names no Workout, so each gets an ID made from its Version, its day and its place among that day's Workouts, `workoutIdOf`; a Version never changes, so neither does the ID.
+  The Version approved last decides every day from its first on, and no day after its last; a day before it keeps the Version that decided it then, so approving a Draft, which starts today, leaves the days before it as they were planned.
+  The Training Engine names no Workout, so `keyedWorkoutsOf` gives each a key, its day and its place among that day's runs and rides, such as `2026-12-09/0`, a race by its Goal Event, `2026-12-09/race-{id}`, and strength by its place among that day's strength sessions, `2026-12-09/strength-0`.
+  Its ID, `workoutIdOf`, is made from the Athlete and that key, the same key [sending Workouts](../providers/README.md#sending-workouts-to-the-watch) uses, so a new Version keeps the ID of a Workout on the same day and place, and an answer naming it still does.
   Each repeat of a set of intervals is a step of its own, with a recovery only between repeats, and each step carries its planned Training Load.
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.

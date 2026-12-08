@@ -128,8 +128,11 @@ describe("a Season Plan's Workouts, as matching reads them", () => {
 
     expect(new Set(ids(plan)).size).toBe(3)
     expect(ids(redrafted)).toEqual(ids(plan))
-    // The easy run is Thursday's first run or ride, whatever strength shares the day.
-    expect(ids(plan)[1]).toBe(workoutIdOf(ATHLETE, '2027-01-07/0'))
+    // Thursday's first run or ride, and its first strength session, counted apart.
+    expect(ids(plan).slice(1)).toEqual([
+      workoutIdOf(ATHLETE, '2027-01-07/0'),
+      workoutIdOf(ATHLETE, '2027-01-07/strength-0'),
+    ])
   })
 })
 

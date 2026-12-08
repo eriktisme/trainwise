@@ -16,19 +16,42 @@ import {
 // Fixed, so the same Athlete and key always give the same Workout ID.
 const WORKOUT_NAMESPACE = '0b6f6d1e-6a43-5c1c-9f0e-3d2a7c8b4e51'
 
-/**
- * Which Workout it is, by its day and place, the key sending Workouts to
- * Intervals.icu uses: a run or ride by its place among that day's runs and
- * rides, a Goal Event by its ID, and strength by its place among that day's
- * strength sessions. A new Version keeps the key of a Workout on the same
- * day and place, so an answer naming it still does.
- */
-export const workoutKeyOf = (workout: Workout, place: number): string =>
-  workout.kind === 'goal-event'
-    ? `${workout.date}/race-${workout.goalEventId}`
-    : workout.kind === 'strength'
-      ? `${workout.date}/strength-${place}`
-      : `${workout.date}/${place}`
+/** A Workout of a Season Plan with the key that names it. */
+export interface KeyedWorkout {
+  /**
+   * Which Workout it is, by its day and place: a run or ride by its place
+   * among that day's runs and rides, such as `2026-12-09/0`, a Goal Event by
+   * its ID, `2026-12-09/race-{id}`, and strength by its place among that
+   * day's strength sessions, `2026-12-09/strength-0`. A new Version keeps
+   * the key of a Workout on the same day and place, so its Delivery and an
+   * answer naming it still find it.
+   */
+  readonly key: string
+  readonly workout: Workout
+}
+
+/** Every Workout of the plan, in its order, with its key. */
+export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
+  const places = new Map<string, number>()
+  const keyed: KeyedWorkout[] = []
+  for (const phase of plan.phases)
+    for (const week of phase.weeks)
+      for (const workout of week.workouts) {
+        if (workout.kind === 'goal-event') {
+          // Keyed by its Goal Event, so a race never shifts the places of the day's runs and rides.
+          keyed.push({
+            key: `${workout.date}/race-${workout.goalEventId}`,
+            workout,
+          })
+          continue
+        }
+        const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength-' : ''}`
+        const place = places.get(counter) ?? 0
+        places.set(counter, place + 1)
+        keyed.push({ key: `${counter}${place}`, workout })
+      }
+  return keyed
+}
 
 /** A Workout's ID: from the external ID Intervals.icu is sent for it, `trainwise:{athleteId}:{key}`. */
 export const workoutIdOf = (athleteId: string, key: string): string =>
@@ -65,10 +88,9 @@ const stepsOf = (workout: Workout): PlannedStep[] => {
 
 const plannedOf = (
   athleteId: string,
-  workout: Workout,
-  place: number
+  { key, workout }: KeyedWorkout
 ): PlannedWorkout => ({
-  id: workoutIdOf(athleteId, workoutKeyOf(workout, place)),
+  id: workoutIdOf(athleteId, key),
   date: workout.date,
   sport: workout.sport,
   seconds: workout.kind === 'goal-event' ? null : workout.minutes * 60,
@@ -92,19 +114,11 @@ export const plannedDaysOf = (
   until: string
 ): PlannedDay[] => {
   const byDay = new Map<string, PlannedWorkout[]>()
-  // Places count runs and rides apart from strength, as the key does.
-  const places = new Map<string, number>()
-  for (const phase of plan.phases)
-    for (const week of phase.weeks)
-      for (const workout of week.workouts) {
-        if (workout.date < from || workout.date > until) continue
-        const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength' : 'endurance'}`
-        const place = places.get(counter) ?? 0
-        if (workout.kind !== 'goal-event') places.set(counter, place + 1)
-        const day = byDay.get(workout.date) ?? []
-        day.push(plannedOf(athleteId, workout, place))
-        byDay.set(workout.date, day)
-      }
+  for (const keyed of keyedWorkoutsOf(plan)) {
+    const { date } = keyed.workout
+    if (date < from || date > until) continue
+    byDay.set(date, [...(byDay.get(date) ?? []), plannedOf(athleteId, keyed)])
+  }
   const covered = daysCovered(plan)
   const days: PlannedDay[] = []
   const first = from > covered.from ? from : covered.from
