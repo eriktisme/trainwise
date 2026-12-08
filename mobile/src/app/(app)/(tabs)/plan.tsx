@@ -207,7 +207,7 @@ function Week({
   readonly availability: ReturnType<typeof useAvailability>
   readonly today: string
 }) {
-  const weeks = weeksOf(plan.phases)
+  const weeks = weeksOf(plan.phases, plan.exerciseLists)
   const season = seasonSpanOf(plan)
   const now = weekOfToday(weeks, today)
   const found =

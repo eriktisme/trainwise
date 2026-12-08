@@ -13,6 +13,7 @@ import m0009 from './20261207191546_activity-load/migration.sql';
 import m0010 from './20261207195310_availability-and-time-off/migration.sql';
 import m0011 from './20261208125345_season-plans/migration.sql';
 import m0012 from './20261208140025_activity-workout/migration.sql';
+import m0013 from './20261208155537_exercise-lists/migration.sql';
 
   export default {
     migrations: {
@@ -28,7 +29,8 @@ import m0012 from './20261208140025_activity-workout/migration.sql';
 "20261207191546_activity-load": m0009,
 "20261207195310_availability-and-time-off": m0010,
 "20261208125345_season-plans": m0011,
-"20261208140025_activity-workout": m0012
+"20261208140025_activity-workout": m0012,
+"20261208155537_exercise-lists": m0013
 }
   }
   

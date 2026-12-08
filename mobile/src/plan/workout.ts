@@ -1,4 +1,4 @@
-import type { PlannedWorkout } from '@repo/contracts'
+import type { PlannedExercise, PlannedWorkout } from '@repo/contracts'
 
 import { formatDuration } from '@/format/format'
 
@@ -76,21 +76,44 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
   plank: 'Plank',
 }
 
-const restText = (seconds: number): string =>
-  seconds % 60 === 0 ? `rest ${seconds / 60} min` : `rest ${seconds} s`
+// No rest, as after the last of a circuit, says nothing.
+const restText = (seconds: number): string | null => {
+  if (seconds <= 0) return null
+  return seconds % 60 === 0 ? `rest ${seconds / 60} min` : `rest ${seconds} s`
+}
+
+const setsText = ({
+  sets,
+  reps,
+  seconds,
+  eachSide,
+}: PlannedExercise): string => {
+  const each =
+    reps !== null ? ` × ${reps}` : seconds !== null ? ` × ${seconds} s` : null
+  const side = eachSide ? ' each side' : ''
+  return each === null
+    ? `${sets} ${sets === 1 ? 'set' : 'sets'}${side}`
+    : `${sets}${each}${side}`
+}
+
+export interface ExerciseLine {
+  /** Stable while the Workout is, even when one exercise comes twice. */
+  readonly key: string
+  readonly text: string
+}
 
 /** A strength Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
-export const exerciseLines = (workout: PlannedWorkout): string[] =>
-  (workout.exercises ?? []).map((each) => {
+export const exerciseLines = (
+  exercises: readonly PlannedExercise[]
+): ExerciseLine[] =>
+  exercises.map((each, index) => {
     const name =
       EXERCISE_NAMES[each.exercise] ??
       each.exercise.charAt(0).toUpperCase() +
         each.exercise.slice(1).replaceAll('-', ' ')
-    const perSet =
-      each.reps === null ? `${each.seconds ?? 0} s` : `${each.reps}`
-    return [
+    const text = [
       name,
-      `${each.sets} × ${perSet}${each.eachSide ? ' each side' : ''}`,
+      setsText(each),
       each.kilograms !== null
         ? `${each.kilograms} kg`
         : each.repsInReserve === null
@@ -100,6 +123,7 @@ export const exerciseLines = (workout: PlannedWorkout): string[] =>
     ]
       .filter((part) => part !== null)
       .join(' · ')
+    return { key: `${index}-${each.exercise}`, text }
   })
 
 /** How VoiceOver reads a Zone, which the screen shortens to "Z4". */

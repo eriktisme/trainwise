@@ -1,4 +1,9 @@
-import type { PlannedPhase, PlannedWorkout, Sport } from '@repo/contracts'
+import type {
+  PlannedExercise,
+  PlannedPhase,
+  PlannedWorkout,
+  Sport,
+} from '@repo/contracts'
 
 import { formatDays, formatDuration, formatHours } from '@/format/format'
 import { sportLabel } from '@/ui/sport'
@@ -6,14 +11,29 @@ import { sportLabel } from '@/ui/sport'
 import { addDays, dateOf, dayOf, daysBetween } from './days'
 import { phaseNames } from './season'
 import type { GoalEventFacts } from './season'
-import { exerciseLines, workoutDetail, workoutTitle } from './workout'
+import {
+  type ExerciseLine,
+  exerciseLines,
+  workoutDetail,
+  workoutTitle,
+} from './workout'
 
-/** Every Week of the season in order, with the Phase it belongs to. */
-export const weeksOf = (phases: readonly PlannedPhase[]) => {
+/** Every Week of the season in order, with the Phase it belongs to, and each strength Workout with its exercises. */
+export const weeksOf = (
+  phases: readonly PlannedPhase[],
+  exerciseLists: readonly (readonly PlannedExercise[])[] = []
+) => {
   const names = phaseNames(phases)
   return phases.flatMap((phase, index) =>
     phase.weeks.map((week, at) => ({
       ...week,
+      workouts: week.workouts.map((workout) => ({
+        ...workout,
+        exercises:
+          workout.exerciseList === undefined
+            ? []
+            : (exerciseLists[workout.exerciseList] ?? []),
+      })),
       phase: names[index] ?? phase.kind,
       number: at + 1,
       of: phase.weeks.length,
@@ -133,7 +153,7 @@ export interface DayWorkout {
   readonly title: string
   readonly detail: string
   /** A strength Workout's exercises, one a line; empty for any other. */
-  readonly exercises: readonly string[]
+  readonly exercises: readonly ExerciseLine[]
   readonly status: WorkoutStatus
 }
 
@@ -174,7 +194,7 @@ export const daysOf = (
           title: workoutTitle(workout, event?.name),
           // The Sport by name, so its colour is never the only way to tell.
           detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, event?.priority)}`,
-          exercises: exerciseLines(workout),
+          exercises: exerciseLines(workout.exercises),
           status:
             workout.id !== undefined && done.has(workout.id)
               ? 'done'

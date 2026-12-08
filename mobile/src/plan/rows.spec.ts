@@ -3,8 +3,12 @@ import {
   type SeasonPlans,
   type SeasonPlanVersion,
 } from '@repo/contracts'
+import { cpSync, mkdtempSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import Database from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { type BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
@@ -18,12 +22,21 @@ import {
   readSentApprovals,
 } from './rows'
 
+const MIGRATIONS = new URL('../db/migrations', import.meta.url).pathname
+
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
-  migrate(db, {
-    migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
-  })
+  migrate(db, { migrationsFolder: MIGRATIONS })
   return db
+}
+
+// The phone as the app before `upTo` left it, which the full set then upgrades.
+const migratedUpTo = (db: BetterSQLite3Database, upTo: string): void => {
+  const folder = mkdtempSync(join(tmpdir(), 'migrations-'))
+  for (const name of readdirSync(MIGRATIONS))
+    if (name < upTo)
+      cpSync(join(MIGRATIONS, name), join(folder, name), { recursive: true })
+  migrate(db, { migrationsFolder: folder })
 }
 
 const CURRENT = '0193a1b2-0000-7000-8000-000000000001'
@@ -180,5 +193,59 @@ describe('asking for a Draft', () => {
 
     expect(waiting).toBe(true)
     expect(isDrafting(db)).toBe(false)
+  })
+})
+
+describe('a phone upgraded to the app that shows exercises', () => {
+  it('forgets the Versions it held without their exercises, so the next Update brings them again', async () => {
+    const client = new Database(':memory:')
+    const db = drizzle({ client })
+    migratedUpTo(db, '20261208155537_exercise-lists')
+    const held = {
+      current: version(CURRENT, null, '2026-12-02T08:00:00Z'),
+      draft: version(DRAFT, CURRENT, null),
+    }
+    // As the older app stored them, with no column for the exercises it never read.
+    for (const table of [
+      'confirmed_season_plan_versions',
+      'season_plan_versions',
+    ])
+      for (const each of [held.current, held.draft])
+        client
+          .prepare(
+            `insert into ${table} (id, based_on_id, drafted_at, approved, approved_at, starts_on, phases) values (?, ?, ?, ?, ?, ?, '[]')`
+          )
+          .run(
+            each.id,
+            each.basedOnId,
+            Date.parse(each.draftedAt),
+            each.approvedAt === null ? 0 : 1,
+            each.approvedAt === null ? null : Date.parse(each.approvedAt),
+            each.startsOn
+          )
+    const lists = [
+      [
+        {
+          exercise: 'back-squat',
+          sets: 3,
+          reps: 6,
+          seconds: null,
+          eachSide: false,
+          restSeconds: 180,
+          kilograms: null,
+          repsInReserve: 2,
+        },
+      ],
+    ]
+
+    migrate(db, { migrationsFolder: MIGRATIONS })
+    const asked = heldSeasonPlansOf(db)
+    await update(db, {
+      current: { ...held.current, exerciseLists: lists },
+      draft: { ...held.draft, exerciseLists: lists },
+    })
+
+    expect(asked).toBe(heldSeasonPlans(null, null))
+    expect(readSeasonPlans(db).current?.exerciseLists).toEqual(lists)
   })
 })

@@ -87,7 +87,7 @@ function Day({ day }: { readonly day: WeekDay }) {
           [
             workout.title,
             spokenDetail(workout.detail),
-            ...workout.exercises.map(spokenDetail),
+            ...workout.exercises.map(({ text }) => spokenDetail(text)),
             workout.status === undefined || workout.status === 'today'
               ? ''
               : STATUS_WORDS[workout.status],
@@ -138,9 +138,9 @@ function Day({ day }: { readonly day: WeekDay }) {
               <View className="flex-1">
                 <Text className="font-medium">{workout.title}</Text>
                 <Text variant="caption">{workout.detail}</Text>
-                {workout.exercises.map((line) => (
-                  <Text key={line} variant="caption">
-                    {line}
+                {workout.exercises.map(({ key, text }) => (
+                  <Text key={key} variant="caption">
+                    {text}
                   </Text>
                 ))}
               </View>
