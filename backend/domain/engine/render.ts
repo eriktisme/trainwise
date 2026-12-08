@@ -1,4 +1,5 @@
 import { dayNumber, SHORT_WEEKDAYS, weekdayIndex } from './days'
+import { exercisesOf } from './exercises'
 import type {
   Exercise,
   ExerciseSet,
@@ -72,8 +73,14 @@ const workoutText = (workout: Workout): string => {
   if (workout.kind === 'goal-event')
     return `    ${day}  ${workout.sport.padEnd(8)} GOAL EVENT ${workout.goalEventId}${reasonsText(workout.reasons)}`
   const head = `    ${day}  ${workout.sport.padEnd(8)} ${workout.template.padEnd(20)} ${String(workout.minutes).padStart(3)}' load ${String(workout.trainingLoad).padStart(3)}`
-  if (workout.kind === 'strength')
-    return `${head}  ${workout.exercises.map(exerciseText).join(', ')}${reasonsText(workout.reasons)}`
+  if (workout.kind === 'strength') {
+    const exercises = exercisesOf(workout)
+    const text =
+      exercises === null
+        ? (workout.exercises as readonly string[])
+        : exercises.map(exerciseText)
+    return `${head}  ${text.join(', ')}${reasonsText(workout.reasons)}`
+  }
   const steps = [
     workout.warmUp === null ? null : `wu ${stepText(workout.warmUp)}`,
     mainText(workout.main),

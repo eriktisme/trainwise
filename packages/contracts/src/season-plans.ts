@@ -66,8 +66,8 @@ export const PlannedWorkout = z.object({
     .nullable(),
   /** The Athlete's own Zone its main set sits in, counted from 1, or null when unknown. */
   zone: z.int().positive().nullable(),
-  /** A strength Workout's exercises; absent for any other Workout, one drafted before exercises were structured, or from an older API. */
-  exercises: z.array(PlannedExercise).max(30).optional(),
+  /** A strength Workout's place in its Version's `exerciseLists`; absent for any other Workout, one drafted before exercises were structured, or from an older API. */
+  exerciseList: z.int().nonnegative().optional(),
 })
 
 export type PlannedWorkout = z.infer<typeof PlannedWorkout>
@@ -108,6 +108,11 @@ export const SeasonPlanVersion = z.object({
   /** Its first day. */
   startsOn: z.iso.date(),
   phases: z.array(PlannedPhase),
+  /**
+   * Each distinct list of exercises its strength Workouts ask for, once, since
+   * dozens of Workouts share a few; absent from an older API.
+   */
+  exerciseLists: z.array(z.array(PlannedExercise).max(30)).max(200).optional(),
 })
 
 export type SeasonPlanVersion = z.infer<typeof SeasonPlanVersion>

@@ -66,8 +66,10 @@ A phone that loses signal halfway carries on from the last page it stored, so th
 A page carries `seasonPlans`, the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
 A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a strength Workout's Exercises, and none of the engine's input or reasons.
 Each Exercise, a `PlannedExercise`, is its key, such as `back-squat`, which the phone names as it names a Workout Template, its sets, the reps or seconds of each, whether on each side, its rest, and either the kilograms to lift or the reps to leave in reserve; it leaves out the Hevy ID, which only the server needs.
-A strength Workout drafted before Exercises were structured, or from an older API, has no `exercises`, and the phone shows it as before.
-Both of the longest golden seasons together come to about 93 KB, too much to send again every few seconds while an Import runs.
+Dozens of strength Workouts in a season share a few lists of Exercises, so a Version carries each distinct list once, in `exerciseLists`, and a strength Workout names its list by its place there, `exerciseList`.
+Sent with each Workout instead, the longest golden season as both the current plan and the Draft, the usual pair, came to 104,847 bytes; with the lists once it is 90,167, of which the Exercises take about 2,900.
+A strength Workout drafted before Exercises were structured, or from an older API, has no `exerciseList`, and the phone shows it as before.
+That is too much to send again every few seconds while an Import runs.
 So the phone sends back the IDs of the Versions it holds, as `heldSeasonPlans` writes them, in `?seasonPlans=`, and the API leaves `seasonPlans` out of a page while they still match.
 A Version never changes once drafted, so matching IDs mean the phone has it all; a phone that sends nothing gets them on every page.
 A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.

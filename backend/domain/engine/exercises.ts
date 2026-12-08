@@ -1,5 +1,5 @@
 import type { StrengthHistory } from './inputs'
-import type { Exercise, ExerciseSet, Weight } from './plan'
+import type { Exercise, ExerciseSet, StrengthWorkout, Weight } from './plan'
 
 export interface CatalogueExercise {
   readonly name: string
@@ -58,36 +58,55 @@ export const REPS_IN_RESERVE = 2
 /** The smallest step a gym's plates and dumbbells usually allow. */
 const WEIGHT_STEP_KG = 2.5
 
-// Epley's estimate of the most the Athlete could lift once.
+/** Sets of more reps than this say too little about the heaviest weight, so they set none. */
+export const MOST_REPS_TO_ESTIMATE = 10
+
+// Epley's estimate of the most the Athlete could lift once; a single is what it is, which Epley overstates.
 const oneRepMax = (kilograms: number, reps: number): number =>
-  kilograms * (1 + reps / 30)
+  reps === 1 ? kilograms : kilograms * (1 + reps / 30)
 
 /*
  * The weight that leaves the same reps in reserve as the cue would, from the
- * best set the history holds, rounded down to the next plate.
+ * best set of 1 to 10 reps the history holds, rounded down to the next plate
+ * and never more than the heaviest of those sets, so a light set of many reps
+ * never sets it and the estimate never asks for a weight not yet lifted.
  */
 const weightFor = (
   prescription: ExercisePrescription,
   history: StrengthHistory
 ): Weight => {
+  const cue: Weight = { kind: 'reps-in-reserve', reps: REPS_IN_RESERVE }
   const lifts = history.filter(
     (each) =>
       each.exercise === prescription.exercise &&
-      each.kilograms > 0 &&
-      each.reps > 0
+      each.reps >= 1 &&
+      each.reps <= MOST_REPS_TO_ESTIMATE
   )
   const { reps } = prescription.set
-  if (reps === null || lifts.length === 0)
-    return { kind: 'reps-in-reserve', reps: REPS_IN_RESERVE }
+  if (reps === null || lifts.length === 0) return cue
   const best = Math.max(
     ...lifts.map((each) => oneRepMax(each.kilograms, each.reps))
   )
+  const heaviest = Math.max(...lifts.map((each) => each.kilograms))
   const kilograms =
-    Math.floor(best / (1 + (reps + REPS_IN_RESERVE) / 30) / WEIGHT_STEP_KG) *
-    WEIGHT_STEP_KG
-  return kilograms > 0
-    ? { kind: 'kilograms', kilograms }
-    : { kind: 'reps-in-reserve', reps: REPS_IN_RESERVE }
+    Math.floor(
+      Math.min(heaviest, best / (1 + (reps + REPS_IN_RESERVE) / 30)) /
+        WEIGHT_STEP_KG
+    ) * WEIGHT_STEP_KG
+  // Also catches a set of no or negative weight, which plans nothing to lift.
+  return kilograms > 0 ? { kind: 'kilograms', kilograms } : cue
+}
+
+/** A strength Workout's exercises, or null for one an engine before 1.3.0 planned, which held them as text. */
+export const exercisesOf = (
+  workout: StrengthWorkout
+): readonly Exercise[] | null => {
+  const { exercises } = workout
+  return exercises.every(
+    (each: Exercise | string): each is Exercise => typeof each !== 'string'
+  )
+    ? exercises
+    : null
 }
 
 /** Each exercise of a strength Workout, with its sets and the weight from the Athlete's history. */

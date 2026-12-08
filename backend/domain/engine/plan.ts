@@ -152,7 +152,8 @@ export interface StrengthWorkout {
   readonly template: TemplateName
   readonly minutes: number
   readonly trainingLoad: number
-  readonly exercises: readonly Exercise[]
+  /** Text such as `back squat 3x6` in a plan from an engine before 1.3.0, so read them with `exercisesOf`. */
+  readonly exercises: readonly Exercise[] | readonly string[]
   readonly reasons: readonly Reason[]
 }
 

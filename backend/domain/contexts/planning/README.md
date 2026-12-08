@@ -102,7 +102,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   The Training Engine names no Workout, so `keyedWorkoutsOf` gives each a key, its day and its place among that day's runs and rides, such as `2026-12-09/0`, a race by its Goal Event, `2026-12-09/race-{id}`, and strength by its place among that day's strength sessions, `2026-12-09/strength-0`.
   Its ID, `workoutIdOf`, is made from the Athlete and that key, the same key [sending Workouts](../providers/README.md#sending-workouts-to-the-watch) uses, so a new Version keeps the ID of a Workout on the same day and place, and an answer naming it still does.
   Each repeat of a set of intervals is a step of its own, with a recovery only between repeats, and each step carries its planned Training Load.
-  `exercisesOf` answers a strength Workout's Exercises, or null for a Version drafted before engine 1.3.0, which stored them as text such as `back squat 3x6`.
+  A Version drafted before engine 1.3.0 holds a strength Workout's Exercises as text, so read them with the engine's `exercisesOf`, which answers null for those.
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API may read, add, change and delete a Goal Event, but never change its ID, Athlete or creation time.

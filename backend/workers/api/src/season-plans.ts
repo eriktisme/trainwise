@@ -6,13 +6,17 @@ import type {
 } from '@repo/contracts'
 
 import {
-  exercisesOf,
   keyedWorkoutsOf,
   type SeasonPlanVersion,
   type SeasonPlansNow,
   workoutIdOf,
 } from '@/domain/contexts/planning'
-import type { Exercise, Step, Workout } from '@/domain/engine'
+import {
+  type Exercise,
+  exercisesOf,
+  type Step,
+  type Workout,
+} from '@/domain/engine'
 
 const zoneOf = (step: Step): number | null => step.targets.zone?.number ?? null
 
@@ -35,7 +39,11 @@ const exerciseForPhone = ({
   repsInReserve: weight?.kind === 'reps-in-reserve' ? weight.reps : null,
 })
 
-const workoutForPhone = (workout: Workout, id: string): PlannedWorkout => {
+const workoutForPhone = (
+  workout: Workout,
+  id: string,
+  listOf: (exercises: readonly Exercise[]) => number
+): PlannedWorkout => {
   if (workout.kind === 'goal-event')
     return {
       id,
@@ -59,13 +67,15 @@ const workoutForPhone = (workout: Workout, id: string): PlannedWorkout => {
     trainingLoad: workout.trainingLoad,
     goalEventId: null,
   }
-  if (workout.kind === 'strength')
+  if (workout.kind === 'strength') {
+    const exercises = exercisesOf(workout)
     return {
       ...shared,
       intervals: null,
       zone: null,
-      exercises: exercisesOf(workout)?.map(exerciseForPhone),
+      ...(exercises === null ? {} : { exerciseList: listOf(exercises) }),
     }
+  }
   const { main } = workout
   return 'repeats' in main
     ? {
@@ -87,26 +97,39 @@ const versionForPhone = (
     workoutIdOf(athleteId, key)
   )
   let next = 0
+  const lists: PlannedExercise[][] = []
+  const listIndex = new Map<string, number>()
+  const listOf = (exercises: readonly Exercise[]): number => {
+    const list = exercises.map(exerciseForPhone)
+    const key = JSON.stringify(list)
+    const known = listIndex.get(key)
+    if (known !== undefined) return known
+    listIndex.set(key, lists.length)
+    lists.push(list)
+    return lists.length - 1
+  }
+  const phases = version.plan.phases.map((phase) => ({
+    kind: phase.kind,
+    startsOn: phase.startsOn,
+    endsOn: phase.endsOn,
+    weeks: phase.weeks.map((week) => ({
+      startsOn: week.startsOn,
+      kind: week.kind,
+      trainingLoad: week.trainingLoad,
+      minutes: week.minutes,
+      workouts: week.workouts.map((workout) =>
+        workoutForPhone(workout, ids[next++] ?? '', listOf)
+      ),
+    })),
+  }))
   return {
     id: version.id,
     basedOnId: version.basedOnId,
     draftedAt: version.draftedAt.toISOString(),
     approvedAt: approvedAt?.toISOString() ?? null,
     startsOn: version.plan.startsOn,
-    phases: version.plan.phases.map((phase) => ({
-      kind: phase.kind,
-      startsOn: phase.startsOn,
-      endsOn: phase.endsOn,
-      weeks: phase.weeks.map((week) => ({
-        startsOn: week.startsOn,
-        kind: week.kind,
-        trainingLoad: week.trainingLoad,
-        minutes: week.minutes,
-        workouts: week.workouts.map((workout) =>
-          workoutForPhone(workout, ids[next++] ?? '')
-        ),
-      })),
-    })),
+    phases,
+    exerciseLists: lists,
   }
 }
 

@@ -43,7 +43,6 @@ export {
   workoutsPlannedBetween,
 } from './queries/workouts'
 export {
-  exercisesOf,
   type KeyedWorkout,
   keyedWorkoutsOf,
   workoutIdOf,
