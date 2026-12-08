@@ -14,13 +14,13 @@ export const dayIn = (at: Date, timeZone: string): string => {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
-/** The time zone as the phone named it, or undefined for anything the runtime does not know as an IANA zone. */
+/** The time zone as the runtime spells it, so `europe/amsterdam` is `Europe/Amsterdam`, or undefined for anything it does not know as an IANA zone. */
 export const knownTimeZone = (value: string): string | undefined => {
   if (value.length > 64 || !IANA_NAME.test(value)) return undefined
   try {
-    dayIn(new Date(0), value)
-    // Kept as sent rather than as ICU spells it, so an unchanged zone is never written again.
-    return value
+    return new Intl.DateTimeFormat(undefined, {
+      timeZone: value,
+    }).resolvedOptions().timeZone
   } catch {
     return undefined
   }

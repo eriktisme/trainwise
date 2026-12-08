@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { dayIn, knownTimeZone } from './time-zone'
 
 describe('a time zone', () => {
-  it('is known by its IANA name', () => {
+  it('is known by its IANA name, spelled one way however it was sent', () => {
     expect(knownTimeZone('Europe/Amsterdam')).toBe('Europe/Amsterdam')
-    expect(knownTimeZone('America/Argentina/Buenos_Aires')).toBe(
-      'America/Argentina/Buenos_Aires'
-    )
+    expect(knownTimeZone('europe/amsterdam')).toBe('Europe/Amsterdam')
   })
 
   it('is refused when no runtime knows it, or it is only an offset', () => {
