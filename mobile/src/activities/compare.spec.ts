@@ -149,7 +149,10 @@ describe('the line under an Activity that carried out a Workout', () => {
   })
 
   it('says so when the load was off by more than a tenth, though every block was on pace', () => {
-    const easy = { ...THRESHOLD_RUN, steps: THRESHOLD_RUN.steps?.slice(0, 2) }
+    const easy = {
+      ...THRESHOLD_RUN,
+      steps: THRESHOLD_RUN.steps?.slice(0, 2) ?? null,
+    }
 
     expect(
       comparisonHeadline(
