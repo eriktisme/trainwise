@@ -282,6 +282,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   Time off and Goal Events sit among the Phases on the days they fall, and Milestones list the days ahead when the long run and the long ride first reach their longest, and when each taper starts.
   `seasonEntries` and `milestones` in `src/plan/season.ts` work them out.
 - **Week** opens on the week today is in, steps a week at a time with Back to this week, and shows the week's planned time and Training Load, each Sport's share of the load, and every day's Workouts, named in words with their Sport, sets and Zone, from `src/plan/week.ts`.
+  A strength Workout lists its Exercises under it, one a line, such as "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min", from `exerciseLines` in `src/plan/workout.ts`; one drafted before Exercises were structured shows only its time.
   It counts the time already trained that week from the Athlete's Activities.
   A day before the plan starts or after it ends says so rather than reading as rest, and once the season is over the tab says when it ended and offers to draft the next one, from `seasonPlace` in `src/plan/week.ts`.
   A Workout reads Done once an Activity matched to it, or named in the Athlete's answer, reaches the phone: each Activity keeps the `workoutId` its Match names, and each Workout of a Version carries that ID. Missed waits for missed Workouts to reach the phone, and `WorkoutStatus` already has room for it.

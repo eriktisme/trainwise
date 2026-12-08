@@ -22,6 +22,7 @@ const plan = planSeason({
   interruptions, // from the athletes context
   thresholds, // Thresholds and Zones, as the Athlete Profile holds them
   recentActivities, // at least the four weeks before startsOn, from training
+  strengthHistory, // what the Athlete lifted, once a Provider brings it
 })
 renderPlan(plan) // the plan as text, one Workout to a line
 ```
@@ -33,8 +34,9 @@ The inputs mirror the contexts' shapes on purpose, so the mapping is a copy, but
 - **Interruptions**: type, first day, last day or until cleared, a Restriction from the closed list, and for busy time off whether the Athlete wants to ease back in.
 - **Thresholds and Zones**: threshold pace, power and heart rate per Sport, and the Zones as ceilings, often seven of each, as Intervals.icu keeps them.
 - **Recent Activities**: the day and the Training Load of each, for where the Athlete's training stands.
+- **Strength history**: the sets the Athlete lifted, each an exercise's key, kilograms and reps, to set the weight of each Exercise; absent or empty, as it is until Hevy (#84) brings it, every weight is a reps-in-reserve cue, as [Strength Exercises](#strength-exercises) describes.
 
-The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, plus the trade-offs the season makes.
+The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, or for strength their Exercises, plus the trade-offs the season makes.
 
 ## The season
 
@@ -162,12 +164,36 @@ A hard session grows through its Phase, from the fewest repeats in the first Wee
 | `threshold-ride`       | 2 to 3 x 8 to 15 min at threshold, 5 min easy                                       | The brief's own example, 3 x 15 min; Coggan and Allen                                  |
 | `vo2max-ride`          | 4 to 5 x 4 min at VO2max, 4 min easy                                                | Short intervals for shorter events (Stöggl and Sperlich, 2014)                         |
 | `strength-endurance`   | 45 min: squat, Romanian deadlift, split squat, calf raise, plank, 3 sets of 6 to 12 | Heavy strength for running and cycling economy (Rønnestad and Mujika, 2014)            |
-| `strength-maintenance` | 30 min of the same, 2 sets                                                          | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                   |
+| `strength-maintenance` | 30 min: squat and Romanian deadlift 2 x 5, calf raise 2 x 12, plank 2 x 40 s        | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                   |
 
 Every hard session starts with 15 minutes easy and ends with 10.
 Training Load is hours times the share of the Threshold squared times 100, the scale Intervals.icu uses, so a planned Week compares with recorded ones.
 
-### Targets from the Athlete's Zones
+### Strength Exercises
+
+A strength Workout is a list of Exercises, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, each with its sets, the reps or seconds of each set, whether each set is done on each side, the rest after each set, and the weight.
+The templates name each Exercise by a TrainWise key that never changes, such as `back-squat`, from the small catalogue in `exercises.ts`, which also holds its name and its Hevy `exercise_template_id`, so sending it to Hevy (#84) needs no guessing.
+
+| Key                 | Name              | Sets in `strength-endurance` | Rest  | Hevy exercise                  | Hevy ID    |
+| ------------------- | ----------------- | ---------------------------- | ----- | ------------------------------ | ---------- |
+| `back-squat`        | Back squat        | 3 x 6                        | 180 s | Squat (Barbell)                | `D04AC939` |
+| `romanian-deadlift` | Romanian deadlift | 3 x 6                        | 180 s | Romanian Deadlift (Barbell)    | `2B4B7310` |
+| `split-squat`       | Split squat       | 3 x 8 on each leg            | 90 s  | Split Squat (Dumbbell)         | `20C1A3CB` |
+| `calf-raise`        | Calf raise        | 3 x 12                       | 60 s  | Standing Calf Raise (Dumbbell) | `6DA40660` |
+| `plank`             | Plank             | 3 x 40 s, without weight     | 60 s  | Plank                          | `C6C9B8A0` |
+
+Hevy's API spec, at `https://developers.hevy.com/openapi.json`, gives no list of its built-in exercises, and `GET /v1/exercise_templates` needs an Athlete's key, so the IDs come from public copies of that list:
+
+- `D04AC939`, `2B4B7310` and `C6C9B8A0` are in Hevy's own exercise list for its routine-building GPT, in [`hevyapp/hevy-gpt`](https://github.com/hevyapp/hevy-gpt), and `D04AC939` is the example in Hevy's API spec.
+- All five are in two exports of `GET /v1/exercise_templates` that people published, [`johnson4601/AI_Fitness`](https://github.com/johnson4601/AI_Fitness) and [`SleepyPlaytapus/hevy-custom-routines`](https://github.com/SleepyPlaytapus/hevy-custom-routines), with these titles; the first also gives each one's type, `weight_reps` for all but the plank, which is `duration`.
+- `20C1A3CB` and `6DA40660` are only in those two exports, not in Hevy's own list, so the first call with a real key should check them.
+
+The weight comes from the Athlete's strength history.
+From the heaviest set of an Exercise the history holds, the engine estimates the most the Athlete could lift once, with Epley's formula, the weight times one plus the reps over 30, and plans the weight that would leave two reps in reserve at the planned reps, rounded down to 2.5 kg.
+So 100 kg for 5 reps plans 90 kg for 6.
+Without history for an Exercise, it plans no number but a cue: a weight that leaves two reps in reserve, the reps-in-reserve scale Helms and others (2016) describe for setting load by feel.
+Inventing a weight the Athlete never lifted could be far too heavy, so the engine never does.
+An Exercise without weight, the plank, has none.
 
 Each step has an intensity, from recovery to VO2max, with a band as a share of the Threshold in `intensity.ts`, close to Intervals.icu's default seven Zones.
 The engine sets the band in the Athlete's own numbers: watts from the threshold power on a ride, a pace from the threshold pace on a run, and a heart rate from the threshold heart rate on both.
@@ -215,6 +241,8 @@ They stand until the owner revisits them, and any change goes through the [golde
 | Long session caps                            | A long run 90 minutes towards a 10 km, 120 a half marathon, 180 a marathon, 75 otherwise; a long ride 210, or 330 towards 150 km or more, and 150 otherwise | Pfitzinger and Douglas; Coggan and Allen                                               |
 | Work in a hard run                           | Threshold work at most 10% of the Week's running, VO2max work 8%, race-pace work 20%                                                                        | Daniels for threshold and interval pace; race pace is our choice                       |
 | A Goal Event's own Training Load             | Left out of its Week's Training Load                                                                                                                        | Our simplification until the engine estimates it                                       |
+| Strength weight                              | Two reps in reserve: a cue without history, and the weight that leaves them, by Epley's estimate rounded down to 2.5 kg, with it                            | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate             |
+| Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                            | The two to three minutes common for heavy compound lifts; our choice for the rest      |
 
 ## Golden scenarios
 
@@ -241,7 +269,7 @@ CI never writes a plan file, so a missing or changed one fails there too.
 
 All of them are unit tests, with no database.
 
-- `season.spec.ts`, `load.spec.ts`, `week.spec.ts`, `interruptions.spec.ts`, `targets.spec.ts` and `render.spec.ts` test each rule through `planSeason`.
+- `season.spec.ts`, `load.spec.ts`, `week.spec.ts`, `interruptions.spec.ts`, `targets.spec.ts`, `exercises.spec.ts` and `render.spec.ts` test each rule through `planSeason`.
 - `properties.spec.ts` uses fast-check on random inputs, with start dates across a dozen years, leap days and the weeks the clocks change among them:
   - nothing inside an Interruption that stops training, no Goal Event inside any Interruption, and only easy, allowed Workouts under a Restriction;
   - no Week over the load limit, and no limit below two easy hours;
@@ -264,6 +292,7 @@ All of them are unit tests, with no database.
 - Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
+- Choosing Exercises for the Athlete or their equipment: every strength Workout of a template has the same Exercises, and the weight grows only as the history does.
 
 ## Layout
 
@@ -278,6 +307,7 @@ All of them are unit tests, with no database.
 | `week.ts`        | Filling one Week                                                        |
 | `plan-season.ts` | The season Week by Week, with the training level and the load limit     |
 | `templates.ts`   | The Workout Templates                                                   |
+| `exercises.ts`   | The Exercises the strength templates use, and their weights             |
 | `intensity.ts`   | Intensity bands and Training Load                                       |
 | `targets.ts`     | Targets in the Athlete's own numbers and Zones                          |
 | `render.ts`      | The plan as text                                                        |
@@ -289,8 +319,10 @@ All of them are unit tests, with no database.
 - Bosquet, Montpetit, Arvisais and Mujika (2007), "Effects of tapering on performance: a meta-analysis", _Medicine and Science in Sports and Exercise_.
 - Coggan and Allen, _Training and Racing with a Power Meter_.
 - Daniels, _Daniels' Running Formula_.
+- Epley (1985), _Boyd Epley Workout_, the source of the one-repetition maximum estimate.
 - Friel, _The Cyclist's Training Bible_.
 - Gabbett (2016), "The training-injury prevention paradox: should athletes be training smarter and harder?", _British Journal of Sports Medicine_.
+- Helms, Cronin, Storey and Zourdos (2016), "Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training", _Strength and Conditioning Journal_.
 - Kenneally, Casado and Santos-Concejero (2018), "The effect of periodization and training intensity distribution on middle- and long-distance running performance: a systematic review", _International Journal of Sports Physiology and Performance_.
 - Mujika and Padilla (2003), "Scientific bases for precompetition tapering strategies", _Medicine and Science in Sports and Exercise_.
 - Nielsen and others (2014), "Excessive progression in weekly running distance and risk of running-related injuries", _Journal of Orthopaedic and Sports Physical Therapy_.

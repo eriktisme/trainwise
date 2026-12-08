@@ -19,7 +19,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`.
   An Interruption carries its type, dates, restriction and, for a busy period, whether training eases back in afterwards, and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
 - `src/season-plans.ts`: the payloads `DraftSeasonPlan`, which asks the Training Engine for a Draft of the Season Plan with an ID made on the phone and the phone's today, and `ApproveSeasonPlan`, which makes a Draft the current Season Plan; `COMMAND_PAYLOADS` names them `draftSeasonPlan` and `approveSeasonPlan`.
-  `SeasonPlanVersion`, with its `PlannedPhase`, `PlannedWeek` and `PlannedWorkout`, is one Version as the phone keeps it, and `SeasonPlans` the current one and the Draft waiting, as [Updates](#updates) describes.
+  `SeasonPlanVersion`, with its `PlannedPhase`, `PlannedWeek`, `PlannedWorkout` and `PlannedExercise`, is one Version as the phone keeps it, and `SeasonPlans` the current one and the Draft waiting, as [Updates](#updates) describes.
   The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#season-plans).
 - `src/matches.ts`: `ActivityMatch`, what became of an Activity on a day an approved Season Plan covers, which each Activity in an Update carries as `match`: `matched` to a Workout without asking, `unmatched` and waiting for the Athlete, or their answer, `replaced`, `extra` or `not-training`.
   A matched or replacing one carries the Workout's ID and date and its `Comparison`: the whole Workout's time and Training Load, and each step's time, pace, power, heart rate and Training Load, each an `Amount` or an `InBand` with a `Verdict` of `under`, `on-target` or `over`, where under is shorter, slower or lower.
@@ -64,8 +64,10 @@ The cursor is opaque to the app, which stores it with the page's records in one 
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
 
 A page carries `seasonPlans`, the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
-A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, and none of the engine's input or reasons.
-Both of the longest golden seasons together come to about 60 KB, too much to send again every few seconds while an Import runs.
+A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a strength Workout's Exercises, and none of the engine's input or reasons.
+Each Exercise, a `PlannedExercise`, is its key, such as `back-squat`, which the phone names as it names a Workout Template, its sets, the reps or seconds of each, whether on each side, its rest, and either the kilograms to lift or the reps to leave in reserve; it leaves out the Hevy ID, which only the server needs.
+A strength Workout drafted before Exercises were structured, or from an older API, has no `exercises`, and the phone shows it as before.
+Both of the longest golden seasons together come to about 93 KB, too much to send again every few seconds while an Import runs.
 So the phone sends back the IDs of the Versions it holds, as `heldSeasonPlans` writes them, in `?seasonPlans=`, and the API leaves `seasonPlans` out of a page while they still match.
 A Version never changes once drafted, so matching IDs mean the phone has it all; a phone that sends nothing gets them on every page.
 A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.
