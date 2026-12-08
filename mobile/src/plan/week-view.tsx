@@ -156,11 +156,11 @@ function WorkoutLine({
       <View className="ml-4 gap-0.5">
         <Text variant="caption">{workout.detail}</Text>
         {workout.exercises.map(({ key, parts }) => (
-          // Each part wraps as a whole, its dot in front, so no dot is ever left alone on a line.
-          <View key={key} className="flex-row flex-wrap">
+          // Each part wraps as a whole with its dot behind it, so no line starts with a dot or holds one alone.
+          <View key={key} className="flex-row flex-wrap gap-x-1">
             {parts.map((part, at) => (
               <Text key={part} variant="caption">
-                {at === 0 ? part : `\u00a0·\u00a0${part}`}
+                {at === parts.length - 1 ? part : `${part}\u00a0·`}
               </Text>
             ))}
           </View>

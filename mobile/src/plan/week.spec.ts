@@ -258,7 +258,7 @@ describe("a Week's days", () => {
       'Plank · 3 × 40 s · rest 1 min',
       'Leg press · 3 sets · 2 reps in reserve',
     ])
-    // The Week wraps a narrow line between its parts, each with its dot in front, so it shows them apart.
+    // The Week wraps a narrow line between its parts, so it shows them apart.
     expect(days[2]?.workouts[0]?.exercises[0]?.parts).toEqual([
       'Back squat',
       '3 × 6',

@@ -195,6 +195,14 @@ describe('the intensity strip', () => {
     ])
   })
 
+  it("draws a steady Workout's one step as its main set, not as easy filler", () => {
+    const easy = workout('2026-12-18', 'running', 50, { steps: [4] })
+
+    expect(intensityStrip(stepsOf(easy, VERSION) ?? []).bars).toMatchObject([
+      { work: true },
+    ])
+  })
+
   it('tells VoiceOver every step it draws', () => {
     const { spoken } = intensityStrip(stepsOfRun())
 

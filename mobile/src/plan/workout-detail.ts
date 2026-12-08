@@ -347,7 +347,8 @@ export const intensityStrip = (
     key: `${index}`,
     minutes: step.minutes,
     level: levelOf(step),
-    work: step.kind === 'work',
+    // A steady Workout's one step is its main set, drawn in the Sport's colour as a set of intervals is.
+    work: step.kind === 'work' || step.kind === 'steady',
   }))
   const spoken = steps
     .map((step) => {
