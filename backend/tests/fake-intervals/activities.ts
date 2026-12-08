@@ -221,8 +221,19 @@ export const addFakeActivities = (
     history ??= fakeHistory(DEFAULT_HISTORY)
     const found = history.find((activity) => activity.id === c.req.param('id'))
     if (found === undefined) return c.json({ error: 'not found' }, 404)
-    const { local: _local, ...activity } = found
-    return c.json(activity)
+    const {
+      local: _local,
+      icu_intervals,
+      ...activity
+    } = found as typeof found & {
+      icu_intervals?: unknown
+    }
+    // Intervals.icu sends an Activity's intervals only when asked for them.
+    return c.json(
+      c.req.query('intervals') === 'true'
+        ? { ...activity, icu_intervals: icu_intervals ?? [] }
+        : activity
+    )
   })
 
   // An Activity the watch just synced, newest of all, as an upload to Intervals.icu adds it.
@@ -231,13 +242,20 @@ export const addFakeActivities = (
       id,
       type = 'Run',
       name,
+      startedAt,
+      moving = 2400,
+      intervals,
     } = await c.req.json<{
       id: string
       type?: string
       name?: string
+      /** When it started, as an ISO 8601 time; now when left out. */
+      startedAt?: string
+      moving?: number
+      /** The parts Intervals.icu told apart, as its API sends them. */
+      intervals?: readonly Record<string, string | number>[]
     }>()
-    const start = new Date()
-    const moving = 2400
+    const start = startedAt === undefined ? new Date() : new Date(startedAt)
     history = [
       {
         id,
@@ -251,6 +269,7 @@ export const addFakeActivities = (
         average_heartrate: 144,
         icu_training_load: 52,
         local: localTime(start),
+        ...(intervals === undefined ? {} : { icu_intervals: intervals }),
       },
       ...(history ?? fakeHistory(DEFAULT_HISTORY)),
     ]
