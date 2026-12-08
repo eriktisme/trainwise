@@ -121,4 +121,21 @@ describe('the line under an Activity that carried out a Workout', () => {
       )
     ).toBe('Partly done')
   })
+
+  it('says so when the load was off by more than a tenth, though every block was on pace', () => {
+    const easy = { ...THRESHOLD_RUN, steps: THRESHOLD_RUN.steps?.slice(0, 2) }
+
+    expect(
+      comparisonHeadline(
+        { ...easy, trainingLoad: { planned: 42, done: 52, verdict: 'over' } },
+        'running'
+      )
+    ).toBe('Done, harder than planned · 1 of 1 block on pace')
+    expect(
+      comparisonHeadline(
+        { ...easy, trainingLoad: { planned: 42, done: 30, verdict: 'under' } },
+        'running'
+      )
+    ).toBe('Done, lighter than planned · 1 of 1 block on pace')
+  })
 })

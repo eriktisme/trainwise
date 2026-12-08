@@ -115,13 +115,22 @@ export const stepRows = (
   })
 }
 
+// The server's verdict on load, on target within a tenth either way.
+const COMPLETED: Readonly<Record<Verdict, string>> = {
+  'on-target': 'Done as planned',
+  over: 'Done, harder than planned',
+  under: 'Done, lighter than planned',
+}
+
 /** "Done as planned · 3 of 3 blocks on pace", or "Partly done", the line under the title. */
 export const comparisonHeadline = (
   comparison: Comparison,
   sport: Sport
 ): string => {
   const done =
-    comparison.completion === 'completed' ? 'Done as planned' : 'Partly done'
+    comparison.completion === 'completed'
+      ? COMPLETED[comparison.trainingLoad?.verdict ?? 'on-target']
+      : 'Partly done'
   const work = (comparison.steps ?? []).filter((step) => step.kind === 'work')
   const measure = work[0] === undefined ? undefined : measureOf(work[0], sport)
   if (measure === undefined) return done
