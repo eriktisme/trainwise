@@ -63,13 +63,13 @@ export const recordMessage = async (
   }
 ): Promise<boolean> => {
   // Only the columns the API may write; Drizzle's insert would name every column, even as default.
-  const inserted = await tx.execute<{ id: string }>(sql`
+  // No RETURNING: the API may insert a message but not read one back.
+  const inserted = await tx.execute(sql`
     insert into ${messages} (id, athlete_id, type, payload)
     values (${message.id ?? uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify(message.payload)}::jsonb)
     on conflict do nothing
-    returning id
   `)
-  if (inserted.rows.length === 0) return false
+  if (!Array.isArray(inserted) && inserted.rowCount === 0) return false
   relayAfterCommit()
   return true
 }
@@ -106,6 +106,32 @@ export const whenRecorded = (
       )
       .limit(1)
     return { recordedAt: own.createdAt, hasLater: later !== undefined }
+  })
+
+/**
+ * Whether a message of the same type about the same thing, by `key` in its
+ * payload, was recorded after this one and is not dead, so handling that one
+ * covers this one too. Ordered by when each was recorded, since an ID made
+ * from a name says nothing of time.
+ */
+export const hasLaterAbout = (
+  connection: AnyConnection,
+  message: QueuedMessage,
+  key: string
+): Promise<boolean> =>
+  connection.asRelay(async (tx) => {
+    const later = await tx.execute<{ id: string }>(sql`
+      select later.id from ${messages} own
+      join ${messages} later
+        on later.athlete_id = own.athlete_id
+        and later.type = own.type
+        and later.payload->>${key} = own.payload->>${key}
+        and (later.created_at, later.id) > (own.created_at, own.id)
+        and later.dead_at is null
+      where own.id = ${message.id}
+      limit 1
+    `)
+    return later.rows.length > 0
   })
 
 /**

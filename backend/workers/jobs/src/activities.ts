@@ -4,6 +4,7 @@ import {
   catchUpIntervalsActivities,
   type ImportSettings,
   checkIntervalsAccess,
+  type CheckingAccess,
   type RequestBudget,
   syncIntervalsActivity,
   type SyncingActivities,
@@ -11,6 +12,7 @@ import {
 import type { JobsConnection } from '@/domain/db/connection'
 import {
   handleOnce,
+  hasLaterAbout,
   messageIdFor,
   type QueuedMessage,
   recordMessage,
@@ -27,7 +29,7 @@ type Delivered = {
 const handledAfter = async (
   connection: JobsConnection,
   message: QueuedMessage,
-  syncing: SyncingActivities
+  syncing: SyncingActivities | CheckingAccess
 ): Promise<Delivered> => {
   if (syncing.outcome === 'unavailable')
     throw new RetryLater('IntervalsUnavailable', syncing.retryAfterSeconds)
@@ -47,6 +49,12 @@ export const deliverSyncActivity = async (
   const { activityId } = message.payload
   if (typeof activityId !== 'string')
     throw new Error('A sync activity message names no Activity.')
+  // A burst of webhooks about one Activity costs one request: the last recorded fetches after all of them.
+  if (await hasLaterAbout(connection, message, 'activityId'))
+    return {
+      delivered: await handleOnce(connection, message, async () => {}),
+      outcome: 'covered by a later message',
+    }
   return handledAfter(
     connection,
     message,

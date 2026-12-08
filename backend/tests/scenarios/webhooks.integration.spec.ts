@@ -173,4 +173,31 @@ describe("Intervals.icu's webhooks", () => {
     ])
     expect(removed.activities).toEqual({ changed: [], removed: [id] })
   })
+
+  it('fetch an Activity once for a burst of webhooks about it', async () => {
+    await athletes.fake('/_fake/activities/upload', { id: 'i505' })
+
+    await sendWebhook(
+      ['ACTIVITY_UPLOADED', 'ACTIVITY_ANALYZED', 'ACTIVITY_UPDATED'].map(
+        (type, at) => ({
+          type,
+          activityId: 'i505',
+          timestamp: `2027-01-12T18:0${at}:00.000+00:00`,
+        })
+      )
+    )
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+       where m.payload->>'activityId' = 'i505'`,
+      (rows) => rows.length === 6
+    )
+    const { fetched } = (await athletes.fake('/_fake/activities/requests')) as {
+      fetched: string[]
+    }
+
+    // Once for each of the two real Athletes holding the account.
+    expect(fetched.filter((id) => id === 'i505')).toHaveLength(2)
+    expect(await asOwner(ownerUrl, storedAs('i505'))).toHaveLength(2)
+  })
 })

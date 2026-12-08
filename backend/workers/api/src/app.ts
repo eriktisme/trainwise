@@ -32,6 +32,7 @@ import {
   type ProvidersSettings,
   startConnectingIntervals,
   type WebhookEvent,
+  WEBHOOK_EVENTS_AT_ONCE,
   webhookEventsOf,
 } from '@/domain/contexts/providers'
 import { goalEventsOf } from '@/domain/contexts/planning'
@@ -446,7 +447,10 @@ app.post('/providers/intervals/webhook', async (c) => {
     await c.req.json().catch(() => null)
   )
   if (!body.success) return c.json({ error: 'invalid webhook' }, 400)
-  await c.env.WEBHOOKS.receive(webhookEventsOf(body.data))
+  const events = webhookEventsOf(body.data)
+  // In groups, so one long webhook never makes one huge call or transaction.
+  for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
+    await c.env.WEBHOOKS.receive(events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
   // A body, since Intervals.icu has sent an empty 204 again as if it failed.
   return c.json({ received: true })
 })

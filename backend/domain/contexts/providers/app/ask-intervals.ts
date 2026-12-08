@@ -1,10 +1,6 @@
 import { type Connection, INTERVALS } from '../domain/connection'
 import type { RequestBudget } from './import'
-import type {
-  AthletesConnections,
-  IntervalsAthleteApi,
-  Secrets,
-} from './ports'
+import type { AthletesConnections, IntervalsAthleteApi, Secrets } from './ports'
 
 // Longer than this, and the queue waits instead, so a busy budget never holds a consumer.
 const LONGEST_WAIT_MS = 10_000
@@ -50,7 +46,10 @@ export type Asking<T> =
     }
   | { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
 
-type Unavailable = { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
+type Unavailable = {
+  readonly outcome: 'unavailable'
+  readonly retryAfterSeconds?: number
+}
 
 /*
  * Sends one request to Intervals.icu for the Athlete, with their own token,
@@ -99,7 +98,8 @@ export const askIntervals = async <T>(
       return { outcome: 'refused' }
     }
     // The account still reads, so that refusal was this request's alone, and a later try may get through.
-    return confirmed.outcome === 'unavailable' && 'retryAfterSeconds' in confirmed
+    return confirmed.outcome === 'unavailable' &&
+      'retryAfterSeconds' in confirmed
       ? confirmed
       : { outcome: 'unavailable' }
   }
@@ -113,7 +113,10 @@ const withinBudget = async <T>(
   ports: AskIntervalsPorts,
   ask: () => Promise<IntervalsAnswer<T>>
 ): Promise<
-  | Exclude<IntervalsAnswer<T>, { readonly outcome: 'rate limited' | 'unavailable' }>
+  | Exclude<
+      IntervalsAnswer<T>,
+      { readonly outcome: 'rate limited' | 'unavailable' }
+    >
   | Unavailable
 > => {
   const waitMs = (await ports.budget.reserve()) - ports.now()
@@ -132,8 +135,5 @@ const withinBudget = async <T>(
     }
   }
   if (answer.outcome === 'unavailable') return { outcome: 'unavailable' }
-  return answer as Exclude<
-    IntervalsAnswer<T>,
-    { readonly outcome: 'rate limited' | 'unavailable' }
-  >
+  return answer
 }

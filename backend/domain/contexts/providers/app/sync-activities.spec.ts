@@ -180,7 +180,7 @@ describe('a Sync of one Activity', () => {
     expect(asked).toBe(2)
   })
 
-  it('skips an Activity Intervals.icu says is not the Athlete\'s to read, and keeps the Connection', async () => {
+  it("skips an Activity Intervals.icu says is not the Athlete's to read, and keeps the Connection", async () => {
     await fake('/_fake/activities/upload', { id: 'i777' })
     await syncActivity(await portsFor(), 'i777')
     await fake('/_fake/activities/fail', { status: 403, times: 1 })

@@ -113,7 +113,7 @@ export const catchUpActivities = async (
   )
   if (asked.outcome !== 'answered') return asked
   await ports.write(asked.connection.connectedAt, {
-    ...sorted(asked.value as readonly IntervalsActivity[]),
+    ...sorted(asked.value),
     notRemovedAfter,
   })
   return { outcome: 'synced' }

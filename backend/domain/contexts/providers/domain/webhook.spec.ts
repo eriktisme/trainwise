@@ -113,9 +113,21 @@ describe('what each event asks for', () => {
   it('tells events without a time apart by what they say, and a repeat of one by nothing', () => {
     const [uploaded, renamed, again] = eventsOf({
       events: [
-        { athlete_id: 'i1', type: 'ACTIVITY_UPDATED', activity: { id: 'i7', name: 'Run' } },
-        { athlete_id: 'i1', type: 'ACTIVITY_UPDATED', activity: { id: 'i7', name: 'Hill run' } },
-        { type: 'ACTIVITY_UPDATED', activity: { name: 'Run', id: 'i7' }, athlete_id: 'i1' },
+        {
+          athlete_id: 'i1',
+          type: 'ACTIVITY_UPDATED',
+          activity: { id: 'i7', name: 'Run' },
+        },
+        {
+          athlete_id: 'i1',
+          type: 'ACTIVITY_UPDATED',
+          activity: { id: 'i7', name: 'Hill run' },
+        },
+        {
+          type: 'ACTIVITY_UPDATED',
+          activity: { name: 'Run', id: 'i7' },
+          athlete_id: 'i1',
+        },
       ],
     })
     if (uploaded === undefined || renamed === undefined || again === undefined)

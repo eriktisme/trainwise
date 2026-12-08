@@ -1,4 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
@@ -8,6 +9,7 @@ import {
   recordActivitiesFrom,
   removeActivitiesFrom,
   type StoredPosition,
+  updatePositionOf,
 } from '@/domain/contexts/training'
 import {
   type AthleteScope,
@@ -68,6 +70,12 @@ describe("an Athlete's Update", () => {
     await reader.asUser(user, async (scope) =>
       recordActivitiesFrom(await signIn(scope), PROVIDER, [run('i0')])
     )
+    const secondPid = await second.asUser(user, async ({ tx }) => {
+      const answer = await tx.execute<{ pid: number }>(
+        sql`select pg_backend_pid() as pid`
+      )
+      return answer.rows[0]?.pid
+    })
     let commitFirst = () => {}
     const firstHolds = new Promise<void>((resolve) => {
       commitFirst = resolve
@@ -91,7 +99,7 @@ describe("an Athlete's Update", () => {
       secondWriter,
       waitForRows(
         ownerUrl,
-        "select 1 from pg_stat_activity where wait_event_type = 'Lock'",
+        `select 1 from pg_stat_activity where pid = ${Number(secondPid)} and wait_event_type = 'Lock'`,
         (rows) => rows.length > 0
       ),
     ])
@@ -131,5 +139,31 @@ describe("an Athlete's Update", () => {
       { id: renamed?.id, name: 'Hill reps' },
     ])
     expect(next.removed).toEqual([removed?.id])
+  })
+
+  it('never brings back an Activity removed after a fetch of it began', async () => {
+    const user = 'user_removed_meanwhile'
+    const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
+      first.asUser(user, async (scope) => work(await signIn(scope)))
+    await asAthlete((athlete) =>
+      recordActivitiesFrom(athlete, PROVIDER, [run('i1')])
+    )
+    const fetchBegan = await asAthlete(updatePositionOf)
+    await asAthlete((athlete) =>
+      removeActivitiesFrom(athlete, PROVIDER, ['i1'])
+    )
+
+    const late = await asAthlete((athlete) =>
+      recordActivitiesFrom(athlete, PROVIDER, [run('i1')], {
+        notRemovedAfter: fetchBegan,
+      })
+    )
+    const fetchedSince = await asAthlete((athlete) =>
+      recordActivitiesFrom(athlete, PROVIDER, [run('i1')], {
+        notRemovedAfter: fetchBegan + 1000,
+      })
+    )
+
+    expect([late, fetchedSince]).toEqual([0, 1])
   })
 })

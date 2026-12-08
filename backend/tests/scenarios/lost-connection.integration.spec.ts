@@ -32,6 +32,9 @@ const fetchedAtIntervals = async () =>
   ((await athletes.fake('/_fake/activities/requests')).fetched ??
     []) as string[]
 
+const checksHandled = `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+   where m.type = 'check intervals access'`
+
 const handled = (activityId: string) =>
   `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
    where m.type = 'sync activity' and m.payload->>'activityId' = '${activityId}'`
@@ -91,7 +94,25 @@ describe('a Connection Intervals.icu no longer accepts', () => {
     expect(reconnected.status).toBe('connected')
   })
 
-  it('is marked lost when Intervals.icu says the Athlete changed what TrainWise may read', async () => {
+  it('stays working when Intervals.icu says access changed late, after the Athlete reconnected', async () => {
+    await sendWebhook([{ type: 'APP_SCOPE_CHANGED' }])
+    await waitForRows(ownerUrl, checksHandled, (rows) => rows.length === 1)
+
+    expect((await connectionNow()).status).toBe('connected')
+  })
+
+  it('is marked lost when Intervals.icu says access changed and refuses the token', async () => {
+    const { issued } = (await athletes.fake('/_fake/tokens')) as {
+      issued: string[]
+    }
+    await fetch(
+      `${environment.services.intervals?.url}/api/v1/disconnect-app`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${issued.at(-1)}` },
+      }
+    )
+
     await sendWebhook([{ type: 'APP_SCOPE_CHANGED' }])
     await waitForRows(
       ownerUrl,

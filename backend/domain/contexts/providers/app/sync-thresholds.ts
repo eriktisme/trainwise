@@ -1,7 +1,11 @@
 import type { Thresholds } from '@/domain/contexts/athletes'
 
 import { thresholdsFromIntervals } from '../domain/intervals-thresholds'
-import { type AskIntervalsPorts, type Asking, askIntervals } from './ask-intervals'
+import {
+  type AskIntervalsPorts,
+  type Asking,
+  askIntervals,
+} from './ask-intervals'
 
 export interface SyncThresholdsPorts extends AskIntervalsPorts {
   /** Copies them into the Athlete Profile, the one way a Threshold changes. */

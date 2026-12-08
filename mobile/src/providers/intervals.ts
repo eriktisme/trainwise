@@ -15,6 +15,7 @@ import { updateNow } from '@/update/background'
 import { type Database, onClose } from '@/db/database'
 
 import { approvalOf, type NotConnected, RETURN_URL } from './approval'
+import { afterRefresh, cameBack } from './refresh'
 import { rememberConnection } from './remembered'
 
 export type IntervalsState =
@@ -40,9 +41,12 @@ const CHECK_TIMEOUT_MS = 4000
 let session: string | undefined
 let state: IntervalsState = CHECKING
 const listeners = new Set<() => void>()
+// Moves on with every answer settled, so a refresh can tell an action overtook it.
+let generation = 0
 
 const settle = (sessionId: string, next: IntervalsState) => {
   if (sessionId !== session) return
+  generation += 1
   state = next
   for (const listener of listeners) listener()
 }
@@ -73,24 +77,28 @@ const checkAgain = async (sessionId: string): Promise<undefined> => {
   return undefined
 }
 
-// Asks again, keeping a known answer over no answer, so a lost Connection shows without a known one turning into Could not check.
+// Asks again quietly, so a lost Connection shows without a known one turning into Could not check.
 const refreshQuietly = async (sessionId: string): Promise<void> => {
   if (sessionId !== session) return
-  const next = await checkInTime()
-  if (next.status === 'unknown' && isAnswer(state)) return
-  settle(sessionId, next)
+  const startedAt = generation
+  const next = afterRefresh(
+    state,
+    await checkInTime(),
+    generation !== startedAt
+  )
+  if (next !== undefined) settle(sessionId, next)
 }
-
-const isAnswer = (current: IntervalsState): boolean =>
-  current.status !== 'checking' && current.status !== 'unknown'
 
 // Intervals.icu may have stopped accepting TrainWise while the app was away, and an unanswered check may now get through.
 let watchingForeground = false
 const recheckOnForeground = () => {
   if (watchingForeground) return
   watchingForeground = true
+  let previous = AppState.currentState
   AppState.addEventListener('change', (next) => {
-    if (next === 'active' && session !== undefined) void refreshQuietly(session)
+    if (cameBack(previous, next) && session !== undefined)
+      void refreshQuietly(session)
+    previous = next
   })
 }
 
