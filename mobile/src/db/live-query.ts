@@ -5,6 +5,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { type ChangeStore, changeStore, type Frames } from './change-store'
 import { useDatabase } from './context'
 import type { Database } from './database'
+import { watchTables } from './table-changes'
 
 const FRAMES: Frames = {
   request: (callback) => requestAnimationFrame(callback),
@@ -23,18 +24,8 @@ const liveRead = <T>(
   const names = new Set(tables.map(getTableName))
   return changeStore({
     read: () => read(db),
-    watch: (changed) => {
-      const subscription = addDatabaseChangeListener(
-        ({ databaseFilePath, tableName }) => {
-          if (
-            databaseFilePath === db.$client.databasePath &&
-            names.has(tableName)
-          )
-            changed()
-        }
-      )
-      return () => subscription.remove()
-    },
+    watch: (changed) =>
+      watchTables(db.$client, names, addDatabaseChangeListener, changed),
     frames: FRAMES,
   })
 }
