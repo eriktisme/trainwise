@@ -2,8 +2,14 @@ import { getTableName, type Table } from 'drizzle-orm'
 import { addDatabaseChangeListener } from 'expo-sqlite'
 import { useMemo, useSyncExternalStore } from 'react'
 
+import { type ChangeStore, changeStore, type Frames } from './change-store'
 import { useDatabase } from './context'
 import type { Database } from './database'
+
+const FRAMES: Frames = {
+  request: (callback) => requestAnimationFrame(callback),
+  cancel: (frame) => cancelAnimationFrame(frame),
+}
 
 /*
  * Reads synchronously, unlike drizzle's own useLiveQuery, so the first frame
@@ -15,38 +21,25 @@ const liveRead = <T>(
   tables: readonly Table[]
 ) => {
   const names = new Set(tables.map(getTableName))
-  let snapshot: { value: T } | undefined
-  return {
-    subscribe: (onChange: () => void) => {
-      let frame: number | undefined
-      // SQLite tells of each row on its own, so a page of a hundred Activities reads once a frame, not a hundred times.
+  return changeStore({
+    read: () => read(db),
+    watch: (changed) => {
       const subscription = addDatabaseChangeListener(
         ({ databaseFilePath, tableName }) => {
           if (
-            databaseFilePath !== db.$client.databasePath ||
-            !names.has(tableName)
+            databaseFilePath === db.$client.databasePath &&
+            names.has(tableName)
           )
-            return
-          snapshot = undefined
-          frame ??= requestAnimationFrame(() => {
-            frame = undefined
-            onChange()
-          })
+            changed()
         }
       )
-      return () => {
-        subscription.remove()
-        if (frame !== undefined) cancelAnimationFrame(frame)
-      }
+      return () => subscription.remove()
     },
-    getSnapshot: (): T => {
-      snapshot ??= { value: read(db) }
-      return snapshot.value
-    },
-  }
+    frames: FRAMES,
+  })
 }
 
-type LiveRead = ReturnType<typeof liveRead>
+type LiveRead = ChangeStore<unknown>
 
 // One store for each database and `read`, so screens reading the same query share one answer and one array.
 const stores = new WeakMap<Database, WeakMap<object, LiveRead>>()
@@ -60,7 +53,7 @@ const storeOf = <T>(
   stores.set(db, byRead)
   const store = byRead.get(read) ?? liveRead(db, read, tables)
   byRead.set(read, store)
-  return store as ReturnType<typeof liveRead<T>>
+  return store as ChangeStore<T>
 }
 
 /**
