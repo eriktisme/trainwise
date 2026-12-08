@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 
 import { useAvailability } from '@/availability/availability-form'
 import type { Database } from '@/db/database'
@@ -113,6 +113,7 @@ export default function Plan() {
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const availability = useAvailability()
   const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
+  const { height } = useWindowDimensions()
   const [looking, look] = useActionState(choose<boolean>, false)
   // The Monday of the Week shown, or null for the Week today is in.
   const [monday, showWeek] = useActionState(choose<string | null>, null)
@@ -188,38 +189,45 @@ export default function Plan() {
               today={today}
             />
           )}
-          {view === 'Season' ? (
-            <SeasonView
-              phases={shown.phases}
-              goalEvents={facts}
-              timeOff={timeOff}
-              today={today}
-            />
-          ) : (
-            <Week
-              plan={shown}
-              monday={monday}
-              onShow={(next) => startTransition(() => showWeek(next))}
-              goalEvents={facts}
-              trained={trained}
-              missed={missed}
-              watch={
-                shown === current
-                  ? watchSummary(
-                      watchRows(
-                        shown.phases,
-                        deliveries,
-                        facts,
-                        today,
-                        update?.updatedAt ?? null
+          {/* At least a screen tall, so a short Season keeps a scrolled Week's place and the header stays put. */}
+          <View
+            testID="plan-view"
+            className="gap-4"
+            style={{ minHeight: height }}
+          >
+            {view === 'Season' ? (
+              <SeasonView
+                phases={shown.phases}
+                goalEvents={facts}
+                timeOff={timeOff}
+                today={today}
+              />
+            ) : (
+              <Week
+                plan={shown}
+                monday={monday}
+                onShow={(next) => startTransition(() => showWeek(next))}
+                goalEvents={facts}
+                trained={trained}
+                missed={missed}
+                watch={
+                  shown === current
+                    ? watchSummary(
+                        watchRows(
+                          shown.phases,
+                          deliveries,
+                          facts,
+                          today,
+                          update?.updatedAt ?? null
+                        )
                       )
-                    )
-                  : undefined
-              }
-              availability={availability}
-              today={today}
-            />
-          )}
+                    : undefined
+                }
+                availability={availability}
+                today={today}
+              />
+            )}
+          </View>
         </>
       )}
     </Screen>
