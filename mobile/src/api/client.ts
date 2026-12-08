@@ -19,6 +19,10 @@ export type ApiResult<T> =
         | 'rate limited'
         | 'rejected'
         | 'failed'
+      /** The answer's status, when the API answered. */
+      readonly status?: number
+      /** The seconds the API asked this phone to wait with `Retry-After`, if it named any. */
+      readonly retryAfterSeconds?: number
     }
 
 /** A request that changes something, with its JSON body if it has one. */
@@ -59,7 +63,17 @@ export const callApi = async <T>(
       },
       body: json ? JSON.stringify(change.body) : undefined,
     })
-    if (!response.ok) return { ok: false, reason: failureOf(response.status) }
+    if (!response.ok) {
+      const retryAfter = Number(response.headers.get('Retry-After'))
+      return {
+        ok: false,
+        reason: failureOf(response.status),
+        status: response.status,
+        ...(Number.isInteger(retryAfter) && retryAfter > 0
+          ? { retryAfterSeconds: retryAfter }
+          : {}),
+      }
+    }
     body = await response.json()
   } catch {
     return { ok: false, reason: 'offline' }

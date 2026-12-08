@@ -14,7 +14,7 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 /**
  * The account menu, a sheet over Home that the avatar opens: the Athlete's
  * profile, when they can train, their time off, their Intervals.icu
- * connection, and signing out.
+ * connection, signing out, and deleting the account.
  */
 export default function AccountSheet() {
   const { signOut } = useAuth()
@@ -74,6 +74,12 @@ export default function AccountSheet() {
           hint="Signs you out of TrainWise on this phone"
           onPress={() => void signOut()}
           ends="action"
+        />
+        <ListRow
+          testID="open-delete-account"
+          title="Delete my account"
+          detail="Erases everything TrainWise keeps about you"
+          onPress={() => router.replace('/delete-account')}
           last
         />
       </View>

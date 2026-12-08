@@ -22,8 +22,12 @@ export interface Steps {
 
 /** Every request to Intervals.icu, from every Import at once, asks here first. */
 export interface RequestBudget {
-  /** Reserves the next request: the time, now or later, it may be sent at, kept for this taker alone. */
-  readonly reserve: () => Promise<number>
+  /**
+   * Reserves the next request: the time, now or later, it may be sent at,
+   * kept for this taker alone. Given `longestWaitMs`, a later time is
+   * answered but not reserved.
+   */
+  readonly reserve: (longestWaitMs?: number) => Promise<number>
   /** Holds every request back until then, after Intervals.icu answered 429. */
   readonly pauseUntil: (at: number) => Promise<void>
 }

@@ -34,7 +34,6 @@ const REFUSALS = {
   'stretch target not harder':
     'Your stretch target needs to be faster than your minimum target.',
   'goal event not found': 'That goal event could not be found.',
-  'goal event removed': 'That goal event has been removed.',
   'too many goal events': `You can have up to ${MOST_GOAL_EVENTS} goal events. Remove one you no longer need first.`,
 } as const
 

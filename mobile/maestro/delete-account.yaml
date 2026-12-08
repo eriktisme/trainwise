@@ -1,0 +1,38 @@
+# Delete my account names what goes, asks twice, erases everything, signs out and says so on the sign-in screen.
+# Locally the API deletes the User from the fake Clerk only, so the next flow signs the same test address in again, as a new Athlete.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: account-menu
+    timeout: 15000
+- tapOn:
+    id: open-delete-account
+- extendedWaitUntil:
+    visible:
+      id: delete-account
+    timeout: 15000
+- assertVisible: Your goal events, availability and time off
+- takeScreenshot: delete-account-${THEME || 'default'}
+# The first tap only asks; keeping the account goes back to the start.
+- tapOn:
+    id: start-delete-account
+- assertVisible: Delete everything for good?
+- takeScreenshot: delete-account-confirm-${THEME || 'default'}
+- tapOn:
+    id: keep-account
+- assertVisible:
+    id: start-delete-account
+- tapOn:
+    id: start-delete-account
+- tapOn:
+    id: confirm-delete-account
+- extendedWaitUntil:
+    visible:
+      id: account-erased
+    timeout: 30000
+- assertVisible: Your account is deleted
+- takeScreenshot: account-deleted-${THEME || 'default'}

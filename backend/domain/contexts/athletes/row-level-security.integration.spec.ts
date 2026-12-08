@@ -364,7 +364,7 @@ describe('everything the Worker can reach', () => {
           and (
             not (
               coalesce(expression, '') = $1
-              or (name = 'athletes.athletes' and coalesce(expression, '') = $2)
+              or (name in ('athletes.athletes', 'athletes.erased_users') and coalesce(expression, '') = $2)
             )
             or coalesce(update_check, expression) is distinct from expression
           )

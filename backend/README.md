@@ -12,6 +12,8 @@ flowchart LR
   app[TrainWise app] -->|HTTPS| api[api Worker]
   api -->|Hyperdrive| neon[(Neon Postgres)]
   api -.->|after commit, asks for a relay| jobs
+  api -->|erasing an account| jobs
+  api -->|deletes an erased User| clerk[Clerk]
   jobs[jobs Worker] -->|Hyperdrive| neon
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queue[[messages queue]]
@@ -35,12 +37,14 @@ flowchart LR
 - `workers/api`, the API Worker.
   It answers `GET /health` once the database answers, which is what a deploy and the local environment wait for.
   Everything under `/v1` is for a signed-in person, and `GET /v1/me` answers with their Athlete, in the shape [`@repo/contracts`](../packages/contracts/README.md) gives it.
+  `DELETE /v1/me` erases their account, as [erasing an account](domain/erasure/README.md) describes.
   `GET /v1/updates` answers one page of an Update, the Activities changed or removed since the phone's cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
   `POST /providers/intervals/webhook` takes Intervals.icu's webhooks, as [`providers`](domain/contexts/providers/README.md#webhooks) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
 - `domain/outbox`, the outbox every context records its messages in, and how the jobs Worker relays and handles them.
+- `domain/erasure`, erasing an Athlete's account on their request, `DELETE /v1/me`, with every context's eraser, described in [its README](domain/erasure/README.md).
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
 - `domain/simulation`, the Synthetic Athletes and their simulated seasons, described in [its README](domain/simulation/README.md).
 - `domain/engine`, the Training Engine: a pure library, outside the contexts, that builds a Season Plan from Goal Events, Availability, Interruptions, Zones and recent Training Load, described in [its README](domain/engine/README.md).
@@ -75,6 +79,15 @@ CLERK_JWT_KEY="-----BEGIN PUBLIC KEY-----..."        # API keys, Show JWT public
 ```
 
 The tests never reach Clerk: `tests/clerk.ts` makes a key pair per run and signs tokens shaped like Clerk's.
+
+The API calls Clerk itself only to delete the User of an Athlete who erases their account, as [erasing an account](domain/erasure/README.md) describes, with Clerk's Backend API and its secret key:
+
+```bash
+CLERK_SECRET_KEY=sk_live_...   # API keys, Secret keys; a secret, never committed
+```
+
+Locally, and in every test, that call reaches a fake Clerk, which the fake Intervals.icu's Worker also serves, with a key of its own, so erasing an account locally never deletes a User from a real Clerk instance, even when `backend/.env` holds a deploy's secret key.
+To delete Users from the Clerk instance in `backend/.env`, add `CLERK=real` and `CLERK_SECRET_KEY` there and restart the backend.
 
 ## Intervals.icu
 
@@ -317,10 +330,11 @@ A second trigger on the same night finds that night's instance and starts nothin
 
 Its first step forgets messages handled more than 14 days ago, with their handled records, since a duplicate can only arrive while a message is still in the queue, which keeps it 4 days.
 It forgets only a message with a handled record, so a message that was relayed and never handled is not lost silently.
-Its second step looks for such messages: relayed more than two days ago, neither handled nor dead.
+Its second step forgets Users erased more than a day ago, as [erasing an account](domain/erasure/README.md#what-is-guaranteed) explains.
+Its third step looks for messages relayed and never handled: relayed more than two days ago, neither handled nor dead.
 The queue would have handed one over and finished retrying it within about a day, so it was lost, for instance because the queue let it expire, or because the dead-letter consumer failed to mark it dead.
 The step clears its `relayed_at`, so the next relay sends it again, and reports a `MessageLost` error to Sentry, named by the message's type and never by its IDs.
-Its third step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
+Its fourth step keeps Thresholds current: it records a `sync thresholds` message for every real Athlete connected to Intervals.icu, one each, so a failure for one Athlete is retried on its own, and relays them.
 It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
 Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
 Its fourth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each, and the last relays them all.
@@ -329,7 +343,7 @@ Both leave out an Athlete whose Connection is [lost](domain/contexts/providers/R
 ### The jobs Worker's login and roles
 
 The jobs Worker logs in as `trainwise_jobs_worker`, through a Hyperdrive of its own, so its login and the API's never share a pool or a password.
-The login can log in and holds nothing else: it is `NOINHERIT`, and is granted `trainwise_relay`, `trainwise_jobs`, `trainwise_api` and `trainwise_mirror`, each with `INHERIT FALSE`.
+The login can log in and holds nothing else: it is `NOINHERIT`, and is granted `trainwise_relay`, `trainwise_jobs`, `trainwise_api`, `trainwise_mirror` and `trainwise_erasure`, each with `INHERIT FALSE`.
 Each transaction takes the one role it needs with `SET LOCAL ROLE`, which `Connection.asRelay` does, so a transaction never holds two roles' privileges at once, and `RESET ROLE` leaves it with nothing.
 
 `trainwise_relay` reaches only the `outbox` schema: it reads and deletes messages, sets their `relayed_at` and `dead_at`, and reads, adds, counts and deletes handled records.
@@ -349,18 +363,21 @@ The login holds it with `INHERIT FALSE` too, and `mirrorThresholds` takes it wit
 Seeding gives Synthetic Athletes their Thresholds the same way, acting for each one's User directly, since `asRealAthlete` refuses a Synthetic Athlete by design.
 Drafting a Season Plan after a change takes `trainwise_relay` the same way, at the end of the Athlete's transaction, to record the message handled in the transaction that drafted, so the two commit together, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) explains.
 
+`trainwise_erasure` deletes every row of one Athlete when they erase their account, and only theirs, and remembers their User for a day, so a session still valid makes them no new Athlete, as [erasing an account](domain/erasure/README.md#the-role) explains; `eraseAthlete` takes it the same way, inside the Athlete's transaction, through the jobs Worker's `Erasure` entrypoint, which the API reaches through its `ERASURE` service binding.
+
 `domain/outbox/row-level-security.integration.spec.ts` proves this through the code and logins the Workers use.
 `domain/db/roles.integration.spec.ts` reads the catalogue as the owner, so a change fails it even where no test reads the object:
 
-- a role, a login, or a role that can bypass row-level security, other than the six it names;
-- a membership between them other than the five the Workers need, or one the jobs Worker's login inherits;
+- a role, a login, or a role that can bypass row-level security, other than the seven it names;
+- a membership between them other than the six the Workers need, or one the jobs Worker's login inherits;
 - a table without row-level security, forced, even one no role is granted;
-- a grant to anyone but `trainwise_api`, `trainwise_jobs`, `trainwise_mirror` and `trainwise_relay`, or to `PUBLIC`;
+- a grant to anyone but `trainwise_api`, `trainwise_erasure`, `trainwise_jobs`, `trainwise_mirror` and `trainwise_relay`, or to `PUBLIC`;
 - a rule, other than a view's own, or a trigger, on any table in the app's schemas, since either runs as the table's owner and would act past every grant and policy;
 - a login or role with settings of its own, such as a `search_path`;
 - an outbox privilege `trainwise_api` holds beyond adding the four columns above;
 - a privilege `trainwise_relay` holds beyond the ones listed above, a function it can call, a role it holds, a schema it may use other than `outbox`, or anything it may create;
 - any write `trainwise_api` holds on Thresholds and Zones;
+- a privilege `trainwise_erasure` holds beyond deleting and reading the column each delete is filtered by, and remembering and forgetting an erased User, a policy of its own not scoped to its Athlete or, in `athletes.erased_users`, to its User or a row older than a day, a function it can call other than `athletes.current_athlete_id()`, a role it holds, or a privilege on a schema other than `USAGE`;
 - a privilege `trainwise_mirror` holds beyond writing them, a policy of its own not scoped to its Athlete, a function it can call other than `athletes.current_athlete_id()`, a role it holds, or a schema it may use other than `athletes`.
 
 Postgres gives every role `USAGE` on `public`, so the schema guard reads only what is granted to `trainwise_relay` itself; there it can read and call nothing.
@@ -481,11 +498,11 @@ Applying them needs the deploy token's Zone WAF Edit and Bot Management Edit per
 
 Each costly operation has a budget per signed-in athlete, counted by a Workers Rate Limiting binding keyed by their Clerk user ID, and declared under `ratelimits` in `workers/api/wrangler.json`:
 
-| Binding           | Routes                                                   | Budget      |
-| ----------------- | -------------------------------------------------------- | ----------- |
-| `UPDATES_LIMIT`   | `GET /v1/updates`                                        | 60 a minute |
-| `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands   | 60 a minute |
-| `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu, three routes | 10 a minute |
+| Binding           | Routes                                                                          | Budget      |
+| ----------------- | ------------------------------------------------------------------------------- | ----------- |
+| `UPDATES_LIMIT`   | `GET /v1/updates`                                                               | 60 a minute |
+| `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands                          | 60 a minute |
+| `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu, and erasing an account, four routes | 10 a minute |
 
 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.
@@ -524,6 +541,7 @@ Everything else is a unit test, without Docker:
 An integration test never reaches the network.
 Clerk, Intervals.icu and Claude are faked at their HTTP boundary, as `tests/clerk.ts` fakes Clerk with a key pair made for each run, so a test fails because the code is wrong and never because a service is down.
 Intervals.icu's stand-in, `tests/fake-intervals`, runs as the `intervals` Worker, which a spec that does not need it names in its `without`.
+The same Worker stands in for the one Clerk Backend API call the API makes, deleting a User, from `tests/fake-intervals/clerk.ts`.
 
 ### Running them
 
@@ -565,6 +583,7 @@ A test that passes on a second try hides a fault in the code or in the test, so 
 | `dev-env.ts`        | The local environment: Postgres and the Workers    |
 | `domain/contexts`   | The bounded contexts, each with its own tables     |
 | `domain/outbox`     | The outbox, its relay and handling once            |
+| `domain/erasure`    | Erasing an account, with every context's eraser    |
 | `domain/db`         | The connection, the migrations and the local login |
 | `domain/simulation` | The Synthetic Athletes and their seasons           |
 | `domain/engine`     | The Training Engine, which builds Season Plans     |

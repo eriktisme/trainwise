@@ -1,5 +1,5 @@
 export { Activity, Sport } from './activities'
-export { Athlete } from './athletes'
+export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
 export { ImportProgress } from './imports'
 export {
   Command,

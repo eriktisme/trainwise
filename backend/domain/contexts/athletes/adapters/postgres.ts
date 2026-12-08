@@ -15,6 +15,7 @@ import {
   athleteProfiles,
   athletes,
   availabilities,
+  erasedUsers,
   interruptions,
 } from './tables'
 
@@ -45,6 +46,13 @@ export const postgresUsersAthlete = ({
     if (found === undefined)
       throw new Error('The User has an Athlete that cannot be read.')
     return { outcome: 'found', athlete: toAthlete(found) }
+  },
+  wasErased: async () => {
+    const [erased] = await tx
+      .select({ userId: erasedUsers.userId })
+      .from(erasedUsers)
+      .where(eq(erasedUsers.userId, userId))
+    return erased !== undefined
   },
 })
 

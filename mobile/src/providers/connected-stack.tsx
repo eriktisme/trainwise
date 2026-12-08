@@ -60,6 +60,8 @@ export function ConnectedStack() {
           options={{ gestureEnabled: false }}
         />
       </Stack.Protected>
+      {/* Open whether or not Intervals.icu is connected, since anyone may erase their account. */}
+      <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
       {/* Connecting leads on to checking the Thresholds, the second step of setup, once; its button leads on to the third. */}
       <Stack.Protected guard={mustConnect} redirectTo="/check-thresholds">
         <Stack.Screen name="connect-intervals" />

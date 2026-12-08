@@ -1,5 +1,11 @@
 import type { CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
+import { eraserOf } from '@/domain/db/eraser'
+import {
+  goalEvents,
+  seasonPlanApprovals,
+  seasonPlanVersions,
+} from './adapters/tables'
 
 import type { GoalEventPorts, SeasonPlanPorts } from './app/ports'
 import * as useCases from './app/goal-events'
@@ -66,3 +72,10 @@ export const {
   draftSeasonPlan,
   approveSeasonPlan,
 } = planningCommands
+
+/** Deletes every Goal Event and Season Plan of an Athlete whose account is erased, approvals before the Versions they name. */
+export const planningEraser = eraserOf(
+  goalEvents,
+  seasonPlanApprovals,
+  seasonPlanVersions
+)

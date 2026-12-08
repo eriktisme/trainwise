@@ -4,11 +4,10 @@ import { Suspense, use } from 'react'
 import { View } from 'react-native'
 
 import { DatabaseContext } from '@/db/context'
-import { type Database, phoneDatabase } from '@/db/database'
+import { phoneDatabase } from '@/db/database'
 import { ConnectedStack } from '@/providers/connected-stack'
 import { ErrorState } from '@/ui/states'
-import { rememberIntervals } from '@/providers/intervals'
-import { updateInBackground } from '@/update/background'
+import { syncInBackground } from '@/update/sync'
 
 // Every screen here is for a signed-in person; the root layout keeps everyone else out.
 export default function SignedInLayout() {
@@ -21,14 +20,9 @@ export default function SignedInLayout() {
   )
 }
 
-const onReady = (db: Database) => {
-  updateInBackground(db)
-  rememberIntervals(db)
-}
-
 // Screens read only from the phone's database, so they wait for it to match this build's tables.
 function WithDatabase({ userId }: { readonly userId: string }) {
-  const db = use(phoneDatabase(userId, onReady))
+  const db = use(phoneDatabase(userId, syncInBackground))
 
   return (
     <DatabaseContext value={db}>

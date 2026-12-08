@@ -155,7 +155,7 @@ export default Alchemy.Stack(
     const [workflow, importWorkflow] = jobsWrangler.workflows
     const [budget] = jobsWrangler.durable_objects.bindings
     const [delivery, deadLettering] = jobsWrangler.queues.consumers
-    const [relayBinding, webhooksBinding] = wrangler.services
+    const [relayBinding, webhooksBinding, erasureBinding] = wrangler.services
     if (
       workflow === undefined ||
       importWorkflow === undefined ||
@@ -163,7 +163,8 @@ export default Alchemy.Stack(
       delivery === undefined ||
       deadLettering === undefined ||
       relayBinding === undefined ||
-      webhooksBinding === undefined
+      webhooksBinding === undefined ||
+      erasureBinding === undefined
     )
       throw new Error(
         "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or one of the API's bindings to the jobs Worker."
@@ -257,6 +258,11 @@ export default Alchemy.Stack(
         JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
         // Records what an Intervals.icu webhook asks, for every Athlete holding the account it names.
         WEBHOOKS: Cloudflare.WorkerEntrypoint(jobs, webhooksBinding.entrypoint),
+        // Erases an account: the jobs Worker revokes the token through the budget and deletes the rows as trainwise_erasure.
+        ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
+        // Deletes the erased Athlete's User at Clerk; the API's only call to Clerk's Backend API.
+        CLERK_API_URL: 'https://api.clerk.com',
+        CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
         INTERVALS_URL: 'https://intervals.icu',
         INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),

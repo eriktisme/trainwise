@@ -6,7 +6,7 @@ import type { GoalEvent } from '../domain/goal-event'
 import { toGoalEvent } from '../adapters/rows'
 import { goalEvents } from '../adapters/tables'
 
-/** The Athlete's Goal Events that are not removed, soonest first. */
+/** The Athlete's Goal Events, soonest first, without any an older deploy marked removed. */
 export const goalEventsOf = async ({
   tx,
   athleteId,

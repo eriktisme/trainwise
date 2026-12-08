@@ -3,7 +3,8 @@ import { Pressable, Text } from 'react-native'
 /*
  * Filled is the one next step on a screen, outline is every other action
  * beside it, and plain is a quiet action in a line of text, such as showing a
- * chart as a table. Every button is at least 44 points tall.
+ * chart as a table. Destructive is the last step of something that cannot be
+ * undone, whose label says what goes. Every button is at least 44 points tall.
  */
 const VARIANTS = {
   filled: {
@@ -13,6 +14,10 @@ const VARIANTS = {
   outline: {
     box: 'min-h-11 rounded-lg border border-border px-4',
     label: 'text-md font-medium text-foreground',
+  },
+  destructive: {
+    box: 'min-h-12 rounded-lg bg-danger px-4',
+    label: 'text-base font-semibold text-background',
   },
   plain: {
     box: 'min-h-11 self-start',

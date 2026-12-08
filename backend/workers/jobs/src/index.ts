@@ -17,6 +17,11 @@ import {
 } from '@/domain/contexts/providers'
 import { connect, type JobsConnection } from '@/domain/db/connection'
 import {
+  eraseAthlete,
+  type Erasure as ErasureOutcome,
+  forgetErasedUsers,
+} from '@/domain/erasure'
+import {
   forgetHandled,
   type Handler,
   handleOnce,
@@ -75,7 +80,7 @@ const withConnection = async <T>(
 const intervalsBudget = (env: JobsEnv): RequestBudget => {
   const budget = env.INTERVALS_BUDGET.getByName('intervals')
   return {
-    reserve: () => budget.reserve(),
+    reserve: (longestWaitMs) => budget.reserve(longestWaitMs),
     pauseUntil: (at) => budget.pauseUntil(at),
   }
 }
@@ -392,6 +397,25 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
   }
 }
 
+// The API's service binding for erasing an account; the API has checked the session and that the Athlete is real.
+export class Erasure extends WorkerEntrypoint<JobsEnv> {
+  async erase(athleteId: string, userId: string): Promise<ErasureOutcome> {
+    const erasure = await withConnection(this.env, (connection) =>
+      eraseAthlete(
+        connection,
+        { athleteId, userId },
+        {
+          intervalsUrl: this.env.INTERVALS_URL,
+          tokenKey: this.env.PROVIDER_TOKEN_KEY,
+        },
+        intervalsBudget(this.env)
+      )
+    )
+    log({ service: SERVICE, event: `erasure ${erasure.outcome}` })
+    return erasure
+  }
+}
+
 /** What runs once a night, each step retried on its own. */
 class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
   override async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
@@ -411,6 +435,10 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       event: 'handled records forgotten',
       count: forgotten.handled,
     })
+    const erased = await step.do('forget erased users', () =>
+      withConnection(this.env, forgetErasedUsers)
+    )
+    log({ service: SERVICE, event: 'erased users forgotten', count: erased })
     const lost = await step.do('send lost messages again', async () => {
       const types = await withConnection(this.env, (connection) =>
         resendLost(connection, new Date(now - LOST_AFTER_DAYS * DAY_MS))

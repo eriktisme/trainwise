@@ -4,6 +4,8 @@ import {
   CommandAnswers,
   CommandBatch,
   ConnectIntervals,
+  ErasedAccount,
+  ErasureRefusal,
   type ImportProgress,
   type IntervalsConnection,
   IntervalsRefusal,
@@ -13,6 +15,8 @@ import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 
 import {
+  AccountErased,
+  athleteOfUser,
   availabilityOf,
   currentAthlete,
   interruptionsOf,
@@ -43,7 +47,9 @@ import {
   connect,
   type Connection as DatabaseConnection,
 } from '@/domain/db/connection'
+import type { Erasure } from '@/domain/erasure'
 import { recordMessage } from '@/domain/outbox'
+import { ClerkRefused, deleteClerkUser } from '@/domain/platform/clerk'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import { isSharedSecret } from '@/domain/platform/secret'
@@ -67,6 +73,10 @@ export type ApiEnv = Env & {
   // The jobs Worker's IntervalsWebhooks entrypoint, which records what a webhook asks for every Athlete it names.
   readonly WEBHOOKS: {
     readonly receive: (events: readonly WebhookEvent[]) => Promise<number>
+  }
+  // The jobs Worker's Erasure entrypoint, which revokes through the Intervals.icu budget and deletes as trainwise_erasure.
+  readonly ERASURE: {
+    readonly erase: (athleteId: string, userId: string) => Promise<Erasure>
   }
 }
 
@@ -150,7 +160,7 @@ const updatesBudget = withinBudget('UPDATES_LIMIT')
 // One request per send of up to 50 Commands; 60 a minute drains any backlog, and caps an app stuck in a loop.
 const commandsBudget = withinBudget('COMMANDS_LIMIT')
 
-// Connecting takes two requests; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled by Intervals.icu.
+// Connecting takes two requests, and disconnecting and erasing one each; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled by Intervals.icu.
 const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
@@ -212,6 +222,72 @@ v1.get('/me', async (c) => {
       createdAt: athlete.createdAt.toISOString(),
     })
   )
+})
+
+const unavailable = (c: Context<V1>, retryAfterSeconds: number) =>
+  c.json(ErasureRefusal.parse({ error: 'unavailable' }), 503, {
+    'Retry-After': String(retryAfterSeconds),
+  })
+
+// Clerk gave no Retry-After, so the Athlete is asked to try again after a minute.
+const CLERK_RETRY_AFTER_SECONDS = 60
+
+/*
+ * Erases the signed-in person's account, as domain/erasure/README.md
+ * describes: the token is revoked and every row deleted in the jobs Worker,
+ * then the User is deleted at Clerk. Each step done twice changes nothing,
+ * so after any failure the same request finishes it. It never makes an
+ * Athlete, so a retry after the rows are gone goes straight to Clerk.
+ */
+v1.delete('/me', intervalsBudget, async (c) => {
+  const userId = c.var.session.userId
+  const athleteNow = () =>
+    withConnection(c, (connection) => connection.asUser(userId, athleteOfUser))
+  const athlete = await athleteNow()
+  if (athlete?.synthetic === true)
+    return c.json(ErasureRefusal.parse({ error: 'synthetic athlete' }), 403)
+  if (athlete !== undefined) {
+    const erasure = await c.env.ERASURE.erase(athlete.id, userId)
+    if (erasure.outcome === 'unavailable') {
+      log({
+        service: SERVICE,
+        event: 'erasure delayed',
+        reason: 'intervals unavailable',
+      })
+      return unavailable(c, erasure.retryAfterSeconds)
+    }
+    // Deleting the User at Clerk cannot be undone, so it waits until nothing of theirs is left here.
+    if ((await athleteNow()) !== undefined) {
+      log({ service: SERVICE, event: 'erasure delayed', reason: 'rows left' })
+      return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
+    }
+  }
+  const clerk = await deleteClerkUser(
+    { apiUrl: c.env.CLERK_API_URL, secretKey: c.env.CLERK_SECRET_KEY },
+    userId
+  )
+  if (clerk.outcome === 'unavailable') {
+    log({
+      service: SERVICE,
+      event: 'erasure delayed',
+      reason: 'clerk unavailable',
+    })
+    return unavailable(c, clerk.retryAfterSeconds ?? CLERK_RETRY_AFTER_SECONDS)
+  }
+  if (clerk.outcome === 'refused') {
+    // A refusal is TrainWise's fault, such as a revoked key, so it is reported; the status names no one.
+    log({
+      service: SERVICE,
+      event: 'erasure failed',
+      reason: `clerk refused ${clerk.status}`,
+    })
+    Sentry.captureException(new ClerkRefused(clerk.status), {
+      contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+    })
+    return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
+  }
+  log({ service: SERVICE, event: 'account erased' })
+  return c.json(ErasedAccount.parse({ status: 'erased' }))
 })
 
 // About 200 KB of Activities: a 10,000-Activity history reaches a phone in 10 pages, well inside the 60 a minute.
@@ -470,6 +546,11 @@ app.get('/health', async (c) => {
 })
 
 app.onError((error, c) => {
+  // A session still valid for a moment after its User was erased: refused, as a signed-out one is.
+  if (error instanceof AccountErased) {
+    log({ service: SERVICE, event: 'session refused', reason: 'erased' })
+    return c.json({ error: 'unauthenticated' }, 401)
+  }
   log({
     service: SERVICE,
     event: 'request failed',

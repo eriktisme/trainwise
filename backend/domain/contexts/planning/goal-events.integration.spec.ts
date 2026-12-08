@@ -18,6 +18,7 @@ import {
   type Connection,
 } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 
 const INSUFFICIENT_PRIVILEGE = '42501'
 
@@ -59,7 +60,7 @@ afterAll(async () => {
 })
 
 describe('Goal Events', () => {
-  it('change nothing when each command arrives again, even an add after its remove', async () => {
+  it('change nothing when an add or change arrives again, and a removal leaves nothing to remove twice', async () => {
     const event = marathon()
     const changed = { ...event, name: 'Autumn marathon, again' }
     const send = async (athlete: AthleteScope) => {
@@ -72,23 +73,39 @@ describe('Goal Events', () => {
       await send(athlete)
       return goalEventsOf(athlete)
     })
-    const lateAdd = await asFirst(async (athlete) => {
-      await removeGoalEvent(athlete, { id: event.id })
-      return {
-        remove: await removeGoalEvent(athlete, { id: event.id }),
-        add: await addGoalEvent(athlete, event, made()),
-        events: await goalEventsOf(athlete),
-      }
-    })
+    const removals = await asFirst(async (athlete) => ({
+      first: await removeGoalEvent(athlete, { id: event.id }),
+      second: await removeGoalEvent(athlete, { id: event.id }),
+      events: await goalEventsOf(athlete),
+    }))
 
     expect(repeated.filter(({ id }) => id === event.id)).toEqual([changed])
-    expect(lateAdd).toEqual({
-      remove: { status: 'accepted' },
-      add: { status: 'accepted' },
+    expect(removals).toEqual({
+      first: { status: 'accepted' },
+      second: expect.objectContaining({ reason: 'goal event not found' }),
       events: expect.not.arrayContaining([
         expect.objectContaining({ id: event.id }),
       ]),
     })
+  })
+
+  // Marked removed before removing deleted a Goal Event, and stays until a later migration drops removed_at.
+  it('treat one marked removed as gone, so a change cannot bring it back', async () => {
+    const event = marathon()
+    await asFirst((athlete) => addGoalEvent(athlete, event, made()))
+    await asOwner(
+      ownerUrl,
+      'update planning.goal_events set removed_at = now() where id = $1',
+      [event.id]
+    )
+
+    const changed = await asFirst((athlete) =>
+      changeGoalEvent(athlete, { ...event, name: 'Back again' }, made())
+    )
+
+    expect(changed).toEqual(
+      expect.objectContaining({ reason: 'goal event not found' })
+    )
   })
 
   it("are the athlete's own: a second athlete can neither see nor change them", async () => {

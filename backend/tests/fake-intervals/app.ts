@@ -171,7 +171,13 @@ export const fakeIntervals = () => {
     })
   })
 
+  // Statuses the next revocations answer with, before any is revoked.
+  const failingRevocations: number[] = []
+
   app.delete('/api/v1/disconnect-app', (c) => {
+    const failing = failingRevocations.shift()
+    if (failing !== undefined)
+      return c.json({ error: 'failing' }, failing as 500)
     const token = /^Bearer (\S+)$/.exec(
       c.req.header('Authorization') ?? ''
     )?.[1]
@@ -191,6 +197,16 @@ export const fakeIntervals = () => {
 
   // For tests: every token handed out and every token revoked, in order.
   app.get('/_fake/tokens', (c) => c.json({ issued, revoked }))
+
+  // For tests: the next `times` revocations fail with `status`, such as 503.
+  app.post('/_fake/revocations/fail', async (c) => {
+    const { status, times } = await c.req.json<{
+      status: number
+      times: number
+    }>()
+    for (let i = 0; i < times; i += 1) failingRevocations.push(status)
+    return c.json({ failing: failingRevocations.length })
+  })
 
   addFakeActivities(app, (token) => tokens.get(token))
 
