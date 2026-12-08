@@ -18,6 +18,7 @@ import { eraserOf } from '@/domain/db/eraser'
 import {
   connections as connectionsTable,
   deliveries as deliveriesTable,
+  deliveryLeases as deliveryLeasesTable,
   imports as importsTable,
 } from './adapters/tables'
 import {
@@ -184,8 +185,9 @@ export const disconnectIntervals = async (
         const connection =
           await postgresAthletesConnections(athlete).take(INTERVALS)
         await forgetImport(athlete, INTERVALS)
-        // The events stay on the Athlete's calendar; reconnecting finds them by their external IDs.
+        // The API cleared the events still to come first, best effort; any left are found again by their external IDs on reconnecting.
         await postgresAthletesDeliveries(athlete, INTERVALS).forgetAll()
+        await postgresDeliveryLease(athlete, INTERVALS).forget()
         return { athleteId: athlete.athleteId, connection }
       }),
     intervals: httpIntervals(settings.intervals),
@@ -585,9 +587,10 @@ export const deliverIntervalsWorkouts = async (
 export const workoutDeliveriesOf = (athlete: AthleteScope) =>
   postgresAthletesDeliveries(athlete, INTERVALS).list()
 
-/** Deletes the Connections, sealed tokens included, Imports and Deliveries of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+/** Deletes the Connections, sealed tokens included, Imports, Deliveries and leases of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
 export const providersEraser = eraserOf(
   importsTable,
   deliveriesTable,
+  deliveryLeasesTable,
   connectionsTable
 )

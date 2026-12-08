@@ -32,11 +32,6 @@ export const connections = providersSchema
       connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
       // Set once Intervals.icu refused the token; nothing calls it again until the Athlete connects again.
       lostAt: timestamp('lost_at', { withTimezone: true }),
-      // The one run sending Workouts for this Connection, and until when, so two never interleave.
-      deliveryLease: uuid('delivery_lease'),
-      deliveryLeaseUntil: timestamp('delivery_lease_until', {
-        withTimezone: true,
-      }),
     },
     (table) => [
       primaryKey({ columns: [table.athleteId, table.provider] }),
@@ -107,5 +102,21 @@ export const deliveries = providersSchema
     (table) => [
       primaryKey({ columns: [table.athleteId, table.provider, table.key] }),
     ]
+  )
+  .enableRLS()
+
+// The one run sending to a Provider for an Athlete, and until when, so two never interleave; apart from the Connection, which an Import holds FOR SHARE.
+export const deliveryLeases = providersSchema
+  .table(
+    'delivery_leases',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      provider: provider('provider').notNull(),
+      lease: uuid('lease'),
+      // The Connection it was taken on, so a new one never waits for it.
+      connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
+      until: timestamp('until', { withTimezone: true }),
+    },
+    (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]
   )
   .enableRLS()

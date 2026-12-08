@@ -293,11 +293,12 @@ sequenceDiagram
   Every write, `sending`, `failed` or `sent`, is a short transaction that holds the Connection with `FOR SHARE` and writes only while it is still the one the run started on, so a disconnect meanwhile never has its forgotten Deliveries put back.
   If another Version was approved while it was sending, the last of them records another `deliver workouts`.
 - **One run at a time.** Two runs for one Athlete could otherwise interleave, a queue retry beside a newer message, so that an older plan's request lands last while the newer run stores its own as `sent`, and the calendar keeps the older plan for good.
-  So a run first takes a lease on the Athlete's Connection, `delivery_lease` and `delivery_lease_until` on `providers.connections`, set by the database's clock, and reads the plan only once it holds it.
+  So a run first takes a lease, the Athlete's row in `providers.delivery_leases`, set by the database's clock, and reads the plan only once it holds it.
+  The lease is a table of its own rather than columns on the Connection, since an Import holds the Connection `FOR SHARE` while it fetches a page, and taking a lease there would wait for it.
   A run that finds it held answers `busy` and throws `RetryLater`, so the queue asks again once the other is done; a run frees it when it ends.
   A lease runs out after two minutes, longer than a run's two requests and their waits can take, so a run that dies never holds it for good, and every write checks it still holds the lease: one that lost it saves nothing as sent, marks what it sent to be sent again and asks again, since another run may have stored its own after this one's request landed.
   A lease rather than a stamp the writes compare, because only a lease keeps the older request from reaching Intervals.icu at all; a stamp would find out only after the calendar had changed.
-  A new Connection clears the lease, so a run for the old one holds nothing.
+  A lease names the Connection it was taken on, so a new Connection never waits for one, and a disconnect deletes it.
 - **Disconnecting and erasing.** Before the token goes, TrainWise deletes its own events still to come from the Athlete's calendar, by their `external_id`, through `IntervalsBudget`, and forgets their Deliveries; events of days that may already be past stay, as the Athlete's record of what was planned.
   `clearIntervalsCalendar` does it in the jobs Worker, which holds the budget, and takes the lease first, with one fixed ID, so no run lands an event after the deletion: it keeps the lease until the Connection is gone.
   While a run is sending, it answers `unavailable` rather than wait.
@@ -315,10 +316,10 @@ It reads `provider_athlete_id` to find the Athletes a [webhook](#webhooks) names
 
 ## Tables
 
-`providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, and `providers.deliveries`, one row per Workout sent to a Provider.
+`providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, `providers.deliveries`, one row per Workout sent to a Provider, and `providers.delivery_leases`, the [one run at a time](#sending-workouts-to-the-watch) sending for each Athlete and Provider.
 Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
 One Intervals.icu account may be connected to several Athletes, so `provider_athlete_id` is not unique, and a webhook that names it reaches every Athlete connected to that account.
-The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all three, each with its own policy on `athletes.current_athlete_id()`; no query across athletes reads `providers.deliveries`.
+The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all four, each with its own policy on `athletes.current_athlete_id()`; no query across athletes reads `providers.deliveries` or `providers.delivery_leases`.
 `trainwise_jobs` reads three columns of `providers.imports`, as [Background jobs](#background-jobs) says.
 
 ## Entry points
