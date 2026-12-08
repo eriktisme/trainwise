@@ -1,7 +1,7 @@
 # Planning
 
 What each athlete is training for: it keeps their Goal Events, the dated occasions such as a marathon or a long sportive that the rest of their training is planned backwards from.
-Later it also holds the Season Plan built from them.
+It also keeps every Version of their Season Plan, so the plan changes only when the Athlete approves a change, and they can always see what changed and when, as [Season Plans](#season-plans) describes.
 
 A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
 The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, through [the `sync` context](../sync/README.md), which accepts it or refuses it with a reason; the payloads are in [`@repo/contracts`](../../../../packages/contracts/README.md#goal-events).
@@ -30,6 +30,46 @@ The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `re
   It stays so that a repeated add, which the app sends again whenever it did not hear the answer, finds it and cannot bring it back.
   It cannot be changed afterwards, and removing it again is accepted and changes nothing.
 
+## Season Plans
+
+The Season Plan is the promise that the Athlete stays in control: it changes only when they approve it.
+So it is kept as Versions, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them, which never change once stored.
+Each Version holds the [Training Engine](../../engine/README.md)'s version, the whole input the engine planned from and the plan it made, with every reason and trade-off, so `planSeason(input)` under that engine version gives the same plan again and any decision can be replayed.
+
+- **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
+  The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
+  A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
+  Without Availability there is nothing to plan, and the Command is refused as `no availability`.
+- **Drafting after a change.** Each accepted Command that changes what the engine reads, a Goal Event, the Availability or an Interruption, records a `season plan inputs changed` message, and so does a Sync of Thresholds that finds them changed; the jobs Worker then drafts again, as [Drafts after a change](#drafts-after-a-change) describes.
+- **Approving.** `approveSeasonPlan` makes a Draft the current Season Plan by adding an approval; the Version it replaces stays as it was.
+  The current Season Plan is the Version approved last.
+  Approving the current one again, as a repeated Command does, changes nothing.
+- **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
+  A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
+  Each refusal carries one sentence the app shows.
+- **One at a time.** Drafting and approving take a lock on the Athlete for their transaction, so a Draft the jobs Worker makes and an approval the Athlete sends never interleave.
+
+### Drafts after a change
+
+The Athlete often changes several things at once, such as their time off and then its last day, and each change should not leave a Draft of its own.
+So a change waits before it drafts: the jobs Worker relays a `season plan inputs changed` message with a delay, `SEASON_PLAN_DRAFT_DELAY_SECONDS`, 120 seconds deployed and 2 locally, and when it arrives:
+
+1. If a later message of the same kind for the same Athlete was recorded, it does nothing, since that one drafts with every change so far.
+   So a burst of changes, each within the delay of the one before, makes one Draft, from the last change, however long the burst lasts.
+   A later message that died does not count, since it will never be handled; if it dies after this one was handled, the burst makes no Draft, the dead letter is reported to Sentry, and the next change drafts.
+2. Otherwise it acts as the Athlete, through `asRealAthlete`, so it never drafts for a Synthetic Athlete.
+3. It drafts nothing for an Athlete without any Version, who asks for their first themselves.
+4. It drafts nothing when the newest Version was drafted after the change was recorded, since that Version already holds it.
+   So when the phone sets the Availability and asks for a Draft at once, as setting up does, the change's own Draft never pushes the Athlete's aside, which approving would then refuse as `newer draft`.
+5. It drafts nothing when the new input would be exactly the newest Version's, from the same engine version, such as a Goal Event changed and changed back within the delay.
+
+The Draft and the record that the message was handled commit in one transaction, the Athlete's, which takes the relay's role for the record, so a message delivered twice drafts once.
+A Draft made after a change starts on the newest Version's first day while that is still today somewhere, since it was the Athlete's own today; once it is not, it starts on today in UTC, because TrainWise does not know the Athlete's time zone yet.
+For the same reason an Activity counts on its UTC date.
+The approved Season Plan stays as it is until the Athlete approves the new Draft.
+
+A Synthetic Athlete gets their Availability and an approved Season Plan from seeding instead, as [the simulation](../../simulation/README.md#in-the-local-environment) describes.
+
 ## Sending a Command twice
 
 The app makes a Goal Event's ID, a UUIDv7, on the phone, so every Command names it, and one that arrives twice changes nothing the second time, even before the ledger answers it.
@@ -50,8 +90,17 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   `index.ts` exports them as `planningCommands`, the handlers the API's registry runs in each Command's transaction.
 - **Reading.** `goalEventsOf` answers the Athlete's Goal Events that are not removed, soonest first.
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
+- **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
+  `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API may read and add a Goal Event, and update its details and when it was removed, but never delete one or change its ID, Athlete or creation time.
   No query across athletes reads Goal Events yet, so `trainwise_jobs` holds nothing on the table.
-- **Entry points.** `index.ts` exports `planningCommands`, each of its three handlers, `goalEventsOf` and the `GoalEvent` type.
+- **Season Plan tables.** `planning.season_plan_versions`, one row per Version, and `planning.season_plan_approvals`, one row per approval, keyed by the Version.
+  The API may only read and add rows to either, never change or delete one, so a Version stays as it was made.
+  An approval's foreign key names the Version and its Athlete together, since a foreign key check reads past row-level security.
+  A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
+  Account erasure, #54, which is being built, must erase the Athlete's rows from both by `athlete_id`, approvals first because of that foreign key.
+  `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
+- **Entry points.** `index.ts` exports `planningCommands`, each of its five handlers, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, and the `GoalEvent` and `SeasonPlanVersion` types.
+- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.

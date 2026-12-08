@@ -46,5 +46,6 @@ export {
   RemoveInterruption,
   Restriction,
 } from './interruptions'
+export { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
 export { UpdatePage } from './updates'

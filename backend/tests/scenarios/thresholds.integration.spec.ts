@@ -149,6 +149,15 @@ describe('the Thresholds and Zones', () => {
       (sport) => sport.sport === 'cycling'
     )
     expect(cycling?.thresholdPower).toBe(261)
+    // Once when first copied and once for the change, each sent on to draft the Season Plan again.
+    await waitForRows(
+      ownerUrl,
+      `select m.relayed_at from outbox.messages m
+       join athletes.athletes a on a.id = m.athlete_id
+       where a.user_id = '${USER}' and m.type = 'season plan inputs changed'`,
+      (rows) =>
+        rows.length === 2 && rows.every((row) => row.relayed_at !== null)
+    )
   })
 
   it('are asked for once a night, however often the step runs again', async () => {

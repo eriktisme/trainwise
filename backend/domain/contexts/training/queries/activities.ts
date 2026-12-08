@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, lt, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -26,6 +26,24 @@ export const activitiesOf = ({
     .select(ACTIVITY)
     .from(activities)
     .where(eq(activities.athleteId, athleteId))
+    .orderBy(asc(activities.startedAt), asc(activities.id))
+
+/** The Athlete's Activities that started from `from` up to, not including, `until`, oldest first. */
+export const activitiesStartedBetween = (
+  { tx, athleteId }: AthleteScope,
+  from: Date,
+  until: Date
+): Promise<Activity[]> =>
+  tx
+    .select(ACTIVITY)
+    .from(activities)
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        gte(activities.startedAt, from),
+        lt(activities.startedAt, until)
+      )
+    )
     .orderBy(asc(activities.startedAt), asc(activities.id))
 
 /** Where a reader stopped in the order Activities were stored: the last one it was given. */

@@ -30,6 +30,7 @@ import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import { importInstanceId } from './import-instance'
 import { afterFailure, RetryLater } from './retry'
 import { runOf } from './schedule'
+import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 
 export { IntervalsBudget } from './intervals-budget'
@@ -45,11 +46,16 @@ export type JobsEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
 
 const withConnection = async <T>(
   env: JobsEnv,
-  use: (connection: JobsConnection) => Promise<T>
+  use: (connection: JobsConnection) => Promise<T>,
+  // Called once a transaction that recorded a message commits.
+  relayAfterCommit?: () => void
 ): Promise<T> => {
   const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
   if (url === '') throw new Error('The jobs Worker has no database to reach.')
-  const connection = await connect(url, { login: 'jobs' })
+  const connection = await connect(url, {
+    login: 'jobs',
+    relay: relayAfterCommit,
+  })
   try {
     return await use(connection)
   } finally {
@@ -133,6 +139,8 @@ const deliveriesOf = (
       intervalsBudget(env),
       message
     ),
+  'season plan inputs changed': (connection, message) =>
+    deliverSeasonPlanInputsChanged(connection, message),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
@@ -146,44 +154,65 @@ const deliver = async (
   env: JobsEnv,
   batch: MessageBatch<QueuedMessage>
 ): Promise<void> => {
-  await withConnection(env, async (connection) => {
-    for (const message of batch.messages) {
-      const { id, type } = message.body
-      try {
-        const deliverIt = deliveryOf(env, type)
-        if (deliverIt === undefined)
-          throw new MessageFailed('UnknownMessageType', type)
-        const { delivered, outcome } = await deliverIt(connection, message.body)
-        log({
-          service: SERVICE,
-          event:
-            outcome === undefined
-              ? `message ${delivered}`
-              : `message ${delivered}, ${outcome}`,
-          messageId: id,
-          messageType: type,
-        })
-        message.ack()
-      } catch (error) {
-        // A passing failure, such as a rate limit, waits as asked and alerts only once the queue gives up.
-        log({
-          service: SERVICE,
-          event:
-            error instanceof RetryLater ? 'message delayed' : 'message failed',
-          messageId: id,
-          messageType: type,
-          reason: errorIdentity(error),
-        })
-        const next = afterFailure(error, message.attempts)
-        if (next.then === 'retry')
-          message.retry({ delaySeconds: next.delaySeconds })
-        else {
-          await setAside(connection, message.body)
+  let recorded = false
+  await withConnection(
+    env,
+    async (connection) => {
+      for (const message of batch.messages) {
+        const { id, type } = message.body
+        try {
+          const deliverIt = deliveryOf(env, type)
+          if (deliverIt === undefined)
+            throw new MessageFailed('UnknownMessageType', type)
+          const { delivered, outcome } = await deliverIt(
+            connection,
+            message.body
+          )
+          log({
+            service: SERVICE,
+            event:
+              outcome === undefined
+                ? `message ${delivered}`
+                : `message ${delivered}, ${outcome}`,
+            messageId: id,
+            messageType: type,
+          })
           message.ack()
+        } catch (error) {
+          // A passing failure, such as a rate limit, waits as asked and alerts only once the queue gives up.
+          log({
+            service: SERVICE,
+            event:
+              error instanceof RetryLater
+                ? 'message delayed'
+                : 'message failed',
+            messageId: id,
+            messageType: type,
+            reason: errorIdentity(error),
+          })
+          const next = afterFailure(error, message.attempts)
+          if (next.then === 'retry')
+            message.retry({ delaySeconds: next.delaySeconds })
+          else {
+            await setAside(connection, message.body)
+            message.ack()
+          }
         }
       }
+    },
+    () => {
+      recorded = true
     }
-  })
+  )
+  // A message a handler recorded, such as changed Thresholds, otherwise waits for the hourly relay.
+  if (recorded)
+    await relay(env, 'after a message').catch((error: unknown) => {
+      log({
+        service: SERVICE,
+        event: 'relay after a message failed',
+        reason: errorIdentity(error),
+      })
+    })
 }
 
 const setAside = async (
@@ -218,7 +247,14 @@ const relay = async (env: JobsEnv, by: string): Promise<number> => {
   const relayed = await withConnection(env, (connection) =>
     relayWaiting(connection, async (messages) => {
       await env.MESSAGES.sendBatch(
-        messages.map((body) => ({ body, contentType: 'json' }))
+        messages.map((body) => ({
+          body,
+          contentType: 'json',
+          // Waits, so a burst of changes settles before the last one drafts the Season Plan.
+          ...(body.type === 'season plan inputs changed'
+            ? { delaySeconds: Number(env.SEASON_PLAN_DRAFT_DELAY_SECONDS) }
+            : {}),
+        }))
       )
     })
   )

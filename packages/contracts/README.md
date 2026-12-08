@@ -17,6 +17,9 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/interruptions.ts`: `Interruption`, a dated period that limits training, which the app shows as time off, the payloads `AddInterruption`, `ChangeInterruption`, `EndInterruption` and `RemoveInterruption`, and `InterruptionRefusal`.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`.
   An Interruption carries its type, dates, restriction and, for a busy period, whether training eases back in afterwards, and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
+- `src/season-plans.ts`: the payloads `DraftSeasonPlan`, which asks the Training Engine for a Draft of the Season Plan with an ID made on the phone and the phone's today, and `ApproveSeasonPlan`, which makes a Draft the current Season Plan; `COMMAND_PAYLOADS` names them `draftSeasonPlan` and `approveSeasonPlan`.
+  The Season Plan does not reach the phone in an Update yet; the season plan screens add it.
+  The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#season-plans).
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.

@@ -8,7 +8,7 @@ It reads no database, network, clock or randomness, so the same inputs and the s
 It imports nothing from a context: it defines its own input types, and a context that calls it maps its records onto them.
 Every decision carries a reason, a code and its numbers, so Stage 2 can show the Athlete why.
 
-This first version plans; it does not yet adapt to what happened, store a plan or send Workouts anywhere, as [What it leaves out](#what-it-leaves-out) lists.
+This first version plans; it does not yet adapt to what happened or send Workouts anywhere, as [What it leaves out](#what-it-leaves-out) lists, and the planning context stores each plan it makes as a Version.
 
 ## Using it
 
@@ -261,7 +261,7 @@ All of them are unit tests, with no database.
 ## What it leaves out
 
 - Adapting to what happened, such as Missed Workouts, which is Stage 3.
-- Storing a Season Plan (#26), sending Workouts to the watch (#27), and any screen.
+- Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
 

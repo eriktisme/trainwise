@@ -13,6 +13,7 @@ export { SPORTS } from './domain/activity'
 export {
   type ActivitiesStored,
   activitiesOf,
+  activitiesStartedBetween,
   activitiesStoredAfter,
   type StoredPosition,
 } from './queries/activities'

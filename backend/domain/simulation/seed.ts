@@ -1,10 +1,20 @@
+import { v7 as uuidv7 } from 'uuid'
+
 import {
   addSyntheticAthlete,
+  availabilityOf,
   mirrorThresholds,
+  setAvailability,
 } from '@/domain/contexts/athletes'
+import {
+  approveSeasonPlan,
+  currentSeasonPlanOf,
+  draftSeasonPlan,
+} from '@/domain/contexts/planning'
 import { type NewActivity, recordActivities } from '@/domain/contexts/training'
 import {
   actForUser,
+  type AthleteScope,
   type Connection,
   type JobsConnection,
 } from '@/domain/db/connection'
@@ -62,6 +72,26 @@ export const seasonFor = (
     weeks: SEASON_WEEKS,
   })
 
+/*
+ * Gives a Synthetic Athlete their Availability and an approved Season Plan
+ * from the first day after their season, once. The jobs Worker never drafts
+ * for a Synthetic Athlete, so seeding is the one way they get a plan.
+ */
+export const draftSyntheticSeason = async (
+  athlete: AthleteScope,
+  synthetic: SyntheticAthlete,
+  startsOn: string
+): Promise<void> => {
+  if ((await availabilityOf(athlete)) === undefined)
+    await setAvailability(athlete, synthetic.availability)
+  if ((await currentSeasonPlanOf(athlete)) !== null) return
+  const id = uuidv7()
+  const drafted = await draftSeasonPlan(athlete, { id, startsOn })
+  const approved = await approveSeasonPlan(athlete, { id })
+  if (drafted.status !== 'accepted' || approved.status !== 'accepted')
+    throw new Error(`The ${synthetic.key} Season Plan was not drafted.`)
+}
+
 export type Seeded = 'added' | 'already synthetic' | 'real athlete'
 
 export interface SeedConnections {
@@ -103,6 +133,13 @@ export const seedSyntheticAthletes = async (
           user.forAthlete(athleteId),
           syntheticThresholds(athlete.body, options.endsOn),
           options.endsOn
+        )
+      )
+      await connections.worker.asUser(userId, (user) =>
+        draftSyntheticSeason(
+          user.forAthlete(athleteId),
+          athlete,
+          options.endsOn.toISOString().slice(0, 10)
         )
       )
     }

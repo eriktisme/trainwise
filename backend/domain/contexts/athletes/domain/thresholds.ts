@@ -3,6 +3,8 @@ import {
   Thresholds as ThresholdsShape,
 } from '@repo/contracts'
 
+import { canonical } from '@/domain/platform/canonical'
+
 /** The Sports whose Thresholds and Zones the Athlete Profile holds. */
 export const THRESHOLD_SPORTS = ['running', 'cycling'] as const
 
@@ -65,3 +67,20 @@ export const canCarry = (thresholds: Thresholds): boolean =>
         setAt: each.setAt?.toISOString() ?? null,
       }).success
   )
+
+const comparable = (thresholds: Thresholds): string =>
+  canonical({
+    restingHeartRate: thresholds.restingHeartRate,
+    sports: thresholds.sports
+      .map((each) => ({ ...each, setAt: each.setAt?.toISOString() ?? null }))
+      .toSorted(
+        (a, b) =>
+          THRESHOLD_SPORTS.indexOf(a.sport) - THRESHOLD_SPORTS.indexOf(b.sport)
+      ),
+  })
+
+/** Whether mirroring `next` over `held` would change anything, so a Sync that finds nothing new announces nothing. */
+export const sameThresholds = (
+  held: Thresholds | undefined,
+  next: Thresholds
+): boolean => held !== undefined && comparable(held) === comparable(next)

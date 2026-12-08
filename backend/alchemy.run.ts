@@ -199,6 +199,8 @@ export default Alchemy.Stack(
         // Reads with each Athlete's own token, so it needs no client secret.
         INTERVALS_URL: 'https://intervals.icu',
         PROVIDER_TOKEN_KEY: providerTokenKey,
+        // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
+        SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
       },
     })
 

@@ -242,8 +242,8 @@ describe('the API', () => {
     ])
   })
 
-  // A removed Goal Event stays, so a repeated add cannot bring it back.
-  it('can mark a Goal Event removed but never delete one, or change its ID or Athlete', async () => {
+  // A removed Goal Event stays, so a repeated add cannot bring it back; a Season Plan Version and its approval never change.
+  it('can mark a Goal Event removed but never delete one, or change its ID or Athlete, and only add Season Plan Versions and approvals', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
     )
@@ -264,6 +264,27 @@ describe('the API', () => {
         privilege: 'UPDATE',
         columns:
           'date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
+      },
+
+      {
+        table: 'planning.season_plan_approvals',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.season_plan_approvals',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.season_plan_versions',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.season_plan_versions',
+        privilege: 'SELECT',
+        columns: 'every column',
       },
     ])
   })
@@ -343,6 +364,15 @@ describe('reading across athletes', () => {
         columns: 'advanced_at, athlete_id, status',
       },
     ])
+  })
+
+  // A job drafts a Season Plan as its Athlete, through asRealAthlete, never by reading across athletes.
+  it('reads no Season Plan and no Goal Event', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_jobs', `select 'planning'::regnamespace`)
+    )
+
+    expect(privileges).toEqual([])
   })
 })
 

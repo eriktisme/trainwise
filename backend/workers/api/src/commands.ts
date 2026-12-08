@@ -2,14 +2,50 @@ import type { CommandName } from '@repo/contracts'
 
 import { planningCommands } from '@/domain/contexts/planning'
 import { athletesCommands } from '@/domain/contexts/athletes'
-import { type CommandHandlers, syncCommands } from '@/domain/contexts/sync'
+import {
+  type CommandHandler,
+  type CommandHandlers,
+  syncCommands,
+} from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
+import { recordMessage } from '@/domain/outbox'
 
-/** Every Command's handler, from the context that owns it; a Command in the contract without one fails type-check. */
-const COMMAND_HANDLERS = {
+const announcingPlanInputs =
+  <N extends CommandName>(
+    handle: CommandHandler<N, AthleteScope>
+  ): CommandHandler<N, AthleteScope> =>
+  async (athlete, payload, command) => {
+    const outcome = await handle(athlete, payload, command)
+    if (outcome.status === 'accepted')
+      await recordMessage(athlete, {
+        type: 'season plan inputs changed',
+        payload: {},
+      })
+    return outcome
+  }
+
+const HANDLERS = {
   ...syncCommands,
   ...planningCommands,
   ...athletesCommands,
+} satisfies Required<CommandHandlers<AthleteScope>>
+
+/*
+ * Every Command's handler, from the context that owns it; a Command in the
+ * contract without one fails type-check. Those that change what the Training
+ * Engine plans from announce it in their own transaction, and the jobs
+ * Worker drafts the Season Plan again once the Athlete's changes settle.
+ */
+const COMMAND_HANDLERS = {
+  ...HANDLERS,
+  addGoalEvent: announcingPlanInputs(HANDLERS.addGoalEvent),
+  changeGoalEvent: announcingPlanInputs(HANDLERS.changeGoalEvent),
+  removeGoalEvent: announcingPlanInputs(HANDLERS.removeGoalEvent),
+  setAvailability: announcingPlanInputs(HANDLERS.setAvailability),
+  addInterruption: announcingPlanInputs(HANDLERS.addInterruption),
+  changeInterruption: announcingPlanInputs(HANDLERS.changeInterruption),
+  endInterruption: announcingPlanInputs(HANDLERS.endInterruption),
+  removeInterruption: announcingPlanInputs(HANDLERS.removeInterruption),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 // Only locally, for the tests: anyone signed in could fill a deployed outbox with it.
