@@ -105,6 +105,22 @@ describe('addGoalEvent', () => {
     expect(stored.size).toBe(0)
   })
 
+  it('accepts a date two years after the latest today anywhere, and refuses the day after', async () => {
+    const { ports, stored } = inMemory()
+    // 2 March is already today fourteen hours ahead of UTC.
+    const furthest = { ...halfMarathon(), date: '2029-03-02' }
+    const dayAfter = { ...halfMarathon(), date: '2029-03-03' }
+
+    expect(await addGoalEvent(ports, furthest, NOW)).toEqual({
+      status: 'accepted',
+    })
+    expect(await addGoalEvent(ports, dayAfter, NOW)).toMatchObject({
+      status: 'refused',
+      reason: 'goal event too far ahead',
+    })
+    expect([...stored.keys()]).toEqual([furthest.id])
+  })
+
   it('refuses a past date from a phone clock set further back than the longest offline time', async () => {
     const { ports, stored } = inMemory()
     const event = { ...halfMarathon(), date: '1999-06-01' }
@@ -238,6 +254,20 @@ describe('changeGoalEvent', () => {
     ).toMatchObject({
       status: 'refused',
       reason: 'goal event in the past',
+    })
+    expect(stored.get(event.id)?.date).toBe('2027-04-11')
+  })
+
+  it('refuses moving the date more than two years ahead', async () => {
+    const { ports, stored } = inMemory()
+    const event = halfMarathon()
+    await addGoalEvent(ports, event, NOW)
+
+    expect(
+      await changeGoalEvent(ports, { ...event, date: '2030-04-11' }, NOW)
+    ).toMatchObject({
+      status: 'refused',
+      reason: 'goal event too far ahead',
     })
     expect(stored.get(event.id)?.date).toBe('2027-04-11')
   })

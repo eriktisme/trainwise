@@ -7,6 +7,7 @@ import {
   refused,
   type SeasonPlanAnswer,
   whyNotApprovable,
+  withinReach,
   wouldRepeat,
 } from '../domain/season-plan'
 import type { SeasonPlanPorts } from './ports'
@@ -28,6 +29,14 @@ const store = async (
   return ACCEPTED
 }
 
+const inputAt = async (
+  { inputFor, now }: SeasonPlanPorts,
+  startsOn: string
+): Promise<PlanInput | null> => {
+  const input = await inputFor(startsOn)
+  return input === null ? null : withinReach(input, now())
+}
+
 /** Drafts the Season Plan the Athlete asked for, from the phone's today, whatever the last Draft was. */
 export const draftSeasonPlan = async (
   ports: SeasonPlanPorts,
@@ -36,7 +45,7 @@ export const draftSeasonPlan = async (
   await ports.seasonPlans.lock()
   // A Draft's ID is made on the phone, so a repeated Command finds it.
   if ((await ports.seasonPlans.find(id)) !== null) return ACCEPTED
-  const input = await ports.inputFor(firstDayOf(startsOn, ports.now()))
+  const input = await inputAt(ports, firstDayOf(startsOn, ports.now()))
   if (input === null) return refused('no availability')
   return store(ports, id, input)
 }
@@ -57,7 +66,7 @@ export const redraftSeasonPlan = async (
   ports: SeasonPlanPorts,
   { id, changedAt }: { readonly id: string; readonly changedAt: Date }
 ): Promise<SeasonPlanAnswer | RedraftSkipped> => {
-  const { seasonPlans, inputFor, now } = ports
+  const { seasonPlans, now } = ports
   await seasonPlans.lock()
   // The ID comes from the message that asked for it, so a repeat finds it.
   if ((await seasonPlans.find(id)) !== null) return ACCEPTED
@@ -65,7 +74,7 @@ export const redraftSeasonPlan = async (
   if (newest === null) return 'no season plan yet'
   if (newest !== null && newest.draftedAt >= changedAt)
     return 'drafted since the change'
-  const input = await inputFor(redraftFirstDay(newest, now()))
+  const input = await inputAt(ports, redraftFirstDay(newest, now()))
   if (input === null) return refused('no availability')
   if (newest !== null && wouldRepeat(newest, ENGINE_VERSION, input))
     return 'unchanged'

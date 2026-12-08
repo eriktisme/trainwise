@@ -1,6 +1,8 @@
 import type { PlanInput, SeasonPlan } from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
 
+import { furthestDate } from './goal-event'
+
 /**
  * One Version of the Athlete's Season Plan, as the Training Engine made it.
  * It never changes: approving it adds an approval, and a later change of
@@ -117,3 +119,16 @@ export const daysBefore = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) - days * DAY_MS)
     .toISOString()
     .slice(0, 10)
+
+/**
+ * The input without a Goal Event the API would refuse now as too far ahead,
+ * such as one an older API stored, so no Draft reaches past two years.
+ */
+export const withinReach = (input: PlanInput, now: Date): PlanInput => {
+  const furthest = furthestDate(now, now)
+  // ISO calendar dates order as text.
+  return {
+    ...input,
+    goalEvents: input.goalEvents.filter((event) => event.date <= furthest),
+  }
+}

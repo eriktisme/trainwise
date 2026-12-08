@@ -31,7 +31,7 @@ const FONDO = '0193a1b2-0000-7000-8000-0000000000a2'
 const half: GoalEvent = {
   id: HALF,
   name: 'Autumn half marathon',
-  date: '2099-10-04',
+  date: '2027-10-04',
   sport: 'running',
   distanceMeters: 21_100,
   priority: 'B',
@@ -42,7 +42,7 @@ const half: GoalEvent = {
 const fondo: GoalEvent = {
   id: FONDO,
   name: 'Gran fondo',
-  date: '2099-05-20',
+  date: '2027-05-20',
   sport: 'cycling',
   distanceMeters: 160_000,
   priority: 'A',
@@ -128,7 +128,7 @@ describe('Goal Events on the phone', () => {
   it('rolls a refused change back to what TrainWise has', async () => {
     const db = openDatabase()
     await update(db, [half])
-    const change = save(db, 'changeGoalEvent', { ...half, date: '2099-01-01' })
+    const change = save(db, 'changeGoalEvent', { ...half, date: '2027-01-01' })
 
     await sendWaiting({ db, post: answer([change]) })
 

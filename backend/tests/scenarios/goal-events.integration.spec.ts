@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { inDays } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -63,7 +64,7 @@ const command = (name: string, payload: unknown): Command => ({
 const marathon = (): AddGoalEvent => ({
   id: uuidv7(),
   name: 'Autumn marathon',
-  date: '2099-10-10',
+  date: inDays(120),
   sport: 'running',
   distanceMeters: 42_195,
   priority: 'A',

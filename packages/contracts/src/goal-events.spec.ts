@@ -5,7 +5,7 @@ import { AddGoalEvent } from './goal-events'
 const marathon = {
   id: '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a77',
   name: 'Autumn marathon',
-  date: '2099-10-10',
+  date: '2027-10-10',
   sport: 'running',
   distanceMeters: 42_195,
   priority: 'A',
