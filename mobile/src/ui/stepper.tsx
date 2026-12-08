@@ -16,7 +16,11 @@ interface StepperProps {
 
 // At least 44 points, and growing with the glyph as the text does.
 const STEP_BUTTON =
-  'aspect-square min-h-11 min-w-11 items-center justify-center rounded-full border border-border p-1 active:opacity-70'
+  'min-h-11 min-w-11 items-center justify-center rounded-full border border-border p-1 active:opacity-70'
+
+// Square from its own height, since the glyph is far narrower than its line and a circle sized by width cut it off at the largest text sizes.
+const STEP_GLYPH =
+  'aspect-square text-center font-sans text-xl leading-none font-semibold text-foreground'
 
 /**
  * A number changed a step at a time. VoiceOver reads it as one adjustable
@@ -54,9 +58,7 @@ export function Stepper({
           disabled={!canDecrease}
           className={`${STEP_BUTTON} ${canDecrease ? '' : 'opacity-40'}`}
         >
-          <Text className="font-sans text-xl font-semibold text-foreground">
-            −
-          </Text>
+          <Text className={STEP_GLYPH}>−</Text>
         </Pressable>
         <Text
           testID={testID === undefined ? undefined : `${testID}-value`}
@@ -70,9 +72,7 @@ export function Stepper({
           disabled={!canIncrease}
           className={`${STEP_BUTTON} ${canIncrease ? '' : 'opacity-40'}`}
         >
-          <Text className="font-sans text-xl font-semibold text-foreground">
-            +
-          </Text>
+          <Text className={STEP_GLYPH}>+</Text>
         </Pressable>
       </View>
     </View>
