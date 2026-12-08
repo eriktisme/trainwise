@@ -22,13 +22,11 @@ export function ComparisonHeadline({
 }) {
   const completed = comparison.completion === 'completed'
   return (
-    <View
-      testID="comparison-headline"
-      className="flex-row items-center gap-1.5"
-    >
+    <View testID="comparison-headline" className="flex-row items-start gap-1.5">
+      {/* Beside the first line when the headline wraps. */}
       <Icon
         name={completed ? 'check' : 'caution'}
-        className="size-4"
+        className="mt-1 size-4"
         colorClassName={completed ? 'accent-positive' : 'accent-caution'}
       />
       <Text
@@ -53,7 +51,9 @@ function Row({
   const onTarget = row.verdict === 'on-target'
   const done = (
     <View
-      className={stacked ? 'flex-row items-baseline gap-2' : 'flex-1 gap-0.5'}
+      className={
+        stacked ? 'flex-row flex-wrap items-baseline gap-x-2' : 'flex-1 gap-0.5'
+      }
     >
       <View className="flex-row items-center gap-1">
         {onTarget ? (

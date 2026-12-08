@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
-import { Text as NativeText, View } from 'react-native'
+import { Text as NativeText, useWindowDimensions, View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
@@ -20,6 +20,7 @@ import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
 import { Icon, type IconName } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
 import { Screen } from '@/ui/screen'
 import { SPORT_FILLS } from '@/ui/sport'
 import { EmptyState, LoadingState } from '@/ui/states'
@@ -70,31 +71,39 @@ function Row({
   readonly last: boolean
 }) {
   const status = STATUS[row.status]
+  const { fontScale } = useWindowDimensions()
+  const stacked = stacks(fontScale)
   return (
     <View
       testID={`watch-${row.status}`}
       accessible
       accessibilityLabel={`${row.title}, ${row.detail}, ${status.words}`}
-      className={`min-h-11 flex-row items-center gap-3 py-2.5 ${last ? '' : 'border-b border-border'}`}
+      className={`min-h-11 flex-row gap-3 py-2.5 ${stacked ? 'items-start' : 'items-center'} ${last ? '' : 'border-b border-border'}`}
     >
-      <View className={`size-2 rounded-full ${SPORT_FILLS[row.sport]}`} />
-      <View className="flex-1 gap-0.5">
-        <Text className="font-medium">{row.title}</Text>
-        <Text variant="caption">{row.detail}</Text>
-      </View>
-      <View className="flex-row items-center gap-1">
-        {status.icon === undefined ? null : (
-          <Icon
-            name={status.icon}
-            className="size-3.5"
-            colorClassName={status.accent}
-          />
-        )}
-        <NativeText
-          className={`font-sans text-xs font-semibold ${status.tone}`}
-        >
-          {status.words}
-        </NativeText>
+      <View
+        className={`size-2 rounded-full ${stacked ? 'mt-3' : ''} ${SPORT_FILLS[row.sport]}`}
+      />
+      <View
+        className={`flex-1 gap-x-3 gap-y-0.5 ${stacked ? '' : 'flex-row items-center'}`}
+      >
+        <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
+          <Text className="font-medium">{row.title}</Text>
+          <Text variant="caption">{row.detail}</Text>
+        </View>
+        <View className="flex-row items-center gap-1">
+          {status.icon === undefined ? null : (
+            <Icon
+              name={status.icon}
+              className="size-3.5"
+              colorClassName={status.accent}
+            />
+          )}
+          <NativeText
+            className={`font-sans text-xs font-semibold ${status.tone}`}
+          >
+            {status.words}
+          </NativeText>
+        </View>
       </View>
     </View>
   )
