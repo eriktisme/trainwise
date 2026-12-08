@@ -121,7 +121,6 @@ Note the header's value as `INTERVALS_WEBHOOK_SECRET`.
 
 TrainWise sends each Athlete's planned Workouts to their Intervals.icu calendar, so it asks for `CALENDAR:WRITE` beside its read scopes when an Athlete connects.
 The scope is asked for on each connection, not set on the Manage App page, as the [OAuth support post](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) describes, so there is nothing to tick.
-An Athlete who connected before that change keeps their old scope, and no Workout is sent for them until they disconnect and connect again in the app.
 To see their Workouts on the watch, an Athlete also switches on "Upload planned workouts" in the Garmin part of their own Intervals.icu settings.
 
 ## 6. Clerk: the production instance

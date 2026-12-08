@@ -33,7 +33,7 @@ sequenceDiagram
 
 1. **The Athlete.** The API looks up the signed-in User's Athlete, and never makes one, so a retry after the rows are gone goes straight to Clerk.
    A Synthetic Athlete is refused with 403 `synthetic athlete`: its training is made up and seeded for demos, and erasing one would only make the seed make it again.
-2. **The token.** The jobs Worker revokes the Athlete's Intervals.icu token at Intervals.icu with `DELETE /api/v1/disconnect-app`, after reserving a time with the same `IntervalsBudget` every Import and Sync asks, as [`providers`](../contexts/providers/README.md#erasing-an-account) describes.
+2. **The token.** The jobs Worker deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, then revokes their token at Intervals.icu with `DELETE /api/v1/disconnect-app`, each after reserving a time with the same `IntervalsBudget` every Import and Sync asks, as [`providers`](../contexts/providers/README.md#erasing-an-account) describes.
    A token Intervals.icu already refuses counts as revoked, and one that does not open, such as one sealed with an old key, can be used by nobody, so neither stops erasing.
    If Intervals.icu does not answer, or the budget is spent for more than 5 seconds, nothing is deleted and the API answers 503 `unavailable` with `Retry-After`, so the token is still there to revoke on the retry.
    A request that will not wait that long reserves nothing, so it costs no Import a request.
@@ -84,7 +84,7 @@ Nothing about the Athlete at Clerk, at Intervals.icu, which no longer lists Trai
 - **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, Connection and its sealed token, Import progress, the Workouts sent to their watch and where each stands, the ledger of Commands they sent, their outbox messages or the handled records of those.
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.
   There are no anonymous counters, since nothing yet needs them.
-- **The Athlete's Intervals.icu calendar.** The planned Workouts TrainWise put there stay on it, as the Athlete's own, as they do after a disconnect; Intervals.icu still holds them, not TrainWise.
+- **The Athlete's Intervals.icu calendar.** The planned Workouts and races TrainWise put there for days still to come are deleted before the token is revoked, in the same step, so a 503 and the retry delete what is left; those of days that may already be past stay, as the Athlete's own record, as [`providers`](../contexts/providers/README.md#sending-workouts-to-the-watch) describes.
 - **Webhooks.** An Intervals.icu webhook that arrives after the erasure names an account no Connection holds any more, so it records nothing.
 - **Messages in flight.** A message relayed to Cloudflare's queue before the erasure still arrives, carrying the Athlete's ID and nothing else; its handler finds no Athlete through `asRealAthlete` and does nothing.
   Its handled record holds only the message's own random ID, and the nightly run forgets it after 14 days.

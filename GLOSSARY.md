@@ -199,8 +199,8 @@ Like an **Import**, it is safe to repeat.
 _Avoid_: refresh, pull
 
 **Delivery**:
-One **Workout** sent to a **Provider**, so it reaches the **Athlete**'s watch, and whether it got there.
-Only the approved **Season Plan**'s runs and rides of the coming days are sent; strength stays in the app.
+One **Workout** or **Goal Event** sent to a **Provider**, so it reaches the **Athlete**'s watch, and whether it got there.
+Only the approved **Season Plan**'s runs, rides and **Goal Events** of the coming days are sent, a **Goal Event** as a race of its **Priority**; strength stays in the app.
 Sending it again updates the same **Workout** there rather than adding another.
 Where a **Sync** brings data into TrainWise, a **Delivery** takes a **Workout** out of it.
 _Avoid_: push, export, upload, sync

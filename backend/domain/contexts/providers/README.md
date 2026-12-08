@@ -121,16 +121,16 @@ The budget is per environment: Intervals.icu counts requests per OAuth client, s
 
 ## Disconnecting
 
-`DELETE /v1/providers/intervals` deletes the Connection, and the Import's progress, then revokes the token at Intervals.icu with `DELETE /api/v1/disconnect-app`, which also stops its webhooks for the Athlete, and answers `not connected`.
+`DELETE /v1/providers/intervals` first deletes TrainWise's events still to come from the Athlete's calendar, best effort, as [Sending Workouts to the watch](#sending-workouts-to-the-watch) describes, then deletes the Connection, the Import's progress and the Deliveries, then revokes the token at Intervals.icu with `DELETE /api/v1/disconnect-app`, which also stops its webhooks for the Athlete, and answers `not connected`.
 The delete commits first, so a slow Intervals.icu never holds a database transaction open.
 If Intervals.icu does not answer, or the token does not open, such as one sealed before `PROVIDER_TOKEN_KEY` changed, the Connection is deleted all the same and the API logs `intervals revocation skipped` with the reason: TrainWise held the only copy of the token, so nobody can use it once it is gone.
 
 ## Erasing an account
 
-Before an Athlete's account is erased, `revokeIntervalsBeforeErasure` revokes their token at Intervals.icu, as [erasing an account](../../erasure/README.md) describes; `providersEraser` then deletes the Connection and the Import's progress with everything else.
+Before an Athlete's account is erased, `revokeIntervalsBeforeErasure` deletes TrainWise's events still to come from their calendar, then revokes their token at Intervals.icu, as [erasing an account](../../erasure/README.md) describes; `providersEraser` then deletes the Connection and the Import's progress with everything else.
 Unlike a disconnect, it revokes first and deletes after, since nothing could revoke the token once it is gone.
 It runs in the jobs Worker, which holds `IntervalsBudget`, and reserves its time there like every Import and Sync.
-A token Intervals.icu refuses counts as revoked, and one that does not open stops nothing; if Intervals.icu does not answer, or the budget would make the Athlete wait more than 5 seconds, nothing is erased yet and the Athlete tries again.
+A token Intervals.icu refuses counts as revoked, and one that does not open stops nothing, for the deletion as for revoking; if Intervals.icu does not answer either request, a run is sending, or the budget would make the Athlete wait more than 5 seconds, nothing is erased yet and the Athlete tries again, so the retry deletes what is left and still has the token to do it with.
 Revoking needs no OAuth client, so the jobs Worker still holds neither the client ID nor its secret.
 
 ## Sealing tokens
@@ -245,8 +245,8 @@ Only the Connection the refused request was sent for is marked, so a refusal of 
 
 ## Sending Workouts to the watch
 
-An Athlete follows a Workout on their watch, so every run and ride of the next seven days of their approved Season Plan appears on their Garmin, with its steps and targets, without them doing anything.
-TrainWise puts each one on the Athlete's Intervals.icu calendar as a planned workout, and Intervals.icu passes it to Garmin Connect, which sends it to the watch.
+An Athlete follows a Workout on their watch, so every run and ride of the next seven days of their approved Season Plan appears on their Garmin, with its steps and targets, without them doing anything, and each Goal Event of those days appears as a race.
+TrainWise puts each one on the Athlete's Intervals.icu calendar as a planned workout or race, and Intervals.icu passes it to Garmin Connect, which sends it to the watch.
 That last step is Intervals.icu's own: it happens only while the Athlete has "Upload planned workouts" switched on in the Garmin part of their Intervals.icu settings, which then uploads about the next week of their calendar, as the forum thread [Upload planned workouts to Garmin Connect](https://forum.intervals.icu/t/upload-planned-workouts-to-garmin-connect/1521) describes.
 No test here can see that step; the fake Intervals.icu stops at the calendar.
 
@@ -257,19 +257,23 @@ sequenceDiagram
   participant Budget as IntervalsBudget
   participant ICU as Intervals.icu
   Planning->>Planning: approving a Draft records "deliver workouts"
-  Jobs->>Jobs: reads the approved Version and the Deliveries, as the Athlete
+  Jobs->>Jobs: takes the Athlete's lease, then reads the approved Version and the Deliveries, as the Athlete
   Jobs->>Budget: reserve a time for one request
   Jobs->>ICU: POST /api/v1/athlete/{id}/events/bulk?upsert=true
   Jobs->>Budget: reserve a time, if any Workout is no longer planned
   Jobs->>ICU: PUT /api/v1/athlete/{id}/events/bulk-delete
-  Jobs->>Jobs: stores each event's ID and status, as the Athlete
+  Jobs->>Jobs: stores each event's ID and status while the lease holds, then frees it
 ```
 
 - **What is sent.** The Workouts of the current Season Plan, the Version the Athlete approved last, as [`planning`](../planning/README.md#season-plans) keeps it; a Draft is never sent, since the plan changes only when the Athlete approves.
-  An approved Week reaches the watch as its days come within seven days: today and the six after it, counted from the earliest today anywhere to six days after the latest, since TrainWise does not know the Athlete's time zone.
-  Runs and rides only: strength stays in the app, since the watch cannot track sets, and a Goal Event is raced, not followed as steps.
+  An approved Week reaches the watch as its days come within seven days.
+  TrainWise does not know the Athlete's time zone, so those seven start with the first day not yet begun anywhere but in the furthest east, UTC+14: a new Version never adds, replaces or deletes an event on a day that may already be past for the Athlete, where Intervals.icu may have paired it with what they did.
+  So the day itself is in step only from about 10:00 UTC the day before, and what a new Version changes for today reaches the app but not the calendar.
+  Runs, rides and Goal Events: strength stays in the app, since the watch cannot track sets.
 - **When.** A `deliver workouts` message is recorded when the Athlete approves a Draft, when they connect, and every night for each real Athlete whose Connection works, so the seven days move on by one each day.
   Only the newest message of a burst asks Intervals.icu, as a later one sends everything an earlier one would.
+- **Goal Events.** Each Goal Event the plan races on a day in the window is sent as a race, with category `RACE_A`, `RACE_B` or `RACE_C` from its [Priority](../../../../GLOSSARY.md), A, B or C, its name, type `Run` or `Ride`, and no steps, since it is raced rather than followed.
+  Its key is its day and its Goal Event, such as `2026-12-09/race-{id}`, so a race never shifts the places of that day's runs and rides, and a changed Priority or name updates it in place.
 - **The format.** Each Workout becomes an event in Intervals.icu's `EventEx` shape, from its [OpenAPI document](https://intervals.icu/api/v1/docs): category `WORKOUT`, `start_date_local` at the start of its day, type `Run` or `Ride`, its name, `moving_time`, and its steps as `description`, in the text syntax of Intervals.icu's [Workout Builder Syntax Quick Guide](https://forum.intervals.icu/t/workout-builder-syntax-quick-guide/123701), which Intervals.icu turns into the steps the watch shows.
   A ride's targets are watts, such as `- Work 8m 238-263w`, a run's a pace per kilometre, such as `- Work 8m 4:05/km-4:18/km Pace`, and where TrainWise knows neither, the heart-rate Zone, such as `Z4 HR`, since the guide documents no target in beats per minute; a step with no target at all is sent by time alone.
   Repeats are a `Main set 3x` block.
@@ -278,16 +282,28 @@ sequenceDiagram
   One Intervals.icu account may be connected to several Athletes, so the Athlete's ID keeps each one's events apart.
 - **Kept in step.** `providers.deliveries` holds a Delivery per Workout sent: its key, its day, Intervals.icu's event ID, what was sent, and where it stands.
   A Workout unchanged since it was sent is not sent again, one that changed is sent again and updated in place, and one no longer planned on a day still to come is deleted with `deleteEventsBulk` by its `external_id`, which ignores one already gone.
-  A Delivery of a day already past is forgotten here and left as it is there.
+  A Delivery of a day past everywhere is forgotten here, even when nothing else changed, and left as it is there.
   A move to another day is a deletion and a new event, since the key holds the day.
-- **Status.** Each Delivery is `sending` while TrainWise asks, `sent` once Intervals.icu answered with its event ID, or `failed`, with why: `unreachable`, which passes on its own, `no calendar access`, for a Connection without `CALENDAR:WRITE` or a 403, or `not connected`.
+- **Status.** Each Delivery is `sending` while TrainWise asks, `sent` once Intervals.icu answered, with its event ID, or `failed`, with why: `unreachable`, which passes on its own, `no calendar access`, for a Connection without `CALENDAR:WRITE` or a 403, or `not connected`.
   `workoutDeliveriesOf` answers them for the app; no screen shows them yet.
+  An answer that leaves out an event's `external_id`, which the OpenAPI document allows, still counts as sent, with the event ID TrainWise knew before, if any.
 - **Retries.** A 429, a 5xx or no answer marks the Deliveries `failed` and `unreachable`, then throws `RetryLater`, so the queue tries again later, as [When a message keeps failing](../../../README.md#when-a-message-keeps-failing) describes, and the next night's run tries again in any case.
   A 401 marks the Connection [lost](#a-lost-connection), as every request does.
-- **Acting for the Athlete.** It runs as a Sync of Activities does: it reads as the Athlete through `asRealAthlete` in a short transaction, so a Synthetic Athlete is never sent anything, asks Intervals.icu through `IntervalsBudget` with no transaction open, and writes in a second short transaction that holds the Connection with `FOR SHARE` and writes only if it is still the one the request was sent for.
-  If another Version was approved while it was sending, that transaction records another `deliver workouts`, since its request may have landed after the newer plan's.
-- **Disconnecting.** A disconnect, or connecting another Intervals.icu account, forgets the Deliveries, and the events stay on the Athlete's calendar as they were; connecting the same account again finds them by their `external_id`.
-  Erasing an account deletes the Deliveries with everything else, and the events stay there too.
+- **Acting for the Athlete.** It runs as a Sync of Activities does: it reads as the Athlete through `asRealAthlete` in a short transaction, so a Synthetic Athlete is never sent anything, and asks Intervals.icu through `IntervalsBudget` with no transaction open.
+  Every write, `sending`, `failed` or `sent`, is a short transaction that holds the Connection with `FOR SHARE` and writes only while it is still the one the run started on, so a disconnect meanwhile never has its forgotten Deliveries put back.
+  If another Version was approved while it was sending, the last of them records another `deliver workouts`.
+- **One run at a time.** Two runs for one Athlete could otherwise interleave, a queue retry beside a newer message, so that an older plan's request lands last while the newer run stores its own as `sent`, and the calendar keeps the older plan for good.
+  So a run first takes a lease on the Athlete's Connection, `delivery_lease` and `delivery_lease_until` on `providers.connections`, set by the database's clock, and reads the plan only once it holds it.
+  A run that finds it held answers `busy` and throws `RetryLater`, so the queue asks again once the other is done; a run frees it when it ends.
+  A lease runs out after two minutes, longer than a run's two requests and their waits can take, so a run that dies never holds it for good, and every write checks it still holds the lease: one that lost it saves nothing as sent, marks what it sent to be sent again and asks again, since another run may have stored its own after this one's request landed.
+  A lease rather than a stamp the writes compare, because only a lease keeps the older request from reaching Intervals.icu at all; a stamp would find out only after the calendar had changed.
+  A new Connection clears the lease, so a run for the old one holds nothing.
+- **Disconnecting and erasing.** Before the token goes, TrainWise deletes its own events still to come from the Athlete's calendar, by their `external_id`, through `IntervalsBudget`, and forgets their Deliveries; events of days that may already be past stay, as the Athlete's record of what was planned.
+  `clearIntervalsCalendar` does it in the jobs Worker, which holds the budget, and takes the lease first, with one fixed ID, so no run lands an event after the deletion: it keeps the lease until the Connection is gone.
+  While a run is sending, it answers `unavailable` rather than wait.
+  A disconnect clears it best effort, as it revokes: the API asks the jobs Worker through its `CALENDAR` service binding first, then deletes the Connection however that went, and logs `intervals calendar not cleared` with the reason; leaving TrainWise never waits on Intervals.icu, and an event left behind is only a planned workout the Athlete can delete.
+  Erasing clears it as part of the step that must succeed, as [Erasing an account](#erasing-an-account) describes.
+  Connecting another Intervals.icu account forgets the Deliveries and leaves the old account's calendar as it is; connecting the same account again finds them by their `external_id`.
 
 ## Background jobs
 
@@ -311,7 +327,7 @@ The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all three, each with 
 For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
 For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`.
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
-For sending Workouts it exports `deliverIntervalsWorkouts` and `workoutDeliveriesOf`.
+For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf`, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
 For erasing an account it exports `revokeIntervalsBeforeErasure` and `providersEraser`.
 
 ## Testing

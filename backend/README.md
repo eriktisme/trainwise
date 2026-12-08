@@ -294,6 +294,7 @@ And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed,
 
 The API asks through a service binding, `JOBS`, to the jobs Worker's `Relay` entrypoint, so the jobs Worker needs no public address.
 A second binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint, hands it Intervals.icu's webhooks, since only the jobs Worker's login can find every Athlete one names.
+A third, `CALENDAR`, to its `IntervalsCalendar` entrypoint, deletes TrainWise's events still to come from an Athlete's Intervals.icu calendar before they disconnect, since only the jobs Worker holds `IntervalsBudget`.
 `recordMessage` only marks the request's transaction, and `connect` asks for the relay once that transaction commits, never inside it, so a relay never sees a message whose change could still roll back.
 The request does not wait for the relay: it runs in `waitUntil`, and a failure is logged and reported to Sentry as `relay nudge`, while the request still answers.
 A failed or lost request only delays its message until the hourly run, since the message is already committed and waiting.
