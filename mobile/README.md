@@ -304,6 +304,7 @@ While a Draft asked for has not arrived, `isDrafting` says so and the tab shows 
 
 An Activity's screen shows how it went against its Workout once the server has matched them, from board ActivityDetail on the design canvas.
 The Workout's name becomes the title, a headline says whether it was done as planned, Time and Load say what was planned, and Step by step puts each planned step beside what was done in it.
+Once an Activity's screen is open, a pull fetches an Update, since the Match arrives with a later Update than the Activity itself.
 The headline says harder or lighter than planned when the server judged the load off target, by more than a tenth either way, and a planned step nothing was done in shows as Not done, so the table and the headline's count agree.
 Each step is measured the way its Sport is coached, pace first for running and power first for cycling, and says on target, or which way it was off, in words as well as colour, from `stepRows` in `src/activities/compare.ts`.
 
