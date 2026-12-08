@@ -77,9 +77,12 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
 }
 
 // No rest, as after the last of a circuit, says nothing.
+// A no-break space keeps each number with its unit when a narrow line wraps.
 const restText = (seconds: number): string | null => {
   if (seconds <= 0) return null
-  return seconds % 60 === 0 ? `rest ${seconds / 60} min` : `rest ${seconds} s`
+  return seconds % 60 === 0
+    ? `rest ${seconds / 60}\u00a0min`
+    : `rest ${seconds}\u00a0s`
 }
 
 const setsText = ({
@@ -89,7 +92,11 @@ const setsText = ({
   eachSide,
 }: PlannedExercise): string => {
   const each =
-    reps !== null ? ` × ${reps}` : seconds !== null ? ` × ${seconds} s` : null
+    reps !== null
+      ? ` × ${reps}`
+      : seconds !== null
+        ? ` × ${seconds}\u00a0s`
+        : null
   const side = eachSide ? ' each side' : ''
   return each === null
     ? `${sets} ${sets === 1 ? 'set' : 'sets'}${side}`
@@ -121,7 +128,7 @@ export const exerciseRows = (
     sets: setsText(each),
     load:
       each.kilograms !== null
-        ? `${each.kilograms} kg`
+        ? `${each.kilograms}\u00a0kg`
         : each.repsInReserve === null
           ? null
           : `${each.repsInReserve} reps in reserve`,

@@ -166,7 +166,8 @@ function Exercises({ workout }: { readonly workout: WeekWorkout }) {
             <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
               <Text className="font-medium">{row.name}</Text>
               {how.length === 0 ? null : (
-                <Text variant="caption">{how.join(' · ')}</Text>
+                // The dot keeps to the part before it, so a wrapped line never starts with one.
+                <Text variant="caption">{how.join('\u00a0· ')}</Text>
               )}
             </View>
             <Text className="font-semibold tabular-nums">{row.sets}</Text>
