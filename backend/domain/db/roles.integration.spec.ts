@@ -385,6 +385,23 @@ describe('reading across athletes', () => {
     ])
   })
 
+  // The hourly run asks for matching where an Athlete's day just ended, so of their Profile it reads only their time zone.
+  it('reads of an Athlete Profile only its time zone', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_jobs', `select 'athletes'::regnamespace`)
+    )
+
+    expect(
+      privileges.filter(({ table }) => table === 'athletes.athlete_profiles')
+    ).toEqual([
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'SELECT',
+        columns: 'athlete_id, time_zone',
+      },
+    ])
+  })
+
   // A job drafts a Season Plan as its Athlete, through asRealAthlete; across athletes it learns only who approved one, to ask for matching.
   it('reads no Season Plan and no Goal Event, only who approved a plan', async () => {
     const privileges = await query(
@@ -408,7 +425,7 @@ const THRESHOLDS = `
 
 // Only mirroring Intervals.icu changes a Threshold, so no request can, whatever its code does.
 describe('the API and Thresholds', () => {
-  it('reads Thresholds and Zones, and can write none of them', async () => {
+  it("reads Thresholds and Zones, and can write none of them, only the Athlete's time zone", async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
     )
@@ -429,6 +446,11 @@ describe('the API and Thresholds', () => {
         table: 'athletes.athlete_profiles',
         privilege: 'SELECT',
         columns: 'every column',
+      },
+      {
+        table: 'athletes.athlete_profiles',
+        privilege: 'UPDATE',
+        columns: 'time_zone',
       },
       {
         table: 'athletes.sport_thresholds',
