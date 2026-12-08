@@ -21,6 +21,8 @@ import {
   describeShares,
   hasBegun,
   loadShares,
+  seasonPlace,
+  type SeasonSpan,
   type SeasonWeek,
   type WeekDay,
   weekSpan,
@@ -29,6 +31,15 @@ import {
 import { spokenDetail } from './workout'
 
 const STATUS_WORDS = { today: 'Today', done: 'Done', missed: 'Missed' }
+const BACK_LABELS = {
+  before: 'Back to the first week',
+  during: 'Back to this week',
+  over: 'Back to the last week',
+}
+const OUTSIDE_WORDS = {
+  before: 'Before your plan starts',
+  over: 'After your plan ends',
+}
 const STATUS_TONES = {
   today: 'text-accent',
   done: 'text-positive',
@@ -71,7 +82,7 @@ function Day({ day }: { readonly day: WeekDay }) {
   const spoken = [
     `${day.longWeekday} ${day.date}${day.isToday ? ', today' : ''}`,
     ...(day.workouts.length === 0
-      ? ['Rest']
+      ? [day.place === 'during' ? 'Rest' : OUTSIDE_WORDS[day.place]]
       : day.workouts.map((workout) =>
           [
             workout.title,
@@ -102,10 +113,15 @@ function Day({ day }: { readonly day: WeekDay }) {
       <View className="flex-1 gap-2">
         {day.workouts.length === 0 ? (
           <View className="flex-row items-center gap-2">
-            <View className="size-2 rounded-full bg-border" />
+            <View
+              className={`size-2 rounded-full ${day.place === 'during' ? 'bg-border' : 'border border-border'}`}
+            />
             <View className="flex-1">
-              <Text tone="muted" className="font-medium">
-                Rest
+              <Text
+                tone="muted"
+                className={day.place === 'during' ? 'font-medium' : 'italic'}
+              >
+                {day.place === 'during' ? 'Rest' : OUTSIDE_WORDS[day.place]}
               </Text>
             </View>
           </View>
@@ -147,12 +163,15 @@ export function WeekView({
   goalEvents,
   done,
   availability,
+  season,
   today,
 }: {
   readonly week: SeasonWeek
   readonly isFirst: boolean
   readonly isLast: boolean
+  /** Whether this is the Week the view opens on: today's, or the nearest one outside the season. */
   readonly isThisWeek: boolean
+  readonly season: SeasonSpan
   readonly onStep: (step: 'previous' | 'next' | 'today') => void
   readonly goalEvents: readonly GoalEventFacts[]
   /** Seconds trained in the Week so far. */
@@ -198,7 +217,7 @@ export function WeekView({
             <Button
               testID="this-week"
               variant="plain"
-              label="Back to this week"
+              label={BACK_LABELS[seasonPlace(season, today)]}
               onPress={() => onStep('today')}
             />
           </View>
@@ -230,8 +249,8 @@ export function WeekView({
         <Text variant="caption">{describeShares(shares)}</Text>
       </View>
 
-      <View accessibilityLabel="Days">
-        {daysOf(week, goalEvents, today).map((day) => (
+      <View>
+        {daysOf(week, goalEvents, today, season).map((day) => (
           <Day key={day.day} day={day} />
         ))}
       </View>

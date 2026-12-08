@@ -36,16 +36,27 @@ export const weekOfToday = (
   return first === undefined || today < first.startsOn ? 0 : weeks.length - 1
 }
 
-/** Where the Week view stands, moved a Week at a time and never past either end. */
-export const stepWeek = (
-  at: number,
-  step: 'previous' | 'next' | 'today',
-  weeks: readonly SeasonWeek[],
+/** The days a Season Plan covers, from the day it starts to the end of its last Phase. */
+export interface SeasonSpan {
+  readonly startsOn: string
+  readonly endsOn: string
+}
+
+export const seasonSpanOf = (plan: {
+  readonly startsOn: string
+  readonly phases: readonly PlannedPhase[]
+}): SeasonSpan => ({
+  startsOn: plan.startsOn,
+  endsOn: plan.phases[plan.phases.length - 1]?.endsOn ?? plan.startsOn,
+})
+
+/** Whether today comes before the season, during it, or after it is over. */
+export const seasonPlace = (
+  season: SeasonSpan,
   today: string
-): number => {
-  if (step === 'today') return weekOfToday(weeks, today)
-  const moved = at + (step === 'next' ? 1 : -1)
-  return Math.min(Math.max(moved, 0), Math.max(weeks.length - 1, 0))
+): 'before' | 'during' | 'over' => {
+  if (today < season.startsOn) return 'before'
+  return today > season.endsOn ? 'over' : 'during'
 }
 
 const SHARE_SPORTS = ['running', 'cycling', 'strength'] as const
@@ -131,6 +142,8 @@ export interface WeekDay {
   readonly longWeekday: string
   readonly date: number
   readonly isToday: boolean
+  /** Whether the Season Plan covers the day, so a day before or after it never reads as rest. */
+  readonly place: 'before' | 'during' | 'over'
   /** Empty on a rest day. */
   readonly workouts: readonly DayWorkout[]
 }
@@ -139,7 +152,8 @@ export interface WeekDay {
 export const daysOf = (
   week: SeasonWeek,
   goalEvents: readonly GoalEventFacts[],
-  today: string
+  today: string,
+  season: SeasonSpan
 ): WeekDay[] => {
   const events = new Map(goalEvents.map((event) => [event.id, event]))
   return WEEKDAYS.map((weekday, index) => {
@@ -166,6 +180,7 @@ export const daysOf = (
       longWeekday: LONG_WEEKDAYS[index] ?? weekday,
       date: dateOf(day).getDate(),
       isToday: day === today,
+      place: seasonPlace(season, day),
       workouts,
     }
   })

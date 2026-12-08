@@ -125,7 +125,7 @@ export function SeasonView({
   return (
     <View testID="plan-season" className="gap-4">
       <Legend />
-      <View accessibilityLabel="Phases">
+      <View>
         {entries.map((entry) => (
           <Entry key={entry.key} entry={entry} />
         ))}

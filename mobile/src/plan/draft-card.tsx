@@ -49,7 +49,11 @@ export function DraftCard({
         </Text>
       </View>
       {changes.length === 0 ? null : (
-        <View accessibilityLabel="What changes" className="gap-1">
+        <View
+          accessible
+          accessibilityLabel={`What changes. ${changes.join(' ')}`}
+          className="gap-1"
+        >
           {changes.map((line) => (
             <View key={line} className="flex-row gap-2">
               <Text accessibilityElementsHidden>•</Text>

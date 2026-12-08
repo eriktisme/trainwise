@@ -6,9 +6,12 @@ import {
   describeShares,
   doneSeconds,
   loadShares,
+  seasonPlace,
   weekOfToday,
   weeksOf,
 } from './week'
+
+const SEASON = { startsOn: '2026-11-30', endsOn: '2027-01-03' }
 
 const weeks = weeksOf([
   phase('base', '2026-11-30', 2),
@@ -24,6 +27,14 @@ describe('the Week the Week view opens on', () => {
 
   it('knows its Phase and its place in it', () => {
     expect(weeks[3]).toMatchObject({ phase: 'Build', number: 2, of: 3 })
+  })
+})
+
+describe('the season around today', () => {
+  it('is over once its last Phase has ended, and not before', () => {
+    expect(seasonPlace(SEASON, '2027-01-03')).toBe('during')
+    expect(seasonPlace(SEASON, '2027-01-04')).toBe('over')
+    expect(seasonPlace(SEASON, '2026-11-29')).toBe('before')
   })
 })
 
@@ -47,7 +58,7 @@ describe("a Week's days", () => {
     const [first] = weeks
     if (first === undefined) throw new Error('A week expected.')
 
-    const days = daysOf(first, [], '2026-12-01')
+    const days = daysOf(first, [], '2026-12-01', SEASON)
 
     expect(days.map(({ weekday }) => weekday)).toEqual([
       'Mon',
@@ -65,6 +76,22 @@ describe("a Week's days", () => {
     })
   })
 
+  it('marks the days before the plan starts as outside it, not as rest', () => {
+    const [first] = weeks
+    if (first === undefined) throw new Error('A week expected.')
+
+    const days = daysOf(first, [], '2026-12-02', {
+      ...SEASON,
+      startsOn: '2026-12-02',
+    })
+
+    expect(days.map(({ place }) => place).slice(0, 3)).toEqual([
+      'before',
+      'before',
+      'during',
+    ])
+  })
+
   it("names each Workout's Sport in words, and its sets and Zone", () => {
     const hard = week('2026-11-30', [
       workout('2026-12-02', 'running', 55, {
@@ -78,7 +105,8 @@ describe("a Week's days", () => {
     const [, , wednesday] = daysOf(
       { ...hard, phase: 'Build', number: 1, of: 1 },
       [],
-      '2026-12-01'
+      '2026-12-01',
+      SEASON
     )
 
     expect(wednesday?.workouts[0]).toMatchObject({
