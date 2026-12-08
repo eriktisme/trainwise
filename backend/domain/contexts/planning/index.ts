@@ -46,7 +46,7 @@ const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   now: () => new Date(),
 })
 
-// An approval asks, in its own transaction, for the Workouts to be sent to the watch.
+// An approval asks, in its own transaction, for the Workouts to be sent to the watch, and matched again.
 const approvingSeasonPlans = (athlete: AthleteScope) => {
   const stored = postgresAthletesSeasonPlans(athlete)
   return {
@@ -55,6 +55,7 @@ const approvingSeasonPlans = (athlete: AthleteScope) => {
       await stored.approve(id)
       if ((await currentAthlete(athlete)).synthetic) return
       await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
+      await recordMessage(athlete, { type: 'match activities', payload: {} })
     },
   }
 }

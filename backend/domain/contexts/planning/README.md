@@ -47,6 +47,7 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   The current Season Plan is the Version approved last.
   Approving the current one again, as a repeated Command does, changes nothing.
   A real Athlete's approval records a `deliver workouts` message in the same transaction, so the new plan's next seven days reach their watch, as [`providers`](../providers/README.md#sending-workouts-to-the-watch) describes.
+  It records a `match activities` message too, so their Activities are [matched](../training/README.md#matching-activities-to-workouts) to the new plan's Workouts.
 - **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
   A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
   Each refusal carries one sentence the app shows.

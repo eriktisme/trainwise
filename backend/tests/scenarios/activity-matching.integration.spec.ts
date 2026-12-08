@@ -148,4 +148,21 @@ describe('an Activity the watch synced', () => {
       { status: 'not-training', workout_id: null },
     ])
   })
+
+  it('is matched again once a new plan is approved, to the same Workout on the same day and place', async () => {
+    const handled = `select m.id from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+       where m.type = 'match activities' and m.athlete_id = '${athleteId}'`
+    const before = (await asOwner(ownerUrl, handled)).length
+    const plan = uuidv7()
+
+    await sendCommands(environment, clerk, USER, [
+      command('draftSeasonPlan', { id: plan, startsOn: today() }),
+      command('approveSeasonPlan', { id: plan }),
+    ])
+    await waitForRows(ownerUrl, handled, (rows) => rows.length > before)
+
+    expect(await asOwner(ownerUrl, matchOf('i701'))).toEqual([
+      { status: 'matched', workout_id: workout.id },
+    ])
+  })
 })
