@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { SeasonPlan, Step, Targets } from '@/domain/engine'
 
-import { plannedDaysOf } from './workouts'
+import { daysDecidedBy, plannedDaysOf, workoutIdOf } from './workouts'
 
 const NO_TARGETS: Targets = {
   power: null,
@@ -18,7 +18,7 @@ const step = (kind: Step['kind'], minutes: number): Step => ({
   targets: NO_TARGETS,
 })
 
-const VERSION = '0196a7a4-0000-7000-8000-000000000001'
+const ATHLETE = '0196a7a4-0000-7000-8000-000000000001'
 
 // One Week: a threshold run on Tuesday, an easy run and a gym session on Thursday.
 const plan: SeasonPlan = {
@@ -88,7 +88,7 @@ const plan: SeasonPlan = {
 
 describe("a Season Plan's Workouts, as matching reads them", () => {
   it('are each repeat a step of its own, with a recovery only between repeats', () => {
-    const [tuesday] = plannedDaysOf(VERSION, plan, '2027-01-05', '2027-01-05')
+    const [tuesday] = plannedDaysOf(ATHLETE, plan, '2027-01-05', '2027-01-05')
 
     expect(tuesday?.workouts[0]?.steps.map((each) => each.kind)).toEqual([
       'warm-up',
@@ -102,7 +102,7 @@ describe("a Season Plan's Workouts, as matching reads them", () => {
   })
 
   it('cover every day of the plan asked for, a rest day with no Workouts', () => {
-    const days = plannedDaysOf(VERSION, plan, '2027-01-01', '2027-01-31')
+    const days = plannedDaysOf(ATHLETE, plan, '2027-01-01', '2027-01-31')
 
     expect(days.map((day) => day.date)).toEqual([
       '2027-01-04',
@@ -116,16 +116,37 @@ describe("a Season Plan's Workouts, as matching reads them", () => {
     expect(days[0]?.workouts).toEqual([])
   })
 
-  it('each have an ID of their own, the same every time the Version is read', () => {
-    const ids = (version: string) =>
-      plannedDaysOf(version, plan, '2027-01-01', '2027-01-31').flatMap((day) =>
+  it('keep their ID in a new Version that plans the same day and place, the one Intervals.icu is sent', () => {
+    const ids = (from: SeasonPlan) =>
+      plannedDaysOf(ATHLETE, from, '2027-01-01', '2027-01-31').flatMap((day) =>
         day.workouts.map((each) => each.id)
       )
-
-    expect(new Set(ids(VERSION)).size).toBe(3)
-    expect(ids(VERSION)).toEqual(ids(VERSION))
-    expect(ids(VERSION)).not.toEqual(
-      ids('0196a7a4-0000-7000-8000-000000000002')
+    // Thursday's run is now a long run: another Workout in the same place, which an answer naming it still names.
+    const redrafted: SeasonPlan = JSON.parse(
+      JSON.stringify(plan).replace('"easy-run"', '"long-run"')
     )
+
+    expect(new Set(ids(plan)).size).toBe(3)
+    expect(ids(redrafted)).toEqual(ids(plan))
+    // The easy run is Thursday's first run or ride, whatever strength shares the day.
+    expect(ids(plan)[1]).toBe(workoutIdOf(ATHLETE, '2027-01-07/0'))
+  })
+})
+
+describe('which approved Version plans a day', () => {
+  it('is the one approved last from its first day on, with nothing after its last', () => {
+    const decided = daysDecidedBy(
+      [
+        { id: 'shorter', startsOn: '2027-02-01', endsOn: '2027-03-31' },
+        { id: 'first', startsOn: '2027-01-04', endsOn: '2027-04-25' },
+      ],
+      '2027-01-01',
+      '2027-12-31'
+    )
+
+    expect(decided).toEqual([
+      { id: 'shorter', from: '2027-02-01', until: '2027-03-31' },
+      { id: 'first', from: '2027-01-04', until: '2027-01-31' },
+    ])
   })
 })
