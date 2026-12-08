@@ -257,6 +257,8 @@ export function WeekView({
   readonly availability: Availability | undefined
   readonly today: string
 }) {
+  const { fontScale } = useWindowDimensions()
+  const stacked = stacks(fontScale)
   const shares = loadShares(week.workouts)
   const span = weekSpan(week, today)
   const place = `${week.phase} · week ${week.number} of ${week.of}`
@@ -358,9 +360,10 @@ export function WeekView({
         accessibilityRole="button"
         accessibilityLabel={`Your availability, ${availability === undefined ? 'not set' : describeAvailability(availability)}. Edit`}
         onPress={() => router.push('/availability')}
-        className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
+        // Stacked at large text, so Edit never squeezes the heading into breaking mid-word.
+        className={`min-h-11 rounded-xl bg-surface px-3.5 py-3 active:opacity-70 ${stacked ? 'gap-1' : 'flex-row items-center gap-3'}`}
       >
-        <View className="flex-1 gap-0.5">
+        <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
           <Text className="font-semibold">Your availability</Text>
           <Text variant="caption">
             {availability === undefined
