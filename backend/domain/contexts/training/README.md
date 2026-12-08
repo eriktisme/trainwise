@@ -10,7 +10,10 @@ A measure a device did not record, such as the distance of a strength session, i
 - **Recording from a Provider.** `recordActivitiesFrom` stores Activities a Provider sent, with which Provider and the Provider's own ID for each, and gives each its UUIDv7 here.
   A unique index on the Athlete, the Provider and that ID keeps one copy of each, so the [Import](../providers/README.md#importing-history) fetching the same page twice, or running again after a reconnect, changes nothing, and an Activity already stored keeps the ID the phone has.
   An Activity the Provider changed, such as renamed, given another type or a recalculated load, replaces the stored one in place; one that arrives unchanged is left alone, so fetching it again sends the phone nothing.
-- **Removing.** `removeActivitiesFrom` deletes the Activities a Provider deleted, by the Provider's ID for each, and keeps only each one's ID in `training.removed_activities`, so the next Update can tell the phone it went.
+- **Removing.** `removeActivitiesFrom` deletes the Activities a Provider deleted, by the Provider's ID for each, and keeps each one's IDs in `training.removed_activities`, so the next Update can tell the phone it went.
+  Given the place in the Update a fetch began at, `recordActivitiesFrom` stores nothing removed after it, so a slow fetch never brings back what a newer webhook removed.
+  `removeEveryActivityFrom` removes all of a Provider's, which [connecting another account](../providers/README.md#connecting) does in the same transaction as the new Connection, since the old account's training is not the Athlete's any more.
+  A removal is one small row, kept for good, since a phone that has not asked for months must still hear of it.
 - **Reading.** `activitiesOf` answers every Activity of the Athlete a transaction is for, oldest first.
 - **Fitness, Fatigue and Form.** They come from Training Load alone, so the app works them out from the Activities on the phone, where they open offline and move as soon as an Activity arrives.
   The model is the one Intervals.icu uses: each day, Fitness moves towards that day's total Training Load by 1 - e^(-1/42) of the gap, an exponentially weighted average over about 42 days, and Fatigue by 1 - e^(-1/7), over about 7 days.
