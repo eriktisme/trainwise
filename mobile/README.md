@@ -366,7 +366,7 @@ Under the title, the date and when the phone last updated, the notices about cha
 
 `todayOf` in `src/home/today.ts` finds today's Workouts in the current Season Plan, by the phone's own calendar day, from the same `daysOf` the Week uses, so Home and the Plan tab never disagree.
 Each Workout is a card with its Sport, time and Zone in words, its name, and Done or Missed with a mark, as on the Week; a run or ride shows its intensity strip, and a strength Workout lists its Exercises.
-Under it is why it is planned, from `whyThisWorkout`, and Open workout, which opens the Workout's own screen with a link back to Home.
+Under it is whether it is on the watch, from `watchLine`, why it is planned, from `whyThisWorkout`, and Open workout, which opens the Workout's own screen with a link back to Home.
 A double day shows both, each saying which of the two it is.
 On a Goal Event's day the card is the Goal Event, by name and Priority, and opens it.
 Once an Activity has carried the Workout out, See how it went opens it, with planned against done.
