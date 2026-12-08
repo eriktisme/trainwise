@@ -39,7 +39,9 @@ export function ComparisonHeadline({
 }
 
 const spokenOf = (row: StepRow) =>
-  `${row.name}: planned ${row.planned}, done ${row.done}, ${row.words}`
+  row.planned === ''
+    ? `${row.name}: not done`
+    : `${row.name}: planned ${row.planned}, done ${row.done}, ${row.words}`
 
 function Row({
   row,
@@ -69,7 +71,7 @@ function Row({
           {row.done}
         </Text>
       </View>
-      <Text variant="caption">{row.words}</Text>
+      {row.words === '' ? null : <Text variant="caption">{row.words}</Text>}
     </View>
   )
   return (
@@ -82,9 +84,14 @@ function Row({
       <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
         {row.name}
       </Text>
-      <Text tone="muted" className={`tabular-nums ${stacked ? '' : 'flex-1'}`}>
-        {stacked ? `Planned ${row.planned}` : row.planned}
-      </Text>
+      {stacked && row.planned === '' ? null : (
+        <Text
+          tone="muted"
+          className={`tabular-nums ${stacked ? '' : 'flex-1'}`}
+        >
+          {stacked ? `Planned ${row.planned}` : row.planned}
+        </Text>
+      )}
       {done}
     </View>
   )

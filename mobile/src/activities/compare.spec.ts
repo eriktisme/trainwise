@@ -107,6 +107,32 @@ describe('planned versus done, step by step', () => {
       ['150–160 bpm', '155 bpm', 'on target'],
     ])
   })
+
+  it('shows a planned block that was not done, and counts it in the line above', () => {
+    const short: Comparison = {
+      ...THRESHOLD_RUN,
+      completion: 'partly-completed',
+      steps: [
+        step('work', {
+          pace: { ...BLOCK_PACE, done: 280, verdict: 'on-target' },
+        }),
+        step('work', {}),
+      ],
+    }
+
+    expect(
+      stepRows(short.steps ?? [], 'running').map(({ name, done }) => [
+        name,
+        unbroken(done),
+      ])
+    ).toEqual([
+      ['Block 1', '4:40 /km'],
+      ['Block 2', 'Not done'],
+    ])
+    expect(comparisonHeadline(short, 'running')).toBe(
+      'Partly done · 1 of 2 blocks on pace'
+    )
+  })
 })
 
 describe('the line under an Activity that carried out a Workout', () => {

@@ -76,10 +76,11 @@ const doneText = (measure: Measure, step: Step): string => {
 /** One planned step next to what was done in it, by the measure its Sport is followed by. */
 export interface StepRow {
   readonly name: string
-  readonly planned: string
   readonly done: string
   readonly verdict: Verdict
-  /** The verdict in words, so it is never told by colour alone: "on target", "slower". */
+  /** Empty for a step that was not done, where nothing was planned to show. */
+  readonly planned: string
+  /** The verdict in words, so it is never told by colour alone: "on target", "slower"; empty for a step not done. */
   readonly words: string
 }
 
@@ -90,10 +91,14 @@ export const stepRows = (
 ): readonly StepRow[] => {
   let block = 0
   return steps.flatMap((step): StepRow[] => {
-    const measure = measureOf(step, sport)
-    if (measure === undefined) return []
     if (step.kind === 'work') block += 1
     const name = step.kind === 'work' ? `Block ${block}` : STEP_NAMES[step.kind]
+    const measure = measureOf(step, sport)
+    // The server sends no planned amounts for a step nothing was done in.
+    if (measure === undefined)
+      return [
+        { name, planned: '', done: 'Not done', verdict: 'under', words: '' },
+      ]
     const verdict =
       measure === 'time'
         ? (step.time?.verdict ?? 'on-target')
@@ -132,7 +137,9 @@ export const comparisonHeadline = (
       ? COMPLETED[comparison.trainingLoad?.verdict ?? 'on-target']
       : 'Partly done'
   const work = (comparison.steps ?? []).filter((step) => step.kind === 'work')
-  const measure = work[0] === undefined ? undefined : measureOf(work[0], sport)
+  const measure = work
+    .map((step) => measureOf(step, sport))
+    .find((each) => each !== undefined)
   if (measure === undefined) return done
   const onTarget = work.filter(
     (step) =>
