@@ -7,6 +7,8 @@ import {
 } from 'cloudflare:workers'
 
 import {
+  type Clearing,
+  clearIntervalsCalendar,
   failStalledImports,
   receiveIntervalsWebhook,
   type WebhookEvent,
@@ -421,6 +423,22 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
     )
     log({ service: SERVICE, event: `erasure ${erasure.outcome}` })
     return erasure
+  }
+}
+
+// The API's service binding for a disconnect, which deletes TrainWise's events still to come before the token goes.
+export class IntervalsCalendar extends WorkerEntrypoint<JobsEnv> {
+  async clear(athleteId: string): Promise<Clearing> {
+    const clearing = await withConnection(this.env, (connection) =>
+      clearIntervalsCalendar(
+        connection,
+        athleteId,
+        importSettings(this.env),
+        intervalsBudget(this.env)
+      )
+    )
+    log({ service: SERVICE, event: `calendar ${clearing.outcome}` })
+    return clearing
   }
 }
 

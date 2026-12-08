@@ -36,6 +36,11 @@
       "binding": "ERASURE",
       "service": "trainwise-jobs",
       "entrypoint": "Erasure"
+    },
+    {
+      "binding": "CALENDAR",
+      "service": "trainwise-jobs",
+      "entrypoint": "IntervalsCalendar"
     }
   ],
   "ratelimits": [

@@ -42,6 +42,8 @@ export const deliverWorkoutsMessage = async (
   )
   if (delivering.outcome === 'unavailable')
     throw new RetryLater('IntervalsUnavailable', delivering.retryAfterSeconds)
+  // Another run is sending; this one tries again once that one is done.
+  if (delivering.outcome === 'busy') throw new RetryLater('DeliveryBusy')
   return {
     delivered: await handleOnce(connection, message, noWork),
     outcome: delivering.outcome,

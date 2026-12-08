@@ -32,6 +32,11 @@ export const connections = providersSchema
       connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
       // Set once Intervals.icu refused the token; nothing calls it again until the Athlete connects again.
       lostAt: timestamp('lost_at', { withTimezone: true }),
+      // The one run sending Workouts for this Connection, and until when, so two never interleave.
+      deliveryLease: uuid('delivery_lease'),
+      deliveryLeaseUntil: timestamp('delivery_lease_until', {
+        withTimezone: true,
+      }),
     },
     (table) => [
       primaryKey({ columns: [table.athleteId, table.provider] }),

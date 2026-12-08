@@ -42,6 +42,9 @@ export const postgresAthletesConnections = ({
             sealedAccessToken: connection.sealedAccessToken,
             connectedAt: connection.connectedAt,
             lostAt: connection.lostAt,
+            // A new Connection, so a run sending for the old one holds nothing.
+            deliveryLease: null,
+            deliveryLeaseUntil: null,
           },
         })
     },

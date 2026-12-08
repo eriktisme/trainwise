@@ -39,9 +39,12 @@ beforeAll(async () => {
 })
 
 // Drafts from this Availability and approves it, as the phone does.
-const approvePlan = async (availability: CommandPayload<'setAvailability'>) => {
+const approvePlan = async (
+  availability: CommandPayload<'setAvailability'>,
+  user = USER
+) => {
   const id = uuidv7()
-  const answers = await sendCommands(environment, clerk, USER, [
+  const answers = await sendCommands(environment, clerk, user, [
     command('setAvailability', availability),
     command('draftSeasonPlan', { id, startsOn: today() }),
     command('approveSeasonPlan', { id }),
@@ -54,7 +57,7 @@ const approvePlan = async (availability: CommandPayload<'setAvailability'>) => {
   return id
 }
 
-// The runs and rides the approved plan holds for today and the six days after, wherever the Athlete is.
+// The runs and rides the approved plan holds for the seven days not yet begun anywhere but in the furthest east.
 const plannedOnTheWatch = async (versionId: string) => {
   const [row] = await asOwner(
     ownerUrl,
@@ -62,7 +65,9 @@ const plannedOnTheWatch = async (versionId: string) => {
     [versionId]
   )
   const plan = row?.plan as SeasonPlan
-  const from = new Date(Date.now() - DAY_MS / 2).toISOString().slice(0, 10)
+  const from = new Date(Date.now() + (DAY_MS * 14) / 24)
+    .toISOString()
+    .slice(0, 10)
   const to = new Date(Date.now() + 6 * DAY_MS + (DAY_MS * 14) / 24)
     .toISOString()
     .slice(0, 10)
@@ -94,6 +99,7 @@ const calendar = async () => {
   const { events } = (await athletes.fake('/_fake/events')) as {
     events: {
       id: number
+      external_id: string | null
       start_date_local: string
       type: string
       moving_time: number
@@ -102,8 +108,14 @@ const calendar = async () => {
   return events
 }
 
+// Only the Athlete's own: the fake holds every calendar.
+const eventsOf = async (athlete = athleteId) =>
+  (await calendar()).filter(({ external_id }) =>
+    external_id?.startsWith(`trainwise:${athlete}:`)
+  )
+
 const onCalendar = async () =>
-  (await calendar())
+  (await eventsOf())
     .map((event) => ({
       date: event.start_date_local,
       type: event.type,
@@ -111,11 +123,14 @@ const onCalendar = async () =>
     }))
     .toSorted(byDay)
 
-const deliveriesAre = (done: (rows: { status: string }[]) => boolean) =>
+const deliveriesAre = (
+  done: (rows: { status: string }[]) => boolean,
+  athlete = athleteId
+) =>
   waitForRows(
     ownerUrl,
     `select key, status, failure, event_id from providers.deliveries
-     where athlete_id = '${athleteId}' order by key`,
+     where athlete_id = '${athlete}' order by key`,
     (rows) => done(rows as { status: string }[])
   )
 
@@ -152,7 +167,7 @@ describe("an approved Season Plan on the Athlete's watch", () => {
     expect(await onCalendar()).toEqual(planned)
     expect(
       sent.map(({ event_id }) => Number(event_id)).toSorted((a, b) => a - b)
-    ).toEqual((await calendar()).map(({ id }) => id).toSorted((a, b) => a - b))
+    ).toEqual((await eventsOf()).map(({ id }) => id).toSorted((a, b) => a - b))
   })
 
   it('moves to the days of a newly approved plan: changed Workouts are updated there and removed ones deleted', async () => {
@@ -180,5 +195,41 @@ describe("an approved Season Plan on the Athlete's watch", () => {
     expect(
       (await deliveriesAre(() => true)).map(({ status }) => status)
     ).toEqual(planned.map(() => 'sent'))
+  })
+
+  it('leaves nothing of theirs still to come on the calendar once the Athlete erases their account, even if Intervals.icu was down at first', async () => {
+    const user = 'user_erased_from_the_watch'
+    const erased = await athletes.connectAs(user)
+    await athletes.importEnded(erased)
+    const versionId = await approvePlan(AVAILABILITY, user)
+    const planned = await plannedOnTheWatch(versionId)
+    await deliveriesAre(
+      (rows) =>
+        rows.length === planned.length &&
+        rows.every(({ status }) => status === 'sent'),
+      erased.athleteId
+    )
+    await athletes.fake('/_fake/events/fail', { status: 503, times: 1 })
+
+    const delayed = await athletes.as(user, '/v1/me', { method: 'DELETE' })
+    const whileDown = await eventsOf(erased.athleteId)
+    const erasing = await athletes.as(user, '/v1/me', { method: 'DELETE' })
+
+    expect(planned.length).toBeGreaterThan(0)
+    expect(delayed.status).toBe(503)
+    expect(whileDown).toHaveLength(planned.length)
+    expect(erasing.status).toBe(200)
+    expect(await eventsOf(erased.athleteId)).toEqual([])
+  })
+
+  it('takes its events still to come off the calendar when the Athlete disconnects', async () => {
+    expect(await eventsOf()).not.toEqual([])
+
+    const response = await athletes.as(USER, '/v1/providers/intervals', {
+      method: 'DELETE',
+    })
+
+    expect(response.status).toBe(200)
+    expect(await eventsOf()).toEqual([])
   })
 })

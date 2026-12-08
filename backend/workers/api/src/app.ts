@@ -26,6 +26,7 @@ import {
 } from '@/domain/contexts/athletes'
 import {
   appReturnUrl,
+  type Clearing,
   type Connection,
   disconnectIntervals,
   finishConnectingIntervals,
@@ -77,6 +78,10 @@ export type ApiEnv = Env & {
   // The jobs Worker's Erasure entrypoint, which revokes through the Intervals.icu budget and deletes as trainwise_erasure.
   readonly ERASURE: {
     readonly erase: (athleteId: string, userId: string) => Promise<Erasure>
+  }
+  // The jobs Worker's IntervalsCalendar entrypoint, which deletes TrainWise's events still to come through the Intervals.icu budget.
+  readonly CALENDAR: {
+    readonly clear: (athleteId: string) => Promise<Clearing>
   }
 }
 
@@ -476,6 +481,21 @@ v1.put('/providers/intervals', intervalsBudget, async (c) => {
 })
 
 v1.delete('/providers/intervals', intervalsBudget, async (c) => {
+  // Best effort: leaving TrainWise never waits on Intervals.icu, as revoking does not.
+  const athleteId = await asSignedInAthlete(
+    c,
+    async (athlete) => athlete.athleteId
+  )
+  const clearing = await c.env.CALENDAR.clear(athleteId).catch(
+    (): Clearing => ({ outcome: 'unavailable', retryAfterSeconds: 0 })
+  )
+  if (clearing.outcome !== 'cleared' && clearing.outcome !== 'not connected')
+    log({
+      service: SERVICE,
+      event: 'intervals calendar not cleared',
+      reason: clearing.outcome,
+      route: c.req.routePath,
+    })
   const disconnecting = await disconnectIntervals(
     (work) => asSignedInAthlete(c, work),
     providersSettings(c.env)

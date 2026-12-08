@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import type {
   EnduranceWorkout,
+  GoalEvent,
+  GoalEventWorkout,
   SeasonPlan,
   Step,
   StrengthWorkout,
@@ -28,8 +30,12 @@ const NOW = Date.parse('2027-01-04T09:00:00Z')
 let fetcher: ReturnType<typeof inMemory>
 let connection: StoredConnection | undefined
 let plan: SeasonPlan
+let goalEvents: GoalEvent[]
 let deliveries: Map<string, Delivery>
 let asked: number
+let lease: string | null
+let leases: number
+let onRequest: (path: string) => Promise<void>
 
 const step = (kind: Step['kind'], minutes: number, watts: number): Step => ({
   kind,
@@ -90,8 +96,33 @@ const strength = (date: string): StrengthWorkout => ({
   reasons: [],
 })
 
+const race = (
+  date: string,
+  priority: GoalEvent['priority'],
+  name: string
+): GoalEventWorkout => {
+  const id = `goal-${name}`
+  goalEvents.push({
+    id,
+    name,
+    date,
+    sport: 'running',
+    distanceMeters: 10_000,
+    priority,
+    minimumTarget: { kind: 'finish' },
+    stretchTarget: null,
+  })
+  return {
+    kind: 'goal-event',
+    date,
+    sport: 'running',
+    goalEventId: id,
+    reasons: [],
+  }
+}
+
 const planOf = (
-  ...workouts: (EnduranceWorkout | StrengthWorkout)[]
+  ...workouts: (EnduranceWorkout | StrengthWorkout | GoalEventWorkout)[]
 ): SeasonPlan => ({
   engineVersion: 'test',
   startsOn: '2027-01-04',
@@ -142,12 +173,20 @@ const connected = async () => {
   })
 }
 
-const counted: typeof fetch = (input, init) => {
+const urlOf = (input: Parameters<typeof fetch>[0]): string =>
+  input instanceof Request
+    ? input.url
+    : input instanceof URL
+      ? input.href
+      : input
+
+const counted: typeof fetch = async (input, init) => {
   asked += 1
+  await onRequest(new URL(urlOf(input)).pathname)
   return fetcher(input, init)
 }
 
-const portsFor = async (): Promise<DeliverWorkoutsPorts> => ({
+const portsFor = async (now = NOW): Promise<DeliverWorkoutsPorts> => ({
   athleteId: ATHLETE,
   connections: {
     find: async () => connection,
@@ -156,19 +195,33 @@ const portsFor = async (): Promise<DeliverWorkoutsPorts> => ({
   secrets: await webCryptoSecrets(KEY),
   account: httpIntervalsAthlete(INTERVALS_URL, counted),
   calendar: httpIntervalsCalendar(INTERVALS_URL, counted),
+  newLeaseId: () => `lease-${(leases += 1)}`,
+  claim: async (id) => {
+    if (connection === undefined) return { outcome: 'not connected' }
+    if (lease !== null && lease !== id) return { outcome: 'busy' }
+    lease = id
+    return { outcome: 'claimed', ...connection }
+  },
   read: async () => ({
-    approved: { versionId: 'v1', plan },
+    approved: { versionId: 'v1', plan, goalEvents },
     deliveries: [...deliveries.values()],
   }),
-  mark: async (marked) => {
+  mark: async (held, marked) => {
+    if (lease !== held.id) return false
     for (const each of marked) deliveries.set(each.key, each)
+    return true
   },
-  settle: async (_connectedAt, _versionId, { sent, forgotten }) => {
+  settle: async (held, _versionId, { sent, forgotten }) => {
+    if (lease !== held.id) return false
     for (const each of sent) deliveries.set(each.key, each)
     for (const key of forgotten) deliveries.delete(key)
+    return true
   },
-  budget: { reserve: async () => NOW, pauseUntil: async () => {} },
-  now: () => NOW,
+  release: async (held) => {
+    if (lease === held.id) lease = null
+  },
+  budget: { reserve: async () => now, pauseUntil: async () => {} },
+  now: () => now,
   sleep: async () => {},
 })
 
@@ -177,6 +230,8 @@ const calendar = async () =>
     (await (await fetcher(`${INTERVALS_URL}/_fake/events`)).json()) as {
       events: {
         id: number
+        category: string
+        name: string
         start_date_local: string
         type: string
         moving_time: number
@@ -193,8 +248,12 @@ const statuses = () =>
 
 beforeEach(async () => {
   connection = undefined
+  goalEvents = []
   deliveries = new Map()
   asked = 0
+  lease = null
+  leases = 0
+  onRequest = async () => {}
   await connected()
 })
 
@@ -277,5 +336,98 @@ describe('sending Workouts to the watch', () => {
     expect(statuses()).toEqual([
       { key: '2027-01-04/0', status: 'failed', failure: 'no calendar access' },
     ])
+  })
+
+  it('puts each Goal Event of the next seven days on the calendar as a race of its Priority', async () => {
+    plan = planOf(
+      race('2027-01-05', 'A', 'City 10K'),
+      race('2027-01-07', 'B', 'Club 5K'),
+      race('2027-01-09', 'C', 'Park run')
+    )
+
+    await deliverWorkouts(await portsFor())
+
+    expect(
+      (await calendar()).map(({ start_date_local, category, name }) => [
+        start_date_local,
+        category,
+        name,
+      ])
+    ).toEqual([
+      ['2027-01-05T00:00:00', 'RACE_A', 'City 10K'],
+      ['2027-01-07T00:00:00', 'RACE_B', 'Club 5K'],
+      ['2027-01-09T00:00:00', 'RACE_C', 'Park run'],
+    ])
+  })
+
+  it('never changes a day that may already be past for the Athlete', async () => {
+    // Sunday 09:00 UTC: Sunday is still to come in Honolulu, but past by Monday in Auckland.
+    plan = planOf(ride('2027-01-03'))
+    await deliverWorkouts(await portsFor(NOW - 24 * 60 * 60 * 1000))
+
+    plan = planOf(ride('2027-01-04'))
+    await deliverWorkouts(await portsFor())
+
+    expect(
+      (await calendar()).map(({ start_date_local }) => start_date_local)
+    ).toEqual(['2027-01-03T00:00:00', '2027-01-04T00:00:00'])
+  })
+
+  it('forgets the Deliveries of days past everywhere, even with nothing to send', async () => {
+    plan = planOf(ride('2027-01-04'))
+    await deliverWorkouts(await portsFor())
+    deliveries.set('2026-12-28/0', {
+      key: '2026-12-28/0',
+      date: '2026-12-28',
+      status: 'sent',
+      failure: null,
+      eventId: '1',
+      content: null,
+    })
+
+    const outcome = await deliverWorkouts(await portsFor())
+
+    expect(outcome.outcome).toBe('in step')
+    expect(statuses().map(({ key }) => key)).toEqual(['2027-01-04/0'])
+  })
+
+  it('keeps the event ID it knew when Intervals.icu answers an update without its external ID', async () => {
+    plan = planOf(ride('2027-01-04'))
+    await deliverWorkouts(await portsFor())
+    const [before] = await calendar()
+    const answerWithoutExternalIds = fetcher
+    fetcher = async (input, init) => {
+      const response = await answerWithoutExternalIds(input, init)
+      if (!urlOf(input).includes('/events/bulk?')) return response
+      const events = (await response.json()) as object[]
+      return Response.json(
+        events.map((event) => ({ ...event, external_id: null }))
+      )
+    }
+
+    plan = planOf(ride('2027-01-04', 90))
+    const outcome = await deliverWorkouts(await portsFor())
+
+    expect(outcome.outcome).toBe('delivered')
+    expect(deliveries.get('2027-01-04/0')).toMatchObject({
+      status: 'sent',
+      eventId: String(before?.id),
+    })
+  })
+
+  it('sends nothing while another run for the Athlete is sending, so an older plan never lands last', async () => {
+    plan = planOf(ride('2027-01-04'))
+    let second: Promise<unknown> = Promise.resolve()
+    onRequest = async (path) => {
+      if (path.endsWith('/events/bulk')) {
+        onRequest = async () => {}
+        second = deliverWorkouts(await portsFor())
+      }
+    }
+
+    await deliverWorkouts(await portsFor())
+
+    expect(await second).toEqual({ outcome: 'busy' })
+    expect(asked).toBe(1)
   })
 })

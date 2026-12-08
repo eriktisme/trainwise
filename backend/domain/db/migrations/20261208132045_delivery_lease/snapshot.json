@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "72dc81d0-36ef-45a3-a23e-7c25f94c38cf",
+  "prevIds": [
+    "b46bf1f4-af75-4ac6-ac54-5feb8567d3f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "providers",
+        "connections",
+        "delivery_lease"
+      ],
+      "writes": [
+        "s|col|providers.connections.delivery_lease",
+        "n|col|providers.connections.delivery_lease",
+        "e|col|providers.connections.delivery_lease"
+      ],
+      "reads": [
+        "n|tbl|providers.connections",
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "providers",
+        "connections",
+        "delivery_lease_until"
+      ],
+      "writes": [
+        "s|col|providers.connections.delivery_lease_until",
+        "n|col|providers.connections.delivery_lease_until",
+        "e|col|providers.connections.delivery_lease_until"
+      ],
+      "reads": [
+        "n|tbl|providers.connections",
+        "n|sch|providers"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "delivery_lease",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "delivery_lease_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

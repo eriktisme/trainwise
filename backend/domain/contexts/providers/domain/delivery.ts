@@ -1,5 +1,6 @@
 import type {
   EnduranceWorkout,
+  GoalEvent,
   IntervalSet,
   SeasonPlan,
   Step,
@@ -24,7 +25,7 @@ export type DeliveryFailure = (typeof DELIVERY_FAILURES)[number]
 
 /** One Workout's Delivery to Intervals.icu, as TrainWise keeps it. */
 export interface Delivery {
-  /** The Workout's day and its place among that day's endurance Workouts, such as `2026-12-09/0`. */
+  /** The Workout's day and its place among that day's runs and rides, such as `2026-12-09/0`, or its day and Goal Event, `2026-12-09/race-{id}`. */
   readonly key: string
   readonly date: string
   readonly status: DeliveryStatus
@@ -35,14 +36,14 @@ export interface Delivery {
   readonly content: string | null
 }
 
-/** A planned workout as Intervals.icu's bulk events endpoint takes it, its `EventEx`. */
+/** A planned workout or race as Intervals.icu's bulk events endpoint takes it, its `EventEx`. */
 export interface IntervalsEvent {
-  readonly category: 'WORKOUT'
+  readonly category: 'WORKOUT' | 'RACE_A' | 'RACE_B' | 'RACE_C'
   readonly start_date_local: string
   readonly type: 'Run' | 'Ride'
   readonly name: string
-  readonly description: string
-  readonly moving_time: number
+  readonly description?: string
+  readonly moving_time?: number
   readonly external_id: string
 }
 
@@ -64,12 +65,18 @@ const AHEAD_MS = 14 * 60 * 60 * 1000
 
 const dayAt = (ms: number): string => new Date(ms).toISOString().slice(0, 10)
 
-/** Today and the six days after, from the earliest today anywhere to the latest, since the Athlete's time zone is unknown. */
-export const deliveryWindow = (
-  now: Date
-): { readonly from: string; readonly to: string } => ({
-  from: dayAt(now.getTime() - BEHIND_MS),
+/** The days a Delivery may change, and the day before which its records are forgotten. */
+export interface DeliveryWindow {
+  readonly from: string
+  readonly to: string
+  readonly forgetBefore: string
+}
+
+// The time zone is unknown, so only days not yet begun anywhere but in the furthest east, never one already past for the Athlete.
+export const deliveryWindow = (now: Date): DeliveryWindow => ({
+  from: dayAt(now.getTime() + AHEAD_MS),
   to: dayAt(now.getTime() + AHEAD_MS + 6 * DAY_MS),
+  forgetBefore: dayAt(now.getTime() - BEHIND_MS),
 })
 
 const TITLES: Readonly<Record<TemplateName, string>> = {
@@ -153,20 +160,52 @@ export const workoutText = (workout: EnduranceWorkout): string =>
 export const externalIdOf = (athleteId: string, key: string): string =>
   `trainwise:${athleteId}:${key}`
 
-/** The runs and rides of the window; strength stays in the app, since the watch cannot track sets, and a Goal Event is raced. */
+const wantedOf = (
+  athleteId: string,
+  key: string,
+  date: string,
+  event: Omit<IntervalsEvent, 'start_date_local' | 'external_id'>
+): Wanted => {
+  const full: IntervalsEvent = {
+    ...event,
+    start_date_local: `${date}T00:00:00`,
+    external_id: externalIdOf(athleteId, key),
+  }
+  return { key, date, event: full, content: canonical(full) }
+}
+
+/** The runs, rides and Goal Events of the window; strength stays in the app, since the watch cannot track sets. */
 export const wantedEvents = (
   athleteId: string,
   plan: SeasonPlan,
-  window: { readonly from: string; readonly to: string }
+  goalEvents: readonly GoalEvent[],
+  window: DeliveryWindow
 ): Wanted[] => {
   const perDay = new Map<string, number>()
   const wanted: Wanted[] = []
   for (const phase of plan.phases)
     for (const week of phase.weeks)
       for (const workout of week.workouts) {
-        if (workout.kind === 'strength' || workout.kind === 'goal-event')
-          continue
+        if (workout.kind === 'strength') continue
         if (workout.date < window.from || workout.date > window.to) continue
+        if (workout.kind === 'goal-event') {
+          const goal = goalEvents.find(({ id }) => id === workout.goalEventId)
+          if (goal === undefined) continue
+          // Keyed by its Goal Event, so a race never shifts the places of the day's runs and rides.
+          wanted.push(
+            wantedOf(
+              athleteId,
+              `${workout.date}/race-${goal.id}`,
+              workout.date,
+              {
+                category: `RACE_${goal.priority}`,
+                type: goal.sport === 'running' ? 'Run' : 'Ride',
+                name: goal.name,
+              }
+            )
+          )
+          continue
+        }
         const place = perDay.get(workout.date) ?? 0
         perDay.set(workout.date, place + 1)
         const key = `${workout.date}/${place}`
@@ -195,14 +234,14 @@ export interface DeliveryChanges {
   readonly send: readonly Wanted[]
   /** Workouts no longer planned on a day still to come, to delete at Intervals.icu. */
   readonly remove: readonly Delivery[]
-  /** Deliveries of days already past, forgotten here and left as they are there. */
+  /** Deliveries of days past everywhere, forgotten here and left as they are there. */
   readonly forget: readonly Delivery[]
 }
 
 export const changesFor = (
   wanted: readonly Wanted[],
   delivered: readonly Delivery[],
-  window: { readonly from: string }
+  window: DeliveryWindow
 ): DeliveryChanges => {
   const byKey = new Map(delivered.map((each) => [each.key, each]))
   const wantedKeys = new Set(wanted.map(({ key }) => key))
@@ -214,6 +253,6 @@ export const changesFor = (
     remove: delivered.filter(
       ({ key, date }) => date >= window.from && !wantedKeys.has(key)
     ),
-    forget: delivered.filter(({ date }) => date < window.from),
+    forget: delivered.filter(({ date }) => date < window.forgetBefore),
   }
 }
