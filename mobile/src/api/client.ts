@@ -4,6 +4,7 @@ import Constants from 'expo-constants'
 import type { z } from 'zod'
 
 import { failureOf } from './status'
+import { phoneTimeZone } from './time-zone'
 
 const API_URL: unknown = Constants.expoConfig?.extra?.apiUrl
 
@@ -60,8 +61,7 @@ export const callApi = async <T>(
       method: change?.method,
       headers: {
         Authorization: `Bearer ${token}`,
-        // Read on each request, so a phone that travelled names its new zone at once.
-        [TIME_ZONE_HEADER]: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        [TIME_ZONE_HEADER]: phoneTimeZone(),
         ...(json ? { 'Content-Type': 'application/json' } : {}),
       },
       body: json ? JSON.stringify(change.body) : undefined,

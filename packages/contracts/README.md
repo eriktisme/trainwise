@@ -56,7 +56,7 @@ An Athlete may have at most 100 at once, which the planning context enforces, so
 A phone that missed a change, or was reinstalled, has them all after its next Update.
 If that limit ever needs to rise much past 100, Goal Events should move to the cursor instead, with a time each one last changed.
 
-Every request from the app names the phone's IANA time zone, such as `Europe/Amsterdam`, in its `Time-Zone` header, `TIME_ZONE_HEADER`, read from `Intl` each time, so a phone that travelled names its new zone with its next request.
+Every request from the app names the phone's IANA time zone, such as `Europe/Amsterdam`, in its `Time-Zone` header, `TIME_ZONE_HEADER`, read from the system each time, so a phone that travelled names its new zone with its next request.
 The API keeps it from each Update, as the Athlete's time zone, which [`athletes`](../../backend/domain/contexts/athletes/README.md#time-zone) describes; a zone it does not know is ignored, and the last good one stays.
 A header rather than a Command, since only the latest zone matters: a Command queued on an offline phone could arrive after a newer zone and undo it, and the header needs nothing stored on the phone.
 
