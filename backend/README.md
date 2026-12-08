@@ -478,6 +478,14 @@ It also makes the DNS records the production Clerk instance asks for, listed in 
 The jobs Worker gets no address at all: `workersDev` is off, since only its Cron Triggers, its queues and the API's service binding call it.
 Alchemy keeps its record of what is deployed in the Cloudflare account, so every deploy sees the same state.
 
+### Reading production's logs
+
+When something goes wrong for an athlete, the API's and the jobs Worker's logs say why.
+The repository's `.mcp.json` gives Claude Code a Cloudflare connection of its own, `cloudflare-trainwise`, so an agent can read them.
+It is kept apart from any Cloudflare connection you use for other work, because each connection signs in to the accounts it was allowed when it was set up.
+The first time, run `/mcp` in Claude Code, choose `cloudflare-trainwise`, and in the browser allow only the account TrainWise deploys to.
+Where the consent screen lets you choose permissions, give it read access only: an agent reads logs through it, and a deploy only ever happens through the Deploy workflow.
+
 ## Edge rules and budgets
 
 A public address is scanned by bots within hours of going live, and one account in a loop, or one person abusing the API, could run up costs for everyone.
