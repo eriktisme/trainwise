@@ -27,8 +27,8 @@ export const addFakeCalendar = (
 ) => {
   const events = new Map<number, FakeEvent>()
   let nextId = 70_001
-  // Statuses the next writes answer with, before any is applied.
-  const failing: number[] = []
+  // Statuses the next writes answer with, before they are applied, or after when the answer is what gets lost.
+  const failing: { status: number; applied: boolean }[] = []
   let writes = 0
 
   const writer = (authorization: string | undefined, athleteId: string) => {
@@ -45,8 +45,8 @@ export const addFakeCalendar = (
 
   app.post('/api/v1/athlete/:id/events/bulk', async (c) => {
     const failure = failing.shift()
-    if (failure !== undefined)
-      return c.json({ error: 'failing' }, failure as 503)
+    if (failure?.applied === false)
+      return c.json({ error: 'failing' }, failure.status as 503)
     const athleteId = writer(c.req.header('Authorization'), c.req.param('id'))
     if (typeof athleteId === 'number') return c.json({}, athleteId as 401)
     writes += 1
@@ -66,6 +66,8 @@ export const addFakeCalendar = (
       events.set(id, stored)
       return stored
     })
+    if (failure !== undefined)
+      return c.json({ error: 'failing' }, failure.status as 503)
     return c.json(
       answered.map(({ athleteId: _athlete, ...event }) => ({
         ...event,
@@ -77,7 +79,7 @@ export const addFakeCalendar = (
   app.put('/api/v1/athlete/:id/events/bulk-delete', async (c) => {
     const failure = failing.shift()
     if (failure !== undefined)
-      return c.json({ error: 'failing' }, failure as 503)
+      return c.json({ error: 'failing' }, failure.status as 503)
     const athleteId = writer(c.req.header('Authorization'), c.req.param('id'))
     if (typeof athleteId === 'number') return c.json({}, athleteId as 401)
     writes += 1
@@ -110,13 +112,18 @@ export const addFakeCalendar = (
     })
   )
 
-  // For tests: the next `times` writes to a calendar fail with `status`, such as 503.
+  // For tests: the next `times` writes fail with `status`, such as 503; with `applied`, a sent event is kept and only the answer fails.
   app.post('/_fake/events/fail', async (c) => {
-    const { status, times } = await c.req.json<{
+    const {
+      status,
+      times,
+      applied = false,
+    } = await c.req.json<{
       status: number
       times: number
+      applied?: boolean
     }>()
-    for (let i = 0; i < times; i += 1) failing.push(status)
+    for (let i = 0; i < times; i += 1) failing.push({ status, applied })
     return c.json({ failing: failing.length })
   })
 }
