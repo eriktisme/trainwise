@@ -243,16 +243,16 @@ describe('an Update with a Season Plan', () => {
       { name: 'draftSeasonPlan', payload: { id: newest, startsOn: today } }
     )
 
-    const [page] = await everyPage('user_updates_season_plan')
+    const [plans] = await everyPage('user_updates_season_plan')
     const [none] = await everyPage('user_updates_no_season_plan')
 
-    expect(page?.seasonPlans?.current).toMatchObject({
+    expect(plans?.seasonPlans?.current).toMatchObject({
       id: first,
       approvedAt: expect.any(String),
       startsOn: today,
     })
-    expect(page?.seasonPlans?.current?.phases.length).toBeGreaterThan(0)
-    expect(page?.seasonPlans?.draft).toMatchObject({
+    expect(plans?.seasonPlans?.current?.phases.length).toBeGreaterThan(0)
+    expect(plans?.seasonPlans?.draft).toMatchObject({
       id: newest,
       basedOnId: first,
       approvedAt: null,
