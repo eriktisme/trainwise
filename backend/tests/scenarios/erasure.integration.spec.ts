@@ -15,6 +15,7 @@ import { migratedDatabase } from '@/tests/database'
 import { handledOf, rowsOf } from '@/tests/erasure'
 import { importing } from '@/tests/importing'
 import { asOwner, waitForRows } from '@/tests/jobs'
+import { inDays } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -41,10 +42,11 @@ const command = <N extends CommandName>(
   createdAt: new Date().toISOString(),
 })
 
-// Everything an Athlete can tell TrainWise or have it bring in: a Connection, its Import, Activities, Thresholds, a Goal Event, Availability, time off, an approved Season Plan and the Workouts it sent, and the messages and Commands that carried them.
-const athleteWithEverything = async (userId: string) => {
+type Connection = Awaited<ReturnType<typeof athletes.connectAs>>
+
+// Everything an Athlete can tell TrainWise or have it bring in: a Connection's Import, Activities, Thresholds, a Goal Event, Availability, time off, an approved Season Plan and the Workouts it sent, and the messages and Commands that carried them.
+const everythingOf = async (userId: string, connection: Connection) => {
   const draft = uuidv7()
-  const connection = await athletes.connectAs(userId)
   await athletes.importEnded(connection)
   const answers = CommandAnswers.parse(
     await (
@@ -55,7 +57,8 @@ const athleteWithEverything = async (userId: string) => {
             command('addGoalEvent', {
               id: uuidv7(),
               name: 'Autumn marathon',
-              date: '2099-10-10',
+              // Near, as Base fills every Week before a far-off race and makes the plan slow to draft.
+              date: inDays(182),
               sport: 'running',
               distanceMeters: 42_195,
               priority: 'A',
@@ -96,14 +99,6 @@ const athleteWithEverything = async (userId: string) => {
     'accepted',
     'accepted',
   ])
-  // Every message handled, those starting the Import and copying the Thresholds and those drafting after a change, so none lands mid-test.
-  await waitForRows(
-    ownerUrl,
-    `select m.id from outbox.messages m
-     left join outbox.handled_messages h on h.message_id = m.id
-     where m.athlete_id = '${connection.athleteId}' and h.message_id is null`,
-    (rows) => rows.length === 0
-  )
   return connection.athleteId
 }
 
@@ -128,6 +123,7 @@ const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
   await athletes.fake('/_fake/activities/i9001/delete', {})
   await webhook('ACTIVITY_DELETED')
   await stored(athleteIds.length, 'training.removed_activities')
+  // Every message handled, those drafting after a change 2 s later included, so none lands mid-test.
   await waitForRows(
     ownerUrl,
     `select m.id from outbox.messages m
@@ -152,8 +148,13 @@ const tokens = async () =>
 
 describe('erasing an account', () => {
   it('revokes the token, deletes every row of that Athlete and none of another, and deletes the User at Clerk', async () => {
-    const erased = await athleteWithEverything('user_erased')
-    const kept = await athleteWithEverything('user_kept')
+    // One after the other, so the fake issues their tokens in this order.
+    const erasedConnection = await athletes.connectAs('user_erased')
+    const keptConnection = await athletes.connectAs('user_kept')
+    const [erased, kept] = await Promise.all([
+      everythingOf('user_erased', erasedConnection),
+      everythingOf('user_kept', keptConnection),
+    ])
     await bothRemoveAnActivity([erased, kept])
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
