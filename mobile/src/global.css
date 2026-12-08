@@ -35,6 +35,9 @@
       --color-caution: #b45309;
       --color-caution-soft: #fef3e2;
 
+      /* An action that destroys something for good; the background colour on it reads 6.5:1. */
+      --color-danger: #b91c1c;
+
       /* A sheet over the screen, a surface raised inside it, and the dimmed backdrop behind it. */
       --color-sheet: #ffffff;
       --color-sheet-raised: #f4f4f5;
@@ -87,6 +90,9 @@
       --color-positive-soft: #15271a;
       --color-caution: #fbbf24;
       --color-caution-soft: #2a2110;
+
+      /* The background colour on it reads 6.9:1. */
+      --color-danger: #f87171;
 
       /* Dark shows depth with lighter surfaces, as shadows barely show on it. */
       --color-sheet: #18181c;

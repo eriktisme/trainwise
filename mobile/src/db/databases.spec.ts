@@ -15,6 +15,7 @@ import { phoneDatabases } from './databases'
 // Files in a folder of their own, opened and migrated as the app does on the phone.
 const onThisPhone = () => {
   const folder = mkdtempSync(join(tmpdir(), 'phone-'))
+  const reported: unknown[] = []
   const databases = phoneDatabases<PhoneDatabase>(
     (name) => {
       const client = new Database(join(folder, name))
@@ -24,10 +25,12 @@ const onThisPhone = () => {
       })
       return { db, ready: Promise.resolve(), close: () => client.close() }
     },
-    (name) => rmSync(join(folder, name))
+    (name) => rmSync(join(folder, name)),
+    (error) => reported.push(error)
   )
   return {
     databases,
+    reported,
     onPhone: (name: string) => existsSync(join(folder, name)),
   }
 }
@@ -77,5 +80,33 @@ describe('erasing an account', () => {
 
     expect(onPhone('trainwise-user_b.db')).toBe(true)
     expect(readOutbox(reopened).waiting).toBe(0)
+  })
+
+  it('stops syncing while the account is erased, keeps the file open, and starts again only once', async () => {
+    const { databases } = onThisPhone()
+    const db = await databases.open('user_a', ignore)
+    let syncing = true
+    databases.onClose(db, () => {
+      syncing = false
+    })
+
+    databases.pause('user_a')
+    const outbox = readOutbox(db)
+    const first = databases.resume('user_a')
+    const second = databases.resume('user_a')
+
+    expect(syncing).toBe(false)
+    expect(outbox.waiting).toBe(0)
+    expect(first).toBe(db)
+    expect(second).toBeUndefined()
+  })
+
+  it('reports a file that would not delete, rather than failing the end of erasing', async () => {
+    const { databases, reported } = onThisPhone()
+    await databases.open('user_a', ignore)
+    databases.forget('user_a')
+
+    expect(() => databases.forget('user_a')).not.toThrow()
+    expect(reported).toHaveLength(1)
   })
 })

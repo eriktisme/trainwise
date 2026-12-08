@@ -1,4 +1,4 @@
-import { useAuth } from '@clerk/expo'
+import { getClerkInstance, isClerkAPIResponseError, useAuth } from '@clerk/expo'
 import { ErasedAccount } from '@repo/contracts'
 import { getNetworkStateAsync } from 'expo-network'
 import { router } from 'expo-router'
@@ -10,10 +10,13 @@ import {
   type ErasingIntent,
   nextErasing,
   noteErased,
+  settleErasure,
   START,
 } from '@/account/erasure'
+import { erasureMarker } from '@/account/erasure-marker'
 import { callApi } from '@/api/client'
-import { forgetPhoneDatabase } from '@/db/database'
+import { pausedDatabase, pauseSyncing } from '@/db/database'
+import { syncInBackground } from '@/update/sync'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ListRow } from '@/ui/list-row'
@@ -48,17 +51,26 @@ const FAILURES = {
     title: 'Deleting needs a connection',
     message: 'Nothing was deleted. Connect to the internet, then try again.',
   },
-  unavailable: {
-    title: 'Not finished yet',
-    message:
-      'TrainWise could not reach Intervals.icu or its sign-in service, so your account is not fully deleted. Try again in a minute; it carries on where it stopped.',
-  },
   synthetic: {
     title: 'This athlete is made up',
     message:
       'A made-up athlete, kept for demos, cannot be deleted this way. Nothing was deleted.',
   },
 } as const
+
+// Names the wait the API asked for, or a minute when it named none.
+const unavailable = (retryAfterSeconds = 60) => {
+  const wait =
+    retryAfterSeconds < 60
+      ? `${retryAfterSeconds} seconds`
+      : retryAfterSeconds === 60
+        ? 'a minute'
+        : `${Math.ceil(retryAfterSeconds / 60)} minutes`
+  return {
+    title: 'Not finished yet',
+    message: `TrainWise could not reach Intervals.icu or its sign-in service, so your account is not fully deleted. Try again in ${wait}; it carries on where it stopped.`,
+  }
+}
 
 /**
  * Deletes the Athlete's account, after asking twice and naming what goes:
@@ -77,12 +89,34 @@ export default function DeleteAccountScreen() {
               network.isInternetReachable !== false
             )
           },
+          begin: () => {
+            if (userId == null) return
+            erasureMarker.mark(userId)
+            pauseSyncing(userId)
+          },
           erase: () => callApi('/v1/me', ErasedAccount, { method: 'DELETE' }),
+          userGone: async () => {
+            try {
+              await getClerkInstance().user?.reload()
+              return false
+            } catch (error) {
+              return (
+                isClerkAPIResponseError(error) &&
+                (error.status === 401 || error.status === 404)
+              )
+            }
+          },
           finish: async () => {
             noteErased(true)
             // Clerk has already deleted the User, so its own sign-out may fail; the phone forgets them anyway.
             await signOut().catch(() => undefined)
-            if (userId != null) forgetPhoneDatabase(userId)
+            settleErasure(erasureMarker, null)
+          },
+          keep: () => {
+            if (userId == null) return
+            erasureMarker.clear()
+            const db = pausedDatabase(userId)
+            if (db !== undefined) syncInBackground(db)
           },
         },
         intent
@@ -115,7 +149,11 @@ export default function DeleteAccountScreen() {
         </Card>
         {erasing.step === 'failed' ? (
           <View testID={`delete-account-${erasing.reason}`}>
-            <ErrorState {...FAILURES[erasing.reason]} />
+            <ErrorState
+              {...(erasing.reason === 'unavailable'
+                ? unavailable(erasing.retryAfterSeconds)
+                : FAILURES[erasing.reason])}
+            />
           </View>
         ) : null}
         {busy ? (

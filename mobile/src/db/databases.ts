@@ -22,14 +22,17 @@ export const fileName = (userId: string): string => `trainwise-${userId}.db`
  */
 export const phoneDatabases = <Db>(
   open: (name: string) => OpenedFile<Db>,
-  remove: (name: string) => void
+  remove: (name: string) => void,
+  report: (error: unknown) => void
 ) => {
   const opened = new Map<string, Entry<Db>>()
+  const paused = new Set<string>()
 
   const close = (userId: string): void => {
     const entry = opened.get(userId)
     if (entry === undefined) return
     opened.delete(userId)
+    paused.delete(userId)
     entry.onClose.forEach((stop) => stop())
     entry.file.close()
   }
@@ -59,10 +62,27 @@ export const phoneDatabases = <Db>(
       return entry.ready
     },
     close,
+    /** Stops the work tied to the person's database, such as syncing, and keeps it open for the screens showing it. */
+    pause: (userId: string): void => {
+      const entry = opened.get(userId)
+      if (entry === undefined || paused.has(userId)) return
+      paused.add(userId)
+      entry.onClose.splice(0).forEach((stop) => stop())
+    },
+    /** The person's database, once, if `pause` stopped its work, for the caller to start it again. */
+    resume: (userId: string): Db | undefined => {
+      if (!paused.delete(userId)) return undefined
+      return opened.get(userId)?.file.db
+    },
     /** Closes the person's database and deletes its file, once their account is erased. */
     forget: (userId: string): void => {
       close(userId)
-      remove(fileName(userId))
+      // The account is gone either way, so a file that would not delete is reported, not shown.
+      try {
+        remove(fileName(userId))
+      } catch (error) {
+        report(error)
+      }
     },
     /** Runs `stop` when the database closes, or at once if it already has, for work tied to it such as sending. */
     onClose: (db: Db, stop: () => void): void => {

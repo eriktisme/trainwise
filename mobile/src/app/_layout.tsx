@@ -1,12 +1,15 @@
 import '../global.css'
 
-import { ClerkProvider, useAuth } from '@clerk/expo'
+import { ClerkProvider, getClerkInstance, useAuth } from '@clerk/expo'
 import { tokenCache } from '@clerk/expo/token-cache'
 import * as Sentry from '@sentry/react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaListener } from 'react-native-safe-area-context'
 import { Uniwind } from 'uniwind'
+
+import { settleErasure } from '@/account/erasure'
+import { erasureMarker } from '@/account/erasure-marker'
 
 // No DSN in development, so nothing local reaches Sentry.
 Sentry.init({
@@ -22,6 +25,12 @@ const publishableKey: string = (() => {
     )
   return key
 })()
+
+// The same options ClerkProvider passes, so this is its one instance; who is signed in settles an unfinished erasure, out of render.
+getClerkInstance({ publishableKey, tokenCache }).addListener(({ user }) => {
+  // Undefined while Clerk loads; null once signed out.
+  if (user !== undefined) settleErasure(erasureMarker, user?.id ?? null)
+})
 
 /*
  * A session with tasks still to finish, such as choosing a username, counts

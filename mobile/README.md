@@ -170,12 +170,18 @@ Delete my account opens `delete-account`, which lists what goes, in the Athlete'
 It is open whether or not Intervals.icu is connected, and swiping back is off while it works.
 
 Erasing happens on the server, so it is the one thing in the app that waits on the network: with no connection it says so and sends nothing.
+Before it sends, the app stops syncing, so no change or Update reaches the server while the account goes, and notes on the phone, outside the person's own file, whose erasure began.
 While it runs, the screen shows Deleting your account in place of the buttons.
-If TrainWise could not finish, such as when Intervals.icu did not answer, it says so, with Try again, which carries on where the server stopped.
-A Synthetic Athlete is never deleted this way, and the screen says so.
+If TrainWise could not finish, such as when Intervals.icu did not answer, it says so, with the wait the server asked for and Try again, which carries on where the server stopped.
+Any other refusal counts as not finished too, since only a 403 means a Synthetic Athlete, which is never deleted this way, and the screen says so.
+Keep my account starts syncing again.
 
 Once TrainWise answers that the account is erased, the app signs out and deletes the phone's own database file for that person, and the sign-in screen says the account is deleted until someone signs in again.
+An answer of signed out counts as erased only when Clerk itself says the session or the User is gone; otherwise the phone keeps its file and the screen says it is not finished.
+If the answer never arrives, because the app was killed or the connection dropped after the server finished, the note stays: at the next launch, or when who is signed in changes, a person it names who no longer has a session has their file deleted and the sign-in screen says the account is deleted.
+So signing out after an erasure that began and never finished deletes the file too; what it held is still on the server for as long as the account is.
 The decision logic lives in `src/account/erasure.ts`, with its spec, and `maestro/delete-account.yaml` walks through it.
+The confirming button uses the `danger` colour, red in both themes, which its label reads on at 6.5:1 in light and 6.9:1 in dark.
 
 ## When you can train and time off
 

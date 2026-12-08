@@ -16,7 +16,7 @@ const VARIANTS = {
     label: 'text-md font-medium text-foreground',
   },
   destructive: {
-    box: 'min-h-12 rounded-lg bg-caution px-4',
+    box: 'min-h-12 rounded-lg bg-danger px-4',
     label: 'text-base font-semibold text-background',
   },
   plain: {
