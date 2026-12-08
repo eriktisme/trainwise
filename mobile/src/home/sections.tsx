@@ -124,11 +124,21 @@ const MARK_BOXES = {
 function DayMark({ day }: { readonly day: GlanceDay }) {
   const ring = day.isToday ? 'border-2 border-accent' : MARK_BOXES[day.mark]
   return (
-    <View className={`size-8 items-center justify-center rounded-full ${day.mark === 'done' ? MARK_BOXES.done : ring}`}>
+    <View
+      className={`size-8 items-center justify-center rounded-full ${day.mark === 'done' ? MARK_BOXES.done : ring}`}
+    >
       {day.mark === 'done' ? (
-        <Icon name="check" className="size-4" colorClassName="accent-background" />
+        <Icon
+          name="check"
+          className="size-4"
+          colorClassName="accent-background"
+        />
       ) : day.mark === 'missed' ? (
-        <Icon name="cross" className="size-3.5" colorClassName="accent-caution" />
+        <Icon
+          name="cross"
+          className="size-3.5"
+          colorClassName="accent-caution"
+        />
       ) : day.mark === 'rest' ? (
         <View className="h-0.5 w-2.5 rounded-full bg-border" />
       ) : day.isToday ? (

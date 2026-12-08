@@ -64,7 +64,9 @@ export type Today =
   | {
       readonly kind: 'rest'
       /** The next Workout, or undefined when none is left. */
-      readonly next: { readonly day: string; readonly title: string } | undefined
+      readonly next:
+        | { readonly day: string; readonly title: string }
+        | undefined
     }
   | {
       readonly kind: 'training'

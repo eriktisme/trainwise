@@ -150,7 +150,11 @@ export function TodayPlan({
           <WorkoutCard
             key={workout.key}
             workout={workout}
-            of={day.workouts.length > 1 ? `${at + 1} of ${day.workouts.length}` : undefined}
+            of={
+              day.workouts.length > 1
+                ? `${at + 1} of ${day.workouts.length}`
+                : undefined
+            }
             activity={trained.find(
               ({ workoutId }) =>
                 workoutId !== null && workoutId === workout.planned.id
@@ -234,16 +238,24 @@ function Quiet({
           {message}
         </Text>
       </View>
-      {action === undefined ? null : (
-        <Button label={action} onPress={toPlan} />
-      )}
+      {action === undefined ? null : <Button label={action} onPress={toPlan} />}
     </Card>
   )
 }
 
 const MARKS = {
-  done: { icon: 'check', words: 'Done', tone: 'text-positive', color: 'accent-positive' },
-  missed: { icon: 'caution', words: 'Missed', tone: 'text-caution', color: 'accent-caution' },
+  done: {
+    icon: 'check',
+    words: 'Done',
+    tone: 'text-positive',
+    color: 'accent-positive',
+  },
+  missed: {
+    icon: 'caution',
+    words: 'Missed',
+    tone: 'text-caution',
+    color: 'accent-caution',
+  },
 } as const
 
 function WorkoutCard({
@@ -257,7 +269,8 @@ function WorkoutCard({
   /** The Activity that carried it out, once one has. */
   readonly activity: Trained | undefined
 }) {
-  const eyebrow = of === undefined ? workout.detail : `${of} · ${workout.detail}`
+  const eyebrow =
+    of === undefined ? workout.detail : `${of} · ${workout.detail}`
   const mark =
     workout.status === 'done' || workout.status === 'missed'
       ? MARKS[workout.status]
@@ -266,10 +279,7 @@ function WorkoutCard({
     <Card>
       <View testID="home-today" className="gap-3">
         <View className="gap-1">
-          <Text
-            variant="caption"
-            accessibilityLabel={spokenDetail(eyebrow)}
-          >
+          <Text variant="caption" accessibilityLabel={spokenDetail(eyebrow)}>
             {eyebrow}
           </Text>
           <NativeText
@@ -300,7 +310,11 @@ function WorkoutCard({
         {workout.exercises.length === 0 ? null : (
           <View className="gap-0.5">
             {workout.exercises.map(({ key, text }) => (
-              <Text key={key} variant="caption" accessibilityLabel={spokenDetail(text)}>
+              <Text
+                key={key}
+                variant="caption"
+                accessibilityLabel={spokenDetail(text)}
+              >
                 {text}
               </Text>
             ))}

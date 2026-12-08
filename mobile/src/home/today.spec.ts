@@ -148,10 +148,7 @@ describe('the week at a glance', () => {
   })
 
   it('reads a double day as done only once both Workouts are', () => {
-    const plan = planOf([
-      run,
-      workout(TUESDAY, 'strength', 40, { id: 'gym' }),
-    ])
+    const plan = planOf([run, workout(TUESDAY, 'strength', 40, { id: 'gym' })])
     const half = weekGlance(
       plan,
       [],
