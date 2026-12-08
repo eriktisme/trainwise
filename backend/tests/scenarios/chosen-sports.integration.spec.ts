@@ -60,7 +60,7 @@ describe('The chooseSports Command', () => {
       'accepted',
     ])
     expect(page.chosenSports).toEqual({ sports: ['cycling', 'strength'] })
-    expect((stored?.engine_input as PlanInput).sports).toEqual([
+    expect((stored?.engine_input as PlanInput | undefined)?.sports).toEqual([
       'cycling',
       'strength',
     ])
