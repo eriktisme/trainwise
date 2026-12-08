@@ -72,7 +72,9 @@ export const workoutOnDay = (workout: Replaceable, weekday: string): string =>
 /** The three answers, as the Athlete picks one: in place of a Workout, when there is one to name, extra, or not training. */
 export const answerChoices = (
   sport: Sport,
-  replaceable: { readonly workout: Replaceable; readonly weekday: string } | undefined
+  replaceable:
+    | { readonly workout: Replaceable; readonly weekday: string }
+    | undefined
 ): readonly {
   readonly value: Answer
   readonly title: string
@@ -102,7 +104,9 @@ export const answerChoices = (
 /** The sentence that asks, naming the day's own Workout of that Sport when there was one, so the Athlete sees why nothing matched. */
 export const unmatchedQuestion = (
   activity: { readonly durationSeconds: number },
-  sameDay: { readonly workout: Replaceable; readonly weekday: string } | undefined
+  sameDay:
+    | { readonly workout: Replaceable; readonly weekday: string }
+    | undefined
 ): string => {
   if (sameDay === undefined || sameDay.workout.minutes === null)
     return "This doesn't match anything planned. What was it?"

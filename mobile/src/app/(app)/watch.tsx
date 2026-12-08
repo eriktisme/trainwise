@@ -8,7 +8,12 @@ import { useLiveQuery } from '@/db/live-query'
 import { goalEvents, updateState, workoutDeliveries } from '@/db/schema'
 import { readGoalEvents } from '@/goal-events/rows'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
-import { type WatchRow, type WatchStatus, watchProblem, watchRows } from '@/plan/watch'
+import {
+  type WatchRow,
+  type WatchStatus,
+  watchProblem,
+  watchRows,
+} from '@/plan/watch'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
@@ -32,17 +37,38 @@ const GOAL_EVENT_TABLES = [goalEvents]
 const STATUS: Readonly<
   Record<
     WatchStatus,
-    { readonly words: string; readonly icon?: IconName; readonly tone: string; readonly accent: string }
+    {
+      readonly words: string
+      readonly icon?: IconName
+      readonly tone: string
+      readonly accent: string
+    }
   >
 > = {
-  'on-watch': { words: 'On watch', icon: 'check', tone: 'text-positive', accent: 'accent-positive' },
+  'on-watch': {
+    words: 'On watch',
+    icon: 'check',
+    tone: 'text-positive',
+    accent: 'accent-positive',
+  },
   sending: { words: 'Sending', tone: 'text-muted', accent: 'accent-muted' },
-  'not-sent': { words: 'Not sent', icon: 'caution', tone: 'text-caution', accent: 'accent-caution' },
+  'not-sent': {
+    words: 'Not sent',
+    icon: 'caution',
+    tone: 'text-caution',
+    accent: 'accent-caution',
+  },
   waiting: { words: 'Waiting', tone: 'text-muted', accent: 'accent-muted' },
   'app-only': { words: 'App only', tone: 'text-muted', accent: 'accent-muted' },
 }
 
-function Row({ row, last }: { readonly row: WatchRow; readonly last: boolean }) {
+function Row({
+  row,
+  last,
+}: {
+  readonly row: WatchRow
+  readonly last: boolean
+}) {
   const status = STATUS[row.status]
   return (
     <View
@@ -58,9 +84,15 @@ function Row({ row, last }: { readonly row: WatchRow; readonly last: boolean }) 
       </View>
       <View className="flex-row items-center gap-1">
         {status.icon === undefined ? null : (
-          <Icon name={status.icon} className="size-3.5" colorClassName={status.accent} />
+          <Icon
+            name={status.icon}
+            className="size-3.5"
+            colorClassName={status.accent}
+          />
         )}
-        <NativeText className={`font-sans text-xs font-semibold ${status.tone}`}>
+        <NativeText
+          className={`font-sans text-xs font-semibold ${status.tone}`}
+        >
           {status.words}
         </NativeText>
       </View>
@@ -81,7 +113,15 @@ export default function WatchScreen() {
   }, undefined)
 
   const rows =
-    current === undefined ? [] : watchRows(current.phases, deliveries, events, today)
+    current === undefined
+      ? []
+      : watchRows(
+          current.phases,
+          deliveries,
+          events,
+          today,
+          update?.updatedAt ?? null
+        )
   const problem = watchProblem(rows)
   const state = screenState(current !== undefined, update)
   const offline = update?.failure === 'offline'
@@ -97,7 +137,7 @@ export default function WatchScreen() {
       </View>
       <Text variant="caption" tone="foreground">
         Approved workouts go to Intervals.icu, which puts them on your Garmin
-        calendar. Today and the next six days are kept in step.
+        calendar. The next seven days are kept in step.
       </Text>
       {state === 'loading' ? (
         <LoadingState label="Bringing in your season plan" />
@@ -105,7 +145,10 @@ export default function WatchScreen() {
         <EmptyState
           title="Nothing on your watch yet"
           message="Once you approve a season plan, its runs and rides for the coming week go to your watch."
-          action={{ label: 'Go to your plan', onPress: () => router.navigate('/plan') }}
+          action={{
+            label: 'Go to your plan',
+            onPress: () => router.navigate('/plan'),
+          }}
         />
       ) : rows.length === 0 ? (
         <EmptyState
@@ -126,7 +169,11 @@ export default function WatchScreen() {
           className="gap-3 rounded-2xl bg-caution-soft p-4"
         >
           <View className="flex-row gap-2">
-            <Icon name="caution" className="size-5" colorClassName="accent-caution" />
+            <Icon
+              name="caution"
+              className="size-5"
+              colorClassName="accent-caution"
+            />
             <View className="flex-1 gap-1">
               <Text className="font-semibold">{problem.title}</Text>
               <Text>{problem.message}</Text>
@@ -142,7 +189,10 @@ export default function WatchScreen() {
         </View>
       )}
       {offline ? (
-        <View testID="watch-offline" className="gap-1 rounded-2xl bg-surface p-4">
+        <View
+          testID="watch-offline"
+          className="gap-1 rounded-2xl bg-surface p-4"
+        >
           <Text className="font-semibold">No signal</Text>
           <Text variant="caption" tone="foreground">
             This is how things stood at the last update. Your plan and workouts

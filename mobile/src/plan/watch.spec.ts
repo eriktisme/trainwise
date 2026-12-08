@@ -4,9 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { week, workout } from './fixtures'
 import { watchProblem, watchRows } from './watch'
 
-const id = (n: number) => `0193a1b2-0000-7000-8000-${String(n).padStart(12, '0')}`
+const id = (n: number) =>
+  `0193a1b2-0000-7000-8000-${String(n).padStart(12, '0')}`
 
 const TODAY = '2026-12-09'
+// Early in the day, when TrainWise still sends today's Workouts.
+const MORNING = new Date('2026-12-09T08:00:00Z')
 
 const PLAN: PlannedPhase[] = [
   {
@@ -29,7 +32,11 @@ const PLAN: PlannedPhase[] = [
   },
 ]
 
-const delivery = (n: number, status: string, failure: string | null = null) => ({
+const delivery = (
+  n: number,
+  status: string,
+  failure: string | null = null
+) => ({
   workoutId: id(n),
   status,
   failure,
@@ -47,7 +54,8 @@ describe('what is on the watch', () => {
         delivery(6, 'sending'),
       ],
       [],
-      TODAY
+      TODAY,
+      MORNING
     )
 
     expect(rows.map(({ workoutId, status }) => [workoutId, status])).toEqual([
@@ -59,12 +67,31 @@ describe('what is on the watch', () => {
     ])
   })
 
+  it('leaves out a day already begun somewhere that was never sent, as it never will be, and keeps one that was', () => {
+    const afternoon = new Date('2026-12-09T12:00:00Z')
+    const shown = (sent: ReturnType<typeof delivery>[]) =>
+      watchRows(PLAN, sent, [], TODAY, afternoon).map(
+        ({ workoutId }) => workoutId
+      )
+
+    expect(shown([])).toEqual([id(3), id(4), id(5), id(6), id(7)])
+    expect(shown([delivery(2, 'sent')])).toEqual([
+      id(2),
+      id(3),
+      id(4),
+      id(5),
+      id(6),
+      id(7),
+    ])
+  })
+
   it('asks the Athlete to connect again only when that is what stops it, and otherwise says TrainWise tries again', () => {
     const unreachable = watchRows(
       PLAN,
       [delivery(3, 'failed', 'unreachable')],
       [],
-      TODAY
+      TODAY,
+      MORNING
     )
     const notConnected = watchRows(
       PLAN,
@@ -73,11 +100,14 @@ describe('what is on the watch', () => {
         delivery(5, 'failed', 'not connected'),
       ],
       [],
-      TODAY
+      TODAY,
+      MORNING
     )
 
     expect(watchProblem(unreachable)?.reconnect).toBe(false)
     expect(watchProblem(notConnected)?.reconnect).toBe(true)
-    expect(watchProblem(watchRows(PLAN, [], [], TODAY))).toBeUndefined()
+    expect(
+      watchProblem(watchRows(PLAN, [], [], TODAY, MORNING))
+    ).toBeUndefined()
   })
 })

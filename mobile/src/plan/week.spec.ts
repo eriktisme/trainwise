@@ -13,7 +13,11 @@ import {
   weeksOf,
 } from './week'
 
-const NOTHING = { done: new Set<string>(), missed: new Set<string>(), waiting: [] }
+const NOTHING = {
+  done: new Set<string>(),
+  missed: new Set<string>(),
+  waiting: [],
+}
 
 // One Week as the Week view gets it, alone in its Phase.
 const alone = (

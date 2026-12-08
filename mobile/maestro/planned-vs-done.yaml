@@ -20,7 +20,7 @@ appId: dev.trainwise.app
 - repeat:
     times: 10
     while:
-      notVisible: E2E lunch ride
+      notVisible: .*${output.name}.*
     commands:
       - swipe:
           start: 50%, 30%
@@ -32,12 +32,12 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: waiting-activity
-      text: E2E lunch ride.*
+      text: ${output.name}.*
     timeout: 20000
 - takeScreenshot: week-waiting-${THEME || 'default'}
 - tapOn:
     id: waiting-activity
-    text: E2E lunch ride.*
+    text: ${output.name}.*
 - extendedWaitUntil:
     visible:
       id: answer-form
@@ -62,7 +62,7 @@ appId: dev.trainwise.app
 - tapOn: Back to Plan
 - assertNotVisible:
     id: waiting-activity
-    text: E2E lunch ride.*
+    text: ${output.name}.*
 # Only on a day with a planned run, so the flow passes on any day.
 - runFlow:
     when:
@@ -83,13 +83,13 @@ appId: dev.trainwise.app
       - repeat:
           times: 10
           while:
-            notVisible: E2E evening run
+            notVisible: .*${output.name}.*
           commands:
             - swipe:
                 start: 50%, 30%
                 end: 50%, 80%
             - waitForAnimationToEnd
-      - tapOn: E2E evening run
+      - tapOn: .*${output.name}.*
       - extendedWaitUntil:
           visible:
             id: comparison-headline

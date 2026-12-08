@@ -55,7 +55,12 @@ describe('the Workout an unmatched Activity may have replaced', () => {
 describe('the answers an unmatched Activity offers', () => {
   it('offers to name the Workout it replaced only when there is one', () => {
     const named = answerChoices('cycling', {
-      workout: { id: SAME_DAY, date: '2026-12-10', title: 'Endurance ride', minutes: 45 },
+      workout: {
+        id: SAME_DAY,
+        date: '2026-12-10',
+        title: 'Endurance ride',
+        minutes: 45,
+      },
       weekday: 'Thursday',
     })
 

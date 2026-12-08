@@ -206,7 +206,13 @@ export default function Plan() {
               watch={
                 shown === current
                   ? watchSummary(
-                      watchRows(shown.phases, deliveries, facts, today)
+                      watchRows(
+                        shown.phases,
+                        deliveries,
+                        facts,
+                        today,
+                        update?.updatedAt ?? null
+                      )
                     )
                   : undefined
               }

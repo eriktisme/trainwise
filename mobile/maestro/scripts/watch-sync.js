@@ -2,11 +2,14 @@
 // The webhook's Authorization is the fixed local secret, LOCAL_WEBHOOK_SECRET in backend/tests/fake-intervals/local.ts.
 // A new ID each run, as the fake keeps its history across runs.
 const id = `${PREFIX}-${Date.now()}`
+// Named apart too, so a flow finds this run's Activity rather than an earlier run's.
+const name = `${NAME} ${String(Date.now()).slice(-4)}`
+output.name = name
 const started = new Date(Date.now() - Number(HOURS_AGO) * 3600 * 1000)
 const activity = {
   id,
   type: TYPE,
-  name: NAME,
+  name,
   startedAt: started.toISOString(),
   moving: Number(MOVING),
 }

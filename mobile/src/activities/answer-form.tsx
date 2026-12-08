@@ -86,8 +86,8 @@ export function AnswerForm({
       <View className="gap-1 rounded-2xl bg-surface p-4">
         <Text className="font-semibold">Either way it counts</Text>
         <Text variant="caption">
-          Its load is in your Fatigue already. Your answer tells TrainWise how to
-          read it against your plan.
+          Its load is in your Fatigue already. Your answer tells TrainWise how
+          to read it against your plan.
         </Text>
       </View>
       <View className="gap-2">

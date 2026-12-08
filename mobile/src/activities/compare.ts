@@ -93,8 +93,7 @@ export const stepRows = (
     const measure = measureOf(step, sport)
     if (measure === undefined) return []
     if (step.kind === 'work') block += 1
-    const name =
-      step.kind === 'work' ? `Block ${block}` : STEP_NAMES[step.kind]
+    const name = step.kind === 'work' ? `Block ${block}` : STEP_NAMES[step.kind]
     const verdict =
       measure === 'time'
         ? (step.time?.verdict ?? 'on-target')

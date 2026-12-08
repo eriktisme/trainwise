@@ -180,7 +180,9 @@ export default function ActivityScreen() {
 
   return (
     <Screen
-      title={comparison === null ? activity.name : (workoutName ?? activity.name)}
+      title={
+        comparison === null ? activity.name : (workoutName ?? activity.name)
+      }
       eyebrow={activityEyebrow(activity, today)}
       back={back}
     >
@@ -208,7 +210,9 @@ export default function ActivityScreen() {
             question={unmatchedQuestion(activity, sameDay)}
             replaceable={replaceable}
             answered={
-              match === null || match.status === 'matched' || match.status === 'unmatched'
+              match === null ||
+              match.status === 'matched' ||
+              match.status === 'unmatched'
                 ? undefined
                 : match.status
             }

@@ -22,7 +22,10 @@ export function ComparisonHeadline({
 }) {
   const completed = comparison.completion === 'completed'
   return (
-    <View testID="comparison-headline" className="flex-row items-center gap-1.5">
+    <View
+      testID="comparison-headline"
+      className="flex-row items-center gap-1.5"
+    >
       <Icon
         name={completed ? 'check' : 'caution'}
         className="size-4"
@@ -49,10 +52,16 @@ function Row({
 }) {
   const onTarget = row.verdict === 'on-target'
   const done = (
-    <View className={stacked ? 'flex-row items-baseline gap-2' : 'flex-1 gap-0.5'}>
+    <View
+      className={stacked ? 'flex-row items-baseline gap-2' : 'flex-1 gap-0.5'}
+    >
       <View className="flex-row items-center gap-1">
         {onTarget ? (
-          <Icon name="check" className="size-3.5" colorClassName="accent-positive" />
+          <Icon
+            name="check"
+            className="size-3.5"
+            colorClassName="accent-positive"
+          />
         ) : null}
         <Text
           className={`font-semibold tabular-nums ${onTarget ? 'text-positive' : ''}`}
@@ -70,11 +79,10 @@ function Row({
       accessibilityLabel={spokenOf(row)}
       className={`border-b border-border py-2.5 ${stacked ? 'gap-1' : 'flex-row items-start gap-3'}`}
     >
-      <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>{row.name}</Text>
-      <Text
-        tone="muted"
-        className={`tabular-nums ${stacked ? '' : 'flex-1'}`}
-      >
+      <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
+        {row.name}
+      </Text>
+      <Text tone="muted" className={`tabular-nums ${stacked ? '' : 'flex-1'}`}>
         {stacked ? `Planned ${row.planned}` : row.planned}
       </Text>
       {done}
@@ -92,7 +100,8 @@ export function StepByStep({
 }) {
   const { fontScale } = useWindowDimensions()
   const stacked = stacks(fontScale)
-  const rows = comparison.steps === null ? [] : stepRows(comparison.steps, sport)
+  const rows =
+    comparison.steps === null ? [] : stepRows(comparison.steps, sport)
   return (
     <View testID="step-by-step" className="gap-1.5">
       <Text variant="heading" accessibilityRole="header">
@@ -112,7 +121,12 @@ export function StepByStep({
               className="flex-row gap-3 border-b border-border pb-1.5"
             >
               {['Step', 'Planned', 'Done'].map((heading) => (
-                <Text key={heading} variant="label" tone="muted" className="flex-1">
+                <Text
+                  key={heading}
+                  variant="label"
+                  tone="muted"
+                  className="flex-1"
+                >
                   {heading}
                 </Text>
               ))}

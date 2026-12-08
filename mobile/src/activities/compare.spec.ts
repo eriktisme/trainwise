@@ -86,7 +86,7 @@ describe('planned versus done, step by step', () => {
     ])
   })
 
-  it("reads a ride by power, and by heart rate where the bike recorded no power", () => {
+  it('reads a ride by power, and by heart rate where the bike recorded no power', () => {
     const rows = stepRows(
       [
         step('work', {
@@ -100,7 +100,9 @@ describe('planned versus done, step by step', () => {
       'cycling'
     )
 
-    expect(rows.map(({ planned, done, words }) => [planned, done, words])).toEqual([
+    expect(
+      rows.map(({ planned, done, words }) => [planned, done, words])
+    ).toEqual([
       ['238–263 W', '270 W', 'higher'],
       ['150–160 bpm', '155 bpm', 'on target'],
     ])
