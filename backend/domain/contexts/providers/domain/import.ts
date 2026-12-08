@@ -113,6 +113,14 @@ const intervalOf = (part: IntervalsInterval): ActivityInterval | undefined => {
   }
 }
 
+// None told apart is no intervals, so fetching an Activity that has none changes nothing stored.
+const intervalsOf = (
+  parts: readonly IntervalsInterval[] | undefined
+): ActivityInterval[] | null => {
+  const kept = (parts ?? []).flatMap((part) => intervalOf(part) ?? [])
+  return kept.length === 0 ? null : kept
+}
+
 // Intervals.icu writes the Athlete's local time without a zone, so its first ten characters are their day.
 const localDayOf = (local: string | undefined): string | null =>
   local !== undefined && /^\d{4}-\d{2}-\d{2}/.test(local)
@@ -156,10 +164,7 @@ export const activityFromIntervals = (
     // Intervals.icu leaves it out when it cannot work one out, which counts as no load.
     trainingLoad: Math.max(0, Math.round(listed.icu_training_load ?? 0)),
     startedOn: localDayOf(listed.start_date_local),
-    intervals:
-      listed.icu_intervals === undefined
-        ? null
-        : listed.icu_intervals.flatMap((part) => intervalOf(part) ?? []),
+    intervals: intervalsOf(listed.icu_intervals),
   }
 }
 
