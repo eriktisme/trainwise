@@ -22,6 +22,8 @@ const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   startsOn: version.startsOn,
   phases: version.phases,
   exerciseLists: version.exerciseLists ?? [],
+  steps: version.steps ?? [],
+  targets: version.targets ?? [],
 })
 
 // A Version never changes, so its ID and approval say whether the phone already holds it.

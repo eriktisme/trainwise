@@ -84,8 +84,7 @@ export default function WorkoutScreen() {
     >
       <WorkoutView
         workout={workout}
-        // The phone does not keep a Version's steps yet, so it shows the main set alone.
-        steps={stepsOf(workout, {})}
+        steps={stepsOf(workout, from)}
         week={week}
         // Only an approved plan goes to the watch.
         watch={from === current ? watchLine(workout) : undefined}

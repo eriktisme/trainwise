@@ -249,3 +249,54 @@ describe('a phone upgraded to the app that shows exercises', () => {
     expect(readSeasonPlans(db).current?.exerciseLists).toEqual(lists)
   })
 })
+
+describe('a phone upgraded to the app that shows steps', () => {
+  it('forgets the Versions it held without their steps, so the next Update brings them again', async () => {
+    const client = new Database(':memory:')
+    const db = drizzle({ client })
+    migratedUpTo(db, '20261208175754_step-targets')
+    const held = {
+      current: version(CURRENT, null, '2026-12-02T08:00:00Z'),
+      draft: version(DRAFT, CURRENT, null),
+    }
+    // As the older app stored them, with no column for the steps it never read.
+    for (const table of [
+      'confirmed_season_plan_versions',
+      'season_plan_versions',
+    ])
+      for (const each of [held.current, held.draft])
+        client
+          .prepare(
+            `insert into ${table} (id, based_on_id, drafted_at, approved, approved_at, starts_on, phases) values (?, ?, ?, ?, ?, ?, '[]')`
+          )
+          .run(
+            each.id,
+            each.basedOnId,
+            Date.parse(each.draftedAt),
+            each.approvedAt === null ? 0 : 1,
+            each.approvedAt === null ? null : Date.parse(each.approvedAt),
+            each.startsOn
+          )
+    const shared = {
+      steps: [{ kind: 'steady', intensity: 'endurance' }],
+      targets: [
+        {
+          sport: 'running' as const,
+          intensity: 'endurance',
+          zone: 2,
+          pace: { low: 330, high: 368 },
+        },
+      ],
+    }
+
+    migrate(db, { migrationsFolder: MIGRATIONS })
+    const asked = heldSeasonPlansOf(db)
+    await update(db, {
+      current: { ...held.current, ...shared },
+      draft: { ...held.draft, ...shared },
+    })
+
+    expect(asked).toBe(heldSeasonPlans(null, null))
+    expect(readSeasonPlans(db).current).toMatchObject(shared)
+  })
+})

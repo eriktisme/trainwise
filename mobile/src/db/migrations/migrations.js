@@ -15,6 +15,7 @@ import m0011 from './20261208125345_season-plans/migration.sql';
 import m0012 from './20261208140025_activity-workout/migration.sql';
 import m0013 from './20261208155537_exercise-lists/migration.sql';
 import m0014 from './20261208174222_planned-vs-done/migration.sql';
+import m0015 from './20261208175754_step-targets/migration.sql';
 
   export default {
     migrations: {
@@ -32,7 +33,8 @@ import m0014 from './20261208174222_planned-vs-done/migration.sql';
 "20261208125345_season-plans": m0011,
 "20261208140025_activity-workout": m0012,
 "20261208155537_exercise-lists": m0013,
-"20261208174222_planned-vs-done": m0014
+"20261208174222_planned-vs-done": m0014,
+"20261208175754_step-targets": m0015
 }
   }
   
