@@ -20,6 +20,7 @@ import {
   workoutOnDay,
 } from '@/activities/unmatched'
 import { LOADS_PENDING } from '@/condition/training'
+import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { activities, goalEvents, updateState } from '@/db/schema'
@@ -29,6 +30,7 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf, dayOf } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { workoutTitle } from '@/plan/workout'
+import { updateNow } from '@/update/background'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
@@ -80,12 +82,18 @@ export default function ActivityScreen() {
   const today = useToday()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const [changing, change] = useActionState(choose<boolean>, false)
+  const db = useDatabase()
+  // The Match arrives with a later Update than the Activity, so a pull fetches it without leaving.
+  const [, refresh, refreshing] = useActionState(async () => {
+    await updateNow(db)
+  }, undefined)
+  const pull = { onRefresh: () => startTransition(refresh), refreshing }
   const back = from === 'Plan' ? 'Plan' : 'Home'
 
   if (activity === undefined) {
     const state = screenState(false, update)
     return (
-      <Screen title="Activity" back={back}>
+      <Screen title="Activity" back={back} refresh={pull}>
         <NotYet
           state={state === 'ready' ? 'empty' : state}
           empty={{
@@ -185,6 +193,7 @@ export default function ActivityScreen() {
       }
       eyebrow={activityEyebrow(activity, today)}
       back={back}
+      refresh={pull}
     >
       {comparison === null ? null : (
         <ComparisonHeadline comparison={comparison} sport={activity.sport} />
