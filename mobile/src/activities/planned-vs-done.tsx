@@ -116,8 +116,9 @@ export function StepByStep({
       </Text>
       {rows.length === 0 ? (
         <Text variant="caption">
-          The steps appear once Intervals.icu has told them apart, usually a
-          minute or so after your watch syncs.
+          Intervals.icu tells the steps apart by the laps your watch records, a
+          minute or so after it syncs. One recorded without laps has only the
+          totals above.
         </Text>
       ) : (
         <View>
