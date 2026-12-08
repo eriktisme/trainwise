@@ -318,6 +318,8 @@ There is no effort rating yet, as the server has nowhere to keep one.
 The watch screen, from board WatchSync, lists today and the six days after, and where each Workout stands on its way to the Athlete's Garmin: on the watch, on the way, or not sent, each with words and a mark.
 Strength and mobility stay in the app, as the watch cannot follow sets.
 When a Workout did not send, a card says why and what happens next, with the way to connect Intervals.icu again when that is the cause, from `watchProblem` in `src/plan/watch.ts`.
+Once Intervals.icu is disconnected or has stopped accepting TrainWise, the server writes no Delivery, so nothing reads on the way: each Workout not already on the watch reads not sent, the Week's On your watch row says the same, and the card asks to connect again even when everything was sent before.
+A Goal Event no longer in the Athlete's list is left out, as the server never sends it.
 It reads the `workout_deliveries` table, which each Update replaces whole, so it opens with no signal and says how things stood at the last update.
 
 `maestro/planned-vs-done.yaml` walks both screens and the Week: it makes a watch sync through the fake Intervals.icu, so `pnpm --filter mobile e2e` passes it this checkout's API and fake Intervals.icu addresses, from `scripts/e2e.mjs`.
