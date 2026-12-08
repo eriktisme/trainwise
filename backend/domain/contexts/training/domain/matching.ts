@@ -1,0 +1,82 @@
+import type { Sport } from './activity'
+import { type DoneActivity, workDoneIn, workRepeatsOf } from './comparison'
+import type { PlannedWorkout } from './workout'
+
+/** An Activity as matching reads it. */
+export interface ActivityToMatch extends DoneActivity {
+  readonly id: string
+  readonly sport: Sport
+  /** The day it started on where the Athlete was, or in UTC when the Provider did not say. */
+  readonly day: string
+}
+
+// Half to twice the planned time is the Workout done short or long; outside it, it was something else.
+const SHORTEST = 0.5
+const LONGEST = 2
+// A repeat more or fewer than planned weighs as much as a tenth of the time off.
+const PER_REPEAT = 0.1
+
+/** How far an Activity is from a Workout, lower being closer, or null when it cannot be that Workout. */
+export const distanceBetween = (
+  activity: ActivityToMatch,
+  workout: PlannedWorkout
+): number | null => {
+  if (activity.sport !== workout.sport || activity.day !== workout.date)
+    return null
+  // A Goal Event has no planned time: racing it on its day is it.
+  if (workout.seconds === null) return 0
+  const ratio = activity.seconds / workout.seconds
+  if (ratio < SHORTEST || ratio > LONGEST) return null
+  const done = workDoneIn(activity)
+  const repeats = workRepeatsOf(workout)
+  const shape =
+    done === null || repeats <= 1 ? 0 : Math.abs(done - repeats) * PER_REPEAT
+  return Math.abs(Math.log(ratio)) + shape
+}
+
+/**
+ * Pairs Activities with the Workouts they carried out, each at most once,
+ * closest pairs first, so two runs on a day with two planned runs each
+ * take the one nearest in time and shape. Ties go by ID, so the same
+ * Activities and Workouts always pair the same way.
+ */
+export const pair = (
+  activities: readonly ActivityToMatch[],
+  workouts: readonly PlannedWorkout[]
+): ReadonlyMap<string, PlannedWorkout> => {
+  const candidates = activities.flatMap((activity) =>
+    workouts.flatMap((workout) => {
+      const distance = distanceBetween(activity, workout)
+      return distance === null ? [] : [{ activity, workout, distance }]
+    })
+  )
+  candidates.sort(
+    (a, b) =>
+      a.distance - b.distance ||
+      a.activity.id.localeCompare(b.activity.id) ||
+      a.workout.id.localeCompare(b.workout.id)
+  )
+  const paired = new Map<string, PlannedWorkout>()
+  const taken = new Set<string>()
+  for (const { activity, workout } of candidates) {
+    if (paired.has(activity.id) || taken.has(workout.id)) continue
+    paired.set(activity.id, workout)
+    taken.add(workout.id)
+  }
+  return paired
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+// The last time zone, twelve hours behind UTC, ends a day at noon UTC the day after.
+const BEHIND_MS = 12 * 60 * 60 * 1000
+
+/** The last day that has ended everywhere on Earth, since TrainWise does not know where the Athlete is. */
+export const lastDayEnded = (now: Date): string =>
+  new Date(now.getTime() - BEHIND_MS - DAY_MS).toISOString().slice(0, 10)
+
+export const dayOf = (at: Date): string => at.toISOString().slice(0, 10)
+
+export const addDays = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)

@@ -1,0 +1,552 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "86ba954d-4c5c-4e6a-acf4-7ddc98a3f8ec",
+  "prevIds": [
+    "f7f79634-92a3-4394-9c19-6970f39cb631"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "training",
+        "match_status"
+      ],
+      "writes": [
+        "s|enum|training.match_status",
+        "n|enum|training.match_status",
+        "e|enum|training.match_status",
+        "n|type|training.match_status"
+      ],
+      "reads": [
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "training",
+        "activity_matches"
+      ],
+      "writes": [
+        "s|tbl|training.activity_matches",
+        "n|tbl|training.activity_matches",
+        "e|tbl|training.activity_matches",
+        "n|rel|training.activity_matches",
+        "n|type|training.activity_matches",
+        "n|rel|training.activity_matches_pkey"
+      ],
+      "reads": [
+        "n|sch|training",
+        "n|enum|training.match_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "training",
+        "missed_workouts"
+      ],
+      "writes": [
+        "s|tbl|training.missed_workouts",
+        "n|tbl|training.missed_workouts",
+        "e|tbl|training.missed_workouts",
+        "n|rel|training.missed_workouts",
+        "n|type|training.missed_workouts",
+        "n|rel|training.missed_workouts_pkey"
+      ],
+      "reads": [
+        "n|sch|training",
+        "n|enum|training.sport"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "started_on"
+      ],
+      "writes": [
+        "s|col|training.activities.started_on",
+        "n|col|training.activities.started_on",
+        "e|col|training.activities.started_on"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "intervals"
+      ],
+      "writes": [
+        "s|col|training.activities.intervals",
+        "n|col|training.activities.intervals",
+        "e|col|training.activities.intervals"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "activity_matches",
+        "activity_matches_athlete_workout"
+      ],
+      "writes": [
+        "s|idx|training.activity_matches_athlete_workout",
+        "n|idx|training.activity_matches_athlete_workout",
+        "e|idx|training.activity_matches_athlete_workout",
+        "n|rel|training.activity_matches_athlete_workout"
+      ],
+      "reads": [
+        "n|tbl|training.activity_matches",
+        "n|sch|training",
+        "n|col|training.activity_matches.athlete_id",
+        "n|col|training.activity_matches.workout_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "activity_matches",
+        "activity_matches_athlete_workout_date"
+      ],
+      "writes": [
+        "s|idx|training.activity_matches_athlete_workout_date",
+        "n|idx|training.activity_matches_athlete_workout_date",
+        "e|idx|training.activity_matches_athlete_workout_date",
+        "n|rel|training.activity_matches_athlete_workout_date"
+      ],
+      "reads": [
+        "n|tbl|training.activity_matches",
+        "n|sch|training",
+        "n|col|training.activity_matches.athlete_id",
+        "n|col|training.activity_matches.workout_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "missed_workouts",
+        "missed_workouts_athlete_date"
+      ],
+      "writes": [
+        "s|idx|training.missed_workouts_athlete_date",
+        "n|idx|training.missed_workouts_athlete_date",
+        "e|idx|training.missed_workouts_athlete_date",
+        "n|rel|training.missed_workouts_athlete_date"
+      ],
+      "reads": [
+        "n|tbl|training.missed_workouts",
+        "n|sch|training",
+        "n|col|training.missed_workouts.athlete_id",
+        "n|col|training.missed_workouts.date"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "activity_matches",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "missed_workouts",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "match_status",
+        "values": [
+          "matched",
+          "unmatched",
+          "replaced",
+          "extra",
+          "not-training"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "started_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "intervals",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "activity_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "status",
+        "type": "match_status",
+        "typeSchema": "training",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "workout_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "workout_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "comparison",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "matched_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "workout_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "sport",
+        "type": "sport",
+        "typeSchema": "training",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "marked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "activity_matches_athlete_workout",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "workout_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "activity_matches_athlete_workout_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "workout_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "missed_workouts_athlete_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "activity_matches_pkey",
+        "columns": [
+          "activity_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "missed_workouts_pkey",
+        "columns": [
+          "workout_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_matches",
+        "name": "activity_matches_workout_with_status",
+        "value": "(\"workout_id\" is not null) = (\"status\" in ('matched', 'replaced'))",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

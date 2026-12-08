@@ -2,9 +2,15 @@ import { and, eq, gt, inArray, sql } from 'drizzle-orm'
 import { v7 as uuidv7 } from 'uuid'
 
 import type { AthleteScope, Transaction } from '@/domain/db/connection'
+import { messageIdFor, recordMessage } from '@/domain/outbox'
 
 import type { AthletesActivities } from '../app/ports'
-import { activities, removedActivities, updateCounters } from './tables'
+import {
+  activities,
+  activityMatches,
+  removedActivities,
+  updateCounters,
+} from './tables'
 
 /*
  * Gives every row of the Athlete not yet numbered its place in the Update.
@@ -14,7 +20,7 @@ import { activities, removedActivities, updateCounters } from './tables'
 export const numberChanges = async (
   tx: Transaction,
   athleteId: string
-): Promise<void> => {
+): Promise<number> => {
   const base = await lockUpdates(tx, athleteId)
   const numberedActivities = await tx.execute<{ seq: string }>(sql`
     with numbered as (
@@ -43,6 +49,30 @@ export const numberChanges = async (
       .update(updateCounters)
       .set({ last })
       .where(eq(updateCounters.athleteId, athleteId))
+  return last
+}
+
+const DAY = sql<string>`coalesce(started_on, (started_at at time zone 'UTC')::date)::text`
+
+/*
+ * Asks the jobs Worker to match the days Activities were stored or removed
+ * on, once this transaction commits. Its ID is the place in the Update this
+ * write took, so a write repeated with nothing new asks for nothing.
+ */
+const askForMatching = async (
+  scope: AthleteScope,
+  days: readonly string[],
+  position: number
+): Promise<void> => {
+  const sorted = days.toSorted()
+  const from = sorted[0]
+  const until = sorted.at(-1)
+  if (from === undefined || until === undefined) return
+  await recordMessage(scope, {
+    type: 'match activities',
+    payload: { from, until },
+    id: messageIdFor(`match-activities:${scope.athleteId}:${position}`),
+  })
 }
 
 // Takes the Athlete's counter row lock until the transaction ends, and answers the last place handed out.
@@ -63,10 +93,10 @@ const lockUpdates = async (
 
 // The removed rows go to the tombstones with their Provider's IDs, and are numbered with everything else.
 const removeWhere = async (
-  tx: Transaction,
-  athleteId: string,
+  scope: AthleteScope,
   where: ReturnType<typeof and>
 ): Promise<number> => {
+  const { tx, athleteId } = scope
   const removed = await tx
     .delete(activities)
     .where(and(eq(activities.athleteId, athleteId), where))
@@ -74,111 +104,141 @@ const removeWhere = async (
       id: activities.id,
       provider: activities.provider,
       providerActivityId: activities.providerActivityId,
+      day: DAY,
     })
   if (removed.length === 0) return 0
+  await tx.delete(activityMatches).where(
+    and(
+      eq(activityMatches.athleteId, athleteId),
+      inArray(
+        activityMatches.activityId,
+        removed.map((row) => row.id)
+      )
+    )
+  )
   await tx
     .insert(removedActivities)
-    .values(removed.map((row) => ({ ...row, athleteId })))
+    .values(removed.map(({ day: _day, ...row }) => ({ ...row, athleteId })))
     .onConflictDoNothing({ target: removedActivities.id })
-  await numberChanges(tx, athleteId)
+  const position = await numberChanges(tx, athleteId)
+  // The Workout a removed Activity was matched to may now be missed.
+  await askForMatching(
+    scope,
+    removed.map((row) => row.day),
+    position
+  )
   return removed.length
 }
 
-export const postgresAthletesActivities = ({
-  tx,
-  athleteId,
-}: AthleteScope): AthletesActivities => ({
-  record: async (toRecord) => {
-    if (toRecord.length === 0) return 0
-    const added = await tx
-      .insert(activities)
-      .values(toRecord.map((activity) => ({ ...activity, athleteId })))
-      .onConflictDoNothing({ target: activities.id })
-      .returning({ id: activities.id })
-    if (added.length > 0) await numberChanges(tx, athleteId)
-    return added.length
-  },
-  recordFrom: async (provider, given, { notRemovedAfter } = {}) => {
-    let toRecord = given
-    if (notRemovedAfter !== undefined && given.length > 0) {
-      // Locked first, so no removal commits between this check and the insert.
-      await lockUpdates(tx, athleteId)
-      const removedSince = await tx
-        .select({ providerActivityId: removedActivities.providerActivityId })
-        .from(removedActivities)
-        .where(
-          and(
-            eq(removedActivities.athleteId, athleteId),
-            eq(removedActivities.provider, provider),
-            inArray(
-              removedActivities.providerActivityId,
-              given.map((activity) => activity.providerActivityId)
-            ),
-            gt(removedActivities.storedSeq, notRemovedAfter)
+export const postgresAthletesActivities = (
+  scope: AthleteScope
+): AthletesActivities => {
+  const { tx, athleteId } = scope
+  return {
+    record: async (toRecord) => {
+      if (toRecord.length === 0) return 0
+      const added = await tx
+        .insert(activities)
+        .values(toRecord.map((activity) => ({ ...activity, athleteId })))
+        .onConflictDoNothing({ target: activities.id })
+        .returning({ id: activities.id })
+      if (added.length > 0) await numberChanges(tx, athleteId)
+      return added.length
+    },
+    recordFrom: async (provider, given, { notRemovedAfter } = {}) => {
+      let toRecord = given
+      if (notRemovedAfter !== undefined && given.length > 0) {
+        // Locked first, so no removal commits between this check and the insert.
+        await lockUpdates(tx, athleteId)
+        const removedSince = await tx
+          .select({ providerActivityId: removedActivities.providerActivityId })
+          .from(removedActivities)
+          .where(
+            and(
+              eq(removedActivities.athleteId, athleteId),
+              eq(removedActivities.provider, provider),
+              inArray(
+                removedActivities.providerActivityId,
+                given.map((activity) => activity.providerActivityId)
+              ),
+              gt(removedActivities.storedSeq, notRemovedAfter)
+            )
           )
+        const gone = new Set(removedSince.map((row) => row.providerActivityId))
+        toRecord = given.filter(
+          (activity) => !gone.has(activity.providerActivityId)
         )
-      const gone = new Set(removedSince.map((row) => row.providerActivityId))
-      toRecord = given.filter(
-        (activity) => !gone.has(activity.providerActivityId)
+      }
+      if (toRecord.length === 0) return 0
+      const stored = await tx
+        .insert(activities)
+        .values(
+          toRecord.map((activity) => ({
+            ...activity,
+            // Made once, here; an Activity already stored keeps the ID the phone has.
+            id: uuidv7(),
+            athleteId,
+            provider,
+          }))
+        )
+        .onConflictDoUpdate({
+          target: [
+            activities.athleteId,
+            activities.provider,
+            activities.providerActivityId,
+          ],
+          set: {
+            sport: sql`excluded.sport`,
+            name: sql`excluded.name`,
+            startedAt: sql`excluded.started_at`,
+            durationSeconds: sql`excluded.duration_seconds`,
+            distanceMeters: sql`excluded.distance_meters`,
+            averageHeartRate: sql`excluded.average_heart_rate`,
+            averagePower: sql`excluded.average_power`,
+            trainingLoad: sql`excluded.training_load`,
+            startedOn: sql`coalesce(excluded.started_on, ${activities.startedOn})`,
+            // A list of Activities carries no intervals, so it never clears those a single fetch brought.
+            intervals: sql`coalesce(excluded.intervals, ${activities.intervals})`,
+            // Numbered again, so the phone is sent the change.
+            storedSeq: null,
+          },
+          // An unchanged Activity keeps its place, so fetching it again sends the phone nothing.
+          setWhere: sql`(${activities.sport}, ${activities.name}, ${activities.startedAt}, ${activities.durationSeconds}, ${activities.distanceMeters}, ${activities.averageHeartRate}, ${activities.averagePower}, ${activities.trainingLoad})
+          is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)
+          or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
+          or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals})`,
+        })
+        .returning({ id: activities.id, day: DAY })
+      if (stored.length === 0) return 0
+      const position = await numberChanges(tx, athleteId)
+      await askForMatching(
+        scope,
+        stored.map((row) => row.day),
+        position
       )
-    }
-    if (toRecord.length === 0) return 0
-    const stored = await tx
-      .insert(activities)
-      .values(
-        toRecord.map((activity) => ({
-          ...activity,
-          // Made once, here; an Activity already stored keeps the ID the phone has.
-          id: uuidv7(),
-          athleteId,
-          provider,
-        }))
+      return stored.length
+    },
+    removeFrom: async (provider, providerActivityIds) => {
+      if (providerActivityIds.length === 0) return 0
+      return removeWhere(
+        scope,
+        and(
+          eq(activities.provider, provider),
+          inArray(activities.providerActivityId, [...providerActivityIds])
+        )
       )
-      .onConflictDoUpdate({
-        target: [
-          activities.athleteId,
-          activities.provider,
-          activities.providerActivityId,
-        ],
-        set: {
-          sport: sql`excluded.sport`,
-          name: sql`excluded.name`,
-          startedAt: sql`excluded.started_at`,
-          durationSeconds: sql`excluded.duration_seconds`,
-          distanceMeters: sql`excluded.distance_meters`,
-          averageHeartRate: sql`excluded.average_heart_rate`,
-          averagePower: sql`excluded.average_power`,
-          trainingLoad: sql`excluded.training_load`,
-          // Numbered again, so the phone is sent the change.
-          storedSeq: null,
-        },
-        // An unchanged Activity keeps its place, so fetching it again sends the phone nothing.
-        setWhere: sql`(${activities.sport}, ${activities.name}, ${activities.startedAt}, ${activities.durationSeconds}, ${activities.distanceMeters}, ${activities.averageHeartRate}, ${activities.averagePower}, ${activities.trainingLoad})
-          is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)`,
-      })
-      .returning({ id: activities.id })
-    if (stored.length > 0) await numberChanges(tx, athleteId)
-    return stored.length
-  },
-  removeFrom: async (provider, providerActivityIds) => {
-    if (providerActivityIds.length === 0) return 0
-    return removeWhere(
-      tx,
-      athleteId,
-      and(
-        eq(activities.provider, provider),
-        inArray(activities.providerActivityId, [...providerActivityIds])
-      )
-    )
-  },
-  removeEveryOneFrom: (provider) =>
-    removeWhere(tx, athleteId, eq(activities.provider, provider)),
-  position: async () => {
-    const [counter] = await tx
-      .select({ last: updateCounters.last })
-      .from(updateCounters)
-      .where(eq(updateCounters.athleteId, athleteId))
-    return counter?.last ?? 0
-  },
-  numberWaiting: () => numberChanges(tx, athleteId),
-})
+    },
+    removeEveryOneFrom: (provider) =>
+      removeWhere(scope, eq(activities.provider, provider)),
+    position: async () => {
+      const [counter] = await tx
+        .select({ last: updateCounters.last })
+        .from(updateCounters)
+        .where(eq(updateCounters.athleteId, athleteId))
+      return counter?.last ?? 0
+    },
+    numberWaiting: async () => {
+      await numberChanges(tx, athleteId)
+    },
+  }
+}

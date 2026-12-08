@@ -8,6 +8,7 @@ import {
   EndInterruption,
   RemoveInterruption,
 } from './interruptions'
+import { ExplainActivity } from './matches'
 import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
 
 /**
@@ -30,6 +31,7 @@ export const COMMAND_PAYLOADS = {
   removeInterruption: RemoveInterruption,
   draftSeasonPlan: DraftSeasonPlan,
   approveSeasonPlan: ApproveSeasonPlan,
+  explainActivity: ExplainActivity,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

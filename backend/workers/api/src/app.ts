@@ -358,6 +358,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           trainingLoad: atLeast(0, activity.trainingLoad),
           averageHeartRate: aboveZero(activity.averageHeartRate),
           averagePower: aboveZero(activity.averagePower),
+          match: activity.match,
         })),
         removed: stored.removed,
       },

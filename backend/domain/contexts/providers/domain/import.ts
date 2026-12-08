@@ -1,4 +1,8 @@
-import type { ProviderActivity, Sport } from '@/domain/contexts/training'
+import type {
+  ActivityInterval,
+  ProviderActivity,
+  Sport,
+} from '@/domain/contexts/training'
 
 import type { Provider } from './connection'
 
@@ -38,6 +42,19 @@ export interface IntervalsActivity {
   /** STRAVA for an Activity Intervals.icu got from Strava, which its API lists as an empty stub. */
   readonly source?: string
   readonly _note?: string
+  /** Only when one Activity is asked for with its intervals; a list never carries them. */
+  readonly icu_intervals?: readonly IntervalsInterval[]
+}
+
+/** One part of an Activity as Intervals.icu tells them apart, with only the fields TrainWise keeps. */
+export interface IntervalsInterval {
+  readonly type?: string
+  readonly moving_time?: number
+  readonly elapsed_time?: number
+  readonly distance?: number
+  readonly average_watts?: number
+  readonly average_heartrate?: number
+  readonly training_load?: number
 }
 
 /** The fields the Import asks for, so a page of 500 is about 100 KB rather than megabytes. */
@@ -80,6 +97,28 @@ const measured = (value: number | undefined): number | null => {
   return rounded > 0 ? rounded : null
 }
 
+const intervalOf = (part: IntervalsInterval): ActivityInterval | undefined => {
+  const seconds = measured(part.moving_time) ?? measured(part.elapsed_time)
+  if (seconds === null) return undefined
+  return {
+    kind: part.type === 'WORK' ? 'work' : 'recovery',
+    seconds,
+    distanceMeters: measured(part.distance),
+    averageHeartRate: measured(part.average_heartrate),
+    averagePower: measured(part.average_watts),
+    trainingLoad:
+      part.training_load === undefined
+        ? null
+        : Math.max(0, Math.round(part.training_load)),
+  }
+}
+
+// Intervals.icu writes the Athlete's local time without a zone, so its first ten characters are their day.
+const localDayOf = (local: string | undefined): string | null =>
+  local !== undefined && /^\d{4}-\d{2}-\d{2}/.test(local)
+    ? local.slice(0, 10)
+    : null
+
 // Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require.
 const isStravaStub = (listed: IntervalsActivity): boolean =>
   listed.source === 'STRAVA' || Object.hasOwn(listed, '_note')
@@ -116,6 +155,11 @@ export const activityFromIntervals = (
     averagePower: measured(listed.icu_average_watts),
     // Intervals.icu leaves it out when it cannot work one out, which counts as no load.
     trainingLoad: Math.max(0, Math.round(listed.icu_training_load ?? 0)),
+    startedOn: localDayOf(listed.start_date_local),
+    intervals:
+      listed.icu_intervals === undefined
+        ? null
+        : listed.icu_intervals.flatMap((part) => intervalOf(part) ?? []),
   }
 }
 

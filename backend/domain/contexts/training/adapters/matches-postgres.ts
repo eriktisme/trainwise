@@ -1,0 +1,226 @@
+import { and, eq, gte, inArray, lte, notInArray, sql } from 'drizzle-orm'
+
+import type { AthleteScope } from '@/domain/db/connection'
+import { canonical } from '@/domain/platform/canonical'
+
+import type { AthletesMatches, StoredActivityToMatch } from '../app/ports'
+import type { Match, MatchStatus } from '../domain/match'
+import { numberChanges } from './postgres'
+import { activities, activityMatches, missedWorkouts } from './tables'
+
+// The Athlete's own day where the Provider said, and the day in UTC where it did not.
+export const dayOfActivity = sql<string>`coalesce(${activities.startedOn}, (${activities.startedAt} at time zone 'UTC')::date)::text`
+
+const MATCH_COLUMNS = {
+  status: activityMatches.status,
+  workoutId: activityMatches.workoutId,
+  workoutDate: activityMatches.workoutDate,
+  comparison: activityMatches.comparison,
+}
+
+export interface MatchRow {
+  readonly status: MatchStatus | null
+  readonly workoutId: string | null
+  readonly workoutDate: string | null
+  readonly comparison: unknown
+}
+
+export const toMatch = (row: MatchRow): Match | null => {
+  if (row.status === null) return null
+  if (row.status === 'matched' || row.status === 'replaced')
+    return {
+      status: row.status,
+      workoutId: row.workoutId ?? '',
+      workoutDate: row.workoutDate ?? '',
+      comparison: row.comparison as Extract<
+        Match,
+        { workoutId: string }
+      >['comparison'],
+    }
+  return { status: row.status }
+}
+
+const fromMatch = (match: Match) =>
+  match.status === 'matched' || match.status === 'replaced'
+    ? {
+        status: match.status,
+        workoutId: match.workoutId,
+        workoutDate: match.workoutDate,
+        comparison: match.comparison,
+      }
+    : {
+        status: match.status,
+        workoutId: null,
+        workoutDate: null,
+        comparison: null,
+      }
+
+// Filters by Athlete even though row-level security would too, so either alone holds.
+export const postgresAthletesMatches = ({
+  tx,
+  athleteId,
+}: AthleteScope): AthletesMatches => {
+  const select = () =>
+    tx
+      .select({
+        id: activities.id,
+        sport: activities.sport,
+        day: dayOfActivity,
+        seconds: activities.durationSeconds,
+        distanceMeters: activities.distanceMeters,
+        averageHeartRate: activities.averageHeartRate,
+        averagePower: activities.averagePower,
+        trainingLoad: activities.trainingLoad,
+        intervals: activities.intervals,
+        ...MATCH_COLUMNS,
+      })
+      .from(activities)
+      .leftJoin(activityMatches, eq(activityMatches.activityId, activities.id))
+  type Row = Awaited<ReturnType<ReturnType<typeof select>['where']>>[number]
+  const toStored = (row: Row): StoredActivityToMatch => ({
+    id: row.id,
+    sport: row.sport,
+    day: row.day,
+    seconds: row.seconds,
+    distanceMeters: row.distanceMeters,
+    averageHeartRate: row.averageHeartRate,
+    averagePower: row.averagePower,
+    trainingLoad: row.trainingLoad,
+    intervals: row.intervals ?? null,
+    match: toMatch(row),
+  })
+  return {
+    activitiesOn: async (from, until) => {
+      const rows = await select().where(
+        and(
+          eq(activities.athleteId, athleteId),
+          // A day where the Athlete was starts at most 14 hours before, and ends 12 after, the same day in UTC.
+          gte(activities.startedAt, sql`(${from}::date - 1)::timestamptz`),
+          sql`${activities.startedAt} < (${until}::date + 2)::timestamptz`,
+          sql`${dayOfActivity} between ${from} and ${until}`
+        )
+      )
+      return rows.map(toStored)
+    },
+    activity: async (id) => {
+      const [row] = await select().where(
+        and(eq(activities.athleteId, athleteId), eq(activities.id, id))
+      )
+      return row === undefined ? null : toStored(row)
+    },
+    answeredWorkouts: async (from, until) => {
+      const rows = await tx
+        .select({ workoutId: activityMatches.workoutId })
+        .from(activityMatches)
+        .where(
+          and(
+            eq(activityMatches.athleteId, athleteId),
+            eq(activityMatches.status, 'replaced'),
+            gte(activityMatches.workoutDate, from),
+            lte(activityMatches.workoutDate, until)
+          )
+        )
+      return new Set(rows.flatMap((row) => row.workoutId ?? []))
+    },
+    doneAs: async (workoutId) => {
+      const [row] = await tx
+        .select({ activityId: activityMatches.activityId })
+        .from(activityMatches)
+        .where(
+          and(
+            eq(activityMatches.athleteId, athleteId),
+            eq(activityMatches.workoutId, workoutId)
+          )
+        )
+        .limit(1)
+      return row?.activityId ?? null
+    },
+    save: async (matches) => {
+      if (matches.size === 0) return 0
+      const ids = [...matches.keys()]
+      const stored = await tx
+        .select({ activityId: activityMatches.activityId, ...MATCH_COLUMNS })
+        .from(activityMatches)
+        .where(
+          and(
+            eq(activityMatches.athleteId, athleteId),
+            inArray(activityMatches.activityId, ids)
+          )
+        )
+      const before = new Map(
+        stored.map((row) => [row.activityId, canonical(toMatch(row))])
+      )
+      const changed = [...matches].filter(
+        ([id, match]) => before.get(id) !== canonical(match)
+      )
+      if (changed.length === 0) return 0
+      await tx
+        .insert(activityMatches)
+        .values(
+          changed.map(([activityId, match]) => ({
+            activityId,
+            athleteId,
+            ...fromMatch(match),
+          }))
+        )
+        .onConflictDoUpdate({
+          target: activityMatches.activityId,
+          set: {
+            status: sql`excluded.status`,
+            workoutId: sql`excluded.workout_id`,
+            workoutDate: sql`excluded.workout_date`,
+            comparison: sql`excluded.comparison`,
+            matchedAt: sql`now()`,
+          },
+        })
+      // Numbered again, so the phone's next Update brings each Activity with its Match.
+      await tx
+        .update(activities)
+        .set({ storedSeq: null })
+        .where(
+          and(
+            eq(activities.athleteId, athleteId),
+            inArray(
+              activities.id,
+              changed.map(([id]) => id)
+            )
+          )
+        )
+      await numberChanges(tx, athleteId)
+      return changed.length
+    },
+    markMissed: async (from, until, missed) => {
+      const inRange = and(
+        eq(missedWorkouts.athleteId, athleteId),
+        gte(missedWorkouts.date, from),
+        lte(missedWorkouts.date, until)
+      )
+      await tx.delete(missedWorkouts).where(
+        missed.length === 0
+          ? inRange
+          : and(
+              inRange,
+              notInArray(
+                missedWorkouts.workoutId,
+                missed.map((workout) => workout.workoutId)
+              )
+            )
+      )
+      if (missed.length === 0) return
+      await tx
+        .insert(missedWorkouts)
+        .values(missed.map((workout) => ({ ...workout, athleteId })))
+        .onConflictDoNothing({ target: missedWorkouts.workoutId })
+    },
+    unmarkMissed: async (workoutId) => {
+      await tx
+        .delete(missedWorkouts)
+        .where(
+          and(
+            eq(missedWorkouts.athleteId, athleteId),
+            eq(missedWorkouts.workoutId, workoutId)
+          )
+        )
+    },
+  }
+}

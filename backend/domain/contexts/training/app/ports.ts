@@ -1,4 +1,6 @@
-import type { NewActivity, ProviderActivity } from '../domain/activity'
+import type { NewActivity, ProviderActivity, Sport } from '../domain/activity'
+import type { Match } from '../domain/match'
+import type { ActivityToMatch } from '../domain/matching'
 
 export interface AthletesActivities {
   /** Skips an Activity already recorded, by its ID, and answers how many were new. */
@@ -23,4 +25,41 @@ export interface AthletesActivities {
   readonly position: () => Promise<number>
   /** Numbers rows written without a place, such as by a Worker on older code. */
   readonly numberWaiting: () => Promise<void>
+}
+
+/** An Activity as matching reads it, with what it was matched to, or null when no row says. */
+export interface StoredActivityToMatch extends ActivityToMatch {
+  readonly match: Match | null
+}
+
+export interface MissedWorkout {
+  readonly workoutId: string
+  readonly date: string
+  readonly sport: Sport
+}
+
+export interface AthletesMatches {
+  /** The Activities that started on these days, both included, by the Athlete's own day where known. */
+  readonly activitiesOn: (
+    from: string,
+    until: string
+  ) => Promise<StoredActivityToMatch[]>
+  readonly activity: (id: string) => Promise<StoredActivityToMatch | null>
+  /** The Workouts on these days an Athlete answered an Activity was done in place of. */
+  readonly answeredWorkouts: (
+    from: string,
+    until: string
+  ) => Promise<ReadonlySet<string>>
+  /** The Activity matched to the Workout or answered as it, if any. */
+  readonly doneAs: (workoutId: string) => Promise<string | null>
+  /** Stores each Match that differs from the one stored, and sends its Activity to the phone again. */
+  readonly save: (matches: ReadonlyMap<string, Match>) => Promise<number>
+  /** Makes these exactly the Missed Workouts of these days, both included. */
+  readonly markMissed: (
+    from: string,
+    until: string,
+    missed: readonly MissedWorkout[]
+  ) => Promise<void>
+  /** No longer missed, as once an Activity is answered as it. */
+  readonly unmarkMissed: (workoutId: string) => Promise<void>
 }

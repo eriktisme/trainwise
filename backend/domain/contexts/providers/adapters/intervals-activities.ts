@@ -25,6 +25,24 @@ const ListedActivity = z.object({
 
 const Page = z.array(ListedActivity)
 
+const Interval = z.object({
+  type: z.string().optional(),
+  moving_time: z.number().optional(),
+  elapsed_time: z.number().optional(),
+  distance: z.number().optional(),
+  average_watts: z.number().optional(),
+  average_heartrate: z.number().optional(),
+  training_load: z.number().optional(),
+})
+
+// Intervals.icu sends null for a list it has none of.
+const FetchedActivity = ListedActivity.extend({
+  icu_intervals: z
+    .array(Interval)
+    .nullish()
+    .transform((parts) => parts ?? undefined),
+})
+
 /** Lists an Athlete's Activities at Intervals.icu, newest first, with only the fields the Import keeps. */
 export const httpIntervalsActivities = (
   url: string,
@@ -85,7 +103,11 @@ export const httpIntervalsActivities = (
       let response: Response
       try {
         response = await fetcher(
-          new URL(`/api/v1/activity/${encodeURIComponent(activityId)}`, url),
+          // Its intervals come in the same request, so comparing it step by step costs nothing more.
+          new URL(
+            `/api/v1/activity/${encodeURIComponent(activityId)}?intervals=true`,
+            url
+          ),
           {
             headers: {
               Authorization: `Bearer ${accessToken}`,
@@ -111,7 +133,7 @@ export const httpIntervalsActivities = (
       // Deleted at Intervals.icu, or never there.
       if (response.status === 404) return { outcome: 'answered', value: null }
       if (!response.ok) return { outcome: 'unavailable' }
-      const body = ListedActivity.safeParse(
+      const body = FetchedActivity.safeParse(
         await response.json().catch(() => null)
       )
       if (!body.success)

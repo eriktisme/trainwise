@@ -2,8 +2,10 @@ import { sql } from 'drizzle-orm'
 import {
   bigint,
   check,
+  date,
   index,
   integer,
+  jsonb,
   pgSchema,
   text,
   timestamp,
@@ -11,7 +13,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import { SPORTS } from '../domain/activity'
+import { type ActivityInterval, SPORTS } from '../domain/activity'
+import type { Comparison } from '../domain/comparison'
+import { MATCH_STATUSES } from '../domain/match'
 
 // Grants, policies and FORCE are in 0007_training_access.sql, which drizzle-kit cannot write.
 export const trainingSchema = pgSchema('training')
@@ -33,6 +37,10 @@ export const activities = trainingSchema
       averageHeartRate: integer('average_heart_rate'),
       averagePower: integer('average_power'),
       trainingLoad: integer('training_load').notNull(),
+      // The Athlete's own day it started on, which a Workout's date is in; null when the Provider did not say.
+      startedOn: date('started_on'),
+      // Null when the Provider sent no intervals, as a list of Activities never does.
+      intervals: jsonb('intervals').$type<readonly ActivityInterval[]>(),
       // Null for an Activity no Provider sent, such as a Synthetic Athlete's.
       provider: text('provider'),
       providerActivityId: text('provider_activity_id'),
@@ -115,4 +123,61 @@ export const updateCounters = trainingSchema
     athleteId: uuid('athlete_id').primaryKey(),
     last: bigint('last', { mode: 'number' }).notNull().default(0),
   })
+  .enableRLS()
+
+export const matchStatus = trainingSchema.enum('match_status', MATCH_STATUSES)
+
+/*
+ * What became of each Activity on a day an approved Season Plan covers. An
+ * Activity on a day no plan covers has no row. The Workout is a plain ID
+ * from the planning context, without a foreign key.
+ */
+export const activityMatches = trainingSchema
+  .table(
+    'activity_matches',
+    {
+      activityId: uuid('activity_id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      status: matchStatus('status').notNull(),
+      workoutId: uuid('workout_id'),
+      workoutDate: date('workout_date'),
+      comparison: jsonb('comparison').$type<Comparison>(),
+      matchedAt: timestamp('matched_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('activity_matches_athlete_workout').on(
+        table.athleteId,
+        table.workoutId
+      ),
+      index('activity_matches_athlete_workout_date').on(
+        table.athleteId,
+        table.workoutDate
+      ),
+      check(
+        'activity_matches_workout_with_status',
+        sql`(${table.workoutId} is not null) = (${table.status} in ('matched', 'replaced'))`
+      ),
+    ]
+  )
+  .enableRLS()
+
+// A Workout whose day ended everywhere with no Activity matched to it or answered as it.
+export const missedWorkouts = trainingSchema
+  .table(
+    'missed_workouts',
+    {
+      workoutId: uuid('workout_id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      date: date('date').notNull(),
+      sport: sport('sport').notNull(),
+      markedAt: timestamp('marked_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('missed_workouts_athlete_date').on(table.athleteId, table.date),
+    ]
+  )
   .enableRLS()

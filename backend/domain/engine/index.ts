@@ -1,6 +1,7 @@
 export type { Day, Weekday } from './days'
 export type * from './inputs'
 export type * from './plan'
+export { BANDS, type Intensity, loadOf } from './intensity'
 export { planSeason } from './plan-season'
 export { renderPlan } from './render'
 export { TEMPLATES, type TemplateName, type WorkoutTemplate } from './templates'

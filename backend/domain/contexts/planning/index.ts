@@ -34,6 +34,8 @@ export type {
 } from './domain/season-plan'
 export { goalEventsOf } from './queries/goal-events'
 export { currentSeasonPlanOf } from './queries/season-plans'
+export { workoutsPlannedBetween } from './queries/workouts'
+export { workoutIdOf } from './domain/workouts'
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),

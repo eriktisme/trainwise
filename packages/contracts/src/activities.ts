@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { ActivityMatch } from './matches'
+
 /** The kinds of training TrainWise knows, as `GLOSSARY.md` names them. */
 export const Sport = z.enum(['running', 'cycling', 'strength', 'mobility'])
 
@@ -27,6 +29,11 @@ export const Activity = z.object({
   averageHeartRate: z.number().positive().nullable().optional(),
   /** Its average power in watts, null when the device recorded none, and absent from an older API. */
   averagePower: z.number().positive().nullable().optional(),
+  /**
+   * What it was matched to, or its Athlete's answer; null on a day no
+   * approved Season Plan covers, or before matching ran, and absent from an older API.
+   */
+  match: ActivityMatch.nullable().optional(),
 })
 
 export type Activity = z.infer<typeof Activity>
