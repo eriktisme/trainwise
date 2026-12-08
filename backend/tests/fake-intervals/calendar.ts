@@ -1,12 +1,6 @@
 import type { Hono } from 'hono'
 
-/*
- * The calendar's bulk event endpoints, in the shapes of Intervals.icu's
- * OpenAPI document at https://intervals.icu/api/v1/docs: createMultipleEvents
- * with `upsert=true`, which updates the event with the same external_id
- * rather than adding one, and deleteEventsBulk by external_id, which ignores
- * one that does not exist. One OAuth app, so every event is the app's own.
- */
+// createMultipleEvents and deleteEventsBulk, in the shapes of https://intervals.icu/api/v1/docs; one OAuth app, so every event is its own.
 interface FakeEvent {
   id: number
   athleteId: string

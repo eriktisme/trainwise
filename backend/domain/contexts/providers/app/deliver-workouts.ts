@@ -49,12 +49,7 @@ export interface DeliverWorkoutsPorts extends AskIntervalsPorts {
   readonly read: () => Promise<DeliveryState>
   /** Saves each Delivery's status, as the Athlete, in a transaction of its own. */
   readonly mark: (deliveries: readonly Delivery[]) => Promise<void>
-  /**
-   * Saves what Intervals.icu now holds, in a transaction of its own, only
-   * while the Connection made at `connectedAt` still stands. If another
-   * Version was approved since `versionId` was read, it asks for another
-   * Delivery, so the newer plan is sent too.
-   */
+  /** Saves what Intervals.icu holds while that Connection stands, and asks again if a Version other than `versionId` is approved now. */
   readonly settle: (
     connectedAt: Date,
     versionId: string | null,
@@ -79,12 +74,7 @@ const failureOf = (
   return 'not connected'
 }
 
-/*
- * Brings the Athlete's Intervals.icu calendar in step with their approved
- * Season Plan for the next seven days: each run and ride is sent under an
- * external ID of its own, so sending it again updates it rather than adding
- * another, and one no longer planned is deleted there. A Draft is never sent.
- */
+/** Brings the Athlete's Intervals.icu calendar in step with the next seven days of their approved Season Plan. */
 export const deliverWorkouts = async (
   ports: DeliverWorkoutsPorts
 ): Promise<DeliveringWorkouts> => {

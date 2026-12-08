@@ -18,12 +18,7 @@ import { RetryLater } from './retry'
 
 const noWork = async () => {}
 
-/*
- * Sends the Athlete's approved Workouts to Intervals.icu. A later message
- * for the same Athlete sends everything this one would, so only the last of
- * a burst asks. Sending again updates the same events, so a second delivery
- * that gets this far does no harm.
- */
+// Sending again updates the same events, so a second delivery that gets this far does no harm.
 export const deliverWorkoutsMessage = async (
   connection: JobsConnection,
   settings: ImportSettings,
@@ -53,11 +48,7 @@ export const deliverWorkoutsMessage = async (
   }
 }
 
-/*
- * Keeps the next seven days in step as each new day enters them, one
- * message per connected Athlete, with an ID made from the Athlete and the
- * day, so a retried step records nothing new.
- */
+// Named after the Athlete and the day, so a retried step records nothing new.
 export const askForDeliveries = async (
   connection: JobsConnection,
   day: string

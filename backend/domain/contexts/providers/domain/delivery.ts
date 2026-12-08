@@ -64,11 +64,7 @@ const AHEAD_MS = 14 * 60 * 60 * 1000
 
 const dayAt = (ms: number): string => new Date(ms).toISOString().slice(0, 10)
 
-/**
- * The days kept in step with Intervals.icu: today and the six after it,
- * wherever the Athlete is, since TrainWise does not know their time zone, so
- * from the earliest today anywhere to six days after the latest.
- */
+/** Today and the six days after, from the earliest today anywhere to the latest, since the Athlete's time zone is unknown. */
 export const deliveryWindow = (
   now: Date
 ): { readonly from: string; readonly to: string } => ({
@@ -115,11 +111,7 @@ const duration = (minutes: number): string =>
 const pace = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}/km`
 
-/*
- * In the syntax of Intervals.icu's Workout Builder Syntax Quick Guide:
- * watts and pace as the engine set them, and a heart-rate Zone where neither
- * is known, since the guide documents no target in beats per minute.
- */
+// Intervals.icu's Workout Builder syntax documents no target in beats per minute, so heart rate goes by Zone.
 const target = ({ power, pace: paceRange, zone }: Targets): string | null => {
   if (power !== null) return `${power.low}-${power.high}w`
   if (paceRange !== null)
@@ -161,11 +153,7 @@ export const workoutText = (workout: EnduranceWorkout): string =>
 export const externalIdOf = (athleteId: string, key: string): string =>
   `trainwise:${athleteId}:${key}`
 
-/**
- * The events the approved Season Plan wants at Intervals.icu for the days in
- * the window: every run and ride. Strength stays in the app, since the
- * watch cannot track sets, and a Goal Event is raced, not followed.
- */
+/** The runs and rides of the window; strength stays in the app, since the watch cannot track sets, and a Goal Event is raced. */
 export const wantedEvents = (
   athleteId: string,
   plan: SeasonPlan,

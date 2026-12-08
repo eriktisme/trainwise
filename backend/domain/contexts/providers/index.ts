@@ -447,13 +447,7 @@ export const revokeIntervalsBeforeErasure = async (
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   })
 
-/**
- * Sends a real Athlete's approved Workouts for the next seven days to their
- * Intervals.icu calendar, which passes them to their watch, and deletes there
- * any no longer planned. It reads and writes as the Athlete through
- * asRealAthlete, each in a short transaction, and asks Intervals.icu with
- * none open, through the request budget.
- */
+/** Sends a real Athlete's approved Workouts of the next seven days to their Intervals.icu calendar, acting only through asRealAthlete. */
 export const deliverIntervalsWorkouts = async (
   connection: JobsConnection,
   athleteId: string,

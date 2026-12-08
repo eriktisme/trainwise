@@ -14,12 +14,7 @@ const Upserted = z.array(
   })
 )
 
-/*
- * Intervals.icu's bulk event endpoints, from its OpenAPI document at
- * https://intervals.icu/api/v1/docs: createMultipleEvents with `upsert=true`
- * updates the event this OAuth app made with the same external_id, and
- * deleteEventsBulk deletes by external_id, ignoring one that does not exist.
- */
+// createMultipleEvents and deleteEventsBulk, as https://intervals.icu/api/v1/docs describes them.
 export const httpIntervalsCalendar = (
   url: string,
   fetcher: typeof fetch = fetch,
