@@ -46,3 +46,11 @@ CREATE POLICY missed_workouts_erase_select ON training.missed_workouts FOR SELEC
 --> statement-breakpoint
 CREATE POLICY missed_workouts_erase ON training.missed_workouts FOR DELETE TO trainwise_erasure
   USING (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+-- The nightly run asks for matching for every real Athlete with an approved plan; it reads which, and nothing of the plan.
+GRANT USAGE ON SCHEMA planning TO trainwise_jobs;
+--> statement-breakpoint
+GRANT SELECT (athlete_id) ON planning.season_plan_approvals TO trainwise_jobs;
+--> statement-breakpoint
+CREATE POLICY season_plan_approvals_across ON planning.season_plan_approvals FOR SELECT TO trainwise_jobs
+  USING (athlete_id IN (SELECT athletes.real_athlete_ids()));

@@ -385,13 +385,19 @@ describe('reading across athletes', () => {
     ])
   })
 
-  // A job drafts a Season Plan as its Athlete, through asRealAthlete, never by reading across athletes.
-  it('reads no Season Plan and no Goal Event', async () => {
+  // A job drafts a Season Plan as its Athlete, through asRealAthlete; across athletes it learns only who approved one, to ask for matching.
+  it('reads no Season Plan and no Goal Event, only who approved a plan', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_jobs', `select 'planning'::regnamespace`)
     )
 
-    expect(privileges).toEqual([])
+    expect(privileges).toEqual([
+      {
+        table: 'planning.season_plan_approvals',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+    ])
   })
 })
 

@@ -50,7 +50,9 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
 - **When.** Storing or removing Activities from a Provider records a `match activities` message in the same transaction, naming the first and last day it touched, with an ID made from the Athlete and the place in the Update the write took.
   So an Activity fetched again unchanged asks for nothing, and the Import asks once per page and relays them as its last step.
   The jobs Worker matches as the Athlete, through `asRealAthlete`, and records the message handled in the same transaction, so a message delivered twice matches once.
-  The nightly run also asks for matching once for every real Athlete whose Connection still works, so a Workout is marked missed even when nothing arrived.
+  A run and an Athlete's answer each take the Athlete's matching lock first, a transaction-scoped advisory lock, so neither reads before the other has committed, and a run's save never replaces an answer.
+  Approving a Season Plan asks for it too, so Activities are matched to the new plan's Workouts.
+  The nightly run also asks for matching once for every real Athlete with an approved Season Plan, connected or not, so a Workout is marked missed even when nothing arrived.
   The jobs Worker never acts for a Synthetic Athlete, so one is matched only by calling `matchActivities` directly, as `matching.integration.spec.ts` does.
 - **Which days.** Every run matches the last 14 days, as far back as the nightly catch-up of Activities looks, and any days the message names.
   Each of those days is matched again from scratch, so running it twice changes nothing, and an Activity arriving late takes its Workout back.
@@ -62,7 +64,8 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   Each Activity matches at most one Workout and each Workout at most one Activity, and ties go by ID, so the same day always pairs the same way.
   TrainWise never plans mobility, so a mobility Activity is filed as extra without asking.
 - **Unmatched.** An Activity that matches nothing waits for the Athlete to say what it was, through the `explainActivity` Command: done in place of a Workout planned within a week of it, extra training, or not training at all.
-  Matching never overwrites an answer, and the Athlete may change it; an Activity matched without asking, or on a day no plan covers, is refused as `activity not waiting`.
+  Matching never overwrites an answer, and the Athlete may change it; a change that frees the Workout it stood in for asks for that day to be matched again, so the Workout can match another Activity or be missed.
+  An Activity matched without asking, or on a day no plan covers, is refused as `activity not waiting`.
   A Workout another Activity already counts as is refused as `workout already done`, one not in the plan within a week as `workout not found`, and an Activity the Athlete does not have as `activity not found`.
 - **Comparing.** A matched or replacing Activity is compared with its Workout as a whole, its time and Training Load, and step by step: time, pace, power, heart rate and Training Load for each.
   A Workout of one step is compared with the whole Activity.
@@ -71,6 +74,7 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   Time and Training Load within a tenth either way are on target; pace, power and heart rate are on target inside the planned band.
   A Workout is partly completed when the Activity lasted under four fifths of its time or did fewer repeats than planned, and completed otherwise.
 - **Missed.** A Workout whose day has ended everywhere on Earth, at noon UTC the day after, with no Activity matched to it or answered as it, is a Missed Workout, kept in `training.missed_workouts`.
+  It is marked by the first matching after that noon: the next Activity to arrive, or else the nightly run at 03:30 UTC, so Monday's Workout is marked missed by Wednesday at 03:30 UTC at the latest.
   TrainWise does not know where the Athlete is, so it waits for the last time zone.
   What the plan then does about it is for Stage 3.
 - **On the phone.** An Update sends each Activity with its `match`, and an Activity whose Match changed is numbered again, so the phone hears of it in order.

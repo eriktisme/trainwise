@@ -6,11 +6,12 @@ import { signIn } from '@/domain/contexts/athletes'
 import { workoutsPlannedBetween } from '@/domain/contexts/planning'
 import type { PlannedWorkout } from '@/domain/contexts/training'
 import { connect } from '@/domain/db/connection'
+import { messageIdFor } from '@/domain/outbox'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
-import { asOwner, waitForRows } from '@/tests/jobs'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import {
   AVAILABILITY,
   command,
@@ -19,6 +20,7 @@ import {
   today,
 } from '@/tests/season-plans'
 
+const NIGHTLY = '30 3 * * *'
 const USER = 'user_matching'
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -164,5 +166,34 @@ describe('an Activity the watch synced', () => {
     expect(await asOwner(ownerUrl, matchOf('i701'))).toEqual([
       { status: 'matched', workout_id: workout.id },
     ])
+  })
+
+  it('is asked for every night for each real Athlete with an approved plan, connected or not', async () => {
+    const unconnected = 'user_matching_unconnected'
+    await sendCommands(environment, clerk, unconnected, [
+      command('setAvailability', AVAILABILITY),
+      command('draftSeasonPlan', { id: uuidv7(), startsOn: today() }),
+    ])
+    const [draft] = await asOwner(
+      ownerUrl,
+      `select v.id, v.athlete_id from planning.season_plan_versions v
+       join athletes.athletes a on a.id = v.athlete_id where a.user_id = $1`,
+      [unconnected]
+    )
+    if (draft === undefined) throw new Error('No Draft.')
+    await sendCommands(environment, clerk, unconnected, [
+      command('approveSeasonPlan', { id: draft.id }),
+    ])
+
+    await runCron(environment, NIGHTLY)
+
+    const nightly = (athlete: string) =>
+      `select 1 from outbox.messages where id = '${messageIdFor(`match-activities:${athlete}:${today()}`)}'`
+    await waitForRows(
+      ownerUrl,
+      nightly(draft.athlete_id),
+      (rows) => rows.length === 1
+    )
+    expect(await asOwner(ownerUrl, nightly(athleteId))).toHaveLength(1)
   })
 })

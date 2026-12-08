@@ -1,6 +1,8 @@
 import { asRealAthlete } from '@/domain/contexts/athletes'
-import { workoutsPlannedBetween } from '@/domain/contexts/planning'
-import { athletesConnectedToIntervals } from '@/domain/contexts/providers'
+import {
+  athletesWithApprovedPlans,
+  workoutsPlannedBetween,
+} from '@/domain/contexts/planning'
 import { matchActivities } from '@/domain/contexts/training'
 import type { JobsConnection } from '@/domain/db/connection'
 import {
@@ -65,20 +67,18 @@ export const deliverMatchActivities = async (
 }
 
 /*
- * Asks every real Athlete whose Connection still works to be matched once
- * a night, so a Workout whose day ended with no Activity is marked missed
- * even when nothing arrived. One message each, with an ID made from the
+ * Asks every real Athlete with an approved Season Plan, connected or not,
+ * to be matched once a night, so a Workout whose day ended with no Activity
+ * is marked missed even when nothing arrived. One message each, with an ID made from the
  * Athlete and the day, so a retried step records nothing new.
  */
 export const askForMatching = async (
   connection: JobsConnection,
   day: string
 ): Promise<number> => {
-  const connected = await connection.acrossAthletes(
-    athletesConnectedToIntervals
-  )
+  const planned = await connection.acrossAthletes(athletesWithApprovedPlans)
   let asked = 0
-  for (const athleteId of connected) {
+  for (const athleteId of planned) {
     const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
       recordMessage(
         { ...athlete, relayAfterCommit: () => {} },

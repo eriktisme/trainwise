@@ -342,7 +342,8 @@ Each message's ID is made from the Athlete and the night's date, so a retried st
 Its fifth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each.
 Its sixth does it for [sending Workouts](domain/contexts/providers/README.md#sending-workouts-to-the-watch), with a `deliver workouts` message each, so the seven days sent move on with the date.
 Its seventh does it for [matching](domain/contexts/training/README.md#matching-activities-to-workouts), with a `match activities` message each, so a Workout whose day ended with no Activity is marked missed, and the last relays them all.
-All three leave out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection).
+The Thresholds, catch-up and Delivery steps leave out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection).
+The matching step instead asks for every real Athlete with an approved Season Plan, connected or not, since a Workout can be missed without a Connection; `trainwise_jobs` reads of `planning` only who approved one.
 
 ### The jobs Worker's login and roles
 

@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 
 import type { PlannedDay } from '@/domain/contexts/training'
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, Transaction } from '@/domain/db/connection'
 
 import { seasonPlanApprovals, seasonPlanVersions } from '../adapters/tables'
 import { daysDecidedBy, plannedDaysOf } from '../domain/workouts'
@@ -67,3 +67,13 @@ export const workoutsPlannedBetween = async (
     })
     .toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
+
+/** Every real Athlete who has approved a Season Plan; run as trainwise_jobs, which reads of planning only that. */
+export const athletesWithApprovedPlans = async (
+  tx: Transaction
+): Promise<string[]> =>
+  (
+    await tx
+      .selectDistinct({ athleteId: seasonPlanApprovals.athleteId })
+      .from(seasonPlanApprovals)
+  ).map((row) => row.athleteId)
