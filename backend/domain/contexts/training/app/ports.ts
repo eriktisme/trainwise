@@ -39,6 +39,8 @@ export interface MissedWorkout {
 }
 
 export interface AthletesMatches {
+  /** Holds the Athlete's matching until the transaction ends, so a run and an answer never interleave. */
+  readonly lock: () => Promise<void>
   /** The Activities that started on these days, both included, by the Athlete's own day where known. */
   readonly activitiesOn: (
     from: string,
@@ -52,8 +54,12 @@ export interface AthletesMatches {
   ) => Promise<ReadonlySet<string>>
   /** The Activity matched to the Workout or answered as it, if any. */
   readonly doneAs: (workoutId: string) => Promise<string | null>
-  /** Stores each Match that differs from the one stored, and sends its Activity to the phone again. */
+  /** Stores each Match that differs from the one stored, never over an Athlete's answer, and sends its Activity to the phone again. */
   readonly save: (matches: ReadonlyMap<string, Match>) => Promise<number>
+  /** Stores the Athlete's answer, over whatever was stored, and sends the Activity to the phone again. */
+  readonly answer: (activityId: string, match: Match) => Promise<void>
+  /** Asks for the days from `from` to `until` to be matched again once this transaction commits. */
+  readonly rematch: (from: string, until: string) => Promise<void>
   /** Makes these exactly the Missed Workouts of these days, both included. */
   readonly markMissed: (
     from: string,

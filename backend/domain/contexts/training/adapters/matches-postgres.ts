@@ -1,12 +1,25 @@
-import { and, eq, gte, inArray, lte, notInArray, sql } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  lte,
+  notInArray,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 import { canonical } from '@/domain/platform/canonical'
+import { recordMessage } from '@/domain/outbox'
 
 import type { AthletesMatches, StoredActivityToMatch } from '../app/ports'
 import type { Match, MatchStatus } from '../domain/match'
 import { numberChanges } from './postgres'
 import { activities, activityMatches, missedWorkouts } from './tables'
+
+// Keeps matching's advisory locks apart from any other use of them, such as planning's 26.
+const LOCK_SPACE = 27
 
 // The Athlete's own day where the Provider said, and the day in UTC where it did not.
 export const dayOfActivity = sql<string>`coalesce(${activities.startedOn}, (${activities.startedAt} at time zone 'UTC')::date)::text`
@@ -56,10 +69,10 @@ const fromMatch = (match: Match) =>
       }
 
 // Filters by Athlete even though row-level security would too, so either alone holds.
-export const postgresAthletesMatches = ({
-  tx,
-  athleteId,
-}: AthleteScope): AthletesMatches => {
+export const postgresAthletesMatches = (
+  scope: AthleteScope
+): AthletesMatches => {
+  const { tx, athleteId } = scope
   const select = () =>
     tx
       .select({
@@ -89,6 +102,67 @@ export const postgresAthletesMatches = ({
     intervals: row.intervals ?? null,
     match: toMatch(row),
   })
+  const changedOf = async (
+    matches: ReadonlyMap<string, Match>
+  ): Promise<[string, Match][]> => {
+    const stored = await tx
+      .select({ activityId: activityMatches.activityId, ...MATCH_COLUMNS })
+      .from(activityMatches)
+      .where(
+        and(
+          eq(activityMatches.athleteId, athleteId),
+          inArray(activityMatches.activityId, [...matches.keys()])
+        )
+      )
+    const before = new Map(
+      stored.map((row) => [row.activityId, canonical(toMatch(row))])
+    )
+    return [...matches].filter(
+      ([id, match]) => before.get(id) !== canonical(match)
+    )
+  }
+  // Answers the Activities it wrote, which a `setWhere` may leave some out of.
+  const upsert = async (
+    changed: readonly [string, Match][],
+    { setWhere }: { readonly setWhere?: SQL }
+  ): Promise<string[]> => {
+    const written = await tx
+      .insert(activityMatches)
+      .values(
+        changed.map(([activityId, match]) => ({
+          activityId,
+          athleteId,
+          ...fromMatch(match),
+        }))
+      )
+      .onConflictDoUpdate({
+        target: activityMatches.activityId,
+        set: {
+          status: sql`excluded.status`,
+          workoutId: sql`excluded.workout_id`,
+          workoutDate: sql`excluded.workout_date`,
+          comparison: sql`excluded.comparison`,
+          matchedAt: sql`now()`,
+        },
+        ...(setWhere === undefined ? {} : { setWhere }),
+      })
+      .returning({ activityId: activityMatches.activityId })
+    return written.map((row) => row.activityId)
+  }
+  // Numbered again, so the phone's next Update brings each Activity with its Match.
+  const sendAgain = async (ids: readonly string[]): Promise<void> => {
+    if (ids.length === 0) return
+    await tx
+      .update(activities)
+      .set({ storedSeq: null })
+      .where(
+        and(
+          eq(activities.athleteId, athleteId),
+          inArray(activities.id, [...ids])
+        )
+      )
+    await numberChanges(tx, athleteId)
+  }
   return {
     activitiesOn: async (from, until) => {
       const rows = await select().where(
@@ -135,59 +209,32 @@ export const postgresAthletesMatches = ({
         .limit(1)
       return row?.activityId ?? null
     },
+    lock: async () => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(${LOCK_SPACE}, hashtext(${athleteId}))`
+      )
+    },
     save: async (matches) => {
       if (matches.size === 0) return 0
-      const ids = [...matches.keys()]
-      const stored = await tx
-        .select({ activityId: activityMatches.activityId, ...MATCH_COLUMNS })
-        .from(activityMatches)
-        .where(
-          and(
-            eq(activityMatches.athleteId, athleteId),
-            inArray(activityMatches.activityId, ids)
-          )
-        )
-      const before = new Map(
-        stored.map((row) => [row.activityId, canonical(toMatch(row))])
-      )
-      const changed = [...matches].filter(
-        ([id, match]) => before.get(id) !== canonical(match)
-      )
+      const changed = await changedOf(matches)
       if (changed.length === 0) return 0
-      await tx
-        .insert(activityMatches)
-        .values(
-          changed.map(([activityId, match]) => ({
-            activityId,
-            athleteId,
-            ...fromMatch(match),
-          }))
-        )
-        .onConflictDoUpdate({
-          target: activityMatches.activityId,
-          set: {
-            status: sql`excluded.status`,
-            workoutId: sql`excluded.workout_id`,
-            workoutDate: sql`excluded.workout_date`,
-            comparison: sql`excluded.comparison`,
-            matchedAt: sql`now()`,
-          },
-        })
-      // Numbered again, so the phone's next Update brings each Activity with its Match.
-      await tx
-        .update(activities)
-        .set({ storedSeq: null })
-        .where(
-          and(
-            eq(activities.athleteId, athleteId),
-            inArray(
-              activities.id,
-              changed.map(([id]) => id)
-            )
-          )
-        )
-      await numberChanges(tx, athleteId)
-      return changed.length
+      const written = await upsert(changed, {
+        // An answer stored since this run read it stays, whatever the run made of the day.
+        setWhere: sql`${activityMatches.status} not in ('replaced', 'extra', 'not-training')`,
+      })
+      await sendAgain(written)
+      return written.length
+    },
+    answer: async (activityId, match) => {
+      const changed = await changedOf(new Map([[activityId, match]]))
+      if (changed.length === 0) return
+      await sendAgain(await upsert(changed, {}))
+    },
+    rematch: async (from, until) => {
+      await recordMessage(scope, {
+        type: 'match activities',
+        payload: { from, until },
+      })
     },
     markMissed: async (from, until, missed) => {
       const inRange = and(

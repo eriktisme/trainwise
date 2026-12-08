@@ -14,6 +14,7 @@ import {
 } from '@/domain/contexts/planning'
 import {
   activityChangesAfter,
+  explainActivity,
   missedWorkoutsOf,
   type PlannedWorkout,
   recordActivities,
@@ -30,6 +31,8 @@ const USER = 'user_synthetic_matching'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 let connection: Connection
+// A second, so an answer can be given while a run holds the first.
+let other: Connection
 let first: PlannedWorkout
 let second: PlannedWorkout
 
@@ -64,7 +67,9 @@ beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     without: ['api', 'jobs', 'intervals'],
   })
-  connection = await connect((await migratedDatabase(environment)).workerUrl)
+  const { workerUrl } = await migratedDatabase(environment)
+  connection = await connect(workerUrl)
+  other = await connect(workerUrl)
   const today = new Date().toISOString().slice(0, 10)
   const plan = uuidv7()
   const endurance = await connection.asUser(USER, async (user) => {
@@ -116,6 +121,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await connection.close()
+  await other.close()
 })
 
 describe("a Synthetic Athlete's Workouts", () => {
@@ -153,5 +159,72 @@ describe("a Synthetic Athlete's Workouts", () => {
 
     expect(missed.map((workout) => workout.workoutId)).not.toContain(second.id)
     expect(again.changed).toBe(0)
+  })
+
+  it('wait for each other, an answer and a run, and a run never overwrites an answer', async () => {
+    const ride = {
+      ...doneAs(first),
+      sport: 'cycling' as const,
+      name: 'Not planned',
+    }
+    await asAthlete(async (athlete) => {
+      await recordActivities(athlete, [ride])
+      await matchAfterBoth(athlete)
+    })
+    let read: () => void = () => {}
+    const hasRead = new Promise<void>((resolve) => (read = resolve))
+    let release: () => void = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    // A run that has read the Activity as Unmatched, held until the answer is under way.
+    const run = asAthlete(async (athlete) => {
+      const matches = postgresAthletesMatches(athlete)
+      return matchActivities(
+        {
+          matches: {
+            ...matches,
+            activitiesOn: async (from, until) => {
+              const stored = await matches.activitiesOn(from, until)
+              read()
+              await released
+              return stored
+            },
+          },
+          workoutsPlanned: (from, until) =>
+            workoutsPlannedBetween(athlete, from, until),
+          now: () =>
+            new Date(Date.parse(`${second.date}T00:00:00Z`) + 2 * DAY_MS),
+        },
+        { from: first.date, until: second.date }
+      )
+    })
+    await hasRead
+    let answered = false
+    const answer = other
+      .asUser(USER, async (user) => {
+        const athlete = await signIn(user)
+        return explainActivity(
+          athlete,
+          { activityId: ride.id, answer: 'extra' },
+          (from, until) => workoutsPlannedBetween(athlete, from, until)
+        )
+      })
+      .then((outcome) => {
+        answered = true
+        return outcome
+      })
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    const answeredWhileRunning = answered
+    release()
+    await run
+    await answer
+    // Whichever commits last, a stored answer is never replaced by a run.
+    const stored = await asAthlete(async (athlete) => {
+      const matches = postgresAthletesMatches(athlete)
+      await matches.save(new Map([[ride.id, { status: 'unmatched' }]]))
+      return matches.activity(ride.id)
+    })
+
+    expect(answeredWhileRunning).toBe(false)
+    expect(stored?.match).toEqual({ status: 'extra' })
   })
 })

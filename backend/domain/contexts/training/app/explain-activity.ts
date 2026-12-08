@@ -32,14 +32,22 @@ export const explainActivity = async (
   ports: ExplainPorts,
   explanation: Explanation
 ): Promise<MatchAnswer> => {
+  await ports.matches.lock()
   const activity = await ports.matches.activity(explanation.activityId)
   if (activity === null) return refused('activity not found')
-  if (activity.match === null || activity.match.status === 'matched')
+  const before = activity.match
+  if (before === null || before.status === 'matched')
     return refused('activity not waiting')
+  // A Workout this Activity no longer stands in for may now match another Activity, or be missed.
+  const freed =
+    before.status === 'replaced' &&
+    (explanation.answer !== 'replaced' ||
+      explanation.workoutId !== before.workoutId)
+      ? before.workoutDate
+      : null
   if (explanation.answer !== 'replaced') {
-    await ports.matches.save(
-      new Map([[activity.id, { status: explanation.answer }]])
-    )
+    await ports.matches.answer(activity.id, { status: explanation.answer })
+    if (freed !== null) await ports.matches.rematch(freed, freed)
     return ACCEPTED
   }
   const days = await ports.workoutsPlanned(
@@ -53,19 +61,13 @@ export const explainActivity = async (
   const doneAs = await ports.matches.doneAs(workout.id)
   if (doneAs !== null && doneAs !== activity.id)
     return refused('workout already done')
-  await ports.matches.save(
-    new Map([
-      [
-        activity.id,
-        {
-          status: 'replaced',
-          workoutId: workout.id,
-          workoutDate: workout.date,
-          comparison: compare(workout, activity),
-        },
-      ],
-    ])
-  )
+  await ports.matches.answer(activity.id, {
+    status: 'replaced',
+    workoutId: workout.id,
+    workoutDate: workout.date,
+    comparison: compare(workout, activity),
+  })
   await ports.matches.unmarkMissed(workout.id)
+  if (freed !== null) await ports.matches.rematch(freed, freed)
   return ACCEPTED
 }

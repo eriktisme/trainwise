@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Match } from '../domain/match'
+import { isAnswered, type Match } from '../domain/match'
 import type { PlannedDay, PlannedWorkout } from '../domain/workout'
 import { explainActivity } from './explain-activity'
 import { matchActivities } from './match-activities'
@@ -51,7 +51,17 @@ const inMemory = (
 ) => {
   const activities = new Map(stored.map((each) => [each.id, each]))
   const missed = new Map<string, string>()
+  const rematched: string[] = []
+  const store = (id: string, match: Match) => {
+    const activity = activities.get(id)
+    if (activity !== undefined) activities.set(id, { ...activity, match })
+  }
   const matches: AthletesMatches = {
+    lock: async () => {},
+    answer: async (id, match) => store(id, match),
+    rematch: async (from, until) => {
+      rematched.push(`${from}..${until}`)
+    },
     activitiesOn: async (from, until) =>
       [...activities.values()].filter(
         (each) => each.day >= from && each.day <= until
@@ -77,11 +87,9 @@ const inMemory = (
     save: async (next) => {
       let changed = 0
       for (const [id, match] of next) {
-        const activity = activities.get(id)
-        if (activity === undefined) continue
-        if (JSON.stringify(activity.match) !== JSON.stringify(match))
-          changed += 1
-        activities.set(id, { ...activity, match })
+        if (isAnswered(activities.get(id)?.match ?? null)) continue
+        changed += 1
+        store(id, match)
       }
       return changed
     },
@@ -106,6 +114,7 @@ const inMemory = (
       activities.set(activity.id, activity)
     },
     missed,
+    rematched,
   }
 }
 
@@ -246,6 +255,19 @@ describe("the Athlete's answer to an unmatched Activity", () => {
 
     expect(changed).toEqual({ status: 'accepted' })
     expect(athlete.matchOf('a-ride')).toEqual({ status: 'not-training' })
+  })
+
+  it('asks for the day of a Workout it no longer stands in for to be matched again', async () => {
+    const athlete = waiting()
+    await athlete.explain({
+      activityId: 'a-ride',
+      answer: 'replaced',
+      workoutId: 'w-monday',
+    })
+
+    await athlete.explain({ activityId: 'a-ride', answer: 'extra' })
+
+    expect(athlete.rematched).toEqual([`${MONDAY}..${MONDAY}`])
   })
 
   it('is refused for an Activity matched without asking', async () => {

@@ -30,6 +30,8 @@ export const matchActivities = async (
   ports: MatchPorts,
   stored?: { readonly from: string; readonly until: string }
 ): Promise<Matched> => {
+  // Before reading, so an answer committed meanwhile is read rather than overwritten.
+  await ports.matches.lock()
   const now = ports.now()
   // A day ahead of UTC, where it is already tomorrow somewhere.
   const latest = addDays(dayOf(now), 1)
