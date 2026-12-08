@@ -133,13 +133,10 @@ describe("a Week's days", () => {
       workout('2026-12-05', 'cycling', 90, { id: rode }),
     ])
 
-    const days = daysOf(
-      alone(both),
-      [],
-      '2026-12-01',
-      SEASON,
-      { ...NOTHING, done: new Set([ran]) }
-    )
+    const days = daysOf(alone(both), [], '2026-12-01', SEASON, {
+      ...NOTHING,
+      done: new Set([ran]),
+    })
 
     expect(days[1]?.workouts[0]?.status).toBe('done')
     expect(days[5]?.workouts[0]?.status).toBeUndefined()
@@ -153,13 +150,11 @@ describe("a Week's days", () => {
       workout('2026-12-05', 'cycling', 90, { id: rode }),
     ])
 
-    const days = daysOf(
-      alone(both),
-      [],
-      '2026-12-07',
-      SEASON,
-      { ...NOTHING, done: new Set([ran]), missed: new Set([ran, rode]) }
-    )
+    const days = daysOf(alone(both), [], '2026-12-07', SEASON, {
+      ...NOTHING,
+      done: new Set([ran]),
+      missed: new Set([ran, rode]),
+    })
 
     expect(days[1]?.workouts[0]?.status).toBe('done')
     expect(days[5]?.workouts[0]?.status).toBe('missed')
@@ -291,13 +286,8 @@ describe("a Week's days", () => {
     ])
 
     const [line] =
-      daysOf(
-        alone(gym, [[squat, squat]]),
-        [],
-        '2026-12-01',
-        SEASON,
-        NOTHING
-      )[2]?.workouts ?? []
+      daysOf(alone(gym, [[squat, squat]]), [], '2026-12-01', SEASON, NOTHING)[2]
+        ?.workouts ?? []
 
     expect(new Set(line?.exercises.map(({ key }) => key)).size).toBe(2)
   })
