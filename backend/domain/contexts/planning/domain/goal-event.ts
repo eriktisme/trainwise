@@ -31,6 +31,7 @@ export const MOST_GOAL_EVENTS = 100
 // Each reason is stable, for code; each message is the one sentence the app shows the Athlete.
 const REFUSALS = {
   'goal event in the past': 'That date has already passed.',
+  'goal event too far ahead': 'Pick a date within two years.',
   'stretch target not harder':
     'Your stretch target needs to be faster than your minimum target.',
   'goal event not found': 'That goal event could not be found.',
@@ -61,34 +62,64 @@ const HOUR = 60 * 60 * 1000
 /** The longest a phone may hold a change offline before its own clock stops counting. */
 export const LONGEST_OFFLINE_DAYS = 90
 
+/** How many years ahead a Goal Event may be, so no Season Plan grows too large to draft, store and sync. */
+export const FURTHEST_YEARS = 2
+
 /*
- * The earliest calendar date it could be anywhere on Earth when the Athlete
- * made the change, in the time zone furthest behind UTC, twelve hours behind.
- * A phone clock ahead of the API's never counts, and one set further back than
- * the longest offline time counts only that far.
+ * When the Athlete made the change, as far as the API trusts it: a phone
+ * clock ahead of the API's never counts, and one set further back than the
+ * longest offline time counts only that far.
  */
-export const earliestToday = (madeAt: Date, now: Date): string => {
-  const longestOffline = now.getTime() - LONGEST_OFFLINE_DAYS * 24 * HOUR
-  const made = Math.max(
+const madeWhen = (madeAt: Date, now: Date): number =>
+  Math.max(
     Math.min(madeAt.getTime(), now.getTime()),
-    longestOffline
+    now.getTime() - LONGEST_OFFLINE_DAYS * 24 * HOUR
   )
-  return new Date(made - 12 * HOUR).toISOString().slice(0, 10)
+
+/** The earliest calendar date it could be anywhere on Earth when the change was made, twelve hours behind UTC. */
+const earliestToday = (madeAt: Date, now: Date): string =>
+  new Date(madeWhen(madeAt, now) - 12 * HOUR).toISOString().slice(0, 10)
+
+// Adds to the year as text, which ISO dates order by, so 29 February needs no twin.
+const yearsAfter = (day: string, years: number): string =>
+  `${Number(day.slice(0, 4)) + years}${day.slice(4)}`
+
+/**
+ * The latest date a Goal Event may have: two years after the latest calendar
+ * date anywhere on Earth when the change was made, fourteen hours ahead of
+ * UTC, so no Athlete's own today counts as later.
+ */
+export const furthestDate = (madeAt: Date, now: Date): string =>
+  yearsAfter(
+    new Date(madeWhen(madeAt, now) + 14 * HOUR).toISOString().slice(0, 10),
+    FURTHEST_YEARS
+  )
+
+/** The dates a change made at `madeAt` may give a Goal Event, inclusive, as YYYY-MM-DD. */
+export interface AllowedDates {
+  readonly earliest: string
+  readonly furthest: string
 }
+
+export const allowedDates = (madeAt: Date, now: Date): AllowedDates => ({
+  earliest: earliestToday(madeAt, now),
+  furthest: furthestDate(madeAt, now),
+})
 
 /**
  * Why these details cannot be a Goal Event, or null when they can. A date the
  * Goal Event already had is kept even once it has passed, so its other details
- * can still be corrected.
+ * can still be corrected; one too far ahead never is.
  */
 export const refusalFor = (
   event: GoalEvent,
-  earliestDate: string,
+  { earliest, furthest }: AllowedDates,
   before: GoalEvent | null = null
 ): GoalEventRefusal | null => {
   // ISO calendar dates order as text.
-  if (event.date !== before?.date && event.date < earliestDate)
+  if (event.date !== before?.date && event.date < earliest)
     return 'goal event in the past'
+  if (event.date > furthest) return 'goal event too far ahead'
   const { minimumTarget, stretchTarget } = event
   if (
     stretchTarget !== null &&

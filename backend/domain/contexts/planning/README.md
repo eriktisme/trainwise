@@ -15,6 +15,11 @@ The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `re
   It judges by when the Command was made on the phone, so a change made offline is not refused for arriving late; a phone clock ahead of the API's never counts, so the earlier of the two decides.
   A phone may hold a change offline for at most 90 days, the longest TrainWise supports, so a phone clock set further back than that counts only as 90 days ago.
   A change keeps a date that has since passed, so the Athlete can still correct the name or the Target of a Goal Event that is over; it is refused only when it moves the date into the past.
+- **No more than two years ahead.** A Goal Event is refused as `goal event too far ahead` when its date is more than two years after the latest calendar date anywhere on Earth when the Athlete made the change, fourteen hours ahead of UTC; the same day two years on is still accepted.
+  The Training Engine plans every Week from today to the last Goal Event, so a race decades away would make a Season Plan decades long: a race in 2099 made each Version about 428 KB and took seconds to draft, far more than an Update can carry to the phone.
+  Two years covers the furthest season anyone plans for, so the limit is a refusal rather than a plan that reaches only part of the way and grows later.
+  A change is refused for a date too far ahead even when the Goal Event already had it, since only an API from before this rule could have stored one.
+  A Draft leaves out every Goal Event the API would now refuse as too far ahead, so one stored before this rule waits until it comes within two years, and no Season Plan reaches further.
 - **Targets.** Every Goal Event has a minimum Target, and may have a stretch Target, as the glossary says.
   A Target is either simply finishing, or finishing within a time, in whole seconds.
   A minimum Target of simply finishing is what the app sends when the Athlete has no time in mind.
@@ -90,7 +95,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 
 ## Where things are
 
-- **Use cases.** `addGoalEvent`, `changeGoalEvent` and `removeGoalEvent`, in `app/goal-events.ts`, each answering accepted, or refused with one of `goal event in the past`, `stretch target not harder`, `goal event not found` or `too many goal events`, and a sentence for the Athlete.
+- **Use cases.** `addGoalEvent`, `changeGoalEvent` and `removeGoalEvent`, in `app/goal-events.ts`, each answering accepted, or refused with one of `goal event in the past`, `goal event too far ahead`, `stretch target not harder`, `goal event not found` or `too many goal events`, and a sentence for the Athlete.
   A Goal Event another Athlete owns is `goal event not found`, the same as one that does not exist.
   `index.ts` exports them as `planningCommands`, the handlers the API's registry runs in each Command's transaction.
 - **Reading.** `goalEventsOf` answers the Athlete's Goal Events, soonest first.

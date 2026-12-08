@@ -1,7 +1,7 @@
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it } from 'vitest'
 
-import type { PlanInput } from '@/domain/engine'
+import type { GoalEvent, PlanInput } from '@/domain/engine'
 
 import type { SeasonPlanVersion } from '../domain/season-plan'
 import type { SeasonPlanPorts } from './ports'
@@ -13,9 +13,13 @@ import {
 
 const NOW = new Date('2027-01-04T09:00:00Z')
 
-const inputOn = (startsOn: string, hoursPerWeek = 6): PlanInput => ({
+const inputOn = (
+  startsOn: string,
+  hoursPerWeek = 6,
+  goalEvents: readonly GoalEvent[] = []
+): PlanInput => ({
   startsOn,
-  goalEvents: [],
+  goalEvents,
   availability: {
     hoursPerWeek,
     preferredDays: [
@@ -34,6 +38,7 @@ const inMemory = () => {
   const versions: SeasonPlanVersion[] = []
   const approved: string[] = []
   let hours: number | null = 6
+  let goalEvents: readonly GoalEvent[] = []
   let clock = NOW.getTime()
   const ports: SeasonPlanPorts = {
     seasonPlans: {
@@ -50,7 +55,7 @@ const inMemory = () => {
       },
     },
     inputFor: async (startsOn) =>
-      hours === null ? null : inputOn(startsOn, hours),
+      hours === null ? null : inputOn(startsOn, hours, goalEvents),
     now: () => new Date((clock += 1000)),
   }
   return {
@@ -59,6 +64,9 @@ const inMemory = () => {
     approved,
     setHours: (to: number | null) => {
       hours = to
+    },
+    setGoalEvents: (to: readonly GoalEvent[]) => {
+      goalEvents = to
     },
     /** A change made now, as the message announcing it records it. */
     changeNow: () => new Date((clock += 1000)),
@@ -92,6 +100,27 @@ describe('drafting a Season Plan', () => {
       reason: 'no availability',
     })
     expect(versions).toEqual([])
+  })
+
+  it('leaves out a Goal Event more than two years ahead, such as one an older API kept', async () => {
+    const { ports, versions, setGoalEvents } = inMemory()
+    const race = (id: string, date: string): GoalEvent => ({
+      id,
+      name: id,
+      date,
+      sport: 'running',
+      distanceMeters: 42_195,
+      priority: 'A',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    })
+    setGoalEvents([race('near', '2028-10-10'), race('far', '2031-10-10')])
+
+    await draftSeasonPlan(ports, draft())
+
+    const lastDay = versions[0]?.plan.phases.at(-1)?.endsOn ?? ''
+    expect(versions[0]?.input.goalEvents.map(({ id }) => id)).toEqual(['near'])
+    expect(lastDay < '2029-01-04').toBe(true)
   })
 
   it('never plans a day already past everywhere, for a Draft made offline days ago', async () => {

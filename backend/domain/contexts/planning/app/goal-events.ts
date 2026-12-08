@@ -1,7 +1,7 @@
 import {
   ACCEPTED,
   type Answer,
-  earliestToday,
+  allowedDates,
   type GoalEvent,
   refusalFor,
   MOST_GOAL_EVENTS,
@@ -17,7 +17,7 @@ export const addGoalEvent = async (
   madeAt: Date
 ): Promise<Answer> => {
   if ((await goalEvents.find(event.id)) !== null) return ACCEPTED
-  const refusal = refusalFor(event, earliestToday(madeAt, now()))
+  const refusal = refusalFor(event, allowedDates(madeAt, now()))
   if (refusal !== null) return refused(refusal)
   if ((await goalEvents.count()) >= MOST_GOAL_EVENTS)
     return refused('too many goal events')
@@ -32,7 +32,7 @@ export const changeGoalEvent = async (
 ): Promise<Answer> => {
   const stored = await goalEvents.find(event.id)
   if (stored === null) return refused('goal event not found')
-  const refusal = refusalFor(event, earliestToday(madeAt, now()), stored)
+  const refusal = refusalFor(event, allowedDates(madeAt, now()), stored)
   if (refusal !== null) return refused(refusal)
   await goalEvents.change(event)
   return ACCEPTED

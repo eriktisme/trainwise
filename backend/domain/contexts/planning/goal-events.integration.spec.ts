@@ -19,6 +19,7 @@ import {
 } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { inDays } from '@/tests/season-plans'
 
 const INSUFFICIENT_PRIVILEGE = '42501'
 
@@ -31,7 +32,7 @@ const made = () => ({ id: uuidv7(), createdAt: new Date() })
 const marathon = (): GoalEvent => ({
   id: uuidv7(),
   name: 'Autumn marathon',
-  date: '2099-10-10',
+  date: inDays(120),
   sport: 'running',
   distanceMeters: 42_195,
   priority: 'A',
@@ -138,7 +139,7 @@ describe('Goal Events', () => {
       athlete.tx
         .execute(
           sql`insert into planning.goal_events (id, athlete_id, name, date, sport, distance_meters, priority)
-            values (${uuidv7()}, ${first}, 'Planted', '2099-01-01', 'running', 5000, 'C')`
+            values (${uuidv7()}, ${first}, 'Planted', ${inDays(30)}, 'running', 5000, 'C')`
         )
         .then(
           () => 'not refused',
