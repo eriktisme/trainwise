@@ -3,15 +3,10 @@ import { join } from 'node:path'
 
 import type { ExpoConfig } from 'expo/config'
 
-const BUNDLE_ID = 'dev.trainwise.app'
+// With its extension: Expo loads this file through Node, which resolves no other way.
+import { localApiUrl, type DevEnvInfo } from './src/api/local-url.ts'
 
-interface DevEnvInfo {
-  readonly environments: readonly {
-    readonly target: string
-    readonly mode: string
-    readonly services: Readonly<Record<string, { readonly url?: string }>>
-  }[]
-}
+const BUNDLE_ID = 'dev.trainwise.app'
 
 const PRODUCTION_API_URL = 'https://api.trainwise.dev'
 
@@ -19,8 +14,7 @@ const PRODUCTION_API_URL = 'https://api.trainwise.dev'
  * Where the app finds the API. EXPO_PUBLIC_API_URL wins; a build on EAS, which
  * sets EAS_BUILD, talks to the production API; in development it is this
  * checkout's local API, which dev-env keeps on the same port across restarts,
- * so nothing is copied by hand. The simulator reaches the Mac's loopback
- * address directly.
+ * so nothing is copied by hand. It is read once, when the bundler starts.
  */
 const apiUrl = (): string | undefined => {
   if (process.env.EXPO_PUBLIC_API_URL !== undefined)
@@ -38,9 +32,7 @@ const apiUrl = (): string | undefined => {
         }
       )
     ) as DevEnvInfo
-    return info.environments.find(
-      ({ target, mode }) => target === 'backend' && mode === 'dev'
-    )?.services.api?.url
+    return localApiUrl(info)
   } catch {
     return undefined
   }
