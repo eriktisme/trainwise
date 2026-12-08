@@ -20,7 +20,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [When you can train and time off](#when-you-can-train-and-time-off).
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
-- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval and what it changes, described under [The Season Plan](#the-season-plan).
+- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval and what it changes, and each Workout's own screen, described under [The Season Plan](#the-season-plan).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -324,6 +324,29 @@ A Goal Event no longer in the Athlete's list is left out, as the server never se
 It reads the `workout_deliveries` table, which each Update replaces whole, so it opens with no signal and says how things stood at the last update.
 
 `maestro/planned-vs-done.yaml` walks both screens and the Week: it makes a watch sync through the fake Intervals.icu, so `pnpm --filter mobile e2e` passes it this checkout's API and fake Intervals.icu addresses, from `scripts/e2e.mjs`.
+
+### A Workout
+
+Each run, ride and strength Workout on the Week opens its own screen, `trainwise://workout/<id>?version=<id>`, from boards A-Workout, WorkoutRide and WorkoutStrength on the design canvas.
+It names the Version it was opened from, since a Workout keeps its ID from one Version to the next and the Draft may plan it differently.
+It reads the Season Plan on the phone, so it opens with no signal; a Workout the plan no longer holds says so.
+`src/plan/workout-detail.ts` works out what it shows, and `src/plan/workout-view.tsx` draws it:
+
+- **Steps** in the Athlete's own numbers, as the Training Engine set them from their Thresholds: pace on a run, with heart rate as the other way to judge it, and power on a ride.
+  `stepsOf` reads them from the Version, which holds each distinct step and each Sport's bands once, as [the contracts' README](../packages/contracts/README.md#updates) explains.
+  Without a Threshold for the Sport a step reads as an effort out of 10 and how it feels, and the screen says why; an intensity the app does not know yet gives no effort at all.
+  A set of intervals reads once, with its repeats and the easy part between each one.
+  A ride set in watts also says how to ride it without a power meter.
+  A Workout from an API older than steps shows its main set alone.
+- **The intensity strip**, each step a bar as long as it lasts and as tall as it is hard, the work in the Sport's colour; VoiceOver reads it as words.
+- **Why this workout**, from what the phone already holds: what its Workout Template is for, from the basis in the [Training Engine's README](../backend/domain/engine/README.md#workout-templates), and where it sits in its Phase and Week.
+  The engine's own reasons stay on the server until the Coach words them.
+- **Whether it is on the watch**, from `watchLine`, which asks `watchStatusOf` in `src/plan/watch.ts`, as the watch screen does, so the two always agree: on the watch, on the way, not sent and why, or in the app for strength.
+  A Workout done or past says nothing, one more than six days ahead says when it goes, and a Draft never goes to the watch.
+- **A strength Workout** lists its exercises instead of steps, from its Version's `exerciseLists`: each one's sets and reps or seconds, the weight or the reps to leave in reserve, and the rest, from `exerciseRows`, which the Week's exercise lines use too.
+  One drafted before TrainWise listed exercises says the next plan lists them.
+
+`maestro/workout.yaml` walks it: opening a Workout from the Week, reading it and going back.
 
 ## Home
 

@@ -173,6 +173,8 @@ export interface WaitingActivity {
 
 export interface DayWorkout {
   readonly key: string
+  /** The ID its own screen opens by, or undefined for a Goal Event's day and a Workout from an older API. */
+  readonly opens: string | undefined
   readonly sport: Sport
   readonly title: string
   readonly detail: string
@@ -227,6 +229,7 @@ export const daysOf = (
             : events.get(workout.goalEventId)
         return {
           key: `${day}-${at}`,
+          opens: workout.kind === 'goal-event' ? undefined : workout.id,
           sport: workout.sport,
           title: workoutTitle(workout, event?.name),
           // The Sport by name, so its colour is never the only way to tell.

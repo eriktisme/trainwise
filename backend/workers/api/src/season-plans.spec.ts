@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib'
+
 import { SeasonPlans } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
@@ -6,13 +8,31 @@ import {
   type SeasonPlanVersion,
   workoutIdOf,
 } from '@/domain/contexts/planning'
-import { planSeason } from '@/domain/engine'
+import { type PlanInput, planSeason } from '@/domain/engine'
 import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 
 import { seasonPlansForPhone } from './season-plans'
 
+// The longest golden season, its last Goal Event moved to the end of the year, so the season runs 52 weeks.
+const oneYear = (): PlanInput => {
+  const input = SCENARIOS['two-event']
+  if (input === undefined) throw new Error('No scenario two-event.')
+  const last = input.goalEvents.length - 1
+  return {
+    ...input,
+    goalEvents: input.goalEvents.map((event, at) =>
+      at === last ? { ...event, date: '2027-12-26' } : event
+    ),
+  }
+}
+
+const SEASONS: Readonly<Record<string, PlanInput>> = {
+  ...SCENARIOS,
+  'one-year': oneYear(),
+}
+
 const versionOf = (scenario: string, id: string): SeasonPlanVersion => {
-  const input = SCENARIOS[scenario]
+  const input = SEASONS[scenario]
   if (input === undefined) throw new Error(`No scenario ${scenario}.`)
   const plan = planSeason(input)
   return {
@@ -30,9 +50,9 @@ const DRAFT = '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a78'
 const ATHLETE = '01936f6e-4c3a-7d2b-9a41-5e2f8c1b0a79'
 
 describe('the Season Plan an Update carries', () => {
-  // Every page carries both, so a long season must not make each Update heavy; a Draft usually re-plans the same season.
-  it.each(Object.keys(SCENARIOS))(
-    'fits the %s season, as current and as Draft, in under 100 KB',
+  // Every page carries both, so a long season must not make each Update heavy; Cloudflare gzips JSON for a phone that accepts it, so the budget counts what crosses the wire.
+  it.each(Object.keys(SEASONS))(
+    'fits the %s season, as current and as Draft, in under 100 KB gzipped',
     (scenario) => {
       const sent = seasonPlansForPhone(
         {
@@ -46,7 +66,7 @@ describe('the Season Plan an Update carries', () => {
       )
 
       expect(SeasonPlans.parse(sent)).toEqual(sent)
-      expect(JSON.stringify(sent).length).toBeLessThan(100_000)
+      expect(gzipSync(JSON.stringify(sent)).length).toBeLessThan(100_000)
     }
   )
 
@@ -82,6 +102,111 @@ describe('the Season Plan an Update carries', () => {
       )
     ).toEqual(engine.map(({ id }) => id))
   })
+
+  it.each(Object.keys(SCENARIOS))(
+    "reads back every run's and ride's steps of the %s season as the engine planned them",
+    (scenario) => {
+      const version = versionOf(scenario, CURRENT)
+      const { current } = seasonPlansForPhone(
+        { current: { ...version, approvedAt: new Date() }, draft: null },
+        ATHLETE
+      )
+      const sent =
+        current?.phases.flatMap((phase) =>
+          phase.weeks.flatMap((week) => week.workouts)
+        ) ?? []
+      // How the phone reads them: a set's work step repeats, its recovery once fewer.
+      const readBack = sent.map((workout) =>
+        workout.steps?.map((at) => {
+          const step = current?.steps?.[at]
+          const repeats = workout.intervals?.repeats ?? 1
+          return {
+            kind: step?.kind,
+            minutes: step?.minutes ?? workout.minutes,
+            intensity: step?.intensity,
+            repeats:
+              step?.kind === 'work'
+                ? repeats
+                : step?.kind === 'recovery'
+                  ? repeats - 1
+                  : 1,
+          }
+        })
+      )
+      const planned = keyedWorkoutsOf(version.plan).map(({ workout }) => {
+        if (workout.kind === 'strength' || workout.kind === 'goal-event')
+          return undefined
+        const { warmUp, main, coolDown } = workout
+        const middle =
+          'repeats' in main
+            ? [
+                { ...main.work, repeats: main.repeats },
+                ...(main.recovery === null || main.repeats < 2
+                  ? []
+                  : [{ ...main.recovery, repeats: main.repeats - 1 }]),
+              ]
+            : [{ ...main, repeats: 1 }]
+        return [
+          ...(warmUp === null ? [] : [{ ...warmUp, repeats: 1 }]),
+          ...middle,
+          ...(coolDown === null ? [] : [{ ...coolDown, repeats: 1 }]),
+        ].map(({ kind, minutes, intensity, repeats }) => ({
+          kind,
+          minutes,
+          intensity,
+          repeats,
+        }))
+      })
+
+      expect(planned.some((each) => (each?.length ?? 0) > 3)).toBe(true)
+      expect(readBack).toEqual(planned)
+    }
+  )
+
+  it.each(Object.keys(SCENARIOS))(
+    "gives every step of the %s season its own bands from its Version's targets",
+    (scenario) => {
+      const version = versionOf(scenario, CURRENT)
+      const { current } = seasonPlansForPhone(
+        { current: { ...version, approvedAt: new Date() }, draft: null },
+        ATHLETE
+      )
+      const targets = new Map(
+        current?.targets?.map((each) => [
+          `${each.sport}:${each.intensity}`,
+          each,
+        ])
+      )
+      const steps = keyedWorkoutsOf(version.plan).flatMap(({ workout }) =>
+        workout.kind === 'easy' ||
+        workout.kind === 'long' ||
+        workout.kind === 'hard'
+          ? [
+              workout.warmUp,
+              ...('repeats' in workout.main
+                ? [workout.main.work, workout.main.recovery]
+                : [workout.main]),
+              workout.coolDown,
+            ].flatMap((step) =>
+              step === null ? [] : [{ sport: workout.sport, step }]
+            )
+          : []
+      )
+
+      expect(steps.length).toBeGreaterThan(0)
+      for (const { sport, step } of steps) {
+        const { power, pace, heartRate, zone } = step.targets
+        expect(targets.get(`${sport}:${step.intensity}`)).toEqual({
+          sport,
+          intensity: step.intensity,
+          zone: zone?.number ?? null,
+          ...(power === null ? {} : { power }),
+          ...(pace === null ? {} : { pace }),
+          ...(heartRate === null ? {} : { heartRate }),
+        })
+      }
+    }
+  )
 
   it('names each Workout by the ID an Activity matched to it carries', () => {
     const version = versionOf('two-event', CURRENT)

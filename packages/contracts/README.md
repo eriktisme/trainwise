@@ -19,7 +19,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`.
   An Interruption carries its type, dates, restriction and, for a busy period, whether training eases back in afterwards, and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
 - `src/season-plans.ts`: the payloads `DraftSeasonPlan`, which asks the Training Engine for a Draft of the Season Plan with an ID made on the phone and the phone's today, and `ApproveSeasonPlan`, which makes a Draft the current Season Plan; `COMMAND_PAYLOADS` names them `draftSeasonPlan` and `approveSeasonPlan`.
-  `SeasonPlanVersion`, with its `PlannedPhase`, `PlannedWeek`, `PlannedWorkout` and `PlannedExercise`, is one Version as the phone keeps it, and `SeasonPlans` the current one and the Draft waiting, as [Updates](#updates) describes.
+  `SeasonPlanVersion`, with its `PlannedPhase`, `PlannedWeek`, `PlannedWorkout`, `PlannedExercise`, `PlannedStep` and `StepTargets`, is one Version as the phone keeps it, and `SeasonPlans` the current one and the Draft waiting, as [Updates](#updates) describes.
   The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#season-plans).
 - `src/matches.ts`: `ActivityMatch`, what became of an Activity on a day an approved Season Plan covers, which each Activity in an Update carries as `match`: `matched` to a Workout without asking, `unmatched` and waiting for the Athlete, or their answer, `replaced`, `extra` or `not-training`.
   A matched or replacing one carries the Workout's ID and date and its `Comparison`: the whole Workout's time and Training Load, and each step's time, pace, power, heart rate and Training Load, each an `Amount` or an `InBand` with a `Verdict` of `under`, `on-target` or `over`, where under is shorter, slower or lower.
@@ -64,12 +64,18 @@ The cursor is opaque to the app, which stores it with the page's records in one 
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
 
 A page carries `seasonPlans`, the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
-A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a strength Workout's Exercises, and none of the engine's input or reasons.
+A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a run's or ride's steps, a strength Workout's Exercises, and none of the engine's input or reasons.
 Each Exercise, a `PlannedExercise`, is its key, such as `back-squat`, which the phone names as it names a Workout Template, its sets, the reps or seconds of each, whether on each side, its rest, and either the kilograms to lift or the reps to leave in reserve; it leaves out the Hevy ID, which only the server needs.
 Dozens of strength Workouts in a season share a few lists of Exercises, so a Version carries each distinct list once, in `exerciseLists`, and a strength Workout names its list by its place there, `exerciseList`.
-Sent with each Workout instead, the longest golden season as both the current plan and the Draft, the usual pair, came to 104,847 bytes; with the lists once it is 90,167, of which the Exercises take about 2,900.
-A strength Workout drafted before Exercises were structured, or from an older API, has no `exerciseList`, and the phone shows it as before.
-That is too much to send again every few seconds while an Import runs.
+A strength Workout drafted before Exercises were structured, or from an older API, has no `exerciseList`.
+In the same way a season has a few hundred steps but a few dozen distinct ones, so a Version carries each distinct step once, a `PlannedStep` in `steps`, and a run or ride names its own in order by their places there.
+A step is its kind, its intensity and its minutes, left out when the step is the whole Workout, so steady Workouts of any length share one.
+A set's repeats are the Workout's `intervals`: its work step is done that many times, and the recovery after it once fewer.
+A step's bands in the Athlete's own numbers depend only on the Sport and the intensity, since the Training Engine sets them from the Athlete's Thresholds, so a Version carries each Sport's and intensity's once, a `StepTargets` in `targets`.
+An API older than steps leaves them out, and the Workout screen then shows the main set alone.
+The budget is 100 KB for a season as both the current plan and the Draft, counted gzipped, since Cloudflare gzips or Brotli-compresses JSON for a phone that accepts it, as iOS always does, and `wrangler dev` does the same locally.
+The longest golden season, two-event, comes to 99,001 bytes, 14,750 gzipped, of which its steps and bands take about 6,700 and its Exercises about 2,900 before compression; the same plan stretched to a year comes to 158,845, 23,239 gzipped.
+That is still too much to send again every few seconds while an Import runs.
 So the phone sends back the IDs of the Versions it holds, as `heldSeasonPlans` writes them, in `?seasonPlans=`, and the API leaves `seasonPlans` out of a page while they still match.
 A Version never changes once drafted, so matching IDs mean the phone has it all; a phone that sends nothing gets them on every page.
 A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.

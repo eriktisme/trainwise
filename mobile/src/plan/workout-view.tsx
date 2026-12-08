@@ -1,0 +1,250 @@
+import type { PlannedWorkout } from '@repo/contracts'
+import { Text as NativeText, useWindowDimensions, View } from 'react-native'
+
+import { Icon } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
+import { SPORT_FILLS } from '@/ui/sport'
+import { Text } from '@/ui/text'
+import { ZoneChip } from '@/ui/zone-chip'
+
+import type { SeasonWeek } from './week'
+import { exerciseRows, spokenDetail } from './workout'
+import {
+  intensityStrip,
+  noThreshold,
+  noThresholdWords,
+  stepRows,
+  type WatchLine,
+  type WeekWorkout,
+  type WorkoutStep,
+  whyThisWorkout,
+  withoutPowerMeter,
+  workoutSummary,
+} from './workout-detail'
+
+const WATCH_TONES = {
+  positive: 'text-positive',
+  caution: 'text-caution',
+  muted: 'text-muted',
+} as const
+
+const WATCH_ICONS = {
+  positive: { name: 'check', color: 'accent-positive' },
+  caution: { name: 'caution', color: 'accent-caution' },
+} as const
+
+function Watch({ line }: { readonly line: WatchLine }) {
+  const icon = line.tone === 'muted' ? undefined : WATCH_ICONS[line.tone]
+  return (
+    <View testID="workout-watch" className="flex-row items-start gap-2">
+      {icon === undefined ? null : (
+        <View className="pt-0.5">
+          <Icon
+            name={icon.name}
+            className="size-4"
+            colorClassName={icon.color}
+          />
+        </View>
+      )}
+      <NativeText
+        className={`flex-1 font-sans text-sm ${WATCH_TONES[line.tone]}`}
+      >
+        {line.text}
+      </NativeText>
+    </View>
+  )
+}
+
+// The strip's bars reach this share of its height at the hardest intensity, 1 to 6.
+const HEIGHTS = ['20%', '32%', '48%', '64%', '82%', '100%'] as const
+
+function IntensityStrip({
+  workout,
+  steps,
+}: {
+  readonly workout: PlannedWorkout
+  readonly steps: readonly WorkoutStep[]
+}) {
+  const { bars, spoken } = intensityStrip(steps)
+  if (bars.length === 0) return null
+  return (
+    <View
+      testID="workout-strip"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={spoken}
+      className="h-18 flex-row items-end gap-0.5 rounded-xl bg-surface p-2"
+    >
+      {bars.map((bar) => (
+        <View
+          key={bar.key}
+          className={`rounded-sm ${bar.work ? SPORT_FILLS[workout.sport] : 'bg-muted opacity-40'}`}
+          style={{
+            flex: bar.minutes,
+            height: HEIGHTS[Math.min(Math.max(bar.level, 1), 6) - 1],
+          }}
+        />
+      ))}
+    </View>
+  )
+}
+
+function Steps({
+  workout,
+  steps,
+}: {
+  readonly workout: PlannedWorkout
+  readonly steps: readonly WorkoutStep[] | undefined
+}) {
+  const { fontScale } = useWindowDimensions()
+  const stacked = stacks(fontScale)
+  return (
+    <View testID="workout-steps">
+      {steps !== undefined && steps.length > 0 && noThreshold(steps) ? (
+        <Text variant="caption" className="pb-1">
+          {noThresholdWords(workout.sport)}.
+        </Text>
+      ) : null}
+      {stepRows(workout, steps).map((row) => (
+        <View
+          key={row.key}
+          accessible
+          accessibilityLabel={row.spoken}
+          className={`gap-x-3 gap-y-1 border-b border-border py-3 ${stacked ? '' : 'flex-row'}`}
+        >
+          {stacked && row.time === '' ? null : (
+            <Text
+              className={`font-semibold tabular-nums ${stacked ? '' : 'w-16'}`}
+            >
+              {row.time}
+            </Text>
+          )}
+          <View className="flex-1 gap-0.5">
+            <Text className="font-medium">{row.name}</Text>
+            {row.target === '' ? null : (
+              <Text variant="caption">{row.target}</Text>
+            )}
+          </View>
+          {row.zone === null ? null : (
+            <ZoneChip shade={row.zone} badge={`Z${row.zone}`} />
+          )}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+function Exercises({ workout }: { readonly workout: WeekWorkout }) {
+  const { fontScale } = useWindowDimensions()
+  const stacked = stacks(fontScale)
+  const rows = exerciseRows(workout.exercises)
+  if (rows.length === 0)
+    return (
+      <Text testID="workout-exercises" variant="caption">
+        This plan was drafted before TrainWise listed exercises, so your next
+        plan lists them.
+      </Text>
+    )
+  return (
+    <View testID="workout-exercises">
+      {rows.map((row, index) => {
+        const how = [row.load, row.rest].filter((part) => part !== null)
+        return (
+          <View
+            key={row.key}
+            accessible
+            accessibilityLabel={spokenDetail(
+              [row.name, row.sets, ...how].join(', ')
+            )}
+            className={`gap-x-3 gap-y-0.5 border-b border-border py-3 ${stacked ? '' : 'flex-row items-baseline'}`}
+          >
+            {stacked ? null : (
+              <Text variant="caption" className="w-6 font-semibold">
+                {String(index + 1)}
+              </Text>
+            )}
+            <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
+              <Text className="font-medium">{row.name}</Text>
+              {how.length === 0 ? null : (
+                <Text variant="caption">{how.join(' · ')}</Text>
+              )}
+            </View>
+            <Text className="font-semibold tabular-nums">{row.sets}</Text>
+          </View>
+        )
+      })}
+    </View>
+  )
+}
+
+function Why({
+  workout,
+  week,
+}: {
+  readonly workout: PlannedWorkout
+  readonly week: SeasonWeek
+}) {
+  return (
+    <View testID="workout-why" className="gap-1.5">
+      <Text variant="heading" accessibilityRole="header">
+        Why this workout
+      </Text>
+      {whyThisWorkout(workout, week).map((paragraph) => (
+        <Text key={paragraph}>{paragraph}</Text>
+      ))}
+    </View>
+  )
+}
+
+/**
+ * One planned Workout: what to do step by step in the Athlete's own
+ * numbers, how hard it gets over time, why it is in the plan, and whether
+ * it is on the watch. Strength lists its exercises instead.
+ */
+export function WorkoutView({
+  workout,
+  steps,
+  week,
+  watch,
+}: {
+  readonly workout: WeekWorkout
+  /** Undefined when the plan came from an API older than steps. */
+  readonly steps: readonly WorkoutStep[] | undefined
+  readonly week: SeasonWeek
+  readonly watch: WatchLine | undefined
+}) {
+  const summary = (
+    <Text testID="workout-summary" className="-mt-3">
+      {workoutSummary(workout)}
+    </Text>
+  )
+  if (workout.sport === 'strength' || workout.sport === 'mobility')
+    return (
+      <>
+        {summary}
+        <Exercises workout={workout} />
+        <Why workout={workout} week={week} />
+        {watch === undefined ? null : <Watch line={watch} />}
+      </>
+    )
+  const noPowerMeter = withoutPowerMeter(workout, steps)
+  return (
+    <>
+      {summary}
+      {watch === undefined ? null : <Watch line={watch} />}
+      {steps === undefined ? null : (
+        <IntensityStrip workout={workout} steps={steps} />
+      )}
+      <Steps workout={workout} steps={steps} />
+      {noPowerMeter === undefined ? null : (
+        <View className="gap-1">
+          <Text className="font-semibold" accessibilityRole="header">
+            If you have no power meter
+          </Text>
+          <Text>{noPowerMeter}</Text>
+        </View>
+      )}
+      <Why workout={workout} week={week} />
+    </>
+  )
+}
