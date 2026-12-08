@@ -44,13 +44,22 @@ export type CheckedGoalEvent =
 const LONGEST_NAME = 120
 const LONGEST_KILOMETRES = 2000
 const LONGEST_SECONDS = 14 * 24 * 60 * 60
-const LATEST_DATE = '2999-12-31'
 // The planning context's cap.
 const MOST_GOAL_EVENTS = 100
 
 const CONTROL_CHARACTER = /\p{Cc}/u
 
 const pad = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * The last day a Goal Event may be held, two years after `today`, as
+ * TrainWise allows, so no Season Plan grows too large to sync. 29 February
+ * gives 28 February, since a year two on is never a leap year.
+ */
+export const furthestDate = (today: string): string => {
+  const later = `${Number(today.slice(0, 4)) + 2}${today.slice(4)}`
+  return later.endsWith('-02-29') ? later.replace(/29$/, '28') : later
+}
 
 /** "1:45" as hours and minutes, or "1:45:30" with seconds, in whole seconds; null when it is neither. */
 export const parseTime = (text: string): number | null => {
@@ -140,7 +149,8 @@ export const checkGoalEvent = (
   if (date === null) problems.date = 'Choose the day it is held.'
   else if (date !== keptDate && date < today)
     problems.date = 'That date has already passed.'
-  else if (date > LATEST_DATE) problems.date = 'Choose a date before 3000.'
+  else if (date > furthestDate(today))
+    problems.date = 'Pick a date within two years.'
 
   const kilometres = parseKilometres(input.distance)
   const distanceMeters =

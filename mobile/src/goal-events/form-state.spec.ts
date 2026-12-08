@@ -8,12 +8,12 @@ import {
   startGoalEventForm,
 } from './form-state'
 
-const TODAY = '2099-01-10'
+const TODAY = '2027-01-10'
 
 const filled = {
   ...EMPTY_INPUT,
   name: 'Autumn half marathon',
-  date: '2099-10-04',
+  date: '2027-10-04',
   distance: '21.1',
 }
 
@@ -70,7 +70,7 @@ describe('the goal event form', () => {
     const event: GoalEvent = {
       id: 'kept',
       name: 'Gran fondo',
-      date: '2099-05-20',
+      date: '2027-05-20',
       sport: 'cycling',
       distanceMeters: 160_000,
       priority: 'A',

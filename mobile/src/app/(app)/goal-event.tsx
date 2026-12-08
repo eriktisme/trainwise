@@ -12,6 +12,7 @@ import {
   calendarDate,
   dayOf,
   EMPTY_INPUT,
+  furthestDate,
   type GoalEventInput,
   inputOf,
   slowTargetWarning,
@@ -60,8 +61,6 @@ const PRIORITIES = [
 const SPORTS = ['Run', 'Ride'] as const
 const SPORT_OF = { Run: 'running', Ride: 'cycling' } as const
 const LABEL_OF = { running: 'Run', cycling: 'Ride' } as const
-
-const LATEST_DAY = new Date(2999, 11, 31)
 
 /** Adds a Goal Event, or changes or removes the one `id` names. */
 export default function GoalEventScreen() {
@@ -171,7 +170,9 @@ function GoalEventForm({
               ? undefined
               : dayOf(earliestDay(state.today, event?.date ?? null))
           }
-          maximumDate={LATEST_DAY}
+          maximumDate={
+            state.today === null ? undefined : dayOf(furthestDate(state.today))
+          }
           problem={problems.date}
         />
         <View className="gap-1.5">

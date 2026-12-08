@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   checkGoalEvent,
   EMPTY_INPUT,
+  furthestDate,
   type GoalEventInput,
   inputOf,
   slowTargetWarning,
@@ -71,7 +72,7 @@ describe('the goal event form', () => {
     ['a name over 120 characters', { name: 'a'.repeat(121) }, 'name'],
     ['a name with a line break', { name: 'Autumn\nhalf' }, 'name'],
     ['a date that has passed', { date: '2026-12-06' }, 'date'],
-    ['a date in 3000', { date: '3000-01-01' }, 'date'],
+    ['a date more than two years ahead', { date: '2028-12-08' }, 'date'],
     ['a distance that is not a number', { distance: 'half' }, 'distance'],
     ['a distance over 2,000 km', { distance: '2000.001' }, 'distance'],
     ['a distance of 0 km', { distance: '0' }, 'distance'],
@@ -94,6 +95,20 @@ describe('the goal event form', () => {
     expect(
       problemsOf({ distance: '2000', minimum: '336:00', stretch: '' })
     ).toEqual({})
+  })
+
+  it('takes a date two years ahead to the day', () => {
+    expect(problemsOf({ date: '2028-12-07' })).toEqual({})
+  })
+
+  it('refuses a date more than two years ahead even when the Goal Event already had it', () => {
+    expect(
+      Object.keys(problemsOf({ date: '2030-10-04' }, '2030-10-04'))
+    ).toEqual(['date'])
+  })
+
+  it('ends two years from 29 February on 28 February', () => {
+    expect(furthestDate('2028-02-29')).toBe('2030-02-28')
   })
 
   it('keeps a date that has passed when the Goal Event already had it', () => {
