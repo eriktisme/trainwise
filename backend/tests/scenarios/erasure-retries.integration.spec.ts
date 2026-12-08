@@ -7,7 +7,7 @@ import { connect } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
-import { asOwner } from '@/tests/jobs'
+import { asOwner, leaseFreed } from '@/tests/jobs'
 import { localSentry } from '@/tests/sentry'
 
 const clerk = await localClerk()
@@ -58,6 +58,8 @@ describe('erasing an account that fails part-way', () => {
   it('deletes nothing while Intervals.icu cannot revoke the token, and the same request again finishes', async () => {
     const connection = await athletes.connectAs('user_intervals_down')
     await athletes.importEnded(connection)
+    // Connecting starts a run sending Workouts, and erasing while it holds the lease is put off for the lease's length.
+    await leaseFreed(ownerUrl, connection.athleteId)
     await athletes.fake('/_fake/revocations/fail', { status: 503, times: 1 })
 
     const first = await erase('user_intervals_down')
