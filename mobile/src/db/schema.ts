@@ -1,4 +1,5 @@
 import type {
+  ActivityMatch,
   GoalEventSport,
   InterruptionType,
   PlannedExercise,
@@ -34,7 +35,21 @@ const activityColumns = () => ({
   averagePower: real('average_power'),
   /** The Workout it carried out, matched or named in the Athlete's answer; null when it carried out none. */
   workoutId: text('workout_id'),
+  /** What it matched, or the Athlete's answer; null on a day no approved Season Plan covers. */
+  match: text('match', { mode: 'json' }).$type<PhoneMatch>(),
 })
+
+/**
+ * A Match as the phone keeps it: TrainWise's, or the Athlete's answer saved
+ * on this phone, whose comparison waits for the next Update.
+ */
+export type PhoneMatch =
+  | ActivityMatch
+  | {
+      readonly status: 'replaced'
+      readonly workoutId: string
+      readonly comparison: null
+    }
 
 /** The Activities screens show: what TrainWise confirmed, with the Athlete's unsent changes on top. */
 export const activities = sqliteTable(
@@ -264,3 +279,25 @@ export const confirmedSeasonPlanVersions = sqliteTable(
   'confirmed_season_plan_versions',
   seasonPlanColumns()
 )
+
+/**
+ * Where each Workout sent to Intervals.icu stands, by the Workout's ID, as
+ * the last Update said; read only, since no Command changes it.
+ */
+export const workoutDeliveries = sqliteTable('workout_deliveries', {
+  workoutId: text('workout_id').primaryKey(),
+  /** YYYY-MM-DD. */
+  date: text('date').notNull(),
+  /** `sending`, `sent` or `failed`, or a word a newer API added. */
+  status: text('status').notNull(),
+  /** Why it failed, null unless it did. */
+  failure: text('failure'),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/** The current Season Plan's Missed Workouts, by ID, as the last Update said; read only. */
+export const missedWorkouts = sqliteTable('missed_workouts', {
+  workoutId: text('workout_id').primaryKey(),
+  /** YYYY-MM-DD. */
+  date: text('date').notNull(),
+})

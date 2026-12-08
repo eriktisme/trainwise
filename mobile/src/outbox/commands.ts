@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
+import { applyExplain } from '@/activities/answer'
 import { applyApprove } from '@/plan/rows'
 import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
 import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
@@ -85,6 +86,5 @@ export const COMMAND_APPLIES = {
   // Only the Training Engine drafts, so the Draft arrives with an Update.
   draftSeasonPlan: () => undefined,
   approveSeasonPlan: applyApprove,
-  // The phone keeps no Match yet, so an answer changes nothing a screen shows.
-  explainActivity: () => undefined,
+  explainActivity: applyExplain,
 } satisfies Applies

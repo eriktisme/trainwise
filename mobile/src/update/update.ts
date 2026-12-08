@@ -3,7 +3,9 @@ import type {
   Availability,
   ImportProgress,
   Interruption,
+  MissedWorkout,
   Thresholds,
+  WorkoutDelivery,
   UpdatePage,
 } from '@repo/contracts'
 import { and, asc, eq, inArray } from 'drizzle-orm'
@@ -39,6 +41,7 @@ const toRow = (activity: Activity): typeof schema.activities.$inferInsert => ({
     activity.match?.status === 'replaced'
       ? activity.match.workoutId
       : null,
+  match: activity.match ?? null,
 })
 
 const ATHLETE_PROFILE_ID = 1
@@ -111,6 +114,43 @@ const replaceInterruptions = (
     tx.delete(table).run()
     for (const row of rows) tx.insert(table).values(row).run()
   }
+}
+
+// Read only, so outside the rebuild: the phone keeps exactly what the page says.
+const replaceDeliveries = (
+  tx: PhoneDatabase,
+  deliveries: readonly WorkoutDelivery[]
+): void => {
+  const rows = deliveries.map((delivery) => ({
+    ...delivery,
+    updatedAt: new Date(delivery.updatedAt),
+  }))
+  const held = tx
+    .select()
+    .from(schema.workoutDeliveries)
+    .orderBy(asc(schema.workoutDeliveries.workoutId))
+    .all()
+  const sorted = [...rows]
+  sorted.sort((a, b) => (a.workoutId < b.workoutId ? -1 : 1))
+  if (sameRows(held, sorted)) return
+  tx.delete(schema.workoutDeliveries).run()
+  for (const row of rows) tx.insert(schema.workoutDeliveries).values(row).run()
+}
+
+const replaceMissedWorkouts = (
+  tx: PhoneDatabase,
+  missed: readonly MissedWorkout[]
+): void => {
+  const rows = missed.map(({ workoutId, date }) => ({ workoutId, date }))
+  rows.sort((a, b) => (a.workoutId < b.workoutId ? -1 : 1))
+  const held = tx
+    .select()
+    .from(schema.missedWorkouts)
+    .orderBy(asc(schema.missedWorkouts.workoutId))
+    .all()
+  if (sameRows(held, rows)) return
+  tx.delete(schema.missedWorkouts).run()
+  for (const row of rows) tx.insert(schema.missedWorkouts).values(row).run()
 }
 
 const readUpdateState = (db: PhoneDatabase) =>
@@ -213,6 +253,9 @@ export const storePage = (
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)
     if (page.seasonPlans !== undefined) replaceSeasonPlans(tx, page.seasonPlans)
+    if (page.deliveries !== undefined) replaceDeliveries(tx, page.deliveries)
+    if (page.missedWorkouts !== undefined)
+      replaceMissedWorkouts(tx, page.missedWorkouts)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(
