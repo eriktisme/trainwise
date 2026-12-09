@@ -90,7 +90,9 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   It also holds why it is proposed, as the engine's reason codes, the engine version that checked it, and the input it was checked against.
 - **Drafting.** `draftProposal` drafts one against the current Season Plan, for what adapts the plan on the server: the Missed Workout, pain, changing a Workout by hand and the Coach slices.
   The drafter names its ID, so drafting the same Proposal twice keeps one.
-  No Command drafts one, so the phone can only approve or decline what TrainWise offers.
+  The phone never sends changes of its own: it approves or declines what TrainWise offers, and the one Command that drafts, `chooseWorkoutOption`, names a [Workout Option](#workout-options) the engine made, never the changes.
+- **Building back gradually.** When the changes only take load away, `withBuildBack` adds the engine's [`buildBackGradually`](../../engine/README.md#building-back-gradually) trims to the Weeks after them, so a lower Week never leaves the next one ramping past its load limit; the Proposal stores them with its other changes, so approving makes them too.
+  Every drafter gets them, since every Proposal is drafted through `draftProposal`.
 - **Checked before it is offered.** The [Training Engine](../../engine/README.md#checking-a-change)'s `checkChange` checks the plan with the changes made: load limits and hours, hard days apart, the Athlete's days, double days and gym, Interruptions and their Restrictions, and the easy restart after time off.
   It checks them under the Athlete's inputs as they are now, not as the Version read them, so an Interruption or Restriction reported since is kept, and the Proposal stores those inputs.
   One that breaks a rule the plan kept is answered `rejected` with the rules it breaks and is never stored, so it is never offered.
@@ -115,6 +117,17 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   The API also checks each against the contract before sending it, and logs only the ID and where it broke the contract of one it leaves out.
   An Update carries them whole on every page, each change as the Workout's ID before and the Workout as it will be after, with the ID it will have.
 
+## Workout Options
+
+When a Workout does not fit the day, the Athlete can move it, swap it with another, shorten it or make it easier, and TrainWise offers only the ways the [Training Engine](../../engine/README.md#changing-a-workout-by-hand) checked, each a Workout Option.
+
+- **In the Update.** `workoutOptionsOf` answers the options of every Workout of the current Season Plan from the Athlete's tomorrow to the end of next Week, checked under their inputs as they are now, those left out with the rules they would break.
+  The API sends them as `workoutOptions`, each Workout and a swap's other Workout by its ID, and checks each against the contract first, as it does Proposals.
+- **Choosing.** `chooseWorkoutOption` names the Proposal it drafts, a UUIDv7 made on the phone, the Workout, the kind of option, the day and, for a swap, the other Workout.
+  It drafts the option again under the inputs as they are now and drafts a Proposal of exactly its changes, with [building back](#proposals) where it takes load away, so the Proposal waits for approval like any other.
+  It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, and `option not offered` for one the engine no longer offers or leaves out.
+  Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
+
 ## Sending a Command twice
 
 The app makes a Goal Event's ID, a UUIDv7, on the phone, so every Command names it, and one that arrives twice changes nothing the second time, even before the ledger answers it.
@@ -136,7 +149,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 - **Reading.** `goalEventsOf` answers the Athlete's Goal Events, soonest first.
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
 - **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
-- **Use cases for Proposals.** `draftProposal`, `approveProposal` and `declineProposal`, in `app/proposals.ts`; making the changes to a plan is `applyChanges` in `domain/proposal.ts`.
+- **Use cases for Proposals.** `draftProposal`, `approveProposal` and `declineProposal`, in `app/proposals.ts`, and `workoutOptions` and `chooseWorkoutOption` in `app/workout-options.ts`; making the changes to a plan is `applyChanges` in `domain/proposal.ts`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
 - **Workouts.** `workoutsPlannedBetween` answers the days between two dates that an approved Season Plan covers, each with its Workouts, for [matching](../training/README.md#matching-activities-to-workouts) in the `training` context.
   The Version approved last decides every day from its first on, and no day after its last; a day before it keeps the Version that decided it then, so approving a Draft, which starts today, leaves the days before it as they were planned.
@@ -157,5 +170,5 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 - **Proposal tables.** `planning.proposals`, one row per Proposal, and `planning.proposal_answers`, one row per approval or decline, with the Version an approval made.
   The API may only read and add rows to either, as for Versions, and their foreign keys name the Athlete too.
   Erasing an account deletes answers, then Proposals, before the Versions they name; `engine_input` copies the same personal data as a Version's.
-- **Entry points.** `index.ts` exports `planningCommands`, each of its seven handlers, `draftProposal` and `proposalsOf`, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Season Plan Version, Proposal and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
-- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter, and `app/proposals.spec.ts` the same for Proposals, and `domain/proposal.spec.ts` the keys and days changes keep; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/proposals.integration.spec.ts` approving, refusing and reading a Proposal through the API; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.
+- **Entry points.** `index.ts` exports `planningCommands`, each of its eight handlers, `draftProposal`, `proposalsOf` and `workoutOptionsOf`, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Season Plan Version, Proposal and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
+- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter, and `app/proposals.spec.ts` the same for Proposals, `app/workout-options.spec.ts` the Workout Options and choosing one, and `domain/proposal.spec.ts` the keys and days changes keep; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/proposals.integration.spec.ts` approving, refusing and reading a Proposal through the API; `tests/scenarios/workout-options.integration.spec.ts` reading and choosing a Workout Option; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.

@@ -372,6 +372,8 @@ The phone also keeps the Proposals waiting for the Athlete, changes to part of t
 `approveProposal` and `declineProposal` mark one answered at once, with no signal, through their applies in `src/plan/proposals.ts`, which follow the planning context's rule: only a Proposal drafted against the current plan can be approved.
 The plan itself changes with the Update that brings the Version approving made, and a refusal puts the Proposal back as waiting.
 `readWaitingProposals` reads the ones not yet answered.
+`chooseWorkoutOption` changes nothing on the phone, since only the Training Engine drafts: the Proposal it asks for arrives with an Update.
+The Update's `workoutOptions` are not kept yet; #117 shows them.
 
 ### Planned versus done
 
