@@ -5,6 +5,7 @@ import Animated from 'react-native-reanimated'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
+import { keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { saveChange } from '@/outbox/send'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
@@ -165,7 +166,7 @@ export function ProposalCard({
               <Text variant="caption" className="font-semibold">
                 Was
               </Text>{' '}
-              {wasLine(change)}
+              {keepTogether(wasLine(change))}
             </Text>
             <Text variant="caption" tone="foreground">
               <Text
@@ -175,7 +176,7 @@ export function ProposalCard({
               >
                 Now
               </Text>{' '}
-              {nowLine(change)}
+              {keepTogether(nowLine(change))}
             </Text>
           </View>
         ))}
@@ -194,8 +195,9 @@ export function ProposalCard({
         >
           <Text variant="label">{week.label}</Text>
           <Text variant="caption" tone="foreground">
-            Load {week.load.before} → {week.load.after} · {week.time.before} →{' '}
-            {week.time.after}
+            {keepTogether(
+              `Load ${week.load.before} → ${week.load.after} · ${week.time.before} → ${week.time.after}`
+            )}
           </Text>
         </View>
       ))}

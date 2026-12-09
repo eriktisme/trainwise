@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
+import { keepTogether } from '@/format/format'
 import { useLiveQuery } from '@/db/live-query'
 import { updateState } from '@/db/schema'
 import {
@@ -16,6 +17,7 @@ import type { ProposalChange, ProposalSide } from '@/plan/proposal-view'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
+import { stacks } from '@/ui/layout'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
 import { SPORT_FILLS } from '@/ui/sport'
@@ -193,17 +195,26 @@ function Side({
   readonly muted?: boolean
 }) {
   const tone = muted ? 'muted' : 'foreground'
+  // At the accessibility text sizes the label goes above, so neither column is squeezed letter by letter.
+  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <View className="flex-row gap-2.5 py-2.5">
-      <Text variant="caption" tone={tone} className="w-14 font-semibold">
+    <View className={`gap-2.5 py-2.5 ${stacked ? '' : 'flex-row'}`}>
+      <Text
+        variant="caption"
+        tone={tone}
+        className={`font-semibold ${stacked ? '' : 'w-14'}`}
+      >
         {label}
       </Text>
       {side === undefined ? (
-        <Text tone={tone} className="flex-1 text-md font-medium">
+        <Text
+          tone={tone}
+          className={`text-md font-medium ${stacked ? '' : 'flex-1'}`}
+        >
           {none}
         </Text>
       ) : (
-        <View className="flex-1 gap-0.5">
+        <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
           <View className="flex-row items-center gap-1.5">
             <View
               className={`size-2 rounded-full ${SPORT_FILLS[side.sport]} ${muted ? 'opacity-60' : ''}`}
@@ -213,7 +224,7 @@ function Side({
             </Text>
           </View>
           <Text variant="caption" tone={tone}>
-            {side.detail}
+            {keepTogether(side.detail)}
           </Text>
         </View>
       )}
@@ -250,7 +261,7 @@ function LoadBar({
           tone={after ? 'foreground' : 'muted'}
           className={after ? 'font-semibold' : ''}
         >
-          Load {week.load[side]} · {week.time[side]}
+          {keepTogether(`Load ${week.load[side]} · ${week.time[side]}`)}
         </Text>
       </View>
       <View className="h-2.5 rounded-full bg-border">

@@ -63,6 +63,10 @@ appId: dev.trainwise.app
     id: this-week
 - assertNotVisible:
     id: this-week
+# A Proposal waiting above the Week can push the control off the top.
+- scrollUntilVisible:
+    element: Season
+    direction: UP
 - tapOn: Season
 - assertVisible:
     id: plan-season

@@ -18,6 +18,7 @@ import {
   formatPower,
   formatRecentDay,
   formatTime,
+  keepTogether,
 } from './format'
 
 describe('formatCount', () => {
@@ -39,6 +40,17 @@ describe('formatDuration', () => {
 
   it('rounds to the nearest minute, carrying into the hour', () => {
     expect(formatDuration(3599)).toBe('1 h 00')
+  })
+})
+
+describe('keepTogether', () => {
+  it('never breaks a line inside a duration, before an arrow or before a dot', () => {
+    expect(keepTogether('Endurance ride · Ride · 1 h 05 · Z2')).toBe(
+      'Endurance ride\u00a0· Ride\u00a0· 1\u00a0h\u00a005\u00a0· Z2'
+    )
+    expect(keepTogether('Load 325 → 317 · 50 min → 40 min')).toBe(
+      'Load 325\u00a0→ 317\u00a0· 50\u00a0min\u00a0→ 40\u00a0min'
+    )
   })
 })
 

@@ -45,6 +45,14 @@ export const formatDuration = (seconds: number): string => {
   return `${hours} h ${pad(minutes % 60)}`
 }
 
+/** The same words with no line break inside a duration, before an arrow or before a "·", so large text never starts a line with "h 40" or "· Z2". */
+export const keepTogether = (text: string): string =>
+  text
+    .replace(/(\d) (h|min)\b/g, '$1\u00a0$2')
+    .replace(/\bh (\d)/g, 'h\u00a0$1')
+    .replaceAll(' →', '\u00a0→')
+    .replaceAll(' · ', '\u00a0· ')
+
 /** "850 m" under a kilometre, "12.4 km" under 100, and "312 km" from there. */
 export const formatDistance = (meters: number): string => {
   if (Math.round(meters) < 1000) return `${Math.round(meters)} m`
