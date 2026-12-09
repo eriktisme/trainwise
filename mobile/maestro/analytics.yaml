@@ -18,8 +18,13 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: performance
-- assertVisible: 'Run pace at \d+ bpm|Run pace at heart rate'
-- assertVisible: 'Best 20 min power'
+# Each tile is one element for VoiceOver, read as a sentence.
+- assertVisible:
+    id: pace-at-heart-rate
+    text: 'Run pace at .*'
+- assertVisible:
+    id: best-power
+    text: 'Best 20 min.* power.*'
 - takeScreenshot: analytics-performance-${THEME || 'default'}
 - scrollUntilVisible:
     element:

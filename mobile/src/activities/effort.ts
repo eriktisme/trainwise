@@ -9,7 +9,7 @@ export const EFFORTS = [
   { value: 4, words: 'steady' },
   { value: 6, words: 'hard' },
   { value: 8, words: 'very hard' },
-  { value: 10, words: 'the hardest you could' },
+  { value: 10, words: 'hardest' },
 ] as const
 
 /** What `rateEffort` shows at once: the Athlete's effort on their own Activity, or none once taken back. */

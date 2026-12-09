@@ -69,15 +69,16 @@ appId: dev.trainwise.app
     id: effort-6
 - assertVisible:
     id: saved
+# iOS reports a radio button's state in its value, not as Maestro's `checked`.
 - assertVisible:
     id: effort-6
-    checked: true
+    text: 'radio button, checked'
 - takeScreenshot: activity-effort-${THEME || 'default'}
 - tapOn:
     id: effort-6
 - assertVisible:
     id: effort-6
-    checked: false
+    text: 'radio button, unchecked'
 # It says where it came from.
 - scrollUntilVisible:
     element: 'From (.* via )?Intervals\.icu.*'

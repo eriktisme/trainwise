@@ -1,7 +1,13 @@
-import { Text as NativeText, Pressable, View } from 'react-native'
+import {
+  Text as NativeText,
+  Pressable,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { saveChange } from '@/outbox/send'
+import { stacks } from '@/ui/layout'
 import { useSavedConfirmation } from '@/ui/saved'
 import { Text } from '@/ui/text'
 
@@ -21,6 +27,8 @@ export function EffortForm({
 }) {
   const db = useDatabase()
   const { confirm, mark } = useSavedConfirmation()
+  // At the accessibility text sizes five in a row would break 10 in two, so each takes a row and says its words.
+  const stacked = stacks(useWindowDimensions().fontScale)
   const rate = (value: number) => {
     saveChange(db, {
       name: 'rateEffort',
@@ -39,7 +47,7 @@ export function EffortForm({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="Effort, from 1 to 10"
-        className="flex-row gap-2"
+        className={stacked ? 'gap-2' : 'flex-row gap-2'}
       >
         {EFFORTS.map(({ value, words }) => {
           const chosen = value === effort
@@ -58,23 +66,25 @@ export function EffortForm({
             >
               {/* Plain text, since the role's own colour would fight the chosen one's. */}
               <NativeText
-                className={`font-sans text-md tabular-nums ${chosen ? 'font-semibold text-accent-foreground' : 'font-medium text-foreground'}`}
+                className={`text-center font-sans text-md tabular-nums ${chosen ? 'font-semibold text-accent-foreground' : 'font-medium text-foreground'}`}
               >
-                {value}
+                {stacked ? `${value} · ${words}` : value}
               </NativeText>
             </Pressable>
           )
         })}
       </View>
       {/* The words are in each choice's label, so VoiceOver skips this line. */}
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="flex-row justify-between"
-      >
-        <Text variant="caption">Easy</Text>
-        <Text variant="caption">Hardest</Text>
-      </View>
+      {stacked ? null : (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="flex-row justify-between"
+        >
+          <Text variant="caption">Easy</Text>
+          <Text variant="caption">Hardest</Text>
+        </View>
+      )}
       <Text variant="caption">
         Optional, one tap. Kept as your view, beside what the watch measured.
       </Text>
