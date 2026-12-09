@@ -46,12 +46,12 @@ const asTheWatchShows = (text: string) => {
   }
   for (const line of text.split('\n')) {
     const times = /(\d+)x$/.exec(line)?.[1]
-    const step = /^- (\w+) (\d+)m/.exec(line)
+    const parsed = /^- (\w+) (\d+)m/.exec(line)
     if (times !== undefined) {
       close()
       block = { times: Number(times), steps: [] }
-    } else if (step !== null) {
-      const each = { cue: step[1] ?? '', minutes: Number(step[2]) }
+    } else if (parsed !== null) {
+      const each = { cue: parsed[1] ?? '', minutes: Number(parsed[2]) }
       if (block === null) steps.push(each)
       else block.steps.push(each)
     } else close()
