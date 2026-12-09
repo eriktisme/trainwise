@@ -1,6 +1,7 @@
-import { Pressable, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 
 import { FieldProblem } from './field-problem'
+import { markSize } from './layout'
 import { Text } from './text'
 
 interface Choice<T extends string> {
@@ -33,6 +34,8 @@ export function ChoiceList<T extends string>({
   onChange,
   problem,
 }: ChoiceListProps<T>) {
+  const { fontScale } = useWindowDimensions()
+  const ring = markSize(20, fontScale)
   return (
     <View
       accessibilityRole="radiogroup"
@@ -58,7 +61,13 @@ export function ChoiceList<T extends string>({
             className={`min-h-11 flex-row items-start gap-3 rounded-lg border-2 px-3.5 py-3 active:opacity-70 ${selected ? 'border-accent bg-accent-soft' : 'border-border'}`}
           >
             <View
-              className={`mt-0.5 size-5 rounded-full ${selected ? 'border-6 border-accent' : 'border-2 border-border'}`}
+              style={{
+                width: ring,
+                height: ring,
+                borderWidth: selected ? markSize(6, fontScale) : 2,
+                marginTop: markSize(2, fontScale),
+              }}
+              className={`rounded-full ${selected ? 'border-accent' : 'border-border'}`}
             />
             <View className="flex-1 gap-0.5">
               <Text className="font-semibold">{choice.title}</Text>

@@ -73,7 +73,7 @@ const SPORT_CHOICES = (sports: readonly ChosenSport[]) =>
     value: sport,
     title: sportLabel[sport],
     testID: `sport-${sport}`,
-    leading: <View className={`size-2 rounded-full ${SPORT_FILLS[sport]}`} />,
+    dot: SPORT_FILLS[sport],
   }))
 
 interface SportsFormProps {

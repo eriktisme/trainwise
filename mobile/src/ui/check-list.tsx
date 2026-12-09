@@ -1,14 +1,14 @@
-import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 
 import { Icon } from './icon'
+import { markSize } from './layout'
 import { Text } from './text'
 
 interface Check<T extends string> {
   readonly value: T
   readonly title: string
-  /** Drawn before the title, such as a Sport's colour, which the title always names too. */
-  readonly leading?: ReactNode
+  /** A fill class, such as a Sport's colour, drawn as a dot before the title, which always names it too. */
+  readonly dot?: string
   readonly testID?: string
 }
 
@@ -31,6 +31,10 @@ export function CheckList<T extends string>({
   values,
   onToggle,
 }: CheckListProps<T>) {
+  const { fontScale } = useWindowDimensions()
+  const box = markSize(20, fontScale)
+  const tick = markSize(14, fontScale)
+  const dot = markSize(8, fontScale)
   return (
     <View accessibilityLabel={label} className="gap-2">
       <Text variant="label">{label}</Text>
@@ -47,17 +51,25 @@ export function CheckList<T extends string>({
             className={`min-h-11 flex-row items-center gap-3 rounded-lg border-2 px-3.5 py-3 active:opacity-70 ${checked ? 'border-accent bg-accent-soft' : 'border-border'}`}
           >
             <View
-              className={`size-5 items-center justify-center rounded-sm border-2 ${checked ? 'border-accent bg-accent' : 'border-muted'}`}
+              style={{ width: box, height: box }}
+              className={`items-center justify-center rounded-sm border-2 ${checked ? 'border-accent bg-accent' : 'border-muted'}`}
             >
               {checked ? (
-                <Icon
-                  name="check"
-                  className="size-3.5"
-                  colorClassName="accent-accent-foreground"
-                />
+                <View style={{ width: tick, height: tick }}>
+                  <Icon
+                    name="check"
+                    className="size-full"
+                    colorClassName="accent-accent-foreground"
+                  />
+                </View>
               ) : null}
             </View>
-            {choice.leading}
+            {choice.dot === undefined ? null : (
+              <View
+                style={{ width: dot, height: dot }}
+                className={`rounded-full ${choice.dot}`}
+              />
+            )}
             <Text
               className={`flex-1 ${checked ? 'font-semibold' : 'font-medium'}`}
             >

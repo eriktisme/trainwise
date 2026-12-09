@@ -29,6 +29,18 @@ export function rowWidth(windowWidth: number, inCard: boolean): number {
   return windowWidth - SCREEN_INSET - (inCard ? CARD_INSET : 0)
 }
 
+/*
+ * How much a mark drawn beside a line of text, such as a check box or a
+ * radio, grows with that text: in step with it up to twice its size, past
+ * which it would crowd the words it marks.
+ */
+const MOST_MARK_SCALE = 2
+
+/** The size of a mark that is `points` big at the default text size. */
+export function markSize(points: number, fontScale: number): number {
+  return points * Math.min(Math.max(fontScale, 1), MOST_MARK_SCALE)
+}
+
 /** Whether side-by-side parts, such as a label and its value, should stack instead. */
 export function stacks(fontScale: number): boolean {
   return fontScale >= ACCESSIBILITY_SIZES

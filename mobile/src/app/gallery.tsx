@@ -450,11 +450,7 @@ export default function Gallery() {
               choices={(['running', 'cycling'] as const).map((sport) => ({
                 value: sport,
                 title: sportLabel[sport],
-                leading: (
-                  <View
-                    className={`size-2 rounded-full ${SPORT_FILLS[sport]}`}
-                  />
-                ),
+                dot: SPORT_FILLS[sport],
               }))}
               values={sports}
               onToggle={(sport) =>
