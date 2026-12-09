@@ -162,8 +162,7 @@ describe('reporting pain', () => {
     expect(reports).toHaveLength(1)
   })
 
-  // Waits on #113: its trimming must reach a Week the easing's restart days touched, which goes over the ceiling the stopped Week lowered.
-  it.fails("stops a whole Week for severe pain, even where that lowers the next Week's load limit", async () => {
+  it("stops a whole Week for severe pain, even where that lowers the next Week's load limit", async () => {
     const { ports } = inMemory(true, { ...input(), recentActivities: [] })
 
     const eased = await reportPain(ports, pain({ severity: 'severe' }))

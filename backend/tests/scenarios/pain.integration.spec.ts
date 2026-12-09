@@ -103,8 +103,7 @@ describe('reporting pain', () => {
     expect(announced).toHaveLength(1)
   })
 
-  // Waits on #113: stopping a new Athlete's first Week lowers the next Week's load limit until draftProposal trims it.
-  it.fails('reaches the phone as a Proposal that says to see a professional', async () => {
+  it('reaches the phone as a Proposal that says to see a professional', async () => {
     await withSeasonPlan('user_reports_severe_pain')
 
     await report('user_reports_severe_pain')

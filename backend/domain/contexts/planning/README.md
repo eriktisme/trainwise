@@ -138,7 +138,7 @@ When the Athlete says something hurts, TrainWise stops pushing: it offers a Prop
 - **One way in.** `reportPain` in `index.ts` is the safety rule, and everything that hears pain hands it there: the `reportPain` Command now, and the Coach and the question after an Activity later.
   It keeps the Pain Report, then drafts the Proposal, so no model decides what is safe.
 - **What is kept.** A Pain Report is where it hurts, from a closed list, how much, mild, moderate or severe, and whether it changes how the Athlete moves, with no words of their own, since it is health data; the payload is in [`@repo/contracts`](../../../../packages/contracts/README.md).
-  Its day is the Athlete's own day when the Command was made, in the time zone their phone last sent, or the earlier of the phone's and the API's clocks when the phone's runs ahead.
+  Its day is the Athlete's own day when the Command was made, in the time zone their phone last sent, held between three days before the API's today and today, so a phone clock far behind or ahead never puts it outside the days a plan reads.
   It is kept apart from what was measured, in `planning.pain_reports`, never with an Activity.
 - **The rule.** The [Training Engine](../../engine/README.md#pain) turns each Pain Report into a Restriction for the coming days and the changes that keep the plan inside it: severe pain, pain that changes how they move, pain in the chest or pain that lasts a week stops training and says to see a professional, `see-a-professional` in the Proposal's reasons, which the app words in fixed words that name no condition.
   Pain reported again lengthens the Restriction, never lifts it.
