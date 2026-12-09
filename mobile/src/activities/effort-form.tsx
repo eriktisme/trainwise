@@ -38,8 +38,15 @@ export function EffortForm({
   }
   return (
     <View testID="effort" className="gap-2">
-      <View className="flex-row items-center justify-between gap-2">
-        <Text variant="heading" className="flex-1">
+      {/* Stacked, the check sits under the question, so the question keeps the screen's width. */}
+      <View
+        className={
+          stacked
+            ? 'items-start gap-1'
+            : 'flex-row items-center justify-between gap-2'
+        }
+      >
+        <Text variant="heading" className={stacked ? '' : 'flex-1'}>
           How hard did it feel?
         </Text>
         {mark}
@@ -62,11 +69,12 @@ export function EffortForm({
               }
               accessibilityState={{ checked: chosen }}
               onPress={() => rate(value)}
-              className={`min-h-11 flex-1 items-center justify-center rounded-lg border-2 px-1 py-2 active:opacity-70 ${chosen ? 'border-accent bg-accent' : 'border-border'}`}
+              // Stacked, they read as a list, so each starts at the left, wrapped or not.
+              className={`min-h-11 flex-1 justify-center rounded-lg border-2 py-2 active:opacity-70 ${stacked ? 'items-stretch px-3' : 'items-center px-1'} ${chosen ? 'border-accent bg-accent' : 'border-border'}`}
             >
               {/* Plain text, since the role's own colour would fight the chosen one's. */}
               <NativeText
-                className={`text-center font-sans text-md tabular-nums ${chosen ? 'font-semibold text-accent-foreground' : 'font-medium text-foreground'}`}
+                className={`${stacked ? 'text-left' : 'text-center'} font-sans text-md tabular-nums ${chosen ? 'font-semibold text-accent-foreground' : 'font-medium text-foreground'}`}
               >
                 {stacked ? `${value} · ${words}` : value}
               </NativeText>
