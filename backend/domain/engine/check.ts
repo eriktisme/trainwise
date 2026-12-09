@@ -1,4 +1,4 @@
-import { type Day, dayNumber, dayOf } from './days'
+import { type Day, dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
 import type { Interruption, PlanInput } from './inputs'
 import type { SeasonPlan, Week, Workout } from './plan'
 import { ceilingAfter, historyLoads } from './plan-season'
@@ -17,8 +17,11 @@ export type ViolationCode =
   | 'interruption'
   | 'restriction'
   | 'easy-restart'
+  | 'rest-day'
+  | 'too-many-on-day'
+  | 'no-gym'
 
-/** A rule broken on a day, or for a load or hours rule, in the Week starting that day. */
+/** A rule broken on a day, or for a load or hours rule, in the Week starting that day; one for each Workout that breaks it. */
 export interface Violation {
   readonly code: ViolationCode
   readonly date: Day
@@ -56,7 +59,9 @@ const hardDayViolations = (workouts: readonly Workout[]): Violation[] => {
   const long = daysOf('long')
   const events = daysOf('goal-event')
   // A Goal Event is a hard day too, and no hard session follows a long one.
-  return [...hard]
+  return workouts
+    .filter((w) => w.kind === 'hard')
+    .map((w) => dayNumber(w.date))
     .filter(
       (n) =>
         hard.has(n - 1) ||
@@ -65,6 +70,34 @@ const hardDayViolations = (workouts: readonly Workout[]): Violation[] => {
         long.has(n - 1)
     )
     .map((n) => ({ code: 'hard-days-together', date: dayOf(n) }))
+}
+
+// Training only on the days the Athlete trains, twice only on their double days, and strength only with a gym.
+const availabilityViolations = (
+  input: PlanInput,
+  workouts: readonly Workout[]
+): Violation[] => {
+  const { preferredDays, doubleDays, gymAccess } = input.availability
+  const found: Violation[] = []
+  const perDay = new Map<Day, number>()
+  for (const workout of workouts) {
+    if (workout.kind === 'goal-event') continue
+    const { date } = workout
+    const weekday = WEEKDAYS[weekdayIndex(dayNumber(date))]
+    if (!preferredDays.some(({ day }) => day === weekday))
+      found.push({ code: 'rest-day', date })
+    if (workout.kind === 'strength' && !gymAccess)
+      found.push({ code: 'no-gym', date })
+    const count = (perDay.get(date) ?? 0) + 1
+    perDay.set(date, count)
+    // A Restriction keeps even a double day to one session.
+    const double =
+      weekday !== undefined &&
+      doubleDays.includes(weekday) &&
+      !input.interruptions.some((each) => covers(each, date))
+    if (count > (double ? 2 : 1)) found.push({ code: 'too-many-on-day', date })
+  }
+  return found
 }
 
 const covers = (each: Interruption, date: Day) =>
@@ -115,13 +148,14 @@ const restartViolation = (
   return null
 }
 
-/** Every rule the plan breaks: load limits, hard days apart, Interruptions and their Restrictions. */
+/** Every rule the plan breaks: load limits, hard days apart, Availability, Interruptions and their Restrictions. */
 export const checkPlan = (input: PlanInput, plan: SeasonPlan): Violation[] => {
   const weeks = weeksOf(plan)
   const workouts = weeks.flatMap((week) => week.workouts)
   return [
     ...loadViolations(input, weeks),
     ...hardDayViolations(workouts),
+    ...availabilityViolations(input, workouts),
     ...workouts.flatMap((workout) =>
       [
         interruptionViolation(input, workout),
@@ -140,24 +174,37 @@ const measured = (plan: SeasonPlan, { code, date }: Violation) => {
   return code === 'hours' ? week.minutes : week.trainingLoad
 }
 
+const countsOf = (violations: readonly Violation[]) => {
+  const counts = new Map<string, number>()
+  for (const each of violations)
+    counts.set(keyOf(each), (counts.get(keyOf(each)) ?? 0) + 1)
+  return counts
+}
+
 /**
  * The rules a change to the plan breaks that the plan did not already break,
- * and any Week already over its load limit or hours that the change makes
- * heavier, so a Version made by an older engine never blocks every change to it.
+ * counted per Workout, so a second one breaking a rule on a day that already
+ * broke it counts, and any Week already over its load limit or hours that
+ * the change makes heavier, so a Version made by an older engine never
+ * blocks every change to it.
  */
 export const checkChange = (
   input: PlanInput,
   before: SeasonPlan,
   after: SeasonPlan
 ): Violation[] => {
-  const known = new Set(checkPlan(input, before).map(keyOf))
-  const found = new Map(
-    checkPlan(input, after).map((each) => [keyOf(each), each])
-  )
-  return [...found.values()].filter(
-    (each) =>
-      !known.has(keyOf(each)) ||
+  const known = countsOf(checkPlan(input, before))
+  const found = checkPlan(input, after)
+  const counts = countsOf(found)
+  const flagged = new Map<string, Violation>()
+  for (const each of found) {
+    const key = keyOf(each)
+    if (
+      (counts.get(key) ?? 0) > (known.get(key) ?? 0) ||
       ((each.code === 'load-limit' || each.code === 'hours') &&
         measured(after, each) > measured(before, each))
-  )
+    )
+      flagged.set(key, each)
+  }
+  return [...flagged.values()]
 }

@@ -69,7 +69,55 @@ describe('checking a change to a Season Plan', () => {
         { code: 'interruption', date: hard.date },
         { code: 'restriction', date: long.date },
       ])
+    ) // A day that already breaks the Restriction may not take a second Workout that breaks it.
+    expect(checkChange(away, plan, moved(hard, long.date))).toContainEqual({
+      code: 'restriction',
+      date: long.date,
+    })
+  })
+
+  it('refuses a Workout on a rest day, a second on a day that is not a double day, and strength without a gym', () => {
+    const gym = input({
+      availability: { ...input().availability, gymAccess: true },
+    })
+    const strength = weeksOf(planSeason(gym))
+      .flatMap((week) => week.workouts)
+      .find((w) => w.kind === 'strength')
+    if (strength === undefined) throw new Error('No strength Workout.')
+    const easy = firstOf('easy')
+    const hard = firstOf('hard')
+    // The first Week's Monday, a rest day, and its Tuesday, which has a hard session already.
+    const added = [
+      { ...easy, date: '2027-01-04' },
+      { ...strength, date: hard.date },
+    ]
+    const withAdded: SeasonPlan = {
+      ...plan,
+      phases: plan.phases.map((phase, i) =>
+        i === 0
+          ? {
+              ...phase,
+              weeks: phase.weeks.map((week, j) =>
+                j === 0
+                  ? { ...week, workouts: [...week.workouts, ...added] }
+                  : week
+              ),
+            }
+          : phase
+      ),
+    }
+
+    expect(checkChange(input(), plan, withAdded)).toEqual(
+      expect.arrayContaining([
+        { code: 'rest-day', date: '2027-01-04' },
+        { code: 'too-many-on-day', date: hard.date },
+        { code: 'no-gym', date: hard.date },
+      ])
     )
+    expect(checkChange(gym, plan, withAdded)).not.toContainEqual({
+      code: 'no-gym',
+      date: hard.date,
+    })
   })
 
   it('refuses a Week made heavier than its load limit, or heavier still when it was already over', () => {

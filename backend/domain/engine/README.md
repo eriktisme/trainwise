@@ -236,9 +236,10 @@ A change to part of the plan, a Proposal, as [`planning`](../contexts/planning/R
 - `load-limit`, a Week over [the load limit](#the-load-limit) worked out again from the Weeks before it, and `hours`, a Week over the Athlete's hours;
 - `hard-days-together`, a hard session the day after another hard session or a long one, or next to a Goal Event, as [Filling a Week](#filling-a-week) keeps them apart;
 - `interruption`, a Workout or Goal Event in an Interruption that stops training, and `restriction`, one its Restriction does not allow, as [Interruptions and Restrictions](#interruptions-and-restrictions) sets out;
-- `easy-restart`, a hard session in the easy days after time off, or a long or strength one after an illness, injury or surgery.
+- `easy-restart`, a hard session in the easy days after time off, or a long or strength one after an illness, injury or surgery;
+- `rest-day`, a Workout on a day the Athlete does not train, `too-many-on-day`, a second Workout on a day that is not one of their double days or that an Interruption covers, and `no-gym`, a strength Workout without gym access, as [Filling a Week](#filling-a-week) keeps them.
 
-It judges only what the change breaks, so a Version an older engine made, which may break a rule this engine keeps, never blocks every change to it.
+It judges only what the change breaks, counting each Workout that breaks a rule, so a second one breaking it on a day that already did counts, while a Version an older engine made, which may break a rule this engine keeps, never blocks every change to it.
 A Week already over its load limit or hours still may not grow: a change that raises its Training Load or minutes breaks that rule again.
 `properties.spec.ts` checks that no plan `planSeason` makes breaks any of them, so a change is judged by what it breaks alone.
 It decides nothing about a plan, so it needs no new engine version; a change to what it allows does.
