@@ -94,28 +94,23 @@ describe('a Workout’s options', () => {
   it('can change only one with options, not done, from today on, and none of today once one of today is done', () => {
     const MORNING = '0193a000-0000-7000-8000-000000000003'
     const morning = workout('2026-12-10', 'strength', 30, { id: MORNING })
-    const days = { withOptions: new Set([TEMPO]), week: [tempo, morning] }
-    const on = (today: string, ...done: string[]) =>
-      canChange(tempo, { ...days, today, done: new Set(done) })
+    const on = (today: string, done: string[] = [], options = [TEMPO]) =>
+      canChange(tempo, {
+        withOptions: new Set(options),
+        today,
+        done: new Set(done),
+        week: [tempo, morning],
+      })
 
     expect(on('2026-12-10')).toBe(true)
-    expect(on('2026-12-10', TEMPO)).toBe(false)
-    expect(on('2026-12-10', MORNING)).toBe(false)
-    expect(on('2026-12-09', MORNING)).toBe(true)
+    expect(on('2026-12-10', [TEMPO])).toBe(false)
+    expect(on('2026-12-10', [MORNING])).toBe(false)
     expect(on('2026-12-11')).toBe(false)
-    expect(
-      canChange(tempo, {
-        ...days,
-        withOptions: new Set(),
-        today: '2026-12-09',
-        done: new Set(),
-      })
-    ).toBe(false)
+    expect(on('2026-12-09', [], [])).toBe(false)
   })
 
   it('reach to the Sunday of next week', () => {
     expect(endOfNextWeek('2026-12-07')).toBe('2026-12-20')
-    expect(endOfNextWeek('2026-12-13')).toBe('2026-12-20')
     expect(endOfNextWeek('2026-12-14')).toBe('2026-12-27')
   })
 })

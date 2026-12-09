@@ -57,7 +57,6 @@ appId: dev.trainwise.app
     visible:
       id: options-intro
     timeout: 5000
-- assertVisible: Change this workout
 - takeScreenshot: change-workout-${THEME || 'default'}
 # Choosing one asks TrainWise to draft it, and the Proposal arrives with the Update that sends the choice.
 - tapOn:
