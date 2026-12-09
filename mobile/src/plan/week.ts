@@ -1,6 +1,7 @@
 import type {
   PlannedExercise,
   PlannedPhase,
+  PlannedReason,
   PlannedWorkout,
   Sport,
 } from '@repo/contracts'
@@ -17,6 +18,7 @@ import {
   workoutDetail,
   workoutTitle,
 } from './workout'
+import { missedLines } from './workout-reasons'
 
 /** Every Week of the season in order, with the Phase it belongs to, and each strength Workout with its exercises. */
 export const weeksOf = (
@@ -151,8 +153,8 @@ export type WorkoutStatus = 'today' | 'done' | 'missed' | undefined
 export interface WeekTrack {
   /** The IDs of the Workouts an Activity carried out. */
   readonly done: ReadonlySet<string>
-  /** The IDs of the Workouts TrainWise marked missed. */
-  readonly missed: ReadonlySet<string>
+  /** The Workouts TrainWise marked missed, by ID, with how it answered each without a Proposal. */
+  readonly missed: ReadonlyMap<string, readonly PlannedReason[]>
   /** Activities that matched nothing and wait for the Athlete to say what they were. */
   readonly waiting: readonly {
     readonly id: string
@@ -181,6 +183,8 @@ export interface DayWorkout {
   /** A strength Workout's exercises, one a line; empty for any other. */
   readonly exercises: readonly ExerciseLine[]
   readonly status: WorkoutStatus
+  /** How TrainWise answered it once missed, such as not made up; undefined until it says. */
+  readonly missedNote: string | undefined
 }
 
 export interface WeekDay {
@@ -202,7 +206,7 @@ const statusOf = (
   day: string,
   today: string,
   done: ReadonlySet<string>,
-  missed: ReadonlySet<string>
+  missed: ReadonlyMap<string, unknown>
 ): WorkoutStatus => {
   if (id !== undefined && done.has(id)) return 'done'
   if (id !== undefined && missed.has(id)) return 'missed'
@@ -227,6 +231,7 @@ export const daysOf = (
           workout.goalEventId === null
             ? undefined
             : events.get(workout.goalEventId)
+        const status = statusOf(workout.id, day, today, done, missed)
         return {
           key: `${day}-${at}`,
           opens: workout.kind === 'goal-event' ? undefined : workout.id,
@@ -235,7 +240,11 @@ export const daysOf = (
           // The Sport by name, so its colour is never the only way to tell.
           detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, event?.priority)}`,
           exercises: exerciseLines(workout.exercises),
-          status: statusOf(workout.id, day, today, done, missed),
+          status,
+          missedNote:
+            status === 'missed' && workout.id !== undefined
+              ? missedLines(missed.get(workout.id) ?? [])[0]
+              : undefined,
         }
       })
     return {

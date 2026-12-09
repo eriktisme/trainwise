@@ -116,6 +116,22 @@ export function ProposalAnswered({
   )
 }
 
+/** Advice no one should miss, such as to see a professional, marked so it never reads as one more reason. */
+export function Care({ line }: { readonly line: string }) {
+  return (
+    <View testID="proposal-care" className="flex-row items-start gap-2">
+      <View className="pt-0.5">
+        <Icon
+          name="caution"
+          className="size-4"
+          colorClassName="accent-caution"
+        />
+      </View>
+      <Text className="flex-1 font-semibold">{line}</Text>
+    </View>
+  )
+}
+
 /** How many changes the card lists before pointing to the screen for the rest. */
 const ON_CARD = 2
 
@@ -153,6 +169,9 @@ export function ProposalCard({
         </Text>
       </View>
       {proposal.gist === undefined ? null : <Text>{proposal.gist}</Text>}
+      {proposal.care === undefined || proposal.care === proposal.gist ? null : (
+        <Care line={proposal.care} />
+      )}
       <View className="gap-2.5">
         {shown.map((change) => (
           <View

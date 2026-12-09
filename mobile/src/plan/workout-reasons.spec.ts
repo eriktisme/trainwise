@@ -2,6 +2,7 @@ import type { PlannedReason } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
+  missedLines,
   reasonsOfWorkout,
   type WorkoutReasonFacts,
   workoutReasonLines,
@@ -121,5 +122,57 @@ describe('why a Workout is in the plan, in words', () => {
     // A Goal Event in the other Sport does not lift the cap, so the words name this one.
     expect(ride.effort[2]).toMatch(/cycling goal event/)
     expect(run.effort[2]).toMatch(/running goal event/)
+  })
+
+  it('words every reason a changed Workout carries, from an Option, a Missed Workout or pain', () => {
+    // One of each the backend sends on a Workout a Proposal changes.
+    const sent: PlannedReason[] = [
+      { code: 'moved', params: { from: '2027-03-02' } },
+      { code: 'swapped', params: { from: '2027-03-02' } },
+      { code: 'shortened', params: { from: 90 } },
+      { code: 'eased', params: { from: 'threshold-run' } },
+      { code: 'builds-back', params: { ceiling: 250 } },
+      { code: 'rescheduled', params: { from: '2027-03-02' } },
+      { code: 'makes-room', params: { from: 45 } },
+      { code: 'confirm-race', params: { pain: 'p', reportedOn: '2027-03-01' } },
+    ]
+
+    for (const reason of sent) {
+      const { trains, day, effort } = workoutReasonLines(
+        [reason],
+        facts,
+        'running'
+      )
+      expect([...trains, ...day, ...effort]).toEqual([
+        expect.stringMatching(/\S/),
+      ])
+    }
+  })
+
+  it('names pain as pain, never as time off the Athlete did not add', () => {
+    const { day, effort } = workoutReasonLines(
+      [
+        { code: 'easy-restart', params: { pain: 'p', days: 3 } },
+        {
+          code: 'restriction',
+          params: { pain: 'p', restriction: 'no-running' },
+        },
+      ],
+      facts,
+      'running'
+    )
+
+    expect([...day, ...effort].join(' ')).not.toMatch(/time off/)
+    expect([...day, ...effort].join(' ')).toMatch(/pain/)
+  })
+
+  it('says why a Missed Workout was not made up, whichever way it was skipped', () => {
+    const lines = ['not-made-up', 'no-room'].map((why) =>
+      missedLines([{ code: 'skipped', params: { why } }])
+    )
+
+    expect(lines[0]).toEqual([expect.stringMatching(/\S/)])
+    expect(lines[1]).toEqual([expect.stringMatching(/\S/)])
+    expect(lines[0]).not.toEqual(lines[1])
   })
 })

@@ -1,3 +1,4 @@
+import type { PlannedTradeOff } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import { week, workout } from './fixtures'
@@ -109,7 +110,7 @@ describe('a Proposal in words', () => {
 
   it('leads with the changed Workout’s own reason while no words exist for the Proposal’s', () => {
     const view = proposalView(
-      proposal({ reasons: [{ code: 'missed-workout', params: {} }] }),
+      proposal({ reasons: [{ code: 'a-newer-drafter-reason', params: {} }] }),
       current,
       facts
     )
@@ -118,6 +119,74 @@ describe('a Proposal in words', () => {
     expect(view.gist).toBe(
       'This week is lighter, at 96% of your usual training, which sets how long it is.'
     )
+  })
+
+  it('words every reason a Proposal is drafted with, and leads with it', () => {
+    const missed = (params: PlannedTradeOff['params']): PlannedTradeOff => ({
+      code: 'missed-workout',
+      params: { date: '2026-12-08', sport: 'running', kind: 'long', ...params },
+    })
+    // One of each the backend sends: a Workout Option, a Missed Workout's Resolution, and pain.
+    const sent: PlannedTradeOff[] = [
+      { code: 'moved', params: { from: '2026-12-10' } },
+      { code: 'swapped', params: { from: '2026-12-10', to: '2026-12-12' } },
+      { code: 'shortened', params: { from: 90 } },
+      { code: 'eased', params: { from: 'threshold-run' } },
+      missed({ resolution: 'reschedule', to: '2026-12-10' }),
+      missed({ resolution: 'replace', to: '2026-12-10' }),
+      missed({ resolution: 'skip', why: 'not-made-up', kind: 'easy' }),
+      missed({ resolution: 'skip', why: 'no-room' }),
+      {
+        code: 'pain-eased',
+        params: {
+          area: 'knee',
+          severity: 'moderate',
+          movement: 'unchanged',
+          restriction: 'no-running',
+          from: '2026-12-09',
+          until: '2026-12-13',
+        },
+      },
+      { code: 'pain-lengthened', params: { pain: 'earlier' } },
+      { code: 'see-a-professional', params: {} },
+    ]
+
+    const views = sent.map((reason) =>
+      proposalView(proposal({ reasons: [reason] }), current, facts)
+    )
+
+    for (const view of views) {
+      expect(view.why).toHaveLength(1)
+      expect(view.why[0]).toMatch(/\S/)
+      expect(view.gist).toBe(view.why[0])
+    }
+    // Each Resolution says something of its own.
+    expect(new Set(views.slice(4, 8).map(({ gist }) => gist)).size).toBe(4)
+  })
+
+  it('leads with the pain, and still shows the card to see a professional', () => {
+    const view = proposalView(
+      proposal({
+        reasons: [
+          {
+            code: 'pain-eased',
+            params: {
+              area: 'knee',
+              severity: 'severe',
+              restriction: 'no-training',
+              until: '2026-12-15',
+            },
+          },
+          { code: 'see-a-professional', params: {} },
+        ],
+      }),
+      current,
+      facts
+    )
+
+    expect(view.gist).toBe(view.why[0])
+    expect(view.care).toBe(view.why[1])
+    expect(proposalView(proposal(), current, facts).care).toBeUndefined()
   })
 
   it('lists the trim that lets a later Week build back gradually under that Week, saying why', () => {

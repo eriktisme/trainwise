@@ -41,7 +41,8 @@ import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
-import type { ProposalView } from '@/plan/proposal-view'
+import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
+import { missedLines, workoutReasonLines } from '@/plan/workout-reasons'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { useSavedConfirmation } from '@/ui/saved'
@@ -365,25 +366,172 @@ const SAMPLE_CHANGES: ProposalView['changes'] = [
   },
 ]
 
-const SAMPLE_PROPOSAL: ProposalView = {
-  id: 'sample-proposal',
-  answer: null,
-  drafted: 'Proposed today',
-  draftedLong: 'Proposed Wednesday 9 December',
-  approvable: true,
-  why: [],
-  gist: 'This week is lighter, at 96% of your usual training, which sets how long it is.',
-  count: '2 changes',
-  changes: SAMPLE_CHANGES,
-  weeks: [
-    {
-      label: 'Week of 7 December',
-      changes: SAMPLE_CHANGES,
-      load: { before: 412, after: 398 },
-      time: { before: '7 h 50', after: '7 h 25' },
-    },
-  ],
+const SAMPLE_PROPOSAL_FACTS = {
+  goalEvents: [],
+  timeOff: [],
+  today: '2026-12-09',
 }
+
+// The words a changed Workout carries for its day and effort, as `proposalView` gives them.
+const changeWhy = (reasons: PlannedReason[], sport: string) => {
+  const { day, effort } = workoutReasonLines(
+    reasons,
+    SAMPLE_PROPOSAL_FACTS,
+    sport
+  )
+  return [...day, ...effort]
+}
+
+const sampleProposal = (
+  id: string,
+  reasons: PlannedReason[],
+  changes: ProposalView['changes']
+): ProposalView => {
+  const why = proposalReasonLines(reasons, SAMPLE_PROPOSAL_FACTS)
+  return {
+    id,
+    answer: null,
+    drafted: 'Proposed today',
+    draftedLong: 'Proposed Wednesday 9 December',
+    approvable: true,
+    why,
+    gist: why[0],
+    care: reasons.some(({ code }) => code === 'see-a-professional')
+      ? why.at(-1)
+      : undefined,
+    count: changes.length === 1 ? '1 change' : `${changes.length} changes`,
+    changes,
+    weeks: [
+      {
+        label: 'Week of 7 December',
+        changes,
+        load: { before: 412, after: 398 },
+        time: { before: '7 h 50', after: '7 h 25' },
+      },
+    ],
+  }
+}
+
+const easyRun = {
+  sport: 'running' as const,
+  title: 'Easy run',
+  detail: 'Run · 40 min · Z2',
+}
+
+// A Proposal of each kind the Training Engine drafts: a Missed Workout, pain, and a Workout Option.
+const SAMPLE_PROPOSALS: readonly ProposalView[] = [
+  sampleProposal(
+    'sample-missed',
+    [
+      {
+        code: 'missed-workout',
+        params: {
+          date: '2026-12-08',
+          sport: 'running',
+          kind: 'long',
+          resolution: 'reschedule',
+          to: '2026-12-10',
+        },
+      },
+    ],
+    [
+      {
+        ...SAMPLE_CHANGES[0]!,
+        after: {
+          sport: 'running',
+          title: 'Long run',
+          detail: 'Run · 1 h 30 · Z2',
+        },
+        why: changeWhy(
+          [{ code: 'rescheduled', params: { from: '2026-12-08' } }],
+          'running'
+        ),
+      },
+      {
+        key: 'sat-run',
+        date: '2026-12-12',
+        day: 'Sat 12 Dec',
+        longDay: 'Saturday 12 December',
+        before: { ...easyRun, detail: 'Run · 45 min · Z2' },
+        after: easyRun,
+        why: changeWhy(
+          [{ code: 'makes-room', params: { from: 45 } }],
+          'running'
+        ),
+      },
+    ]
+  ),
+  sampleProposal(
+    'sample-pain',
+    [
+      {
+        code: 'pain-eased',
+        params: {
+          area: 'knee',
+          severity: 'severe',
+          movement: 'changed',
+          restriction: 'no-training',
+          from: '2026-12-09',
+          until: '2026-12-15',
+        },
+      },
+      { code: 'pain-lengthened', params: {} },
+      { code: 'see-a-professional', params: {} },
+    ],
+    [
+      { ...SAMPLE_CHANGES[0]!, after: undefined, why: [] },
+      {
+        key: 'sun-race',
+        date: '2026-12-13',
+        day: 'Sun 13 Dec',
+        longDay: 'Sunday 13 December',
+        before: {
+          sport: 'running',
+          title: 'Winter 10K',
+          detail: 'Run · B race',
+        },
+        after: {
+          sport: 'running',
+          title: 'Winter 10K',
+          detail: 'Run · B race',
+        },
+        why: changeWhy(
+          [{ code: 'confirm-race', params: { reportedOn: '2026-12-09' } }],
+          'running'
+        ),
+      },
+    ]
+  ),
+  sampleProposal(
+    'sample-option',
+    [{ code: 'moved', params: { from: '2026-12-10' } }],
+    [
+      {
+        key: 'fri',
+        date: '2026-12-11',
+        day: 'Fri 11 Dec',
+        longDay: 'Friday 11 December',
+        before: undefined,
+        after: {
+          sport: 'running',
+          title: 'Tempo run',
+          detail: 'Run · 45 min · Z3',
+        },
+        why: changeWhy(
+          [
+            { code: 'moved', params: { from: '2026-12-10' } },
+            { code: 'shortened', params: { from: 60 } },
+          ],
+          'running'
+        ),
+      },
+    ]
+  ),
+]
+
+const SAMPLE_MISSED = missedLines([
+  { code: 'skipped', params: { why: 'no-room' } },
+])
 
 /*
  * Every building block in src/ui, in either theme, with sample content in
@@ -760,12 +908,15 @@ export default function Gallery() {
           </Section>
 
           <Section title="A change to your plan">
-            <ProposalCard
-              proposal={SAMPLE_PROPOSAL}
-              onOpen={nothing}
-              onApprove={nothing}
-              onDecline={nothing}
-            />
+            {SAMPLE_PROPOSALS.map((proposal) => (
+              <ProposalCard
+                key={proposal.id}
+                proposal={proposal}
+                onOpen={nothing}
+                onApprove={nothing}
+                onDecline={nothing}
+              />
+            ))}
             <ProposalAnswered answer="approved" />
             <ProposalAnswered answer="declined" />
           </Section>
@@ -783,6 +934,20 @@ export default function Gallery() {
                     SAMPLE_FACTS
                   )}
                   watch={{ text: 'On your watch', tone: 'positive' }}
+                />
+              </Section>
+              <Section title="A missed ride">
+                <WorkoutView
+                  workout={{ ...SAMPLE_RIDE, exercises: [] }}
+                  steps={SAMPLE_RIDE_STEPS}
+                  why={whyThisWorkout(
+                    SAMPLE_RIDE,
+                    SAMPLE_PLAN_WEEK,
+                    SAMPLE_REASONS,
+                    SAMPLE_FACTS
+                  )}
+                  watch={undefined}
+                  missed={SAMPLE_MISSED}
                 />
               </Section>
               <Section title="A strength workout">

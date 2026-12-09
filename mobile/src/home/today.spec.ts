@@ -7,7 +7,7 @@ import { phase, week, workout } from '@/plan/fixtures'
 import { homePlanOf, todayOf, weekGlance } from './today'
 
 const MONDAY = '2026-11-30'
-const NOTHING = { done: new Set<string>(), missed: new Set<string>() }
+const NOTHING = { done: new Set<string>(), missed: new Map() }
 
 // One Week from MONDAY, alone in its Phase, with these Workouts.
 const planOf = (workouts: readonly PlannedWorkout[]) => ({
@@ -132,7 +132,7 @@ describe('the week at a glance', () => {
       ]),
       [],
       addDays(MONDAY, 2),
-      { done: new Set(['monday']), missed: new Set(['run']) },
+      { done: new Set(['monday']), missed: new Map([['run', []]]) },
       []
     )
     expect(glance?.days.map(({ mark }) => mark)).toEqual([

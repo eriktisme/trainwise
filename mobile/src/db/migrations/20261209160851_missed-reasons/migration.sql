@@ -1,0 +1,1 @@
+ALTER TABLE `missed_workouts` ADD `reasons` text DEFAULT '[]' NOT NULL;

@@ -119,6 +119,7 @@ const spokenWorkout = (workout: DayWorkout): string =>
     workout.status === undefined || workout.status === 'today'
       ? ''
       : STATUS_WORDS[workout.status],
+    workout.missedNote ?? '',
   ]
     .filter((part) => part !== '')
     .join(', ')
@@ -155,6 +156,9 @@ function WorkoutLine({
       </View>
       <View className="ml-4 gap-0.5">
         <Text variant="caption">{workout.detail}</Text>
+        {workout.missedNote === undefined ? null : (
+          <Text variant="caption">{workout.missedNote}</Text>
+        )}
         {workout.exercises.map(({ key, parts }) => (
           // Each part wraps as a whole with its dot behind it, so no line starts with a dot or holds one alone.
           <View key={key} className="flex-row flex-wrap gap-x-1">

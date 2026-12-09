@@ -5,7 +5,12 @@ import type {
   Restriction,
 } from '@repo/contracts'
 
-import { formatDayOfYear } from '@/format/format'
+import {
+  formatDayOfYear,
+  formatDuration,
+  formatLongDay,
+  keepTogether,
+} from '@/format/format'
 
 import { dateOf } from './days'
 import type { TradeOffFacts } from './trade-offs'
@@ -43,6 +48,8 @@ const days = (n: number) => (n === 1 ? '1 day' : `${n} days`)
 const capital = (words: string) =>
   words.charAt(0).toUpperCase() + words.slice(1)
 const weekday = (params: Params, key = 'weekday') => capital(text(params, key))
+// A limit from a Pain Report names the pain, never time off the Athlete did not add.
+const pain = (params: Params) => params.pain !== undefined
 
 const PHASE_WORDS: Readonly<Record<string, string>> = {
   base: 'base',
@@ -89,20 +96,31 @@ const sport = (params: Params) =>
 const OWN_SPORT_WORDS: Readonly<
   Record<
     string,
-    { readonly long: string; readonly doing: string; readonly event: string }
+    {
+      readonly long: string
+      readonly easy: string
+      readonly doing: string
+      readonly event: string
+    }
   >
 > = {
   running: {
     long: 'long run',
+    easy: 'easy run',
     doing: 'running',
     event: 'a running goal event',
   },
   cycling: {
     long: 'long ride',
+    easy: 'easy ride',
     doing: 'riding',
     event: 'a cycling goal event',
   },
 }
+
+/** "1 h 30" or "45 min", from a reason's minutes, never broken across lines. */
+export const minutesOf = (minutes: number): string =>
+  keepTogether(formatDuration(minutes * 60))
 
 const PRIORITY_WORDS: Readonly<Record<Priority, string>> = {
   A: 'an A',
@@ -132,10 +150,12 @@ export const workoutReasonLines = (
 ): WorkoutReasonLines => {
   const own = OWN_SPORT_WORDS[workoutSport] ?? {
     long: 'long workout',
+    easy: 'easy workout',
     doing: 'training',
     event: 'a goal event',
   }
   const day = (date: string) => formatDayOfYear(dateOf(date), dateOf(today))
+  const longDay = (date: string) => formatLongDay(dateOf(date), dateOf(today))
   const event = (params: Params) => {
     const found = goalEvents.find(({ id }) => id === params.goalEvent)
     return found === undefined
@@ -242,7 +262,25 @@ export const workoutReasonLines = (
     'easy-restart': [
       'day',
       (p) =>
-        `The first ${days(count(p, 'days'))} after ${away(p)} stay easy, so you ease back in.`,
+        `The first ${days(count(p, 'days'))} after ${pain(p) ? 'resting for your pain' : away(p)} stay easy, so you ease back in.`,
+    ],
+    moved: [
+      'day',
+      (p) => `Moved here from ${longDay(text(p, 'from'))}, as you chose.`,
+    ],
+    swapped: [
+      'day',
+      (p) => `Swapped here from ${longDay(text(p, 'from'))}, as you chose.`,
+    ],
+    rescheduled: [
+      'day',
+      (p) =>
+        `Missed on ${longDay(text(p, 'from'))}, so it takes the place of an ${own.easy} this week.`,
+    ],
+    'confirm-race': [
+      'day',
+      (p) =>
+        `You reported pain on ${longDay(text(p, 'reportedOn'))}, and the days around this race stay easy. Do you still want to race it?`,
     ],
     intensity: [
       'effort',
@@ -302,8 +340,24 @@ export const workoutReasonLines = (
     ],
     restriction: [
       'effort',
+      (p) => {
+        const allows =
+          RESTRICTION_WORDS[text(p, 'restriction') as Restriction] ??
+          'only easy training'
+        return pain(p)
+          ? `Kept easy while your pain settles, with ${allows} for now.`
+          : `Kept easy, since ${away(p)} allows ${allows}.`
+      },
+    ],
+    shortened: [
+      'effort',
+      (p) => `Shortened from ${minutesOf(count(p, 'from'))}.`,
+    ],
+    eased: ['effort', () => 'Eased to a lighter version, as you chose.'],
+    'makes-room': [
+      'effort',
       (p) =>
-        `Kept easy, since ${away(p)} allows ${RESTRICTION_WORDS[text(p, 'restriction') as Restriction] ?? 'only easy training'}.`,
+        `Shortened from ${minutesOf(count(p, 'from'))} to make room for a missed workout this week.`,
     ],
     'no-threshold': [
       'effort',
@@ -324,3 +378,17 @@ export const workoutReasonLines = (
   }
   return lines
 }
+
+const SKIPPED_WORDS: Readonly<Record<string, string>> = {
+  'not-made-up': 'Not made up, so the rest of your week stays as planned.',
+  'no-room':
+    'Not made up, since the rest of the week has no room for it without making it harder.',
+}
+
+/** How TrainWise answered a Missed Workout without a Proposal, from its reasons; a code this build has no words for is left out. */
+export const missedLines = (reasons: readonly PlannedReason[]): string[] =>
+  reasons.flatMap(({ code, params }) =>
+    code === 'skipped'
+      ? [SKIPPED_WORDS[text(params, 'why')] ?? 'Not made up.']
+      : []
+  )
