@@ -1,7 +1,7 @@
 import { covers, type DayRule, dayRule } from './calendar'
 import { byText, dayNumber, dayOf, mondayOf } from './days'
 import type { EnduranceSport, GoalEvent, PlanInput } from './inputs'
-import { limitOf, withPain } from './pain'
+import { limitOf, racesThrough, withPain } from './pain'
 import type { Phase, Reason, SeasonPlan, Week } from './plan'
 import { reason } from './plan'
 import {
@@ -191,19 +191,20 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
   const interruptions = input.interruptions.toSorted(
     (a, b) => byText(a.startsOn, b.startsOn) || byText(a.id, b.id)
   )
-  // No Goal Event overrides an Interruption: one inside it is left out, for the Athlete to move or drop.
+  // No Goal Event overrides an Interruption: one inside it is left out, for the Athlete to move or drop. Inside pain alone it stays, for them to confirm.
   const ahead = goalEvents.filter((event) => {
     const n = dayNumber(event.date)
     if (n < startDay) return false
-    const covering = interruptions.find((each) => covers(each, n))
-    if (covering !== undefined)
+    const covering = interruptions.filter((each) => covers(each, n))
+    const blocking = covering.find((each) => each.type !== 'pain')
+    if (blocking !== undefined)
       tradeOffs.push(
         reason('goal-event-during-interruption', {
           goalEvent: event.id,
-          ...limitOf(covering),
+          ...limitOf(blocking),
         })
       )
-    return covering === undefined
+    return racesThrough(covering)
   })
   for (const each of interruptions)
     if (each.endsOn === null)

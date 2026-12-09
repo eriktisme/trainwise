@@ -46,7 +46,7 @@ const DAYS: Readonly<Record<PainSeverity, number>> = {
   severe: 7,
 }
 
-/** Pain reported again this many days after it began, without a day free of it, stops training like severe pain. */
+/** Pain reported again this many days after it began, each report at most this many days after the one before, stops training like severe pain. */
 const PERSISTS_DAYS = 7
 
 const STRICTNESS: readonly Restriction[] = [
@@ -90,6 +90,7 @@ const ownRestriction = (report: PainReport): Restriction => {
 export const painEasings = (reports: readonly PainReport[]): PainEasing[] => {
   const easings: PainEasing[] = []
   let began = 0
+  let last = Number.NEGATIVE_INFINITY
   const ordered = reports.toSorted(
     (a, b) => byText(a.reportedOn, b.reportedOn) || byText(a.id, b.id)
   )
@@ -98,7 +99,9 @@ export const painEasings = (reports: readonly PainReport[]): PainEasing[] => {
     const ongoing = easings.filter(
       (each) => dayNumber(each.from) <= n && n <= dayNumber(each.until)
     )
-    if (ongoing.length === 0) began = n
+    // Every few days for a week is pain that lasts, even when each Restriction ran out before the next report.
+    if (n - last > PERSISTS_DAYS) began = n
+    last = n
     const own =
       n - began >= PERSISTS_DAYS ? 'no-training' : ownRestriction(report)
     const strictest = ongoing
@@ -146,6 +149,14 @@ export const withPain = (input: PlanInput): PlanInput => {
     ],
   }
 }
+
+/** Pain leaves a Goal Event in the plan, for the Athlete to confirm they still race; any other Interruption takes it out. */
+export const racesThrough = (covering: readonly Interruption[]): boolean =>
+  covering.every((each) => each.type === 'pain')
+
+/** Asks the Athlete to confirm a Goal Event inside a Pain Report's Restriction, named by the report and its day. */
+export const confirmRace = (each: Interruption): Reason =>
+  reason('confirm-race', { pain: each.id, reportedOn: each.startsOn })
 
 /** What a reason names an Interruption by: a Pain Report's limit by its report, so the app never looks for time off the Athlete never added. */
 export const limitOf = (each: Interruption): Record<string, string> =>
@@ -287,10 +298,25 @@ const eased = (
     const minutes = Math.min(workout.minutes, EASY_MOST_MINUTES[workout.sport])
     return easyOf(input, workout, workout.sport, minutes, [why])
   }
-  // A Goal Event inside a Restriction is never planned, and a Restriction keeps a day to one session.
+  // The race stays for the Athlete to confirm; only the training around it eases.
+  if (workout.kind === 'goal-event') {
+    if (!racesThrough(covering)) return null
+    const asks = covering
+      .map(confirmRace)
+      .filter(
+        (asked) =>
+          !workout.reasons.some(
+            (each) =>
+              each.code === asked.code && each.params.pain === asked.params.pain
+          )
+      )
+    return asks.length === 0
+      ? workout
+      : { ...workout, reasons: [...workout.reasons, ...asks] }
+  }
+  // A Restriction keeps a day to one session.
   if (
     covering.some(stopsTraining) ||
-    workout.kind === 'goal-event' ||
     workout.kind === 'strength' ||
     kept.has(n)
   )

@@ -17,26 +17,38 @@ const report = (overrides: Partial<PainReport> = {}): PainReport => ({
 })
 
 describe('easing the coming days after pain', () => {
-  it('keeps its Restriction in every later plan, whatever Goal Event falls inside it', () => {
+  it('keeps its Restriction in every later plan, and keeps a Goal Event inside it for the Athlete to confirm', () => {
     const race = goalEvent({ id: 'tune-up', date: '2027-01-09', priority: 'B' })
     const sore = input({ goalEvents: [goalEvent(), race] })
     const pained = { ...sore, painReports: [report()] }
+    const confirm = {
+      code: 'confirm-race',
+      params: { pain: 'knee', reportedOn: '2027-01-05' },
+    }
 
     const plan = planSeason(pained)
+    const eased = easePain(pained, planSeason(sore), 'knee', '2027-01-04')
 
     const inWindow = workoutsOf(plan).filter(
       (w) => w.date >= '2027-01-05' && w.date <= '2027-01-09'
     )
-    expect(inWindow.length).toBeGreaterThan(0)
+    const raced = inWindow.filter((w) => w.kind === 'goal-event')
+    expect(inWindow.length).toBeGreaterThan(raced.length)
     expect(
       inWindow.filter(
-        (w) => w.kind !== 'easy' || w.sport !== 'cycling' || w.minutes > 45
+        (w) =>
+          w.kind !== 'goal-event' &&
+          (w.kind !== 'easy' || w.sport !== 'cycling' || w.minutes > 45)
       )
     ).toEqual([])
-    expect(plan.tradeOffs).toContainEqual({
-      code: 'goal-event-during-interruption',
-      params: { goalEvent: 'tune-up', pain: 'knee' },
-    })
+    expect(raced.map((w) => w.reasons.at(-1))).toEqual([confirm])
+    // A plan from before the report keeps the race too, marked the same way.
+    expect(
+      eased?.changes
+        .filter(({ before }) => before.kind === 'goal-event')
+        .map(({ after }) => after?.reasons.at(-1))
+    ).toEqual([confirm])
+    expect(checkPlan(pained, plan)).toEqual([])
   })
 
   it('lengthens a Restriction when pain is reported again, and never lifts it', () => {
@@ -69,20 +81,19 @@ describe('easing the coming days after pain', () => {
         })
       )
     )
-    const week = painEasings(
-      ['01-05', '01-07', '01-09', '01-11', '01-12'].map((day) =>
-        report({ id: day, reportedOn: `2027-${day}`, severity: 'mild' })
-      )
-    )
+    const lasting = (days: readonly string[]) =>
+      painEasings(
+        days.map((day) =>
+          report({ id: day, reportedOn: `2027-${day}`, severity: 'mild' })
+        )
+      ).map((each) => each.seeAProfessional)
+    const week = lasting(['01-05', '01-07', '01-09', '01-11', '01-12'])
+    // Each report after the last one's Restriction ended, yet the pain never went.
+    const everyThirdDay = lasting(['01-05', '01-08', '01-11', '01-14'])
 
     expect(told.every(Boolean)).toBe(true)
-    expect(week.map((each) => each.seeAProfessional)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      true,
-    ])
+    expect(week).toEqual([false, false, false, false, true])
+    expect(everyThirdDay).toEqual([false, false, false, true])
   })
 
   it('changes only days after today, and only into what the Restriction allows', () => {

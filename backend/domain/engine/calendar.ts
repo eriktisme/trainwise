@@ -6,7 +6,7 @@ import type {
   Interruption,
   Restriction,
 } from './inputs'
-import { limitOf } from './pain'
+import { confirmRace, limitOf } from './pain'
 import { type Reason, reason } from './plan'
 import {
   DAY_BEFORE_EVENT_MOST_MINUTES,
@@ -34,6 +34,8 @@ export interface DayRule {
   readonly off: boolean
   /** Why a Workout on this day is shaped as it is. */
   readonly reasons: readonly Reason[]
+  /** Why a Goal Event on this day asks the Athlete to confirm they still race: the pain it falls inside. */
+  readonly confirm: readonly Reason[]
 }
 
 const RESTRICTED_SPORTS: Readonly<
@@ -188,5 +190,6 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     interrupted,
     off,
     reasons,
+    confirm: events.length === 0 ? [] : covering.map(confirmRace),
   }
 }

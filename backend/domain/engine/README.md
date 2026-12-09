@@ -59,6 +59,7 @@ A B or C Goal Event after the last A becomes one too, so a season that ends on a
 Where two Anchors fall in one Week, the Week builds towards the one first by Priority, then date, then Sport.
 Without any Goal Event the engine plans 12 Weeks of Base in the Sport the Athlete trained most.
 A Goal Event inside an Interruption is not planned at all, and the plan names it as `goal-event-during-interruption`, with the Goal Event and the Interruption, so the app can ask the Athlete to move or drop it.
+Inside a Pain Report's Restriction alone it stays in the plan, as [Pain](#pain) says.
 
 From each Anchor backwards come its Taper, then up to 2 Weeks of Peak, up to 8 of Build, and Base with whatever is left.
 After it comes a Recovery phase.
@@ -140,7 +141,7 @@ It is the common "10% rule", whose evidence is weaker than its fame; we use it a
 
 ## Interruptions and Restrictions
 
-No Goal Event or Target overrides an Interruption or its Restriction: a Goal Event inside one is left out of the plan, as [The season](#the-season) says.
+No Goal Event or Target overrides an Interruption or its Restriction: a Goal Event inside one is left out of the plan, as [The season](#the-season) says, unless only pain covers it.
 
 - **No Workouts in the period.** A holiday, travel, busy time off, or an illness, injury or surgery without a Restriction, or with `no-training`, gets nothing at all.
   Busy time off never carries a Restriction and is never until cleared.
@@ -172,11 +173,13 @@ A Pain Report, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, is where it hu
 | Mild                                                             | `easy-only`   | 3                          | no                 |
 
 - **Reported again.** A report made while an earlier one's Restriction still runs carries the stricter of the two on for its own days, so reporting pain again lengthens a Restriction and never lifts it.
-  Pain reported again a week or more after it began, without a day free of it, stops training and says to see a professional.
-- **Kept in every plan.** `planSeason` and `checkChange` treat each Restriction as an Interruption of its own, so every rule above keeps it and no Goal Event or Target loosens it: a Goal Event inside one is left out of the plan.
+  Pain reported again a week or more after it began, each report at most a week after the one before, stops training and says to see a professional, even when every Restriction ran out before the next report.
+- **Kept in every plan.** `planSeason` and `checkChange` treat each Restriction as an Interruption of its own, so every rule above keeps it and no Goal Event or Target loosens it.
+- **A race inside it.** Pain does not take a Goal Event out of the plan, as the owner chose: the race stays, the training days around it ease, and the Goal Event Workout carries `confirm-race`, with the `pain` and the day it was `reportedOn`, so the app and the Coach can ask the Athlete whether they still race.
+  `checkPlan` accepts a Goal Event inside pain alone; any other Interruption still takes it out.
   Its reasons name it as `pain` rather than `interruption`, so the app never looks for time off the Athlete never added.
 - **The easy days after.** After `no-training` the next 7 days are easy without long sessions or strength, as after an injury; after the others the next 3 days hold no hard session, as after a holiday.
-- **The Proposal.** `easePain(input, plan, pain, today)` drafts the changes that keep the plan inside the Restriction and its easy days, from the day after `today`, since today's Workout may already be done: each Workout a day no longer allows becomes an easy run or ride as long as the day allows, a ride where running is out, and a Goal Event, strength or a second session that day is taken out.
+- **The Proposal.** `easePain(input, plan, pain, today)` drafts the changes that keep the plan inside the Restriction and its easy days, from the day after `today`, since today's Workout may already be done: each Workout a day no longer allows becomes an easy run or ride as long as the day allows, a ride where running is out, strength or a second session that day is taken out, and a Goal Event stays, marked `confirm-race`.
   Its reasons are `pain-eased`, with the place, severity, Restriction and days, `pain-lengthened` when it carries an earlier one on, and `see-a-professional` whenever the Restriction is `no-training`.
   The app words them, in fixed words that name no condition.
 
@@ -339,6 +342,7 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 
 `restriction`, `easy-restart` and `goal-event-during-interruption` name a Pain Report's Restriction by `pain` instead of `interruption`.
 A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
+A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
 Before 1.5.0 a Workout carried only its role, such as `hard-session`, and the reasons of its day, and `goal-event` named the Goal Event by its name; Versions stored then keep them as they were.

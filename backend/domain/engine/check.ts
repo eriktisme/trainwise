@@ -1,7 +1,7 @@
 import { type Day, dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
 import type { Interruption, PlanInput } from './inputs'
 import type { SeasonPlan, Week, Workout } from './plan'
-import { withPain } from './pain'
+import { racesThrough, withPain } from './pain'
 import { ceilingAfter, historyLoads } from './plan-season'
 import {
   EASY_MOST_MINUTES,
@@ -119,8 +119,9 @@ const interruptionViolation = (
   )
   if (covering.length === 0) return null
   const { date } = workout
-  if (workout.kind === 'goal-event' || covering.some(stopsTraining))
-    return { code: 'interruption', date }
+  if (workout.kind === 'goal-event')
+    return racesThrough(covering) ? null : { code: 'interruption', date }
+  if (covering.some(stopsTraining)) return { code: 'interruption', date }
   const short = covering.some((each) => each.restriction !== 'easy-only')
   const allowed =
     workout.kind === 'easy' &&
