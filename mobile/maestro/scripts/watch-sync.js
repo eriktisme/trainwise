@@ -13,6 +13,8 @@ const activity = {
   startedAt: started.toISOString(),
   moving: Number(MOVING),
 }
+// A ride's average power, which the fake also makes its best 20 minutes from.
+if (typeof WATTS !== 'undefined') activity.watts = Number(WATTS)
 if (typeof INTERVALS_JSON !== 'undefined')
   activity.intervals = JSON.parse(INTERVALS_JSON)
 http.post(`${INTERVALS_URL}/_fake/activities/upload`, {

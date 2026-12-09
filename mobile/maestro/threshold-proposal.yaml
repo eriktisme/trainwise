@@ -1,0 +1,81 @@
+# An Athlete whose last three rides beat their threshold power finds a new one proposed on Home, reads why on its own screen and approves it.
+# Approving changes nothing in TrainWise, which follows Intervals.icu, so the app says to set it there and keeps saying so until it is.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+# Three rides on three days, each with a best 20 minutes the fake makes about 270 W of, past the fake Athlete's 248 W.
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-strong-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '74'
+      MOVING: '3600'
+      WATTS: '246'
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-strong-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '50'
+      MOVING: '3600'
+      WATTS: '246'
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-strong-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '26'
+      MOVING: '3600'
+      WATTS: '246'
+# The webhooks start the sync and the measuring on the server, and an Update after them brings the Proposal.
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        id: threshold-proposal
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- assertVisible: A new threshold power
+- takeScreenshot: threshold-proposal-home-${THEME || 'default'}
+- tapOn:
+    id: open-threshold-proposal
+- extendedWaitUntil:
+    visible:
+      id: threshold-proposal-summary
+    timeout: 10000
+- assertVisible:
+    id: threshold-evidence
+- takeScreenshot: threshold-proposal-screen-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: approve-threshold-proposal-screen
+- tapOn:
+    id: approve-threshold-proposal-screen
+- extendedWaitUntil:
+    visible:
+      id: open-intervals-approved
+    timeout: 10000
+- takeScreenshot: threshold-approved-${THEME || 'default'}
+- tapOn:
+    id: threshold-approved-later
+# The reminder stays on Home after the Update that stops sending the answered Proposal.
+- extendedWaitUntil:
+    visible:
+      id: threshold-reminder
+    timeout: 15000
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+- waitForAnimationToEnd
+- assertVisible:
+    id: threshold-reminder
+- assertNotVisible:
+    id: threshold-proposal
+- takeScreenshot: threshold-reminder-${THEME || 'default'}
