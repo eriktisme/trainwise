@@ -208,6 +208,21 @@ describe('the Season Plan an Update carries', () => {
     }
   )
 
+  it("carries the Draft's trade-offs, so the phone can say what the season gave up", () => {
+    const { draft } = seasonPlansForPhone(
+      { current: null, draft: versionOf('chosen-sports', DRAFT) },
+      ATHLETE
+    )
+
+    expect(draft?.tradeOffs?.map(({ code }) => code)).toEqual(
+      expect.arrayContaining(['goal-event-sport-added', 'strength-needs-gym'])
+    )
+    expect(draft?.tradeOffs).toContainEqual({
+      code: 'goal-event-sport-added',
+      params: expect.objectContaining({ sport: 'cycling' }),
+    })
+  })
+
   it('names each Workout by the ID an Activity matched to it carries', () => {
     const version = versionOf('two-event', CURRENT)
     const { current } = seasonPlansForPhone(

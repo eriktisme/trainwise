@@ -6,6 +6,7 @@ import type {
   PlannedExercise,
   PlannedPhase,
   PlannedStep,
+  PlannedTradeOff,
   PreferredDay,
   Priority,
   Restriction,
@@ -296,6 +297,11 @@ const seasonPlanColumns = () => ({
   /** The bands of its steps, once for each Sport and intensity. */
   targets: text('targets', { mode: 'json' })
     .$type<StepTargets[]>()
+    .notNull()
+    .default(sql`'[]'`),
+  /** What the season gives up and why, which a Draft shows before approval. */
+  tradeOffs: text('trade_offs', { mode: 'json' })
+    .$type<PlannedTradeOff[]>()
     .notNull()
     .default(sql`'[]'`),
 })

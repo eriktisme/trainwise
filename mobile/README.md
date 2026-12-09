@@ -21,7 +21,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [What and when you train, and time off](#what-and-when-you-train-and-time-off).
 - `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
-- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval and what it changes, and each Workout's own screen, described under [The Season Plan](#the-season-plan).
+- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, and each Workout's own screen, described under [The Season Plan](#the-season-plan).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -341,6 +341,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
   It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
   The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
+  Under that, What it gives up lists the Draft's trade-offs, such as a Sport brought back for a Goal Event or strength left out without a gym, each put into words by `tradeOffLines` in `src/plan/trade-offs.ts` with the Goal Event or time off it names; one this build has no words for is left out.
 
 With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and runs an Update to bring the Draft back, or, with no Availability yet, the way to set it.
 While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.

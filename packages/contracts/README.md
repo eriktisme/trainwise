@@ -65,7 +65,7 @@ The cursor is opaque to the app, which stores it with the page's records in one 
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
 
 A page carries `seasonPlans`, the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
-A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a run's or ride's steps, a strength Workout's Exercises, and none of the engine's input or reasons.
+A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a run's or ride's steps, a strength Workout's Exercises, and the season's trade-offs, but none of the engine's input or its other reasons.
 Each Exercise, a `PlannedExercise`, is its key, such as `back-squat`, which the phone names as it names a Workout Template, its sets, the reps or seconds of each, whether on each side, its rest, and either the kilograms to lift or the reps to leave in reserve; it leaves out the Hevy ID, which only the server needs.
 Dozens of strength Workouts in a season share a few lists of Exercises, so a Version carries each distinct list once, in `exerciseLists`, and a strength Workout names its list by its place there, `exerciseList`.
 A strength Workout drafted before Exercises were structured, or from an older API, has no `exerciseList`.
@@ -74,6 +74,8 @@ A step is its kind, its intensity and its minutes, left out when the step is the
 A set's repeats are the Workout's `intervals`: its work step is done that many times, and the recovery after it once fewer.
 A step's bands in the Athlete's own numbers depend only on the Sport and the intensity, since the Training Engine sets them from the Athlete's Thresholds, so a Version carries each Sport's and intensity's once, a `StepTargets` in `targets`.
 An API older than steps leaves them out, and the Workout screen then shows the main set alone.
+A Version's `tradeOffs` are what the season gives up and why, each a `PlannedTradeOff`: the engine's reason code, such as `goal-event-sport-added`, and the IDs and numbers it names, which the phone puts into words.
+The code is open text, so a phone skips a trade-off it has no words for, and an API older than trade-offs leaves them out.
 The budget is 100 KB for a season as both the current plan and the Draft, counted gzipped, since Cloudflare gzips or Brotli-compresses JSON for a phone that accepts it, as iOS always does, and `wrangler dev` does the same locally.
 The longest golden season, two-event, comes to 99,001 bytes, 14,750 gzipped, of which its steps and bands take about 6,700 and its Exercises about 2,900 before compression; the same plan stretched to a year comes to 158,845, 23,239 gzipped.
 That is still too much to send again every few seconds while an Import runs.

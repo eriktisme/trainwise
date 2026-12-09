@@ -10,7 +10,8 @@ import type { PlanRow } from './rows'
 
 /**
  * The Draft waiting for approval: what it changes from the current Season
- * Plan, the way to look at it, and Approve, which is the one next step.
+ * Plan, what it gives up and why, the way to look at it, and Approve, which
+ * is the one next step.
  */
 export function DraftCard({
   current,
@@ -19,6 +20,7 @@ export function DraftCard({
   onLook,
   onApprove,
   today,
+  tradeOffs,
 }: {
   readonly current: PlanRow | undefined
   readonly draft: PlanRow
@@ -27,6 +29,8 @@ export function DraftCard({
   readonly onLook: () => void
   readonly onApprove: () => void
   readonly today: string
+  /** What the Draft gave up and why, in words. */
+  readonly tradeOffs: readonly string[]
 }) {
   const drafted = formatDayOfYear(draft.draftedAt, dateOf(today))
   const changes =
@@ -55,6 +59,22 @@ export function DraftCard({
           className="gap-1"
         >
           {changes.map((line) => (
+            <View key={line} className="flex-row gap-2">
+              <Text accessibilityElementsHidden>•</Text>
+              <Text className="flex-1">{line}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      {tradeOffs.length === 0 ? null : (
+        <View
+          testID="draft-trade-offs"
+          accessible
+          accessibilityLabel={`What it gives up. ${tradeOffs.join(' ')}`}
+          className="gap-1"
+        >
+          <Text variant="label">What it gives up</Text>
+          {tradeOffs.map((line) => (
             <View key={line} className="flex-row gap-2">
               <Text accessibilityElementsHidden>•</Text>
               <Text className="flex-1">{line}</Text>
