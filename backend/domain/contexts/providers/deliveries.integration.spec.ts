@@ -104,7 +104,7 @@ const deliver = (athleteId: string) =>
   deliverIntervalsWorkouts(
     jobs,
     athleteId,
-    { intervalsUrl, tokenKey: KEY },
+    { intervalsUrl, hevyUrl: intervalsUrl, tokenKey: KEY },
     budget
   )
 

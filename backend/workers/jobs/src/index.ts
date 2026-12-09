@@ -53,6 +53,7 @@ import {
   deliverSyncActivity,
 } from './activities'
 import { askForDeliveries, deliverWorkoutsMessage } from './workouts'
+import { askForHevyReads, deliverHevyRead } from './hevy'
 
 export { IntervalsBudget } from './intervals-budget'
 
@@ -143,6 +144,7 @@ const handled =
 
 const importSettings = (env: JobsEnv) => ({
   intervalsUrl: env.INTERVALS_URL,
+  hevyUrl: env.HEVY_URL,
   tokenKey: env.PROVIDER_TOKEN_KEY,
 })
 
@@ -197,6 +199,8 @@ const deliveriesOf = (
     ),
   'match activities': (connection, message) =>
     deliverMatchActivities(connection, message),
+  'sync hevy workouts': (connection, message) =>
+    deliverHevyRead(connection, importSettings(env), message),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
@@ -446,10 +450,7 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
       eraseAthlete(
         connection,
         { athleteId, userId },
-        {
-          intervalsUrl: this.env.INTERVALS_URL,
-          tokenKey: this.env.PROVIDER_TOKEN_KEY,
-        },
+        importSettings(this.env),
         intervalsBudget(this.env)
       )
     )
@@ -525,12 +526,16 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       )
     )
     log({ service: SERVICE, event: 'deliveries asked for', count: deliveries })
+    const hevyReads = await step.do('ask for every read of Hevy workouts', () =>
+      withConnection(this.env, (connection) => askForHevyReads(connection, day))
+    )
+    log({ service: SERVICE, event: 'hevy reads asked for', count: hevyReads })
     const matching = await step.do('ask for every match of Activities', () =>
       withConnection(this.env, (connection) => askForMatching(connection, day))
     )
     log({ service: SERVICE, event: 'matching asked for', count: matching })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp + deliveries + matching > 0)
+    if (asked + caughtUp + deliveries + hevyReads + matching > 0)
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )
@@ -562,10 +567,7 @@ class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
         },
         budget: intervalsBudget(this.env),
       },
-      {
-        intervalsUrl: this.env.INTERVALS_URL,
-        tokenKey: this.env.PROVIDER_TOKEN_KEY,
-      }
+      importSettings(this.env)
     )
     log({ service: SERVICE, event: `import ${end}` })
     // Each page stored asked for its Activities to be matched, which would otherwise wait for the hourly relay.

@@ -14,6 +14,7 @@
     "CLERK_JWT_KEY": "",
     "CLERK_ISSUER": "",
     "INTERVALS_URL": "",
+    "HEVY_URL": "",
     "INTERVALS_CLIENT_ID": "",
     "INTERVALS_CLIENT_SECRET": "",
     "PROVIDER_TOKEN_KEY": "",

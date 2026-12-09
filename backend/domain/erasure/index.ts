@@ -8,6 +8,7 @@ import {
 } from '@/domain/contexts/athletes'
 import { planningEraser } from '@/domain/contexts/planning'
 import {
+  clearHevyBeforeErasure,
   type ImportSettings,
   providersEraser,
   type RequestBudget,
@@ -41,7 +42,8 @@ export const ERASERS: readonly Eraser[] = [
 ]
 
 /**
- * Erases a real Athlete's account: revokes their Intervals.icu token, then
+ * Erases a real Athlete's account: revokes their Intervals.icu token and
+ * empties their TrainWise routines in Hevy, then
  * deletes every row of theirs in one transaction as trainwise_erasure, which
  * may delete only that Athlete's rows, and remembers the User was erased, so
  * signIn makes them no new Athlete. The transaction holds the User's lock
@@ -59,8 +61,20 @@ export const eraseAthlete = (
   budget: RequestBudget
 ) =>
   erase({
-    revoke: () =>
-      revokeIntervalsBeforeErasure(connection, athleteId, settings, budget),
+    revoke: async () => {
+      const revoked = await revokeIntervalsBeforeErasure(
+        connection,
+        athleteId,
+        settings,
+        budget
+      )
+      // Best effort: Hevy's key cannot be revoked through its API, so an emptied routine is all there is to leave behind.
+      if (revoked.outcome !== 'unavailable')
+        await clearHevyBeforeErasure(connection, athleteId, settings).catch(
+          () => undefined
+        )
+      return revoked
+    },
     deleteRows: async () =>
       (await asRealAthlete(
         connection,

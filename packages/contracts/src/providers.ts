@@ -38,17 +38,41 @@ export const IntervalsRefusal = z.object({
 
 export type IntervalsRefusal = z.infer<typeof IntervalsRefusal>
 
+/**
+ * Whether the Athlete has connected Hevy, which `GET`, `PUT` and
+ * `DELETE /v1/providers/hevy` answer, in the same shape as Intervals.icu's.
+ * `lost` means Hevy stopped accepting the API key, such as after the Athlete
+ * deleted it there: nothing reaches Hevy until they connect again.
+ */
+export const HevyConnection = IntervalsConnection
+
+export type HevyConnection = IntervalsConnection
+
+/** The API key the Athlete made in Hevy's settings, which `PUT /v1/providers/hevy` connects with. */
+export const ConnectHevy = z.object({
+  apiKey: z.string().trim().min(1).max(256),
+})
+
+export type ConnectHevy = z.infer<typeof ConnectHevy>
+
+/** Why `PUT /v1/providers/hevy` did not connect: Hevy does not know the key, or did not answer. */
+export const HevyRefusal = z.object({
+  error: z.enum(['refused', 'unavailable']),
+})
+
+export type HevyRefusal = z.infer<typeof HevyRefusal>
+
 // A word the providers context uses, such as `sent` or `unreachable`: open, so a new one never stops an older phone's Update.
 const DeliveryWord = z.string().min(1).max(64)
 
-/** Where one Workout's Delivery to Intervals.icu stands, as an Update carries it. */
+/** Where one Workout's Delivery stands, a run or ride to Intervals.icu and strength to Hevy, as an Update carries it. */
 export const WorkoutDelivery = z.object({
   /** The Workout's ID, the one a Season Plan Version and a Match name. */
   workoutId: z.uuid(),
   date: z.iso.date(),
   /** `sending`, `sent` or `failed`. */
   status: DeliveryWord,
-  /** Why it failed: `unreachable`, `no calendar access` or `not connected`; null unless failed. */
+  /** Why it failed: `unreachable`, `no calendar access`, `not connected` or Hevy's `routine limit`; null unless failed. */
   failure: DeliveryWord.nullable(),
   /** When it last changed, such as when Intervals.icu last did not answer. */
   updatedAt: z.iso.datetime(),

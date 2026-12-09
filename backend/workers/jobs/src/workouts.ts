@@ -1,6 +1,8 @@
 import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
+  athletesConnectedToHevy,
   athletesConnectedToIntervals,
+  deliverHevyWorkoutsOf,
   deliverIntervalsWorkouts,
   type ImportSettings,
   type RequestBudget,
@@ -40,13 +42,22 @@ export const deliverWorkoutsMessage = async (
     settings,
     budget
   )
+  // Strength goes to Hevy whatever became of the runs and rides, which a retry sends again unchanged.
+  const toHevy = await deliverHevyWorkoutsOf(
+    connection,
+    message.athleteId,
+    settings
+  )
   if (delivering.outcome === 'unavailable')
     throw new RetryLater('IntervalsUnavailable', delivering.retryAfterSeconds)
+  if (toHevy.outcome === 'unavailable')
+    throw new RetryLater('HevyUnavailable', toHevy.retryAfterSeconds)
   // Another run is sending; this one tries again once that one is done.
-  if (delivering.outcome === 'busy') throw new RetryLater('DeliveryBusy')
+  if (delivering.outcome === 'busy' || toHevy.outcome === 'busy')
+    throw new RetryLater('DeliveryBusy')
   return {
     delivered: await handleOnce(connection, message, noWork),
-    outcome: delivering.outcome,
+    outcome: `${delivering.outcome}, hevy ${toHevy.outcome}`,
   }
 }
 
@@ -55,9 +66,11 @@ export const askForDeliveries = async (
   connection: JobsConnection,
   day: string
 ): Promise<number> => {
-  const connected = await connection.acrossAthletes(
-    athletesConnectedToIntervals
-  )
+  // Once each, whether they send to Intervals.icu, Hevy or both.
+  const connected = new Set([
+    ...(await connection.acrossAthletes(athletesConnectedToIntervals)),
+    ...(await connection.acrossAthletes(athletesConnectedToHevy)),
+  ])
   let asked = 0
   for (const athleteId of connected) {
     const recorded = await asRealAthlete(connection, athleteId, (athlete) =>

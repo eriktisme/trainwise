@@ -60,8 +60,9 @@ export const UpdatePage = z.object({
    */
   seasonPlans: SeasonPlans.optional(),
   /**
-   * Every Workout sent to Intervals.icu and where it stands, whole on every
-   * page, since only the coming week's are kept; absent from an older API.
+   * Every Workout sent to Intervals.icu or Hevy and where it stands, whole on
+   * every page, since only the coming week's and the next strength sessions
+   * are kept; absent from an older API.
    */
   deliveries: z.array(WorkoutDelivery).optional(),
   /**

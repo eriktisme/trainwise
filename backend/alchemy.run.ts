@@ -147,7 +147,7 @@ export default Alchemy.Stack(
       }
     )
 
-    // Seals Intervals.icu tokens at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
+    // Seals Intervals.icu tokens and Hevy API keys at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
     const providerTokenKey = (yield* Alchemy.Random('provider-token-key')).text
 
     const messages = yield* Cloudflare.Queues.Queue('messages')
@@ -202,6 +202,8 @@ export default Alchemy.Stack(
         DEAD_LETTER_QUEUE: deadLetters.queueName,
         // Reads with each Athlete's own token, so it needs no client secret.
         INTERVALS_URL: 'https://intervals.icu',
+        // Hevy's public API, which each Athlete's own API key opens; there is no client to register.
+        HEVY_URL: 'https://api.hevyapp.com',
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
@@ -270,6 +272,8 @@ export default Alchemy.Stack(
         INTERVALS_URL: 'https://intervals.icu',
         INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),
+        // Checks an Athlete's Hevy API key when they connect, and empties their routines when they leave.
+        HEVY_URL: 'https://api.hevyapp.com',
         // Replacing it means every Athlete connects again.
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The Webhook Authorization Header set on the Intervals.icu app's management page; empty refuses every webhook.

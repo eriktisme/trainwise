@@ -1,9 +1,11 @@
 import {
+  bigint,
   date,
   index,
   integer,
   pgSchema,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -118,5 +120,24 @@ export const deliveryLeases = providersSchema
       until: timestamp('until', { withTimezone: true }),
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]
+  )
+  .enableRLS()
+
+// One per routine TrainWise keeps in the Athlete's Hevy folder, by its place there, so a retry updates it rather than making another.
+export const hevyRoutines = providersSchema
+  .table(
+    'hevy_routines',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      slot: smallint('slot').notNull(),
+      routineId: text('routine_id').notNull(),
+      folderId: bigint('folder_id', { mode: 'number' }).notNull(),
+      // What it last sent there, so an unchanged routine is not sent again.
+      content: text('content'),
+      updatedAt: timestamp('updated_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [primaryKey({ columns: [table.athleteId, table.slot] })]
   )
   .enableRLS()

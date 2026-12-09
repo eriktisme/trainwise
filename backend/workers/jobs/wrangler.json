@@ -53,6 +53,7 @@
     "SENTRY_DSN": "",
     "DEAD_LETTER_QUEUE": "trainwise-dead-letters",
     "INTERVALS_URL": "",
+    "HEVY_URL": "",
     "PROVIDER_TOKEN_KEY": "",
     "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2"
   },

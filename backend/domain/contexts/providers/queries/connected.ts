@@ -2,21 +2,29 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import type { Transaction } from '@/domain/db/connection'
 
-import { INTERVALS } from '../domain/connection'
+import { HEVY, INTERVALS, type Provider } from '../domain/connection'
 import { connections } from '../adapters/tables'
 
-/** Every real Athlete connected to Intervals.icu whose Connection still works; run as trainwise_jobs, which reads no token. */
-export const athletesConnectedToIntervals = async (
-  tx: Transaction
+const athletesConnectedTo = async (
+  tx: Transaction,
+  provider: Provider
 ): Promise<string[]> =>
   (
     await tx
       .select({ athleteId: connections.athleteId })
       .from(connections)
       .where(
-        and(eq(connections.provider, INTERVALS), isNull(connections.lostAt))
+        and(eq(connections.provider, provider), isNull(connections.lostAt))
       )
   ).map((row) => row.athleteId)
+
+/** Every real Athlete connected to Intervals.icu whose Connection still works; run as trainwise_jobs, which reads no token. */
+export const athletesConnectedToIntervals = (tx: Transaction) =>
+  athletesConnectedTo(tx, INTERVALS)
+
+/** Every real Athlete connected to Hevy whose Connection still works; run as trainwise_jobs, which reads no key. */
+export const athletesConnectedToHevy = (tx: Transaction) =>
+  athletesConnectedTo(tx, HEVY)
 
 /** Every real Athlete connected to each of these Intervals.icu accounts, lost or not, by account; run as trainwise_jobs, which reads no token. */
 export const athletesHoldingIntervalsAccounts = async (
