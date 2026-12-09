@@ -97,6 +97,33 @@ export interface RecentActivity {
   readonly trainingLoad: number
 }
 
+/** The pace an Activity held in one band of heart rate, 5 beats a minute wide around `bpm`. */
+export interface HeartRatePace {
+  readonly bpm: number
+  readonly seconds: number
+  readonly metersPerSecond: number
+}
+
+/** What the engine reads of one Activity to spot a moved Threshold: what measuring found in it. */
+export interface MeasuredActivity {
+  readonly id: string
+  readonly on: Day
+  readonly sport: EnduranceSport
+  readonly best20MinutePower: number | null
+  readonly paceByHeartRate: readonly HeartRatePace[] | null
+}
+
+export interface ThresholdsInput {
+  /** The Athlete's today; the engine never reads a clock. */
+  readonly today: Day
+  /** Each Sport's Thresholds, with the day they were last set at the Provider, or null when it does not say. */
+  readonly thresholds: readonly (SportThresholds & {
+    readonly setOn: Day | null
+  })[]
+  /** At least the six weeks up to today; older ones are ignored. */
+  readonly activities: readonly MeasuredActivity[]
+}
+
 /** One set the Athlete lifted, from their strength history: the heaviest recent set of an exercise is enough. */
 export interface Lift {
   /** The exercise's TrainWise key, such as `back-squat`; one the engine does not know is ignored. */

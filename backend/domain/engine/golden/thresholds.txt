@@ -1,0 +1,31 @@
+rising
+running pace: 3.7037037037037037 to 4.023, high
+  shown on 2027-01-12 by 4.023
+  shown on 2027-01-05 by 4.004
+  shown on 2026-12-29 by 4.035
+  shown on 2026-12-22 by 4.025
+  shown on 2026-12-15 by 3.889
+  shown on 2026-12-08 by 3.873
+  zone Zone 1 up to 2.87 becomes 3.118
+  zone Zone 2 up to 3.248 becomes 3.528
+  zone Zone 3 up to 3.493 becomes 3.794
+  zone Zone 4 up to 3.704 becomes 4.023
+  zone Zone 5a up to 3.83 becomes 4.16
+  zone Zone 5b up to 4.13 becomes 4.486
+  zone Zone 5c up to no ceiling becomes no ceiling
+cycling power: 260 to 285, high
+  shown on 2027-01-07 by 288
+  shown on 2026-12-31 by 292
+  shown on 2026-12-24 by 280
+  shown on 2026-12-17 by 281
+  shown on 2026-12-10 by 285
+  zone Active Recovery up to 143 becomes 157
+  zone Endurance up to 195 becomes 214
+  zone Tempo up to 234 becomes 257
+  zone Threshold up to 273 becomes 299
+  zone VO2 Max up to 312 becomes 342
+  zone Anaerobic up to 390 becomes 428
+  zone Neuromuscular up to no ceiling becomes no ceiling
+
+one-good-day
+  no Threshold moved

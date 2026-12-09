@@ -35,6 +35,7 @@ const DEFAULT_USERS: Readonly<Record<Key, string>> = {
   'two-event': 'user_synthetic_two_event',
   novice: 'user_synthetic_novice',
   'time-crunched': 'user_synthetic_time_crunched',
+  rising: 'user_synthetic_rising',
 }
 
 export const syntheticUsers = (

@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+
+import { THRESHOLDS } from './examples'
+import type { MeasuredActivity, ThresholdsInput } from './inputs'
+import { likelyThresholds } from './thresholds'
+
+// Threshold power 250 W, threshold pace 4 m/s at 170 beats a minute.
+const input = (
+  activities: readonly MeasuredActivity[],
+  setOn: string | null = null
+): ThresholdsInput => ({
+  today: '2027-03-01',
+  thresholds: THRESHOLDS.map((each) => ({ ...each, setOn })),
+  activities,
+})
+
+const ride = (on: string, best20MinutePower: number): MeasuredActivity => ({
+  id: `ride-${on}-${best20MinutePower}`,
+  on,
+  sport: 'cycling',
+  best20MinutePower,
+  paceByHeartRate: null,
+})
+
+const run = (on: string, metersPerSecond: number, seconds = 1200) => ({
+  id: `run-${on}`,
+  on,
+  sport: 'running' as const,
+  best20MinutePower: null,
+  paceByHeartRate: [
+    { bpm: 150, seconds: 1800, metersPerSecond: 3.2 },
+    { bpm: 170, seconds, metersPerSecond },
+  ],
+})
+
+describe('spotting a Threshold that moved', () => {
+  it('proposes the third best day of several, with the Activities and Zones it moves', () => {
+    const likely = likelyThresholds(
+      input([
+        ride('2027-02-10', 280),
+        ride('2027-02-17', 290),
+        ride('2027-02-24', 300),
+        ride('2027-02-26', 200),
+      ])
+    )
+
+    expect(likely).toMatchObject([
+      {
+        sport: 'cycling',
+        measure: 'power',
+        current: 250,
+        likely: 266,
+        confidence: 'moderate',
+        evidence: [
+          { on: '2027-02-24', estimate: 285 },
+          { on: '2027-02-17', estimate: 276 },
+          { on: '2027-02-10', estimate: 266 },
+        ],
+      },
+    ])
+    expect(likely[0]?.zones[1]).toEqual({
+      name: 'Endurance',
+      before: 188,
+      after: 200,
+    })
+  })
+
+  it('never moves a Threshold for one good day, however many Activities it holds', () => {
+    const oneDay = [
+      ride('2027-02-24', 320),
+      ride('2027-02-24', 330),
+      ride('2027-02-24', 340),
+      ride('2027-02-10', 270),
+      ride('2027-02-17', 250),
+    ]
+
+    expect(likelyThresholds(input(oneDay))).toEqual([])
+  })
+
+  it('counts only what was done since the Threshold was set, in the last six weeks', () => {
+    const rides = [
+      ride('2027-01-10', 300),
+      ride('2027-02-10', 300),
+      ride('2027-02-17', 300),
+      ride('2027-02-24', 300),
+    ]
+
+    expect(likelyThresholds(input(rides, '2027-02-10'))).toEqual([])
+    expect(likelyThresholds(input(rides, '2027-02-09'))).toHaveLength(1)
+  })
+
+  it('moves a run’s pace either way, from the pace held at the threshold heart rate', () => {
+    const slower = [
+      run('2027-02-08', 3.8),
+      run('2027-02-15', 3.82),
+      run('2027-02-22', 3.84),
+      run('2027-02-24', 3.8, 300),
+    ]
+
+    expect(likelyThresholds(input(slower))).toMatchObject([
+      { sport: 'running', measure: 'pace', current: 4, likely: 3.84 },
+    ])
+  })
+
+  it('is highly sure once five days agree', () => {
+    const days = ['02-01', '02-08', '02-15', '02-22', '03-01']
+
+    const [likely] = likelyThresholds(
+      input(days.map((day) => ride(`2027-${day}`, 290)))
+    )
+
+    expect(likely?.confidence).toBe('high')
+  })
+})

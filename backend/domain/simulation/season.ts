@@ -96,6 +96,20 @@ const recorded = (
   }
 }
 
+// The body of one week, as fit as their gain has made them by then.
+const bodyIn = (
+  athlete: SyntheticAthlete,
+  week: number,
+  weeks: number
+): Body => {
+  const gained = 1 + ((athlete.gain ?? 0) * week) / Math.max(1, weeks - 1)
+  return {
+    ...athlete.body,
+    thresholdPaceSecondsPerKm: athlete.body.thresholdPaceSecondsPerKm / gained,
+    thresholdPowerWatts: athlete.body.thresholdPowerWatts * gained,
+  }
+}
+
 export const simulateSeason = (
   athlete: SyntheticAthlete,
   { seed, endsOn, weeks }: SeasonOptions
@@ -105,6 +119,7 @@ export const simulateSeason = (
   const season: NewActivity[] = []
   for (let week = 0; week < weeks; week++) {
     const monday = firstMonday + week * 7 * DAY
+    const body = bodyIn(athlete, week, weeks)
     for (const session of athlete.weekOf(week, weeks, random)) {
       const startedAt = new Date(
         monday +
@@ -112,7 +127,7 @@ export const simulateSeason = (
           session.startHour * 60 * 60 * 1000 +
           Math.floor(between(random, 0, 30)) * 60 * 1000
       )
-      const activity = recorded(session, athlete.body, startedAt, random)
+      const activity = recorded(session, body, startedAt, random)
       if (startedAt < endsOn) season.push(activity)
     }
   }

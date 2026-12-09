@@ -298,6 +298,23 @@ Choosing one drafts a Proposal of exactly its changes, as [`planning`](../contex
 Options are not part of a Version, so they need no new engine version: a Proposal stores its changes whole.
 Their golden file, below, is still how a changed option is approved.
 
+## Spotting a moved Threshold
+
+Workouts are set from the Athlete's Thresholds, so a Threshold left behind by their fitness sets every Workout too easy or too hard.
+`likelyThresholds(input)` spots a Threshold that recent Activities show has likely moved, so TrainWise can propose the new value, as [`planning`](../contexts/planning/README.md#threshold-proposals) offers it; it never changes one itself, and never from one Activity alone, as [`GLOSSARY.md`](../../../GLOSSARY.md) says.
+Its input is the Athlete's today, each Sport's Thresholds with the day they were last set, and the Activities of the last six weeks with what [measuring](../contexts/providers/README.md#measuring-activities) found in them.
+
+- **What each Activity says.** A ride's best 20 minutes of power points to a threshold power of 95% of it, as Coggan and Allen give it.
+  A run that held the threshold heart rate, in the 5-beat band around it, for at least 10 minutes points to the pace it held there.
+- **Which way.** Best 20-minute power is only a floor, since an easy ride says nothing of a lower Threshold, so threshold power only ever moves up; a run's pace at the threshold heart rate moves the threshold pace either way, and evidence both ways moves it neither.
+- **Several days.** A day counts once, by its strongest Activity, and only days after the Threshold was last set and within the last 42 days count.
+  The Threshold has likely moved once at least 3 days each show it at least 3% past where it is, and the likely value is the third strongest day's, so two exceptional days alone never set it.
+- **How sure.** 3 or 4 agreeing days make TrainWise moderately sure, `moderate`, and 5 or more highly sure, `high`.
+- **What it moves.** Each likely Threshold carries the Activities that show it, newest first, and each of its Zones' ceilings in the Athlete's own numbers before and after.
+
+It plans nothing, so it needs no new engine version, as [Changing a Workout by hand](#changing-a-workout-by-hand) says of options; its golden file, below, is how a changed decision is approved.
+Running power, heart-rate Thresholds and a first Threshold for a Sport without one are left out until a slice needs them.
+
 ## Explaining itself
 
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
@@ -387,6 +404,7 @@ They stand until the owner revisits them, and any change goes through the [golde
 | Strength weight                              | Two reps in reserve: a cue without history, and with it the weight that leaves them, by Epley's estimate from sets of 1 to 10 reps, at most the heaviest lifted, rounded down to 2.5 kg | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate             |
 | Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                                                        | The two to three minutes common for heavy compound lifts; our choice for the rest      |
 | A Workout shortened or eased by hand         | An easy or long session to two thirds, at least 30 minutes; a hard one to its Template's shortest; an easy one in place of a hard one; strength to 30 minutes                           | Our choice                                                                             |
+| A moved Threshold                            | 3 days within 42, since it was last set, each at least 3% past it; the third strongest day's value; highly sure from 5 days; 10 minutes at the threshold heart rate for a run's pace    | Coggan and Allen for 95% of a best 20 minutes; the rest is our choice                  |
 
 ## Golden scenarios
 
@@ -399,6 +417,10 @@ Frozen, so a change to the simulator never changes a golden plan; only a change 
 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
 A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the fingerprint, since no Version holds options.
+
+`golden/thresholds.spec.ts` renders the likely Thresholds of two Synthetic Athletes into `golden/thresholds.txt`, from the last six weeks of their seasons frozen in `golden/inputs/thresholds.json`.
+`rising` gets 8% faster and stronger over its season while its Thresholds stay as set, so both its Thresholds move; `one-good-day` is the steady two-event Athlete with one ride far above the rest, which moves nothing.
+It is approved the same way as the options, and is not part of the fingerprint either.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
 A change that alters any decision fails the spec until it is approved:
@@ -435,6 +457,7 @@ All of them are unit tests, with no database.
 - `check.spec.ts` tests checking a change, through `checkChange`.
 - `options.spec.ts` tests the Workout Options, through `optionsFor`, and `build-back.spec.ts` building back gradually.
 - `pain.spec.ts` tests Pain Reports through `planSeason`, `painEasings` and `easePain`.
+- `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
 - `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, which the fingerprint covers too.
 
 ## What it leaves out
@@ -466,6 +489,7 @@ All of them are unit tests, with no database.
 | `options.ts`     | The Workout Options: moving, swapping, shortening and easing a Workout  |
 | `build-back.ts`  | Trimming later Weeks after a change that takes load away                |
 | `pain.ts`        | Pain Reports into Restrictions, the Proposal easing them, their numbers |
+| `thresholds.ts`  | Spotting a Threshold that moved, and its numbers                        |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources
