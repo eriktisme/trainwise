@@ -19,6 +19,7 @@ import { dateOf } from './days'
 import {
   type DeliveryRow,
   lastWatchDay,
+  notInHevyReason,
   notSentReason,
   type WatchContext,
   watchStatusOf,
@@ -494,7 +495,7 @@ export interface WatchLine {
 }
 
 /**
- * Whether the Workout is on the watch, as the watch screen says it: nothing
+ * Whether the Workout is on the watch, or a strength one in Hevy, as the watch screen says it: nothing
  * once it is done or past, and when it goes for one beyond the coming week.
  */
 export const watchLine = (
@@ -506,6 +507,16 @@ export const watchLine = (
   if (workout.id !== undefined && done.has(workout.id)) return undefined
   const where = watchStatusOf(workout, delivery, { done, connected })
   if (where === undefined) return undefined
+  // A strength Workout's Delivery is to Hevy, which the server sends only while it is connected.
+  if (workout.sport === 'strength' && delivery !== undefined)
+    return delivery.status === 'sent'
+      ? { text: 'In Hevy', tone: 'positive' }
+      : delivery.status === 'failed'
+        ? {
+            text: `Not in Hevy: ${notInHevyReason(delivery.failure)}`,
+            tone: 'caution',
+          }
+        : { text: 'Waiting to go to Hevy', tone: 'muted' }
   if (where.status === 'app-only')
     return { text: 'Stays in the app for now', tone: 'muted' }
   if (workout.date > lastWatchDay(today))
