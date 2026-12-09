@@ -1,6 +1,11 @@
 import { inArray } from 'drizzle-orm'
 import { router } from 'expo-router'
-import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
+import {
+  AccessibilityInfo,
+  Text as NativeText,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import type { Database } from '@/db/database'
@@ -197,6 +202,9 @@ export function ThresholdProposalCard({
   )
 }
 
+const LATER =
+  'TrainWise brings it in at the next sync and redrafts your plan for you to approve.'
+
 function StepNumber({
   n,
   state,
@@ -215,10 +223,13 @@ function StepNumber({
     later: 'text-muted',
   }[state]
   return (
-    <View className={`size-6 items-center justify-center rounded-full ${box}`}>
-      <Text variant="caption" className={`font-bold ${label}`}>
+    <View
+      className={`aspect-square min-h-6 min-w-6 items-center justify-center self-start rounded-full px-1 ${box}`}
+    >
+      {/* Text's tone would win over the colour on the accent, as in NumberedSteps. */}
+      <NativeText className={`font-sans text-xs font-bold ${label}`}>
         {n}
-      </Text>
+      </NativeText>
     </View>
   )
 }
@@ -237,24 +248,31 @@ export function OneStepLeft({
   const row = stacked ? 'gap-1.5' : 'flex-row gap-2.5'
   return (
     <View accessibilityRole="list" className="gap-3">
-      <View accessible className={row}>
+      <View
+        accessible
+        accessibilityLabel="Step 1, done: Approved in TrainWise"
+        className={row}
+      >
         <StepNumber n={1} state="done" />
         <Text tone="muted" className="flex-1">
           Approved in TrainWise
         </Text>
       </View>
-      <View accessible className={row}>
+      <View
+        accessible
+        accessibilityLabel={`Step 2, next: ${reminder.step}. ${reminder.where}`}
+        className={row}
+      >
         <StepNumber n={2} state="next" />
         <View className="flex-1 gap-0.5">
           <Text className="font-semibold">{reminder.step}</Text>
           <Text variant="caption">{reminder.where}</Text>
         </View>
       </View>
-      <View accessible className={row}>
+      <View accessible accessibilityLabel={`Step 3: ${LATER}`} className={row}>
         <StepNumber n={3} state="later" />
         <Text tone="muted" className="flex-1">
-          TrainWise brings it in at the next sync and redrafts your plan for you
-          to approve.
+          {LATER}
         </Text>
       </View>
     </View>
@@ -268,11 +286,13 @@ export function ThresholdReminderCard({
   readonly reminder: ThresholdReminderView
 }) {
   const still = useReduceMotion()
+  // At the accessibility sizes the frame gives its width to the text, so "Intervals.icu" never breaks mid-word.
+  const stacked = stacks(useWindowDimensions().fontScale)
   return (
     <Animated.View
       testID="threshold-reminder"
       style={fadeIn(still)}
-      className="gap-3 rounded-2xl border border-border p-4"
+      className={`gap-3 border-border ${stacked ? 'border-y py-4' : 'rounded-2xl border p-4'}`}
     >
       <View className="flex-row gap-2.5">
         <Animated.View style={settleIn(still)}>
@@ -397,7 +417,7 @@ export function ZoneChangeRow({
     >
       <ZoneChip shade={zone.shade} badge={zone.badge} />
       <Text className={stacked ? '' : 'flex-1'}>{zone.name ?? ''}</Text>
-      <View className="flex-row gap-2.5">
+      <View className="flex-row flex-wrap gap-x-2.5">
         <Text
           tone="muted"
           className={`tabular-nums ${stacked ? '' : 'w-20 text-right'}`}

@@ -1,5 +1,6 @@
 # An Athlete whose last three rides beat their threshold power finds a new one proposed on Home, reads why on its own screen and approves it.
 # Approving changes nothing in TrainWise, which follows Intervals.icu, so the app says to set it there and keeps saying so until it is.
+# A Proposal answered once is not offered again until a later day shows it, so a second run on the same day needs `pnpm env:reset backend` first.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
