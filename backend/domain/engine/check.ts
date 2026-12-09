@@ -133,9 +133,17 @@ export const checkPlan = (input: PlanInput, plan: SeasonPlan): Violation[] => {
 
 const keyOf = ({ code, date }: Violation) => `${code}/${date}`
 
+// What a load or hours rule measures in a Week, so a Week already over it may not grow.
+const measured = (plan: SeasonPlan, { code, date }: Violation) => {
+  const week = weeksOf(plan).find((each) => each.startsOn === date)
+  if (week === undefined) return 0
+  return code === 'hours' ? week.minutes : week.trainingLoad
+}
+
 /**
  * The rules a change to the plan breaks that the plan did not already break,
- * so a Version made by an older engine never blocks every change to it.
+ * and any Week already over its load limit or hours that the change makes
+ * heavier, so a Version made by an older engine never blocks every change to it.
  */
 export const checkChange = (
   input: PlanInput,
@@ -146,5 +154,10 @@ export const checkChange = (
   const found = new Map(
     checkPlan(input, after).map((each) => [keyOf(each), each])
   )
-  return [...found.values()].filter((each) => !known.has(keyOf(each)))
+  return [...found.values()].filter(
+    (each) =>
+      !known.has(keyOf(each)) ||
+      ((each.code === 'load-limit' || each.code === 'hours') &&
+        measured(after, each) > measured(before, each))
+  )
 }

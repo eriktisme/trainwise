@@ -72,26 +72,26 @@ describe('checking a change to a Season Plan', () => {
     )
   })
 
-  it('refuses a Week made heavier than its load limit', () => {
+  it('refuses a Week made heavier than its load limit, or heavier still when it was already over', () => {
     const [first] = weeksOf(plan)
     if (first === undefined) throw new Error('The plan has no Weeks.')
-    const heavier: SeasonPlan = {
+    const loaded = (over: number): SeasonPlan => ({
       ...plan,
       phases: plan.phases.map((phase, i) =>
         i === 0
           ? {
               ...phase,
               weeks: phase.weeks.map((week, j) =>
-                j === 0 ? { ...week, trainingLoad: week.ceiling + 1 } : week
+                j === 0 ? { ...week, trainingLoad: week.ceiling + over } : week
               ),
             }
           : phase
       ),
-    }
-
-    expect(checkChange(input(), plan, heavier)).toContainEqual({
-      code: 'load-limit',
-      date: first.startsOn,
     })
+    const overLimit = { code: 'load-limit', date: first.startsOn }
+
+    expect(checkChange(input(), plan, loaded(1))).toContainEqual(overLimit)
+    expect(checkChange(input(), loaded(1), loaded(2))).toContainEqual(overLimit)
+    expect(checkChange(input(), loaded(2), loaded(1))).toEqual([])
   })
 })
