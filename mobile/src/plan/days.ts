@@ -18,6 +18,13 @@ export const addDays = (day: string, days: number): string =>
 export const daysBetween = (from: string, to: string): number =>
   numberOf(to) - numberOf(from)
 
+/** The Sunday of the Week after the one `day` is in. */
+export const endOfNextWeek = (day: string): string => {
+  const n = numberOf(day)
+  // Day 0, 1 January 1970, was a Thursday, three days after a Monday.
+  return dayOfNumber(n - ((n + 3) % 7) + 13)
+}
+
 /** The day as a local Date at midnight, for the format functions. */
 export const dateOf = (day: string): Date => {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number)

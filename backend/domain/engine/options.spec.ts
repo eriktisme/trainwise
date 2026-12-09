@@ -93,7 +93,7 @@ describe('the Workout Options', () => {
     )
   })
 
-  it('change nothing on a day begun, and never a Goal Event', () => {
+  it('only move today’s Workout to a later day, change nothing before today, and never a Goal Event', () => {
     const hard = inWeek('hard')
     const saturday = week?.workouts.find((w) => w.date === '2027-01-16')
     const race = workoutsOf(plan).find((w) => w.kind === 'goal-event')
@@ -101,8 +101,16 @@ describe('the Workout Options', () => {
     const moves = optionsOf(saturday as Workout, '2027-01-13').filter(
       ({ kind }) => kind === 'move'
     )
+    const fromToday = optionsOf(hard, hard.date)
 
-    expect(optionsOf(hard, hard.date)).toEqual([])
+    expect(fromToday.length).toBeGreaterThan(0)
+    expect(
+      fromToday.every(
+        ({ kind, changes }) =>
+          kind === 'move' && (changes[0]?.to.date ?? '') > hard.date
+      )
+    ).toBe(true)
+    expect(optionsOf(hard, '2027-01-17')).toEqual([])
     expect(moves.map(({ changes }) => changes[0]?.to.date)).toEqual([
       '2027-01-14',
       '2027-01-15',

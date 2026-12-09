@@ -36,6 +36,7 @@ const inMemory = (missed: string[]) => {
       at.draftFails && ++reads % 2 === 0 ? null : twoEvent,
     now: () => new Date('2027-01-14T08:00:00Z'),
     today: async () => at.today,
+    todayDone: async () => false,
     seasonPlans: {
       lock: async () => {},
       find: async () => first,

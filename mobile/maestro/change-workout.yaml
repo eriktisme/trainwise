@@ -1,0 +1,77 @@
+# An Athlete changes a Workout: they open the ways to change it from its own screen or from the Week, read what each does to the Week and why others are not offered, and choosing one opens the Proposal it drafts.
+# The options arrive with an Update, checked on the server, so a Workout offers Change only once they have.
+appId: dev.trainwise.app
+---
+# Approves a Season Plan that starts today, and ends on Home.
+- runFlow: plan.yaml
+# Today's Workout can still change while nothing today is done.
+- runFlow:
+    when:
+      visible:
+        id: home-today-open
+    commands:
+      - tapOn:
+          id: home-today-open
+      - extendedWaitUntil:
+          visible:
+            id: workout-summary
+          timeout: 10000
+      - scrollUntilVisible:
+          element:
+            id: change-workout
+      - tapOn:
+          id: change-workout
+      - extendedWaitUntil:
+          visible:
+            id: options-intro
+          timeout: 5000
+      - takeScreenshot: change-workout-today-${THEME || 'default'}
+      - tapOn: Back to .*
+      - tapOn: Back to Home
+- tapOn:
+    id: tab-plan
+- tapOn: Week
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 5000
+# A Week with nothing left to change, such as one of time off, steps on to the next.
+- repeat:
+    while:
+      notVisible:
+        id: week-change
+    times: 2
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: next-week
+          direction: UP
+      - tapOn:
+          id: next-week
+- scrollUntilVisible:
+    element:
+      id: week-change
+- tapOn:
+    id: week-change
+- extendedWaitUntil:
+    visible:
+      id: options-intro
+    timeout: 5000
+- takeScreenshot: change-workout-${THEME || 'default'}
+# Choosing one asks TrainWise to draft it, and the Proposal arrives with the Update that sends the choice.
+- tapOn:
+    id: option-(move|swap|shorten|ease)
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: proposal-change
+    timeout: 30000
+- assertVisible: What changes
+- takeScreenshot: change-workout-proposal-${THEME || 'default'}
+- tapOn:
+    id: decline-proposal-screen
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 10000
+- assertNotVisible: A change was not saved

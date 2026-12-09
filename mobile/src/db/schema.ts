@@ -11,6 +11,7 @@ import type {
   PlannedTradeOff,
   PreferredDay,
   WorkoutChange,
+  WorkoutOption,
   Priority,
   Restriction,
   Sport,
@@ -348,6 +349,15 @@ export const workoutDeliveries = sqliteTable('workout_deliveries', {
   /** Why it failed, null unless it did. */
   failure: text('failure'),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/** The checked ways to change each Workout, from today to the end of next Week, as the last Update that carried them said; read only. */
+export const workoutOptions = sqliteTable('workout_options', {
+  workoutId: text('workout_id').primaryKey(),
+  /** Those offered and those left out, each with the rules it would break. */
+  options: text('options', { mode: 'json' }).$type<WorkoutOption[]>().notNull(),
+  /** When the Update that brought them finished, so the app can say how fresh the checks are. */
+  checkedAt: integer('checked_at', { mode: 'timestamp_ms' }).notNull(),
 })
 
 /** The current Season Plan's Missed Workouts, by ID, as the last Update said; read only. */

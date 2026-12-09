@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
@@ -26,12 +26,18 @@ import {
   whyThisWorkout,
   workoutEyebrow,
 } from '@/plan/workout-detail'
+import {
+  canChange,
+  readWorkoutOptions,
+  WORKOUT_OPTION_TABLES,
+} from '@/plan/workout-options'
 import { WorkoutView } from '@/plan/workout-view'
 import { useIntervals } from '@/providers/intervals'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
+import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 
@@ -67,6 +73,7 @@ export default function WorkoutScreen() {
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const options = useLiveQuery(readWorkoutOptions, WORKOUT_OPTION_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const { state: intervals } = useIntervals()
 
@@ -113,6 +120,15 @@ export default function WorkoutScreen() {
 
   const { workout, week, version: from } = found
   const doneIds = new Set(done.flatMap(({ workoutId }) => workoutId ?? []))
+  // Only the approved plan changes by hand.
+  const changeable =
+    from === current &&
+    canChange(workout, {
+      withOptions: new Set(options.map(({ workoutId }) => workoutId)),
+      today,
+      done: doneIds,
+      week: week.workouts,
+    })
   // Done wins, as on the Week: an Activity arriving late takes it back from missed.
   const missedReasons =
     workout.id !== undefined && from === current && !doneIds.has(workout.id)
@@ -123,6 +139,16 @@ export default function WorkoutScreen() {
       title={workoutTitle(workout, undefined)}
       eyebrow={workoutEyebrow(workout, today)}
       back={back}
+      footer={
+        changeable ? (
+          <Button
+            testID="change-workout"
+            variant="outline"
+            label="Change this workout"
+            onPress={() => router.push(`/change-workout/${workout.id}`)}
+          />
+        ) : undefined
+      }
     >
       <WorkoutView
         workout={workout}

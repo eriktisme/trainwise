@@ -234,9 +234,10 @@ export const withChanges = (
 /**
  * Every way to change one Workout by hand, each checked by `checkChange`
  * under the Athlete's inputs: moved to another day of its Week, its days
- * swapped with another Workout's, shortened, or made easier. Only days after
- * `today` change, since today's Workout may already be done; a Goal Event
- * and a Workout on a day begun have none. One that breaks a rule carries
+ * swapped with another Workout's, shortened, or made easier. Nothing lands
+ * on `today` or before, since today's Workout may already be done, so
+ * today's Workout may only move to a later day, which the caller offers only
+ * while nothing today is done; a Goal Event and an earlier Workout have none. One that breaks a rule carries
  * the rules it breaks, so the Athlete can see why it is left out. One that
  * takes load away trims the Weeks after it as `buildBackGradually` does.
  */
@@ -269,7 +270,8 @@ const optionsIn = (
   const week = weeks.find((each) => each.workouts.includes(workout))
   if (week === undefined || workout.kind === 'goal-event') return []
   const open = (date: Day) => date > today && date >= plan.startsOn
-  if (!open(workout.date)) return []
+  const isToday = workout.date === today && today >= plan.startsOn
+  if (!open(workout.date) && !isToday) return []
   const monday = dayNumber(week.startsOn)
   const days = Array.from({ length: 7 }, (_, i) => dayOf(monday + i)).filter(
     (date) => open(date) && date !== workout.date
@@ -283,9 +285,11 @@ const optionsIn = (
         reason: by,
       }
     }),
+    // A swap or a change in place would land on today, which may be begun.
     ...week.workouts
       .filter(
-        (other) => other.kind !== 'goal-event' && days.includes(other.date)
+        (other) =>
+          !isToday && other.kind !== 'goal-event' && days.includes(other.date)
       )
       .map((other) => ({
         kind: 'swap' as const,
@@ -321,7 +325,7 @@ const optionsIn = (
         reason: reason('eased', { from: workout.template }),
       },
     ].flatMap(({ kind, to, reason: by }) =>
-      to === null
+      to === null || isToday
         ? []
         : [{ kind, changes: [{ from: workout, to }], reason: by }]
     ),

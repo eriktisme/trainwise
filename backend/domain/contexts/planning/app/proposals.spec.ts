@@ -51,6 +51,7 @@ const inMemory = () => {
     inputFor: async () => inputs.now,
     now: () => new Date('2027-01-04T08:00:00Z'),
     today: async () => days.today,
+    todayDone: async () => false,
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -133,8 +134,8 @@ describe('a Proposal', () => {
     approved.push('second')
     const late = inMemory()
     await draftProposal(late.ports, moveRide(late.first))
-    // The ride's own Thursday, when it may already be done.
-    late.days.today = '2027-01-07'
+    // The Friday it moves to, which may already be done.
+    late.days.today = '2027-01-08'
 
     const answer = await approveProposal(ports, 'move-ride')
 

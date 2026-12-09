@@ -4,7 +4,11 @@ import {
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
-import { missedWorkoutsOf, noteMissedWorkout } from '@/domain/contexts/training'
+import {
+  missedWorkoutsOf,
+  noteMissedWorkout,
+  workoutDoneOn,
+} from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
@@ -135,11 +139,13 @@ export const redraftSeasonPlan = (
 
 const proposalPortsFor = (athlete: AthleteScope): ProposalPorts => {
   const ports = seasonPlanPortsFor(athlete)
+  // The Athlete's today, from the time zone their phone last sent.
+  const today = async () => todayFor(ports.now(), await timeZoneOf(athlete))
   return {
     ...ports,
     proposals: postgresAthletesProposals(athlete),
-    // The Athlete's today, from the time zone their phone last sent.
-    today: async () => todayFor(ports.now(), await timeZoneOf(athlete)),
+    today,
+    todayDone: async () => workoutDoneOn(athlete, await today()),
   }
 }
 
@@ -165,8 +171,8 @@ export const draftProposal = (
   proposalCases.draftProposal(proposalPortsFor(athlete), draft)
 
 /**
- * The Workout Options of each Workout from tomorrow to the end of next
- * Week, as an Update carries them, each with the rules it would break.
+ * The Workout Options of each Workout from today, while nothing today is
+ * done, to the end of next Week, as an Update carries them, each with the rules it would break.
  */
 export const workoutOptionsOf = (athlete: AthleteScope) =>
   workoutOptionCases.workoutOptions(proposalPortsFor(athlete))

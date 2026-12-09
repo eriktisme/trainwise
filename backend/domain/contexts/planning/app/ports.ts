@@ -79,6 +79,8 @@ export interface ProposalPorts extends SeasonPlanPorts {
   readonly proposals: AthletesProposals
   /** The Athlete's today, before which no change may reach. */
   readonly today: () => Promise<string>
+  /** Whether an Activity already stood in for one of today's Workouts, after which none of them may move. */
+  readonly todayDone: () => Promise<boolean>
 }
 
 /** The Athlete's Pain Reports, which are only ever added. */

@@ -14,7 +14,7 @@ import {
 } from '../domain/season-plan'
 import { keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
-import { draftProposal, type ProposalDrafted } from './proposals'
+import { draftProposal, type ProposalDrafted, todayOf } from './proposals'
 import { inputAt } from './season-plans'
 
 /** One Workout Option for a Workout of the current Season Plan, the Workouts it changes named by their keys. */
@@ -45,8 +45,8 @@ const endOfNextWeek = (today: string): string => {
 }
 
 /**
- * The Workout Options for every Workout from tomorrow to the end of next
- * Week, each checked by the Training Engine under the Athlete's inputs as
+ * The Workout Options for every Workout from today, while nothing today is
+ * done, to the end of next Week, each checked by the Training Engine under the Athlete's inputs as
  * they are now, as an Update carries them. One that breaks a rule is kept
  * with the rules it breaks, so the app can say why it is left out.
  */
@@ -57,13 +57,17 @@ export const workoutOptions = async (
   if (current === null) return []
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null) return []
-  const today = await ports.today()
+  const { date: today, done } = await todayOf(ports)
   const until = endOfNextWeek(today)
   const keyed = keyedWorkoutsOf(current.plan)
   const keyOf = new Map(keyed.map(({ key, workout }) => [workout, key]))
   const optionsOf = optionsMaker(input, current.plan, today)
   return keyed
-    .filter(({ workout }) => workout.date > today && workout.date <= until)
+    .filter(
+      ({ workout }) =>
+        (workout.date > today || (workout.date === today && !done)) &&
+        workout.date <= until
+    )
     .map(({ key, workout }) => ({
       key,
       options: optionsOf(workout).map(
@@ -115,7 +119,8 @@ export const chooseWorkoutOption = async (
   if (current === null || found === undefined)
     return refused('workout not found')
   const today = await ports.today()
-  if (found.workout.date <= today) return refused('proposal too late')
+  // Today's Workout may move while nothing today is done, which drafting checks.
+  if (found.workout.date < today) return refused('proposal too late')
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null) return refused('no availability')
   const keyOf = new Map(keyed.map(({ key, workout }) => [workout, key]))

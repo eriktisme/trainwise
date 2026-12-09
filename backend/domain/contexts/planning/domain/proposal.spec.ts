@@ -7,7 +7,7 @@ import { applyChanges, keyedChangesOf, type WorkoutChange } from './proposal'
 import { keyedWorkoutsOf } from './workouts'
 
 const plan = planSeason(input())
-const TODAY = '2027-01-04'
+const TODAY = { date: '2027-01-04', done: false }
 
 const workoutAt = (of: SeasonPlan, key: string): Workout => {
   const found = keyedWorkoutsOf(of).find((each) => each.key === key)
