@@ -208,6 +208,62 @@ describe('the Season Plan an Update carries', () => {
     }
   )
 
+  it.each(Object.keys(SCENARIOS))(
+    "reads back every Workout's reasons of the %s season as the engine recorded them",
+    (scenario) => {
+      const version = versionOf(scenario, CURRENT)
+      const { current } = seasonPlansForPhone(
+        { current: { ...version, approvedAt: new Date() }, draft: null },
+        ATHLETE
+      )
+      const readBack = current?.phases.flatMap((phase) =>
+        phase.weeks.flatMap((week) =>
+          week.workouts.map((workout) =>
+            workout.reasons?.map((at) => current.reasons?.[at])
+          )
+        )
+      )
+
+      expect(readBack).toEqual(
+        keyedWorkoutsOf(version.plan).map(({ workout }) =>
+          workout.reasons.map(({ code, params }) => ({ code, params }))
+        )
+      )
+    }
+  )
+
+  it('leaves out the reasons of a Workout an engine before 1.5.0 planned, whose Goal Event reason carried its name', () => {
+    const version = versionOf('two-event', CURRENT)
+    const older = {
+      ...version.plan,
+      phases: version.plan.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) => ({
+          ...week,
+          workouts: week.workouts.map((each) => ({
+            ...each,
+            reasons: each.reasons.filter(({ code }) => code !== 'purpose'),
+          })),
+        })),
+      })),
+    }
+    const { current } = seasonPlansForPhone(
+      {
+        current: { ...version, plan: older, approvedAt: new Date() },
+        draft: null,
+      },
+      ATHLETE
+    )
+
+    expect(
+      current?.phases.flatMap((phase) =>
+        phase.weeks.flatMap((week) =>
+          week.workouts.flatMap(({ reasons }) => reasons ?? [])
+        )
+      )
+    ).toEqual([])
+  })
+
   it("carries the Draft's trade-offs, so the phone can say what the season gave up", () => {
     const { draft } = seasonPlansForPhone(
       { current: null, draft: versionOf('chosen-sports', DRAFT) },

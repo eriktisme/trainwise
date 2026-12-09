@@ -1,5 +1,5 @@
 import type { DayRule } from './calendar'
-import { byText, dayOf } from './days'
+import { byText, dayOf, WEEKDAYS } from './days'
 import { exercisesFor } from './exercises'
 import type {
   EnduranceSport,
@@ -59,6 +59,10 @@ export interface WeekRequest {
   readonly bRace: { readonly day: number; readonly goalEvent: string } | null
   readonly thresholds: readonly SportThresholds[]
   readonly strengthHistory: StrengthHistory
+  /** What every Workout of the Week trains towards: its Phase, its place there and its Anchor. */
+  readonly purpose: Reason
+  /** The share of the training level the Week's target is, after every limit, which sets how long its easy and long sessions are. */
+  readonly share: number
 }
 
 export interface FilledWeek {
@@ -88,6 +92,14 @@ const stepOf = (
   intensity,
   targets: targetsFor(sport, intensity, thresholdsOf(request, sport)),
 })
+
+const intensityOf = (step: Step): Reason =>
+  reason('intensity', {
+    intensity: step.intensity,
+    ...(step.targets.zone === null
+      ? {}
+      : { zone: step.targets.zone.number, by: step.targets.zone.kind }),
+  })
 
 const noThreshold = (request: WeekRequest, sport: EnduranceSport): Reason[] =>
   hasTargets(targetsFor(sport, 'endurance', thresholdsOf(request, sport)))
@@ -182,14 +194,10 @@ const workoutOf = (
       minutes: shape.minutes,
       trainingLoad: Math.round(loadOf(shape.minutes, STRENGTH_FACTOR)),
       exercises: exercisesFor(shape.exercises, request.strengthHistory),
-      reasons: [...draft.reasons, ...dayReasons],
+      reasons: [request.purpose, ...draft.reasons, ...dayReasons],
     }
   const sport = draft.sport as EnduranceSport
-  const reasons = [
-    ...draft.reasons,
-    ...dayReasons,
-    ...noThreshold(request, sport),
-  ]
+  const reasons = [request.purpose, ...draft.reasons, ...dayReasons]
   if (shape.kind === 'steady') {
     const main = stepOf(
       request,
@@ -197,6 +205,23 @@ const workoutOf = (
       'steady',
       draft.minutes,
       shape.intensity
+    )
+    const most = longMostMinutes(sport, request.anchor)
+    reasons.push(
+      intensityOf(main),
+      reason('week-load', { share: request.share, target: request.target }),
+      ...(draft.kind === 'long' && draft.minutes >= most
+        ? [
+            reason(
+              'long-capped',
+              // Only an Anchor in this Sport sets the cap; otherwise it is the most for any long session.
+              request.anchor?.sport === sport
+                ? { most, goalEvent: request.anchor.id }
+                : { most }
+            ),
+          ]
+        : []),
+      ...noThreshold(request, sport)
     )
     return {
       kind: draft.kind as 'easy' | 'long',
@@ -236,6 +261,15 @@ const workoutOf = (
         ? stepOf(request, sport, 'recovery', shape.recoveryMinutes, 'recovery')
         : null,
   }
+  reasons.push(
+    intensityOf(main.work),
+    reason('intervals-grow', {
+      repeats,
+      workMinutes,
+      progress: Math.round(request.progress * 100) / 100,
+    }),
+    ...noThreshold(request, sport)
+  )
   const minutes =
     shape.warmUpMinutes +
     shape.coolDownMinutes +
@@ -514,7 +548,10 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
       reasons: [
         request.eventDay === null
           ? reason('hard-session', { number: i + 1, of: hardDays.length })
-          : reason('opener'),
+          : reason('opener', {
+              goalEvent: request.anchor?.id ?? '',
+              days: request.eventDay - draft.day,
+            }),
         ...(capped
           ? [reason('work-capped', { share: shape.workShareCap ?? 0 })]
           : []),
@@ -720,7 +757,12 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
   const build = () =>
     drafts
       .toSorted((a, b) => a.day - b.day || order(a) - order(b))
-      .map((draft) => workoutOf(request, draft, days[draft.day]?.reasons ?? []))
+      .map((draft) =>
+        workoutOf(request, draft, [
+          ...placeOf(request, draft, drafts),
+          ...(days[draft.day]?.reasons ?? []),
+        ])
+      )
   const totals = (
     workouts: readonly (EnduranceWorkout | StrengthWorkout)[]
   ) => ({
@@ -754,7 +796,8 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
       sport: event.sport,
       goalEventId: event.id,
       reasons: [
-        reason('goal-event', { priority: event.priority, name: event.name }),
+        request.purpose,
+        reason('goal-event', { goalEvent: event.id, priority: event.priority }),
       ],
     }))
   )
@@ -766,6 +809,47 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
     minutes: now.minutes,
     reasons,
   }
+}
+
+/** Why a session sits on its day: one of the Athlete's days, and for a long or hard one, where the Week put it. */
+const placeOf = (
+  request: WeekRequest,
+  draft: Draft,
+  drafts: readonly Draft[]
+): Reason[] => {
+  const weekday = WEEKDAYS[draft.day] ?? 'monday'
+  const shared = drafts.some(
+    (other) => other !== draft && other.day === draft.day
+  )
+  const reasons = [reason(shared ? 'double-day' : 'preferred-day', { weekday })]
+  if (draft.kind === 'long')
+    reasons.push(
+      reason('long-day', {
+        weekday,
+        wanted:
+          WEEKDAYS[LONG_PREFERENCE[draft.sport as EnduranceSport][0] ?? 6] ??
+          'sunday',
+      })
+    )
+  if (draft.kind === 'hard') {
+    // The last day of the Week before counts as day -1.
+    const keyDays = [
+      ...drafts.flatMap((other) =>
+        other !== draft && (other.kind === 'hard' || other.kind === 'long')
+          ? [other.day]
+          : []
+      ),
+      ...request.days.flatMap((rule, i) => (rule.events.length > 0 ? [i] : [])),
+      ...(request.keyDayBefore ? [-1] : []),
+    ]
+    if (keyDays.length > 0)
+      reasons.push(
+        reason('hard-days-apart', {
+          days: Math.min(...keyDays.map((day) => Math.abs(day - draft.day))),
+        })
+      )
+  }
+  return reasons
 }
 
 const ORDER: Readonly<Record<Draft['kind'], number>> = {

@@ -81,6 +81,26 @@ export const StepTargets = z.object({
 
 export type StepTargets = z.infer<typeof StepTargets>
 
+/**
+ * Why the Training Engine decided something, by its reason code, such as
+ * `hard-days-apart`, and the IDs and numbers it names. The code is open, so a
+ * phone skips one it has no words for.
+ */
+export const PlannedReason = z.object({
+  code: EngineWord,
+  params: z.record(
+    z.string().max(64),
+    z.union([z.string().max(64), z.number()])
+  ),
+})
+
+export type PlannedReason = z.infer<typeof PlannedReason>
+
+/** Something a Version gave up and why, such as a Sport added back for a Goal Event. */
+export const PlannedTradeOff = PlannedReason
+
+export type PlannedTradeOff = PlannedReason
+
 /** One Workout of a Season Plan, as much of it as the phone shows. */
 export const PlannedWorkout = z.object({
   /** Its ID, which an Activity's `match` names, kept from Version to Version for the same day and place; absent from an older API. */
@@ -114,6 +134,12 @@ export const PlannedWorkout = z.object({
    * and for strength and a Goal Event.
    */
   steps: z.array(z.int().nonnegative()).max(30).optional(),
+  /**
+   * Why the engine placed it, what it trains, why on its day, and why this
+   * hard and this long, each its place in its Version's `reasons`. Absent from
+   * an older API, and for a Workout an engine before 1.5.0 planned.
+   */
+  reasons: z.array(z.int().nonnegative()).max(30).optional(),
 })
 
 export type PlannedWorkout = z.infer<typeof PlannedWorkout>
@@ -143,21 +169,6 @@ export const PlannedPhase = z.object({
 
 export type PlannedPhase = z.infer<typeof PlannedPhase>
 
-/**
- * Something a Version gave up and why, such as a Sport added back for a Goal
- * Event, by the engine's reason code and the IDs and numbers it names. The
- * code is open, so a phone skips one it has no words for.
- */
-export const PlannedTradeOff = z.object({
-  code: EngineWord,
-  params: z.record(
-    z.string().max(64),
-    z.union([z.string().max(64), z.number()])
-  ),
-})
-
-export type PlannedTradeOff = z.infer<typeof PlannedTradeOff>
-
 /** One Version of the Season Plan, as the phone keeps it. */
 export const SeasonPlanVersion = z.object({
   id: z.uuid(),
@@ -178,6 +189,8 @@ export const SeasonPlanVersion = z.object({
   steps: z.array(PlannedStep).max(500).optional(),
   /** The bands its steps ask for, once for each Sport and intensity; absent from an older API. */
   targets: z.array(StepTargets).max(100).optional(),
+  /** Each distinct reason its Workouts give, once, since hundreds of Workouts share a few hundred; absent from an older API. */
+  reasons: z.array(PlannedReason).max(2000).optional(),
   /** What the season gives up, in the engine's order; absent from an older API. */
   tradeOffs: z.array(PlannedTradeOff).max(100).optional(),
 })

@@ -301,11 +301,25 @@ describe('a phone upgraded to the app that shows steps', () => {
   })
 })
 
-describe('a phone upgraded to the app that shows trade-offs', () => {
-  it('forgets the Versions it held without their trade-offs, so the next Update brings them again', async () => {
+// A Version never changes, so after each of these migrations the phone must ask for the Versions it held again, or the next Update would never bring what they lacked.
+describe.each([
+  {
+    upTo: '20261209071705_trade-offs',
+    keptOffline: false,
+    brought: { tradeOffs: [{ code: 'strength-needs-gym', params: {} }] },
+  },
+  {
+    upTo: '20261209115358_workout-reasons',
+    keptOffline: true,
+    brought: {
+      reasons: [{ code: 'preferred-day', params: { weekday: 'sunday' } }],
+    },
+  },
+])('a phone upgraded at $upTo', ({ upTo, keptOffline, brought }) => {
+  it('asks for the Versions it held again, so the next Update brings what they lacked', async () => {
     const client = new Database(':memory:')
     const db = drizzle({ client })
-    migratedUpTo(db, '20261209071705_trade-offs')
+    migratedUpTo(db, upTo)
     const held = version(DRAFT, null, null)
     for (const table of [
       'confirmed_season_plan_versions',
@@ -316,13 +330,14 @@ describe('a phone upgraded to the app that shows trade-offs', () => {
           `insert into ${table} (id, based_on_id, drafted_at, approved, approved_at, starts_on, phases) values (?, null, ?, 0, null, ?, '[]')`
         )
         .run(held.id, Date.parse(held.draftedAt), held.startsOn)
-    const tradeOffs = [{ code: 'strength-needs-gym', params: {} }]
 
     migrate(db, { migrationsFolder: MIGRATIONS })
     const asked = heldSeasonPlansOf(db)
-    await update(db, { current: null, draft: { ...held, tradeOffs } })
+    const offline = readSeasonPlans(db).draft
+    await update(db, { current: null, draft: { ...held, ...brought } })
 
     expect(asked).toBe(heldSeasonPlans(null, null))
-    expect(readSeasonPlans(db).draft?.tradeOffs).toEqual(tradeOffs)
+    expect(offline !== undefined).toBe(keptOffline)
+    expect(readSeasonPlans(db).draft).toMatchObject(brought)
   })
 })

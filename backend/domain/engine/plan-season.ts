@@ -145,6 +145,23 @@ const hardTemplatesFor = (
   return picked
 }
 
+/** The Week's Phase, its place there and the Goal Event it builds towards, which every Workout of it serves. */
+const purposeOf = (
+  frames: readonly WeekFrame[],
+  index: number,
+  weekKind: Week['kind']
+): Reason => {
+  const frame = frames[index] as WeekFrame
+  const phase = frames.filter((each) => each.phaseNumber === frame.phaseNumber)
+  return reason('purpose', {
+    phase: frame.phase,
+    weekKind,
+    week: phase.indexOf(frame) + 1,
+    weeks: phase.length,
+    ...(frame.anchor === null ? {} : { goalEvent: frame.anchor.id }),
+  })
+}
+
 /** The last B race in a Week that it is not the Anchor of. */
 const bRaceOf = (
   events: readonly GoalEvent[],
@@ -335,6 +352,8 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
       bRace: bRaceOf(eventsInWeek, frame),
       thresholds: input.thresholds,
       strengthHistory: input.strengthHistory ?? [],
+      purpose: purposeOf(timeline.weeks, index, kind),
+      share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
     })
 
     const lastDay = dayOf(frame.monday + 6)

@@ -1,5 +1,6 @@
 import type {
   PlannedExercise,
+  PlannedReason,
   PlannedStep,
   PlannedWorkout,
   SeasonPlans,
@@ -17,9 +18,27 @@ import {
   type EnduranceWorkout,
   type Exercise,
   exercisesOf,
+  type Reason,
   type Step,
   type Workout,
 } from '@/domain/engine'
+
+const reasonForPhone = ({ code, params }: Reason): PlannedReason => ({
+  code,
+  params,
+})
+
+// Gives a reason its place in the Version's `reasons`, adding it the first time.
+type ReasonOf = (reason: Reason) => number
+
+// Before engine 1.5.0 a Workout had no purpose, and a Goal Event's reason carried its name, so those reasons stay on the server.
+const reasonsForPhone = (
+  workout: Workout,
+  reasonOf: ReasonOf
+): { reasons?: number[] } =>
+  workout.reasons.some(({ code }) => code === 'purpose')
+    ? { reasons: workout.reasons.map(reasonOf) }
+    : {}
 
 const zoneOf = (step: Step): number | null => step.targets.zone?.number ?? null
 
@@ -66,7 +85,8 @@ const workoutForPhone = (
   workout: Workout,
   id: string,
   listOf: (exercises: readonly Exercise[]) => number,
-  stepOf: StepOf
+  stepOf: StepOf,
+  reasonOf: ReasonOf
 ): PlannedWorkout => {
   if (workout.kind === 'goal-event')
     return {
@@ -80,6 +100,7 @@ const workoutForPhone = (
       goalEventId: workout.goalEventId,
       intervals: null,
       zone: null,
+      ...reasonsForPhone(workout, reasonOf),
     }
   const shared = {
     id,
@@ -90,6 +111,7 @@ const workoutForPhone = (
     minutes: workout.minutes,
     trainingLoad: workout.trainingLoad,
     goalEventId: null,
+    ...reasonsForPhone(workout, reasonOf),
   }
   if (workout.kind === 'strength') {
     const exercises = exercisesOf(workout)
@@ -112,7 +134,7 @@ const workoutForPhone = (
     : { ...shared, intervals: null, zone: zoneOf(main), steps }
 }
 
-// Only what the screens show: the engine's input, and every reason but the season's trade-offs, stay on the server.
+// Only what the screens show: the engine's input, and the reasons of each Week and Phase, stay on the server.
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -164,6 +186,18 @@ const versionForPhone = (
     steps.push(sent)
     return steps.length - 1
   }
+  // Every Workout of a Week shares its purpose, and many share their day and effort, so each reason is sent once.
+  const reasons: PlannedReason[] = []
+  const reasonIndex = new Map<string, number>()
+  const reasonOf: ReasonOf = (reason) => {
+    const sent = reasonForPhone(reason)
+    const key = JSON.stringify(sent)
+    const known = reasonIndex.get(key)
+    if (known !== undefined) return known
+    reasonIndex.set(key, reasons.length)
+    reasons.push(sent)
+    return reasons.length - 1
+  }
   const phases = version.plan.phases.map((phase) => ({
     kind: phase.kind,
     startsOn: phase.startsOn,
@@ -174,7 +208,7 @@ const versionForPhone = (
       trainingLoad: week.trainingLoad,
       minutes: week.minutes,
       workouts: week.workouts.map((workout) =>
-        workoutForPhone(workout, ids[next++] ?? '', listOf, stepOf)
+        workoutForPhone(workout, ids[next++] ?? '', listOf, stepOf, reasonOf)
       ),
     })),
   }))
@@ -188,10 +222,8 @@ const versionForPhone = (
     exerciseLists: lists,
     steps,
     targets: [...targets.values()],
-    tradeOffs: version.plan.tradeOffs.map(({ code, params }) => ({
-      code,
-      params,
-    })),
+    reasons,
+    tradeOffs: version.plan.tradeOffs.map(reasonForPhone),
   }
 }
 

@@ -233,6 +233,41 @@ A Sport without a Threshold gets Workouts by feel, with `no-threshold`.
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
 They are structured so that Stage 2 can word them for the Athlete and translate them, and so a test can check them; no prose is stored.
 
+### Why each Workout
+
+From engine 1.5.0 every Workout says what it trains, why it is on its day, and why it is as hard and as long as it is, so the app and the Coach can explain any Workout without guessing.
+The planning context stores them in the Version with the rest of the plan, so a reason never changes after the fact, and an Update sends them to the phone, which puts them into words.
+Each reason is one of these codes, `purpose` first, and the golden scenarios check that every Workout has a `purpose` and a reason for its day, `preferred-day`, `double-day` or, for a Goal Event, `goal-event`.
+
+| Code                          | Params                                            | Says                                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `purpose`                     | `phase`, `weekKind`, `week`, `weeks`, `goalEvent` | Its Phase, the kind of Week, the Week's place in the Phase, and the Anchor it builds towards, when there is one                                               |
+| `goal-event`                  | `goalEvent`, `priority`                           | It is the Goal Event itself, on its own day                                                                                                                   |
+| `hard-session`                | `number`, `of`                                    | One of the Week's hard sessions                                                                                                                               |
+| `opener`                      | `goalEvent`, `days`                               | The short hard session that opens the legs, this many days before the Goal Event                                                                              |
+| `long-session`                | `share`                                           | The Week's long session, aiming at this share of the Sport's minutes before limits and trimming                                                               |
+| `easy-session`                |                                                   | Easy volume                                                                                                                                                   |
+| `cross-training`              | `sport`                                           | A Sport the Athlete has no history in, which a Restriction leaves them                                                                                        |
+| `preferred-day`               | `weekday`                                         | One of the Athlete's training days, from their Availability                                                                                                   |
+| `double-day`                  | `weekday`                                         | One of their double days, shared with another session                                                                                                         |
+| `long-day`                    | `weekday`, `wanted`                               | Where the long session goes: Sunday for a run and Saturday for a ride, or the nearest day that allows it                                                      |
+| `hard-days-apart`             | `days`                                            | The fewest days between it and another hard or long session or a Goal Event, the Week before's last day too                                                   |
+| `strength-on-hard-day`        |                                                   | Strength as a hard day's second session                                                                                                                       |
+| `strength-away-from-key-days` |                                                   | Strength on an easy day that comes before no hard or long session or Goal Event                                                                               |
+| `around-goal-event`           | `goalEvent`, `days`                               | The days before (negative) or after a Goal Event, which keep it easy, short or free of running                                                                |
+| `easy-restart`                | `interruption`, `days`                            | The easy days after time off                                                                                                                                  |
+| `intensity`                   | `intensity`, `zone`, `by`                         | The main set's intensity and the Athlete's own Zone it sits in, by `power`, `pace` or `heart-rate`, when known                                                |
+| `intervals-grow`              | `repeats`, `workMinutes`, `progress`              | A hard session's work, grown from the template's shortest in the Phase's first Week (0) to its longest in the last (1)                                        |
+| `week-load`                   | `share`, `target`                                 | An easy or long session's length, from the Week's target Training Load, which is this share of the training level after every limit                           |
+| `long-capped`                 | `most`, `goalEvent`                               | A long session held at its most minutes: those its Goal Event needs when an Anchor in its Sport sets them, `goalEvent`, or else the most for any long session |
+| `work-capped`                 | `share`                                           | A hard run's work held to this share of the Week's running                                                                                                    |
+| `hard-shortened`              | `mostShare`                                       | Shortened so the hard sessions hold at most this share of the Week                                                                                            |
+| `restriction`                 | `interruption`, `restriction`                     | Easy and short because of a Restriction                                                                                                                       |
+| `no-threshold`                | `sport`                                           | By feel, since the Athlete has no Threshold in the Sport                                                                                                      |
+
+`goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
+Before 1.5.0 a Workout carried only its role, such as `hard-session`, and the reasons of its day, and `goal-event` named the Goal Event by its name; Versions stored then keep them as they were.
+
 ## Owner choices
 
 The owner approved these decisions, which the sections above describe:
