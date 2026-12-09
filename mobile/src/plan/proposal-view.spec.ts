@@ -116,7 +116,7 @@ describe('a Proposal in words', () => {
 
     expect(view.why).toEqual([])
     expect(view.gist).toBe(
-      'This week aims for 96% of your training level, which sets how long it is.'
+      'This week is lighter, at 96% of your usual training, which sets how long it is.'
     )
   })
 

@@ -149,7 +149,8 @@ export const proposalView = (
         ? undefined
         : workoutReasonLines(
             reasonsOfWorkout(change.after, proposal.workoutReasons ?? []),
-            facts
+            facts,
+            change.after.sport
           )
     return [
       {

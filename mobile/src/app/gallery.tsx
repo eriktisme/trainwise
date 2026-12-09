@@ -372,7 +372,7 @@ const SAMPLE_PROPOSAL: ProposalView = {
   draftedLong: 'Proposed Wednesday 9 December',
   approvable: true,
   why: [],
-  gist: 'This week aims for 96% of your training level, which sets how long it is.',
+  gist: 'This week is lighter, at 96% of your usual training, which sets how long it is.',
   count: '2 changes',
   changes: SAMPLE_CHANGES,
   weeks: [
