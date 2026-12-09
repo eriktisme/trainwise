@@ -11,7 +11,6 @@ The rules are in [`AGENTS.md`](../../../AGENTS.md) under "Writing docs"; this sk
 
 Code comes before docs here.
 Write a doc when a reader would otherwise have to reverse-engineer a reason from the code, and keep it next to that code.
-There are no decision records: the reason for a choice lives in a comment at the place it applies, in the README of the area it shapes, or in the pull request that made it.
 
 ## Voice
 
@@ -66,11 +65,12 @@ From the repository root: `pnpm env:start backend`, then `pnpm env:info --json` 
 
 ## AGENTS.md
 
-Only the rules that cost the most when missed, each one a sentence with its reason.
-What is in the README is not repeated.
+Only the rules that cost the most when missed, each one with its reason, at a normal volume: no bold, capitals or warnings, since a rule an agent can see the reason for needs no emphasis.
+What is in the README, or in the root `AGENTS.md`, is not repeated.
 
 ```markdown
-- **A repository is bound to one user when it is made.** No port method takes a user ID, so one person's data can never be read with another's session.
+- A repository is bound to one user when it is made.
+  No port method takes a user ID, so one person's data can never be read with another's session.
 ```
 
 ## Design note

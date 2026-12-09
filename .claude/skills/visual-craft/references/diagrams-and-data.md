@@ -1,6 +1,6 @@
 # Diagrams and data
 
-In this repository the diagrams and measurements are the interface.
+A diagram in a README and a table of numbers are read like a screen.
 A reader decides whether to believe a page by looking at them.
 
 ## Draw the mechanism
@@ -10,8 +10,6 @@ A row of boxes that could describe any system says nothing about this one.
 If removing a box would not change the argument, remove it.
 
 In a README, draw a Mermaid block with no colours or `classDef`, so GitHub renders it in both themes.
-On a rendered page, build diagrams with `Diagram`, `DiagramNode` and `DiagramEdge` from `@repo/ui`, inside a numbered `Figure`.
-They draw in tokens, so one diagram works in both themes.
 
 ## One accent per figure
 
@@ -29,7 +27,7 @@ State colour means state: never use red, amber or green to make something stand 
 
 A bare number is an assertion.
 Keep the conditions close enough to read together: the load, the machine, how long it ran, and which percentile.
-Set measurements in the mono family so digits line up, and right-align columns of numbers.
+Set numbers in the app with `tabular-nums` so digits line up, and right-align columns of numbers.
 Show units every time, and keep the same unit down a column.
 
 ## A chart earns its place

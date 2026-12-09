@@ -34,6 +34,6 @@ Pictures are cheap to throw away, so the alternatives are drawn first and the co
 ## 4. Build the chosen one
 
 - Build it under `mobile/src`, with routes in `src/app` and everything else beside the feature it serves.
-- Put the logic a person would notice, such as which Activity matches which Workout or how a Readiness range is worded, in plain TypeScript with a Vitest spec, and see each spec fail once against broken code before you call it done.
+- Put the logic a person would notice, such as which Activity matches which Workout or how a Readiness range is worded, in plain TypeScript with a Vitest spec.
 - Add or extend a Maestro flow in `mobile/maestro` for the journey, and run it on a simulator.
 - Take simulator screenshots in both themes, compare them with the chosen option, and say where the build departs from the canvas and why.
