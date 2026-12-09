@@ -131,6 +131,32 @@ describe('choosing a Workout Option', () => {
     expect(proposals).toEqual([])
   })
 
+  it('refuses an option as too late when its day begins while it is drafted', async () => {
+    const { ports, proposals } = inMemory()
+    const offered = await workoutOptions(ports)
+    const tomorrow = offered.find(({ key }) => key.startsWith('2027-01-05'))
+    const option = tomorrow?.options.find(
+      ({ violations }) => !violations.length
+    )
+    if (tomorrow === undefined || option === undefined)
+      throw new Error('Tomorrow has no option offered.')
+    // Midnight passes between checking the option and drafting its Proposal.
+    const days = [TODAY, '2027-01-05']
+    const turning = {
+      ...ports,
+      today: async () => days.shift() ?? '2027-01-05',
+    }
+
+    const answer = await chooseWorkoutOption(
+      turning,
+      idOf,
+      choiceOf(tomorrow.key, option)
+    )
+
+    expect('reason' in answer && answer.reason).toBe('proposal too late')
+    expect(proposals).toEqual([])
+  })
+
   it('accepts the same choice again once its Proposal moved the Workout, drafting nothing more', async () => {
     const { ports, proposals } = inMemory()
     const [first] = await workoutOptions(ports)

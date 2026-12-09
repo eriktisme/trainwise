@@ -4,6 +4,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import type { Reason } from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
+import { log } from '@/domain/platform/log'
 import {
   goalEvents,
   proposalAnswers,
@@ -155,7 +156,14 @@ export const planningCommands = {
     workoutOptionCases.chooseWorkoutOption(
       proposalPortsFor(athlete),
       (key) => workoutIdOf(athlete.athleteId, key),
-      payload
+      payload,
+      (reason) =>
+        log({
+          service: 'api',
+          event: 'workout option not drafted',
+          workoutId: payload.workoutId,
+          reason,
+        })
     ),
 } satisfies CommandHandlers<AthleteScope>
 

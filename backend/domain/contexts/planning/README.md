@@ -122,10 +122,12 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
 When a Workout does not fit the day, the Athlete can move it, swap it with another, shorten it or make it easier, and TrainWise offers only the ways the [Training Engine](../../engine/README.md#changing-a-workout-by-hand) checked, each a Workout Option.
 
 - **In the Update.** `workoutOptionsOf` answers the options of every Workout of the current Season Plan from the Athlete's tomorrow to the end of next Week, checked under their inputs as they are now, those left out with the rules they would break.
-  The API sends them as `workoutOptions`, each Workout and a swap's other Workout by its ID, and checks each against the contract first, as it does Proposals.
+  The API sends them as `workoutOptions` on an Update's last page only, each Workout and a swap's other Workout by its ID, and checks each against the contract first, as it does Proposals.
+  For the two-event Synthetic Athlete's 13 Workouts and 152 options in that window, they take about 18 ms of CPU on a laptop, and 57 ms the first time.
 - **Choosing.** `chooseWorkoutOption` names the Proposal it drafts, a UUIDv7 made on the phone, the Workout, the kind of option, the day and, for a swap, the other Workout.
-  It drafts the option again under the inputs as they are now and drafts a Proposal of exactly its changes, with [building back](#proposals) where it takes load away, so the Proposal waits for approval like any other.
+  It drafts the option again under the inputs as they are now and drafts a Proposal of exactly its changes and the trims [building back](#proposals) gave it, so the Proposal holds what was offered and waits for approval like any other.
   It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, and `option not offered` for one the engine no longer offers or leaves out.
+  Drafting that the engine offered should never reject it, so a rejection or a Proposal too large is refused as `option not offered` and logged with the Workout's ID alone.
   Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
 
 ## Sending a Command twice
