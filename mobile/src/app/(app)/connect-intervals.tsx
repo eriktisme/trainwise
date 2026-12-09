@@ -13,6 +13,7 @@ import { Text } from '@/ui/text'
 const SETUP = [
   'Connect Intervals.icu',
   'Check your thresholds while your history comes in',
+  'Choose what you train',
   'Say when you can train',
 ]
 
@@ -60,7 +61,7 @@ export default function ConnectIntervalsScreen() {
               really done.
             </Text>
             <NumberedSteps
-              title="Three steps, about three minutes"
+              title="Four steps, about four minutes"
               steps={SETUP}
               current={1}
             />

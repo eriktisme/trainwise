@@ -1,4 +1,4 @@
-# Waits for the Thresholds to arrive on the second step of setup, says they look right, and finishes the third.
+# Waits for the Thresholds to arrive on the second step of setup, says they look right, chooses what to train in the third, and finishes the fourth.
 appId: dev.trainwise.app
 ---
 - extendedWaitUntil:
@@ -13,12 +13,41 @@ appId: dev.trainwise.app
 - takeScreenshot: check-thresholds-${THEME || 'default'}
 - tapOn:
     id: thresholds-look-right
-# The third step follows: one day is enough to finish, and any saved before are kept.
+# The third step follows: Run, ticked from the history or by this tap, is enough to go on.
+- extendedWaitUntil:
+    visible:
+      id: setup-sports
+    timeout: 15000
+- assertVisible: Step 3 of 4
+- extendedWaitUntil:
+    visible:
+      id: sport-running
+    timeout: 30000
+- takeScreenshot: setup-sports-${THEME || 'default'}
+# Only the Athlete's tap may save their choice, so the step stays put until then.
+- extendedWaitUntil:
+    notVisible:
+      id: setup-sports
+    timeout: 5000
+    optional: true
+- assertVisible:
+    id: setup-sports
+- runFlow:
+    when:
+      visible:
+        id: sport-running
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: sport-running
+- tapOn:
+    id: save-sports
+# The fourth step follows: one day is enough to finish, and any saved before are kept.
 - extendedWaitUntil:
     visible:
       id: setup-availability
     timeout: 15000
-- assertVisible: Step 3 of 3
+- assertVisible: Step 4 of 4
 - runFlow:
     when:
       visible:

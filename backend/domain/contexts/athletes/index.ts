@@ -11,6 +11,7 @@ import { type Eraser, eraserOf, tableName } from '@/domain/db/eraser'
 
 import { addSynthetic, type AddedSynthetic } from './app/add-synthetic'
 import { setAvailability as setAvailabilityWith } from './app/availability'
+import { chooseSports as chooseSportsWith } from './app/chosen-sports'
 import { athletesCommandsWith } from './app/commands'
 import {
   addInterruption as addInterruptionWith,
@@ -31,6 +32,7 @@ import {
 import {
   postgresAthleteProfiles,
   postgresAthletesAvailability,
+  postgresAthletesChosenSports,
   postgresAthletesInterruptions,
   postgresAthletesTimeZone,
   postgresUsersAthlete,
@@ -39,11 +41,13 @@ import {
   athleteProfiles,
   athletes,
   availabilities,
+  chosenSports,
   erasedUsers,
   interruptions,
   sportThresholds,
 } from './adapters/tables'
 import type { Availability, AvailabilityRefusal } from './domain/availability'
+import type { ChosenSport, ChosenSportsRefusal } from './domain/chosen-sports'
 import type {
   Interruption,
   InterruptionEnd,
@@ -62,6 +66,7 @@ export type {
   TimeOfDay,
   Weekday,
 } from './domain/availability'
+export type { ChosenSport, ChosenSportsRefusal } from './domain/chosen-sports'
 export type {
   Interruption,
   InterruptionEnd,
@@ -72,6 +77,7 @@ export type {
 export { AccountErased }
 export { athleteOfUser, currentAthlete } from './queries/athlete'
 export { availabilityOf } from './queries/availability'
+export { chosenSportsOf } from './queries/chosen-sports'
 export { interruptionsOf } from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
 export type {
@@ -113,6 +119,13 @@ export const setAvailability = (
 ): Promise<Outcome<AvailabilityRefusal>> =>
   setAvailabilityWith(postgresAthletesAvailability(athlete), availability)
 
+// Replaces the Chosen Sports as a whole; choosing the same ones again changes nothing.
+export const chooseSports = (
+  athlete: AthleteScope,
+  sports: readonly ChosenSport[]
+): Promise<Outcome<ChosenSportsRefusal>> =>
+  chooseSportsWith(postgresAthletesChosenSports(athlete), sports)
+
 export const addInterruption = (
   athlete: AthleteScope,
   interruption: Interruption
@@ -147,12 +160,14 @@ export const keepTimeZone = (
 /** The Commands this context owns, for the API's registry. */
 export const athletesCommands = athletesCommandsWith<AthleteScope>({
   availability: postgresAthletesAvailability,
+  chosenSports: postgresAthletesChosenSports,
   interruptions: postgresAthletesInterruptions,
 })
 
 const profileRows = eraserOf(
   interruptions,
   availabilities,
+  chosenSports,
   sportThresholds,
   athleteProfiles
 )

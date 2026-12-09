@@ -1,4 +1,4 @@
-import type { Availability, Interruption } from '@repo/contracts'
+import type { Availability, ChooseSports, Interruption } from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
@@ -6,6 +6,7 @@ import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
 import { applyExplain } from '@/activities/answer'
 import { applyApprove } from '@/plan/rows'
 import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
+import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
 import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
 import type { PhoneDatabase } from '@/update/update'
 
@@ -20,6 +21,17 @@ const setAvailability = (tx: PhoneDatabase, availability: Availability) => {
   tx.insert(schema.availability)
     .values(row)
     .onConflictDoUpdate({ target: schema.availability.id, set: row })
+    .run()
+}
+
+const CHOSEN_SPORTS_ID = 1
+
+const chooseSports = (tx: PhoneDatabase, { sports }: ChooseSports) => {
+  if (whySportsRefused(sports) !== undefined) return
+  const row = { id: CHOSEN_SPORTS_ID, sports: inSportOrder(sports) }
+  tx.insert(schema.chosenSports)
+    .values(row)
+    .onConflictDoUpdate({ target: schema.chosenSports.id, set: row })
     .run()
 }
 
@@ -57,6 +69,7 @@ export const COMMAND_APPLIES = {
   changeGoalEvent: applyChange,
   removeGoalEvent: applyRemove,
   setAvailability,
+  chooseSports,
   // A repeated add leaves the stored one as it is, as TrainWise does.
   addInterruption: (tx, interruption) => {
     if (!valid(interruption)) return

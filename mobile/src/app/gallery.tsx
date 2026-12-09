@@ -25,6 +25,7 @@ import { WorkoutView } from '@/plan/workout-view'
 import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
+import { CheckList } from '@/ui/check-list'
 import { ChoiceList } from '@/ui/choice-list'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { DateField } from '@/ui/date-field'
@@ -32,7 +33,7 @@ import { ListRow } from '@/ui/list-row'
 import { NumberedSteps } from '@/ui/numbered-steps'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
-import { sportLabel } from '@/ui/sport'
+import { SPORT_FILLS, sportLabel } from '@/ui/sport'
 import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -233,6 +234,10 @@ export default function Gallery() {
   )
   const [hours, chooseHours] = useActionState(choose<number>, 6.5)
   const [gym, chooseGym] = useActionState(choose<boolean>, true)
+  const [sports, chooseSports] = useActionState(
+    choose<readonly ('running' | 'cycling')[]>,
+    ['running']
+  )
   const dark = theme === 'Dark'
 
   return (
@@ -440,6 +445,22 @@ export default function Gallery() {
               value={limit}
               onChange={act(chooseLimit)}
             />
+            <CheckList
+              label="Endurance"
+              choices={(['running', 'cycling'] as const).map((sport) => ({
+                value: sport,
+                title: sportLabel[sport],
+                dot: SPORT_FILLS[sport],
+              }))}
+              values={sports}
+              onToggle={(sport) =>
+                act(chooseSports)(
+                  sports.includes(sport)
+                    ? sports.filter((each) => each !== sport)
+                    : [...sports, sport]
+                )
+              }
+            />
           </Section>
 
           <Section title="Stepper and switch">
@@ -460,7 +481,7 @@ export default function Gallery() {
           </Section>
 
           <Section title="Setup steps">
-            <StepProgress step={1} of={3} />
+            <StepProgress step={1} of={4} />
             <NumberedSteps
               title="Three steps, about three minutes"
               steps={[

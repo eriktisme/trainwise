@@ -44,7 +44,7 @@ const command = <N extends CommandName>(
 
 type Connection = Awaited<ReturnType<typeof athletes.connectAs>>
 
-// Everything an Athlete can tell TrainWise or have it bring in: a Connection's Import, Activities, Thresholds, a Goal Event, Availability, time off, an approved Season Plan and the Workouts it sent, and the messages and Commands that carried them.
+// Everything an Athlete can tell TrainWise or have it bring in: a Connection's Import, Activities, Thresholds, a Goal Event, the Chosen Sports, Availability, time off, an approved Season Plan and the Workouts it sent, and the messages and Commands that carried them.
 const everythingOf = async (userId: string, connection: Connection) => {
   const draft = uuidv7()
   await athletes.importEnded(connection)
@@ -75,6 +75,7 @@ const everythingOf = async (userId: string, connection: Connection) => {
               doubleDays: [],
               gymAccess: false,
             }),
+            command('chooseSports', { sports: ['running', 'strength'] }),
             command('addInterruption', {
               id: uuidv7(),
               type: 'surgery',
@@ -93,6 +94,7 @@ const everythingOf = async (userId: string, connection: Connection) => {
     ).json()
   ).answers
   expect(answers.map(({ status }) => status)).toEqual([
+    'accepted',
     'accepted',
     'accepted',
     'accepted',

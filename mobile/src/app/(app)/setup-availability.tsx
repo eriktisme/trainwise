@@ -12,7 +12,7 @@ import { StepProgress } from '@/ui/step-progress'
 import { Text } from '@/ui/text'
 
 /**
- * The third and last step of setup: when the Athlete can usually train,
+ * The fourth and last step of setup: when the Athlete can usually train,
  * asked while their history arrives, since no plan fits without it.
  */
 export default function SetupAvailabilityScreen() {
@@ -27,7 +27,7 @@ export default function SetupAvailabilityScreen() {
       className="flex-1 bg-background pt-safe pb-safe"
     >
       <ScrollView contentContainerClassName="gap-4 px-4 pt-5 pb-4">
-        <StepProgress step={3} of={3} />
+        <StepProgress step={4} of={4} />
         <ImportNotice />
         <Text variant="title">When can you train?</Text>
         <Text variant="caption">

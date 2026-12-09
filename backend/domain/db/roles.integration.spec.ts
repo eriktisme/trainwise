@@ -310,14 +310,18 @@ describe('the API', () => {
 
   // An update that could set athlete_id or id would move a row to another Athlete.
   // An Interruption may be removed, since the Update sends them whole; Availability never is.
-  it('can read, add and change Availability and Interruptions, and remove an Interruption, but never move one', async () => {
+  it('can read, add and change Availability, Chosen Sports and Interruptions, and remove an Interruption, but never move one', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
     )
 
     expect(
       privileges.filter(({ table }) =>
-        ['athletes.availabilities', 'athletes.interruptions'].includes(table)
+        [
+          'athletes.availabilities',
+          'athletes.chosen_sports',
+          'athletes.interruptions',
+        ].includes(table)
       )
     ).toEqual([
       {
@@ -334,6 +338,21 @@ describe('the API', () => {
         table: 'athletes.availabilities',
         privilege: 'UPDATE',
         columns: 'double_days, gym_access, minutes_per_week, preferred_days',
+      },
+      {
+        table: 'athletes.chosen_sports',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.chosen_sports',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.chosen_sports',
+        privilege: 'UPDATE',
+        columns: 'sports',
       },
       {
         table: 'athletes.interruptions',
@@ -649,6 +668,16 @@ describe('the erasure', () => {
       },
       {
         table: 'athletes.availabilities',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.chosen_sports',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.chosen_sports',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

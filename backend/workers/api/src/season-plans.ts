@@ -112,7 +112,7 @@ const workoutForPhone = (
     : { ...shared, intervals: null, zone: zoneOf(main), steps }
 }
 
-// Only what the screens show: the engine's input and reasons stay on the server.
+// Only what the screens show: the engine's input, and every reason but the season's trade-offs, stay on the server.
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -188,6 +188,10 @@ const versionForPhone = (
     exerciseLists: lists,
     steps,
     targets: [...targets.values()],
+    tradeOffs: version.plan.tradeOffs.map(({ code, params }) => ({
+      code,
+      params,
+    })),
   }
 }
 

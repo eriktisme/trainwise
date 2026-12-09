@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { Activity } from './activities'
 import { GoalEvent } from './goal-events'
 import { Availability } from './availability'
+import { ChosenSports } from './chosen-sports'
 import { ImportProgress } from './imports'
 import { Interruption } from './interruptions'
 import { MissedWorkout } from './matches'
@@ -42,6 +43,11 @@ export const UpdatePage = z.object({
    * record; null until they first set it, and absent from an older API.
    */
   availability: Availability.nullable().optional(),
+  /**
+   * The Athlete's Chosen Sports, whole on every page, since they are one
+   * small record; null until they first choose, and absent from an older API.
+   */
+  chosenSports: ChosenSports.nullable().optional(),
   /**
    * Every Interruption, ended or not, whole on every page, since an Athlete
    * has few, so one they removed stops arriving; absent from an older API.

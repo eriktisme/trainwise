@@ -15,6 +15,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it, with its Training Load, from which the app works out Fitness and Fatigue, and its `match`, null on a day no approved Season Plan covers and absent from an older API.
 - `src/goal-events.ts`: `GoalEvent`, a Goal Event as an Update brings it, and the payloads of the Commands that add, change and remove a Goal Event, with its `Priority` and `Target`, as [Goal Events](#goal-events) describes.
 - `src/availability.ts`: `Availability`, when and how much the Athlete can usually train, `SetAvailability`, the payload of the command that replaces it, and `AvailabilityRefusal`, why the API refused one.
+- `src/chosen-sports.ts`: `ChosenSports`, the Sports the Athlete chose to train, from running, cycling and strength, `ChooseSports`, the payload of `chooseSports`, the command that replaces them, and `ChosenSportsRefusal`, why the API refused one; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#chosen-sports).
 - `src/interruptions.ts`: `Interruption`, a dated period that limits training, which the app shows as time off, the payloads `AddInterruption`, `ChangeInterruption`, `EndInterruption` and `RemoveInterruption`, and `InterruptionRefusal`.
   `COMMAND_PAYLOADS` names these payloads `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`.
   An Interruption carries its type, dates, restriction and, for a busy period, whether training eases back in afterwards, and nothing more, since an illness, injury or surgery is health data; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#availability-and-interruptions).
@@ -44,7 +45,7 @@ An Activity changed at Intervals.icu, such as renamed, comes again in full, and 
 When `hasMore` is true, the app asks again straight away with the page's cursor.
 A page holds up to 1,000 records, so even a 10,000-Activity history arrives in 10 pages, well inside the API's 60 Updates a minute.
 A 429 means the app asked too often: it tries again later and shows no failure.
-Availability and Interruptions come whole on every page instead, since there is one Availability and an Athlete has few Interruptions, and one the Athlete removed simply stops arriving, so a reinstalled phone gets them back from its first page.
+Availability, the Chosen Sports and Interruptions come whole on every page instead, since there is one Availability and one set of Chosen Sports and an Athlete has few Interruptions, and one the Athlete removed simply stops arriving, so a reinstalled phone gets them back from its first page.
 An Interruption carries its ID, type, dates, restriction and `easeBack` and nothing more, and the schema drops any other field the API might send.
 
 Thresholds and Zones are small and change rarely, so each page carries them whole, rather than as changes: the phone replaces what it held with them.
@@ -64,7 +65,7 @@ The cursor is opaque to the app, which stores it with the page's records in one 
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.
 
 A page carries `seasonPlans`, the current Season Plan, with when it was approved, and the newest Draft, each null when there is none, and never the Versions before them.
-A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a run's or ride's steps, a strength Workout's Exercises, and none of the engine's input or reasons.
+A Version is only the Phases, Weeks and Workouts the screens show: each Workout's ID, the one a Match names, its day, Sport, kind, Workout Template, minutes, Training Load, Goal Event, main set and Zone, a run's or ride's steps, a strength Workout's Exercises, and the season's trade-offs, but none of the engine's input or its other reasons.
 Each Exercise, a `PlannedExercise`, is its key, such as `back-squat`, which the phone names as it names a Workout Template, its sets, the reps or seconds of each, whether on each side, its rest, and either the kilograms to lift or the reps to leave in reserve; it leaves out the Hevy ID, which only the server needs.
 Dozens of strength Workouts in a season share a few lists of Exercises, so a Version carries each distinct list once, in `exerciseLists`, and a strength Workout names its list by its place there, `exerciseList`.
 A strength Workout drafted before Exercises were structured, or from an older API, has no `exerciseList`.
@@ -73,6 +74,8 @@ A step is its kind, its intensity and its minutes, left out when the step is the
 A set's repeats are the Workout's `intervals`: its work step is done that many times, and the recovery after it once fewer.
 A step's bands in the Athlete's own numbers depend only on the Sport and the intensity, since the Training Engine sets them from the Athlete's Thresholds, so a Version carries each Sport's and intensity's once, a `StepTargets` in `targets`.
 An API older than steps leaves them out, and the Workout screen then shows the main set alone.
+A Version's `tradeOffs` are what the season gives up and why, each a `PlannedTradeOff`: the engine's reason code, such as `goal-event-sport-added`, and the IDs and numbers it names, which the phone puts into words.
+The code is open text, so a phone skips a trade-off it has no words for, and an API older than trade-offs leaves them out.
 The budget is 100 KB for a season as both the current plan and the Draft, counted gzipped, since Cloudflare gzips or Brotli-compresses JSON for a phone that accepts it, as iOS always does, and `wrangler dev` does the same locally.
 The longest golden season, two-event, comes to 99,001 bytes, 14,750 gzipped, of which its steps and bands take about 6,700 and its Exercises about 2,900 before compression; the same plan stretched to a year comes to 158,845, 23,239 gzipped.
 That is still too much to send again every few seconds while an Import runs.

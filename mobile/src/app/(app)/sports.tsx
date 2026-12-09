@@ -1,0 +1,21 @@
+import { router } from 'expo-router'
+
+import { SportsForm } from '@/sports/sports-form'
+import { AfterFirstUpdate } from '@/update/first-update'
+import { Screen } from '@/ui/screen'
+import { Text } from '@/ui/text'
+
+/** Which Sports the Athlete's plan trains. */
+export default function SportsScreen() {
+  return (
+    <Screen title="What you train" back="Home">
+      <Text variant="caption">
+        Your plan trains only what is ticked. A goal event in a sport left out
+        still gets trained for.
+      </Text>
+      <AfterFirstUpdate what="the sports you chose before">
+        <SportsForm saveLabel="Save" onSaved={() => router.back()} />
+      </AfterFirstUpdate>
+    </Screen>
+  )
+}

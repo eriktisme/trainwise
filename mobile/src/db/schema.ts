@@ -1,10 +1,12 @@
 import type {
   ActivityMatch,
+  ChosenSport,
   GoalEventSport,
   InterruptionType,
   PlannedExercise,
   PlannedPhase,
   PlannedStep,
+  PlannedTradeOff,
   PreferredDay,
   Priority,
   Restriction,
@@ -229,6 +231,25 @@ export const confirmedAvailability = sqliteTable(
   (table) => [check('confirmed_availability_one_row', sql`${table.id} = 1`)]
 )
 
+const chosenSportsColumns = () => ({
+  id: integer('id').primaryKey(),
+  sports: text('sports', { mode: 'json' }).$type<ChosenSport[]>().notNull(),
+})
+
+/** The Sports the Athlete chose to train, in a single row, with their unsent change on top. */
+export const chosenSports = sqliteTable(
+  'chosen_sports',
+  chosenSportsColumns(),
+  (table) => [check('chosen_sports_one_row', sql`${table.id} = 1`)]
+)
+
+/** The Chosen Sports as TrainWise last confirmed them, which `chosen_sports` is rebuilt from. */
+export const confirmedChosenSports = sqliteTable(
+  'confirmed_chosen_sports',
+  chosenSportsColumns(),
+  (table) => [check('confirmed_chosen_sports_one_row', sql`${table.id} = 1`)]
+)
+
 // Only type, dates and restriction: an illness, injury or surgery is health data.
 const interruptionColumns = () => ({
   id: text('id').primaryKey(),
@@ -276,6 +297,11 @@ const seasonPlanColumns = () => ({
   /** The bands of its steps, once for each Sport and intensity. */
   targets: text('targets', { mode: 'json' })
     .$type<StepTargets[]>()
+    .notNull()
+    .default(sql`'[]'`),
+  /** What the season gives up and why, which a Draft shows before approval. */
+  tradeOffs: text('trade_offs', { mode: 'json' })
+    .$type<PlannedTradeOff[]>()
     .notNull()
     .default(sql`'[]'`),
 })

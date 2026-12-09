@@ -116,4 +116,10 @@ export interface PlanInput {
   readonly recentActivities: readonly RecentActivity[]
   /** What the Athlete lifted, to set each exercise's weight; absent or empty plans two reps in reserve instead. */
   readonly strengthHistory?: StrengthHistory
+  /**
+   * The Athlete's Chosen Sports. Absent for one who never chose, whose
+   * endurance Sports come from their Goal Events and recent Activities, and
+   * who gets strength whenever they can get to a gym.
+   */
+  readonly sports?: readonly PlannedSport[]
 }

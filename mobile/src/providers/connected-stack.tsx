@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 
 import { useAvailability } from '@/availability/availability-form'
+import { useChosenSports } from '@/sports/sports-form'
 import { useFirstUpdate } from '@/update/first-update'
 
 import { useIntervals } from './intervals'
@@ -14,6 +15,7 @@ export function ConnectedStack() {
   const sheet = useCSSVariable('--color-sheet')
   const firstUpdate = useFirstUpdate()
   const availability = useAvailability()
+  const chosenSports = useChosenSports()
   if (state.status === 'checking')
     return <View className="flex-1 bg-background" />
   const mustConnect = state.status === 'not connected' && state.required
@@ -22,24 +24,44 @@ export function ConnectedStack() {
     state.status === 'connected' &&
     firstUpdate === 'done' &&
     availability === undefined
+  // Asked the same way, before Availability, and once of an Athlete who set up before this step existed.
+  const mustChoose =
+    state.status === 'connected' &&
+    firstUpdate === 'done' &&
+    chosenSports === undefined
+  // Until then nothing says whether setup must ask, and tabs a guard takes away underneath leave their bar catching the next screen's taps.
+  const holding = state.status === 'connected' && firstUpdate === 'waiting'
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!mustConnect} redirectTo="/connect-intervals">
-        <Stack.Protected guard={!mustSayWhen} redirectTo="/setup-availability">
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="intervals" />
-          <Stack.Screen name="goal-events" />
-          <Stack.Screen name="goal-event" />
-          <Stack.Screen name="availability" />
-          <Stack.Screen name="time-off/index" />
-          <Stack.Screen name="time-off/add" />
-          <Stack.Screen name="time-off/[id]" />
-          <Stack.Screen name="workout/[id]" />
-          {/* Development builds only; a release build's link to /changes lands on Home. */}
-          <Stack.Protected guard={__DEV__} redirectTo="/">
-            <Stack.Screen name="changes" />
+        <Stack.Protected guard={!mustChoose} redirectTo="/setup-sports">
+          <Stack.Protected
+            guard={!mustSayWhen}
+            redirectTo="/setup-availability"
+          >
+            <Stack.Protected guard={!holding} redirectTo="/first-update">
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="intervals" />
+              <Stack.Screen name="goal-events" />
+              <Stack.Screen name="goal-event" />
+              <Stack.Screen name="availability" />
+              <Stack.Screen name="sports" />
+              <Stack.Screen name="time-off/index" />
+              <Stack.Screen name="time-off/add" />
+              <Stack.Screen name="time-off/[id]" />
+              <Stack.Screen name="workout/[id]" />
+              {/* Development builds only; a release build's link to /changes lands on Home. */}
+              <Stack.Protected guard={__DEV__} redirectTo="/">
+                <Stack.Screen name="changes" />
+              </Stack.Protected>
+            </Stack.Protected>
           </Stack.Protected>
+          {/* The last step of setup, reached once the Sports are chosen, so swiping back cannot skip it. */}
+          <Stack.Screen
+            name="setup-availability"
+            options={{ gestureEnabled: false }}
+          />
         </Stack.Protected>
         <Stack.Screen name="profile" />
         <Stack.Screen
@@ -55,15 +77,18 @@ export function ConnectedStack() {
             contentStyle: { backgroundColor: String(sheet) },
           }}
         />
-        {/* The last step of setup, so swiping back cannot skip it. */}
-        <Stack.Screen
-          name="setup-availability"
-          options={{ gestureEnabled: false }}
-        />
+        <Stack.Protected guard={holding} redirectTo="/">
+          <Stack.Screen
+            name="first-update"
+            options={{ gestureEnabled: false }}
+          />
+        </Stack.Protected>
+        {/* The third step of setup, so swiping back cannot skip it. */}
+        <Stack.Screen name="setup-sports" options={{ gestureEnabled: false }} />
       </Stack.Protected>
       {/* Open whether or not Intervals.icu is connected, since anyone may erase their account. */}
       <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
-      {/* Connecting leads on to checking the Thresholds, the second step of setup, once; its button leads on to the third. */}
+      {/* Connecting leads on to checking the Thresholds, the second step of setup, once; its button leads on to the third, choosing the Sports. */}
       <Stack.Protected guard={mustConnect} redirectTo="/check-thresholds">
         <Stack.Screen name="connect-intervals" />
       </Stack.Protected>

@@ -5,6 +5,7 @@ import {
 } from '@repo/contracts'
 import { and, eq, inArray } from 'drizzle-orm'
 
+import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import type { Apply } from '@/outbox/replay'
 import type { PhoneDatabase } from '@/update/update'
@@ -24,6 +25,7 @@ const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   exerciseLists: version.exerciseLists ?? [],
   steps: version.steps ?? [],
   targets: version.targets ?? [],
+  tradeOffs: version.tradeOffs ?? [],
 })
 
 // A Version never changes, so its ID and approval say whether the phone already holds it.
@@ -56,7 +58,7 @@ export const replaceSeasonPlans = (
     schema.confirmedSeasonPlanVersions,
     schema.seasonPlanVersions,
   ]) {
-    tx.delete(table).run()
+    clearTable(tx, table)
     for (const row of rows) tx.insert(table).values(row).run()
   }
 }

@@ -18,9 +18,10 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/home`, what Home shows: today in the Season Plan, the week at a glance and the training done, described under [Home](#home).
 - `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
-- `src/availability`, when and how much the Athlete can usually train, and its form, described under [When you can train and time off](#when-you-can-train-and-time-off).
+- `src/availability`, when and how much the Athlete can usually train, and its form, described under [What and when you train, and time off](#what-and-when-you-train-and-time-off).
+- `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
-- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval and what it changes, and each Workout's own screen, described under [The Season Plan](#the-season-plan).
+- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, and each Workout's own screen, described under [The Season Plan](#the-season-plan).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -223,16 +224,22 @@ So signing out after an erasure that began and never finished deletes the file t
 The decision logic lives in `src/account/erasure.ts`, with its spec, and `maestro/delete-account.yaml` walks through it.
 The confirming button uses the `danger` colour, red in both themes, which its label reads on at 6.5:1 in light and 6.9:1 in dark.
 
-## When you can train and time off
+## What and when you train, and time off
 
-A plan has to fit the Athlete's life, so they say when they can usually train, their Availability, and add time off, which the code calls an Interruption, as [`GLOSSARY.md`](../GLOSSARY.md) does.
-The rules behind both are in the [`athletes` context's README](../backend/domain/contexts/athletes/README.md#availability-and-interruptions), and each form follows them, in `src/availability/rules.ts` and `src/time-off/rules.ts`, so it says what is missing before TrainWise would refuse it.
+A plan has to fit the Athlete's life, so they say what they train, their Chosen Sports, when they can usually train, their Availability, and add time off, which the code calls an Interruption, as [`GLOSSARY.md`](../GLOSSARY.md) does.
+The rules behind them are in the [`athletes` context's README](../backend/domain/contexts/athletes/README.md#availability-and-interruptions), and each form follows them, in `src/sports/rules.ts`, `src/availability/rules.ts` and `src/time-off/rules.ts`, so it says what is missing before TrainWise would refuse it.
 
 - `trainwise://availability` edits the hours a week, the days and times of day, the days with room for two sessions, and the gym, saved as a whole with `setAvailability`.
-- `trainwise://setup-availability` is the same form as the third and last step of setup, after checking the Thresholds, and leads on to Home, with the Import's progress above it.
+- `trainwise://setup-availability` is the same form as the fourth and last step of setup, after choosing what to train, and leads on to Home, with the Import's progress above it.
   `src/providers/connected-stack.tsx` sends an Athlete with Intervals.icu connected back to it until they save, but only once the first Update shows nothing was saved, so a reinstalled phone is never sent there.
+- `trainwise://sports` chooses what the Athlete trains, their Chosen Sports: Run, Ride or both, and whether strength goes alongside, saved as a whole with `chooseSports`.
+- `trainwise://setup-sports` is the same choice as the third step of setup, after checking the Thresholds.
+  Until the Athlete has chosen, it ticks each Sport they trained at least twice in the last twelve weeks, and each with a Goal Event still ahead, by the rule in `src/sports/rules.ts`; while the Import has brought nothing yet, it says the history is arriving.
+  The same guard sends a connected Athlete there before Availability, so an Athlete who set up before this step existed is asked once, on its own, and lands back on Home.
+  Until a phone's first Update, such as after a reinstall, on a second phone or on upgrading to the build with this step, it shows `first-update`, a loading screen, rather than Home, so it asks only once TrainWise says there is no choice, and never opens tabs a guard would take away again: tabs taken away underneath leave their bar catching taps on the screen that replaces them.
+  The migration that added the Chosen Sports counts an upgraded phone as not yet updated for that reason.
 - `trainwise://time-off` lists time off, now and coming up, then past, and adds, changes, ends or removes it.
-  The account menu links to both screens.
+  The account menu links to all three editors.
 
 Time off asks for a type, dates and, for an illness, injury or surgery, what the doctor allows, never a diagnosis or a note.
 Only those types may run until the Athlete is cleared; a holiday, travel or a busy period always has dates.
@@ -336,6 +343,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
   It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
   The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
+  Under that, What it gives up lists the Draft's trade-offs, such as a Sport brought back for a Goal Event or strength left out without a gym, each put into words by `tradeOffLines` in `src/plan/trade-offs.ts` with the Goal Event or time off it names; one this build has no words for is left out.
 
 With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and runs an Update to bring the Draft back, or, with no Availability yet, the way to set it.
 While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.
@@ -502,6 +510,7 @@ The phone counts as updated only once it has every page, and remembers why the l
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
 It hears of a change through `watchTables` in `src/db/table-changes.ts`, which knows the database by the file name SQLite reports rather than the path it was opened at: SQLite follows symlinks, and on an iPhone, where the app's files sit under `/var`, a link to `/private/var`, the two differ, so screens once kept showing what they first read.
 Every screen reading the same query moves to the new answer in the same frame, through `changeStore` in `src/db/change-store.ts`, so a screen never sees a change before the layout that guards it: setup's last step once sent itself back to itself that way, and its first Save and finish did nothing.
+SQLite empties a table told to delete with no WHERE without calling the change hook that `useLiveQuery` rests on, so a screen would go on showing the rows; every whole-table delete goes through `clearTable` in `src/db/clear.ts` instead.
 A change the Athlete makes is saved on the phone at once and sent later, as [Sending changes](#sending-changes) describes.
 
 ### Sending changes

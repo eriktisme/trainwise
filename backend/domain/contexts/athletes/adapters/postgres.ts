@@ -10,15 +10,18 @@ import { currentAthlete } from '../queries/athlete'
 import type {
   AthleteProfiles,
   AthletesAvailability,
+  AthletesChosenSports,
   AthletesInterruptions,
   UsersAthlete,
 } from '../app/ports'
 import { availabilityOf } from '../queries/availability'
+import { chosenSportsOf } from '../queries/chosen-sports'
 import { INTERRUPTION } from '../queries/interruptions'
 import {
   athleteProfiles,
   athletes,
   availabilities,
+  chosenSports,
   erasedUsers,
   interruptions,
 } from './tables'
@@ -113,6 +116,18 @@ export const postgresAthletesAvailability = (
       .insert(availabilities)
       .values({ athleteId: athlete.athleteId, ...row })
       .onConflictDoUpdate({ target: availabilities.athleteId, set: row })
+  },
+})
+
+export const postgresAthletesChosenSports = (
+  athlete: AthleteScope
+): AthletesChosenSports => ({
+  read: () => chosenSportsOf(athlete),
+  set: async (sports) => {
+    await athlete.tx
+      .insert(chosenSports)
+      .values({ athleteId: athlete.athleteId, sports })
+      .onConflictDoUpdate({ target: chosenSports.athleteId, set: { sports } })
   },
 })
 

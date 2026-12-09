@@ -2,6 +2,7 @@ import type { CommandName, CommandPayload } from '@repo/contracts'
 import { asc, getTableColumns, inArray, sql } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 
+import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
@@ -32,6 +33,7 @@ const REPLAYED: readonly {
   { shown: schema.activities, confirmed: schema.confirmedActivities },
   { shown: schema.goalEvents, confirmed: schema.confirmedGoalEvents },
   { shown: schema.availability, confirmed: schema.confirmedAvailability },
+  { shown: schema.chosenSports, confirmed: schema.confirmedChosenSports },
   { shown: schema.interruptions, confirmed: schema.confirmedInterruptions },
   {
     shown: schema.seasonPlanVersions,
@@ -63,7 +65,7 @@ export const hasPending = (tx: PhoneDatabase): boolean =>
  */
 export const rebuild = (tx: PhoneDatabase, applies: AnyApplies): void => {
   for (const { shown, confirmed } of REPLAYED) {
-    tx.delete(shown).run()
+    clearTable(tx, shown)
     tx.run(
       sql`insert into ${shown} (${columnsOf(shown)}) select ${columnsOf(confirmed)} from ${confirmed}`
     )

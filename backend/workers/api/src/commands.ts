@@ -51,6 +51,7 @@ const COMMAND_HANDLERS = {
   changeGoalEvent: announcingPlanInputs(HANDLERS.changeGoalEvent),
   removeGoalEvent: announcingPlanInputs(HANDLERS.removeGoalEvent),
   setAvailability: announcingPlanInputs(HANDLERS.setAvailability),
+  chooseSports: announcingPlanInputs(HANDLERS.chooseSports),
   addInterruption: announcingPlanInputs(HANDLERS.addInterruption),
   changeInterruption: announcingPlanInputs(HANDLERS.changeInterruption),
   endInterruption: announcingPlanInputs(HANDLERS.endInterruption),

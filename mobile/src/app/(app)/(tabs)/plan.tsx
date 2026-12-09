@@ -20,6 +20,7 @@ import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
 import { DraftCard } from '@/plan/draft-card'
+import { tradeOffLines } from '@/plan/trade-offs'
 import {
   DRAFTING_TABLES,
   isDrafting,
@@ -193,6 +194,11 @@ export default function Plan() {
               onLook={() => startTransition(() => look(!looking))}
               onApprove={() => approve(draft.id)}
               today={today}
+              tradeOffs={tradeOffLines(draft.tradeOffs, {
+                goalEvents: events,
+                timeOff,
+                today,
+              })}
             />
           )}
           {view === 'Season' ? (
