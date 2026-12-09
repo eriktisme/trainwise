@@ -160,6 +160,15 @@ const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
      select id, athlete_id, 'declined' from drafted`,
     [athleteIds]
   )
+  // Their Activities show no moved Threshold, so each gets a declined Threshold Proposal.
+  await asOwner(
+    ownerUrl,
+    `insert into planning.threshold_proposal_answers
+       (proposal_id, athlete_id, sport, measure, current, proposed, evidence_through, answer, engine_version, engine_input)
+     select gen_random_uuid(), id, 'cycling', 'power', 250, 260, current_date, 'declined', '0', '{}'
+     from unnest($1::uuid[]) as id`,
+    [athleteIds]
+  )
 }
 
 const tokens = async () =>
