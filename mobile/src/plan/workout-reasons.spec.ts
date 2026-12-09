@@ -94,8 +94,8 @@ describe('why a Workout is in the plan, in words', () => {
       'running'
     )
 
-    expect(trains[1]).not.toMatch(/builds towards/)
-    expect(trains[2]).toMatch(/builds towards/)
+    expect(trains[0]).not.toMatch(/builds towards/)
+    expect(trains[1]).toMatch(/builds towards/)
     expect(effort[0]).not.toMatch(/goal event needs|Autumn marathon/)
     expect(effort[1]).toContain('Autumn marathon')
     expect(day[0]).not.toMatch(/fresh/)

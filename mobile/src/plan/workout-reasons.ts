@@ -108,7 +108,8 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, string>> = {
 
 /**
  * Why a Workout is in the plan, in plain words, from the reasons the Training
- * Engine recorded for it, in the engine's order within each question. A reason
+ * Engine recorded for it, in the engine's order within each question, with
+ * where it sits in its Phase last. A reason
  * this build has no words for is left out, and one naming a Goal Event or time
  * off since removed still reads, without its name.
  */
@@ -293,7 +294,12 @@ export const workoutReasonLines = (
   }
 
   const lines: Record<Group, string[]> = { trains: [], day: [], effort: [] }
-  for (const { code, params } of reasons) {
+  // Where it sits in its Phase comes last, after what the Workout itself is for.
+  const ordered = [
+    ...reasons.filter(({ code }) => code !== 'purpose'),
+    ...reasons.filter(({ code }) => code === 'purpose'),
+  ]
+  for (const { code, params } of ordered) {
     const words = WORDS[code]
     if (words !== undefined) lines[words[0]].push(words[1](params))
   }

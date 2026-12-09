@@ -295,8 +295,9 @@ describe('why this workout', () => {
       'Why Wednesday',
       'Why this hard and this long',
     ])
-    expect(parts[0]?.answer).toMatch(/^Threshold work/)
-    expect(parts[0]?.answer).toContain('hard workout')
+    expect(parts[0]?.answer).toMatch(
+      /^Threshold work.*hard workout.*Week 2 of 3/
+    )
   })
 
   it('says where it sits in its Phase once, and leaves out a question with no reasons', () => {
