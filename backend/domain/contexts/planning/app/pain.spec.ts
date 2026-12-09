@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { type PlanInput, planSeason } from '@/domain/engine'
+import { input } from '@/domain/engine/examples'
 import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 
 import {
@@ -15,9 +16,9 @@ import { reportPain } from './pain'
 import type { PainPorts } from './ports'
 
 // A hard run and strength on the Wednesday after the report, as the golden pain cases have.
-const season = SCENARIOS['two-event'] as PlanInput
+const twoEvent = SCENARIOS['two-event'] as PlanInput
 
-const inMemory = (approved = true) => {
+const inMemory = (approved = true, season = twoEvent) => {
   const first: SeasonPlanVersion = {
     id: 'first',
     basedOnId: null,
@@ -113,5 +114,14 @@ describe('reporting pain', () => {
 
     expect(eased.proposal).toEqual({ status: 'no season plan' })
     expect(reports).toHaveLength(1)
+  })
+
+  // Waits on #113, whose draftProposal trims the following Week under the ceiling an easing lowers.
+  it.fails("stops a whole Week for severe pain, even where that lowers the next Week's load limit", async () => {
+    const { ports } = inMemory(true, { ...input(), recentActivities: [] })
+
+    const eased = await reportPain(ports, pain({ severity: 'severe' }))
+
+    expect(eased.proposal).toEqual({ status: 'drafted' })
   })
 })

@@ -256,8 +256,8 @@ describe('the API', () => {
     ])
   })
 
-  // Removing deletes a Goal Event, so its details never stay; a Season Plan Version, a Proposal and their answers never change.
-  it('can remove a Goal Event, but never change its ID or Athlete, and only add Season Plan Versions, Proposals and their answers', async () => {
+  // Removing deletes a Goal Event, so its details never stay; a Season Plan Version, a Proposal, their answers and a Pain Report never change.
+  it('can remove a Goal Event, but never change its ID or Athlete, and only add Season Plan Versions, Proposals, their answers and Pain Reports', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
     )
@@ -283,6 +283,16 @@ describe('the API', () => {
         privilege: 'UPDATE',
         columns:
           'date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
+      },
+      {
+        table: 'planning.pain_reports',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.pain_reports',
+        privilege: 'SELECT',
+        columns: 'every column',
       },
       {
         table: 'planning.proposal_answers',
@@ -762,6 +772,16 @@ describe('the erasure', () => {
       },
       {
         table: 'planning.goal_events',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'planning.pain_reports',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.pain_reports',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

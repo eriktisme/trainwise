@@ -158,6 +158,30 @@ No Goal Event or Target overrides an Interruption or its Restriction: a Goal Eve
 
 These return-to-training numbers are our own conservative choice; the brief asks for a progressive return, and no single source sets them.
 
+## Pain
+
+When the Athlete reports pain, the plan stops pushing, as section 7 of the [product brief](../../../PRODUCT.md) asks under Medical boundaries: no diagnosis, no training through possible injury, a professional when it may matter, and no Goal Event above safety.
+A Pain Report, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, is where it hurts from a closed list, how much and whether it changes how the Athlete moves; the input carries the recent ones as `painReports`.
+`painEasings` turns each into a Restriction by a fixed rule, in `pain.ts`, so no model decides what is safe:
+
+| The report                                                       | Restriction   | Days, its own day included | See a professional |
+| ---------------------------------------------------------------- | ------------- | -------------------------- | ------------------ |
+| Severe, changing how they move, in the chest, or lasting a week  | `no-training` | 7                          | yes                |
+| Moderate, in the foot or ankle, shin or calf, knee, thigh or hip | `no-running`  | 5                          | no                 |
+| Moderate in the back or upper body                               | `easy-only`   | 5                          | no                 |
+| Mild                                                             | `easy-only`   | 3                          | no                 |
+
+- **Reported again.** A report made while an earlier one's Restriction still runs carries the stricter of the two on for its own days, so reporting pain again lengthens a Restriction and never lifts it.
+  Pain reported again a week or more after it began, without a day free of it, stops training and says to see a professional.
+- **Kept in every plan.** `planSeason` and `checkChange` treat each Restriction as an Interruption of its own, so every rule above keeps it and no Goal Event or Target loosens it: a Goal Event inside one is left out of the plan.
+  Its reasons name it as `pain` rather than `interruption`, so the app never looks for time off the Athlete never added.
+- **The easy days after.** After `no-training` the next 7 days are easy without long sessions or strength, as after an injury; after the others the next 3 days hold no hard session, as after a holiday.
+- **The Proposal.** `easePain(input, plan, pain, today)` drafts the changes that keep the plan inside the Restriction and its easy days, from the day after `today`, since today's Workout may already be done: each Workout a day no longer allows becomes an easy run or ride as long as the day allows, a ride where running is out, and a Goal Event, strength or a second session that day is taken out.
+  Its reasons are `pain-eased`, with the place, severity, Restriction and days, `pain-lengthened` when it carries an earlier one on, and `see-a-professional` whenever the Restriction is `no-training`.
+  The app words them, in fixed words that name no condition.
+
+The places, severities and numbers are our conservative defaults, not from a single source, and wait for the owner to revisit them as the [Owner choices](#owner-choices) do.
+
 ## Workout Templates
 
 Every Workout comes from a Workout Template in `templates.ts`, a proven structure whose repeats, durations and targets the engine sets.
@@ -313,6 +337,9 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 | `eased`                       | `from`                                            | Made easier by hand, from that Template                                                                                                                       |
 | `builds-back`                 | `ceiling`                                         | Trimmed under this load limit after a change took load from an earlier Week, so the load builds back gradually                                                |
 
+`restriction`, `easy-restart` and `goal-event-during-interruption` name a Pain Report's Restriction by `pain` instead of `interruption`.
+A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
+
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
 Before 1.5.0 a Workout carried only its role, such as `hard-session`, and the reasons of its day, and `goal-event` named the Goal Event by its name; Versions stored then keep them as they were.
 
@@ -403,11 +430,12 @@ All of them are unit tests, with no database.
 - `purity.spec.ts` checks that the engine's own files import only each other and read no clock, randomness, network or environment.
 - `check.spec.ts` tests checking a change, through `checkChange`.
 - `options.spec.ts` tests the Workout Options, through `optionsFor`, and `build-back.spec.ts` building back gradually.
-- `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint.
+- `pain.spec.ts` tests Pain Reports through `planSeason`, `painEasings` and `easePain`.
+- `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, which the fingerprint covers too.
 
 ## What it leaves out
 
-- Adapting to what happened, such as Missed Workouts, which is Stage 3; it only checks a change, as [Checking a change](#checking-a-change) describes.
+- Adapting to what happened, such as Missed Workouts, which is Stage 3; it checks a change, as [Checking a change](#checking-a-change) describes, and eases pain, as [Pain](#pain) does.
 - Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
@@ -433,6 +461,7 @@ All of them are unit tests, with no database.
 | `check.ts`       | Checking a change to a plan against the rules it must keep              |
 | `options.ts`     | The Workout Options: moving, swapping, shortening and easing a Workout  |
 | `build-back.ts`  | Trimming later Weeks after a change that takes load away                |
+| `pain.ts`        | Pain Reports into Restrictions, the Proposal easing them, their numbers |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources

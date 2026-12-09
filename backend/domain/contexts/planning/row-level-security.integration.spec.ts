@@ -11,6 +11,7 @@ import {
   draftProposal,
   draftSeasonPlan,
   keyedWorkoutsOf,
+  reportPain,
 } from '@/domain/contexts/planning'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
@@ -21,6 +22,7 @@ let connection: Connection
 let firstsVersion: string
 let firstsDraft: string
 let firstsProposal: string
+let firstsPain: string
 
 const asFirst = <T>(
   work: (athlete: Awaited<ReturnType<typeof signIn>>) => Promise<T>
@@ -78,6 +80,19 @@ beforeAll(async () => {
     })
     if (drafted.status !== 'drafted') throw new Error(drafted.status)
   })
+  firstsPain = uuidv7()
+  await asFirst((athlete) =>
+    reportPain(
+      athlete,
+      {
+        id: firstsPain,
+        area: 'knee',
+        severity: 'mild',
+        changesMovement: false,
+      },
+      { createdAt: new Date() }
+    )
+  )
   await asSecond(draftAndApprove)
 })
 
@@ -162,7 +177,7 @@ describe('Proposals and their answers', () => {
     )
 
     expect(seen).toEqual([])
-    expect(firsts).toEqual([{ id: firstsProposal }])
+    expect(firsts).toContainEqual({ id: firstsProposal })
   })
 
   it("cannot answer another Athlete's Proposal, even under the athlete's own ID", async () => {
@@ -175,5 +190,36 @@ describe('Proposals and their answers', () => {
     )
 
     expect(code).toBe('23503')
+  })
+})
+
+describe('Pain Reports', () => {
+  it("are only the athlete's own, and nobody changes or deletes one", async () => {
+    const seen = await asSecond(
+      async ({ tx }) =>
+        (
+          await tx.execute<{ id: string }>(
+            sql`select id from planning.pain_reports`
+          )
+        ).rows
+    )
+    const codes = []
+    for (const statement of [
+      sql`update planning.pain_reports set severity = 'severe'`,
+      sql`delete from planning.pain_reports`,
+    ])
+      codes.push(await asSecond(({ tx }) => codeOf(tx.execute(statement))))
+    const firsts = await asFirst(
+      async ({ tx }) =>
+        (
+          await tx.execute<{ id: string }>(
+            sql`select id from planning.pain_reports`
+          )
+        ).rows
+    )
+
+    expect(seen).toEqual([])
+    expect(codes).toEqual(['42501', '42501'])
+    expect(firsts).toEqual([{ id: firstsPain }])
   })
 })
