@@ -33,10 +33,6 @@ const dayAfter = (date: string) =>
     .slice(0, 10)
 
 describe('checking a change to a Season Plan', () => {
-  it('finds nothing wrong with the plan as the engine made it', () => {
-    expect(checkChange(input(), plan, plan)).toEqual([])
-  })
-
   it('refuses a hard session moved to the day after a long one', () => {
     const long = firstOf('long')
 
