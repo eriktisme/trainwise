@@ -1,6 +1,7 @@
 import type {
   LikelyThreshold,
   PlanInput,
+  Reason,
   SeasonPlan,
   ThresholdsInput,
 } from '@/domain/engine'
@@ -87,6 +88,34 @@ export interface AthletesPainReports {
   readonly add: (report: PainReport) => Promise<void>
   /** Those reported on the day or after it, oldest first. */
   readonly since: (day: string) => Promise<PainReport[]>
+}
+
+export interface MissedWorkoutPorts extends ProposalPorts {
+  readonly proposals: AthletesProposals & {
+    /** Those drafted on the day or after it, with their answers. */
+    readonly draftedSince: (
+      day: string
+    ) => Promise<(Proposal & { readonly answer: ProposalAnswer | null })[]>
+  }
+  /** The Athlete's Missed Workouts on these days, both included, from the training context. */
+  readonly missedWorkouts: (
+    from: string,
+    until: string
+  ) => Promise<
+    readonly {
+      readonly workoutId: string
+      readonly date: string
+      /** How it was answered without a Proposal, such as `skipped`; empty while it waits. */
+      readonly reasons: readonly unknown[]
+    }[]
+  >
+  /** Gives a Missed Workout the reasons it was answered with, without a Proposal. */
+  readonly noteMissed: (
+    workoutId: string,
+    reasons: readonly Reason[]
+  ) => Promise<void>
+  /** The ID of the Athlete's Workout with this key. */
+  readonly workoutIdOf: (key: string) => string
 }
 
 export interface PainPorts extends ProposalPorts {

@@ -10,6 +10,7 @@ import {
 } from '@/domain/engine'
 
 import fingerprints from './fingerprints.json'
+import { renderMissedSeason } from './missed'
 import { renderPainCases } from './pain'
 import { SCENARIOS } from './scenarios'
 import { renderThresholdCases } from './thresholds'
@@ -21,13 +22,14 @@ const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
   'goal-event',
 ])
 
-// What each Pain Report limits, the Proposal that eases it and each likely Threshold are decisions too.
+// What each Pain Report limits, the Proposal that eases it, each likely Threshold and how each Missed Workout is answered are decisions too.
 const rendered = [
   ...Object.entries(SCENARIOS).map(
     ([key, scenario]) => [key, renderPlan(planSeason(scenario))] as const
   ),
   ['pain', renderPainCases()] as const,
   ['thresholds', renderThresholdCases()] as const,
+  ['missed', renderMissedSeason()] as const,
 ]
 
 /*

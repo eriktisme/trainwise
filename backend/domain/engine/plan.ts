@@ -85,6 +85,11 @@ export type ReasonCode =
   | 'pain-eased'
   | 'pain-lengthened'
   | 'see-a-professional'
+  // A Missed Workout: how a Proposal answers it, and the Workout it puts in a later one's place
+  | 'missed-workout'
+  | 'rescheduled'
+  | 'makes-room'
+  | 'skipped'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

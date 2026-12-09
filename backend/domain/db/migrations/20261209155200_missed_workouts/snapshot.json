@@ -1,0 +1,72 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3b204010-ee07-4291-a370-ec34e621b51e",
+  "prevIds": [
+    "8a77adeb-b0dd-4427-b7fe-888f7852f633"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "planning",
+        "proposal_answer"
+      ],
+      "writes": [
+        "s|enum|planning.proposal_answer"
+      ],
+      "reads": [
+        "n|sch|planning"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "missed_workouts",
+        "reasons"
+      ],
+      "writes": [
+        "s|col|training.missed_workouts.reasons",
+        "n|col|training.missed_workouts.reasons",
+        "e|col|training.missed_workouts.reasons"
+      ],
+      "reads": [
+        "n|tbl|training.missed_workouts",
+        "n|sch|training"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "reasons",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"planning\",\"proposal_answer\"]",
+      "set": {
+        "values": [
+          "approved",
+          "declined",
+          "withdrawn"
+        ]
+      }
+    }
+  ]
+}

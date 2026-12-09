@@ -82,7 +82,8 @@ const without = (
 
 const round5 = (minutes: number): number => Math.round(minutes / 5) * 5
 
-const moved = (workout: Workout, date: Day, by: Reason): Workout => ({
+/** The Workout on another day, without the reasons for its old one. */
+export const moved = (workout: Workout, date: Day, by: Reason): Workout => ({
   ...workout,
   date,
   reasons: [...without(workout.reasons, DAY_CODES), by],
@@ -124,7 +125,8 @@ const shortenedIntervals = (
       }
 }
 
-const shortened = (workout: Workout): Workout | null => {
+/** An easy or long session at two thirds, or a hard one at its Template's shortest; null for one that cannot be shorter. */
+export const shortened = (workout: Workout): Workout | null => {
   if (workout.kind === 'goal-event' || workout.kind === 'strength') return null
   return 'repeats' in workout.main
     ? shortenedIntervals(workout)
@@ -197,8 +199,8 @@ const sizeOf = (w: Workout) =>
     ? { load: 0, minutes: 0 }
     : { load: w.trainingLoad, minutes: w.minutes }
 
-// The plan with each change made in its Week, each Week's totals moved by what it lost and gained.
-const withChanges = (
+/** The plan with each change made in its Week, each Week's totals moved by what it lost and gained. */
+export const withChanges = (
   plan: SeasonPlan,
   changes: readonly OptionChange[]
 ): SeasonPlan => {

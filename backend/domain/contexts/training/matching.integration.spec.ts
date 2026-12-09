@@ -16,6 +16,7 @@ import {
   activityChangesAfter,
   explainActivity,
   missedWorkoutsOf,
+  noteMissedWorkout,
   type PlannedWorkout,
   recordActivities,
   updatePositionOf,
@@ -24,6 +25,7 @@ import {
 import type { AthleteScope } from '@/domain/db/connection'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 
 import { postgresAthletesMatches } from './adapters/matches-postgres'
 import { matchActivities } from './app/match-activities'
@@ -32,6 +34,7 @@ const USER = 'user_synthetic_matching'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 let connection: Connection
+let ownerUrl: string
 // A second, so an answer can be given while a run holds the first.
 let other: Connection
 let first: PlannedWorkout
@@ -62,6 +65,16 @@ const matchAfterBoth = (athlete: AthleteScope) =>
     { from: first.date, until: second.date }
   )
 
+// The messages training recorded about a Workout, for planning to answer its Week.
+const announced = async (workout: PlannedWorkout) =>
+  (
+    await asOwner(
+      ownerUrl,
+      `select type from outbox.messages where payload->>'workoutId' = $1 order by created_at, id`,
+      [workout.id]
+    )
+  ).map(({ type }) => type)
+
 const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
   connection.asUser(USER, async (user) => work(await signIn(user)))
 
@@ -69,7 +82,9 @@ beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     without: ['api', 'jobs', 'intervals'],
   })
-  const { workerUrl } = await migratedDatabase(environment)
+  const database = await migratedDatabase(environment)
+  const { workerUrl } = database
+  ownerUrl = database.ownerUrl
   connection = await connect(workerUrl)
   other = await connect(workerUrl)
   const today = new Date().toISOString().slice(0, 10)
@@ -132,6 +147,10 @@ describe("a Synthetic Athlete's Workouts", () => {
       const before = await updatePositionOf(athlete)
       await recordActivities(athlete, [doneAs(first)])
       await matchAfterBoth(athlete)
+      // As planning answers a Missed Workout it skips without a Proposal.
+      await noteMissedWorkout(athlete, second.id, [
+        { code: 'skipped', params: { why: 'no-room' } },
+      ])
       return {
         changes: await activityChangesAfter(athlete, before, 100),
         missed: await missedWorkoutsOf(athlete),
@@ -150,9 +169,14 @@ describe("a Synthetic Athlete's Workouts", () => {
         comparison: expect.objectContaining({ completion: 'completed' }),
       }),
     ])
-    expect(missed.map((workout) => workout.workoutId)).toContain(second.id)
+    expect(
+      missed.find(({ workoutId }) => workoutId === second.id)
+    ).toMatchObject({
+      reasons: [{ code: 'skipped', params: { why: 'no-room' } }],
+    })
     expect(missed.map((workout) => workout.workoutId)).not.toContain(first.id)
     expect(done).toEqual([true, second.date === first.date])
+    expect(await announced(second)).toEqual(['workout missed'])
   })
 
   it('are no longer missed once their Activity arrives late, and matching again changes nothing', async () => {
@@ -167,6 +191,10 @@ describe("a Synthetic Athlete's Workouts", () => {
 
     expect(missed.map((workout) => workout.workoutId)).not.toContain(second.id)
     expect(again.changed).toBe(0)
+    expect(await announced(second)).toEqual([
+      'workout missed',
+      'workout no longer missed',
+    ])
   })
 
   it('wait for each other, an answer and a run, and a run never overwrites an answer', async () => {

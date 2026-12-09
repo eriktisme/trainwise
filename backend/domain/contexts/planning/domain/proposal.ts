@@ -41,7 +41,8 @@ export interface Proposal {
   readonly draftedAt: Date
 }
 
-export type ProposalAnswer = 'approved' | 'declined'
+/** A Proposal is withdrawn when what it answers changed before the Athlete did, such as a Workout no longer missed. */
+export type ProposalAnswer = 'approved' | 'declined' | 'withdrawn'
 
 /** Why changes cannot be made to a plan. */
 export type UnfitChange =

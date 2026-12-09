@@ -59,6 +59,8 @@ export type { Rating } from './app/rate-effort'
 export type { Matched } from './app/match-activities'
 export { MATCH_WINDOW_DAYS } from './app/match-activities'
 export { missedWorkoutsOf } from './queries/missed-workouts'
+export { noteMissedWorkout } from './adapters/missed-workouts-postgres'
+export type { MissedReason } from './app/ports'
 export { workoutDoneOn } from './queries/workouts-done'
 export {
   type ActivityChanges,

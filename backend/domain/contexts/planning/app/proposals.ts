@@ -194,6 +194,7 @@ export const approveProposal = async (
   // Approving it again, as a repeated Command does, changes nothing.
   if (proposal.answer === 'approved') return ACCEPTED
   if (proposal.answer === 'declined') return refused('proposal declined')
+  if (proposal.answer === 'withdrawn') return refused('proposal moved on')
   const current = await seasonPlans.current()
   if (current === null || current.id !== proposal.draftedAgainstId)
     return refused('proposal moved on')

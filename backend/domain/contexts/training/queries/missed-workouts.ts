@@ -2,19 +2,20 @@ import { and, asc, eq, gte } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
-import type { MissedWorkout } from '../app/ports'
+import type { MissedReason, MissedWorkout } from '../app/ports'
 import { missedWorkouts } from '../adapters/tables'
 
-/** The Athlete's Missed Workouts, earliest first, from a day on when given one. */
+/** The Athlete's Missed Workouts, earliest first, from a day on when given one, with how planning answered each without a Proposal. */
 export const missedWorkoutsOf = (
   { tx, athleteId }: AthleteScope,
   from?: string
-): Promise<MissedWorkout[]> =>
+): Promise<(MissedWorkout & { readonly reasons: readonly MissedReason[] })[]> =>
   tx
     .select({
       workoutId: missedWorkouts.workoutId,
       date: missedWorkouts.date,
       sport: missedWorkouts.sport,
+      reasons: missedWorkouts.reasons,
     })
     .from(missedWorkouts)
     .where(
