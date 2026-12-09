@@ -29,10 +29,12 @@ appId: dev.trainwise.app
     id: profile-running
 - takeScreenshot: profile-${THEME || 'default'}
 # Each Sport's heart rate zones push the next Sport below the fold.
+# A Sport with zones is taller than the screen, so it never shows whole.
 - scrollUntilVisible:
     element:
       id: profile-cycling
     direction: DOWN
+    visibilityPercentage: 10
 - takeScreenshot: profile-zones-${THEME || 'default'}
 - scroll
 - takeScreenshot: profile-heart-rate-zones-${THEME || 'default'}

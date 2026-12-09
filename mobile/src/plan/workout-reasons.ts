@@ -384,7 +384,10 @@ export const workoutReasonLines = (
   ]
   for (const { code, params } of ordered) {
     const words = WORDS[code]
-    if (words !== undefined) lines[words[0]].push(words[1](params))
+    if (words === undefined) continue
+    const line = words[1](params)
+    // Pain reported twice can ease the same days twice, which reads once.
+    if (!lines[words[0]].includes(line)) lines[words[0]].push(line)
   }
   return lines
 }
