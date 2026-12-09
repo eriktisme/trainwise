@@ -278,7 +278,7 @@ describe('what is on the watch and what was missed, on the phone', () => {
   const FAILED = '0193a1b2-0000-7000-8000-0000000000d2'
   const MISSED = '0193a1b2-0000-7000-8000-0000000000e1'
 
-  it('keeps the Deliveries and Missed Workouts each page carries, replacing them whole', async () => {
+  it('keeps the Deliveries, Missed Workouts and Workout Options each page carries, replacing them whole', async () => {
     const db = openDatabase()
     const { fetchPage } = api(
       {
@@ -308,6 +308,7 @@ describe('what is on the watch and what was missed, on the phone', () => {
               reasons: [{ code: 'skipped', params: { why: 'no-room' } }],
             },
           ],
+          workoutOptions: [{ workoutId: SENT, options: [] }],
         },
       },
       {
@@ -324,12 +325,14 @@ describe('what is on the watch and what was missed, on the phone', () => {
             },
           ],
           missedWorkouts: [],
+          workoutOptions: [],
         },
       }
     )
 
     await runUpdate({ db, fetchPage })
     const first = db.select().from(schema.missedWorkouts).all()
+    const options = db.select().from(schema.workoutOptions).all()
     await runUpdate({ db, fetchPage })
 
     expect(first).toEqual([
@@ -349,6 +352,8 @@ describe('what is on the watch and what was missed, on the phone', () => {
       },
     ])
     expect(db.select().from(schema.missedWorkouts).all()).toEqual([])
+    expect(options.map(({ workoutId }) => workoutId)).toEqual([SENT])
+    expect(db.select().from(schema.workoutOptions).all()).toEqual([])
   })
 
   it('keeps them when an older API says nothing about them', async () => {

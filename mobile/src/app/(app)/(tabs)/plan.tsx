@@ -44,6 +44,11 @@ import {
 import { canSend, watchRows, watchSummary } from '@/plan/watch'
 import { useIntervals } from '@/providers/intervals'
 import { WeekView } from '@/plan/week-view'
+import {
+  canChange,
+  readWorkoutOptions,
+  WORKOUT_OPTION_TABLES,
+} from '@/plan/workout-options'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -112,6 +117,7 @@ export default function Plan() {
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
+  const options = useLiveQuery(readWorkoutOptions, WORKOUT_OPTION_TABLES)
   const { state: intervals } = useIntervals()
   const availability = useAvailability()
   const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
@@ -229,6 +235,12 @@ export default function Plan() {
               }
               availability={availability}
               today={today}
+              // Only the approved plan changes by hand.
+              withOptions={
+                shown === current
+                  ? new Set(options.map(({ workoutId }) => workoutId))
+                  : new Set()
+              }
             />
           )}
         </>
@@ -247,6 +259,7 @@ function Week({
   watch,
   availability,
   today,
+  withOptions,
 }: {
   readonly plan: PlanRow
   readonly monday: string | null
@@ -261,6 +274,8 @@ function Week({
   readonly watch: string | undefined
   readonly availability: ReturnType<typeof useAvailability>
   readonly today: string
+  /** The Workouts the last Update brought options for. */
+  readonly withOptions: ReadonlySet<string>
 }) {
   const weeks = weeksOf(plan.phases, plan.exerciseLists)
   const season = seasonSpanOf(plan)
@@ -276,9 +291,20 @@ function Week({
         message="This plan has no training to show yet."
       />
     )
+  const done = doneOf(trained)
   return (
     <WeekView
       versionId={plan.id}
+      changeable={
+        new Set(
+          week.workouts.flatMap((w) =>
+            w.id !== undefined &&
+            canChange(w, withOptions, today, done.has(w.id))
+              ? [w.id]
+              : []
+          )
+        )
+      }
       week={week}
       isFirst={at === 0}
       isLast={at === weeks.length - 1}
@@ -295,7 +321,7 @@ function Week({
       goalEvents={facts}
       done={doneSeconds(trained, week)}
       track={{
-        done: doneOf(trained),
+        done,
         missed,
         waiting: trained.filter(({ match }) => match?.status === 'unmatched'),
       }}

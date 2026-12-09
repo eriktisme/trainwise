@@ -176,12 +176,38 @@ function WorkoutLine({
   )
 }
 
+function Change({
+  id,
+  title,
+}: {
+  readonly id: string
+  readonly title: string
+}) {
+  return (
+    <Pressable
+      testID="week-change"
+      accessibilityRole="button"
+      accessibilityLabel={`Change ${title}`}
+      onPress={() => router.push(`/change-workout/${id}`)}
+      className="min-h-11 justify-center self-start active:opacity-70"
+    >
+      <View className="rounded-lg border border-border px-2.5 py-1.5">
+        <NativeText className="font-sans text-xs font-semibold text-foreground">
+          Change
+        </NativeText>
+      </View>
+    </Pressable>
+  )
+}
+
 function Day({
   day,
   versionId,
+  changeable,
 }: {
   readonly day: WeekDay
   readonly versionId: string
+  readonly changeable: ReadonlySet<string>
 }) {
   const { fontScale } = useWindowDimensions()
   const stacked = stacks(fontScale)
@@ -244,27 +270,35 @@ function Day({
                 <WorkoutLine workout={workout} stacked={stacked} />
               </View>
             ) : (
-              <Pressable
+              // At the largest text sizes Change goes under the Workout, so the title keeps the width.
+              <View
                 key={workout.key}
-                testID="week-workout"
-                accessibilityRole="button"
-                accessibilityLabel={spokenWorkout(workout)}
-                accessibilityHint="Opens the workout"
-                onPress={() =>
-                  router.push({
-                    pathname: '/workout/[id]',
-                    params: { id, version: versionId },
-                  })
-                }
-                className="min-h-11 flex-row items-center gap-x-2 active:opacity-70"
+                className={`gap-x-2 ${stacked ? '' : 'flex-row items-center'}`}
               >
-                <WorkoutLine workout={workout} stacked={stacked} />
-                <Icon
-                  name="forward"
-                  className="size-4"
-                  colorClassName="accent-muted"
-                />
-              </Pressable>
+                <Pressable
+                  testID="week-workout"
+                  accessibilityRole="button"
+                  accessibilityLabel={spokenWorkout(workout)}
+                  accessibilityHint="Opens the workout"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/workout/[id]',
+                      params: { id, version: versionId },
+                    })
+                  }
+                  className="min-h-11 flex-1 flex-row items-center gap-x-2 active:opacity-70"
+                >
+                  <WorkoutLine workout={workout} stacked={stacked} />
+                  <Icon
+                    name="forward"
+                    className="size-4"
+                    colorClassName="accent-muted"
+                  />
+                </Pressable>
+                {changeable.has(id) ? (
+                  <Change id={id} title={workout.title} />
+                ) : null}
+              </View>
             )
           })}
           {day.waiting.map((activity) => (
@@ -279,6 +313,7 @@ function Day({
 /** One Week of the season, day by day, with its load by Sport, and the way to the Weeks either side. */
 export function WeekView({
   week,
+  changeable,
   isFirst,
   isLast,
   isThisWeek,
@@ -293,6 +328,8 @@ export function WeekView({
   versionId,
 }: {
   readonly week: SeasonWeek
+  /** The Workouts of the Week that can still change by hand, by ID. */
+  readonly changeable: ReadonlySet<string>
   /** The Version the Week comes from, which a Workout it opens names. */
   readonly versionId: string
   readonly isFirst: boolean
@@ -384,7 +421,12 @@ export function WeekView({
 
       <View>
         {daysOf(week, goalEvents, today, season, track).map((day) => (
-          <Day key={day.day} day={day} versionId={versionId} />
+          <Day
+            key={day.day}
+            day={day}
+            versionId={versionId}
+            changeable={changeable}
+          />
         ))}
       </View>
 

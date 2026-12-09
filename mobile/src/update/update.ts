@@ -5,6 +5,7 @@ import type {
   ImportProgress,
   Interruption,
   MissedWorkout,
+  WorkoutOptions,
   Thresholds,
   WorkoutDelivery,
   UpdatePage,
@@ -183,6 +184,19 @@ const replaceMissedWorkouts = (
   for (const row of rows) tx.insert(schema.missedWorkouts).values(row).run()
 }
 
+// Whole on the last page, so a Workout no longer open simply drops out.
+const replaceWorkoutOptions = (
+  tx: PhoneDatabase,
+  given: readonly WorkoutOptions[],
+  checkedAt: Date
+): void => {
+  clearTable(tx, schema.workoutOptions)
+  for (const { workoutId, options } of given)
+    tx.insert(schema.workoutOptions)
+      .values({ workoutId, options, checkedAt })
+      .run()
+}
+
 const readUpdateState = (db: PhoneDatabase) =>
   db
     .select()
@@ -291,6 +305,8 @@ export const storePage = (
     if (page.proposals !== undefined) replaceProposals(tx, page.proposals)
     if (page.thresholdProposals !== undefined)
       replaceThresholdProposals(tx, page.thresholdProposals)
+    if (page.workoutOptions !== undefined)
+      replaceWorkoutOptions(tx, page.workoutOptions, now)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

@@ -23,6 +23,7 @@ import m0019 from './20261209115358_workout-reasons/migration.sql';
 import m0020 from './20261209121059_proposals/migration.sql';
 import m0021 from './20261209160851_missed-reasons/migration.sql';
 import m0022 from './20261209182456_threshold-proposals/migration.sql';
+import m0023 from './20261209192908_workout-options/migration.sql';
 
   export default {
     migrations: {
@@ -48,7 +49,8 @@ import m0022 from './20261209182456_threshold-proposals/migration.sql';
 "20261209115358_workout-reasons": m0019,
 "20261209121059_proposals": m0020,
 "20261209160851_missed-reasons": m0021,
-"20261209182456_threshold-proposals": m0022
+"20261209182456_threshold-proposals": m0022,
+"20261209192908_workout-options": m0023
 }
   }
   
