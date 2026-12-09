@@ -63,10 +63,37 @@ export default (): ExpoConfig => ({
   version: '0.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
-  ios: { bundleIdentifier: BUNDLE_ID, supportsTablet: false },
-  android: { package: BUNDLE_ID },
+  // Drawn by scripts/icons.mjs; run `pnpm icons` after changing the mark.
+  icon: './assets/icon.png',
+  ios: {
+    bundleIdentifier: BUNDLE_ID,
+    supportsTablet: false,
+    icon: {
+      light: './assets/icon.png',
+      dark: './assets/icon-dark.png',
+      tinted: './assets/icon-tinted.png',
+    },
+  },
+  android: {
+    package: BUNDLE_ID,
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      monochromeImage: './assets/adaptive-icon-monochrome.png',
+      backgroundColor: '#1d4ed8',
+    },
+  },
   plugins: [
     'expo-router',
+    // The page colours are --color-background in src/global.css.
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash.png',
+        imageWidth: 200,
+        backgroundColor: '#ffffff',
+        dark: { image: './assets/splash-dark.png', backgroundColor: '#0f0f11' },
+      },
+    ],
     'expo-secure-store',
     [
       'expo-font',

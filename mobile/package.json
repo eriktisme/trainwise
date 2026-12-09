@@ -10,6 +10,7 @@
     "doctor": "npx -y expo-doctor@latest",
     "e2e": "node scripts/e2e.mjs",
     "e2e:gallery": "maestro test --test-output-dir screenshots/default maestro/gallery.yaml && xcrun simctl ui booted content_size accessibility-extra-extra-extra-large && maestro test --test-output-dir screenshots/largest -e SIZE=largest maestro/gallery.yaml; status=$?; xcrun simctl ui booted content_size large; exit $status",
+    "icons": "node scripts/icons.mjs",
     "lint": "oxlint .",
     "tests": "vitest run --config vitest.unit.mts",
     "type-check": "tsc --noEmit",
@@ -35,6 +36,7 @@
     "expo-network": "58.0.6",
     "expo-router": "58.0.34",
     "expo-secure-store": "58.0.3",
+    "expo-splash-screen": "58.0.15",
     "expo-sqlite": "58.0.18",
     "expo-status-bar": "58.0.5",
     "expo-web-browser": "58.1.0",
@@ -53,6 +55,7 @@
   },
   "devDependencies": {
     "@repo/config": "workspace:*",
+    "@resvg/resvg-js": "2.6.2",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "catalog:",
     "@types/react": "19.3.3",
