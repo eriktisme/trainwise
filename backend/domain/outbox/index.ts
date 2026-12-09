@@ -34,6 +34,8 @@ export const MESSAGE_TYPES = [
   'match activities',
   'sync hevy workouts',
   'measure activities',
+  'workout missed',
+  'workout no longer missed',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]

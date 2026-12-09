@@ -68,11 +68,21 @@ const fromMatch = (match: Match) =>
         comparison: null,
       }
 
+const MISSED = { workoutId: missedWorkouts.workoutId, date: missedWorkouts.date }
+
 // Filters by Athlete even though row-level security would too, so either alone holds.
 export const postgresAthletesMatches = (
   scope: AthleteScope
 ): AthletesMatches => {
   const { tx, athleteId } = scope
+  // One message for each Workout marked or unmarked, so planning answers its Week.
+  const announce = async (
+    type: 'workout missed' | 'workout no longer missed',
+    workouts: readonly { workoutId: string; date: string }[]
+  ) => {
+    for (const { workoutId, date } of workouts)
+      await recordMessage(scope, { type, payload: { workoutId, date } })
+  }
   const select = () =>
     tx
       .select({
@@ -242,25 +252,31 @@ export const postgresAthletesMatches = (
         gte(missedWorkouts.date, from),
         lte(missedWorkouts.date, until)
       )
-      await tx.delete(missedWorkouts).where(
-        missed.length === 0
-          ? inRange
-          : and(
-              inRange,
-              notInArray(
-                missedWorkouts.workoutId,
-                missed.map((workout) => workout.workoutId)
+      const unmarked = await tx
+        .delete(missedWorkouts)
+        .where(
+          missed.length === 0
+            ? inRange
+            : and(
+                inRange,
+                notInArray(
+                  missedWorkouts.workoutId,
+                  missed.map((workout) => workout.workoutId)
+                )
               )
-            )
-      )
+        )
+        .returning(MISSED)
+      await announce('workout no longer missed', unmarked)
       if (missed.length === 0) return
-      await tx
+      const marked = await tx
         .insert(missedWorkouts)
         .values(missed.map((workout) => ({ ...workout, athleteId })))
         .onConflictDoNothing({ target: missedWorkouts.workoutId })
+        .returning(MISSED)
+      await announce('workout missed', marked)
     },
     unmarkMissed: async (workoutId) => {
-      await tx
+      const unmarked = await tx
         .delete(missedWorkouts)
         .where(
           and(
@@ -268,6 +284,8 @@ export const postgresAthletesMatches = (
             eq(missedWorkouts.workoutId, workoutId)
           )
         )
+        .returning(MISSED)
+      await announce('workout no longer missed', unmarked)
     },
   }
 }

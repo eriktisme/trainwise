@@ -44,6 +44,7 @@ import {
   askForDailyMatching,
   deliverMatchActivities,
 } from './matching'
+import { deliverMissedWorkout } from './missed-workouts'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 import {
@@ -209,6 +210,10 @@ const deliveriesOf = (
       intervalsBudget(env),
       message
     ),
+  'workout missed': (connection, message) =>
+    deliverMissedWorkout(connection, message),
+  'workout no longer missed': (connection, message) =>
+    deliverMissedWorkout(connection, message),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
