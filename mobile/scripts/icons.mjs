@@ -20,9 +20,12 @@ const chevron = (a, left, right) =>
 
 const FAINTEST = 0.7
 
+const fill = (colour) => `fill="${colour}"`
+
+const channels = (hex) =>
+  [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+
 const mix = (colour, under, amount) => {
-  const channels = (hex) =>
-    [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
   const [a, b] = [channels(colour), channels(under)]
   return `#${a
     .map((c, i) =>
@@ -40,7 +43,6 @@ const mix = (colour, under, amount) => {
  * Android's monochrome icon is only a shape, so there it keeps the transparency.
  */
 const mark = ([t1, t2, t3], under) => {
-  const fill = (colour) => `fill="${colour}"`
   const faintest = under
     ? fill(mix(t3, under, FAINTEST))
     : `${fill(t3)} fill-opacity="${FAINTEST}"`
