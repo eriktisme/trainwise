@@ -57,6 +57,7 @@ const COMMAND_HANDLERS = {
   changeInterruption: announcingPlanInputs(HANDLERS.changeInterruption),
   endInterruption: announcingPlanInputs(HANDLERS.endInterruption),
   removeInterruption: announcingPlanInputs(HANDLERS.removeInterruption),
+  reportPain: announcingPlanInputs(HANDLERS.reportPain),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 // Only locally, for the tests: anyone signed in could fill a deployed outbox, or their plan, with them.

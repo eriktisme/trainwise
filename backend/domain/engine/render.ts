@@ -22,7 +22,7 @@ const reasonText = ({ code, params }: Reason): string => {
   return parts.length === 0 ? code : `${code}(${parts.join(' ')})`
 }
 
-const reasonsText = (reasons: readonly Reason[]): string =>
+export const reasonsText = (reasons: readonly Reason[]): string =>
   reasons.length === 0 ? '' : `  [${reasons.map(reasonText).join(', ')}]`
 
 const pace = (seconds: number): string =>
@@ -68,7 +68,7 @@ const exerciseText = (exercise: Exercise): string => {
   return `${exercise.name} ${same ? `${sets.length}x${sets[0]}` : sets.join('/')}${exercise.eachSide ? ' each side' : ''}${weight} rest ${exercise.restSeconds}s`
 }
 
-const workoutText = (workout: Workout): string => {
+export const workoutText = (workout: Workout): string => {
   const day = `${SHORT_WEEKDAYS[weekdayIndex(dayNumber(workout.date))]} ${workout.date}`
   if (workout.kind === 'goal-event')
     return `    ${day}  ${workout.sport.padEnd(8)} GOAL EVENT ${workout.goalEventId}${reasonsText(workout.reasons)}`

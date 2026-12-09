@@ -385,6 +385,8 @@ See every change and why opens `trainwise://proposal/<id>`, which lists every ch
 
 `readProposals` reads them all, answered ones included, and `readWaitingProposals` the ones not yet answered.
 Only TrainWise drafts a Proposal, so a development build's `trainwise://changes` asks the local API for one with `draftTestProposal`, and `maestro/proposal.yaml` reads one, declines it, and approves the next.
+`chooseWorkoutOption` changes nothing on the phone, since only the Training Engine drafts: the Proposal it asks for arrives with an Update.
+The Update's `workoutOptions` are not kept yet; #117 shows them.
 
 ### Planned versus done
 

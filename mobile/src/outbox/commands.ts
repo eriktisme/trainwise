@@ -107,4 +107,8 @@ export const COMMAND_APPLIES = {
   declineProposal: applyDeclineProposal,
   // Only TrainWise drafts, so the Proposal arrives with an Update.
   draftTestProposal: () => undefined,
+  // Only the Training Engine drafts, so the Proposal arrives with an Update.
+  chooseWorkoutOption: () => undefined,
+  // Only the Training Engine eases pain, so its Proposal arrives with an Update.
+  reportPain: () => undefined,
 } satisfies Applies

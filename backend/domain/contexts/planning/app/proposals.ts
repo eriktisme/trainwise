@@ -1,13 +1,17 @@
 import {
+  buildBackGradually,
   checkChange,
   ENGINE_VERSION,
+  type PlanInput,
   planSeason,
   type Reason,
+  type SeasonPlan,
   type Violation,
 } from '@/domain/engine'
 
 import {
   applyChanges,
+  type Changed,
   redraftIdOf,
   tooLarge,
   keyedChangesOf,
@@ -45,6 +49,38 @@ export type ProposalDrafted =
 const DRAFTED: ProposalDrafted = { status: 'drafted' }
 
 /**
+ * The changes with the Workouts of later Weeks trimmed, when they only take
+ * load away, so the plan never ramps faster than the load limit from the
+ * lower base; every drafter gets it, since every Proposal is drafted here.
+ */
+export const withBuildBack = (
+  input: PlanInput,
+  plan: SeasonPlan,
+  changes: readonly WorkoutChange[],
+  today: string
+): { changes: readonly WorkoutChange[]; changed: Changed } | UnfitChange => {
+  const changed = applyChanges(plan, changes, today)
+  if (typeof changed === 'string') return changed
+  const trims = buildBackGradually(input, plan, changed.plan)
+  if (trims.length === 0) return { changes, changed }
+  // A trim only changes a Workout the change left alone, which keeps the key it had.
+  const keyOf = new Map(
+    keyedWorkoutsOf(changed.plan).map(({ key, workout }) => [workout, key])
+  )
+  const all = [
+    ...changes,
+    ...trims.map(({ from, to }) => ({
+      before: keyOf.get(from) ?? null,
+      after: to,
+    })),
+  ]
+  const trimmed = applyChanges(plan, all, today)
+  return typeof trimmed === 'string'
+    ? trimmed
+    : { changes: all, changed: trimmed }
+}
+
+/**
  * Drafts a Proposal against the current Season Plan, once the Training
  * Engine finds that its changes break no rule the plan kept, under the
  * Athlete's inputs as they are now, such as an Interruption reported since
@@ -72,20 +108,24 @@ export const draftProposal = async (
   const current = await seasonPlans.current()
   if (current === null)
     return { status: 'not drafted', reason: 'no season plan' }
-  const changed = applyChanges(current.plan, changes, await ports.today())
-  if (typeof changed === 'string')
-    return { status: 'not drafted', reason: changed }
+  const today = await ports.today()
+  const unfit = applyChanges(current.plan, changes, today)
+  if (typeof unfit === 'string') return { status: 'not drafted', reason: unfit }
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null)
     return { status: 'not drafted', reason: 'no availability' }
-  const violations = checkChange(input, current.plan, changed.plan)
+  const made = withBuildBack(input, current.plan, changes, today)
+  if (typeof made === 'string') return { status: 'not drafted', reason: made }
+  if (tooLarge(made.changes, reasons))
+    return { status: 'not drafted', reason: 'too large' }
+  const violations = checkChange(input, current.plan, made.changed.plan)
   if (violations.length > 0) return { status: 'rejected', violations }
   await proposals.add({
     id,
     draftedAgainstId: current.id,
     engineVersion: ENGINE_VERSION,
     input,
-    changes,
+    changes: made.changes,
     reasons,
   })
   return DRAFTED

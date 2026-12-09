@@ -29,6 +29,10 @@ It grows one shape at a time as endpoints and sync commands arrive.
   Its Workouts name their steps, exercises and reasons in its own `steps`, `targets`, `exerciseLists` and `workoutReasons`, as a Version's do in its `reasons`, since `reasons` is why the Proposal itself is made.
   The API never sends a Proposal these caps would refuse, so one oversized Proposal cannot stop every Update.
   `ApproveProposal` and `DeclineProposal` are the payloads `COMMAND_PAYLOADS` names `approveProposal` and `declineProposal`; the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#proposals).
+- `src/workout-options.ts`: `WorkoutOptions`, the checked ways to change one Workout by hand, each a `WorkoutOption`: its kind, `move`, `swap`, `shorten` or `ease`, the day the Workout would be on, the other Workout of a swap, the Workout's minutes and Training Load and its Week's once changed, and `breaks`, the rules it would break, empty when it is offered.
+  `ChooseWorkoutOption` is the payload of `chooseWorkoutOption`, which names one of them and the ID of the Proposal it drafts; the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#workout-options).
+- `src/pain.ts`: `ReportPain`, the payload of `reportPain`, what the Athlete says hurts: where, as a `PainArea` from a closed list, how much, as a `PainSeverity`, and whether it changes how they move, with no words of their own, since it is health data.
+  The API eases the coming days with a Proposal and never names a diagnosis; the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#pain).
 - `src/matches.ts`: `ActivityMatch`, what became of an Activity on a day an approved Season Plan covers, which each Activity in an Update carries as `match`: `matched` to a Workout without asking, `unmatched` and waiting for the Athlete, or their answer, `replaced`, `extra` or `not-training`.
   A matched or replacing one carries the Workout's ID and date and its `Comparison`: the whole Workout's time and Training Load, and each step's time, pace, power, heart rate and Training Load, each an `Amount` or an `InBand` with a `Verdict` of `under`, `on-target` or `over`, where under is shorter, slower or lower.
   `ExplainActivity` is the payload of `explainActivity`, the Athlete's answer to an unmatched Activity, and `MatchRefusal` names why one was refused.
@@ -107,6 +111,11 @@ Both are absent from an older API, which leaves what the phone has.
 `proposals` come whole on every page too: those the Athlete may still approve, drafted against the current Season Plan and not yet answered.
 One approved, declined or drafted against an older Version stops arriving, so the set needs no list of removed IDs.
 It is absent from an older API, which leaves what the phone has, and an older app drops the field, since a schema keeps only the fields it names.
+
+`workoutOptions` come whole on an Update's last page, the one with `hasMore` false, since checking every option costs the API time; a page without them leaves what the phone has.
+They are the [Workout Options](../../GLOSSARY.md) of each Workout from tomorrow to the end of next Week, at most 30 Workouts, each with its offered and left-out options.
+An option no longer possible simply stops arriving, and a kind or a broken rule is any short word, so a new one never stops an older phone's Update.
+It is absent from an older API.
 
 Every page also carries `import`, the Import as it stands right now rather than a change since the cursor, so the phone shows its progress with no signal and from any page.
 It is `null` when there is no Import, such as before connecting Intervals.icu or after disconnecting, and the phone then forgets the one it kept.

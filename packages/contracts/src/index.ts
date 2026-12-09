@@ -89,6 +89,7 @@ export {
   SeasonPlanVersion,
   StepTargets,
 } from './season-plans'
+export { PainArea, PainSeverity, ReportPain } from './pain'
 export {
   ApproveProposal,
   DeclineProposal,
@@ -97,3 +98,8 @@ export {
 } from './proposals'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
 export { TIME_ZONE_HEADER, UpdatePage } from './updates'
+export {
+  ChooseWorkoutOption,
+  WorkoutOption,
+  WorkoutOptions,
+} from './workout-options'

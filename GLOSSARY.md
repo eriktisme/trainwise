@@ -75,6 +75,11 @@ _Avoid_: target event, key event, focus event
 A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**.
 _Avoid_: recommendation, suggestion, plan change
 
+**Workout Option**:
+One way the **Athlete** may change a **Workout** by hand: move it to another day of its **Week**, swap days with another **Workout**, shorten it or make it easier.
+The **Training Engine** checks each one first, so only those that break no rule are offered, and choosing one drafts a **Proposal**.
+_Avoid_: adjustment, alternative, change option
+
 **Scenario**:
 A "what if" explored on a copy of the **Season Plan**, which never changes the real one.
 It may lead to a **Proposal**.
@@ -98,9 +103,14 @@ On screen it is called time off, a plainer word for the person reading it; code 
 _Avoid_: absence, break, exception
 
 **Restriction**:
-What the **Athlete** may still do during an illness, injury or surgery **Interruption**, from one closed list: no training, no running, easy only, or easy cycling only.
+What the **Athlete** may still do during an illness, injury or surgery **Interruption**, or in the days after a **Pain Report**, from one closed list: no training, no running, easy only, or easy cycling only.
 No **Goal Event** or **Target** overrides it.
 _Avoid_: limitation, medical note
+
+**Pain Report**:
+What the **Athlete** says hurts: where, from a closed list, how much, mild, moderate or severe, and whether it changes how they move.
+It is their own account, kept apart from what was measured, and TrainWise never names a diagnosis from it; the **Training Engine** turns it into a **Restriction** for the coming days and a **Proposal** that applies it.
+_Avoid_: injury report, symptom, complaint, niggle
 
 ## Training
 

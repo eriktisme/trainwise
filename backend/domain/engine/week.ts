@@ -798,6 +798,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
       reasons: [
         request.purpose,
         reason('goal-event', { goalEvent: event.id, priority: event.priority }),
+        ...rule.confirm,
       ],
     }))
   )
