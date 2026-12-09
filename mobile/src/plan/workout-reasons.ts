@@ -83,6 +83,9 @@ const SPORT_WORDS: Readonly<Record<string, string>> = {
   cycling: 'cycling',
 }
 
+const sport = (params: Params) =>
+  SPORT_WORDS[text(params, 'sport')] ?? text(params, 'sport')
+
 const PRIORITY_WORDS: Readonly<Record<Priority, string>> = {
   A: 'an A',
   B: 'a B',
@@ -119,8 +122,6 @@ export const workoutReasonLines = (
       ? 'your time off'
       : `your time off from ${day(found.startsOn)}`
   }
-  const sport = (params: Params) =>
-    SPORT_WORDS[text(params, 'sport')] ?? text(params, 'sport')
 
   const WORDS: Readonly<
     Record<string, readonly [Group, (params: Params) => string]>

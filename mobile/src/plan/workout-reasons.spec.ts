@@ -20,6 +20,11 @@ const purpose = (goalEvent: string): PlannedReason => ({
   params: { phase: 'build', weekKind: 'loading', week: 3, weeks: 8, goalEvent },
 })
 
+const around = (days: number): PlannedReason => ({
+  code: 'around-goal-event',
+  params: { goalEvent: MARATHON, days },
+})
+
 describe('why a Workout is in the plan, in words', () => {
   it('answers each question from the reasons its Version holds, and skips one it has no words for', () => {
     const version: PlannedReason[] = [
@@ -44,11 +49,6 @@ describe('why a Workout is in the plan, in words', () => {
   })
 
   it('tells the days before a Goal Event from the days after it', () => {
-    const around = (days: number): PlannedReason => ({
-      code: 'around-goal-event',
-      params: { goalEvent: MARATHON, days },
-    })
-
     const { day } = workoutReasonLines([around(-2), around(2)], facts)
 
     expect(day[0]).toMatch(/before/)
