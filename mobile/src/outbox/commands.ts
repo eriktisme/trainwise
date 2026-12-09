@@ -105,4 +105,6 @@ export const COMMAND_APPLIES = {
   rateEffort: applyRateEffort,
   approveProposal: applyApproveProposal,
   declineProposal: applyDeclineProposal,
+  // Only TrainWise drafts, so the Proposal arrives with an Update.
+  draftTestProposal: () => undefined,
 } satisfies Applies

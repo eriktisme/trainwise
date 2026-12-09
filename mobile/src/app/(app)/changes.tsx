@@ -2,7 +2,8 @@ import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
-import { saveChange } from '@/outbox/send'
+import { newId, saveChange } from '@/outbox/send'
+import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -11,7 +12,7 @@ import { Text } from '@/ui/text'
  * Saves a change that does nothing, so the outbox can be tried before any
  * screen makes real changes. Development builds only, like the gallery:
  * `src/providers/connected-stack.tsx` guards it with `__DEV__`, and only the
- * local API accepts the noop Command.
+ * local API accepts the noop and draftTestProposal Commands.
  */
 export default function TryAChange() {
   const db = useDatabase()
@@ -32,6 +33,18 @@ export default function TryAChange() {
           variant="outline"
         />
       </View>
+      <Button
+        label="Propose a change to my plan"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'draftTestProposal',
+            payload: { id: newId() },
+          })
+          // An Update sends first, then brings the Proposal TrainWise drafted.
+          return updateNow(db)
+        }}
+      />
       <ChangesNotice />
     </Screen>
   )

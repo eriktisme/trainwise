@@ -1,0 +1,274 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { View } from 'react-native'
+
+import type { Database } from '@/db/database'
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { updateState } from '@/db/schema'
+import {
+  ProposalAnswered,
+  spokenChange,
+  spokenWeek,
+  useProposalAnswers,
+  useProposalViews,
+} from '@/plan/proposal-card'
+import type { ProposalChange, ProposalSide } from '@/plan/proposal-view'
+import { updateNow } from '@/update/background'
+import { screenState } from '@/update/screen-state'
+import { Button } from '@/ui/button'
+import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
+import { Screen } from '@/ui/screen'
+import { SPORT_FILLS } from '@/ui/sport'
+import { EmptyState, ErrorState } from '@/ui/states'
+import { Text } from '@/ui/text'
+import { Waiting } from '@/ui/waiting'
+
+const UPDATE_TABLES = [updateState]
+const readUpdate = (db: Database) => db.select().from(updateState).get()
+
+const TITLE = 'A change to your plan'
+
+/** A Proposal with every change it makes, why, and what it does to the Week, read from the phone so it opens offline. */
+export default function ProposalScreen() {
+  const { id, from } = useLocalSearchParams<{
+    id: string
+    /** The screen it was opened from, such as Home, for the link back. */
+    from?: string
+  }>()
+  const back = from ?? 'Home'
+  const db = useDatabase()
+  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const proposal = useProposalViews().find((each) => each.id === id)
+  const { approve, decline } = useProposalAnswers()
+
+  if (proposal === undefined) {
+    const state = screenState(false, update)
+    const retry = () => void updateNow(db)
+    return (
+      <Screen title={TITLE} back={back}>
+        {state === 'offline' ? (
+          <ErrorState
+            title="No signal yet"
+            message="TrainWise needs signal once to bring in this change. After that it stays on this phone."
+            onRetry={retry}
+          />
+        ) : state === 'failed' ? (
+          <ErrorState
+            title="This change did not come in"
+            message="TrainWise could not reach its server. Trying again usually works."
+            onRetry={retry}
+          />
+        ) : (
+          <Waiting
+            waiting={state === 'loading'}
+            placeholder={<ProposalPlaceholder />}
+            longer="Bringing in this change is taking longer than usual. It shows here once it arrives."
+          >
+            <EmptyState
+              title="This change is no longer waiting"
+              message="It was answered, or your plan moved on since it was proposed. The Plan tab shows your plan as it is."
+            />
+          </Waiting>
+        )}
+      </Screen>
+    )
+  }
+
+  // Back to the card, which shows the answer until the Update after it.
+  const answer = (send: (id: string) => Promise<unknown>) => () => {
+    const sent = send(proposal.id)
+    router.back()
+    return sent
+  }
+
+  return (
+    <Screen
+      title={TITLE}
+      eyebrow={proposal.draftedLong}
+      back={back}
+      footer={
+        proposal.answer === null ? (
+          <>
+            {proposal.approvable ? (
+              <Button
+                testID="approve-proposal-screen"
+                label="Approve"
+                onPress={answer(approve)}
+              />
+            ) : null}
+            <Button
+              testID="decline-proposal-screen"
+              variant="outline"
+              label="Decline"
+              onPress={answer(decline)}
+            />
+          </>
+        ) : undefined
+      }
+    >
+      <Text testID="proposal-summary" className="-mt-2">
+        {proposal.count}.{' '}
+        {proposal.approvable
+          ? 'Nothing changes until you approve it.'
+          : 'Your plan changed since this was proposed, so it can no longer be approved.'}
+      </Text>
+      {proposal.answer === null ? null : (
+        <ProposalAnswered answer={proposal.answer} />
+      )}
+      {proposal.why.length === 0 ? null : (
+        <View className="gap-2">
+          <Text variant="heading">Why</Text>
+          {proposal.why.map((line) => (
+            <Text key={line}>{line}</Text>
+          ))}
+        </View>
+      )}
+      <View className="gap-3">
+        <Text variant="heading">What changes</Text>
+        {proposal.changes.map((change) => (
+          <Change key={change.key} change={change} />
+        ))}
+      </View>
+      {proposal.weeks.map((week) => (
+        <View key={week.label} className="gap-2.5">
+          <Text variant="heading">{week.label}</Text>
+          <View
+            accessible
+            accessibilityLabel={spokenWeek(week)}
+            className="gap-2"
+          >
+            <LoadBar label="Before" week={week} side="before" />
+            <LoadBar label="After" week={week} side="after" />
+          </View>
+          <Text variant="caption">
+            The week's planned Training Load and time.
+          </Text>
+        </View>
+      ))}
+    </Screen>
+  )
+}
+
+function Change({ change }: { readonly change: ProposalChange }) {
+  return (
+    <View testID="proposal-change" className="gap-1.5">
+      <View
+        accessible
+        accessibilityLabel={spokenChange(change)}
+        className="gap-1.5"
+      >
+        <Text variant="label">{change.longDay}</Text>
+        <View className="rounded-xl bg-surface px-3">
+          <Side
+            label="Before"
+            side={change.before}
+            none="Nothing planned"
+            muted
+          />
+          <View className="h-px bg-border" />
+          <Side label="After" side={change.after} none="Removed" />
+        </View>
+      </View>
+      {change.why.map((line) => (
+        <Text key={line} variant="caption">
+          {line}
+        </Text>
+      ))}
+    </View>
+  )
+}
+
+function Side({
+  label,
+  side,
+  none,
+  muted = false,
+}: {
+  readonly label: string
+  readonly side: ProposalSide | undefined
+  readonly none: string
+  readonly muted?: boolean
+}) {
+  const tone = muted ? 'muted' : 'foreground'
+  return (
+    <View className="flex-row gap-2.5 py-2.5">
+      <Text variant="caption" tone={tone} className="w-14 font-semibold">
+        {label}
+      </Text>
+      {side === undefined ? (
+        <Text tone={tone} className="flex-1 text-md font-medium">
+          {none}
+        </Text>
+      ) : (
+        <View className="flex-1 gap-0.5">
+          <View className="flex-row items-center gap-1.5">
+            <View
+              className={`size-2 rounded-full ${SPORT_FILLS[side.sport]} ${muted ? 'opacity-60' : ''}`}
+            />
+            <Text tone={tone} className="flex-1 text-md font-semibold">
+              {side.title}
+            </Text>
+          </View>
+          <Text variant="caption" tone={tone}>
+            {side.detail}
+          </Text>
+        </View>
+      )}
+    </View>
+  )
+}
+
+function LoadBar({
+  label,
+  week,
+  side,
+}: {
+  readonly label: string
+  readonly week: {
+    readonly load: { readonly before: number; readonly after: number }
+    readonly time: { readonly before: string; readonly after: string }
+  }
+  readonly side: 'before' | 'after'
+}) {
+  const most = Math.max(week.load.before, week.load.after, 1)
+  const after = side === 'after'
+  return (
+    <View className="gap-1">
+      <View className="flex-row flex-wrap justify-between gap-x-3">
+        <Text
+          variant="caption"
+          tone={after ? 'foreground' : 'muted'}
+          className={after ? 'font-semibold' : ''}
+        >
+          {label}
+        </Text>
+        <Text
+          variant="caption"
+          tone={after ? 'foreground' : 'muted'}
+          className={after ? 'font-semibold' : ''}
+        >
+          Load {week.load[side]} · {week.time[side]}
+        </Text>
+      </View>
+      <View className="h-2.5 rounded-full bg-border">
+        <View
+          className={`h-2.5 rounded-full ${after ? 'bg-foreground' : 'bg-muted'}`}
+          style={{ width: `${(100 * week.load[side]) / most}%` }}
+        />
+      </View>
+    </View>
+  )
+}
+
+function ProposalPlaceholder() {
+  return (
+    <Placeholder label="Bringing in this change">
+      <View className="gap-3">
+        <PlaceholderBlock className="h-4 w-48" />
+        <PlaceholderBlock className="h-16 w-full" />
+        <PlaceholderBlock className="h-36 w-full" />
+        <PlaceholderBlock className="h-36 w-full" />
+      </View>
+    </Placeholder>
+  )
+}

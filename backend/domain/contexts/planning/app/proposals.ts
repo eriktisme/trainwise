@@ -25,7 +25,7 @@ import {
   whyNotApprovable,
   wouldRepeat,
 } from '../domain/season-plan'
-import type { KeyedWorkout } from '../domain/workouts'
+import { type KeyedWorkout, keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
 import { inputAt } from './season-plans'
 
@@ -89,6 +89,41 @@ export const draftProposal = async (
     reasons,
   })
   return DRAFTED
+}
+
+/**
+ * Drafts a Proposal that shortens the next easy run or ride after today by
+ * 10 minutes, with no reasons of its own, as a drafter would. Only the local
+ * API runs it, so the app's end-to-end flows can walk a Proposal.
+ */
+export const draftTestProposal = async (
+  ports: ProposalPorts,
+  id: string
+): Promise<ProposalDrafted> => {
+  const current = await ports.seasonPlans.current()
+  if (current === null)
+    return { status: 'not drafted', reason: 'no season plan' }
+  const today = await ports.today()
+  for (const { key, workout } of keyedWorkoutsOf(current.plan)) {
+    if (workout.kind !== 'easy' || workout.date <= today) continue
+    const { main } = workout
+    if (!('kind' in main) || main.minutes < 30) continue
+    const minutes = workout.minutes - 10
+    const after = {
+      ...workout,
+      minutes,
+      trainingLoad: Math.round(
+        (workout.trainingLoad * minutes) / workout.minutes
+      ),
+      main: { ...main, minutes: main.minutes - 10 },
+    }
+    return draftProposal(ports, {
+      id,
+      changes: [{ before: key, after }],
+      reasons: [],
+    })
+  }
+  return { status: 'not drafted', reason: 'unknown workout' }
 }
 
 /**

@@ -24,6 +24,8 @@ interface ScreenProps {
     readonly onRefresh: () => void
     readonly refreshing: boolean
   }
+  /** Actions held below the scrolling content, in reach of the thumb, such as Approve and Decline. */
+  readonly footer?: ReactNode
 }
 
 /**
@@ -37,6 +39,7 @@ export function Screen({
   back,
   children,
   refresh,
+  footer,
 }: ScreenProps) {
   const router = useRouter()
   const { groups, onScroll, scrollRef } = useAboveKeyboard()
@@ -80,6 +83,11 @@ export function Screen({
         </View>
         <AboveKeyboardScope value={groups}>{children}</AboveKeyboardScope>
       </ScrollView>
+      {footer === undefined ? null : (
+        <View className="gap-2 border-t border-sheet-border bg-sheet px-4 pt-3 pb-safe-or-3">
+          {footer}
+        </View>
+      )}
     </View>
   )
 }

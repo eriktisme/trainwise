@@ -74,6 +74,16 @@ export const applyDeclineProposal: Apply<'declineProposal'> = (tx, { id }) => {
   if (waiting(tx, id) !== undefined) answer(tx, id, 'declined')
 }
 
+export const PROPOSAL_TABLES = [schema.proposals]
+
+/** Every Proposal on the phone, oldest first, with an answer given here until the Update after it. */
+export const readProposals = (db: PhoneDatabase): ProposalRow[] =>
+  db
+    .select()
+    .from(schema.proposals)
+    .orderBy(asc(schema.proposals.draftedAt))
+    .all()
+
 /** The Proposals the Athlete has not answered on this phone, oldest first. */
 export const readWaitingProposals = (db: PhoneDatabase): ProposalRow[] =>
   db

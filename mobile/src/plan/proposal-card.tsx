@@ -1,0 +1,244 @@
+import { router } from 'expo-router'
+import { AccessibilityInfo, View } from 'react-native'
+import Animated from 'react-native-reanimated'
+
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { goalEvents } from '@/db/schema'
+import { readGoalEvents } from '@/goal-events/rows'
+import { saveChange } from '@/outbox/send'
+import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
+import { useToday } from '@/time-off/today'
+import { updateNow } from '@/update/background'
+import { Button } from '@/ui/button'
+import { planApproved } from '@/ui/haptics'
+import { Icon } from '@/ui/icon'
+import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
+import { Text } from '@/ui/text'
+
+import {
+  type ProposalChange,
+  type ProposalView,
+  proposalView,
+} from './proposal-view'
+import { PROPOSAL_TABLES, readProposals } from './proposals'
+import { readSeasonPlans, SEASON_PLAN_TABLES } from './rows'
+import { spokenDetail } from './workout'
+
+const GOAL_EVENT_TABLES = [goalEvents]
+
+/** Every Proposal on the phone in words, against the Season Plan it holds. */
+export const useProposalViews = (): ProposalView[] => {
+  const rows = useLiveQuery(readProposals, PROPOSAL_TABLES)
+  const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const today = useToday()
+  return rows.map((row) =>
+    proposalView(row, current, { goalEvents: events, timeOff, today })
+  )
+}
+
+const APPROVED = 'Your week changes with the next update.'
+const DECLINED = 'Your plan stays as it is.'
+
+/**
+ * Approving and declining show at once, with no signal too; the plan itself
+ * changes with the Update that brings the Version approving made.
+ */
+export const useProposalAnswers = () => {
+  const db = useDatabase()
+  return {
+    approve: (id: string) => {
+      saveChange(db, { name: 'approveProposal', payload: { id } })
+      planApproved()
+      AccessibilityInfo.announceForAccessibility(`Approved. ${APPROVED}`)
+      // Returned, so the button waits for the Update that sends it and brings the plan back.
+      return updateNow(db)
+    },
+    decline: (id: string) => {
+      saveChange(db, { name: 'declineProposal', payload: { id } })
+      AccessibilityInfo.announceForAccessibility(`Declined. ${DECLINED}`)
+      return updateNow(db)
+    },
+  }
+}
+
+const wasLine = ({ before }: ProposalChange) =>
+  before === undefined
+    ? 'nothing planned'
+    : `${before.title} · ${before.detail}`
+const nowLine = ({ after }: ProposalChange) =>
+  after === undefined ? 'removed' : `${after.title} · ${after.detail}`
+
+/** "Thursday 10 December. Was Easy run, Run · 40 min · zone 2. Now …", for VoiceOver. */
+export const spokenChange = (change: ProposalChange): string =>
+  spokenDetail(
+    `${change.longDay}. Was ${wasLine(change)}. Now ${nowLine(change)}.`
+  )
+
+/** "This week's load goes from 235 to 210, and its time from 3 h 55 to 3 h 30." */
+export const spokenWeek = (week: ProposalView['weeks'][number]): string =>
+  `${week.label}: load from ${week.load.before} to ${week.load.after}, time from ${week.time.before} to ${week.time.after}.`
+
+/** How a Proposal answered on this phone reads until the Update after it. */
+export function ProposalAnswered({
+  answer,
+}: {
+  readonly answer: 'approved' | 'declined'
+}) {
+  const still = useReduceMotion()
+  const approved = answer === 'approved'
+  const title = approved ? 'Approved' : 'Declined'
+  const words = approved ? APPROVED : DECLINED
+  return (
+    <View
+      testID={`proposal-${answer}`}
+      accessible
+      accessibilityLabel={`${title}. ${words}`}
+      className={`flex-row gap-2.5 rounded-2xl p-4 ${approved ? 'bg-positive-soft' : 'bg-surface'}`}
+    >
+      <Animated.View style={settleIn(still)}>
+        <Icon
+          name={approved ? 'check' : 'cross'}
+          className="size-5"
+          colorClassName={approved ? 'accent-positive' : 'accent-muted'}
+        />
+      </Animated.View>
+      <View className="flex-1 gap-0.5">
+        <Text className="font-semibold">{title}</Text>
+        <Text variant="caption" tone="foreground">
+          {words}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
+/** How many changes the card lists before pointing to the screen for the rest. */
+const ON_CARD = 2
+
+/**
+ * A Proposal waiting for the Athlete: why, the first changes as was and now,
+ * what it does to the Week, the way to every change, and Approve, the one
+ * next step, with Decline beside it.
+ */
+export function ProposalCard({
+  proposal,
+  onOpen,
+  onApprove,
+  onDecline,
+}: {
+  readonly proposal: ProposalView
+  readonly onOpen: () => void
+  readonly onApprove: () => unknown
+  readonly onDecline: () => unknown
+}) {
+  const still = useReduceMotion()
+  if (proposal.answer !== null)
+    return <ProposalAnswered answer={proposal.answer} />
+  const shown = proposal.changes.slice(0, ON_CARD)
+  const more = proposal.changes.length - shown.length
+  return (
+    <Animated.View
+      testID="proposal"
+      style={fadeIn(still)}
+      className="gap-3 rounded-2xl border border-border bg-accent-soft p-4"
+    >
+      <View className="gap-1">
+        <Text variant="heading">A change to your plan</Text>
+        <Text variant="caption" tone="foreground">
+          {proposal.drafted}. Nothing changes until you approve it.
+        </Text>
+      </View>
+      {proposal.gist === undefined ? null : <Text>{proposal.gist}</Text>}
+      <View className="gap-2.5">
+        {shown.map((change) => (
+          <View
+            key={change.key}
+            accessible
+            accessibilityLabel={spokenChange(change)}
+            className="gap-0.5"
+          >
+            <Text variant="label">{change.day}</Text>
+            <Text variant="caption">
+              <Text variant="caption" className="font-semibold">
+                Was
+              </Text>{' '}
+              {wasLine(change)}
+            </Text>
+            <Text variant="caption" tone="foreground">
+              <Text
+                variant="caption"
+                tone="foreground"
+                className="font-semibold"
+              >
+                Now
+              </Text>{' '}
+              {nowLine(change)}
+            </Text>
+          </View>
+        ))}
+        {more === 0 ? null : (
+          <Text variant="caption">
+            {more === 1 ? 'and 1 more' : `and ${more} more`}
+          </Text>
+        )}
+      </View>
+      {proposal.weeks.map((week) => (
+        <View
+          key={week.label}
+          accessible
+          accessibilityLabel={spokenWeek(week)}
+          className="gap-0.5 border-t border-border pt-2.5"
+        >
+          <Text variant="label">{week.label}</Text>
+          <Text variant="caption" tone="foreground">
+            Load {week.load.before} → {week.load.after} · {week.time.before} →{' '}
+            {week.time.after}
+          </Text>
+        </View>
+      ))}
+      <Button
+        testID="open-proposal"
+        variant="plain"
+        label="See every change and why"
+        onPress={onOpen}
+      />
+      {proposal.approvable ? (
+        <Button testID="approve-proposal" label="Approve" onPress={onApprove} />
+      ) : (
+        <Text variant="caption" tone="foreground">
+          Your plan changed since this was proposed, so it can no longer be
+          approved.
+        </Text>
+      )}
+      <Button
+        testID="decline-proposal"
+        variant="outline"
+        label="Decline"
+        onPress={onDecline}
+      />
+    </Animated.View>
+  )
+}
+
+/** The Proposals on the phone as cards, for Home and the Plan tab; `from` names the screen for the link back. */
+export function Proposals({ from }: { readonly from: string }) {
+  const proposals = useProposalViews()
+  const { approve, decline } = useProposalAnswers()
+  if (proposals.length === 0) return null
+  return (
+    <View className="gap-3">
+      {proposals.map((proposal) => (
+        <ProposalCard
+          key={proposal.id}
+          proposal={proposal}
+          onOpen={() => router.push(`/proposal/${proposal.id}?from=${from}`)}
+          onApprove={() => approve(proposal.id)}
+          onDecline={() => decline(proposal.id)}
+        />
+      ))}
+    </View>
+  )
+}

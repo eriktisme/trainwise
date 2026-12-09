@@ -40,6 +40,8 @@ import { SPORT_FILLS, sportLabel } from '@/ui/sport'
 import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
+import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
+import type { ProposalView } from '@/plan/proposal-view'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { useSavedConfirmation } from '@/ui/saved'
@@ -335,6 +337,58 @@ function Section({
  * `__DEV__`, which is false in a release build, so there a link to
  * /gallery lands on the first screen instead.
  */
+const SAMPLE_PROPOSAL: ProposalView = {
+  id: 'sample-proposal',
+  answer: null,
+  drafted: 'Proposed today',
+  draftedLong: 'Proposed Wednesday 9 December',
+  approvable: true,
+  why: [],
+  gist: 'This week aims for 96% of your training level, which sets how long it is.',
+  count: '2 changes',
+  changes: [
+    {
+      key: 'thu',
+      day: 'Thu 10 Dec',
+      longDay: 'Thursday 10 December',
+      before: {
+        sport: 'running',
+        title: 'Easy run',
+        detail: 'Run · 40 min · Z2',
+      },
+      after: {
+        sport: 'running',
+        title: 'Tempo run',
+        detail: 'Run · 45 min · Z3',
+      },
+      why: [],
+    },
+    {
+      key: 'sat',
+      day: 'Sat 12 Dec',
+      longDay: 'Saturday 12 December',
+      before: {
+        sport: 'cycling',
+        title: 'Long ride',
+        detail: 'Ride · 2 h 30 · Z2',
+      },
+      after: {
+        sport: 'cycling',
+        title: 'Long ride',
+        detail: 'Ride · 2 h 00 · Z2',
+      },
+      why: [],
+    },
+  ],
+  weeks: [
+    {
+      label: 'Week of 7 December',
+      load: { before: 412, after: 398 },
+      time: { before: '7 h 50', after: '7 h 25' },
+    },
+  ],
+}
+
 export default function Gallery() {
   const system = useColorScheme()
   const [theme, chooseTheme] = useActionState(
@@ -698,6 +752,17 @@ export default function Gallery() {
               variant="plain"
             />
             <Button label="Saved" onPress={haptics.saved} variant="plain" />
+          </Section>
+
+          <Section title="A change to your plan">
+            <ProposalCard
+              proposal={SAMPLE_PROPOSAL}
+              onOpen={nothing}
+              onApprove={nothing}
+              onDecline={nothing}
+            />
+            <ProposalAnswered answer="approved" />
+            <ProposalAnswered answer="declined" />
           </Section>
 
           {SAMPLE_PLAN_WEEK === undefined ? null : (
