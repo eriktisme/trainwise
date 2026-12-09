@@ -123,15 +123,15 @@ export default function ProposalScreen() {
           ))}
         </View>
       )}
-      <View className="gap-3">
-        <Text variant="heading">What changes</Text>
-        {proposal.changes.map((change) => (
-          <Change key={change.key} change={change} />
-        ))}
-      </View>
+      <Text variant="heading">What changes</Text>
       {proposal.weeks.map((week) => (
-        <View key={week.label} className="gap-2.5">
-          <Text variant="heading">{week.label}</Text>
+        <View key={week.label} className="gap-3">
+          <Text variant="label" tone="muted">
+            {week.label}
+          </Text>
+          {week.changes.map((change) => (
+            <Change key={change.key} change={change} />
+          ))}
           <View
             accessible
             accessibilityLabel={spokenWeek(week)}

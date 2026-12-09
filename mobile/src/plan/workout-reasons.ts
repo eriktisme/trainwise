@@ -277,6 +277,11 @@ export const workoutReasonLines = (
             : `This week is lighter, at ${percent(share)} of your usual training, which sets how long it is.`
       },
     ],
+    'builds-back': [
+      'effort',
+      () =>
+        'Shortened so your training builds back gradually after the easier days.',
+    ],
     'long-capped': [
       'effort',
       (p) =>

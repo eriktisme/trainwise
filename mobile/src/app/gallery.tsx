@@ -328,15 +328,43 @@ function Section({
   )
 }
 
-/*
- * Every building block in src/ui, in either theme, with sample content in
- * GLOSSARY.md's words. The largest text size comes from the phone's own
- * setting; `pnpm --filter mobile e2e:gallery` photographs both.
- *
- * Development builds only: the root layout guards this route with
- * `__DEV__`, which is false in a release build, so there a link to
- * /gallery lands on the first screen instead.
- */
+const SAMPLE_CHANGES: ProposalView['changes'] = [
+  {
+    key: 'thu',
+    date: '2026-12-10',
+    day: 'Thu 10 Dec',
+    longDay: 'Thursday 10 December',
+    before: {
+      sport: 'running',
+      title: 'Easy run',
+      detail: 'Run · 40 min · Z2',
+    },
+    after: {
+      sport: 'running',
+      title: 'Tempo run',
+      detail: 'Run · 45 min · Z3',
+    },
+    why: [],
+  },
+  {
+    key: 'sat',
+    date: '2026-12-12',
+    day: 'Sat 12 Dec',
+    longDay: 'Saturday 12 December',
+    before: {
+      sport: 'cycling',
+      title: 'Long ride',
+      detail: 'Ride · 2 h 30 · Z2',
+    },
+    after: {
+      sport: 'cycling',
+      title: 'Long ride',
+      detail: 'Ride · 2 h 00 · Z2',
+    },
+    why: [],
+  },
+]
+
 const SAMPLE_PROPOSAL: ProposalView = {
   id: 'sample-proposal',
   answer: null,
@@ -346,49 +374,26 @@ const SAMPLE_PROPOSAL: ProposalView = {
   why: [],
   gist: 'This week aims for 96% of your training level, which sets how long it is.',
   count: '2 changes',
-  changes: [
-    {
-      key: 'thu',
-      day: 'Thu 10 Dec',
-      longDay: 'Thursday 10 December',
-      before: {
-        sport: 'running',
-        title: 'Easy run',
-        detail: 'Run · 40 min · Z2',
-      },
-      after: {
-        sport: 'running',
-        title: 'Tempo run',
-        detail: 'Run · 45 min · Z3',
-      },
-      why: [],
-    },
-    {
-      key: 'sat',
-      day: 'Sat 12 Dec',
-      longDay: 'Saturday 12 December',
-      before: {
-        sport: 'cycling',
-        title: 'Long ride',
-        detail: 'Ride · 2 h 30 · Z2',
-      },
-      after: {
-        sport: 'cycling',
-        title: 'Long ride',
-        detail: 'Ride · 2 h 00 · Z2',
-      },
-      why: [],
-    },
-  ],
+  changes: SAMPLE_CHANGES,
   weeks: [
     {
       label: 'Week of 7 December',
+      changes: SAMPLE_CHANGES,
       load: { before: 412, after: 398 },
       time: { before: '7 h 50', after: '7 h 25' },
     },
   ],
 }
 
+/*
+ * Every building block in src/ui, in either theme, with sample content in
+ * GLOSSARY.md's words. The largest text size comes from the phone's own
+ * setting; `pnpm --filter mobile e2e:gallery` photographs both.
+ *
+ * Development builds only: the root layout guards this route with
+ * `__DEV__`, which is false in a release build, so there a link to
+ * /gallery lands on the first screen instead.
+ */
 export default function Gallery() {
   const system = useColorScheme()
   const [theme, chooseTheme] = useActionState(

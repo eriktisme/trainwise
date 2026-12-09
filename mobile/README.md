@@ -372,11 +372,12 @@ While a Draft asked for has not arrived, `isDrafting` says so and the tab shows 
 
 The phone also keeps the Proposals waiting for the Athlete, changes to part of the plan that TrainWise offers, in `proposals`, from each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
 Each one shows as a card above today's Workout on Home and above the Season and Week on the Plan tab, from board A-Proposal on the design canvas: why in one sentence, its first two changes as Was and Now, each Week it touches with its planned Training Load and time before and after, and Approve and Decline.
-See every change and why opens `trainwise://proposal/<id>`, which lists every change, Before and After, with why each Workout after is planned so, and keeps Approve and Decline below the scrolling content, in reach of the thumb.
+See every change and why opens `trainwise://proposal/<id>`, which lists every change under the Week it lands in, Before and After, with why each Workout after is planned so, and keeps Approve and Decline below the scrolling content, in reach of the thumb.
 `proposalView` in `src/plan/proposal-view.ts` works it out against the current plan on the phone, so both open offline.
 
 - **Why.** `proposalReasonLines` words the Proposal's own reasons and leaves out a code it has no words for, as `tradeOffLines` does; each drafter, such as the Missed Workout or pain, adds the words for its own codes.
   Until it has words, the card leads with the first changed Workout's own reason, from `workoutReasonLines`.
+- **Building back.** A Proposal that takes load away also shortens Workouts in the Weeks after it, so the plan never ramps faster than the load limit; each of those carries the Workout reason `builds-back`, so it shows under its own Week with why it is shorter.
 - **Answering.** `approveProposal` and `declineProposal` mark one answered at once, with no signal, through their applies in `src/plan/proposals.ts`, which follow the planning context's rule: only a Proposal drafted against the current plan can be approved, so the card offers Approve only for one.
   Approving plays the plan-approved haptic; declining asks nothing more.
   The card turns into Approved or Declined in place, and the Update after it, which sends the answer and brings the Version approving made, takes the card away and puts the new Workouts on the Week.

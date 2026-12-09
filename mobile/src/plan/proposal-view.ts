@@ -26,6 +26,8 @@ export interface ProposalSide {
 
 export interface ProposalChange {
   readonly key: string
+  /** The day it lands on, YYYY-MM-DD. */
+  readonly date: string
   /** "Thu 10 Dec". */
   readonly day: string
   /** "Thursday 10 December". */
@@ -38,10 +40,12 @@ export interface ProposalChange {
   readonly why: readonly string[]
 }
 
-/** A Week the Proposal changes, with its planned Training Load and minutes before and after. */
+/** A Week the Proposal changes: its changes, and its planned Training Load and minutes before and after. */
 export interface ProposalWeek {
   /** "Week of 7 December". */
   readonly label: string
+  /** In day order, including the trims that let a later Week build back gradually. */
+  readonly changes: readonly ProposalChange[]
   readonly load: { readonly before: number; readonly after: number }
   readonly time: { readonly before: string; readonly after: string }
 }
@@ -150,6 +154,7 @@ export const proposalView = (
     return [
       {
         key: `${date}-${at}`,
+        date,
         day: formatDay(dateOf(date), today),
         longDay: formatLongDay(dateOf(date), today),
         before:
@@ -185,6 +190,7 @@ export const proposalView = (
       return [
         {
           label: `Week of ${formatDayOfYear(dateOf(week.startsOn), today)}`,
+          changes: changes.filter(({ date }) => weekOf(date) === week),
           load: {
             before: Math.round(week.trainingLoad),
             after: Math.round(week.trainingLoad + moved.load),

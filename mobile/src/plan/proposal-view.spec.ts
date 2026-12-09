@@ -10,6 +10,7 @@ const CURRENT = '0193a1b2-0000-7000-8000-000000000001'
 const EASY = '0193a1b2-0000-7000-8000-0000000000e1'
 const LONG = '0193a1b2-0000-7000-8000-0000000000e2'
 const TEMPO = '0193a1b2-0000-7000-8000-0000000000e3'
+const NEXT_LONG = '0193a1b2-0000-7000-8000-0000000000e4'
 
 const current: PlanRow = {
   id: CURRENT,
@@ -22,12 +23,18 @@ const current: PlanRow = {
     {
       kind: 'base',
       startsOn: '2026-12-07',
-      endsOn: '2026-12-13',
+      endsOn: '2026-12-20',
       weeks: [
         week('2026-12-07', [
           workout('2026-12-10', 'running', 40, { id: EASY }),
           workout('2026-12-11', 'running', 45, { id: TEMPO }),
           workout('2026-12-12', 'cycling', 150, { id: LONG, kind: 'long' }),
+        ]),
+        week('2026-12-14', [
+          workout('2026-12-19', 'cycling', 120, {
+            id: NEXT_LONG,
+            kind: 'long',
+          }),
         ]),
       ],
     },
@@ -87,12 +94,14 @@ describe('a Proposal in words', () => {
       ['Sat 12 Dec', 'Ride · 2 h 30 · Z2', 'Ride · 2 h 00 · Z2'],
       ['Sun 13 Dec', undefined, 'Ride · 40 min · Z2'],
     ])
-    expect(view.weeks).toEqual([
-      {
-        label: 'Week of 7 December',
-        load: { before: 235, after: 210 },
-        time: { before: '3 h 55', after: '3 h 30' },
-      },
+    expect(
+      view.weeks.map(({ label, load, time }) => [label, load, time])
+    ).toEqual([
+      [
+        'Week of 7 December',
+        { before: 235, after: 210 },
+        { before: '3 h 55', after: '3 h 30' },
+      ],
     ])
     expect(view.count).toBe('4 changes')
     expect(view.drafted).toBe('Proposed today')
@@ -109,6 +118,56 @@ describe('a Proposal in words', () => {
     expect(view.gist).toBe(
       'This week aims for 96% of your training level, which sets how long it is.'
     )
+  })
+
+  it('lists the trim that lets a later Week build back gradually under that Week, saying why', () => {
+    const view = proposalView(
+      proposal({
+        changes: [
+          { before: EASY, after: null },
+          {
+            before: NEXT_LONG,
+            after: workout('2026-12-19', 'cycling', 110, {
+              kind: 'long',
+              reasons: [0],
+            }),
+          },
+        ],
+        workoutReasons: [{ code: 'builds-back', params: { ceiling: 250 } }],
+      }),
+      current,
+      facts
+    )
+
+    expect(
+      view.weeks.map(({ label, changes }) => [
+        label,
+        changes.map(({ day, before, after, why }) => [
+          day,
+          before?.detail,
+          after?.detail,
+          why,
+        ]),
+      ])
+    ).toEqual([
+      [
+        'Week of 7 December',
+        [['Thu 10 Dec', 'Run · 40 min · Z2', undefined, []]],
+      ],
+      [
+        'Week of 14 December',
+        [
+          [
+            'Sat 19 Dec',
+            'Ride · 2 h 00 · Z2',
+            'Ride · 1 h 50 · Z2',
+            [
+              'Shortened so your training builds back gradually after the easier days.',
+            ],
+          ],
+        ],
+      ],
+    ])
   })
 
   it('cannot be approved once the plan on the phone is not the one it was drafted against', () => {
