@@ -11,6 +11,7 @@ import { Proposal } from './proposals'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
 import { Thresholds } from './thresholds'
+import { WorkoutOptions } from './workout-options'
 
 /** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
 export const TIME_ZONE_HEADER = 'Time-Zone'
@@ -77,6 +78,12 @@ export const UpdatePage = z.object({
    * absent from an older API.
    */
   proposals: z.array(Proposal).max(20).optional(),
+  /**
+   * The Workout Options of each Workout from tomorrow to the end of next
+   * Week, whole on every page, so one that no longer fits simply stops
+   * arriving; absent from an older API.
+   */
+  workoutOptions: z.array(WorkoutOptions).max(30).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

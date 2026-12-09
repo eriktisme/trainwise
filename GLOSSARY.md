@@ -75,6 +75,11 @@ _Avoid_: target event, key event, focus event
 A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**.
 _Avoid_: recommendation, suggestion, plan change
 
+**Workout Option**:
+One way the **Athlete** may change a **Workout** by hand: move it to another day of its **Week**, swap days with another **Workout**, shorten it or make it easier.
+The **Training Engine** checks each one first, so only those that break no rule are offered, and choosing one drafts a **Proposal**.
+_Avoid_: adjustment, alternative, change option
+
 **Scenario**:
 A "what if" explored on a copy of the **Season Plan**, which never changes the real one.
 It may lead to a **Proposal**.

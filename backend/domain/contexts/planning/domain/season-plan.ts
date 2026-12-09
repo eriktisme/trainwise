@@ -41,6 +41,9 @@ const REFUSALS = {
   'proposal approved': 'This change is already in your plan.',
   'proposal too late':
     'This change was for today or a day already past, so it was not made.',
+  'workout not found': 'That Workout is no longer in your plan.',
+  'option not offered':
+    'That change no longer fits your plan, so it was not proposed.',
 } as const
 
 export type SeasonPlanRefusal = keyof typeof REFUSALS

@@ -73,6 +73,13 @@ export type ReasonCode =
   | 'hard-shortened'
   | 'restriction'
   | 'no-threshold'
+  // A Workout: changed by hand, through a Workout Option
+  | 'moved'
+  | 'swapped'
+  | 'shortened'
+  | 'eased'
+  // A Workout: trimmed so the load builds back gradually after a change that took some away
+  | 'builds-back'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

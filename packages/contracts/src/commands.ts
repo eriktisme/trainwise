@@ -14,6 +14,7 @@ import {
 import { ExplainActivity } from './matches'
 import { ApproveProposal, DeclineProposal } from './proposals'
 import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
+import { ChooseWorkoutOption } from './workout-options'
 
 /**
  * Every Command the app may send, by name, with the shape of its payload.
@@ -40,6 +41,7 @@ export const COMMAND_PAYLOADS = {
   rateEffort: RateEffort,
   approveProposal: ApproveProposal,
   declineProposal: DeclineProposal,
+  chooseWorkoutOption: ChooseWorkoutOption,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

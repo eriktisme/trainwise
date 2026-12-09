@@ -244,6 +244,33 @@ A Week already over its load limit or hours still may not grow: a change that ra
 `properties.spec.ts` checks that no plan `planSeason` makes breaks any of them, so a change is judged by what it breaks alone.
 It decides nothing about a plan, so it needs no new engine version; a change to what it allows does.
 
+### Building back gradually
+
+A change that only takes load away, such as easing a Workout for pain or by hand, can leave the Week after it ramping faster than the load limit allows from the lower base, since that Week was planned from the old one.
+The owner decided such a change is never refused for that: `buildBackGradually(input, before, after)` trims each later Week that is now over its new ceiling and was not before, the longest easy or long session first, five minutes at a time down to 30, then hard sessions to their Template's shortest, and marks each trimmed Workout `builds-back`.
+Of two alike it trims the one on the earlier day, so the same change always gets the same trims, whatever order its Week holds them in.
+Every Week from the change on is trimmed, the Weeks it touched too, but only the Workouts the change left as they were, never one it set; a Week that cannot fit without those stays over, so the change is refused.
+A change that adds load to any Week gets no trims, so it is checked exactly as before.
+The planning context adds the trims to every Proposal it drafts, so every drafter gets them.
+
+## Changing a Workout by hand
+
+When a Workout does not fit the day, the Athlete can change it, and TrainWise offers only the ways the engine has checked, each a Workout Option, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it.
+`optionsFor(input, plan, workout, today)`, or `optionsMaker(input, plan, today)` for many Workouts of one plan, which checks the plan once, drafts every option for one Workout and checks each with `checkChange`, after [building back gradually](#building-back-gradually) where it takes load away:
+
+- **Move** it to each other day of its Week (`moved`, with the day it came from).
+- **Swap** days with each other Workout of its Week (`swapped`).
+- **Shorten** an easy or long session to two thirds of its minutes, rounded to 5 and never below 30, or a hard session to its Template's shortest intervals (`shortened`, with the minutes it had).
+- **Ease** a hard session into an easy one of its Sport, as long as it was but at most as long as an easy session may be, or a 45-minute strength session into the 30-minute one (`eased`, with the Template it had).
+
+A moved Workout drops the reasons for its old day and a shortened one those for its length, since they no longer hold; an eased one also drops those for its hard work.
+Only days after `today` change, since today's Workout may already be done, and a Goal Event has none.
+Each option carries its Week's Training Load and minutes once made, and the rules it would break, so the app can show why one is left out.
+Choosing one drafts a Proposal of exactly its changes, as [`planning`](../contexts/planning/README.md#workout-options) describes.
+
+Options are not part of a Version, so they need no new engine version: a Proposal stores its changes whole.
+Their golden file, below, is still how a changed option is approved.
+
 ## Explaining itself
 
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
@@ -280,6 +307,11 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 | `hard-shortened`              | `mostShare`                                       | Shortened so the hard sessions hold at most this share of the Week                                                                                            |
 | `restriction`                 | `interruption`, `restriction`                     | Easy and short because of a Restriction                                                                                                                       |
 | `no-threshold`                | `sport`                                           | By feel, since the Athlete has no Threshold in the Sport                                                                                                      |
+| `moved`                       | `from`                                            | Moved by hand from that day, through a Workout Option                                                                                                         |
+| `swapped`                     | `from`                                            | Swapped by hand with the Workout on its day, coming from that day                                                                                             |
+| `shortened`                   | `from`                                            | Shortened by hand from that many minutes                                                                                                                      |
+| `eased`                       | `from`                                            | Made easier by hand, from that Template                                                                                                                       |
+| `builds-back`                 | `ceiling`                                         | Trimmed under this load limit after a change took load from an earlier Week, so the load builds back gradually                                                |
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
 Before 1.5.0 a Workout carried only its role, such as `hard-session`, and the reasons of its day, and `goal-event` named the Goal Event by its name; Versions stored then keep them as they were.
@@ -299,6 +331,7 @@ The owner approved these decisions, which the sections above describe:
 - A Restriction's own Sports planned for an Athlete without history in them, only when it rules out all of theirs, and one session a day under every Restriction.
 - No long session before a B race in its Week.
 - Busy time off resuming normally, with 3 easy days only when the Athlete asks to ease back in.
+- A change that only takes load away never refused for a later Week's load limit; the later Weeks are trimmed so the load builds back gradually instead.
 
 Every other coaching number is a documented default, chosen within what the sources give or, where they give nothing, conservatively.
 They stand until the owner revisits them, and any change goes through the [golden scenarios](#golden-scenarios) and a new engine version.
@@ -322,6 +355,7 @@ They stand until the owner revisits them, and any change goes through the [golde
 | A Goal Event's own Training Load             | Left out of its Week's Training Load                                                                                                                                                    | Our simplification until the engine estimates it                                       |
 | Strength weight                              | Two reps in reserve: a cue without history, and with it the weight that leaves them, by Epley's estimate from sets of 1 to 10 reps, at most the heaviest lifted, rounded down to 2.5 kg | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate             |
 | Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                                                        | The two to three minutes common for heavy compound lifts; our choice for the rest      |
+| A Workout shortened or eased by hand         | An easy or long session to two thirds, at least 30 minutes; a hard one to its Template's shortest; an easy one in place of a hard one; strength to 30 minutes                           | Our choice                                                                             |
 
 ## Golden scenarios
 
@@ -331,6 +365,9 @@ Frozen, so a change to the simulator never changes a golden plan; only a change 
 `golden/scenarios.ts` names each scenario and says what it tests.
 `two-a-events` adds the two-event Athlete aiming at a marathon and a 200 km ride eleven days apart, both A, to keep that trade-off in view.
 `chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength waits for a gym.
+
+`golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
+A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the fingerprint, since no Version holds options.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
 A change that alters any decision fails the spec until it is approved:
@@ -365,6 +402,7 @@ All of them are unit tests, with no database.
 
 - `purity.spec.ts` checks that the engine's own files import only each other and read no clock, randomness, network or environment.
 - `check.spec.ts` tests checking a change, through `checkChange`.
+- `options.spec.ts` tests the Workout Options, through `optionsFor`, and `build-back.spec.ts` building back gradually.
 - `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint.
 
 ## What it leaves out
@@ -393,6 +431,8 @@ All of them are unit tests, with no database.
 | `targets.ts`     | Targets in the Athlete's own numbers and Zones                          |
 | `render.ts`      | The plan as text                                                        |
 | `check.ts`       | Checking a change to a plan against the rules it must keep              |
+| `options.ts`     | The Workout Options: moving, swapping, shortening and easing a Workout  |
+| `build-back.ts`  | Trimming later Weeks after a change that takes load away                |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources

@@ -1,0 +1,171 @@
+import {
+  type OptionKind,
+  optionsMaker,
+  type Violation,
+  type Workout,
+  type WorkoutOption,
+} from '@/domain/engine'
+
+import {
+  ACCEPTED,
+  refused,
+  type SeasonPlanAnswer,
+  type SeasonPlanRefusal,
+} from '../domain/season-plan'
+import { keyedWorkoutsOf } from '../domain/workouts'
+import type { ProposalPorts } from './ports'
+import { draftProposal, type ProposalDrafted } from './proposals'
+import { inputAt } from './season-plans'
+
+/** One Workout Option for a Workout of the current Season Plan, the Workouts it changes named by their keys. */
+export interface KeyedOption {
+  readonly kind: OptionKind
+  /** The Workout as it would be. */
+  readonly workout: Workout
+  /** For a swap, the key of the Workout it trades days with. */
+  readonly swapWith: string | null
+  readonly week: WorkoutOption['week']
+  /** The rules it would break; empty when it is offered. */
+  readonly violations: readonly Violation[]
+}
+
+/** The Workout Options for one Workout, by its key. */
+export interface OptionsOfWorkout {
+  readonly key: string
+  readonly options: readonly KeyedOption[]
+}
+
+const DAY_MS = 86_400_000
+
+// The Sunday of the Week after the one `today` is in.
+const endOfNextWeek = (today: string): string => {
+  const at = Date.parse(`${today}T00:00:00Z`)
+  const fromMonday = (new Date(at).getUTCDay() + 6) % 7
+  return new Date(at + (13 - fromMonday) * DAY_MS).toISOString().slice(0, 10)
+}
+
+/**
+ * The Workout Options for every Workout from tomorrow to the end of next
+ * Week, each checked by the Training Engine under the Athlete's inputs as
+ * they are now, as an Update carries them. One that breaks a rule is kept
+ * with the rules it breaks, so the app can say why it is left out.
+ */
+export const workoutOptions = async (
+  ports: ProposalPorts
+): Promise<OptionsOfWorkout[]> => {
+  const current = await ports.seasonPlans.current()
+  if (current === null) return []
+  const input = await inputAt(ports, current.input.startsOn)
+  if (input === null) return []
+  const today = await ports.today()
+  const until = endOfNextWeek(today)
+  const keyed = keyedWorkoutsOf(current.plan)
+  const keyOf = new Map(keyed.map(({ key, workout }) => [workout, key]))
+  const optionsOf = optionsMaker(input, current.plan, today)
+  return keyed
+    .filter(({ workout }) => workout.date > today && workout.date <= until)
+    .map(({ key, workout }) => ({
+      key,
+      options: optionsOf(workout).map(
+        ({ kind, changes, week, violations }) => ({
+          kind,
+          workout: changes[0]?.to ?? workout,
+          swapWith:
+            changes[1] === undefined
+              ? null
+              : (keyOf.get(changes[1].from) ?? null),
+          week,
+          violations,
+        })
+      ),
+    }))
+    .filter(({ options }) => options.length > 0)
+}
+
+/** The Workout Option the Athlete chose, the Workouts named by their IDs. */
+export interface ChosenOption {
+  /** The Proposal it drafts, made on the phone. */
+  readonly proposalId: string
+  readonly workoutId: string
+  readonly kind: OptionKind
+  /** The day the Workout would be on. */
+  readonly date: string
+  /** For a swap, the Workout it trades days with. */
+  readonly swapWith: string | null
+}
+
+/**
+ * Drafts a Proposal from the Workout Option the Athlete chose, once the
+ * Training Engine still offers it under their inputs as they are now, so
+ * the Proposal changes only that Workout and, for a swap, the one it trades
+ * days with. `idOf` gives a Workout's ID from its key.
+ */
+export const chooseWorkoutOption = async (
+  ports: ProposalPorts,
+  idOf: (key: string) => string,
+  chosen: ChosenOption,
+  notOffered: (why: 'rejected' | 'too large') => void = () => {}
+): Promise<SeasonPlanAnswer> => {
+  await ports.seasonPlans.lock()
+  // The Proposal it drafted may since have moved the Workout, so a repeat finds the Proposal first.
+  if ((await ports.proposals.find(chosen.proposalId)) !== null) return ACCEPTED
+  const current = await ports.seasonPlans.current()
+  const keyed = current === null ? [] : keyedWorkoutsOf(current.plan)
+  const found = keyed.find(({ key }) => idOf(key) === chosen.workoutId)
+  if (current === null || found === undefined)
+    return refused('workout not found')
+  const today = await ports.today()
+  if (found.workout.date <= today) return refused('proposal too late')
+  const input = await inputAt(ports, current.input.startsOn)
+  if (input === null) return refused('no availability')
+  const keyOf = new Map(keyed.map(({ key, workout }) => [workout, key]))
+  const idOfWorkout = (w: Workout) => {
+    const key = keyOf.get(w)
+    return key === undefined ? null : idOf(key)
+  }
+  const option = optionsMaker(
+    input,
+    current.plan,
+    today
+  )(found.workout).find(
+    ({ kind, changes }) =>
+      kind === chosen.kind &&
+      changes[0]?.to.date === chosen.date &&
+      (changes[1] === undefined ? null : idOfWorkout(changes[1].from)) ===
+        chosen.swapWith
+  )
+  if (option === undefined || option.violations.length > 0)
+    return refused('option not offered')
+  // Its own trims, so the Proposal holds exactly what was offered.
+  const drafted = await draftProposal(ports, {
+    id: chosen.proposalId,
+    changes: [...option.changes, ...option.buildsBack].map(({ from, to }) => ({
+      before: keyOf.get(from) ?? null,
+      after: to,
+    })),
+    reasons: [option.reason],
+  })
+  if (drafted.status === 'drafted') return ACCEPTED
+  if (drafted.status === 'rejected' || drafted.reason === 'too large') {
+    // The engine offered it, so drafting should agree; it is a fault to look into.
+    notOffered(drafted.status === 'rejected' ? 'rejected' : 'too large')
+    return refused('option not offered')
+  }
+  return refused(REFUSAL_OF[drafted.reason])
+}
+
+// What each reason a Proposal was not drafted means to the Athlete who chose an option.
+const REFUSAL_OF = {
+  'day begun': 'proposal too late',
+  'unknown workout': 'workout not found',
+  'no season plan': 'workout not found',
+  'no availability': 'no availability',
+  'outside the plan': 'option not offered',
+  'no changes': 'option not offered',
+} as const satisfies Record<
+  Exclude<
+    Extract<ProposalDrafted, { status: 'not drafted' }>['reason'],
+    'too large'
+  >,
+  SeasonPlanRefusal
+>
