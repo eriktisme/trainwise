@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest'
+
+import type { StrengthWorkout } from '@/domain/engine'
+
+import {
+  changesFromHevy,
+  type HevySlot,
+  routineOf,
+  slotChanges,
+  type WantedRoutine,
+} from './hevy'
+
+const SQUAT = {
+  exercise: 'back-squat',
+  name: 'Back squat',
+  hevyTemplateId: 'D04AC939',
+  sets: [
+    { reps: 5, seconds: null },
+    { reps: 5, seconds: null },
+  ],
+  eachSide: false,
+  restSeconds: 180,
+} as const
+
+const workout = (weight: StrengthWorkout['exercises']): StrengthWorkout => ({
+  kind: 'strength',
+  date: '2026-12-15',
+  sport: 'strength',
+  template: 'strength-maintenance',
+  minutes: 30,
+  trainingLoad: 13,
+  exercises: weight,
+  reasons: [],
+})
+
+describe('a strength Workout as a Hevy routine', () => {
+  it('names its day, and sets each set from the planned weight or the reps to leave in reserve', () => {
+    const routine = routineOf(
+      workout([
+        { ...SQUAT, weight: { kind: 'kilograms', kilograms: 80 } },
+        { ...SQUAT, weight: { kind: 'reps-in-reserve', reps: 2 } },
+      ])
+    )
+    expect(routine.title).toBe('Tue 15 Dec · Strength maintenance')
+    expect(
+      routine.exercises.map(({ sets, notes }) => [sets[0], notes])
+    ).toEqual([
+      [
+        { type: 'normal', weight_kg: 80, reps: 5, duration_seconds: null },
+        null,
+      ],
+      [
+        { type: 'normal', weight_kg: null, reps: 5, duration_seconds: null },
+        'Pick a weight that leaves 2 reps in reserve.',
+      ],
+    ])
+  })
+})
+
+const wanted = (key: string): WantedRoutine => ({
+  key,
+  date: key.slice(0, 10),
+  routine: { title: key, notes: '', exercises: [] },
+  content: key,
+})
+
+const slot = (at: number, content: string | null): HevySlot => ({
+  slot: at,
+  routineId: `routine-${at}`,
+  folderId: 1,
+  content,
+})
+
+describe('which Hevy routines to send', () => {
+  it('sends only what changed, and makes no routine just to hold nothing', () => {
+    const first = wanted('2026-12-15/strength-0')
+    const sent = { status: 'sent' as const, failure: null, eventId: null }
+    expect(
+      slotChanges(
+        [first],
+        [slot(0, first.content)],
+        [{ ...sent, key: first.key, date: first.date, content: first.content }]
+      )
+    ).toEqual([])
+    // The second session left the plan, so its routine rests.
+    expect(
+      slotChanges([], [slot(0, first.content), slot(1, 'old')], []).map(
+        (change) => [change.slot, change.routine.title]
+      )
+    ).toEqual([
+      [0, 'TrainWise: nothing planned'],
+      [1, 'TrainWise: nothing planned'],
+    ])
+  })
+})
+
+describe("Hevy's workout events as Activities", () => {
+  it('keeps the newest change of each workout and removes one deleted or never finished', () => {
+    const at = (start: string, end: string | null, title = 'Legs') => ({
+      type: 'updated' as const,
+      workout: { id: 'a', title, start_time: start, end_time: end },
+    })
+    const { store, remove } = changesFromHevy(
+      [
+        at('2026-12-15T17:00:00Z', '2026-12-15T17:40:00Z', 'Legs, renamed'),
+        at('2026-12-15T17:00:00Z', '2026-12-15T17:30:00Z'),
+        { type: 'deleted', id: 'b' },
+        {
+          ...at('2026-12-16T07:00:00Z', null),
+          workout: { id: 'c', title: null, start_time: null, end_time: null },
+        },
+      ],
+      'Pacific/Auckland'
+    )
+    expect(store).toMatchObject([
+      {
+        providerActivityId: 'a',
+        sport: 'strength',
+        name: 'Legs, renamed',
+        durationSeconds: 2400,
+        startedOn: '2026-12-16',
+      },
+    ])
+    expect(remove).toEqual(['b', 'c'])
+  })
+})

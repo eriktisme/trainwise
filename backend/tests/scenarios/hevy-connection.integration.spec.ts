@@ -59,6 +59,7 @@ describe('connecting Hevy with an API key', () => {
   })
 
   it('keeps the key sealed, and erasing the account leaves none of it behind', async () => {
+    await hevy(LIFTER, 'PUT', FAKE_HEVY_KEY)
     const { id } = Athlete.parse(
       await (await athletes.as(LIFTER, '/v1/me')).json()
     )
