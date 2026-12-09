@@ -308,7 +308,7 @@ describe.each([
     brought: { tradeOffs: [{ code: 'strength-needs-gym', params: {} }] },
   },
   {
-    upTo: '20261209112839_workout-reasons',
+    upTo: '20261209113155_workout-reasons',
     brought: {
       reasons: [{ code: 'preferred-day', params: { weekday: 'sunday' } }],
     },
