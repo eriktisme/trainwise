@@ -38,7 +38,7 @@ export interface Proposal {
 export type ProposalAnswer = 'approved' | 'declined'
 
 /** Why changes cannot be made to a plan. */
-export type UnfitChange = 'unknown workout' | 'outside the plan'
+export type UnfitChange = 'no changes' | 'unknown workout' | 'outside the plan'
 
 const inWeek = (week: Week, date: string): boolean => {
   const last = new Date(Date.parse(`${week.startsOn}T00:00:00Z`) + 6 * 864e5)
@@ -59,6 +59,9 @@ export const applyChanges = (
   plan: SeasonPlan,
   changes: readonly WorkoutChange[]
 ): SeasonPlan | UnfitChange => {
+  if (changes.some(({ before, after }) => before === null && after === null))
+    return 'no changes'
+  if (changes.length === 0) return 'no changes'
   const byKey = new Map(keyedWorkoutsOf(plan).map((k) => [k.key, k.workout]))
   const removed = new Set<Workout>()
   for (const { before } of changes) {

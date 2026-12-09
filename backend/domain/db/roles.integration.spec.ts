@@ -256,8 +256,8 @@ describe('the API', () => {
     ])
   })
 
-  // Removing deletes a Goal Event, so its details never stay; a Season Plan Version and its approval never change.
-  it('can remove a Goal Event, but never change its ID or Athlete, and only add Season Plan Versions and approvals', async () => {
+  // Removing deletes a Goal Event, so its details never stay; a Season Plan Version, a Proposal and their answers never change.
+  it('can remove a Goal Event, but never change its ID or Athlete, and only add Season Plan Versions, Proposals and their answers', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
     )
@@ -284,7 +284,26 @@ describe('the API', () => {
         columns:
           'date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
       },
-
+      {
+        table: 'planning.proposal_answers',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.proposal_answers',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.proposals',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.proposals',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
       {
         table: 'planning.season_plan_approvals',
         privilege: 'INSERT',
@@ -743,6 +762,26 @@ describe('the erasure', () => {
       },
       {
         table: 'planning.goal_events',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'planning.proposal_answers',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.proposal_answers',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'planning.proposals',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.proposals',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },
