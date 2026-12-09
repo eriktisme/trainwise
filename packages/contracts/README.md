@@ -110,7 +110,8 @@ Both are absent from an older API, which leaves what the phone has.
 One approved, declined or drafted against an older Version stops arriving, so the set needs no list of removed IDs.
 It is absent from an older API, which leaves what the phone has, and an older app drops the field, since a schema keeps only the fields it names.
 
-`workoutOptions` come whole on every page too: the [Workout Options](../../GLOSSARY.md) of each Workout from tomorrow to the end of next Week, at most 30 Workouts, each with its offered and left-out options.
+`workoutOptions` come whole on an Update's last page, the one with `hasMore` false, since checking every option costs the API time; a page without them leaves what the phone has.
+They are the [Workout Options](../../GLOSSARY.md) of each Workout from tomorrow to the end of next Week, at most 30 Workouts, each with its offered and left-out options.
 An option no longer possible simply stops arriving, and a kind or a broken rule is any short word, so a new one never stops an older phone's Update.
 It is absent from an older API.
 

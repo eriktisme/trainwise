@@ -376,14 +376,19 @@ v1.get('/updates', updatesBudget, async (c) => {
     const plans = await seasonPlansOf(scope)
     // Hevy sends no webhooks, so the phone asking is when a finished workout is looked for.
     await askForHevyWorkouts(scope, new Date())
+    const keptZone = await keepSentTimeZone(
+      scope,
+      c.req.header(TIME_ZONE_HEADER)
+    )
+    const page = await activityChangesAfter(
+      scope,
+      after.position,
+      UPDATE_PAGE_SIZE
+    )
     return {
-      timeZone: await keepSentTimeZone(scope, c.req.header(TIME_ZONE_HEADER)),
+      timeZone: keptZone,
       athleteId: scope.athleteId,
-      stored: await activityChangesAfter(
-        scope,
-        after.position,
-        UPDATE_PAGE_SIZE
-      ),
+      stored: page,
       imported: await intervalsImportOf(scope),
       thresholds: await thresholdsOf(scope),
       goalEvents: await goalEventsOf(scope),
@@ -398,7 +403,8 @@ v1.get('/updates', updatesBudget, async (c) => {
           ? []
           : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
       proposals: await proposalsOf(scope),
-      workoutOptions: await workoutOptionsOf(scope),
+      // Checking every option costs CPU, so only an Update's last page carries them.
+      workoutOptions: page.hasMore ? null : await workoutOptionsOf(scope),
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -465,7 +471,11 @@ v1.get('/updates', updatesBudget, async (c) => {
         date,
       })),
       proposals: proposalsForPhone(proposals, athleteId),
-      workoutOptions: workoutOptionsForPhone(workoutOptions, athleteId),
+      ...(workoutOptions === null
+        ? {}
+        : {
+            workoutOptions: workoutOptionsForPhone(workoutOptions, athleteId),
+          }),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),
