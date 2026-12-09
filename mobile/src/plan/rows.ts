@@ -25,6 +25,7 @@ const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   exerciseLists: version.exerciseLists ?? [],
   steps: version.steps ?? [],
   targets: version.targets ?? [],
+  reasons: version.reasons ?? [],
   tradeOffs: version.tradeOffs ?? [],
 })
 

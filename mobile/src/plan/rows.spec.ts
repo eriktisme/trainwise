@@ -301,11 +301,23 @@ describe('a phone upgraded to the app that shows steps', () => {
   })
 })
 
-describe('a phone upgraded to the app that shows trade-offs', () => {
-  it('forgets the Versions it held without their trade-offs, so the next Update brings them again', async () => {
+// Each of these migrations forgets the Versions the phone held, since a Version never changes and the next Update would never bring what they lacked.
+describe.each([
+  {
+    upTo: '20261209071705_trade-offs',
+    brought: { tradeOffs: [{ code: 'strength-needs-gym', params: {} }] },
+  },
+  {
+    upTo: '20261209112839_workout-reasons',
+    brought: {
+      reasons: [{ code: 'preferred-day', params: { weekday: 'sunday' } }],
+    },
+  },
+])('a phone upgraded at $upTo', ({ upTo, brought }) => {
+  it('forgets the Versions it held, so the next Update brings them again', async () => {
     const client = new Database(':memory:')
     const db = drizzle({ client })
-    migratedUpTo(db, '20261209071705_trade-offs')
+    migratedUpTo(db, upTo)
     const held = version(DRAFT, null, null)
     for (const table of [
       'confirmed_season_plan_versions',
@@ -316,13 +328,12 @@ describe('a phone upgraded to the app that shows trade-offs', () => {
           `insert into ${table} (id, based_on_id, drafted_at, approved, approved_at, starts_on, phases) values (?, null, ?, 0, null, ?, '[]')`
         )
         .run(held.id, Date.parse(held.draftedAt), held.startsOn)
-    const tradeOffs = [{ code: 'strength-needs-gym', params: {} }]
 
     migrate(db, { migrationsFolder: MIGRATIONS })
     const asked = heldSeasonPlansOf(db)
-    await update(db, { current: null, draft: { ...held, tradeOffs } })
+    await update(db, { current: null, draft: { ...held, ...brought } })
 
     expect(asked).toBe(heldSeasonPlans(null, null))
-    expect(readSeasonPlans(db).draft?.tradeOffs).toEqual(tradeOffs)
+    expect(readSeasonPlans(db).draft).toMatchObject(brought)
   })
 })

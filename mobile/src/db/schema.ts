@@ -6,6 +6,7 @@ import type {
   InterruptionType,
   PlannedExercise,
   PlannedPhase,
+  PlannedReason,
   PlannedStep,
   PlannedTradeOff,
   PreferredDay,
@@ -308,6 +309,11 @@ const seasonPlanColumns = () => ({
   /** The bands of its steps, once for each Sport and intensity. */
   targets: text('targets', { mode: 'json' })
     .$type<StepTargets[]>()
+    .notNull()
+    .default(sql`'[]'`),
+  /** Each distinct reason its Workouts name by place in their `reasons`. */
+  reasons: text('reasons', { mode: 'json' })
+    .$type<PlannedReason[]>()
     .notNull()
     .default(sql`'[]'`),
   /** What the season gives up and why, which a Draft shows before approval. */

@@ -1,0 +1,279 @@
+import type {
+  PlannedReason,
+  PlannedWorkout,
+  Priority,
+  Restriction,
+} from '@repo/contracts'
+
+import { formatDayOfYear } from '@/format/format'
+
+import { dateOf } from './days'
+import type { TradeOffFacts } from './trade-offs'
+
+/** What a Workout's reasons name, as the phone holds it: the same as a trade-off's. */
+export type WorkoutReasonFacts = TradeOffFacts
+
+/** Why a Workout is in the plan, a sentence or more for each question. */
+export interface WorkoutReasonLines {
+  /** What it trains: its place in the Phase and its role in the Week. */
+  readonly trains: readonly string[]
+  /** Why it is on its day. */
+  readonly day: readonly string[]
+  /** Why it is this hard and this long. */
+  readonly effort: readonly string[]
+}
+
+/** A Workout's reasons, from the places it names in its Version's `reasons`. */
+export const reasonsOfWorkout = (
+  workout: Pick<PlannedWorkout, 'reasons'>,
+  reasons: readonly PlannedReason[]
+): PlannedReason[] =>
+  (workout.reasons ?? []).flatMap((at) => {
+    const found = reasons[at]
+    return found === undefined ? [] : [found]
+  })
+
+type Params = PlannedReason['params']
+type Group = keyof WorkoutReasonLines
+
+const text = (params: Params, key: string) => String(params[key] ?? '')
+const count = (params: Params, key: string) => Number(params[key] ?? 0)
+const percent = (share: number) => `${Math.round(share * 100)}%`
+const days = (n: number) => (n === 1 ? '1 day' : `${n} days`)
+const weekday = (params: Params, key = 'weekday') => {
+  const day = text(params, key)
+  return day.charAt(0).toUpperCase() + day.slice(1)
+}
+
+const PHASE_WORDS: Readonly<Record<string, string>> = {
+  base: 'base',
+  build: 'build',
+  peak: 'peak',
+  taper: 'taper',
+  recovery: 'recovery',
+}
+
+// What the kind of Week means for the Workouts in it, from the engine's Week kinds.
+const WEEK_KIND_WORDS: Readonly<Record<string, string>> = {
+  recovery: 'This week is lighter, so your body absorbs the weeks before.',
+  taper: 'Training eases off, so you arrive at your goal event fresh.',
+  event: 'Your goal event is this week, so the rest of it stays short.',
+  'after-event': 'You are recovering from your goal event.',
+  'b-event':
+    'A smaller goal event falls this week, so training eases off around it.',
+}
+
+const INTENSITY_WORDS: Readonly<Record<string, string>> = {
+  recovery: 'recovery',
+  endurance: 'easy',
+  tempo: 'tempo',
+  'sweet-spot': 'sweet spot',
+  threshold: 'threshold',
+  vo2max: 'VO2max',
+}
+
+const ZONE_BY_WORDS: Readonly<Record<string, string>> = {
+  power: 'power',
+  pace: 'pace',
+  'heart-rate': 'heart rate',
+}
+
+const SPORT_WORDS: Readonly<Record<string, string>> = {
+  running: 'running',
+  cycling: 'cycling',
+}
+
+const PRIORITY_WORDS: Readonly<Record<Priority, string>> = {
+  A: 'an A',
+  B: 'a B',
+  C: 'a C',
+}
+
+const RESTRICTION_WORDS: Readonly<Record<Restriction, string>> = {
+  'no-training': 'no training',
+  'no-running': 'no running',
+  'easy-only': 'easy training only',
+  'easy-cycling-only': 'easy cycling only',
+}
+
+/**
+ * Why a Workout is in the plan, in plain words, from the reasons the Training
+ * Engine recorded for it, in the engine's order within each question. A reason
+ * this build has no words for is left out, and one naming a Goal Event or time
+ * off since removed still reads, without its name.
+ */
+export const workoutReasonLines = (
+  reasons: readonly PlannedReason[],
+  { goalEvents, timeOff, today }: WorkoutReasonFacts
+): WorkoutReasonLines => {
+  const day = (date: string) => formatDayOfYear(dateOf(date), dateOf(today))
+  const event = (params: Params) => {
+    const found = goalEvents.find(({ id }) => id === params.goalEvent)
+    return found === undefined
+      ? 'your goal event'
+      : `${found.name} on ${day(found.date)}`
+  }
+  const away = (params: Params) => {
+    const found = timeOff.find(({ id }) => id === params.interruption)
+    return found === undefined
+      ? 'your time off'
+      : `your time off from ${day(found.startsOn)}`
+  }
+  const sport = (params: Params) =>
+    SPORT_WORDS[text(params, 'sport')] ?? text(params, 'sport')
+
+  const WORDS: Readonly<
+    Record<string, readonly [Group, (params: Params) => string]>
+  > = {
+    purpose: [
+      'trains',
+      (p) => {
+        const phase = PHASE_WORDS[text(p, 'phase')] ?? text(p, 'phase')
+        const towards =
+          p.goalEvent === undefined ? '' : `, building towards ${event(p)}`
+        const kind = WEEK_KIND_WORDS[text(p, 'weekKind')]
+        return `Week ${count(p, 'week')} of ${count(p, 'weeks')} of your ${phase} phase${towards}.${kind === undefined ? '' : ` ${kind}`}`
+      },
+    ],
+    'goal-event': [
+      'trains',
+      (p) =>
+        `This is ${event(p)}, ${PRIORITY_WORDS[text(p, 'priority') as Priority] ?? 'a'} event, which your plan builds towards.`,
+    ],
+    'hard-session': [
+      'trains',
+      (p) =>
+        count(p, 'of') === 1
+          ? 'The one hard session of the week.'
+          : `Hard session ${count(p, 'number')} of ${count(p, 'of')} this week.`,
+    ],
+    opener: [
+      'trains',
+      (p) =>
+        `A short, sharp session ${days(count(p, 'days'))} before ${event(p)}, to keep your legs sharp without tiring them.`,
+    ],
+    'long-session': [
+      'trains',
+      (p) =>
+        `The long session of the week, about ${percent(count(p, 'share'))} of its time in this sport.`,
+    ],
+    'easy-session': [
+      'trains',
+      () => 'Easy volume, the base most of your training stands on.',
+    ],
+    'cross-training': [
+      'trains',
+      (p) =>
+        `Your time off rules out your usual sport, so you keep fit with ${sport(p)}.`,
+    ],
+    'preferred-day': [
+      'day',
+      (p) => `${weekday(p)} is one of the days you train.`,
+    ],
+    'double-day': [
+      'day',
+      (p) =>
+        `${weekday(p)} is one of your double days, so it shares the day with another session.`,
+    ],
+    'long-day': [
+      'day',
+      (p) =>
+        text(p, 'weekday') === text(p, 'wanted')
+          ? `Long sessions in this sport go on ${weekday(p)}s.`
+          : `Long sessions in this sport go on ${weekday(p, 'wanted')}s, but this week ${weekday(p)} suits it better.`,
+    ],
+    'hard-days-apart': [
+      'day',
+      (p) =>
+        `It is ${days(count(p, 'days'))} from your nearest other hard day, long session or goal event, so you come to it fresh.`,
+    ],
+    'strength-on-hard-day': [
+      'day',
+      () => 'Strength goes on a hard day, so your easy days stay easy.',
+    ],
+    'strength-away-from-key-days': [
+      'day',
+      () =>
+        'Strength goes on an easy day with no hard or long session the day after, so it does not spoil them.',
+    ],
+    'around-goal-event': [
+      'day',
+      (p) => {
+        const n = count(p, 'days')
+        return n < 0
+          ? `It is ${days(-n)} before ${event(p)}, so it stays easy.`
+          : `It is ${days(n)} after ${event(p)}, so it stays easy while you recover.`
+      },
+    ],
+    'easy-restart': [
+      'day',
+      (p) =>
+        `The first ${days(count(p, 'days'))} after ${away(p)} stay easy, so you ease back in.`,
+    ],
+    intensity: [
+      'effort',
+      (p) => {
+        const name =
+          INTENSITY_WORDS[text(p, 'intensity')] ??
+          text(p, 'intensity').replaceAll('-', ' ')
+        const by = ZONE_BY_WORDS[text(p, 'by')]
+        return p.zone === undefined || by === undefined
+          ? `Its main set is ${name}.`
+          : `Its main set is ${name}, your zone ${count(p, 'zone')} by ${by}.`
+      },
+    ],
+    'intervals-grow': [
+      'effort',
+      (p) => {
+        const work =
+          count(p, 'repeats') === 1
+            ? `${count(p, 'workMinutes')} minutes`
+            : `${count(p, 'repeats')} × ${count(p, 'workMinutes')} minutes`
+        return `${work} of work. The work grows from the first week of the phase to the last, and is shortest in a lighter week.`
+      },
+    ],
+    'week-load': [
+      'effort',
+      (p) => {
+        const share = count(p, 'share')
+        return share > 1
+          ? `This week aims ${percent(share - 1)} above your recent training, which sets how long it is.`
+          : share === 1
+            ? 'This week holds your training level, which sets how long it is.'
+            : `This week aims for ${percent(share)} of your usual training, which sets how long it is.`
+      },
+    ],
+    'long-capped': [
+      'effort',
+      (p) =>
+        `Held at ${count(p, 'most')} minutes, as long as your goal event needs.`,
+    ],
+    'work-capped': [
+      'effort',
+      (p) =>
+        `Its work is held to ${percent(count(p, 'share'))} of the week's running.`,
+    ],
+    'hard-shortened': [
+      'effort',
+      (p) =>
+        `Shortened, so hard work stays under ${percent(count(p, 'mostShare'))} of the week.`,
+    ],
+    restriction: [
+      'effort',
+      (p) =>
+        `Kept easy, since ${away(p)} allows ${RESTRICTION_WORDS[text(p, 'restriction') as Restriction] ?? 'only easy training'}.`,
+    ],
+    'no-threshold': [
+      'effort',
+      (p) =>
+        `By feel, since TrainWise has no threshold for your ${sport(p)} yet.`,
+    ],
+  }
+
+  const lines: Record<Group, string[]> = { trains: [], day: [], effort: [] }
+  for (const { code, params } of reasons) {
+    const words = WORDS[code]
+    if (words !== undefined) lines[words[0]].push(words[1](params))
+  }
+  return lines
+}
