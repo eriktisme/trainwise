@@ -55,6 +55,7 @@ import {
   goalEventsOf,
   proposalsOf,
   seasonPlansOf,
+  workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
 import {
@@ -78,6 +79,7 @@ import wrangler from '../wrangler.json' with { type: 'json' }
 import { commandHandlersFor } from './commands'
 import { proposalsForPhone, seasonPlansForPhone } from './season-plans'
 import { decodeCursor, encodeCursor } from './update-cursor'
+import { workoutOptionsForPhone } from './workout-options'
 
 const SERVICE = 'api'
 
@@ -367,6 +369,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     deliveries,
     missedWorkouts,
     proposals,
+    workoutOptions,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -395,6 +398,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           ? []
           : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
       proposals: await proposalsOf(scope),
+      workoutOptions: await workoutOptionsOf(scope),
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -461,6 +465,7 @@ v1.get('/updates', updatesBudget, async (c) => {
         date,
       })),
       proposals: proposalsForPhone(proposals, athleteId),
+      workoutOptions: workoutOptionsForPhone(workoutOptions, athleteId),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,
       import: progressOf(imported),

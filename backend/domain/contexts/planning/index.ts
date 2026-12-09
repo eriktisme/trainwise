@@ -21,12 +21,14 @@ import * as useCases from './app/goal-events'
 import * as proposalCases from './app/proposals'
 import type { ProposalDrafted } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
+import * as workoutOptionCases from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
 import { planInputOf } from './adapters/plan-input'
 import { postgresAthletesGoalEvents } from './adapters/postgres'
 import { postgresAthletesProposals } from './adapters/proposals-postgres'
 import { postgresAthletesSeasonPlans } from './adapters/season-plans-postgres'
 import type { WorkoutChange } from './domain/proposal'
+import { workoutIdOf } from './domain/workouts'
 import { type SeasonPlanAnswer, todayFor } from './domain/season-plan'
 
 export type {
@@ -47,6 +49,7 @@ export type { ProposalDrafted } from './app/proposals'
 export type { Proposal, WorkoutChange } from './domain/proposal'
 export { goalEventsOf } from './queries/goal-events'
 export type { WaitingProposal } from './app/proposals'
+export type { KeyedOption, OptionsOfWorkout } from './app/workout-options'
 export {
   currentSeasonPlanOf,
   type SeasonPlansNow,
@@ -125,6 +128,13 @@ export const draftProposal = (
 ): Promise<ProposalDrafted> =>
   proposalCases.draftProposal(proposalPortsFor(athlete), draft)
 
+/**
+ * The Workout Options of each Workout from tomorrow to the end of next
+ * Week, as an Update carries them, each with the rules it would break.
+ */
+export const workoutOptionsOf = (athlete: AthleteScope) =>
+  workoutOptionCases.workoutOptions(proposalPortsFor(athlete))
+
 /** The Commands this context owns, each answering in the Command's own transaction. */
 export const planningCommands = {
   addGoalEvent: (athlete, payload, { createdAt }) =>
@@ -141,6 +151,12 @@ export const planningCommands = {
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>
     proposalCases.declineProposal(proposalPortsFor(athlete), id),
+  chooseWorkoutOption: (athlete, payload) =>
+    workoutOptionCases.chooseWorkoutOption(
+      proposalPortsFor(athlete),
+      (key) => workoutIdOf(athlete.athleteId, key),
+      payload
+    ),
 } satisfies CommandHandlers<AthleteScope>
 
 export const {
@@ -151,6 +167,7 @@ export const {
   approveSeasonPlan,
   approveProposal,
   declineProposal,
+  chooseWorkoutOption,
 } = planningCommands
 
 /** Deletes every Goal Event, Season Plan and Proposal of an Athlete whose account is erased, each row before the rows it names. */

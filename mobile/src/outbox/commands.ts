@@ -105,4 +105,6 @@ export const COMMAND_APPLIES = {
   rateEffort: applyRateEffort,
   approveProposal: applyApproveProposal,
   declineProposal: applyDeclineProposal,
+  // Only the Training Engine drafts, so the Proposal arrives with an Update.
+  chooseWorkoutOption: () => undefined,
 } satisfies Applies

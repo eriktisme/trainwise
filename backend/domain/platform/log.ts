@@ -10,6 +10,7 @@ export interface LogEntry {
   readonly messageId?: string
   readonly messageType?: string
   readonly proposalId?: string
+  readonly workoutId?: string
   readonly count?: number
 }
 

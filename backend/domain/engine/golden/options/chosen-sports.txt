@@ -1,0 +1,256 @@
+Week from 2027-01-11: load 353, 447 min
+  Tue 2027-01-12 tempo-run 47' load 45
+    move to Mon 2027-01-11 tempo-run 47' load 45, week load 353 447 min: left out: hard-days-together 2027-01-11, rest-day 2027-01-11
+    move to Wed 2027-01-13 tempo-run 47' load 45, week load 353 447 min: left out: too-many-on-day 2027-01-13
+    move to Thu 2027-01-14 tempo-run 47' load 45, week load 353 447 min: left out: too-many-on-day 2027-01-14
+    move to Fri 2027-01-15 tempo-run 47' load 45, week load 353 447 min: left out: too-many-on-day 2027-01-15
+    move to Sat 2027-01-16 tempo-run 47' load 45, week load 353 447 min: left out: too-many-on-day 2027-01-16
+    move to Sun 2027-01-17 tempo-run 47' load 45, week load 353 447 min: left out: hard-days-together 2027-01-17, too-many-on-day 2027-01-17
+    swap with Wed 2027-01-13 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Wed 2027-01-13 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Thu 2027-01-14 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Fri 2027-01-15 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Sat 2027-01-16 long-ride 90' load 69, week load 353 447 min: offered
+    swap with Sun 2027-01-17 long-run 90' load 69, week load 353 447 min: left out: hard-days-together 2027-01-17
+    shorten to Tue 2027-01-12 tempo-run 45' load 42, week load 350 445 min: offered
+    ease to Tue 2027-01-12 easy-run 45' load 35, week load 343 445 min: offered
+  Wed 2027-01-13 easy-run 65' load 50
+    move to Mon 2027-01-11 easy-run 65' load 50, week load 353 447 min: left out: rest-day 2027-01-11
+    move to Tue 2027-01-12 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-12
+    move to Thu 2027-01-14 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-14
+    move to Fri 2027-01-15 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-15
+    move to Sat 2027-01-16 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-16
+    move to Sun 2027-01-17 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-17
+    swap with Tue 2027-01-12 tempo-run 47' load 45, week load 353 447 min: offered
+    swap with Thu 2027-01-14 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Fri 2027-01-15 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Sat 2027-01-16 long-ride 90' load 69, week load 353 447 min: offered
+    swap with Sun 2027-01-17 long-run 90' load 69, week load 353 447 min: offered
+    shorten to Wed 2027-01-13 easy-run 45' load 35, week load 338 427 min: offered
+  Wed 2027-01-13 endurance-ride 45' load 35
+    move to Mon 2027-01-11 endurance-ride 45' load 35, week load 353 447 min: left out: rest-day 2027-01-11
+    move to Tue 2027-01-12 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-12
+    move to Thu 2027-01-14 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-14
+    move to Fri 2027-01-15 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-15
+    move to Sat 2027-01-16 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-16
+    move to Sun 2027-01-17 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-17
+    swap with Tue 2027-01-12 tempo-run 47' load 45, week load 353 447 min: offered
+    swap with Thu 2027-01-14 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Fri 2027-01-15 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Sat 2027-01-16 long-ride 90' load 69, week load 353 447 min: offered
+    swap with Sun 2027-01-17 long-run 90' load 69, week load 353 447 min: offered
+    shorten to Wed 2027-01-13 endurance-ride 30' load 23, week load 341 432 min: offered
+  Thu 2027-01-14 endurance-ride 45' load 35
+    move to Mon 2027-01-11 endurance-ride 45' load 35, week load 353 447 min: left out: rest-day 2027-01-11
+    move to Tue 2027-01-12 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-12
+    move to Wed 2027-01-13 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-13
+    move to Fri 2027-01-15 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-15
+    move to Sat 2027-01-16 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-16
+    move to Sun 2027-01-17 endurance-ride 45' load 35, week load 353 447 min: left out: too-many-on-day 2027-01-17
+    swap with Tue 2027-01-12 tempo-run 47' load 45, week load 353 447 min: offered
+    swap with Wed 2027-01-13 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Wed 2027-01-13 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Fri 2027-01-15 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Sat 2027-01-16 long-ride 90' load 69, week load 353 447 min: offered
+    swap with Sun 2027-01-17 long-run 90' load 69, week load 353 447 min: offered
+    shorten to Thu 2027-01-14 endurance-ride 30' load 23, week load 341 432 min: offered
+  Fri 2027-01-15 easy-run 65' load 50
+    move to Mon 2027-01-11 easy-run 65' load 50, week load 353 447 min: left out: rest-day 2027-01-11
+    move to Tue 2027-01-12 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-12
+    move to Wed 2027-01-13 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-13
+    move to Thu 2027-01-14 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-14
+    move to Sat 2027-01-16 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-16
+    move to Sun 2027-01-17 easy-run 65' load 50, week load 353 447 min: left out: too-many-on-day 2027-01-17
+    swap with Tue 2027-01-12 tempo-run 47' load 45, week load 353 447 min: offered
+    swap with Wed 2027-01-13 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Wed 2027-01-13 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Thu 2027-01-14 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Sat 2027-01-16 long-ride 90' load 69, week load 353 447 min: offered
+    swap with Sun 2027-01-17 long-run 90' load 69, week load 353 447 min: offered
+    shorten to Fri 2027-01-15 easy-run 45' load 35, week load 338 427 min: offered
+  Sat 2027-01-16 long-ride 90' load 69
+    move to Mon 2027-01-11 long-ride 90' load 69, week load 353 447 min: left out: hard-days-together 2027-01-12, rest-day 2027-01-11
+    move to Tue 2027-01-12 long-ride 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-12
+    move to Wed 2027-01-13 long-ride 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-13
+    move to Thu 2027-01-14 long-ride 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-14
+    move to Fri 2027-01-15 long-ride 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-15
+    move to Sun 2027-01-17 long-ride 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-17
+    swap with Tue 2027-01-12 tempo-run 47' load 45, week load 353 447 min: offered
+    swap with Wed 2027-01-13 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Wed 2027-01-13 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Thu 2027-01-14 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Fri 2027-01-15 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Sun 2027-01-17 long-run 90' load 69, week load 353 447 min: offered
+    shorten to Sat 2027-01-16 long-ride 60' load 46, week load 330 417 min: offered
+  Sun 2027-01-17 long-run 90' load 69
+    move to Mon 2027-01-11 long-run 90' load 69, week load 353 447 min: left out: hard-days-together 2027-01-12, rest-day 2027-01-11
+    move to Tue 2027-01-12 long-run 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-12
+    move to Wed 2027-01-13 long-run 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-13
+    move to Thu 2027-01-14 long-run 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-14
+    move to Fri 2027-01-15 long-run 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-15
+    move to Sat 2027-01-16 long-run 90' load 69, week load 353 447 min: left out: too-many-on-day 2027-01-16
+    swap with Tue 2027-01-12 tempo-run 47' load 45, week load 353 447 min: left out: hard-days-together 2027-01-17
+    swap with Wed 2027-01-13 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Wed 2027-01-13 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Thu 2027-01-14 endurance-ride 45' load 35, week load 353 447 min: offered
+    swap with Fri 2027-01-15 easy-run 65' load 50, week load 353 447 min: offered
+    swap with Sat 2027-01-16 long-ride 90' load 69, week load 353 447 min: offered
+    shorten to Sun 2027-01-17 long-run 60' load 46, week load 330 417 min: offered
+Week from 2027-03-22: load 264, 340 min
+  Tue 2027-03-23 endurance-ride 70' load 54
+    move to Mon 2027-03-22 endurance-ride 70' load 54, week load 264 340 min: left out: rest-day 2027-03-22
+    move to Wed 2027-03-24 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-24
+    move to Thu 2027-03-25 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-25
+    move to Fri 2027-03-26 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-26
+    move to Sat 2027-03-27 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-27
+    move to Sun 2027-03-28 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-28
+    swap with Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sun 2027-03-28 endurance-ride 70' load 54, week load 264 340 min: offered
+    shorten to Tue 2027-03-23 endurance-ride 45' load 35, week load 245 315 min: offered
+  Wed 2027-03-24 easy-run 50' load 39
+    move to Mon 2027-03-22 easy-run 50' load 39, week load 264 340 min: left out: rest-day 2027-03-22
+    move to Tue 2027-03-23 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-23
+    move to Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-25
+    move to Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-26
+    move to Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-27
+    move to Sun 2027-03-28 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-28
+    swap with Tue 2027-03-23 endurance-ride 70' load 54, week load 264 340 min: offered
+    swap with Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sun 2027-03-28 endurance-ride 70' load 54, week load 264 340 min: offered
+    shorten to Wed 2027-03-24 easy-run 35' load 27, week load 252 325 min: offered
+  Thu 2027-03-25 easy-run 50' load 39
+    move to Mon 2027-03-22 easy-run 50' load 39, week load 264 340 min: left out: rest-day 2027-03-22
+    move to Tue 2027-03-23 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-23
+    move to Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-24
+    move to Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-26
+    move to Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-27
+    move to Sun 2027-03-28 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-28
+    swap with Tue 2027-03-23 endurance-ride 70' load 54, week load 264 340 min: offered
+    swap with Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sun 2027-03-28 endurance-ride 70' load 54, week load 264 340 min: offered
+    shorten to Thu 2027-03-25 easy-run 35' load 27, week load 252 325 min: offered
+  Fri 2027-03-26 easy-run 50' load 39
+    move to Mon 2027-03-22 easy-run 50' load 39, week load 264 340 min: left out: rest-day 2027-03-22
+    move to Tue 2027-03-23 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-23
+    move to Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-24
+    move to Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-25
+    move to Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-27
+    move to Sun 2027-03-28 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-28
+    swap with Tue 2027-03-23 endurance-ride 70' load 54, week load 264 340 min: offered
+    swap with Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sun 2027-03-28 endurance-ride 70' load 54, week load 264 340 min: offered
+    shorten to Fri 2027-03-26 easy-run 35' load 27, week load 252 325 min: offered
+  Sat 2027-03-27 easy-run 50' load 39
+    move to Mon 2027-03-22 easy-run 50' load 39, week load 264 340 min: left out: rest-day 2027-03-22
+    move to Tue 2027-03-23 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-23
+    move to Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-24
+    move to Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-25
+    move to Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-26
+    move to Sun 2027-03-28 easy-run 50' load 39, week load 264 340 min: left out: too-many-on-day 2027-03-28
+    swap with Tue 2027-03-23 endurance-ride 70' load 54, week load 264 340 min: offered
+    swap with Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sun 2027-03-28 endurance-ride 70' load 54, week load 264 340 min: offered
+    shorten to Sat 2027-03-27 easy-run 35' load 27, week load 252 325 min: offered
+  Sun 2027-03-28 endurance-ride 70' load 54
+    move to Mon 2027-03-22 endurance-ride 70' load 54, week load 264 340 min: left out: rest-day 2027-03-22
+    move to Tue 2027-03-23 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-23
+    move to Wed 2027-03-24 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-24
+    move to Thu 2027-03-25 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-25
+    move to Fri 2027-03-26 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-26
+    move to Sat 2027-03-27 endurance-ride 70' load 54, week load 264 340 min: left out: too-many-on-day 2027-03-27
+    swap with Tue 2027-03-23 endurance-ride 70' load 54, week load 264 340 min: offered
+    swap with Wed 2027-03-24 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Thu 2027-03-25 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Fri 2027-03-26 easy-run 50' load 39, week load 264 340 min: offered
+    swap with Sat 2027-03-27 easy-run 50' load 39, week load 264 340 min: offered
+    shorten to Sun 2027-03-28 endurance-ride 45' load 35, week load 245 315 min: offered
+Week from 2027-03-29: load 248, 320 min
+  Tue 2027-03-30 endurance-ride 60' load 46
+    move to Mon 2027-03-29 endurance-ride 60' load 46, week load 248 320 min: left out: rest-day 2027-03-29
+    move to Wed 2027-03-31 endurance-ride 60' load 46, week load 248 320 min: offered
+    move to Thu 2027-04-01 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-04-01
+    move to Fri 2027-04-02 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-04-02
+    move to Sat 2027-04-03 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-04-03
+    move to Sun 2027-04-04 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-04-04
+    swap with Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sun 2027-04-04 endurance-ride 60' load 46, week load 248 320 min: offered
+    shorten to Tue 2027-03-30 endurance-ride 40' load 31, week load 233 300 min: offered
+  Wed 2027-03-31 easy-run 50' load 39
+    move to Mon 2027-03-29 easy-run 50' load 39, week load 248 320 min: left out: rest-day 2027-03-29
+    move to Tue 2027-03-30 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-03-30
+    move to Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-01
+    move to Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-02
+    move to Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-03
+    move to Sun 2027-04-04 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-04
+    swap with Tue 2027-03-30 endurance-ride 60' load 46, week load 248 320 min: offered
+    swap with Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sun 2027-04-04 endurance-ride 60' load 46, week load 248 320 min: offered
+    shorten to Wed 2027-03-31 easy-run 35' load 27, week load 236 305 min: offered
+  Thu 2027-04-01 easy-run 50' load 39
+    move to Mon 2027-03-29 easy-run 50' load 39, week load 248 320 min: left out: rest-day 2027-03-29
+    move to Tue 2027-03-30 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-03-30
+    move to Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    move to Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-02
+    move to Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-03
+    move to Sun 2027-04-04 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-04
+    swap with Tue 2027-03-30 endurance-ride 60' load 46, week load 248 320 min: offered
+    swap with Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sun 2027-04-04 endurance-ride 60' load 46, week load 248 320 min: offered
+    shorten to Thu 2027-04-01 easy-run 35' load 27, week load 236 305 min: offered
+  Fri 2027-04-02 easy-run 50' load 39
+    move to Mon 2027-03-29 easy-run 50' load 39, week load 248 320 min: left out: rest-day 2027-03-29
+    move to Tue 2027-03-30 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-03-30
+    move to Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    move to Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-01
+    move to Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-03
+    move to Sun 2027-04-04 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-04
+    swap with Tue 2027-03-30 endurance-ride 60' load 46, week load 248 320 min: offered
+    swap with Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sun 2027-04-04 endurance-ride 60' load 46, week load 248 320 min: offered
+    shorten to Fri 2027-04-02 easy-run 35' load 27, week load 236 305 min: offered
+  Sat 2027-04-03 easy-run 50' load 39
+    move to Mon 2027-03-29 easy-run 50' load 39, week load 248 320 min: left out: rest-day 2027-03-29
+    move to Tue 2027-03-30 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-03-30
+    move to Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    move to Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-01
+    move to Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-02
+    move to Sun 2027-04-04 easy-run 50' load 39, week load 248 320 min: left out: too-many-on-day 2027-04-04
+    swap with Tue 2027-03-30 endurance-ride 60' load 46, week load 248 320 min: offered
+    swap with Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sun 2027-04-04 endurance-ride 60' load 46, week load 248 320 min: offered
+    shorten to Sat 2027-04-03 easy-run 35' load 27, week load 236 305 min: offered
+  Sun 2027-04-04 endurance-ride 60' load 46
+    move to Mon 2027-03-29 endurance-ride 60' load 46, week load 248 320 min: left out: rest-day 2027-03-29
+    move to Tue 2027-03-30 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-03-30
+    move to Wed 2027-03-31 endurance-ride 60' load 46, week load 248 320 min: offered
+    move to Thu 2027-04-01 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-04-01
+    move to Fri 2027-04-02 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-04-02
+    move to Sat 2027-04-03 endurance-ride 60' load 46, week load 248 320 min: left out: too-many-on-day 2027-04-03
+    swap with Tue 2027-03-30 endurance-ride 60' load 46, week load 248 320 min: offered
+    swap with Wed 2027-03-31 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Thu 2027-04-01 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Fri 2027-04-02 easy-run 50' load 39, week load 248 320 min: offered
+    swap with Sat 2027-04-03 easy-run 50' load 39, week load 248 320 min: offered
+    shorten to Sun 2027-04-04 endurance-ride 40' load 31, week load 233 300 min: offered

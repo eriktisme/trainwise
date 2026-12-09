@@ -192,19 +192,24 @@ export const checkChange = (
   input: PlanInput,
   before: SeasonPlan,
   after: SeasonPlan
-): Violation[] => {
+): Violation[] => changeChecker(input, before)(after)
+
+/** `checkChange` against one plan for many changes, which checks that plan once. */
+export const changeChecker = (input: PlanInput, before: SeasonPlan) => {
   const known = countsOf(checkPlan(input, before))
-  const found = checkPlan(input, after)
-  const counts = countsOf(found)
-  const flagged = new Map<string, Violation>()
-  for (const each of found) {
-    const key = keyOf(each)
-    if (
-      (counts.get(key) ?? 0) > (known.get(key) ?? 0) ||
-      ((each.code === 'load-limit' || each.code === 'hours') &&
-        measured(after, each) > measured(before, each))
-    )
-      flagged.set(key, each)
+  return (after: SeasonPlan): Violation[] => {
+    const found = checkPlan(input, after)
+    const counts = countsOf(found)
+    const flagged = new Map<string, Violation>()
+    for (const each of found) {
+      const key = keyOf(each)
+      if (
+        (counts.get(key) ?? 0) > (known.get(key) ?? 0) ||
+        ((each.code === 'load-limit' || each.code === 'hours') &&
+          measured(after, each) > measured(before, each))
+      )
+        flagged.set(key, each)
+    }
+    return [...flagged.values()]
   }
-  return [...flagged.values()]
 }

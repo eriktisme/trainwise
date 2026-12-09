@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest'
+
+import { planSeason } from '@/domain/engine'
+import { input } from '@/domain/engine/examples'
+
+import type { Proposal, ProposalAnswer } from '../domain/proposal'
+import type { SeasonPlanVersion } from '../domain/season-plan'
+import type { ProposalPorts } from './ports'
+import { approveProposal } from './proposals'
+import { chooseWorkoutOption, workoutOptions } from './workout-options'
+
+// The plan's first Monday, so its first two Weeks are open but for today.
+const TODAY = '2027-01-04'
+
+const inMemory = () => {
+  const first: SeasonPlanVersion = {
+    id: 'first',
+    basedOnId: null,
+    engineVersion: '1.5.0',
+    input: input(),
+    plan: planSeason(input()),
+    draftedAt: new Date(0),
+  }
+  const versions = [first]
+  const approved = ['first']
+  const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
+  const ports: ProposalPorts = {
+    inputFor: async () => input(),
+    now: () => new Date(`${TODAY}T08:00:00Z`),
+    today: async () => TODAY,
+    seasonPlans: {
+      lock: async () => {},
+      find: async (id) => versions.find((each) => each.id === id) ?? null,
+      current: async () =>
+        versions.find((each) => each.id === approved.at(-1)) ?? null,
+      newest: async () => versions.at(-1) ?? null,
+      add: async (version) => {
+        versions.push({ ...version, draftedAt: new Date(versions.length) })
+      },
+      approve: async (id) => {
+        approved.push(id)
+      },
+    },
+    proposals: {
+      find: async (id) => proposals.find((each) => each.id === id) ?? null,
+      add: async (proposal) => {
+        proposals.push({ ...proposal, draftedAt: new Date(0), answer: null })
+      },
+      waiting: async (id) =>
+        proposals.filter((p) => p.draftedAgainstId === id && !p.answer),
+      answer: async (id, answer) => {
+        const found = proposals.find((each) => each.id === id)
+        if (found !== undefined) found.answer = answer
+      },
+    },
+  }
+  return { ports, proposals }
+}
+
+// Keys stand in for IDs, so a test names a Workout by its day and place.
+const idOf = (key: string) => key
+
+const choiceOf = (
+  key: string,
+  option: Awaited<ReturnType<typeof workoutOptions>>[number]['options'][number],
+  proposalId = `${key} ${option.kind} ${option.workout.date}`
+) => ({
+  proposalId,
+  workoutId: key,
+  kind: option.kind,
+  date: option.workout.date,
+  swapWith: option.swapWith,
+})
+
+describe('choosing a Workout Option', () => {
+  it('drafts a Proposal for every option offered, changing only its Workouts, for the days to the end of next Week', async () => {
+    const { ports, proposals } = inMemory()
+    const offered = await workoutOptions(ports)
+
+    const answers = await Promise.all(
+      offered.flatMap(({ key, options }) =>
+        options
+          .filter(({ violations }) => violations.length === 0)
+          .map((option) =>
+            chooseWorkoutOption(ports, idOf, choiceOf(key, option))
+          )
+      )
+    )
+
+    const days = offered.map(({ key }) => key.slice(0, 10))
+    expect(days.every((day) => day > TODAY && day <= '2027-01-17')).toBe(true)
+    expect(new Set(days).size).toBeGreaterThan(5)
+    expect(answers.length).toBeGreaterThan(20)
+    expect(answers.every(({ status }) => status === 'accepted')).toBe(true)
+    const swap = proposals.find(({ id }) => id.includes('swap'))
+    expect(swap?.changes.map(({ before }) => before)).toEqual([
+      swap?.id.split(' ')[0],
+      expect.any(String),
+    ])
+    expect(
+      proposals
+        .filter(({ id }) => !id.includes('swap'))
+        .every(({ changes }) => changes.length === 1)
+    ).toBe(true)
+  })
+
+  it('refuses an option left out, a swap with another Workout than offered, and a Workout not in the plan', async () => {
+    const { ports, proposals } = inMemory()
+    const [first] = await workoutOptions(ports)
+    const leftOut = first?.options.find(({ violations }) => violations.length)
+    const swap = first?.options.find(({ kind }) => kind === 'swap')
+    if (first === undefined || leftOut === undefined || swap === undefined)
+      throw new Error('The first Workout has no option left out or swap.')
+
+    const answers = [
+      await chooseWorkoutOption(ports, idOf, choiceOf(first.key, leftOut)),
+      await chooseWorkoutOption(ports, idOf, {
+        ...choiceOf(first.key, swap),
+        swapWith: first.key,
+      }),
+      await chooseWorkoutOption(ports, idOf, {
+        ...choiceOf(first.key, swap),
+        workoutId: '2027-01-05/9',
+      }),
+    ]
+
+    expect(
+      answers.map((answer) => 'reason' in answer && answer.reason)
+    ).toEqual(['option not offered', 'option not offered', 'workout not found'])
+    expect(proposals).toEqual([])
+  })
+
+  it('accepts the same choice again once its Proposal moved the Workout, drafting nothing more', async () => {
+    const { ports, proposals } = inMemory()
+    const [first] = await workoutOptions(ports)
+    const swap = first?.options.find(
+      ({ kind, violations }) => kind === 'swap' && violations.length === 0
+    )
+    if (first === undefined || swap === undefined)
+      throw new Error('The first Workout has no swap offered.')
+    const choice = choiceOf(first.key, swap)
+    await chooseWorkoutOption(ports, idOf, choice)
+    await approveProposal(ports, choice.proposalId)
+
+    expect(await chooseWorkoutOption(ports, idOf, choice)).toEqual({
+      status: 'accepted',
+    })
+    expect(proposals).toHaveLength(1)
+  })
+})
