@@ -10,7 +10,7 @@ import {
 } from '@/tests/fake-intervals/claude'
 
 import { claudeClient } from '../index'
-import { SPEND_CAP } from '../domain/spend'
+import { SPEND_CAP, UnpricedModel } from '../domain/spend'
 import { askCoach } from './ask-coach'
 import type { Answered, CoachPorts, CoachTurns, Turn } from './ports'
 
@@ -29,7 +29,10 @@ const coach = ({ spent = 0 } = {}) => {
     string,
     Turn & Partial<Pick<Answered, 'messages' | 'toolCalls'>> & { cost: number }
   >()
-  const requests: { messages: { role: string; content: unknown }[] }[] = []
+  const requests: {
+    model?: string
+    messages: { role: string; content: unknown }[]
+  }[] = []
   const turns: CoachTurns = {
     find: async (id) => kept.get(id) ?? null,
     history: async (conversationId) =>
@@ -81,6 +84,7 @@ const coach = ({ spent = 0 } = {}) => {
     }
   )
   const nearCap = vi.fn()
+  const failed = vi.fn()
   const ports: CoachPorts = {
     turns,
     claude,
@@ -110,7 +114,7 @@ const coach = ({ spent = 0 } = {}) => {
     today: async () => '2026-12-09',
     now: () => NOW,
     nearCap,
-    failed: vi.fn(),
+    failed,
   }
   const ask = async (text: string, id: string = crypto.randomUUID()) => {
     const events: CoachEvent[] = []
@@ -133,7 +137,7 @@ const coach = ({ spent = 0 } = {}) => {
       startedAt: new Date(NOW.getTime() - minutesAgo * 60_000),
       cost: 0,
     })
-  return { ask, requests, nearCap, inFlight }
+  return { ask, requests, nearCap, failed, inFlight }
 }
 
 const textOf = (events: CoachEvent[]) =>
@@ -205,14 +209,25 @@ describe('asking the Coach', () => {
     expect(nearCap).toHaveBeenCalledTimes(1)
   })
 
-  it('counts both models of a call the fallback finished, each at its own price', async () => {
-    const { ask } = coach()
+  it('runs only on Claude Opus 5.5, never falling back to another model', async () => {
+    const { ask, requests } = coach()
 
-    const { outcome, turn } = await ask('fall back')
+    await ask(call('week'))
 
-    expect(outcome).toBe('answered')
-    // Claude Opus 5.5 declined after 1,000 in and 50 out; Claude Opus 4.8 answered with 1,000 in and 100 out.
-    expect(turn?.cost).toBe(1000 * 4 + 50 * 20 + 1000 * 5 + 100 * 25)
+    expect(requests).toHaveLength(2)
+    for (const request of requests) {
+      expect(request).toMatchObject({ model: 'claude-opus-5-5' })
+      expect(request).not.toHaveProperty('fallbacks')
+    }
+  })
+
+  it('fails a turn another model answered rather than guess its price', async () => {
+    const { ask, failed } = coach()
+
+    const { outcome } = await ask('answer as claude-opus-5')
+
+    expect(outcome).toBe('failed')
+    expect(failed).toHaveBeenCalledWith(expect.any(UnpricedModel))
   })
 
   it('counts what a call that broke off part-way had used', async () => {

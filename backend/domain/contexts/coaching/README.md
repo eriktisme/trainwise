@@ -28,8 +28,8 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 - **Instructions.** `domain/instructions.ts` gives the Coach its goal, how TrainWise works, and the reason behind each rule and when it applies.
   They and the tool list come first in every request, unchanged, so prompt caching makes them cheap after the first; anything that changes per turn goes in the turn's note.
 - **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or reports pain, so it explains the change with care.
-- **A refusal.** If the model refuses, the API's server-side fallback answers with another model in the same call.
-  If that refuses too, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
+- **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
+- **A refusal.** If the model refuses, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
 - **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged after the earlier ones, so the model can keep its reasoning and the cache can hit.
   A turn that did not end `answered` keeps only the message, with a note of any Proposal it drafted or pain it reported before it stopped, so a later turn knows.
 
@@ -58,8 +58,8 @@ When the Coach drafts one, the stream says so with a `proposal` event, and the n
 
 ## The Spend Cap
 
-Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at the list prices of the model that ran it.
-A call the fallback finished bills both models, the one that declined and the one that answered, so it is priced from its `usage.iterations`, each attempt at its own model's prices; a model missing from the list is priced as the dearest the fallback could be.
+Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at Claude Opus 5.5's list prices.
+A call that names any other model is never guessed at: the turn fails and `UnpricedModel` is reported, since the Coach runs on Opus 5.5 alone.
 A call that breaks off part-way is billed for what it used, so it counts the usage its stream had reported when it stopped.
 That is often only the input, since the output is reported at the end, so the cap can still count slightly less than Anthropic bills.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.

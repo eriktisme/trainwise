@@ -1,4 +1,4 @@
-/** The model the Coach runs on. */
+/** The model the Coach runs on, and the only one: never another Opus. */
 export const COACH_MODEL = 'claude-opus-5-5'
 
 /** What one Athlete's Conversations may spend on the model in a calendar month, in millionths of a dollar: $10. */
@@ -7,44 +7,15 @@ export const SPEND_CAP = 10_000_000
 /** The share of the Spend Cap at which TrainWise is told, before the Athlete reaches it. */
 const ALERT_SHARE = 0.8
 
-interface Price {
-  readonly input: number
-  readonly output: number
-  readonly cacheRead: number
-  readonly cacheWrite: number
-}
+// Millionths of a dollar per token for Claude Opus 5.5, from Anthropic's price list; a cache write lasts the default 5 minutes.
+const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } as const
 
-// Millionths of a dollar per token, from Anthropic's price list; a cache write lasts the default 5 minutes.
-const PRICES: Readonly<Record<string, Price>> = {
-  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  // The models the server-side fallback may answer with.
-  'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
-  'claude-opus-4-8': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
-}
-
-// A model not listed is priced as the dearest fallback, so spend is never counted short.
-const UNLISTED: Price = {
-  input: 5,
-  output: 25,
-  cacheRead: 0.5,
-  cacheWrite: 6.25,
-}
-
-interface Tokens {
+/** The tokens one call to the model used, as its answer reports them. */
+export interface Usage {
   readonly input_tokens: number
   readonly output_tokens: number
   readonly cache_read_input_tokens?: number | null
   readonly cache_creation_input_tokens?: number | null
-}
-
-/** The tokens one call to the model used, as its answer reports them. */
-export interface Usage extends Tokens {
-  /** Each attempt within the call, by the model that ran it. */
-  readonly iterations?:
-    | readonly (Tokens & {
-        readonly model?: string | null
-      })[]
-    | null
 }
 
 /** One call to the model as it answered, or as far as it got. */
@@ -54,30 +25,19 @@ export interface Called {
   readonly usage: Usage
 }
 
-const priced = (model: string, tokens: Tokens): number => {
-  const price = PRICES[model] ?? UNLISTED
-  return (
-    tokens.input_tokens * price.input +
-    tokens.output_tokens * price.output +
-    (tokens.cache_read_input_tokens ?? 0) * price.cacheRead +
-    (tokens.cache_creation_input_tokens ?? 0) * price.cacheWrite
-  )
+/** Thrown for a call another model answered, which the Coach never runs on, so it has no price to count. */
+export class UnpricedModel extends Error {
+  override name = 'UnpricedModel'
 }
 
-/**
- * What one call to the model cost, in millionths of a dollar, rounded up.
- * The top-level usage covers only the attempt that answered, so a call the
- * fallback finished is priced from its iterations, each at its own model.
- */
+/** What one call to the model cost, in millionths of a dollar, rounded up. */
 export const costOf = ({ model, usage }: Called): number => {
-  const attempts = usage.iterations ?? []
+  if (model !== COACH_MODEL) throw new UnpricedModel(model)
   return Math.ceil(
-    attempts.length === 0
-      ? priced(model, usage)
-      : attempts.reduce(
-          (sum, attempt) => sum + priced(attempt.model ?? model, attempt),
-          0
-        )
+    usage.input_tokens * PRICE.input +
+      usage.output_tokens * PRICE.output +
+      (usage.cache_read_input_tokens ?? 0) * PRICE.cacheRead +
+      (usage.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite
   )
 }
 

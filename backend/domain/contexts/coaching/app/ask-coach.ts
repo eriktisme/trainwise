@@ -113,9 +113,7 @@ export const askCoach = async (
         ],
         cache_control: { type: 'ephemeral' },
         output_config: { effort: EFFORT.start },
-        // A refusal is answered again by another model on the API's side.
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
+        // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
         tools,
         messages: [...history, ...asked],
       })
