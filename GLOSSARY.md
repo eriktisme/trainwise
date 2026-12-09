@@ -73,6 +73,7 @@ _Avoid_: target event, key event, focus event
 
 **Proposal**:
 A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**, or a new value for a **Threshold** that recent **Activities** show has likely moved.
+One is withdrawn when what it answers changes before the **Athlete** answers it, such as a **Missed Workout** done after all.
 _Avoid_: recommendation, suggestion, plan change
 
 **Workout Option**:
@@ -152,7 +153,7 @@ _Avoid_: skipped workout, failed workout
 
 **Resolution**:
 How the **Coach** answers a **Missed Workout**: skip it, replace it or reschedule it.
-A **Resolution** that changes the **Season Plan** is a **Proposal**.
+A **Resolution** that changes the **Season Plan** is a **Proposal**: a hard or long session rescheduled, or replaced by its shorter version, in place of a later easy session of its Week, never added on top of it.
 _Avoid_: fix, adjustment, catch-up
 
 ## Condition
