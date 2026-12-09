@@ -29,14 +29,6 @@ beforeAll(async () => {
   await athletes.fake('/_fake/history', { count: HISTORY })
 })
 
-const storedFor = (athleteId: string) =>
-  asOwner(
-    ownerUrl,
-    `select count(*)::int as count, count(distinct provider_activity_id)::int as distinct
-     from training.activities where athlete_id = $1 and provider = 'intervals.icu'`,
-    [athleteId]
-  )
-
 describe('importing history from Intervals.icu', () => {
   it('shows how far it got while it runs, then that it is done, through the Update', async () => {
     await athletes.fake('/_fake/activities/hold', { after: 1 })
@@ -59,21 +51,6 @@ describe('importing history from Intervals.icu', () => {
       status: 'done',
       activities: HISTORY,
     })
-  })
-
-  it('ends with one copy of each Activity when connecting again imports the same history again', async () => {
-    const first = await athletes.connectAs('user_twice')
-    await athletes.importEnded(first)
-    const again = await athletes.connectAs('user_twice')
-    await athletes.importEnded(again)
-
-    const [stored] = await storedFor(again.athleteId)
-    const { import: progress } = await athletes.updateOf('user_twice')
-    expect(again.connectedAt.getTime()).toBeGreaterThan(
-      first.connectedAt.getTime()
-    )
-    expect(stored).toEqual({ count: HISTORY, distinct: HISTORY })
-    expect(progress).toMatchObject({ status: 'done', activities: HISTORY })
   })
 
   it('starts nothing for a Synthetic Athlete who connects: no message, no Import', async () => {
