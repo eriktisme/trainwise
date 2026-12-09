@@ -13,11 +13,12 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import type { PlanInput, SeasonPlan } from '@/domain/engine'
+import type { PlanInput, Reason, SeasonPlan } from '@/domain/engine'
 
 import { GOAL_EVENT_SPORTS, PRIORITIES } from '../domain/goal-event'
+import type { WorkoutChange } from '../domain/proposal'
 
-// Grants, policies and FORCE are in the planning_access and season_plan_versions_access migrations, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the planning_access, season_plan_versions_access and proposals_access migrations, which drizzle-kit cannot write.
 export const planningSchema = pgSchema('planning')
 
 export const goalEventSport = planningSchema.enum(
@@ -115,6 +116,74 @@ export const seasonPlanApprovals = planningSchema
         columns: [table.versionId, table.athleteId],
         foreignColumns: [seasonPlanVersions.id, seasonPlanVersions.athleteId],
       }),
+    ]
+  )
+  .enableRLS()
+
+// Only ever added, never changed: approving or declining one adds its answer.
+export const proposals = planningSchema
+  .table(
+    'proposals',
+    {
+      id: uuid('id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      draftedAgainstId: uuid('drafted_against_id').notNull(),
+      engineVersion: text('engine_version').notNull(),
+      engineInput: jsonb('engine_input').$type<PlanInput>().notNull(),
+      changes: jsonb('changes').$type<readonly WorkoutChange[]>().notNull(),
+      reasons: jsonb('reasons').$type<readonly Reason[]>().notNull(),
+      draftedAt: timestamp('drafted_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('proposals_athlete_drafted_at').on(
+        table.athleteId,
+        table.draftedAt
+      ),
+      unique('proposals_id_athlete').on(table.id, table.athleteId),
+      foreignKey({
+        name: 'proposals_drafted_against',
+        columns: [table.draftedAgainstId, table.athleteId],
+        foreignColumns: [seasonPlanVersions.id, seasonPlanVersions.athleteId],
+      }),
+    ]
+  )
+  .enableRLS()
+
+export const proposalAnswer = planningSchema.enum('proposal_answer', [
+  'approved',
+  'declined',
+])
+
+export const proposalAnswers = planningSchema
+  .table(
+    'proposal_answers',
+    {
+      proposalId: uuid('proposal_id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      answer: proposalAnswer('answer').notNull(),
+      // The Version approving made; null for a decline.
+      versionId: uuid('version_id'),
+      answeredAt: timestamp('answered_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      foreignKey({
+        name: 'proposal_answers_proposal',
+        columns: [table.proposalId, table.athleteId],
+        foreignColumns: [proposals.id, proposals.athleteId],
+      }),
+      foreignKey({
+        name: 'proposal_answers_version',
+        columns: [table.versionId, table.athleteId],
+        foreignColumns: [seasonPlanVersions.id, seasonPlanVersions.athleteId],
+      }),
+      check(
+        'proposal_answers_version_when_approved',
+        sql`(${table.answer} = 'approved') = (${table.versionId} is not null)`
+      ),
     ]
   )
   .enableRLS()

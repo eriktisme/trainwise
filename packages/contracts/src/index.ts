@@ -89,5 +89,11 @@ export {
   SeasonPlanVersion,
   StepTargets,
 } from './season-plans'
+export {
+  ApproveProposal,
+  DeclineProposal,
+  Proposal,
+  WorkoutChange,
+} from './proposals'
 export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
 export { TIME_ZONE_HEADER, UpdatePage } from './updates'

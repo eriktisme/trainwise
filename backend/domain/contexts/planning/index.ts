@@ -2,20 +2,31 @@ import { currentAthlete } from '@/domain/contexts/athletes'
 import type { CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
+import type { Reason } from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
 import {
   goalEvents,
+  proposalAnswers,
+  proposals,
   seasonPlanApprovals,
   seasonPlanVersions,
 } from './adapters/tables'
 
-import type { GoalEventPorts, SeasonPlanPorts } from './app/ports'
+import type {
+  GoalEventPorts,
+  ProposalPorts,
+  SeasonPlanPorts,
+} from './app/ports'
 import * as useCases from './app/goal-events'
+import * as proposalCases from './app/proposals'
+import type { ProposalDrafted } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
 import type { RedraftSkipped } from './app/season-plans'
 import { planInputOf } from './adapters/plan-input'
 import { postgresAthletesGoalEvents } from './adapters/postgres'
+import { postgresAthletesProposals } from './adapters/proposals-postgres'
 import { postgresAthletesSeasonPlans } from './adapters/season-plans-postgres'
+import type { WorkoutChange } from './domain/proposal'
 import type { SeasonPlanAnswer } from './domain/season-plan'
 
 export type {
@@ -32,7 +43,10 @@ export type {
   SeasonPlanRefusal,
   SeasonPlanVersion,
 } from './domain/season-plan'
+export type { ProposalDrafted } from './app/proposals'
+export type { Proposal, WorkoutChange } from './domain/proposal'
 export { goalEventsOf } from './queries/goal-events'
+export { proposalsOf, type WaitingProposal } from './queries/proposals'
 export {
   currentSeasonPlanOf,
   type SeasonPlansNow,
@@ -80,6 +94,25 @@ export const redraftSeasonPlan = (
 ): Promise<SeasonPlanAnswer | RedraftSkipped> =>
   seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
+const proposalPortsFor = (athlete: AthleteScope): ProposalPorts => ({
+  seasonPlans: approvingSeasonPlans(athlete),
+  proposals: postgresAthletesProposals(athlete),
+})
+
+/**
+ * Drafts a Proposal against the current Season Plan, for what adapts the
+ * plan on the server; the phone can only approve or decline one.
+ */
+export const draftProposal = (
+  athlete: AthleteScope,
+  draft: {
+    readonly id: string
+    readonly changes: readonly WorkoutChange[]
+    readonly reasons: readonly Reason[]
+  }
+): Promise<ProposalDrafted> =>
+  proposalCases.draftProposal(proposalPortsFor(athlete), draft)
+
 /** The Commands this context owns, each answering in the Command's own transaction. */
 export const planningCommands = {
   addGoalEvent: (athlete, payload, { createdAt }) =>
@@ -92,6 +125,10 @@ export const planningCommands = {
     seasonPlans.draftSeasonPlan(seasonPlanPortsFor(athlete), payload),
   approveSeasonPlan: (athlete, { id }) =>
     seasonPlans.approveSeasonPlan(seasonPlanPortsFor(athlete), id),
+  approveProposal: (athlete, { id }) =>
+    proposalCases.approveProposal(proposalPortsFor(athlete), id),
+  declineProposal: (athlete, { id }) =>
+    proposalCases.declineProposal(proposalPortsFor(athlete), id),
 } satisfies CommandHandlers<AthleteScope>
 
 export const {
@@ -100,11 +137,15 @@ export const {
   removeGoalEvent,
   draftSeasonPlan,
   approveSeasonPlan,
+  approveProposal,
+  declineProposal,
 } = planningCommands
 
-/** Deletes every Goal Event and Season Plan of an Athlete whose account is erased, approvals before the Versions they name. */
+/** Deletes every Goal Event, Season Plan and Proposal of an Athlete whose account is erased, each row before the rows it names. */
 export const planningEraser = eraserOf(
   goalEvents,
+  proposalAnswers,
+  proposals,
   seasonPlanApprovals,
   seasonPlanVersions
 )

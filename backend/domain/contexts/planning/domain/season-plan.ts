@@ -29,6 +29,11 @@ const REFUSALS = {
     'Your plan has changed since this draft was made, so it was not approved. Look at the newest draft instead.',
   'newer draft':
     'There is a newer draft of your plan, made from your latest changes. Approve that one instead.',
+  'proposal not found': 'That change to your plan could not be found.',
+  'proposal moved on':
+    'Your plan has changed since this change was proposed, so it was not made.',
+  'proposal declined': 'You declined this change, so it was not made.',
+  'proposal approved': 'This change is already in your plan.',
 } as const
 
 export type SeasonPlanRefusal = keyof typeof REFUSALS

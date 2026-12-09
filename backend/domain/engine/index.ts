@@ -1,11 +1,7 @@
 export type { Day, Weekday } from './days'
 export type * from './inputs'
 export type * from './plan'
-export {
-  checkChange,
-  type Violation,
-  type ViolationCode,
-} from './check'
+export { checkChange, type Violation, type ViolationCode } from './check'
 export { EXERCISES, type ExerciseKey, exercisesOf } from './exercises'
 export { BANDS, type Intensity, loadOf, STRENGTH_FACTOR } from './intensity'
 export { planSeason } from './plan-season'
