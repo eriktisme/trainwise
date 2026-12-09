@@ -301,20 +301,22 @@ describe('a phone upgraded to the app that shows steps', () => {
   })
 })
 
-// Each of these migrations forgets the Versions the phone held, since a Version never changes and the next Update would never bring what they lacked.
+// A Version never changes, so after each of these migrations the phone must ask for the Versions it held again, or the next Update would never bring what they lacked.
 describe.each([
   {
     upTo: '20261209071705_trade-offs',
+    keptOffline: false,
     brought: { tradeOffs: [{ code: 'strength-needs-gym', params: {} }] },
   },
   {
-    upTo: '20261209113155_workout-reasons',
+    upTo: '20261209115358_workout-reasons',
+    keptOffline: true,
     brought: {
       reasons: [{ code: 'preferred-day', params: { weekday: 'sunday' } }],
     },
   },
-])('a phone upgraded at $upTo', ({ upTo, brought }) => {
-  it('forgets the Versions it held, so the next Update brings them again', async () => {
+])('a phone upgraded at $upTo', ({ upTo, keptOffline, brought }) => {
+  it('asks for the Versions it held again, so the next Update brings what they lacked', async () => {
     const client = new Database(':memory:')
     const db = drizzle({ client })
     migratedUpTo(db, upTo)
@@ -331,9 +333,11 @@ describe.each([
 
     migrate(db, { migrationsFolder: MIGRATIONS })
     const asked = heldSeasonPlansOf(db)
+    const offline = readSeasonPlans(db).draft
     await update(db, { current: null, draft: { ...held, ...brought } })
 
     expect(asked).toBe(heldSeasonPlans(null, null))
+    expect(offline !== undefined).toBe(keptOffline)
     expect(readSeasonPlans(db).draft).toMatchObject(brought)
   })
 })

@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "86c94c88-aadc-4d39-a31b-de11918b2b9f",
+  "id": "ae8277a6-d178-4a4f-8ce8-f24378e16636",
   "prevIds": [
     "8fb7253f-bdd8-46d9-b950-e3476e216435"
   ],
@@ -840,9 +840,9 @@
       "table": "confirmed_season_plan_versions",
       "name": "reasons",
       "type": "text",
-      "notNull": true,
+      "notNull": false,
       "autoincrement": false,
-      "default": "'[]'",
+      "default": null,
       "generated": null,
       "entityType": "columns"
     },
@@ -1280,9 +1280,9 @@
       "table": "season_plan_versions",
       "name": "reasons",
       "type": "text",
-      "notNull": true,
+      "notNull": false,
       "autoincrement": false,
-      "default": "'[]'",
+      "default": null,
       "generated": null,
       "entityType": "columns"
     },

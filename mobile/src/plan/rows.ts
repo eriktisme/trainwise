@@ -3,7 +3,7 @@ import {
   type SeasonPlans,
   type SeasonPlanVersion,
 } from '@repo/contracts'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
@@ -46,6 +46,7 @@ export const replaceSeasonPlans = (
     .select({
       id: schema.confirmedSeasonPlanVersions.id,
       approvedAt: schema.confirmedSeasonPlanVersions.approvedAt,
+      reasons: schema.confirmedSeasonPlanVersions.reasons,
     })
     .from(schema.confirmedSeasonPlanVersions)
     .all()
@@ -54,7 +55,9 @@ export const replaceSeasonPlans = (
   heldKeys.sort()
   const newKeys = rows.map(keyOf)
   newKeys.sort()
-  if (heldKeys.join() === newKeys.join()) return
+  // A Version held from before the phone kept reasons has none, so the same one arriving again fills them in.
+  const filled = held.every(({ reasons }) => reasons !== null)
+  if (filled && heldKeys.join() === newKeys.join()) return
   for (const table of [
     schema.confirmedSeasonPlanVersions,
     schema.seasonPlanVersions,
@@ -72,6 +75,8 @@ export const heldSeasonPlansOf = (db: PhoneDatabase): string => {
       approved: schema.confirmedSeasonPlanVersions.approved,
     })
     .from(schema.confirmedSeasonPlanVersions)
+    // Not naming a Version without its reasons makes the next Update send it again.
+    .where(isNotNull(schema.confirmedSeasonPlanVersions.reasons))
     .all()
   return heldSeasonPlans(
     held.find(({ approved }) => approved)?.id ?? null,

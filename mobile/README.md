@@ -412,7 +412,7 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
 - **Why this workout**, from what the phone already holds: what its Workout Template is for, from the basis in the [Training Engine's README](../backend/domain/engine/README.md#workout-templates), and where it sits in its Phase and Week.
   The reasons the Training Engine recorded for each Workout now reach the phone, in each Version's `reasons`, and `workoutReasonLines` in `src/plan/workout-reasons.ts` puts them into words for what it trains, why on its day and why this hard and this long, as `tradeOffLines` does for a Draft; one this build has no words for is left out.
   The screen does not show them yet (#118).
-  A phone upgraded to the build that holds them forgets the Versions it held, so the next Update brings them again with their reasons.
+  A phone upgraded to the build that holds them keeps the Versions it held, so the plan still opens offline, but no longer names them to the API until they have their reasons, so the next Update sends them again and fills them in.
 - **Whether it is on the watch**, from `watchLine`, which asks `watchStatusOf` in `src/plan/watch.ts`, as the watch screen does, so the two always agree: on the watch, on the way, not sent and why, or in the app for strength.
   A Workout done or past says nothing, one beyond the coming week says it goes in the week before it, and a Draft never goes to the watch.
 - **A strength Workout** lists its exercises instead of steps, from its Version's `exerciseLists`: each one's sets and reps or seconds, the weight or the reps to leave in reserve, and the rest, from `exerciseRows`, which the Week's exercise lines use too.

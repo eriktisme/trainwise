@@ -311,11 +311,8 @@ const seasonPlanColumns = () => ({
     .$type<StepTargets[]>()
     .notNull()
     .default(sql`'[]'`),
-  /** Each distinct reason its Workouts name by place in their `reasons`. */
-  reasons: text('reasons', { mode: 'json' })
-    .$type<PlannedReason[]>()
-    .notNull()
-    .default(sql`'[]'`),
+  /** Each distinct reason its Workouts name by place in their `reasons`; null for a Version held from before the phone kept them, which the next Update sends again. */
+  reasons: text('reasons', { mode: 'json' }).$type<PlannedReason[]>(),
   /** What the season gives up and why, which a Draft shows before approval. */
   tradeOffs: text('trade_offs', { mode: 'json' })
     .$type<PlannedTradeOff[]>()

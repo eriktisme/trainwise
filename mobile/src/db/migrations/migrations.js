@@ -19,7 +19,7 @@ import m0015 from './20261208175754_step-targets/migration.sql';
 import m0016 from './20261208203450_chosen-sports/migration.sql';
 import m0017 from './20261209071705_trade-offs/migration.sql';
 import m0018 from './20261209100530_activity-measures/migration.sql';
-import m0019 from './20261209113155_workout-reasons/migration.sql';
+import m0019 from './20261209115358_workout-reasons/migration.sql';
 
   export default {
     migrations: {
@@ -42,7 +42,7 @@ import m0019 from './20261209113155_workout-reasons/migration.sql';
 "20261208203450_chosen-sports": m0016,
 "20261209071705_trade-offs": m0017,
 "20261209100530_activity-measures": m0018,
-"20261209113155_workout-reasons": m0019
+"20261209115358_workout-reasons": m0019
 }
   }
   
