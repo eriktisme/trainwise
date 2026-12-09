@@ -1,10 +1,6 @@
-export type Waiting = 'waiting' | 'gave up'
-
 export interface Wait {
+  /** Asks while anyone is subscribed, and stops when the last one leaves. */
   readonly subscribe: (onChange: () => void) => () => void
-  readonly state: () => Waiting
-  /** Starts waiting again, for as long again, after it gave up. */
-  readonly retry: () => void
 }
 
 interface WaitOptions {
@@ -13,63 +9,56 @@ interface WaitOptions {
   /** Asks TrainWise for what has changed, such as an Update. */
   readonly update: () => unknown
   readonly everyMs: number
-  /** How long to wait before saying it has not arrived. */
-  readonly limitMs: number
+  /** After this, it asks only every `slowEveryMs`, so a screen left open does not keep the phone busy. */
+  readonly slowAfterMs: number
+  readonly slowEveryMs: number
   readonly now: () => number
 }
 
 /**
- * Asks again every `everyMs` while anyone is subscribed and `done` says
- * no, and gives up after `limitMs`, so a screen never waits for ever.
+ * Asks again every `everyMs` while anyone is subscribed and `done` says no,
+ * then less often, and never gives up, so what the screen waits for fills in
+ * by itself whenever it arrives.
  */
 export const waitUntil = ({
   done,
   update,
   everyMs,
-  limitMs,
+  slowAfterMs,
+  slowEveryMs,
   now,
 }: WaitOptions): Wait => {
-  let state: Waiting = 'waiting'
   let startedAt = now()
-  let timer: ReturnType<typeof setInterval> | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
   const listeners = new Set<() => void>()
 
   const stop = () => {
-    if (timer !== undefined) clearInterval(timer)
+    if (timer !== undefined) clearTimeout(timer)
     timer = undefined
   }
-  const tick = () => {
-    if (done()) return stop()
-    if (now() - startedAt >= limitMs) {
-      stop()
-      state = 'gave up'
-      for (const listener of listeners) listener()
-      return undefined
-    }
-    void update()
-    return undefined
+  const next = () => {
+    const slow = now() - startedAt >= slowAfterMs
+    timer = setTimeout(tick, slow ? slowEveryMs : everyMs)
   }
-  const start = () => {
-    if (timer === undefined && state === 'waiting' && listeners.size > 0)
-      timer = setInterval(tick, everyMs)
+  const tick = () => {
+    timer = undefined
+    if (done()) return
+    void update()
+    next()
   }
 
   return {
     subscribe: (onChange) => {
       listeners.add(onChange)
-      start()
+      // A screen opened again asks quickly again.
+      if (timer === undefined && !done()) {
+        startedAt = now()
+        next()
+      }
       return () => {
         listeners.delete(onChange)
         if (listeners.size === 0) stop()
       }
-    },
-    state: () => state,
-    retry: () => {
-      state = 'waiting'
-      startedAt = now()
-      void update()
-      start()
-      for (const listener of listeners) listener()
     },
   }
 }

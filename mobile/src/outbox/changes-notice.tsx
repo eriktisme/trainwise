@@ -2,7 +2,9 @@ import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { outbox } from '@/db/schema'
+import { outbox, updateState } from '@/db/schema'
+import type { Database } from '@/db/database'
+import { problemOf } from '@/update/last-updated'
 import { ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
@@ -10,6 +12,9 @@ import { describeStuck, describeWaiting } from './describe'
 import { discardStuck, dismissRefused, readOutbox } from './outbox'
 
 const TABLES = [outbox]
+const UPDATE_TABLES = [updateState]
+const readProblem = (db: Database) =>
+  problemOf(db.select().from(updateState).get())
 
 /**
  * The Athlete's changes TrainWise has not accepted yet: how many wait for
@@ -19,9 +24,15 @@ const TABLES = [outbox]
 export function ChangesNotice() {
   const db = useDatabase()
   const { waiting, stuck, refused } = useLiveQuery(readOutbox, TABLES)
-  if (waiting === 0 && stuck === null && refused.length === 0) return null
+  const problem = useLiveQuery(readProblem, UPDATE_TABLES)
   // While one is stuck, every waiting change is behind it, so its card counts them instead.
-  const waitingLine = stuck === null ? describeWaiting(waiting) : undefined
+  // With signal the line above says they are saving, so this only speaks once they cannot go.
+  const waitingLine =
+    stuck === null && problem !== undefined
+      ? describeWaiting(waiting)
+      : undefined
+  if (waitingLine === undefined && stuck === null && refused.length === 0)
+    return null
 
   return (
     <View className="gap-3 pt-3">

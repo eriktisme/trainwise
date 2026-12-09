@@ -29,20 +29,30 @@ const when = (at: Date, now: Date): string => {
     : formatDate(at)
 }
 
-/** The line a screen shows about how current its data is, such as "Offline · updated at 09:30". */
-export const describeLastUpdated = (
-  state: UpdateState | undefined,
-  now: Date
-): string => {
-  const updatedAt = state?.updatedAt ?? null
+/** What stopped the last Update, in words, or undefined when nothing did. */
+export const problemOf = (
+  state: Pick<UpdateState, 'failure'> | undefined
+): string | undefined => {
   const failure = state?.failure ?? null
   // Slowing down is not a failure to show: the next Update simply comes later.
-  const problem =
-    failure === null || failure === 'rate limited'
-      ? undefined
-      : failure === 'offline'
-        ? 'Offline'
-        : 'Could not update'
+  if (failure === null || failure === 'rate limited') return undefined
+  return failure === 'offline' ? 'Offline' : 'Could not update'
+}
+
+/**
+ * The line a screen shows about how current its data is, such as "Offline ·
+ * updated at 09:30", or "Saving 1 change…" while `saving` changes wait to
+ * send and nothing says they cannot.
+ */
+export const describeLastUpdated = (
+  state: UpdateState | undefined,
+  now: Date,
+  saving = 0
+): string => {
+  const updatedAt = state?.updatedAt ?? null
+  const problem = problemOf(state)
+  if (problem === undefined && saving > 0)
+    return saving === 1 ? 'Saving 1 change…' : `Saving ${saving} changes…`
   if (updatedAt === null) return problem ?? 'Not updated yet'
   const updated = `updated ${when(updatedAt, now)}`
   return problem === undefined
