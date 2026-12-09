@@ -1,0 +1,31 @@
+# Everything `alchemy deploy --stage prod` reads, the same values the Deploy workflow gets from the GitHub Environment `production`.
+# Copy it to `backend/.envrc`, which git ignores, fill it in, and run `direnv allow`.
+# Where each value comes from is in `first_deploy.md`, by the step named next to it.
+
+# Cloudflare (steps 1 and 2): the account, and the deploy token limited to what alchemy.run.ts needs.
+export CLOUDFLARE_ACCOUNT_ID=
+export CLOUDFLARE_API_TOKEN=
+
+# Neon (step 4).
+export NEON_API_KEY=
+
+# Alchemy (step 7): encrypts the secrets in its record of what is deployed. Use the same one every deploy uses, or they are lost.
+export ALCHEMY_STATE_PASSPHRASE=
+
+# Clerk, the production instance (step 6).
+export CLERK_ISSUER=https://clerk.trainwise.dev
+# The JWT public key, on its own lines inside the quotes.
+export CLERK_JWT_KEY="-----BEGIN PUBLIC KEY-----
+-----END PUBLIC KEY-----"
+export CLERK_SECRET_KEY=sk_live_
+
+# Intervals.icu, the OAuth app and its webhook (step 5).
+export INTERVALS_CLIENT_ID=
+export INTERVALS_CLIENT_SECRET=
+export INTERVALS_WEBHOOK_SECRET=
+
+# The Coach's AI Gateway token (step 8b), sent as cf-aig-authorization.
+export AI_GATEWAY_TOKEN=
+
+# Sentry (step 8), optional: left empty, nothing is reported.
+export SENTRY_DSN=

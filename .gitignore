@@ -9,6 +9,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# direnv, holding a deploy's secrets; backend/.envrc.example lists them.
+.envrc
 # Wrangler's local secrets.
 .dev.vars
 .dev.vars.*
