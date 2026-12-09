@@ -172,6 +172,7 @@ A Pain Report, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, is where it hu
 | Moderate in the back or upper body                               | `easy-only`   | 5                          | no                 |
 | Mild                                                             | `easy-only`   | 3                          | no                 |
 
+- **A copy on the phone.** The app says what to do the moment pain is reported, with no signal, from `painEasingOf` in [`@repo/contracts`](../../../packages/contracts/README.md), a copy of this table; `pain.spec.ts` checks every report against it, so a change here is a change there too.
 - **Reported again.** A report made while an earlier one's Restriction still runs carries the stricter of the two on for its own days, so reporting pain again lengthens a Restriction and never lifts it.
   Pain reported again a week or more after it began, each report at most a week after the one before, stops training and says to see a professional, even when every Restriction ran out before the next report.
 - **Kept in every plan.** `planSeason` and `checkChange` treat each Restriction as an Interruption of its own, so every rule above keeps it and no Goal Event or Target loosens it.

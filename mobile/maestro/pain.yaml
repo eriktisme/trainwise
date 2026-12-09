@@ -1,0 +1,74 @@
+# An Athlete with a Season Plan says their knee hurts from Home, reads what to do at once, then the change that eases their coming days.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete on Home with an approved Season Plan.
+- runFlow: plan.yaml
+- scrollUntilVisible:
+    element:
+      id: something-hurts
+- tapOn:
+    id: something-hurts
+- extendedWaitUntil:
+    visible:
+      id: pain-form
+    timeout: 5000
+# Nothing is chosen for them, so sending at once asks for each answer.
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+- scrollUntilVisible:
+    element: Choose where it hurts
+    direction: UP
+- tapOn:
+    id: pain-area-knee
+- scrollUntilVisible:
+    element:
+      id: pain-severity-moderate
+- tapOn:
+    id: pain-severity-moderate
+- scrollUntilVisible:
+    element:
+      id: pain-moves-as-usual
+- tapOn:
+    id: pain-moves-as-usual
+- takeScreenshot: pain-form-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+# The words come from the phone at once, before TrainWise answers.
+- assertVisible: Rest from running for 5 days
+- assertVisible: .*see a doctor or physiotherapist.*
+# Then the Proposal that eases the coming days, or word that none is needed.
+- extendedWaitUntil:
+    visible:
+      id: pain-coming-arrived|pain-coming-nothing-to-change
+    timeout: 30000
+- takeScreenshot: pain-answer-${THEME || 'default'}
+- runFlow:
+    when:
+      visible:
+        id: see-the-change
+    commands:
+      - tapOn:
+          id: see-the-change
+      - extendedWaitUntil:
+          visible:
+            id: proposal-change
+          timeout: 10000
+      - assertVisible: .*knee.*
+      - tapOn:
+          id: decline-proposal-screen
+- runFlow:
+    when:
+      visible:
+        id: pain-done
+    commands:
+      - tapOn:
+          id: pain-done
+- scrollUntilVisible:
+    element:
+      id: something-hurts
