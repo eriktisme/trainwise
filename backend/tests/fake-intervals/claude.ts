@@ -37,12 +37,16 @@ type Reply =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'tool'; readonly name: string; readonly input: unknown }
   | { readonly kind: 'refusal' }
+  | { readonly kind: 'model'; readonly model: string }
+  | { readonly kind: 'fail' }
 
 /*
  * Answers as a script in the Athlete's last message says, so a test can
  * drive the Coach's tools without a model: `call [{"name": ..., "input":
  * ...}, ...]` calls each tool in turn and then answers with what they
- * returned, with a step named `refuse` refusing there, `refuse` refuses, and anything else is answered in a sentence.
+ * returned, with a step named `refuse` refusing there, `refuse` refuses,
+ * `answer as <model>` is answered by that model, `fail` breaks off part-way,
+ * and anything else is answered in a sentence.
  */
 export const replyTo = (messages: readonly Message[]): Reply => {
   const lastAsked = messages.findLastIndex(
@@ -51,6 +55,9 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   const asked = textOf(messages[lastAsked]?.content ?? '')
   const results = messages.slice(lastAsked + 1).filter(isToolResults)
   if (asked === 'refuse') return { kind: 'refusal' }
+  if (asked.startsWith('answer as '))
+    return { kind: 'model', model: asked.slice('answer as '.length) }
+  if (asked === 'fail') return { kind: 'fail' }
   if (!asked.startsWith('call '))
     return { kind: 'text', text: `You asked: ${asked}` }
   const calls = JSON.parse(asked.slice('call '.length)) as {
@@ -72,8 +79,49 @@ export const replyTo = (messages: readonly Message[]): Reply => {
 const event = (data: object) =>
   `event: ${(data as { type: string }).type}\ndata: ${JSON.stringify(data)}\n\n`
 
+const messageStart = (model: string) =>
+  event({
+    type: 'message_start',
+    message: {
+      id: `msg_${crypto.randomUUID()}`,
+      type: 'message',
+      role: 'assistant',
+      model,
+      content: [],
+      stop_reason: null,
+      stop_sequence: null,
+      usage: { input_tokens: FAKE_USAGE.input_tokens, output_tokens: 0 },
+    },
+  })
+
+const textBlock = (index: number, text: string) =>
+  [
+    event({
+      type: 'content_block_start',
+      index,
+      content_block: { type: 'text', text: '' },
+    }),
+    event({
+      type: 'content_block_delta',
+      index,
+      delta: { type: 'text_delta', text },
+    }),
+    event({ type: 'content_block_stop', index }),
+  ].join('')
+
 /** The stream the Messages API would send for the reply. */
 export const streamOf = (model: string, reply: Reply): string => {
+  if (reply.kind === 'fail')
+    return [
+      messageStart(model),
+      textBlock(0, 'Tuesday is easy because'),
+      event({
+        type: 'error',
+        error: { type: 'overloaded_error', message: 'Overloaded' },
+      }),
+    ].join('')
+  if (reply.kind === 'model')
+    return streamOf(reply.model, { kind: 'text', text: 'Tuesday is easy.' })
   const block =
     reply.kind === 'tool'
       ? {
@@ -102,19 +150,7 @@ export const streamOf = (model: string, reply: Reply): string => {
         ? 'refusal'
         : 'end_turn'
   return [
-    event({
-      type: 'message_start',
-      message: {
-        id: `msg_${crypto.randomUUID()}`,
-        type: 'message',
-        role: 'assistant',
-        model,
-        content: [],
-        stop_reason: null,
-        stop_sequence: null,
-        usage: { input_tokens: FAKE_USAGE.input_tokens, output_tokens: 0 },
-      },
-    }),
+    messageStart(model),
     event({
       type: 'content_block_start',
       index: 0,

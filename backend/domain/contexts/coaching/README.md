@@ -16,7 +16,7 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    At or past the Spend Cap it says so, with the day it resets, and does not call the model.
 3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the spend left, so the Coach can keep a short answer short when little is left.
 4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times, streaming the answer's text as it comes.
-5. After each call it records what the call cost, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
+5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 
 Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
@@ -28,8 +28,8 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 - **Instructions.** `domain/instructions.ts` gives the Coach its goal, how TrainWise works, and the reason behind each rule and when it applies.
   They and the tool list come first in every request, unchanged, so prompt caching makes them cheap after the first; anything that changes per turn goes in the turn's note.
 - **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or reports pain, so it explains the change with care.
-- **A refusal.** If the model refuses, the API's server-side fallback answers with another model in the same call.
-  If that refuses too, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
+- **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
+- **A refusal.** If the model refuses, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
 - **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged after the earlier ones, so the model can keep its reasoning and the cache can hit.
   A turn that did not end `answered` keeps only the message, with a note of any Proposal it drafted or pain it reported before it stopped, so a later turn knows.
 
@@ -58,9 +58,11 @@ When the Coach drafts one, the stream says so with a `proposal` event, and the n
 
 ## The Spend Cap
 
-Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at the model's list prices.
+Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at Claude Opus 5.5's list prices, whether the answer names it as `claude-opus-5-5` or a dated snapshot such as `claude-opus-5-5-20261101`.
+A call any other model answered is still billed, so it is counted at the dearest Opus price, $5 in and $25 out per million tokens, and `UnpricedModel` is reported, since the Coach runs on Opus 5.5 alone; the turn keeps its outcome.
+A call that breaks off part-way is billed for what it used, so it counts the input its stream reported at the start, and for the output, since that is reported only at the end, about one token for every 4 characters of text, thinking and tool input it had streamed.
+Thinking whose text is not shown streams nothing to measure, so such a call can still count slightly less than Anthropic bills.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
-A call that fails part-way may have spent without saying how much, so the cap counts slightly less than Anthropic bills.
 
 ## What is kept
 

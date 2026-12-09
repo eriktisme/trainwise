@@ -145,7 +145,7 @@ AI_GATEWAY_TOKEN=...   # an API token with AI Gateway Run, sent as cf-aig-author
 ```
 
 The deploy creates the gateway, with authentication on and logging and caching off; adding the Anthropic key to it is done by hand, as [`first_deploy.md`](first_deploy.md) describes.
-The spend cap, the fallback to another model and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only `CLAUDE_URL`.
+The spend cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only `CLAUDE_URL`.
 
 Locally and in tests `CLAUDE_URL` points at the fake Claude, which the same `intervals` Worker serves at `/anthropic/v1/messages`, so nothing calls the model or spends on it.
 It follows a script in the message, described in `tests/fake-intervals/claude.ts`, so a test can call each tool and read what it returned.

@@ -1,4 +1,4 @@
-/** The model the Coach runs on. */
+/** The model the Coach runs on, and the only one: never another Opus. */
 export const COACH_MODEL = 'claude-opus-5-5'
 
 /** What one Athlete's Conversations may spend on the model in a calendar month, in millionths of a dollar: $10. */
@@ -7,25 +7,23 @@ export const SPEND_CAP = 10_000_000
 /** The share of the Spend Cap at which TrainWise is told, before the Athlete reaches it. */
 const ALERT_SHARE = 0.8
 
-interface Price {
-  readonly input: number
-  readonly output: number
-  readonly cacheRead: number
-  readonly cacheWrite: number
-}
-
 // Millionths of a dollar per token, from Anthropic's price list; a cache write lasts the default 5 minutes.
-const PRICES: Readonly<Record<string, Price>> = {
-  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-}
+const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } as const
 
-// A fallback model is priced as the dearest one could be, so spend is never counted short.
-const UNLISTED: Price = {
+// Any other model is counted at the dearest Opus price, so the Spend Cap never counts it short.
+const DEAREST = {
   input: 5,
   output: 25,
   cacheRead: 0.5,
   cacheWrite: 6.25,
-}
+} as const
+
+/** Roughly how many characters of streamed text make one token. */
+export const CHARS_PER_TOKEN = 4
+
+/** Whether `model` is Claude Opus 5.5, by its alias or a dated snapshot of it. */
+export const isCoachModel = (model: string): boolean =>
+  /^claude-opus-5-5(-\d+)?$/.test(model)
 
 /** The tokens one call to the model used, as its answer reports them. */
 export interface Usage {
@@ -35,9 +33,21 @@ export interface Usage {
   readonly cache_creation_input_tokens?: number | null
 }
 
+/** One call to the model as it answered, or as far as it got. */
+export interface Called {
+  /** The model that answered it. */
+  readonly model: string
+  readonly usage: Usage
+}
+
+/** Reported for a call another model answered, which the Coach never runs on. */
+export class UnpricedModel extends Error {
+  override name = 'UnpricedModel'
+}
+
 /** What one call to the model cost, in millionths of a dollar, rounded up. */
-export const costOf = (model: string, usage: Usage): number => {
-  const price = PRICES[model] ?? UNLISTED
+export const costOf = ({ model, usage }: Called): number => {
+  const price = isCoachModel(model) ? PRICE : DEAREST
   return Math.ceil(
     usage.input_tokens * price.input +
       usage.output_tokens * price.output +

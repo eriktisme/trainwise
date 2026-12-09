@@ -10,7 +10,7 @@ import {
 } from '@/tests/fake-intervals/claude'
 
 import { claudeClient } from '../index'
-import { SPEND_CAP } from '../domain/spend'
+import { SPEND_CAP, UnpricedModel } from '../domain/spend'
 import { askCoach } from './ask-coach'
 import type { Answered, CoachPorts, CoachTurns, Turn } from './ports'
 
@@ -29,7 +29,10 @@ const coach = ({ spent = 0 } = {}) => {
     string,
     Turn & Partial<Pick<Answered, 'messages' | 'toolCalls'>> & { cost: number }
   >()
-  const requests: { messages: { role: string; content: unknown }[] }[] = []
+  const requests: {
+    model?: string
+    messages: { role: string; content: unknown }[]
+  }[] = []
   const turns: CoachTurns = {
     find: async (id) => kept.get(id) ?? null,
     history: async (conversationId) =>
@@ -81,6 +84,7 @@ const coach = ({ spent = 0 } = {}) => {
     }
   )
   const nearCap = vi.fn()
+  const failed = vi.fn()
   const ports: CoachPorts = {
     turns,
     claude,
@@ -110,7 +114,7 @@ const coach = ({ spent = 0 } = {}) => {
     today: async () => '2026-12-09',
     now: () => NOW,
     nearCap,
-    failed: vi.fn(),
+    failed,
   }
   const ask = async (text: string, id: string = crypto.randomUUID()) => {
     const events: CoachEvent[] = []
@@ -133,7 +137,7 @@ const coach = ({ spent = 0 } = {}) => {
       startedAt: new Date(NOW.getTime() - minutesAgo * 60_000),
       cost: 0,
     })
-  return { ask, requests, nearCap, inFlight }
+  return { ask, requests, nearCap, failed, inFlight }
 }
 
 const textOf = (events: CoachEvent[]) =>
@@ -203,6 +207,51 @@ describe('asking the Coach', () => {
     await ask(call('week'))
 
     expect(nearCap).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs only on Claude Opus 5.5, never falling back to another model', async () => {
+    const { ask, requests } = coach()
+
+    await ask(call('week'))
+
+    expect(requests).toHaveLength(2)
+    for (const request of requests) {
+      expect(request).toMatchObject({ model: 'claude-opus-5-5' })
+      expect(request).not.toHaveProperty('fallbacks')
+    }
+  })
+
+  it('counts a dated Claude Opus 5.5 at its own price', async () => {
+    const { ask, failed } = coach()
+
+    const { outcome, turn } = await ask('answer as claude-opus-5-5-20261101')
+
+    expect(outcome).toBe('answered')
+    expect(turn?.cost).toBe(1000 * 4 + 100 * 20)
+    expect(failed).not.toHaveBeenCalled()
+  })
+
+  it.each(['claude-opus-5', 'claude-opus-4-8'])(
+    'counts a call %s answered at the dearest Opus price, and reports it',
+    async (model) => {
+      const { ask, failed } = coach()
+
+      const { outcome, turn } = await ask(`answer as ${model}`)
+
+      expect(outcome).toBe('answered')
+      expect(turn?.cost).toBe(1000 * 5 + 100 * 25)
+      expect(failed).toHaveBeenCalledWith(expect.any(UnpricedModel))
+    }
+  )
+
+  it('counts what a call that broke off part-way had used', async () => {
+    const { ask } = coach()
+
+    const { outcome, turn } = await ask('fail')
+
+    expect(outcome).toBe('failed')
+    // 1,000 tokens in, and 'Tuesday is easy because' streamed out, at about 4 characters a token.
+    expect(turn?.cost).toBe(1000 * 4 + 6 * 20)
   })
 
   it('sends a message already answered back as it was kept, without asking the model again', async () => {
