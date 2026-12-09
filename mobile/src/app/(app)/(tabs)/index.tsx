@@ -115,6 +115,13 @@ export default function Home() {
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />
             <TodayPlan plan={plan} today={day} trained={rows} />
+            <ListRow
+              testID="something-hurts"
+              title="Something hurts"
+              detail="Tell TrainWise, and it eases your coming days"
+              onPress={() => router.push('/pain?from=Home')}
+              last
+            />
             {plan.glance === undefined ? null : (
               <ThisWeek all={rows} today={today} glance={plan.glance} />
             )}

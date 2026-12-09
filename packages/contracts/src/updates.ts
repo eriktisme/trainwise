@@ -7,6 +7,7 @@ import { ChosenSports } from './chosen-sports'
 import { ImportProgress } from './imports'
 import { Interruption } from './interruptions'
 import { MissedWorkout } from './matches'
+import { PainReport } from './pain'
 import { Proposal } from './proposals'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
@@ -91,6 +92,12 @@ export const UpdatePage = z.object({
    * an older API, which leave what the phone has.
    */
   thresholdProposals: z.array(ThresholdProposal).max(4).optional(),
+  /**
+   * The Pain Reports of the last four weeks, whole on every page, so the
+   * phone says what to do about new pain with the stricter rule of any
+   * earlier one still running, with no signal; absent from an older API.
+   */
+  painReports: z.array(PainReport).max(100).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

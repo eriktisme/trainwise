@@ -178,6 +178,20 @@ export default function WorkoutScreen() {
             : undefined
         }
       />
+      {/* Pain can stop today's and later Workouts, never one already past. */}
+      {from === current && workout.date >= today ? (
+        <Button
+          testID="something-hurts"
+          variant="outline"
+          label="Something hurts"
+          onPress={() =>
+            router.push({
+              pathname: '/pain',
+              params: { from: workoutTitle(workout, undefined) },
+            })
+          }
+        />
+      ) : null}
     </Screen>
   )
 }

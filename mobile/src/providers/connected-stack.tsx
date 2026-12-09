@@ -63,6 +63,15 @@ export function ConnectedStack() {
                   contentStyle: { backgroundColor: String(sheet) },
                 }}
               />
+              <Stack.Screen
+                name="pain"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  contentStyle: { backgroundColor: String(sheet) },
+                }}
+              />
               {/* Development builds only; a release build's link to /changes lands on Home. */}
               <Stack.Protected guard={__DEV__} redirectTo="/">
                 <Stack.Screen name="changes" />

@@ -97,7 +97,14 @@ export {
   SeasonPlanVersion,
   StepTargets,
 } from './season-plans'
-export { PainArea, PainSeverity, ReportPain } from './pain'
+export {
+  PainArea,
+  type PainEasing,
+  painEasings,
+  PainReport,
+  PainSeverity,
+  ReportPain,
+} from './pain'
 export {
   ApproveProposal,
   DeclineProposal,

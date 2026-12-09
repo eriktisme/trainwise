@@ -515,6 +515,24 @@ Intervals.icu gives no total, so there is a count and no share; `describeArrival
 Each screen that reads Activities has the same four states before it has any, from `screenState` in `src/update/screen-state.ts`: loading while the first Update runs, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
 Once the phone holds Activities, the screen shows them, whatever the signal.
 
+### Reporting pain
+
+When something hurts, the Athlete says so in a few taps, and TrainWise eases the coming days rather than letting them train through it, as section 7 of [`PRODUCT.md`](../PRODUCT.md) asks under Medical boundaries.
+Something hurts sits under Today on Home, and at the end of today's and later Workouts of the current plan; both open `trainwise://pain`, a sheet, from option A of the Report pain design canvas.
+
+- **Asking.** Where it hurts, how much and whether it changes how they move, each a closed choice with nothing chosen for them, then Tell TrainWise; a missing answer says so beside its question.
+  It asks where, never what it is, and saves `reportPain` as any change is saved, playing the saved-form tap, never the warning one, since reporting pain is not a refusal.
+- **What to do, at once.** The same sheet then says what to do, in fixed words that name no condition, from `painAdvice` in `src/pain/advice.ts`, so it shows with no signal.
+  Severe pain, pain that changes how they move and pain in the chest lead with Stop training, and see a professional; chest pain also says to call the local emergency number if it came on suddenly or with short breath, dizziness or faintness.
+  The rest say how long to rest from running or keep it easy, what to do today, since a Proposal never changes today, and to see a doctor or physiotherapist if it still hurts in a week or gets worse.
+  The days and Restrictions come from `painEasings` in [`@repo/contracts`](../packages/contracts/README.md), a copy of the Training Engine's rule that the engine's spec checks against its own, run over every Pain Report on the phone, so new pain keeps to the stricter rule of any earlier pain still running, and pain reported for a week stops training, as the plan will.
+  The phone holds the last four weeks of them in `pain_reports`, which Updates fill and `reportPain` adds to until one confirms it, as any change is replayed.
+- **The coming days.** Under the advice, `comingDaysOf` in `src/pain/report.ts` follows the Proposal that eases them, which names the report in its `pain-eased` reason: waiting, under `Waiting`, then See the change, which opens it with the screen the sheet was opened over, Home or the Workout, as its way back.
+  With no signal it says the report is saved and goes once back online, and when an Update fails it says TrainWise tries again later.
+  Once an Update brings no Proposal for it, it says none came and to keep to the advice whatever the plan shows, never that nothing needs to change, since the phone cannot tell nothing to ease from a plan that could not be changed; with no plan, it says the next plan keeps to it.
+
+`maestro/pain.yaml` reports pain from Home and reads the answer.
+
 ## Fitness and Fatigue
 
 Fitness, Fatigue and Form, as [`GLOSSARY.md`](../GLOSSARY.md) defines them, are worked out on the phone from the Training Load of the Activities it holds, by `conditionByDay` in `src/condition/condition.ts`.

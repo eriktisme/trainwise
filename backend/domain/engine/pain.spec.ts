@@ -1,3 +1,8 @@
+import {
+  PainArea as Areas,
+  PainSeverity as Severities,
+  painEasings as phoneEasings,
+} from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import { checkPlan } from './check'
@@ -49,6 +54,41 @@ describe('easing the coming days after pain', () => {
         .map(({ after }) => after?.reasons.at(-1))
     ).toEqual([confirm])
     expect(checkPlan(pained, plan)).toEqual([])
+  })
+
+  it('matches the copy the phone words its advice from, in @repo/contracts', () => {
+    const each = Areas.options.flatMap((area) =>
+      Severities.options.flatMap((severity) =>
+        [false, true].map((changesMovement) => ({
+          area,
+          severity,
+          changesMovement,
+        }))
+      )
+    )
+    // Every pair a day to a week and a day apart, so carrying on and lasting a week are both reached.
+    const reported = each.flatMap((first) =>
+      each.flatMap((second) =>
+        [0, 2, 4, 6, 8].map((later) => [
+          report({ ...first, id: 'first' }),
+          report({
+            ...second,
+            id: 'second',
+            reportedOn: `2027-01-${String(5 + later).padStart(2, '0')}`,
+          }),
+        ])
+      )
+    )
+    const lasting = [0, 3, 6, 9].map((later) =>
+      report({
+        id: `day-${later}`,
+        severity: 'mild',
+        reportedOn: `2027-01-${String(5 + later).padStart(2, '0')}`,
+      })
+    )
+
+    for (const reports of [...reported, lasting])
+      expect(painEasings(reports)).toEqual(phoneEasings(reports))
   })
 
   it('lengthens a Restriction when pain is reported again, and never lifts it', () => {

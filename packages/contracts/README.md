@@ -33,6 +33,8 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `ChooseWorkoutOption` is the payload of `chooseWorkoutOption`, which names one of them and the ID of the Proposal it drafts; the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#workout-options).
 - `src/pain.ts`: `ReportPain`, the payload of `reportPain`, what the Athlete says hurts: where, as a `PainArea` from a closed list, how much, as a `PainSeverity`, and whether it changes how they move, with no words of their own, since it is health data.
   The API eases the coming days with a Proposal and never names a diagnosis; the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#pain).
+  `painEasings` is the Training Engine's rule for Pain Reports, each one's Restriction, days and whether to see a professional, carrying on an earlier one's stricter Restriction, copied here so the app can say what to do with no signal; the engine's `pain.spec.ts` fails if the two ever differ.
+  The engine cannot import it, since its own spec keeps it importing only its own files, so the copy is the app's at runtime and the backend's in that spec.
 - `src/matches.ts`: `ActivityMatch`, what became of an Activity on a day an approved Season Plan covers, which each Activity in an Update carries as `match`: `matched` to a Workout without asking, `unmatched` and waiting for the Athlete, or their answer, `replaced`, `extra` or `not-training`.
   A matched or replacing one carries the Workout's ID and date and its `Comparison`: the whole Workout's time and Training Load, and each step's time, pace, power, heart rate and Training Load, each an `Amount` or an `InBand` with a `Verdict` of `under`, `on-target` or `over`, where under is shorter, slower or lower.
   `ExplainActivity` is the payload of `explainActivity`, the Athlete's answer to an unmatched Activity, and `MatchRefusal` names why one was refused.
@@ -125,6 +127,9 @@ It is absent from an older API.
 
 `thresholdProposals` come whole on an Update's last page too, at most one per Sport and measure, since the evidence for them still arrives while an Import runs; a page without them leaves what the phone has.
 One answered, or replaced by newer evidence, simply stops arriving, and a `measure` or a `confidence` is any short word, so a new one never stops an older phone's Update.
+It is absent from an older API.
+
+`painReports` come whole on every page too, a `PainReport` each, the payload with the Athlete's own day: those of the last four weeks, which reach every earlier report the pain rule can carry on or count as lasting a week.
 It is absent from an older API.
 
 Every page also carries `import`, the Import as it stands right now rather than a change since the cursor, so the phone shows its progress with no signal and from any page.

@@ -6,6 +6,7 @@ import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
 import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
 import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
+import { dayOf } from '@/plan/days'
 import { applyApprove } from '@/plan/rows'
 import {
   applyApproveThresholdProposal,
@@ -113,8 +114,14 @@ export const COMMAND_APPLIES = {
   draftTestProposal: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
-  // Only the Training Engine eases pain, so its Proposal arrives with an Update.
-  reportPain: () => undefined,
+  // Kept for the advice on later pain; only the Training Engine eases it, so its Proposal arrives with an Update.
+  // Dated when applied, as TrainWise dates it when it arrives, so a replay the next day can move it a day until confirmed.
+  reportPain: (tx, report) => {
+    tx.insert(schema.painReports)
+      .values({ ...report, reportedOn: dayOf(new Date()) })
+      .onConflictDoNothing()
+      .run()
+  },
   approveThresholdProposal: applyApproveThresholdProposal,
   declineThresholdProposal: applyDeclineThresholdProposal,
 } satisfies Applies

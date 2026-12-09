@@ -26,10 +26,11 @@ export default function AccountSheet() {
   const { top } = useSafeAreaInsets()
 
   return (
-    // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls.
+    // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls, clipped to the sheet's rounded top.
     <ScrollView
       testID="account-menu"
       style={{ maxHeight: height - top }}
+      className="overflow-hidden rounded-t-[50px]"
       contentContainerClassName="gap-4 bg-sheet px-4 pt-6 pb-4"
     >
       <View

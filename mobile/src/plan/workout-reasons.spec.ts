@@ -172,6 +172,17 @@ describe('why a Workout is in the plan, in words', () => {
     }
   })
 
+  it('says a reason once when pain reported twice eases the same days', () => {
+    const restart = { code: 'easy-restart', params: { pain: 'p', days: 7 } }
+    const { day } = workoutReasonLines(
+      [restart, { ...restart, params: { pain: 'q', days: 7 } }],
+      facts,
+      'running'
+    )
+
+    expect(day).toHaveLength(1)
+  })
+
   it('says why a Missed Workout was not made up, whichever way it was skipped', () => {
     expect(skipped('not-made-up', 'running')).toEqual([
       expect.stringMatching(/\S/),
