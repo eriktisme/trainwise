@@ -2,6 +2,7 @@ import type { PlannedReason } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
+  missedLines,
   reasonsOfWorkout,
   type WorkoutReasonFacts,
   workoutReasonLines,
@@ -24,6 +25,9 @@ const around = (days: number): PlannedReason => ({
   code: 'around-goal-event',
   params: { goalEvent: MARATHON, days },
 })
+
+const skipped = (why: string, sport: string) =>
+  missedLines([{ code: 'skipped', params: { why } }], sport)
 
 describe('why a Workout is in the plan, in words', () => {
   it('answers each question from the reasons its Version holds, and skips one it has no words for', () => {
@@ -121,5 +125,63 @@ describe('why a Workout is in the plan, in words', () => {
     // A Goal Event in the other Sport does not lift the cap, so the words name this one.
     expect(ride.effort[2]).toMatch(/cycling goal event/)
     expect(run.effort[2]).toMatch(/running goal event/)
+  })
+
+  it('words every reason a changed Workout carries, from an Option, a Missed Workout or pain', () => {
+    // One of each the backend sends on a Workout a Proposal changes.
+    const sent: PlannedReason[] = [
+      { code: 'moved', params: { from: '2027-03-02' } },
+      { code: 'swapped', params: { from: '2027-03-02' } },
+      { code: 'shortened', params: { from: 90 } },
+      { code: 'eased', params: { from: 'threshold-run' } },
+      { code: 'builds-back', params: { ceiling: 250 } },
+      { code: 'rescheduled', params: { from: '2027-03-02' } },
+      { code: 'makes-room', params: { from: 45 } },
+      { code: 'confirm-race', params: { pain: 'p', reportedOn: '2027-03-01' } },
+    ]
+
+    for (const reason of sent) {
+      const { trains, day, effort } = workoutReasonLines(
+        [reason],
+        facts,
+        'running'
+      )
+      expect([...trains, ...day, ...effort]).toEqual([
+        expect.stringMatching(/\S/),
+      ])
+    }
+  })
+
+  it('names pain as pain, never as time off the Athlete did not add', () => {
+    const { trains, day, effort } = workoutReasonLines(
+      [
+        { code: 'easy-restart', params: { pain: 'p', days: 3 } },
+        { code: 'cross-training', params: { sport: 'cycling' } },
+        {
+          code: 'restriction',
+          params: { pain: 'p', restriction: 'no-running' },
+        },
+      ],
+      facts,
+      'cycling'
+    )
+
+    for (const line of [...trains, ...day, ...effort]) {
+      expect(line).not.toMatch(/time off/)
+      expect(line).toMatch(/pain/)
+    }
+  })
+
+  it('says why a Missed Workout was not made up, whichever way it was skipped', () => {
+    expect(skipped('not-made-up', 'running')).toEqual([
+      expect.stringMatching(/\S/),
+    ])
+    expect(skipped('no-room', 'running')).toEqual([expect.stringMatching(/\S/)])
+    expect(skipped('not-made-up', 'running')).not.toEqual(
+      skipped('no-room', 'running')
+    )
+    // No room means no easy session of its own Sport is left to swap it into.
+    expect(skipped('no-room', 'cycling')[0]).toMatch(/ride/)
+    expect(skipped('no-room', 'cycling')[0]).not.toMatch(/run/)
   })
 })

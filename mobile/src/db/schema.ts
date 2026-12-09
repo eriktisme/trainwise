@@ -353,6 +353,11 @@ export const missedWorkouts = sqliteTable('missed_workouts', {
   workoutId: text('workout_id').primaryKey(),
   /** YYYY-MM-DD. */
   date: text('date').notNull(),
+  /** How TrainWise answered it without a Proposal, such as `skipped`, as the engine's reason codes; empty while it waits. */
+  reasons: text('reasons', { mode: 'json' })
+    .$type<PlannedReason[]>()
+    .notNull()
+    .default(sql`'[]'`),
 })
 
 const proposalColumns = () => ({

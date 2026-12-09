@@ -9,7 +9,6 @@ import { useLiveQuery } from '@/db/live-query'
 import {
   activities,
   goalEvents,
-  missedWorkouts,
   outbox,
   updateState,
   workoutDeliveries,
@@ -25,7 +24,9 @@ import { tradeOffLines } from '@/plan/trade-offs'
 import {
   DRAFTING_TABLES,
   isDrafting,
+  MISSED_TABLES,
   type PlanRow,
+  readMissed,
   readSeasonPlans,
   readSentApprovals,
   SEASON_PLAN_TABLES,
@@ -37,6 +38,7 @@ import {
   seasonSpanOf,
   weekOfToday,
   weeksOf,
+  type WeekTrack,
 } from '@/plan/week'
 import { canSend, watchRows, watchSummary } from '@/plan/watch'
 import { useIntervals } from '@/providers/intervals'
@@ -73,21 +75,12 @@ const readActivities = (db: Database) =>
 // The Workouts an Activity on the phone counts as.
 const doneOf = (trained: readonly { readonly workoutId: string | null }[]) =>
   new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
-const readMissed = (db: Database) =>
-  new Set(
-    db
-      .select({ workoutId: missedWorkouts.workoutId })
-      .from(missedWorkouts)
-      .all()
-      .map(({ workoutId }) => workoutId)
-  )
 const readDeliveries = (db: Database) =>
   db.select().from(workoutDeliveries).all()
 
 const UPDATE_TABLES = [updateState]
 const GOAL_EVENT_TABLES = [goalEvents]
 const ACTIVITY_TABLES = [activities]
-const MISSED_TABLES = [missedWorkouts]
 const DELIVERY_TABLES = [workoutDeliveries]
 const OUTBOX_TABLES = [outbox]
 
@@ -262,7 +255,7 @@ function Week({
     readonly priority: string
   }[]
   readonly trained: ReturnType<typeof readActivities>
-  readonly missed: ReadonlySet<string>
+  readonly missed: WeekTrack['missed']
   readonly watch: string | undefined
   readonly availability: ReturnType<typeof useAvailability>
   readonly today: string

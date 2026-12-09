@@ -5,7 +5,12 @@ import type {
   Restriction,
 } from '@repo/contracts'
 
-import { formatDayOfYear } from '@/format/format'
+import {
+  formatDayOfYear,
+  formatDuration,
+  formatLongDay,
+  keepTogether,
+} from '@/format/format'
 
 import { dateOf } from './days'
 import type { TradeOffFacts } from './trade-offs'
@@ -43,6 +48,8 @@ const days = (n: number) => (n === 1 ? '1 day' : `${n} days`)
 const capital = (words: string) =>
   words.charAt(0).toUpperCase() + words.slice(1)
 const weekday = (params: Params, key = 'weekday') => capital(text(params, key))
+// A limit from a Pain Report names the pain, never time off the Athlete did not add.
+const pain = (params: Params) => params.pain !== undefined
 
 const PHASE_WORDS: Readonly<Record<string, string>> = {
   base: 'base',
@@ -89,20 +96,35 @@ const sport = (params: Params) =>
 const OWN_SPORT_WORDS: Readonly<
   Record<
     string,
-    { readonly long: string; readonly doing: string; readonly event: string }
+    {
+      readonly long: string
+      readonly easy: string
+      readonly doing: string
+      readonly event: string
+    }
   >
 > = {
   running: {
     long: 'long run',
+    easy: 'easy run',
     doing: 'running',
     event: 'a running goal event',
   },
   cycling: {
     long: 'long ride',
+    easy: 'easy ride',
     doing: 'riding',
     event: 'a cycling goal event',
   },
 }
+
+/** "Tuesday 8 December", with the day and month never broken across lines. */
+export const longDayOf = (date: string, today: string): string =>
+  formatLongDay(dateOf(date), dateOf(today)).replace(/(\d) /, '$1\u00a0')
+
+/** "1 h 30" or "45 min", from a reason's minutes, never broken across lines. */
+export const minutesOf = (minutes: number): string =>
+  keepTogether(formatDuration(minutes * 60))
 
 const PRIORITY_WORDS: Readonly<Record<Priority, string>> = {
   A: 'an A',
@@ -132,10 +154,12 @@ export const workoutReasonLines = (
 ): WorkoutReasonLines => {
   const own = OWN_SPORT_WORDS[workoutSport] ?? {
     long: 'long workout',
+    easy: 'easy workout',
     doing: 'training',
     event: 'a goal event',
   }
   const day = (date: string) => formatDayOfYear(dateOf(date), dateOf(today))
+  const longDay = (date: string) => longDayOf(date, today)
   const event = (params: Params) => {
     const found = goalEvents.find(({ id }) => id === params.goalEvent)
     return found === undefined
@@ -149,6 +173,10 @@ export const workoutReasonLines = (
       : `your time off from ${day(found.startsOn)}`
   }
 
+  // A sport swapped in carries no limit of its own, so the Restriction beside it says whether pain set it.
+  const limitedByPain = reasons.some(
+    ({ code, params }) => code === 'restriction' && pain(params)
+  )
   // The Goal Event the Workout's Week builds towards, which a B or C race inside it is not.
   const anchor = reasons.find(({ code }) => code === 'purpose')?.params
     .goalEvent
@@ -196,7 +224,9 @@ export const workoutReasonLines = (
     'cross-training': [
       'trains',
       (p) =>
-        `Your time off rules out your usual sport, so you keep fit with ${sport(p)}.`,
+        limitedByPain
+          ? `Your pain rules out your usual sport for now, so you keep fit with ${sport(p)}.`
+          : `Your time off rules out your usual sport, so you keep fit with ${sport(p)}.`,
     ],
     'preferred-day': [
       'day',
@@ -242,7 +272,25 @@ export const workoutReasonLines = (
     'easy-restart': [
       'day',
       (p) =>
-        `The first ${days(count(p, 'days'))} after ${away(p)} stay easy, so you ease back in.`,
+        `The first ${days(count(p, 'days'))} after ${pain(p) ? 'your pain limit ends' : away(p)} stay easy, so you ease back in.`,
+    ],
+    moved: [
+      'day',
+      (p) => `Moved here from ${longDay(text(p, 'from'))}, as you chose.`,
+    ],
+    swapped: [
+      'day',
+      (p) => `Swapped here from ${longDay(text(p, 'from'))}, as you chose.`,
+    ],
+    rescheduled: [
+      'day',
+      (p) =>
+        `Missed on ${longDay(text(p, 'from'))}, so it takes the place of an ${own.easy} this week.`,
+    ],
+    'confirm-race': [
+      'day',
+      (p) =>
+        `You reported pain on ${longDay(text(p, 'reportedOn'))}, and the days around this race stay easy. Do you still want to race it?`,
     ],
     intensity: [
       'effort',
@@ -302,8 +350,24 @@ export const workoutReasonLines = (
     ],
     restriction: [
       'effort',
+      (p) => {
+        const allows =
+          RESTRICTION_WORDS[text(p, 'restriction') as Restriction] ??
+          'only easy training'
+        return pain(p)
+          ? `Kept easy while your pain settles, with ${allows} for now.`
+          : `Kept easy, since ${away(p)} allows ${allows}.`
+      },
+    ],
+    shortened: [
+      'effort',
+      (p) => `Shortened from ${minutesOf(count(p, 'from'))}.`,
+    ],
+    eased: ['effort', () => 'Eased to a lighter version, as you chose.'],
+    'makes-room': [
+      'effort',
       (p) =>
-        `Kept easy, since ${away(p)} allows ${RESTRICTION_WORDS[text(p, 'restriction') as Restriction] ?? 'only easy training'}.`,
+        `Shortened from ${minutesOf(count(p, 'from'))} to make room for a missed workout this week.`,
     ],
     'no-threshold': [
       'effort',
@@ -324,3 +388,25 @@ export const workoutReasonLines = (
   }
   return lines
 }
+
+/** Why a Missed Workout that is not hard or long is not made up, the same on the Week and in a Proposal. */
+export const NOT_MADE_UP = 'Not made up: only hard and long sessions are moved.'
+
+/** Why a hard or long Missed Workout is not made up: no later easy session of its Sport is left in its Week. */
+export const noRoomFor = (missedSport: string): string =>
+  `Not made up: no ${OWN_SPORT_WORDS[missedSport]?.easy ?? 'easy session'} is left this week to swap it into.`
+
+/** How TrainWise answered a Missed Workout without a Proposal, from its reasons; a code this build has no words for is left out. */
+export const missedLines = (
+  reasons: readonly PlannedReason[],
+  missedSport: string
+): string[] =>
+  reasons.flatMap(({ code, params }) =>
+    code === 'skipped'
+      ? [
+          text(params, 'why') === 'not-made-up'
+            ? NOT_MADE_UP
+            : noRoomFor(missedSport),
+        ]
+      : []
+  )

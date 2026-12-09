@@ -10,9 +10,15 @@ import {
   workoutDeliveries,
 } from '@/db/schema'
 import { readGoalEvents } from '@/goal-events/rows'
-import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
+import {
+  MISSED_TABLES,
+  readMissed,
+  readSeasonPlans,
+  SEASON_PLAN_TABLES,
+} from '@/plan/rows'
 import { canSend } from '@/plan/watch'
 import { workoutTitle } from '@/plan/workout'
+import { missedLines } from '@/plan/workout-reasons'
 import {
   findWorkout,
   stepsOf,
@@ -61,6 +67,7 @@ export default function WorkoutScreen() {
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const { state: intervals } = useIntervals()
 
   // The same Workout can sit in the current plan and the Draft, so the Version it was opened from goes first.
@@ -105,6 +112,12 @@ export default function WorkoutScreen() {
   }
 
   const { workout, week, version: from } = found
+  const doneIds = new Set(done.flatMap(({ workoutId }) => workoutId ?? []))
+  // Done wins, as on the Week: an Activity arriving late takes it back from missed.
+  const missedReasons =
+    workout.id !== undefined && from === current && !doneIds.has(workout.id)
+      ? missed.get(workout.id)
+      : undefined
   return (
     <Screen
       title={workoutTitle(workout, undefined)}
@@ -119,6 +132,11 @@ export default function WorkoutScreen() {
           timeOff,
           today,
         })}
+        missed={
+          missedReasons === undefined
+            ? undefined
+            : missedLines(missedReasons, workout.sport)
+        }
         // Only an approved plan goes to the watch.
         watch={
           from === current
@@ -127,9 +145,7 @@ export default function WorkoutScreen() {
                 deliveries.find((each) => each.workoutId === workout.id),
                 {
                   today,
-                  done: new Set(
-                    done.flatMap(({ workoutId }) => workoutId ?? [])
-                  ),
+                  done: doneIds,
                   connected: canSend(intervals.status),
                 }
               )

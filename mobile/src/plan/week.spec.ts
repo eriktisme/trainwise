@@ -15,7 +15,7 @@ import {
 
 const NOTHING = {
   done: new Set<string>(),
-  missed: new Set<string>(),
+  missed: new Map(),
   waiting: [],
 }
 
@@ -142,9 +142,10 @@ describe("a Week's days", () => {
     expect(days[5]?.workouts[0]?.status).toBeUndefined()
   })
 
-  it('says a Workout is missed once TrainWise marked it, unless an Activity has since carried it out', () => {
+  it('says a Workout is missed once TrainWise marked it, and how it answered, unless an Activity has since carried it out', () => {
     const ran = '0193a1b2-0000-7000-8000-0000000000a1'
     const rode = '0193a1b2-0000-7000-8000-0000000000a2'
+    const skipped = { code: 'skipped', params: { why: 'not-made-up' } }
     const both = week('2026-11-30', [
       workout('2026-12-01', 'running', 45, { id: ran }),
       workout('2026-12-05', 'cycling', 90, { id: rode }),
@@ -153,11 +154,16 @@ describe("a Week's days", () => {
     const days = daysOf(alone(both), [], '2026-12-07', SEASON, {
       ...NOTHING,
       done: new Set([ran]),
-      missed: new Set([ran, rode]),
+      missed: new Map([
+        [ran, [skipped]],
+        [rode, [skipped]],
+      ]),
     })
 
     expect(days[1]?.workouts[0]?.status).toBe('done')
+    expect(days[1]?.workouts[0]?.missedNote).toBeUndefined()
     expect(days[5]?.workouts[0]?.status).toBe('missed')
+    expect(days[5]?.workouts[0]?.missedNote).toMatch(/\S/)
   })
 
   it('shows an Activity that matched nothing on the day it was done, waiting for an answer', () => {

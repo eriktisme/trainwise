@@ -54,6 +54,37 @@ export function Watch({ line }: { readonly line: WatchLine }) {
   )
 }
 
+function Missed({ lines }: { readonly lines: readonly string[] }) {
+  // At the accessibility text sizes the mark goes above, so the words keep the width.
+  const stacked = stacks(useWindowDimensions().fontScale)
+  return (
+    <View
+      testID="workout-missed"
+      accessible
+      accessibilityLabel={['Missed', ...lines].join('. ')}
+      className={stacked ? 'gap-1' : 'flex-row items-start gap-2'}
+    >
+      <View className="pt-0.5">
+        <Icon
+          name="caution"
+          className="size-4"
+          colorClassName="accent-caution"
+        />
+      </View>
+      <View className="flex-1 gap-0.5">
+        <Text variant="label" tone="caution">
+          Missed
+        </Text>
+        {lines.map((line) => (
+          <Text key={line} variant="caption" tone="foreground">
+            {line}
+          </Text>
+        ))}
+      </View>
+    </View>
+  )
+}
+
 // The strip's bars reach this share of its height at the hardest intensity, 1 to 6.
 const HEIGHTS = ['20%', '32%', '48%', '64%', '82%', '100%'] as const
 
@@ -207,17 +238,23 @@ export function WorkoutView({
   steps,
   why,
   watch,
+  missed,
 }: {
   readonly workout: WeekWorkout
   /** Undefined when the plan came from an API older than steps. */
   readonly steps: readonly WorkoutStep[] | undefined
   readonly why: readonly WhyPart[]
   readonly watch: WatchLine | undefined
+  /** How TrainWise answered it once missed, a line each; undefined unless it was missed. */
+  readonly missed?: readonly string[]
 }) {
   const summary = (
-    <Text testID="workout-summary" className="-mt-3">
-      {workoutSummary(workout)}
-    </Text>
+    <>
+      <Text testID="workout-summary" className="-mt-3">
+        {workoutSummary(workout)}
+      </Text>
+      {missed === undefined ? null : <Missed lines={missed} />}
+    </>
   )
   if (workout.sport === 'strength' || workout.sport === 'mobility')
     return (

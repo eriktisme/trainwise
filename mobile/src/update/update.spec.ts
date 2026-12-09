@@ -301,7 +301,13 @@ describe('what is on the watch and what was missed, on the phone', () => {
               updatedAt: '2026-12-08T06:52:00Z',
             },
           ],
-          missedWorkouts: [{ workoutId: MISSED, date: '2026-12-07' }],
+          missedWorkouts: [
+            {
+              workoutId: MISSED,
+              date: '2026-12-07',
+              reasons: [{ code: 'skipped', params: { why: 'no-room' } }],
+            },
+          ],
         },
       },
       {
@@ -326,7 +332,13 @@ describe('what is on the watch and what was missed, on the phone', () => {
     const first = db.select().from(schema.missedWorkouts).all()
     await runUpdate({ db, fetchPage })
 
-    expect(first).toEqual([{ workoutId: MISSED, date: '2026-12-07' }])
+    expect(first).toEqual([
+      {
+        workoutId: MISSED,
+        date: '2026-12-07',
+        reasons: [{ code: 'skipped', params: { why: 'no-room' } }],
+      },
+    ])
     expect(db.select().from(schema.workoutDeliveries).all()).toEqual([
       {
         workoutId: SENT,

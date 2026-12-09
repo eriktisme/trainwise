@@ -22,6 +22,8 @@ export type TextVariant = keyof typeof VARIANTS
 const TONES = {
   foreground: 'text-foreground',
   muted: 'text-muted',
+  // A live state that needs attention, such as a Workout missed; never emphasis.
+  caution: 'text-caution',
 } as const
 
 // A caption is muted; every other role is foreground unless `tone` says otherwise.

@@ -14,6 +14,18 @@ export type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
 
 export const SEASON_PLAN_TABLES = [schema.seasonPlanVersions]
 
+export const MISSED_TABLES = [schema.missedWorkouts]
+
+/** The Workouts TrainWise marked missed, by ID, with how it answered each. */
+export const readMissed = (db: PhoneDatabase) =>
+  new Map(
+    db
+      .select()
+      .from(schema.missedWorkouts)
+      .all()
+      .map(({ workoutId, reasons }) => [workoutId, reasons])
+  )
+
 const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   id: version.id,
   basedOnId: version.basedOnId,

@@ -1,4 +1,10 @@
-import type { PlannedTradeOff, PlannedWorkout, Sport } from '@repo/contracts'
+import type {
+  PainArea,
+  PlannedTradeOff,
+  PlannedWorkout,
+  Restriction,
+  Sport,
+} from '@repo/contracts'
 
 import {
   formatDay,
@@ -14,7 +20,14 @@ import type { PlanRow } from './rows'
 import type { TradeOffFacts } from './trade-offs'
 import { weeksOf } from './week'
 import { workoutDetail, workoutTitle } from './workout'
-import { reasonsOfWorkout, workoutReasonLines } from './workout-reasons'
+import {
+  longDayOf,
+  minutesOf,
+  NOT_MADE_UP,
+  noRoomFor,
+  reasonsOfWorkout,
+  workoutReasonLines,
+} from './workout-reasons'
 
 /** One side of a change: the Workout as it is, or as it will be. */
 export interface ProposalSide {
@@ -63,6 +76,8 @@ export interface ProposalView {
   readonly why: readonly string[]
   /** The one sentence a card leads with: its first reason, or else the first changed Workout's. */
   readonly gist: string | undefined
+  /** Advice the card shows as well as its gist, since no one should miss it: to see a professional. */
+  readonly care: string | undefined
   /** "2 changes". */
   readonly count: string
   readonly changes: readonly ProposalChange[]
@@ -71,24 +86,104 @@ export interface ProposalView {
 
 type Params = PlannedTradeOff['params']
 
+const text = (params: Params, key: string) => String(params[key] ?? '')
+
+// A Missed Workout by its kind and Sport, such as "long run" or "strength workout".
+const KIND_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  running: { easy: 'easy run', long: 'long run', hard: 'hard run' },
+  cycling: { easy: 'easy ride', long: 'long ride', hard: 'hard ride' },
+}
+const missedWorkout = (params: Params) =>
+  text(params, 'kind') === 'goal-event'
+    ? 'goal event'
+    : text(params, 'sport') === 'strength'
+      ? 'strength workout'
+      : (KIND_WORDS[text(params, 'sport')]?.[text(params, 'kind')] ?? 'workout')
+const easyOf = (params: Params) =>
+  KIND_WORDS[text(params, 'sport')]?.easy ?? 'easy workout'
+
+// Where it hurts, in the Athlete's own closed choices; never what it might be.
+const AREA_WORDS: Readonly<Record<PainArea, string>> = {
+  'foot-ankle': 'foot or ankle',
+  'shin-calf': 'shin or calf',
+  knee: 'knee',
+  thigh: 'thigh',
+  hip: 'hip',
+  back: 'back',
+  'upper-body': 'upper body',
+  chest: 'chest',
+}
+
+const LIMIT_WORDS: Readonly<Record<Restriction, string>> = {
+  'no-training': 'you rest from training',
+  'no-running': 'you train without running',
+  'easy-only': 'you train easy only',
+  'easy-cycling-only': 'you train with easy rides only',
+}
+
+const SEE_A_PROFESSIONAL =
+  'Stop training, and see a doctor or physiotherapist before you start again.'
+
 /*
- * Words for the reason codes a Proposal carries, keyed by code. Each drafter,
- * such as the Missed Workout or pain, adds its own codes' words here.
+ * Words for the reason codes a Proposal carries, keyed by code: why it was
+ * drafted, from a Workout Option, a Missed Workout or a Pain Report.
  */
 const WORDS: Readonly<
   Record<string, (params: Params, facts: TradeOffFacts) => string>
-> = {}
+> = {
+  moved: (p, { today }) =>
+    `You chose to move the workout on ${longDayOf(text(p, 'from'), today)}.`,
+  swapped: (p, { today }) =>
+    `You chose to swap the workouts on ${longDayOf(text(p, 'from'), today)} and ${longDayOf(text(p, 'to'), today)}.`,
+  shortened: (p) =>
+    `You chose to shorten a ${minutesOf(Number(p.from ?? 0))} workout.`,
+  eased: () => 'You chose a lighter version of a workout.',
+  'missed-workout': (p, { today }) => {
+    const day = (key: string) => longDayOf(text(p, key), today)
+    const missed = `You missed your ${missedWorkout(p)} on ${day('date')}`
+    switch (text(p, 'resolution')) {
+      case 'reschedule':
+        return `${missed}, so it moves to ${day('to')}, in place of an ${easyOf(p)}.`
+      case 'replace':
+        return `${missed}, so a shorter version takes the place of an ${easyOf(p)} on ${day('to')}.`
+      default:
+        return `${missed}. ${text(p, 'why') === 'not-made-up' ? NOT_MADE_UP : noRoomFor(text(p, 'sport'))}`
+    }
+  },
+  'pain-eased': (p, { today }) => {
+    const area = AREA_WORDS[text(p, 'area') as PainArea]
+    const severity = text(p, 'severity')
+    const what = [severity === '' ? undefined : severity, 'pain']
+      .filter((part) => part !== undefined)
+      .join(' ')
+    const where = area === undefined ? '' : ` in your ${area}`
+    const moving =
+      text(p, 'movement') === 'changed' ? ' that changes how you move' : ''
+    const limit =
+      LIMIT_WORDS[text(p, 'restriction') as Restriction] ??
+      'you train easy only'
+    return `You reported ${what}${where}${moving}, so until ${longDayOf(text(p, 'until'), today)} ${limit}.`
+  },
+  'pain-lengthened': () =>
+    'Your earlier pain report asked for longer, so that limit still applies.',
+  'see-a-professional': () => SEE_A_PROFESSIONAL,
+}
 
-/** Why a Proposal is made, one sentence a reason, in the engine's order; a code this build has no words for is left out. */
+/** Why a Proposal is made, one sentence a reason, in the engine's order, each said once; a code this build has no words for is left out. */
 export const proposalReasonLines = (
   reasons: readonly PlannedTradeOff[],
   facts: TradeOffFacts,
   words = WORDS
 ): string[] =>
-  reasons.flatMap(({ code, params }) => {
-    const word = words[code]
-    return word === undefined ? [] : [word(params, facts)]
-  })
+  // Two Missed Workouts can read the same, such as two easy runs on one day, and say it once.
+  [
+    ...new Set(
+      reasons.flatMap(({ code, params }) => {
+        const word = words[code]
+        return word === undefined ? [] : [word(params, facts)]
+      })
+    ),
+  ]
 
 const sideOf = (
   workout: PlannedWorkout,
@@ -190,6 +285,9 @@ export const proposalView = (
     approvable: current?.id === proposal.seasonPlanId,
     why,
     gist: why[0] ?? changes.find(({ why: lines }) => lines.length > 0)?.why[0],
+    care: proposal.reasons.some(({ code }) => code === 'see-a-professional')
+      ? SEE_A_PROFESSIONAL
+      : undefined,
     count: changeCount(changes.length),
     changes,
     weeks: weeks.flatMap((week) => {

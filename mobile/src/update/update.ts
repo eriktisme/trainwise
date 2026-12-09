@@ -166,7 +166,11 @@ const replaceMissedWorkouts = (
   tx: PhoneDatabase,
   missed: readonly MissedWorkout[]
 ): void => {
-  const rows = missed.map(({ workoutId, date }) => ({ workoutId, date }))
+  const rows = missed.map(({ workoutId, date, reasons = [] }) => ({
+    workoutId,
+    date,
+    reasons,
+  }))
   rows.sort((a, b) => (a.workoutId < b.workoutId ? -1 : 1))
   const held = tx
     .select()

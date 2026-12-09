@@ -7,6 +7,7 @@ import { keepTogether } from '@/format/format'
 import { useLiveQuery } from '@/db/live-query'
 import { updateState } from '@/db/schema'
 import {
+  Care,
   ProposalAnswered,
   spokenChange,
   spokenWeek,
@@ -123,9 +124,13 @@ export default function ProposalScreen() {
       {proposal.why.length === 0 ? null : (
         <View className="gap-2">
           <Text variant="heading">Why</Text>
-          {proposal.why.map((line) => (
-            <Text key={line}>{line}</Text>
-          ))}
+          {proposal.why.map((line) =>
+            line === proposal.care ? (
+              <Care key={line} line={line} />
+            ) : (
+              <Text key={line}>{line}</Text>
+            )
+          )}
         </View>
       )}
       <Text variant="heading">What changes</Text>

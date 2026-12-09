@@ -355,6 +355,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   A day before the plan starts or after it ends says so rather than reading as rest, and once the season is over the tab says when it ended and offers to draft the next one, from `seasonPlace` in `src/plan/week.ts`.
   A Workout reads Done once an Activity matched to it, or named in the Athlete's answer, reaches the phone: each Activity keeps the `workoutId` its Match names, and each Workout of a Version carries that ID.
   It reads Missed once the server has marked it missed, from the `missed_workouts` table, and Done wins when both are true.
+  A Missed Workout TrainWise answered without a Proposal says why under it, such as not made up because no easy session of its Sport is left in the week to swap it into, from the `skipped` reason the Update carries with it and `missedLines` in `src/plan/workout-reasons.ts`; Home's card and the Workout's own screen say the same.
   An Activity that matched nothing shows on its day with What was it?, and opens the Activity to answer.
   For the current plan, On your watch leads to the watch screen, below.
 - **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, Look at the draft, which shows it in place of the current one, and Approve.
@@ -375,8 +376,10 @@ Each one shows as a card above today's Workout on Home and above the Season and 
 See every change and why opens `trainwise://proposal/<id>`, which lists every change under the Week it lands in, Before and After, with why each Workout after is planned so, and keeps Approve and Decline below the scrolling content, in reach of the thumb.
 `proposalView` in `src/plan/proposal-view.ts` works it out against the current plan on the phone, so both open offline.
 
-- **Why.** `proposalReasonLines` words the Proposal's own reasons and leaves out a code it has no words for, as `tradeOffLines` does; each drafter, such as the Missed Workout or pain, adds the words for its own codes.
-  Until it has words, the card leads with the first changed Workout's own reason, from `workoutReasonLines`.
+- **Why.** `proposalReasonLines` words the Proposal's own reasons, says each sentence once, and leaves out a code it has no words for, as `tradeOffLines` does: the Workout Option the Athlete chose, the Missed Workout it answers and how, or the pain they reported, in their own closed choices and never as a diagnosis.
+  The card leads with the first of them, and for a code this build has no words for, with the first changed Workout's own reason, from `workoutReasonLines`, which words why each Workout was moved, swapped, shortened, eased, rescheduled or trimmed to make room.
+  When pain stops training, the advice to see a doctor or physiotherapist shows on the card as well as on the screen, marked so it never reads as one more reason.
+  A Goal Event kept inside a pain Restriction asks, under its change, whether the Athlete still wants to race; there is no button to answer it yet.
 - **Building back.** A Proposal that takes load away also shortens Workouts in the Weeks after it, so the plan never ramps faster than the load limit; each of those carries the Workout reason `builds-back`, so it shows under its own Week with why it is shorter.
 - **Answering.** `approveProposal` and `declineProposal` mark one answered at once, with no signal, through their applies in `src/plan/proposals.ts`, which follow the planning context's rule: only a Proposal drafted against the current plan can be approved, so the card offers Approve only for one.
   Approving plays the plan-approved haptic; declining asks nothing more.
@@ -426,6 +429,7 @@ It names the Version it was opened from, since a Workout keeps its ID from one V
 It reads the Season Plan on the phone, so it opens with no signal; a Workout the plan no longer holds says so.
 `src/plan/workout-detail.ts` works out what it shows, and `src/plan/workout-view.tsx` draws it:
 
+- **Missed**, under its time, once TrainWise marked a Workout of the current plan missed and no Activity has carried it out since, with how TrainWise answered it, as on the Week.
 - **Steps** in the Athlete's own numbers, as the Training Engine set them from their Thresholds: pace on a run, with heart rate as the other way to judge it, and power on a ride.
   `stepsOf` reads them from the Version, which holds each distinct step and each Sport's bands once, as [the contracts' README](../packages/contracts/README.md#updates) explains.
   Without a Threshold for the Sport a step reads as an effort out of 10 and how it feels, and the screen says why; an intensity the app does not know yet gives no effort at all.

@@ -4,18 +4,15 @@ import { Pressable, Text as NativeText, View } from 'react-native'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import {
-  goalEvents,
-  missedWorkouts,
-  updateState,
-  workoutDeliveries,
-} from '@/db/schema'
+import { goalEvents, updateState, workoutDeliveries } from '@/db/schema'
 import { formatDay, formatLongDay } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import {
   DRAFTING_TABLES,
   isDrafting,
+  MISSED_TABLES,
+  readMissed,
   readSeasonPlans,
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
@@ -43,21 +40,12 @@ import { Text } from '@/ui/text'
 import { homePlanOf, type TodayWorkout, todayOf, weekGlance } from './today'
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
-const readMissed = (db: Database) =>
-  new Set(
-    db
-      .select({ workoutId: missedWorkouts.workoutId })
-      .from(missedWorkouts)
-      .all()
-      .map(({ workoutId }) => workoutId)
-  )
 
 const readDeliveries = (db: Database) =>
   db.select().from(workoutDeliveries).all()
 
 const UPDATE_TABLES = [updateState]
 const DELIVERY_TABLES = [workoutDeliveries]
-const MISSED_TABLES = [missedWorkouts]
 const GOAL_EVENT_TABLES = [goalEvents]
 
 /** An Activity as far as the plan needs it: when, how long, and which Workout it carried out. */
@@ -371,6 +359,9 @@ function WorkoutCard({
                 {mark.words}
               </NativeText>
             </View>
+          )}
+          {workout.missedNote === undefined ? null : (
+            <Text variant="caption">{workout.missedNote}</Text>
           )}
         </View>
         {workout.exercises.length === 0 ? null : (
