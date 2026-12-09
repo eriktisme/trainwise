@@ -254,9 +254,12 @@ The key lives only on the gateway, as a Provider Key in Secrets Store, as [Cloud
 
 1. In the [Claude Console](https://platform.claude.com), make an API key named `trainwise-coach` in the workspace TrainWise bills to, and copy it.
 2. In Cloudflare, open AI, AI Gateway, and the `trainwise-coach` gateway the deploy made.
+   The account may hold other projects' gateways; a key added to one of those leaves the Coach without one.
 3. Under Provider Keys, add a key for Anthropic, paste it, and save it as the default.
-4. Check that Logs, under the gateway's Settings, stay off, and Authentication stays on.
+4. Under the gateway's Settings, turn on BYOK only, so a missing key fails plainly rather than billing Cloudflare's own credits.
+5. Check that Logs stay off and Authentication stays on.
 
-Then ask the Coach something in the app; the gateway's Analytics shows the request, with no prompt or answer in it.
+Then check the Coach with one real Conversation, as [Checking the Coach after a deploy](README.md#checking-the-coach-after-a-deploy) describes.
+If every message ends `failed`, production's logs say why: `PaymentRequiredError 402` with `payment_defaulted` from the gateway means it holds no key of its own.
 
 If all of that holds, write down anything this guide got wrong, and fix it in the same change as the README.
