@@ -1,6 +1,7 @@
 import { type Day, dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
 import type { Interruption, PlanInput } from './inputs'
 import type { SeasonPlan, Week, Workout } from './plan'
+import { withPain } from './pain'
 import { ceilingAfter, historyLoads } from './plan-season'
 import {
   EASY_MOST_MINUTES,
@@ -150,7 +151,8 @@ const restartViolation = (
 }
 
 /** Every rule the plan breaks: load limits, hard days apart, Availability, Interruptions and their Restrictions. */
-export const checkPlan = (input: PlanInput, plan: SeasonPlan): Violation[] => {
+export const checkPlan = (raw: PlanInput, plan: SeasonPlan): Violation[] => {
+  const input = withPain(raw)
   const weeks = weeksOf(plan)
   const workouts = weeks.flatMap((week) => week.workouts)
   return [

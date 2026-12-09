@@ -1,6 +1,7 @@
 import { covers, type DayRule, dayRule } from './calendar'
 import { byText, dayNumber, dayOf, mondayOf } from './days'
 import type { EnduranceSport, GoalEvent, PlanInput } from './inputs'
+import { limitOf, withPain } from './pain'
 import type { Phase, Reason, SeasonPlan, Week } from './plan'
 import { reason } from './plan'
 import {
@@ -179,7 +180,8 @@ const bRaceOf = (
  * The Season Plan for these inputs. Pure: the same inputs and engine version
  * always give the same plan, whatever order the lists arrive in.
  */
-export const planSeason = (input: PlanInput): SeasonPlan => {
+export const planSeason = (raw: PlanInput): SeasonPlan => {
+  const input = withPain(raw)
   const startDay = dayNumber(input.startsOn)
   const tradeOffs: Reason[] = []
   const goalEvents = inSeasonOrder(input.goalEvents)
@@ -198,7 +200,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
       tradeOffs.push(
         reason('goal-event-during-interruption', {
           goalEvent: event.id,
-          interruption: covering.id,
+          ...limitOf(covering),
         })
       )
     return covering === undefined

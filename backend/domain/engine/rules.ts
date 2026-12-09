@@ -90,8 +90,10 @@ export const restartFactor = (days: number): number =>
 
 const MEDICAL = ['illness', 'injury', 'surgery'] as const
 
+// Pain that stopped training restarts as an injury does.
 export const isMedical = (interruption: Interruption): boolean =>
-  (MEDICAL as readonly string[]).includes(interruption.type)
+  (MEDICAL as readonly string[]).includes(interruption.type) ||
+  (interruption.type === 'pain' && interruption.restriction === 'no-training')
 
 /** Easy days after an Interruption ends, before hard training comes back. */
 export const restartDays = (

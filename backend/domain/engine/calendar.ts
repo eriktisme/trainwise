@@ -6,6 +6,7 @@ import type {
   Interruption,
   Restriction,
 } from './inputs'
+import { limitOf } from './pain'
 import { type Reason, reason } from './plan'
 import {
   DAY_BEFORE_EVENT_MOST_MINUTES,
@@ -92,9 +93,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
           RESTRICTED_SPORTS[restriction].includes(sport)
         )
         if (restriction !== 'easy-only') short = true
-        reasons.push(
-          reason('restriction', { interruption: each.id, restriction })
-        )
+        reasons.push(reason('restriction', { ...limitOf(each), restriction }))
       }
       // The Athlete's own Sports where the Restriction allows them, or else what it allows, such as cycling for a runner.
       const own = only.filter((sport) => sports.includes(sport))
@@ -122,7 +121,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
           strength = false
         }
         reasons.push(
-          reason('easy-restart', { interruption: each.id, days: easyDays })
+          reason('easy-restart', { ...limitOf(each), days: easyDays })
         )
       }
     }
