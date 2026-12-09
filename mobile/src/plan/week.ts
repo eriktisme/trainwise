@@ -243,7 +243,7 @@ export const daysOf = (
           status,
           missedNote:
             status === 'missed' && workout.id !== undefined
-              ? missedLines(missed.get(workout.id) ?? [])[0]
+              ? missedLines(missed.get(workout.id) ?? [], workout.sport)[0]
               : undefined,
         }
       })

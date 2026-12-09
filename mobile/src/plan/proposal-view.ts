@@ -23,6 +23,8 @@ import { workoutDetail, workoutTitle } from './workout'
 import {
   longDayOf,
   minutesOf,
+  NOT_MADE_UP,
+  noRoomFor,
   reasonsOfWorkout,
   workoutReasonLines,
 } from './workout-reasons'
@@ -145,9 +147,7 @@ const WORDS: Readonly<
       case 'replace':
         return `${missed}, so a shorter version takes the place of an ${easyOf(p)} on ${day('to')}.`
       default:
-        return text(p, 'why') === 'not-made-up'
-          ? `${missed}. It is not made up, so the rest of your week stays as planned.`
-          : `${missed}. The rest of the week has no room for it, so it is not made up.`
+        return `${missed}. ${text(p, 'why') === 'not-made-up' ? NOT_MADE_UP : noRoomFor(text(p, 'sport'))}`
     }
   },
   'pain-eased': (p, { today }) => {
@@ -165,20 +165,25 @@ const WORDS: Readonly<
     return `You reported ${what}${where}${moving}, so until ${longDayOf(text(p, 'until'), today)} ${limit}.`
   },
   'pain-lengthened': () =>
-    'An earlier pain report set a stricter limit, so it carries on rather than lifting early.',
+    'Your earlier pain report asked for longer, so that limit still applies.',
   'see-a-professional': () => SEE_A_PROFESSIONAL,
 }
 
-/** Why a Proposal is made, one sentence a reason, in the engine's order; a code this build has no words for is left out. */
+/** Why a Proposal is made, one sentence a reason, in the engine's order, each said once; a code this build has no words for is left out. */
 export const proposalReasonLines = (
   reasons: readonly PlannedTradeOff[],
   facts: TradeOffFacts,
   words = WORDS
 ): string[] =>
-  reasons.flatMap(({ code, params }) => {
-    const word = words[code]
-    return word === undefined ? [] : [word(params, facts)]
-  })
+  // Two Missed Workouts can read the same, such as two easy runs on one day, and say it once.
+  [
+    ...new Set(
+      reasons.flatMap(({ code, params }) => {
+        const word = words[code]
+        return word === undefined ? [] : [word(params, facts)]
+      })
+    ),
+  ]
 
 const sideOf = (
   workout: PlannedWorkout,

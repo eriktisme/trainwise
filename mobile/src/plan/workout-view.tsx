@@ -72,9 +72,9 @@ function Missed({ lines }: { readonly lines: readonly string[] }) {
         />
       </View>
       <View className="flex-1 gap-0.5">
-        <NativeText className="font-sans text-sm font-semibold text-caution">
+        <Text variant="label" tone="caution">
           Missed
-        </NativeText>
+        </Text>
         {lines.map((line) => (
           <Text key={line} variant="caption" tone="foreground">
             {line}

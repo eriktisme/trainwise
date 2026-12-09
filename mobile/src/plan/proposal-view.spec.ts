@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { week, workout } from './fixtures'
 import type { ProposalRow } from './proposals'
 import { proposalView } from './proposal-view'
+import { missedLines } from './workout-reasons'
 import type { PlanRow } from './rows'
 import type { TradeOffFacts } from './trade-offs'
 
@@ -163,6 +164,28 @@ describe('a Proposal in words', () => {
     }
     // Each Resolution says something of its own.
     expect(new Set(views.slice(4, 8).map(({ gist }) => gist)).size).toBe(4)
+  })
+
+  it('says a skipped Missed Workout as the Week does, and two that read the same once', () => {
+    const skip = missed({
+      resolution: 'skip',
+      why: 'no-room',
+      date: '2026-12-08',
+    })
+
+    const view = proposalView(
+      proposal({ reasons: [skip, skip] }),
+      current,
+      facts
+    )
+
+    expect(view.why).toHaveLength(1)
+    expect(view.why[0]).toContain(
+      missedLines(
+        [{ code: 'skipped', params: { why: 'no-room' } }],
+        'running'
+      )[0]
+    )
   })
 
   it('leads with the pain, and still shows the card to see a professional', () => {

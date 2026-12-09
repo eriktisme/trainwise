@@ -26,6 +26,9 @@ const around = (days: number): PlannedReason => ({
   params: { goalEvent: MARATHON, days },
 })
 
+const skipped = (why: string, sport: string) =>
+  missedLines([{ code: 'skipped', params: { why } }], sport)
+
 describe('why a Workout is in the plan, in words', () => {
   it('answers each question from the reasons its Version holds, and skips one it has no words for', () => {
     const version: PlannedReason[] = [
@@ -150,29 +153,35 @@ describe('why a Workout is in the plan, in words', () => {
   })
 
   it('names pain as pain, never as time off the Athlete did not add', () => {
-    const { day, effort } = workoutReasonLines(
+    const { trains, day, effort } = workoutReasonLines(
       [
         { code: 'easy-restart', params: { pain: 'p', days: 3 } },
+        { code: 'cross-training', params: { sport: 'cycling' } },
         {
           code: 'restriction',
           params: { pain: 'p', restriction: 'no-running' },
         },
       ],
       facts,
-      'running'
+      'cycling'
     )
 
-    expect([...day, ...effort].join(' ')).not.toMatch(/time off/)
-    expect([...day, ...effort].join(' ')).toMatch(/pain/)
+    for (const line of [...trains, ...day, ...effort]) {
+      expect(line).not.toMatch(/time off/)
+      expect(line).toMatch(/pain/)
+    }
   })
 
   it('says why a Missed Workout was not made up, whichever way it was skipped', () => {
-    const lines = ['not-made-up', 'no-room'].map((why) =>
-      missedLines([{ code: 'skipped', params: { why } }])
+    expect(skipped('not-made-up', 'running')).toEqual([
+      expect.stringMatching(/\S/),
+    ])
+    expect(skipped('no-room', 'running')).toEqual([expect.stringMatching(/\S/)])
+    expect(skipped('not-made-up', 'running')).not.toEqual(
+      skipped('no-room', 'running')
     )
-
-    expect(lines[0]).toEqual([expect.stringMatching(/\S/)])
-    expect(lines[1]).toEqual([expect.stringMatching(/\S/)])
-    expect(lines[0]).not.toEqual(lines[1])
+    // No room means no easy session of its own Sport is left to swap it into.
+    expect(skipped('no-room', 'cycling')[0]).toMatch(/ride/)
+    expect(skipped('no-room', 'cycling')[0]).not.toMatch(/run/)
   })
 })

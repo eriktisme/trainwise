@@ -173,6 +173,10 @@ export const workoutReasonLines = (
       : `your time off from ${day(found.startsOn)}`
   }
 
+  // A sport swapped in carries no limit of its own, so the Restriction beside it says whether pain set it.
+  const limitedByPain = reasons.some(
+    ({ code, params }) => code === 'restriction' && pain(params)
+  )
   // The Goal Event the Workout's Week builds towards, which a B or C race inside it is not.
   const anchor = reasons.find(({ code }) => code === 'purpose')?.params
     .goalEvent
@@ -220,7 +224,9 @@ export const workoutReasonLines = (
     'cross-training': [
       'trains',
       (p) =>
-        `Your time off rules out your usual sport, so you keep fit with ${sport(p)}.`,
+        limitedByPain
+          ? `Your pain rules out your usual sport for now, so you keep fit with ${sport(p)}.`
+          : `Your time off rules out your usual sport, so you keep fit with ${sport(p)}.`,
     ],
     'preferred-day': [
       'day',
@@ -266,7 +272,7 @@ export const workoutReasonLines = (
     'easy-restart': [
       'day',
       (p) =>
-        `The first ${days(count(p, 'days'))} after ${pain(p) ? 'resting for your pain' : away(p)} stay easy, so you ease back in.`,
+        `The first ${days(count(p, 'days'))} after ${pain(p) ? 'your pain limit ends' : away(p)} stay easy, so you ease back in.`,
     ],
     moved: [
       'day',
@@ -383,16 +389,24 @@ export const workoutReasonLines = (
   return lines
 }
 
-const SKIPPED_WORDS: Readonly<Record<string, string>> = {
-  'not-made-up': 'Not made up, so the rest of your week stays as planned.',
-  'no-room':
-    'Not made up, since fitting it into the rest of the week would make the week harder than planned.',
-}
+/** Why a Missed Workout that is not hard or long is not made up, the same on the Week and in a Proposal. */
+export const NOT_MADE_UP = 'Not made up: only hard and long sessions are moved.'
+
+/** Why a hard or long Missed Workout is not made up: no later easy session of its Sport is left in its Week. */
+export const noRoomFor = (missedSport: string): string =>
+  `Not made up: no ${OWN_SPORT_WORDS[missedSport]?.easy ?? 'easy session'} is left this week to swap it into.`
 
 /** How TrainWise answered a Missed Workout without a Proposal, from its reasons; a code this build has no words for is left out. */
-export const missedLines = (reasons: readonly PlannedReason[]): string[] =>
+export const missedLines = (
+  reasons: readonly PlannedReason[],
+  missedSport: string
+): string[] =>
   reasons.flatMap(({ code, params }) =>
     code === 'skipped'
-      ? [SKIPPED_WORDS[text(params, 'why')] ?? 'Not made up.']
+      ? [
+          text(params, 'why') === 'not-made-up'
+            ? NOT_MADE_UP
+            : noRoomFor(missedSport),
+        ]
       : []
   )

@@ -529,9 +529,10 @@ const SAMPLE_PROPOSALS: readonly ProposalView[] = [
   ),
 ]
 
-const SAMPLE_MISSED = missedLines([
-  { code: 'skipped', params: { why: 'no-room' } },
-])
+const SAMPLE_MISSED = missedLines(
+  [{ code: 'skipped', params: { why: 'no-room' } }],
+  'cycling'
+)
 
 /*
  * Every building block in src/ui, in either theme, with sample content in

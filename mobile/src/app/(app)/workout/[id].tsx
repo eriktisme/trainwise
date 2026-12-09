@@ -133,7 +133,9 @@ export default function WorkoutScreen() {
           today,
         })}
         missed={
-          missedReasons === undefined ? undefined : missedLines(missedReasons)
+          missedReasons === undefined
+            ? undefined
+            : missedLines(missedReasons, workout.sport)
         }
         // Only an approved plan goes to the watch.
         watch={
