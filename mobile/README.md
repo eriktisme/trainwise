@@ -27,6 +27,10 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
 - `app.config.ts`, the app's name, identifiers and native configuration, from which Expo generates the `ios` and `android` projects.
+- `assets`, the home-screen icon and the splash screen's mark, three chevrons climbing upwards.
+  `scripts/icons.mjs` draws each as an SVG and renders its PNG, so change the mark or its colours there and run `pnpm icons`, rather than editing a PNG.
+  iOS gets a light, a dark and a tinted icon, Android an adaptive icon with a themed one, and the splash follows the theme on the page colour from `src/global.css`.
+  A new icon or splash shows only after a new build, `pnpm ios`.
 
 ## Running it
 
