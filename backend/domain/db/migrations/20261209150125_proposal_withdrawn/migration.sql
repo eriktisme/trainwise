@@ -1,1 +1,0 @@
-ALTER TYPE "planning"."proposal_answer" ADD VALUE 'withdrawn';

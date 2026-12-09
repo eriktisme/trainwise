@@ -25,13 +25,21 @@ export const postgresAthletesThresholdAnswers = ({
         .select()
         .from(thresholdProposalAnswers)
         .where(eq(thresholdProposalAnswers.athleteId, athleteId))
-    ).map((row) => ({
-      proposalId: row.proposalId,
-      sport: row.sport,
-      measure: row.measure,
-      evidenceThrough: row.evidenceThrough,
-      answer: row.answer,
-    })),
+    )
+      // The answer type is shared with Proposals, but a Threshold Proposal is never withdrawn.
+      .flatMap(({ answer, ...row }) =>
+        answer === 'withdrawn'
+          ? []
+          : [
+              {
+                proposalId: row.proposalId,
+                sport: row.sport,
+                measure: row.measure,
+                evidenceThrough: row.evidenceThrough,
+                answer,
+              },
+            ]
+      ),
   add: async (proposal, answer, input) => {
     await tx.insert(thresholdProposalAnswers).values({
       proposalId: proposal.id,

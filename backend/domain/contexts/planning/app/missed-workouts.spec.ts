@@ -23,7 +23,7 @@ const inMemory = (missed: string[]) => {
   const first: SeasonPlanVersion = {
     id: 'first',
     basedOnId: null,
-    engineVersion: '1.7.0',
+    engineVersion: '1.8.0',
     input: twoEvent,
     plan: planSeason(twoEvent),
     draftedAt: new Date(0),
