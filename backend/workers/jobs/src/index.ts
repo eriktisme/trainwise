@@ -48,6 +48,7 @@ import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 import {
   askForCatchUps,
+  deliverMeasureActivities,
   deliverCheckAccess,
   deliverCatchUp,
   deliverSyncActivity,
@@ -201,6 +202,13 @@ const deliveriesOf = (
     deliverMatchActivities(connection, message),
   'sync hevy workouts': (connection, message) =>
     deliverHevyRead(connection, importSettings(env), message),
+  'measure activities': (connection, message) =>
+    deliverMeasureActivities(
+      connection,
+      importSettings(env),
+      intervalsBudget(env),
+      message
+    ),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {

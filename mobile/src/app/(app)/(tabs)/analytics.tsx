@@ -12,6 +12,8 @@ import {
   SPORTS,
   weeklyHours,
 } from '@/analytics/hours'
+import { bestPower, paceAtHeartRate } from '@/analytics/performance'
+import { PerformanceTile } from '@/analytics/performance-tile'
 import { ChartSection } from '@/charts/chart-section'
 import { ChartTable } from '@/charts/chart-table'
 import { HoursChart } from '@/charts/hours-chart'
@@ -32,18 +34,33 @@ import {
 } from '@/condition/training'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
+import { activities, updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
+import { readThresholds, THRESHOLD_TABLES } from '@/thresholds/read'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { SPORT_FILLS, sportLabel } from '@/ui/sport'
+import { StatGrid } from '@/ui/stat'
 import { Text } from '@/ui/text'
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 
 const UPDATE_TABLES = [updateState]
+
+const readMeasured = (db: Database) =>
+  db
+    .select({
+      sport: activities.sport,
+      startedAt: activities.startedAt,
+      best20MinutePower: activities.best20MinutePower,
+      paceByHeartRate: activities.paceByHeartRate,
+    })
+    .from(activities)
+    .all()
+
+const MEASURED_TABLES = [activities]
 
 const choose = (_: Range, next: Range): Range => next
 
@@ -110,6 +127,7 @@ function Charts({
           today={today}
         />
       )}
+      <Performance weeks={weeks} start={start} today={today} />
       <ChartSection
         testID="hours-by-sport"
         title="Hours per week, by sport"
@@ -193,5 +211,55 @@ function FitnessAndFatigue({
         />
       }
     />
+  )
+}
+
+function Performance({
+  weeks,
+  start,
+  today,
+}: {
+  readonly weeks: number
+  readonly start: Date
+  readonly today: Date
+}) {
+  const measured = useLiveQuery(readMeasured, MEASURED_TABLES)
+  const thresholds = useLiveQuery(readThresholds, THRESHOLD_TABLES)
+  const zones =
+    thresholds?.sports.find((sport) => sport.sport === 'running')
+      ?.heartRateZones ?? []
+  const pace = paceAtHeartRate(measured, zones, weeks, today)
+  return (
+    <View testID="performance" className="gap-2">
+      <Text variant="heading">Pace and power</Text>
+      <StatGrid columns={2}>
+        <PerformanceTile
+          testID="pace-at-heart-rate"
+          label={
+            pace === undefined
+              ? 'Run pace at heart rate'
+              : `Run pace at ${pace.bpm} bpm`
+          }
+          performance={pace}
+          empty="No runs with heart rate in this range"
+          rangeStart={start}
+          weeks={weeks}
+          sport="running"
+        />
+        <PerformanceTile
+          testID="best-power"
+          label="Best 20 min power"
+          performance={bestPower(measured, weeks, today)}
+          empty="No rides with power in this range"
+          rangeStart={start}
+          weeks={weeks}
+          sport="cycling"
+        />
+      </StatGrid>
+      <Text variant="caption">
+        Pace at one heart rate rises as you get fitter. Each week counts the
+        four up to it.
+      </Text>
+    </View>
   )
 }

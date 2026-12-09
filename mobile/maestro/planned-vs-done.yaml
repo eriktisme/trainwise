@@ -1,4 +1,5 @@
 # An Athlete's watch syncs a ride the plan has no place for: the Week shows it waiting, they say what it was, and it is filed.
+# They say how hard it felt, and see where it came from.
 # On a day with a planned run, a run syncs too and shows against its Workout, step by step.
 # Then the Athlete checks what is on their watch for the coming week.
 # Run it with `pnpm --filter mobile e2e maestro/planned-vs-done.yaml`, which passes the local API_URL and INTERVALS_URL.
@@ -60,6 +61,27 @@ appId: dev.trainwise.app
     visible:
       id: activity-answer
     timeout: 10000
+# How hard it felt is one optional tap, saved at once and confirmed in place, and a second tap takes it back.
+- scrollUntilVisible:
+    element:
+      id: effort-6
+- tapOn:
+    id: effort-6
+- assertVisible:
+    id: saved
+# iOS reports a radio button's state in its value, not as Maestro's `checked`.
+- assertVisible:
+    id: effort-6
+    text: 'radio button, checked'
+- takeScreenshot: activity-effort-${THEME || 'default'}
+- tapOn:
+    id: effort-6
+- assertVisible:
+    id: effort-6
+    text: 'radio button, unchecked'
+# It says where it came from.
+- scrollUntilVisible:
+    element: 'From (.* via )?Intervals\.icu.*'
 - tapOn: Back to Plan
 - assertNotVisible:
     id: waiting-activity

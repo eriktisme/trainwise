@@ -857,6 +857,16 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'training.perceived_efforts',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'training.perceived_efforts',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'training.removed_activities',
         privilege: 'DELETE',
         columns: 'every column',

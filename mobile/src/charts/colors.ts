@@ -9,6 +9,7 @@ const NAMES = [
   '--color-run',
   '--color-ride',
   '--color-strength',
+  '--color-surface',
 ] as const
 
 export interface ChartColors {
@@ -20,6 +21,7 @@ export interface ChartColors {
   readonly run: string
   readonly ride: string
   readonly strength: string
+  readonly surface: string
 }
 
 /**
@@ -38,5 +40,6 @@ export const useChartColors = (): ChartColors => {
     run: at(5),
     ride: at(6),
     strength: at(7),
+    surface: at(8),
   }
 }

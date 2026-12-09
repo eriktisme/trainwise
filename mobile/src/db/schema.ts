@@ -1,6 +1,7 @@
 import type {
   ActivityMatch,
   ChosenSport,
+  HeartRatePace,
   GoalEventSport,
   InterruptionType,
   PlannedExercise,
@@ -41,6 +42,16 @@ const activityColumns = () => ({
   workoutId: text('workout_id'),
   /** What it matched, or the Athlete's answer; null on a day no approved Season Plan covers. */
   match: text('match', { mode: 'json' }).$type<PhoneMatch>(),
+  elevationGainMeters: real('elevation_gain_meters'),
+  /** Such as `intervals.icu`; null for one no Provider sent. */
+  provider: text('provider'),
+  deviceName: text('device_name'),
+  best20MinutePower: real('best_20_minute_power'),
+  paceByHeartRate: text('pace_by_heart_rate', { mode: 'json' }).$type<
+    readonly HeartRatePace[]
+  >(),
+  /** How hard the Athlete said it felt, 1 to 10. */
+  effort: integer('effort'),
 })
 
 /**

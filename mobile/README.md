@@ -376,7 +376,13 @@ An Activity that matched nothing asks once what it was, from board ActivityUnmat
 In place of is offered only when there is a Workout to name, the nearest one of the same Sport in the week up to the Activity's day that no other Activity counts as, from `replaceableWorkout` in `src/activities/unmatched.ts`.
 A later Workout is never offered, since answering would mark it done before its day.
 The answer saves `explainActivity`, whose apply in `src/activities/answer.ts` shows it at once and with no signal, and can be changed later.
-There is no effort rating yet, as the server has nowhere to keep one.
+
+Every Activity's screen asks "How hard did it feel?", once and optionally, as five choices from 2, easy, to 10, the hardest they could, on TrainWise's 1 to 10 of Perceived Effort.
+A tap saves `rateEffort`, whose apply in `src/activities/effort.ts` shows it at once and with no signal, and confirms in place with a check and a light haptic; tapping the chosen one again takes it back.
+The question after an Activity reuses the same Command, so an Activity has one effort however it was asked.
+
+Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu" or "From Hevy", from `activitySource` in `src/activities/detail.ts`.
+The first Update after the `activity-measures` migration fetches every Activity again, since the ones already on the phone came without their climb, source, measures and effort.
 
 ### On your watch
 
@@ -477,6 +483,14 @@ The table of Fitness and Fatigue has a row a week, with that week's highest Fati
 Fitness and Fatigue have their own colours, `fitness` and `fatigue` in `src/global.css`, apart from the Sports', since a colour stands for one thing.
 The three Sport colours and those two pass the dataviz skill's validator together with `--pairs all`, in both themes, and Fatigue's line is also dashed, so none relies on colour alone.
 Mobility's bars keep the muted grey, as everywhere else, and the legend names it.
+
+Under Fitness and Fatigue, Pace and power gives two tiles from `src/analytics/performance.ts`, each a value, how it moved since the range's first week, and a sparkline with no axis, whose latest week is a dot in its Sport's colour.
+Run pace at a heart rate is read at the top of running's heart rate Zone 2, where most easy running is, or at the band the range's runs spent most time in when none reached it, and rises as the Athlete gets fitter.
+Best 20 min power is a ride's best 20 minutes.
+Each week pools the four up to it, so one easy ride or hot run does not make a line jump, and a change is said only once two Activities were measured.
+A range with no run measured at a heart rate, or no ride with power, says so in the tile.
+The server works both out from each Activity's streams, as the [providers context](../backend/domain/contexts/providers/README.md#measuring-activities) describes.
+VoiceOver reads each tile as one sentence and skips the sparkline, whose words are in it.
 
 ## Numbers and dates
 

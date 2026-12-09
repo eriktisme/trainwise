@@ -1,0 +1,86 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import type { Activity } from '@repo/contracts'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
+import { importing } from '@/tests/importing'
+import { waitForRows } from '@/tests/jobs'
+import { command, sendCommands } from '@/tests/season-plans'
+
+const USER = 'user_measures'
+const clerk = await localClerk()
+let environment: TestEnvironment
+let athletes: ReturnType<typeof importing>
+let activities: Activity[]
+let cursor: string
+
+// A real Athlete whose short history was imported, then measured once the Import was done.
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: [],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  const { ownerUrl } = await migratedDatabase(environment)
+  athletes = importing(environment, clerk)
+  await athletes.fake('/_fake/history', { count: 6 })
+  const connection = await athletes.connectAs(USER)
+  await athletes.importEnded(connection)
+  await waitForRows(
+    ownerUrl,
+    `select 1 from training.activities where athlete_id = '${connection.athleteId}' and measured_at is not null`,
+    (rows) => rows.length === 6
+  )
+  const update = await athletes.updateOf(USER)
+  activities = update.activities.changed
+  cursor = update.cursor
+})
+
+const one = (sport: Activity['sport'], has: (each: Activity) => boolean) => {
+  const found = activities.find((each) => each.sport === sport && has(each))
+  if (found === undefined) throw new Error(`No ${sport} to look at.`)
+  return found
+}
+
+describe('an Activity in an Update', () => {
+  it('carries its Provider, device and climb, a ride its best 20-minute power, and a run its pace at each heart rate', () => {
+    expect(one('cycling', (each) => each.averagePower !== null)).toMatchObject({
+      provider: 'intervals.icu',
+      deviceName: 'Garmin Edge 840',
+      best20MinutePower: expect.any(Number),
+    })
+    expect(
+      one('running', (each) => each.averageHeartRate !== null)
+    ).toMatchObject({
+      elevationGainMeters: expect.any(Number),
+      paceByHeartRate: expect.arrayContaining([
+        expect.objectContaining({ bpm: expect.any(Number) }),
+      ]),
+    })
+  })
+})
+
+describe('rating how hard an Activity felt', () => {
+  it("is kept beside what was measured, and the next Update brings it; another Athlete's Activity is not found", async () => {
+    const run = one('running', () => true)
+
+    const answers = await sendCommands(environment, clerk, USER, [
+      command('rateEffort', { activityId: run.id, effort: 8 }),
+    ])
+    const others = await sendCommands(
+      environment,
+      clerk,
+      'user_other_measures',
+      [command('rateEffort', { activityId: run.id, effort: 2 })]
+    )
+
+    expect(answers).toMatchObject([{ status: 'accepted' }])
+    expect(others).toMatchObject([
+      { status: 'refused', reason: 'activity not found' },
+    ])
+    const next = await athletes.updateAfter(USER, cursor)
+    expect(next.activities.changed).toMatchObject([
+      { id: run.id, effort: 8, durationSeconds: run.durationSeconds },
+    ])
+  })
+})

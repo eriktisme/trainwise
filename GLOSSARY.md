@@ -176,6 +176,11 @@ _Avoid_: level, intensity band
 The **Athlete**'s quick answer about how they feel, such as energy, soreness, motivation and readiness, asked only when it changes a decision.
 _Avoid_: questionnaire, survey, wellness log
 
+**Perceived Effort**:
+How hard the **Athlete** says an **Activity** felt, from 1, very easy, to 10, the hardest they could, kept as their own view apart from what was measured.
+On screen it is asked as "How hard did it feel?".
+_Avoid_: RPE, rating, difficulty, feel
+
 **Readiness**:
 The judgement of how ready the **Athlete** is to train today, combining **Form**, **Check-ins** and wellness data such as sleep and heart-rate variability.
 _Avoid_: form, recovery score

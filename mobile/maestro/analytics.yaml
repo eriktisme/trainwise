@@ -1,4 +1,4 @@
-# Analytics shows Fitness and Fatigue, and hours per week by Sport, over a range the Athlete picks, each also as a table.
+# Analytics shows Fitness and Fatigue, pace at a heart rate and best power, and hours per week by Sport, over a range the Athlete picks, each also as a table.
 # Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
 appId: dev.trainwise.app
 ---
@@ -14,6 +14,22 @@ appId: dev.trainwise.app
 - tapOn:
     id: trend-chart
 - assertVisible: '(Mon|Tue|Wed|Thu|Fri|Sat|Sun) .*: Fitness .* · Fatigue .* · Form .*'
+# Each tile has a value or says why there is none.
+- scrollUntilVisible:
+    element:
+      id: performance
+# Each tile is one element for VoiceOver, read as a sentence.
+- assertVisible:
+    id: pace-at-heart-rate
+    text: 'Run pace at .*'
+- assertVisible:
+    id: best-power
+    text: 'Best 20 min.* power.*'
+- takeScreenshot: analytics-performance-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: trend-chart
+    direction: UP
 # The table holds the same values, a row a week, and swaps back.
 - tapOn:
     id: fitness-and-fatigue-toggle

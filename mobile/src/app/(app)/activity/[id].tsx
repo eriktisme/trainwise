@@ -11,7 +11,9 @@ import {
   activityEffect,
   activityEyebrow,
   activityFacts,
+  activitySource,
 } from '@/activities/detail'
+import { EffortForm } from '@/activities/effort-form'
 import { ComparisonHeadline, StepByStep } from '@/activities/planned-vs-done'
 import {
   answeredAs,
@@ -262,6 +264,10 @@ export default function ActivityScreen() {
         </View>
       )}
 
+      {asking ? null : (
+        <EffortForm activityId={activity.id} effort={activity.effort} />
+      )}
+
       {asking ? null : activity.trainingLoad === null ? (
         <View className="gap-1.5">
           <Text variant="heading">What it means</Text>
@@ -284,7 +290,7 @@ export default function ActivityScreen() {
         <Text variant="caption">
           {[
             comparison === null ? undefined : activity.name,
-            'From Intervals.icu',
+            activitySource(activity),
             counts,
           ]
             .filter((part) => part !== undefined)

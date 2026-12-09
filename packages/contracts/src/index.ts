@@ -1,4 +1,11 @@
-export { Activity, Sport } from './activities'
+export {
+  Activity,
+  Effort,
+  EffortRefusal,
+  HeartRatePace,
+  RateEffort,
+  Sport,
+} from './activities'
 export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
 export { ImportProgress } from './imports'
 export {

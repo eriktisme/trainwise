@@ -4,6 +4,7 @@ import {
   activities as activitiesTable,
   activityMatches,
   missedWorkouts,
+  perceivedEfforts,
   removedActivities,
   updateCounters,
 } from './adapters/tables'
@@ -12,15 +13,27 @@ import * as explaining from './app/explain-activity'
 import type { Explanation } from './app/explain-activity'
 import * as matching from './app/match-activities'
 import type { Matched } from './app/match-activities'
-import type { NewActivity, ProviderActivity } from './domain/activity'
+import * as rating from './app/rate-effort'
+import type { Rating } from './app/rate-effort'
+import type {
+  ActivityToMeasure,
+  MeasuredActivity,
+  NewActivity,
+  ProviderActivity,
+} from './domain/activity'
 import type { MatchAnswer } from './domain/match'
 import type { WorkoutsPlanned } from './domain/workout'
 import { postgresAthletesActivities } from './adapters/postgres'
 import { postgresAthletesMatches } from './adapters/matches-postgres'
+import { postgresAthletesEfforts } from './adapters/efforts-postgres'
 
 export type {
   Activity,
   ActivityInterval,
+  ActivityMeasures,
+  ActivityToMeasure,
+  HeartRatePace,
+  MeasuredActivity,
   NewActivity,
   ProviderActivity,
   Sport,
@@ -42,6 +55,7 @@ export type {
   WorkoutsPlanned,
 } from './domain/workout'
 export type { Explanation } from './app/explain-activity'
+export type { Rating } from './app/rate-effort'
 export type { Matched } from './app/match-activities'
 export { MATCH_WINDOW_DAYS } from './app/match-activities'
 export { missedWorkoutsOf } from './queries/missed-workouts'
@@ -124,10 +138,34 @@ export const explainActivity = (
     explanation
   )
 
-/** Deletes every Activity of an Athlete whose account is erased, what each matched, the Workouts they missed, the IDs of those removed, and their place in the Update. */
+/** The newest of the Athlete's Activities from the Provider still to be measured, at most `limit`. */
+export const activitiesToMeasure = (
+  athlete: AthleteScope,
+  provider: string,
+  limit: number
+): Promise<ActivityToMeasure[]> =>
+  postgresAthletesActivities(athlete).toMeasure(provider, limit)
+
+/** Stores what measuring found and marks each measured, sending the phone only what changed. */
+export const recordActivityMeasures = (
+  athlete: AthleteScope,
+  provider: string,
+  measured: readonly MeasuredActivity[]
+): Promise<number> =>
+  postgresAthletesActivities(athlete).recordMeasures(provider, measured)
+
+/** How hard the Athlete says an Activity felt, as the `rateEffort` Command carries it. */
+export const rateEffort = (
+  athlete: AthleteScope,
+  given: Rating
+): Promise<MatchAnswer> =>
+  rating.rateEffort(postgresAthletesEfforts(athlete), given)
+
+/** Deletes every Activity of an Athlete whose account is erased, what each matched, how hard each felt, the Workouts they missed, the IDs of those removed, and their place in the Update. */
 export const trainingEraser = eraserOf(
   activityMatches,
   missedWorkouts,
+  perceivedEfforts,
   activitiesTable,
   removedActivities,
   updateCounters

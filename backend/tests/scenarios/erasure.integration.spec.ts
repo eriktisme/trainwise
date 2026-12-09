@@ -165,6 +165,14 @@ describe('erasing an account', () => {
         `insert into providers.hevy_routines (athlete_id, slot, routine_id, folder_id) values ($1, 0, 'routine', 1)`,
         [athleteId]
       )
+    // How hard one Activity felt, as rateEffort keeps it; activity-measures.integration.spec.ts rates one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into training.perceived_efforts (activity_id, athlete_id, effort)
+         select id, athlete_id, 6 from training.activities where athlete_id = $1 limit 1`,
+        [athleteId]
+      )
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)

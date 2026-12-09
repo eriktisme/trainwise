@@ -6,6 +6,8 @@ import Animated from 'react-native-reanimated'
 import { ScopedTheme } from 'uniwind'
 
 import { hoursChartLabel, rangeStart, weeklyHours } from '@/analytics/hours'
+import { bestPower } from '@/analytics/performance'
+import { PerformanceTile } from '@/analytics/performance-tile'
 import { ChartSection } from '@/charts/chart-section'
 import { ChartTable } from '@/charts/chart-table'
 import { HoursChart } from '@/charts/hours-chart'
@@ -88,6 +90,15 @@ const SAMPLE_DAYS = daysSince(
 )
 const SAMPLE_WEEKS = weeklyHours(SAMPLE_ACTIVITIES, 6, SAMPLE_TODAY)
 const SAMPLE_WEEK = SAMPLE_WEEKS.at(-1)
+const SAMPLE_POWER = bestPower(
+  SAMPLE_ACTIVITIES.map((activity, day) => ({
+    ...activity,
+    best20MinutePower: activity.sport === 'cycling' ? 220 + day / 2 : null,
+    paceByHeartRate: null,
+  })),
+  6,
+  SAMPLE_TODAY
+)
 const RANGES = ['6 weeks', '3 months', '1 year'] as const
 const PRIORITIES = [
   {
@@ -406,6 +417,29 @@ export default function Gallery() {
                 value="163 bpm"
                 hint="Opens Intervals.icu, where you can change it"
                 onPress={nothing}
+              />
+            </StatGrid>
+          </Section>
+
+          <Section title="Pace and power tiles">
+            <StatGrid columns={2}>
+              <PerformanceTile
+                testID="gallery-best-power"
+                label="Best 20 min power"
+                performance={SAMPLE_POWER}
+                empty="No rides with power in this range"
+                rangeStart={rangeStart(6, SAMPLE_TODAY)}
+                weeks={6}
+                sport="cycling"
+              />
+              <PerformanceTile
+                testID="gallery-pace-empty"
+                label="Run pace at heart rate"
+                performance={undefined}
+                empty="No runs with heart rate in this range"
+                rangeStart={rangeStart(6, SAMPLE_TODAY)}
+                weeks={6}
+                sport="running"
               />
             </StatGrid>
           </Section>

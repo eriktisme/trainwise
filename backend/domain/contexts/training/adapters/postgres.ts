@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { v7 as uuidv7 } from 'uuid'
 
 import type { AthleteScope, Transaction } from '@/domain/db/connection'
@@ -196,6 +196,11 @@ export const postgresAthletesActivities = (
             averageHeartRate: sql`excluded.average_heart_rate`,
             averagePower: sql`excluded.average_power`,
             trainingLoad: sql`excluded.training_load`,
+            // A list from an older Worker carries neither, so neither clears what a newer one brought.
+            elevationGainMeters: sql`coalesce(excluded.elevation_gain_meters, ${activities.elevationGainMeters})`,
+            deviceName: sql`coalesce(excluded.device_name, ${activities.deviceName})`,
+            // Changed at the Provider, such as cropped, so what was worked out from it is worked out again.
+            measuredAt: null,
             startedOn: sql`coalesce(excluded.started_on, ${activities.startedOn})`,
             // A list of Activities carries no intervals, so it never clears those a single fetch brought.
             intervals: sql`coalesce(excluded.intervals, ${activities.intervals})`,
@@ -205,6 +210,8 @@ export const postgresAthletesActivities = (
           // An unchanged Activity keeps its place, so fetching it again sends the phone nothing.
           setWhere: sql`(${activities.sport}, ${activities.name}, ${activities.startedAt}, ${activities.durationSeconds}, ${activities.distanceMeters}, ${activities.averageHeartRate}, ${activities.averagePower}, ${activities.trainingLoad})
           is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)
+          or (excluded.elevation_gain_meters is not null and excluded.elevation_gain_meters is distinct from ${activities.elevationGainMeters})
+          or (excluded.device_name is not null and excluded.device_name is distinct from ${activities.deviceName})
           or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
           or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals})`,
         })
@@ -239,6 +246,69 @@ export const postgresAthletesActivities = (
     },
     numberWaiting: async () => {
       await numberChanges(tx, athleteId)
+    },
+    toMeasure: async (provider, limit) => {
+      const rows = await tx
+        .select({
+          providerActivityId: activities.providerActivityId,
+          sport: activities.sport,
+          startedAt: activities.startedAt,
+          day: DAY,
+          averageHeartRate: activities.averageHeartRate,
+          averagePower: activities.averagePower,
+        })
+        .from(activities)
+        .where(
+          and(
+            eq(activities.athleteId, athleteId),
+            eq(activities.provider, provider),
+            isNull(activities.measuredAt),
+            isNotNull(activities.providerActivityId)
+          )
+        )
+        .orderBy(desc(activities.startedAt), desc(activities.id))
+        .limit(limit)
+      return rows.flatMap(({ providerActivityId, ...row }) =>
+        providerActivityId === null ? [] : [{ ...row, providerActivityId }]
+      )
+    },
+    recordMeasures: async (provider, measured) => {
+      let changed = 0
+      for (const each of measured) {
+        const shown = {
+          best20MinutePower: each.best20MinutePower,
+          paceByHeartRate: each.paceByHeartRate,
+          ...(each.elevationGainMeters === undefined
+            ? {}
+            : { elevationGainMeters: each.elevationGainMeters }),
+          ...(each.deviceName === undefined
+            ? {}
+            : { deviceName: each.deviceName }),
+        }
+        const [row] = await tx
+          .update(activities)
+          .set({
+            ...shown,
+            measuredAt: sql`now()`,
+            // Numbered again only when the phone would show something new.
+            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.elevationGainMeters}, ${activities.deviceName})
+              is distinct from (${each.best20MinutePower}::integer, ${each.paceByHeartRate === null ? null : JSON.stringify(each.paceByHeartRate)}::jsonb,
+                ${each.elevationGainMeters === undefined ? activities.elevationGainMeters : each.elevationGainMeters}::integer,
+                ${each.deviceName === undefined ? activities.deviceName : each.deviceName}::text)
+              then null else ${activities.storedSeq} end`,
+          })
+          .where(
+            and(
+              eq(activities.athleteId, athleteId),
+              eq(activities.provider, provider),
+              eq(activities.providerActivityId, each.providerActivityId)
+            )
+          )
+          .returning({ storedSeq: activities.storedSeq })
+        if (row !== undefined && row.storedSeq === null) changed += 1
+      }
+      if (changed > 0) await numberChanges(tx, athleteId)
+      return changed
     },
   }
 }

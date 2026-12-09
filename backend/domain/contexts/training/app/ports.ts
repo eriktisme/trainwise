@@ -1,4 +1,10 @@
-import type { NewActivity, ProviderActivity, Sport } from '../domain/activity'
+import type {
+  ActivityToMeasure,
+  MeasuredActivity,
+  NewActivity,
+  ProviderActivity,
+  Sport,
+} from '../domain/activity'
 import type { Match } from '../domain/match'
 import type { ActivityToMatch } from '../domain/matching'
 
@@ -25,6 +31,23 @@ export interface AthletesActivities {
   readonly position: () => Promise<number>
   /** Numbers rows written without a place, such as by a Worker on older code. */
   readonly numberWaiting: () => Promise<void>
+  /** The newest of the Provider's Activities not yet measured, at most `limit`. */
+  readonly toMeasure: (
+    provider: string,
+    limit: number
+  ) => Promise<ActivityToMeasure[]>
+  /** Stores what measuring found, marks each measured, and answers how many the phone is sent again. */
+  readonly recordMeasures: (
+    provider: string,
+    measured: readonly MeasuredActivity[]
+  ) => Promise<number>
+}
+
+export interface AthletesEfforts {
+  /** Whether the Athlete has this Activity, so an effort is never kept for one they do not. */
+  readonly hasActivity: (activityId: string) => Promise<boolean>
+  /** Sets the effort, or with null takes it back, and sends the Activity to the phone again when that changed it. */
+  readonly rate: (activityId: string, effort: number | null) => Promise<void>
 }
 
 /** An Activity as matching reads it, with what it was matched to, or null when no row says. */

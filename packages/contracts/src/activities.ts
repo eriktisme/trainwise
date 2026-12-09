@@ -7,6 +7,21 @@ export const Sport = z.enum(['running', 'cycling', 'strength', 'mobility'])
 
 export type Sport = z.infer<typeof Sport>
 
+/** The pace held at one heart rate in an Activity, worked out from its recorded streams. */
+export const HeartRatePace = z.object({
+  /** The middle of a band 5 beats per minute wide, such as 150 for 148 to 152. */
+  bpm: z.int().positive(),
+  /** How long the heart rate stayed in that band, moving, after the first 10 minutes. */
+  seconds: z.int().positive(),
+  /** The average speed over that time, in metres per second. */
+  metersPerSecond: z.number().positive(),
+})
+
+export type HeartRatePace = z.infer<typeof HeartRatePace>
+
+/** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could. */
+export const Effort = z.int().min(1).max(10)
+
 /** A session the Athlete actually did, as the phone keeps it. */
 export const Activity = z.object({
   /** A UUIDv7, made by the API when the Activity was first imported. */
@@ -29,6 +44,22 @@ export const Activity = z.object({
   averageHeartRate: z.number().positive().nullable().optional(),
   /** Its average power in watts, null when the device recorded none, and absent from an older API. */
   averagePower: z.number().positive().nullable().optional(),
+  /** How far it climbed, in metres, null when the device recorded no climb, and absent from an older API. */
+  elevationGainMeters: z.number().nonnegative().nullable().optional(),
+  /**
+   * The Provider it came from, such as `intervals.icu`, null for one no Provider
+   * sent, such as a Synthetic Athlete's, and absent from an older API. Any
+   * word, since a newer API may know another Provider.
+   */
+  provider: z.string().nullable().optional(),
+  /** The device that recorded it, as the Provider names it, such as "Garmin Forerunner 965", or null when it did not say. */
+  deviceName: z.string().nullable().optional(),
+  /** The highest average power it held for 20 minutes, in watts; null for one without power, shorter, or not worked out yet. */
+  best20MinutePower: z.number().positive().nullable().optional(),
+  /** The pace it held at each heart rate, a run's only; null for one without heart rate, or not worked out yet. */
+  paceByHeartRate: z.array(HeartRatePace).nullable().optional(),
+  /** How hard the Athlete said it felt, kept as their own view apart from what was measured; null until they say. */
+  effort: Effort.nullable().optional(),
   /**
    * What it was matched to, or its Athlete's answer; null on a day no
    * approved Season Plan covers, or before matching ran, and absent from an older API.
@@ -37,3 +68,14 @@ export const Activity = z.object({
 })
 
 export type Activity = z.infer<typeof Activity>
+
+/** The payload of `rateEffort`: how hard an Activity felt, or null to take the answer back. */
+export const RateEffort = z.object({
+  activityId: z.uuid(),
+  effort: Effort.nullable(),
+})
+
+export type RateEffort = z.infer<typeof RateEffort>
+
+/** Why the API refused a `rateEffort` Command. */
+export const EffortRefusal = z.enum(['activity not found'])
