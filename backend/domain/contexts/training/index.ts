@@ -66,6 +66,7 @@ export {
   activitiesOf,
   activitiesStartedBetween,
   activityChangesAfter,
+  measuredActivitiesBetween,
   type StoredPosition,
 } from './queries/activities'
 

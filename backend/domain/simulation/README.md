@@ -14,6 +14,7 @@ It is the first part of the simulation laboratory the [product brief](../../../P
 | `two-event`     | An early-summer 10 km race (A) and a late-summer 180 km sportive (B) about 10 weeks apart, on 6 to 9 hours a week, gym once, two weeks off ill |
 | `novice`        | A first half marathon on 3 to 4 hours a week, running easy days too hard                                                                       |
 | `time-crunched` | Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions                                                            |
+| `rising`        | A runner and rider getting 8% faster and stronger over the season, with a threshold run and a hard ride each week                              |
 
 Their numbers are invented.
 The Goal Events are only the shape of their training for now: none is stored for them yet.
@@ -26,6 +27,9 @@ Each Activity's ID is a UUIDv7 whose time is when it started.
 
 What a device would record follows from the body: pace and power rise with a session's intensity, heart rate with it, and Training Load is hours times intensity squared times 100.
 That tests software and coaching decisions, not physiology, as the brief says.
+
+An athlete with a `gain` gets faster and stronger week by week, by that share by the season's end, while their Thresholds stay as set from the body they started with.
+So `rising`'s recent Activities show Thresholds past their own, and TrainWise [proposes the new ones](../engine/README.md#spotting-a-moved-threshold).
 
 ## In the local environment
 

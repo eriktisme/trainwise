@@ -72,7 +72,7 @@ The **Goal Event** a stretch of the **Season Plan** is built towards: an A event
 _Avoid_: target event, key event, focus event
 
 **Proposal**:
-A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**.
+A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**, or a new value for a **Threshold** that recent **Activities** show has likely moved.
 _Avoid_: recommendation, suggestion, plan change
 
 **Workout Option**:

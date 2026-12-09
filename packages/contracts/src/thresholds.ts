@@ -46,3 +46,56 @@ export const Thresholds = z.object({
 })
 
 export type Thresholds = z.infer<typeof Thresholds>
+
+/** What one Activity says the Threshold is, in the Threshold's own unit. */
+export const ThresholdEvidence = z.object({
+  activityId: z.uuid(),
+  estimate: z.number().positive(),
+})
+
+export type ThresholdEvidence = z.infer<typeof ThresholdEvidence>
+
+/** One Zone's ceiling in the Athlete's own numbers, before and after; null for the top Zone, which has none. */
+export const ZoneChange = z.object({
+  name: z.string().nullable(),
+  before: z.number().positive().nullable(),
+  after: z.number().positive().nullable(),
+})
+
+export type ZoneChange = z.infer<typeof ZoneChange>
+
+/**
+ * A new value for one Threshold that recent Activities show it has likely
+ * moved to, waiting for the Athlete's approval. TrainWise follows the
+ * Threshold set at the Provider, so approving it says to change it there.
+ */
+export const ThresholdProposal = z.object({
+  id: z.uuid(),
+  sport: ThresholdSport,
+  /** Which Threshold: `power`, in watts, or `pace`, in metres per second; any short word, so a new one never stops an older phone's Update. */
+  measure: z.string().min(1).max(32),
+  current: z.number().positive(),
+  proposed: z.number().positive(),
+  /** How sure TrainWise is, `moderate` or `high`; any short word. */
+  confidence: z.string().min(1).max(32),
+  /** The Activities that show it, one a day, newest first. */
+  evidence: z.array(ThresholdEvidence).min(1).max(42),
+  /** The ceilings of the Zones set from this Threshold. */
+  zones: z.array(ZoneChange).max(20),
+  /** The current Season Plan's Workouts from tomorrow whose targets are set from this Threshold. */
+  workoutIds: z.array(z.uuid()).max(500),
+  /** Where the Athlete changes it, `intervals.icu`, after which TrainWise follows. */
+  provider: z.string().min(1).max(64),
+})
+
+export type ThresholdProposal = z.infer<typeof ThresholdProposal>
+
+/** The payload of the command that approves a Threshold Proposal; the Athlete then changes it at the Provider. */
+export const ApproveThresholdProposal = z.object({ id: z.uuid() })
+
+export type ApproveThresholdProposal = z.infer<typeof ApproveThresholdProposal>
+
+/** The payload of the command that keeps the Threshold as it is; TrainWise proposes again only from newer Activities. */
+export const DeclineThresholdProposal = z.object({ id: z.uuid() })
+
+export type DeclineThresholdProposal = z.infer<typeof DeclineThresholdProposal>

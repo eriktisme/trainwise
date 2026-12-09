@@ -1,9 +1,18 @@
-import type { PlanInput } from '@/domain/engine'
+import type {
+  LikelyThreshold,
+  PlanInput,
+  SeasonPlan,
+  ThresholdsInput,
+} from '@/domain/engine'
 
 import type { GoalEvent } from '../domain/goal-event'
 import type { PainReport } from '../domain/pain'
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
+import type {
+  ThresholdAnswer,
+  ThresholdProposal,
+} from '../domain/threshold-proposal'
 
 export interface AthletesGoalEvents {
   /** Finds one of the Athlete's Goal Events by its ID. */
@@ -82,4 +91,24 @@ export interface AthletesPainReports {
 
 export interface PainPorts extends ProposalPorts {
   readonly painReports: AthletesPainReports
+}
+
+/** The Athlete's answers to Threshold Proposals, which are only ever added. */
+export interface AthletesThresholdAnswers {
+  readonly all: () => Promise<ThresholdAnswer[]>
+  /** Fails with a unique violation when the Proposal was answered already. */
+  readonly add: (
+    proposal: ThresholdProposal,
+    answer: ThresholdAnswer['answer'],
+    input: ThresholdsInput
+  ) => Promise<void>
+}
+
+export interface ThresholdProposalPorts {
+  readonly answers: AthletesThresholdAnswers
+  /** What the Training Engine spots a moved Threshold from, on a day; null before the Thresholds were first copied. */
+  readonly inputFor: (today: string) => Promise<ThresholdsInput | null>
+  readonly currentPlan: () => Promise<SeasonPlan | null>
+  readonly today: () => Promise<string>
+  readonly idOf: (likely: LikelyThreshold) => string
 }

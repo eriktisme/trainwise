@@ -110,7 +110,7 @@ They are the threshold pace, the threshold power and the threshold and maximum h
 
 **The rule: TrainWise never changes a Threshold or a Zone itself. It only mirrors what Intervals.icu holds.**
 An Athlete changes one by changing it in Intervals.icu, and the next Sync copies it, as [`providers`](../providers/README.md#thresholds-and-zones) describes.
-Stage 3 adds suggestions from recent training, which change a Threshold only once the Athlete approves the Proposal; until then nothing else writes them.
+When recent training shows a Threshold has likely moved, [`planning`](../planning/README.md#threshold-proposals) proposes the new value, and approving it tells the Athlete to change it in Intervals.icu, which the next Sync copies; nothing else writes them.
 
 The database holds TrainWise to it.
 Only `trainwise_mirror` may write `athletes.sport_thresholds` and the Profile's `resting_heart_rate` and `thresholds_mirrored_at`, and only the jobs Worker's login may take that role, so no request can change a Threshold whatever its code does.

@@ -334,6 +334,16 @@ describe('the API', () => {
         privilege: 'SELECT',
         columns: 'every column',
       },
+      {
+        table: 'planning.threshold_proposal_answers',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.threshold_proposal_answers',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
     ])
   })
 
@@ -822,6 +832,16 @@ describe('the erasure', () => {
       },
       {
         table: 'planning.season_plan_versions',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'planning.threshold_proposal_answers',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.threshold_proposal_answers',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

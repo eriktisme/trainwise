@@ -21,5 +21,15 @@ export {
 } from './pain'
 export { planSeason } from './plan-season'
 export { renderPlan } from './render'
+export {
+  AGREEING_DAYS,
+  type LikelyThreshold,
+  likelyThresholds,
+  MEASURE_OF,
+  type ThresholdEvidence,
+  type ThresholdMeasure,
+  THRESHOLD_WINDOW_DAYS,
+  type ZoneChange,
+} from './thresholds'
 export { TEMPLATES, type TemplateName, type WorkoutTemplate } from './templates'
 export { ENGINE_VERSION } from './version'

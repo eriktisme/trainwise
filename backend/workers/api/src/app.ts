@@ -55,6 +55,7 @@ import {
   goalEventsOf,
   proposalsOf,
   seasonPlansOf,
+  thresholdProposalsOf,
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
@@ -78,6 +79,7 @@ import { checkSession, type Session } from '@/domain/platform/session'
 import wrangler from '../wrangler.json' with { type: 'json' }
 import { commandHandlersFor } from './commands'
 import { proposalsForPhone, seasonPlansForPhone } from './season-plans'
+import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
 import { workoutOptionsForPhone } from './workout-options'
 
@@ -370,6 +372,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     missedWorkouts,
     proposals,
     workoutOptions,
+    thresholdProposals,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -385,12 +388,13 @@ v1.get('/updates', updatesBudget, async (c) => {
       after.position,
       UPDATE_PAGE_SIZE
     )
+    const held = await thresholdsOf(scope)
     return {
       timeZone: keptZone,
       athleteId: scope.athleteId,
       stored: page,
       imported: await intervalsImportOf(scope),
-      thresholds: await thresholdsOf(scope),
+      thresholds: held,
       goalEvents: await goalEventsOf(scope),
       availability: await availabilityOf(scope),
       chosenSports: await chosenSportsOf(scope),
@@ -405,6 +409,13 @@ v1.get('/updates', updatesBudget, async (c) => {
       proposals: await proposalsOf(scope),
       // Checking every option costs CPU, so only an Update's last page carries them.
       workoutOptions: page.hasMore ? null : await workoutOptionsOf(scope),
+      // Evidence still arrives while an Import runs, so only the last page carries them.
+      thresholdProposals: page.hasMore
+        ? null
+        : await thresholdProposalsOf(scope, {
+            thresholds: held,
+            currentPlan: plans.current?.plan ?? null,
+          }),
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -475,6 +486,14 @@ v1.get('/updates', updatesBudget, async (c) => {
         ? {}
         : {
             workoutOptions: workoutOptionsForPhone(workoutOptions, athleteId),
+          }),
+      ...(thresholdProposals === null
+        ? {}
+        : {
+            thresholdProposals: thresholdProposalsForPhone(
+              thresholdProposals,
+              athleteId
+            ),
           }),
       cursor: encodeCursor(stored.position),
       hasMore: stored.hasMore,

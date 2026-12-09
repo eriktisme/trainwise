@@ -24,9 +24,12 @@ export interface Body {
 }
 
 export interface SyntheticAthlete {
-  readonly key: 'two-event' | 'novice' | 'time-crunched'
+  readonly key: 'two-event' | 'novice' | 'time-crunched' | 'rising'
   readonly description: string
+  /** At the season's start, which their Thresholds are set from. */
   readonly body: Body
+  /** How much faster and stronger they are by the season's end, as a share; their Thresholds stay as set. */
+  readonly gain?: number
   /** When they can train, as the golden scenarios in domain/engine give it, so their Season Plan can be drafted. */
   readonly availability: Availability
   readonly weekOf: (week: number, weeks: number, random: Random) => Session[]
@@ -255,10 +258,71 @@ const timeCrunched: SyntheticAthlete = {
   },
 }
 
+// Hard enough each week that the Activities show where the Threshold now is.
+const rising: SyntheticAthlete = {
+  key: 'rising',
+  description:
+    'A runner and rider getting 8% faster and stronger over the season, with a threshold run and a hard ride each week',
+  body: {
+    thresholdPaceSecondsPerKm: 270,
+    thresholdPowerWatts: 260,
+    thresholdHeartRate: 175,
+    maxHeartRate: 192,
+    restingHeartRate: 50,
+  },
+  gain: 0.08,
+  availability: {
+    hoursPerWeek: 6,
+    preferredDays: [
+      { day: 'tuesday', times: ['morning'] },
+      { day: 'thursday', times: ['evening'] },
+      { day: 'saturday', times: ['morning'] },
+      { day: 'sunday', times: ['morning'] },
+    ],
+    doubleDays: [],
+    gymAccess: false,
+  },
+  weekOf: () => [
+    {
+      day: 1,
+      startHour: 6,
+      sport: 'running',
+      name: 'Threshold run',
+      minutes: 40,
+      intensity: 1,
+    },
+    {
+      day: 3,
+      startHour: 18,
+      sport: 'cycling',
+      name: 'Hard ride',
+      minutes: 60,
+      intensity: 1,
+    },
+    {
+      day: 5,
+      startHour: 8,
+      sport: 'cycling',
+      name: 'Long ride',
+      minutes: 150,
+      intensity: 0.68,
+    },
+    {
+      day: 6,
+      startHour: 9,
+      sport: 'running',
+      name: 'Long run',
+      minutes: 75,
+      intensity: 0.72,
+    },
+  ],
+}
+
 export const ROSTER: readonly SyntheticAthlete[] = [
   twoEvent,
   novice,
   timeCrunched,
+  rising,
 ]
 
 export const syntheticAthlete = (

@@ -111,4 +111,7 @@ export const COMMAND_APPLIES = {
   chooseWorkoutOption: () => undefined,
   // Only the Training Engine eases pain, so its Proposal arrives with an Update.
   reportPain: () => undefined,
+  // The phone keeps no Threshold Proposals until the Athlete Profile shows them (#126).
+  approveThresholdProposal: () => undefined,
+  declineThresholdProposal: () => undefined,
 } satisfies Applies
