@@ -12,12 +12,14 @@ import {
   proposals,
   seasonPlanApprovals,
   seasonPlanVersions,
+  thresholdProposalAnswers,
 } from './adapters/tables'
 
 import type {
   GoalEventPorts,
   ProposalPorts,
   SeasonPlanPorts,
+  ThresholdProposalPorts,
 } from './app/ports'
 import * as useCases from './app/goal-events'
 import * as painCases from './app/pain'
@@ -25,6 +27,7 @@ import type { PainEased } from './app/pain'
 import * as proposalCases from './app/proposals'
 import type { ProposalDrafted } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
+import * as thresholdProposalCases from './app/threshold-proposals'
 import * as workoutOptionCases from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
 import { planInputOf } from './adapters/plan-input'
@@ -32,8 +35,13 @@ import { postgresAthletesPainReports } from './adapters/pain-postgres'
 import { postgresAthletesGoalEvents } from './adapters/postgres'
 import { postgresAthletesProposals } from './adapters/proposals-postgres'
 import { postgresAthletesSeasonPlans } from './adapters/season-plans-postgres'
+import {
+  postgresAthletesThresholdAnswers,
+  thresholdsInputOf,
+} from './adapters/threshold-proposals-postgres'
 import type { PainArea, PainSeverity } from './domain/pain'
 import type { WorkoutChange } from './domain/proposal'
+import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
 import { type SeasonPlanAnswer, todayFor } from './domain/season-plan'
 
@@ -57,6 +65,7 @@ export type { PainArea, PainSeverity } from './domain/pain'
 export type { Proposal, WorkoutChange } from './domain/proposal'
 export { goalEventsOf } from './queries/goal-events'
 export type { WaitingProposal } from './app/proposals'
+export type { ThresholdProposal } from './domain/threshold-proposal'
 export type { KeyedOption, OptionsOfWorkout } from './app/workout-options'
 export {
   currentSeasonPlanOf,
@@ -143,6 +152,26 @@ export const draftProposal = (
 export const workoutOptionsOf = (athlete: AthleteScope) =>
   workoutOptionCases.workoutOptions(proposalPortsFor(athlete))
 
+const thresholdProposalPortsFor = (
+  athlete: AthleteScope
+): ThresholdProposalPorts => {
+  const ports = proposalPortsFor(athlete)
+  return {
+    answers: postgresAthletesThresholdAnswers(athlete),
+    inputFor: thresholdsInputOf(athlete),
+    currentPlan: async () => (await ports.seasonPlans.current())?.plan ?? null,
+    today: ports.today,
+    idOf: (likely) => thresholdProposalIdOf(athlete.athleteId, likely),
+  }
+}
+
+/**
+ * Each Threshold that recent Activities show has likely moved, not answered
+ * since its newest evidence, as an Update carries them.
+ */
+export const thresholdProposalsOf = (athlete: AthleteScope) =>
+  thresholdProposalCases.thresholdProposals(thresholdProposalPortsFor(athlete))
+
 /**
  * The safety rule for pain, and the only way in for it: the `reportPain`
  * Command and, later, the Coach hand pain here. It keeps the report, on the
@@ -208,6 +237,18 @@ export const planningCommands = {
           reason,
         })
     ),
+  approveThresholdProposal: (athlete, { id }) =>
+    thresholdProposalCases.answerThresholdProposal(
+      thresholdProposalPortsFor(athlete),
+      id,
+      'approved'
+    ),
+  declineThresholdProposal: (athlete, { id }) =>
+    thresholdProposalCases.answerThresholdProposal(
+      thresholdProposalPortsFor(athlete),
+      id,
+      'declined'
+    ),
   // Always accepted: the report is kept even when there is nothing to ease.
   reportPain: async (athlete, payload, command) => {
     await reportPain(athlete, payload, command)
@@ -226,10 +267,11 @@ export const {
   chooseWorkoutOption,
 } = planningCommands
 
-/** Deletes every Goal Event, Pain Report, Season Plan and Proposal of an Athlete whose account is erased, each row before the rows it names. */
+/** Deletes every Goal Event, Pain Report, Season Plan, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
 export const planningEraser = eraserOf(
   goalEvents,
   painReports,
+  thresholdProposalAnswers,
   proposalAnswers,
   proposals,
   seasonPlanApprovals,

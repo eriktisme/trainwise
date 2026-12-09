@@ -41,6 +41,8 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
+  `ThresholdProposal` is a Threshold that recent Activities show has likely moved, waiting for the Athlete: its Sport and `measure`, `power` or `pace`, the value now and the one `proposed`, in the Threshold's own unit, how sure TrainWise is, each `ThresholdEvidence`, an Activity and what it says, each `ZoneChange`, a Zone's ceiling before and after, the Workouts whose targets it sets, and the `provider` where the Athlete changes it, `intervals.icu`.
+  `ApproveThresholdProposal` and `DeclineThresholdProposal` are the payloads `COMMAND_PAYLOADS` names `approveThresholdProposal` and `declineThresholdProposal`; approving changes no Threshold, since TrainWise follows the one set at Intervals.icu, and the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#threshold-proposals).
 - `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, or that the Connection was lost and when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
   `HevyConnection` is the same for Hevy, `ConnectHevy` carries the API key the Athlete pasted, and `HevyRefusal` says whether Hevy refused the key or did not answer.
 - `src/commands.ts`: `Command`, one change the Athlete made on the phone, `COMMAND_PAYLOADS`, each Command's name and the shape of its payload, and what `POST /v1/commands` takes and answers.
@@ -115,6 +117,10 @@ It is absent from an older API, which leaves what the phone has, and an older ap
 `workoutOptions` come whole on an Update's last page, the one with `hasMore` false, since checking every option costs the API time; a page without them leaves what the phone has.
 They are the [Workout Options](../../GLOSSARY.md) of each Workout from tomorrow to the end of next Week, at most 30 Workouts, each with its offered and left-out options.
 An option no longer possible simply stops arriving, and a kind or a broken rule is any short word, so a new one never stops an older phone's Update.
+It is absent from an older API.
+
+`thresholdProposals` come whole on an Update's last page too, at most one per Sport and measure, since the evidence for them still arrives while an Import runs; a page without them leaves what the phone has.
+One answered, or replaced by newer evidence, simply stops arriving, and a `measure` or a `confidence` is any short word, so a new one never stops an older phone's Update.
 It is absent from an older API.
 
 Every page also carries `import`, the Import as it stands right now rather than a change since the cursor, so the phone shows its progress with no signal and from any page.

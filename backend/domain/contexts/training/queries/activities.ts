@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -53,6 +53,33 @@ export const activitiesStartedBetween = (
     .where(
       and(
         eq(activities.athleteId, athleteId),
+        gte(activities.startedAt, from),
+        lt(activities.startedAt, until)
+      )
+    )
+    .orderBy(asc(activities.startedAt), asc(activities.id))
+
+/** The Athlete's runs and rides that started from `from` up to, not including, `until`, with what measuring found, oldest first. */
+export const measuredActivitiesBetween = (
+  { tx, athleteId }: AthleteScope,
+  from: Date,
+  until: Date
+): Promise<
+  (Pick<Activity, 'id' | 'sport' | 'startedAt'> & ActivityMeasures)[]
+> =>
+  tx
+    .select({
+      id: activities.id,
+      sport: activities.sport,
+      startedAt: activities.startedAt,
+      best20MinutePower: activities.best20MinutePower,
+      paceByHeartRate: activities.paceByHeartRate,
+    })
+    .from(activities)
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        inArray(activities.sport, ['running', 'cycling']),
         gte(activities.startedAt, from),
         lt(activities.startedAt, until)
       )

@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -14,13 +15,18 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import type { PlanInput, Reason, SeasonPlan } from '@/domain/engine'
+import type {
+  PlanInput,
+  Reason,
+  SeasonPlan,
+  ThresholdsInput,
+} from '@/domain/engine'
 
 import { GOAL_EVENT_SPORTS, PRIORITIES } from '../domain/goal-event'
 import { PAIN_AREAS, PAIN_SEVERITIES } from '../domain/pain'
 import type { WorkoutChange } from '../domain/proposal'
 
-// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access and pain_reports_access migrations, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access, pain_reports_access and threshold_proposal_answers_access migrations, which drizzle-kit cannot write.
 export const planningSchema = pgSchema('planning')
 
 export const goalEventSport = planningSchema.enum(
@@ -216,6 +222,40 @@ export const painReports = planningSchema
       index('pain_reports_athlete_reported_on').on(
         table.athleteId,
         table.reportedOn
+      ),
+    ]
+  )
+  .enableRLS()
+
+/*
+ * The answers to Threshold Proposals, only ever added. A Threshold Proposal
+ * is worked out afresh from recent Activities, so only what was answered,
+ * and the input it was worked out from, is kept.
+ */
+export const thresholdProposalAnswers = planningSchema
+  .table(
+    'threshold_proposal_answers',
+    {
+      proposalId: uuid('proposal_id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      sport: text('sport').notNull(),
+      measure: text('measure').notNull(),
+      current: doublePrecision('current').notNull(),
+      proposed: doublePrecision('proposed').notNull(),
+      // The day of its newest evidence, before which no Activity makes it proposed again.
+      evidenceThrough: date('evidence_through', { mode: 'string' }).notNull(),
+      answer: proposalAnswer('answer').notNull(),
+      engineVersion: text('engine_version').notNull(),
+      engineInput: jsonb('engine_input').$type<ThresholdsInput>().notNull(),
+      answeredAt: timestamp('answered_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('threshold_proposal_answers_athlete').on(
+        table.athleteId,
+        table.sport,
+        table.measure
       ),
     ]
   )

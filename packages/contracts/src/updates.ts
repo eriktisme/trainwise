@@ -10,7 +10,7 @@ import { MissedWorkout } from './matches'
 import { Proposal } from './proposals'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
-import { Thresholds } from './thresholds'
+import { ThresholdProposal, Thresholds } from './thresholds'
 import { WorkoutOptions } from './workout-options'
 
 /** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
@@ -84,6 +84,13 @@ export const UpdatePage = z.object({
    * arriving; absent from an older API.
    */
   workoutOptions: z.array(WorkoutOptions).max(30).optional(),
+  /**
+   * Each Threshold that recent Activities show has likely moved, at most one
+   * per Sport and measure, whole on an Update's last page, so one answered or
+   * no longer shown simply stops arriving; absent from other pages and from
+   * an older API, which leave what the phone has.
+   */
+  thresholdProposals: z.array(ThresholdProposal).max(4).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

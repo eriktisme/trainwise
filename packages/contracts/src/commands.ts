@@ -15,6 +15,10 @@ import { ExplainActivity } from './matches'
 import { ReportPain } from './pain'
 import { ApproveProposal, DeclineProposal } from './proposals'
 import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
+import {
+  ApproveThresholdProposal,
+  DeclineThresholdProposal,
+} from './thresholds'
 import { ChooseWorkoutOption } from './workout-options'
 
 /**
@@ -46,6 +50,8 @@ export const COMMAND_PAYLOADS = {
   draftTestProposal: z.object({ id: z.uuid() }),
   chooseWorkoutOption: ChooseWorkoutOption,
   reportPain: ReportPain,
+  approveThresholdProposal: ApproveThresholdProposal,
+  declineThresholdProposal: DeclineThresholdProposal,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

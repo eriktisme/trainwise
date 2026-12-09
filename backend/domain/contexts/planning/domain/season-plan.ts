@@ -44,6 +44,10 @@ const REFUSALS = {
   'workout not found': 'That Workout is no longer in your plan.',
   'option not offered':
     'That change no longer fits your plan, so it was not proposed.',
+  'threshold proposal not found':
+    'Your recent training no longer shows this Threshold, so nothing was answered.',
+  'threshold proposal approved': 'You already approved this Threshold.',
+  'threshold proposal declined': 'You already declined this Threshold.',
 } as const
 
 export type SeasonPlanRefusal = keyof typeof REFUSALS

@@ -96,7 +96,17 @@ export {
   Proposal,
   WorkoutChange,
 } from './proposals'
-export { SportThresholds, ThresholdSport, Thresholds, Zone } from './thresholds'
+export {
+  ApproveThresholdProposal,
+  DeclineThresholdProposal,
+  SportThresholds,
+  ThresholdEvidence,
+  ThresholdProposal,
+  ThresholdSport,
+  Thresholds,
+  Zone,
+  ZoneChange,
+} from './thresholds'
 export { TIME_ZONE_HEADER, UpdatePage } from './updates'
 export {
   ChooseWorkoutOption,
