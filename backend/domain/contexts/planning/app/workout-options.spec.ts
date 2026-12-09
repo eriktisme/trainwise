@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { planSeason } from '@/domain/engine'
+import { type PlanInput, planSeason } from '@/domain/engine'
 import { input } from '@/domain/engine/examples'
+import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
@@ -12,22 +13,22 @@ import { chooseWorkoutOption, workoutOptions } from './workout-options'
 // The plan's first Monday, so its first two Weeks are open but for today.
 const TODAY = '2027-01-04'
 
-const inMemory = () => {
+const inMemory = (planned: PlanInput = input(), today = TODAY) => {
   const first: SeasonPlanVersion = {
     id: 'first',
     basedOnId: null,
     engineVersion: '1.5.0',
-    input: input(),
-    plan: planSeason(input()),
+    input: planned,
+    plan: planSeason(planned),
     draftedAt: new Date(0),
   }
   const versions = [first]
   const approved = ['first']
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
   const ports: ProposalPorts = {
-    inputFor: async () => input(),
-    now: () => new Date(`${TODAY}T08:00:00Z`),
-    today: async () => TODAY,
+    inputFor: async () => planned,
+    now: () => new Date(`${today}T08:00:00Z`),
+    today: async () => today,
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -146,5 +147,31 @@ describe('choosing a Workout Option', () => {
       status: 'accepted',
     })
     expect(proposals).toHaveLength(1)
+  })
+
+  it('eases a Workout whose lower load leaves next Week ramping too fast, trimming next Week too', async () => {
+    // Time-crunched restarts from little, so its second Week is the busiest yet.
+    const crunched = SCENARIOS['time-crunched'] as PlanInput
+    const { ports, proposals } = inMemory(crunched, '2027-01-10')
+    const offered = await workoutOptions(ports)
+    const monday = offered.find(({ key }) => key.startsWith('2027-01-11'))
+    const ease = monday?.options.find(({ kind }) => kind === 'ease')
+    if (monday === undefined || ease === undefined)
+      throw new Error('Monday has no easier option.')
+
+    const answer = await chooseWorkoutOption(
+      ports,
+      idOf,
+      choiceOf(monday.key, ease)
+    )
+
+    expect(ease.violations).toEqual([])
+    expect(answer).toEqual({ status: 'accepted' })
+    const [chosen, trimmed] = proposals[0]?.changes ?? []
+    expect(chosen?.before).toBe(monday.key)
+    expect((trimmed?.after?.date ?? '') > '2027-01-17').toBe(true)
+    expect(trimmed?.after?.reasons.map(({ code }) => code)).toContain(
+      'builds-back'
+    )
   })
 })

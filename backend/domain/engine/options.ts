@@ -1,3 +1,4 @@
+import { atShortest, buildBackGradually } from './build-back'
 import { changeChecker, type Violation } from './check'
 import { type Day, dayNumber, dayOf } from './days'
 import { exercisesFor } from './exercises'
@@ -31,6 +32,8 @@ export interface WorkoutOption {
   readonly kind: OptionKind
   /** The Workout chosen first, then for a swap the one it trades days with. */
   readonly changes: readonly OptionChange[]
+  /** The later Workouts trimmed so the load builds back gradually, which the Proposal changes too. */
+  readonly buildsBack: readonly OptionChange[]
   /** Why it would be made, for the Proposal choosing it drafts. */
   readonly reason: Reason
   /** The Week's Training Load and minutes once it is made. */
@@ -106,38 +109,19 @@ const shortenedSteady = (
   }
 }
 
-// The template's shortest intervals, which the engine itself never goes below.
 const shortenedIntervals = (
   workout: EnduranceWorkout
 ): EnduranceWorkout | null => {
-  const { shape } = TEMPLATES[workout.template]
-  const { main, warmUp, coolDown } = workout
-  if (shape.kind !== 'intervals' || !('repeats' in main)) return null
-  const repeats = Math.min(main.repeats, shape.repeats[0])
-  const workMinutes = Math.min(main.work.minutes, shape.workMinutes[0])
-  const recovery = repeats > 1 ? main.recovery : null
-  const easyMinutes = (warmUp?.minutes ?? 0) + (coolDown?.minutes ?? 0)
-  const recoveryMinutes = (repeats - 1) * (recovery?.minutes ?? 0)
-  const minutes = easyMinutes + repeats * workMinutes + recoveryMinutes
-  if (minutes >= workout.minutes) return null
-  return {
-    ...workout,
-    minutes,
-    trainingLoad: Math.round(
-      loadOf(easyMinutes, BANDS.endurance.factor) +
-        loadOf(repeats * workMinutes, BANDS[main.work.intensity].factor) +
-        loadOf(recoveryMinutes, BANDS.recovery.factor)
-    ),
-    main: {
-      repeats,
-      work: { ...main.work, minutes: workMinutes },
-      recovery,
-    },
-    reasons: [
-      ...without(workout.reasons, LENGTH_CODES),
-      reason('shortened', { from: workout.minutes }),
-    ],
-  }
+  const shorter = atShortest(workout)
+  return shorter === null
+    ? null
+    : {
+        ...shorter,
+        reasons: [
+          ...without(workout.reasons, LENGTH_CODES),
+          reason('shortened', { from: workout.minutes }),
+        ],
+      }
 }
 
 const shortened = (workout: Workout): Workout | null => {
@@ -213,37 +197,35 @@ const sizeOf = (w: Workout) =>
     ? { load: 0, minutes: 0 }
     : { load: w.trainingLoad, minutes: w.minutes }
 
-// The plan with each change made in its Week, the Week's totals moved by what it lost and gained.
+// The plan with each change made in its Week, each Week's totals moved by what it lost and gained.
 const withChanges = (
   plan: SeasonPlan,
-  week: Week,
   changes: readonly OptionChange[]
-): { plan: SeasonPlan; week: Week } => {
+): SeasonPlan => {
   const byFrom = new Map(changes.map(({ from, to }) => [from, to]))
-  const delta = changes.reduce(
-    (total, { from, to }) => ({
-      load: total.load + sizeOf(to).load - sizeOf(from).load,
-      minutes: total.minutes + sizeOf(to).minutes - sizeOf(from).minutes,
-    }),
-    { load: 0, minutes: 0 }
-  )
-  const changed: Week = {
-    ...week,
-    workouts: week.workouts
-      .map((w) => byFrom.get(w) ?? w)
-      .toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
-    trainingLoad: week.trainingLoad + delta.load,
-    minutes: week.minutes + delta.minutes,
+  const changedWeek = (week: Week): Week => {
+    const mine = changes.filter(({ from }) => week.workouts.includes(from))
+    if (mine.length === 0) return week
+    const delta = (of: 'load' | 'minutes') =>
+      mine.reduce(
+        (sum, { from, to }) => sum + sizeOf(to)[of] - sizeOf(from)[of],
+        0
+      )
+    return {
+      ...week,
+      workouts: week.workouts
+        .map((w) => byFrom.get(w) ?? w)
+        .toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
+      trainingLoad: week.trainingLoad + delta('load'),
+      minutes: week.minutes + delta('minutes'),
+    }
   }
   return {
-    week: changed,
-    plan: {
-      ...plan,
-      phases: plan.phases.map((phase) => ({
-        ...phase,
-        weeks: phase.weeks.map((each) => (each === week ? changed : each)),
-      })),
-    },
+    ...plan,
+    phases: plan.phases.map((phase) => ({
+      ...phase,
+      weeks: phase.weeks.map(changedWeek),
+    })),
   }
 }
 
@@ -253,7 +235,8 @@ const withChanges = (
  * swapped with another Workout's, shortened, or made easier. Only days after
  * `today` change, since today's Workout may already be done; a Goal Event
  * and a Workout on a day begun have none. One that breaks a rule carries
- * the rules it breaks, so the Athlete can see why it is left out.
+ * the rules it breaks, so the Athlete can see why it is left out. One that
+ * takes load away trims the Weeks after it as `buildBackGradually` does.
  */
 export const optionsFor = (
   input: PlanInput,
@@ -271,7 +254,7 @@ export const optionsFor = (
   const days = Array.from({ length: 7 }, (_, i) => dayOf(monday + i)).filter(
     (date) => open(date) && date !== workout.date
   )
-  const drafted: Omit<WorkoutOption, 'week' | 'violations'>[] = [
+  const drafted: Omit<WorkoutOption, 'buildsBack' | 'week' | 'violations'>[] = [
     ...days.map((date) => {
       const by = reason('moved', { from: workout.date })
       return {
@@ -324,15 +307,20 @@ export const optionsFor = (
     ),
   ]
   const check = changeChecker(input, plan)
+  const index = plan.phases.flatMap((phase) => phase.weeks).indexOf(week)
   return drafted.map((option) => {
-    const after = withChanges(plan, week, option.changes)
+    const after = withChanges(plan, option.changes)
+    const buildsBack = buildBackGradually(input, plan, after)
+    const made =
+      buildsBack.length === 0
+        ? after
+        : withChanges(plan, [...option.changes, ...buildsBack])
+    const changed = made.phases.flatMap((phase) => phase.weeks)[index] ?? week
     return {
       ...option,
-      week: {
-        trainingLoad: after.week.trainingLoad,
-        minutes: after.week.minutes,
-      },
-      violations: check(after.plan),
+      buildsBack,
+      week: { trainingLoad: changed.trainingLoad, minutes: changed.minutes },
+      violations: check(made),
     }
   })
 }

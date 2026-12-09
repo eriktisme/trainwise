@@ -78,6 +78,8 @@ export type ReasonCode =
   | 'swapped'
   | 'shortened'
   | 'eased'
+  // A Workout: trimmed so the load builds back gradually after a change that took some away
+  | 'builds-back'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

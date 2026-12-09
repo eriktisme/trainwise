@@ -30,7 +30,8 @@ export interface Violation {
 const weeksOf = (plan: SeasonPlan): Week[] =>
   plan.phases.flatMap((phase) => phase.weeks)
 
-const doneOf = (week: Week): number =>
+/** What the Athlete already did in a Week the plan started after its Monday. */
+export const doneOf = (week: Week): number =>
   Number(
     week.reasons.find((each) => each.code === 'already-done')?.params
       .trainingLoad ?? 0

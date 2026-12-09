@@ -14,7 +14,13 @@ const workoutText = (w: Workout) =>
     ? `${day(w.date)} GOAL EVENT`
     : `${day(w.date)} ${w.template} ${w.minutes}' load ${w.trainingLoad}`
 
-const optionText = ({ kind, changes, week, violations }: WorkoutOption) => {
+const optionText = ({
+  kind,
+  changes,
+  buildsBack,
+  week,
+  violations,
+}: WorkoutOption) => {
   const [chosen, other] = changes
   const what =
     other === undefined
@@ -24,7 +30,10 @@ const optionText = ({ kind, changes, week, violations }: WorkoutOption) => {
     violations.length === 0
       ? 'offered'
       : `left out: ${violations.map((v) => `${v.code} ${v.date}`).join(', ')}`
-  return `    ${what}, week load ${week.trainingLoad} ${week.minutes} min: ${status}`
+  const trims = buildsBack.map(
+    ({ to }) => `\n      builds back: ${workoutText(to)}`
+  )
+  return `    ${what}, week load ${week.trainingLoad} ${week.minutes} min: ${status}${trims.join('')}`
 }
 
 // The second Week, and the Week after each Interruption, seen from the Sunday before it.
