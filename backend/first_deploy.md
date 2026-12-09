@@ -47,6 +47,7 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
    | Account | Hyperdrive       | Edit   |
    | Account | Queues           | Edit   |
    | Account | Secrets Store    | Edit   |
+   | Account | AI Gateway       | Edit   |
    | Account | Account Settings | Read   |
    | Zone    | Workers Routes   | Edit   |
    | Zone    | DNS              | Edit   |
@@ -63,7 +64,7 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 
 Note it as `CLOUDFLARE_API_TOKEN`.
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
@@ -162,6 +163,19 @@ To see the Workers' errors in Sentry, open the Sentry project, then Settings, SD
 Note it as `SENTRY_DSN`.
 Without it, the Workers report errors nowhere but their own logs.
 
+## 8b. Cloudflare: the Coach's gateway token
+
+The Coach reaches Claude through Cloudflare AI Gateway, which the deploy creates with authentication on and logging off.
+The API Worker proves itself to the gateway with a token of its own, and never holds the Anthropic key, which step 12 gives the gateway.
+
+1. Go to My Profile, API Tokens, and choose Create Token, then Create Custom Token.
+2. Name it `trainwise-coach-gateway`.
+3. Add one permission: Account, AI Gateway, Run.
+4. Under Account Resources, choose Include and the TrainWise account.
+5. Continue to summary, Create Token, and copy the token.
+
+Note it as `AI_GATEWAY_TOKEN`.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -177,6 +191,7 @@ gh secret set ALCHEMY_STATE_PASSPHRASE --env production
 gh secret set INTERVALS_CLIENT_SECRET --env production
 gh secret set INTERVALS_WEBHOOK_SECRET --env production
 gh secret set CLERK_SECRET_KEY --env production
+gh secret set AI_GATEWAY_TOKEN --env production
 
 gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLERK_ISSUER --env production
@@ -189,7 +204,7 @@ With no value on the command line, [`gh secret set`](https://cli.github.com/manu
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 6 secrets
+gh secret list --env production     # 7 secrets
 gh variable list --env production   # 4 variables, or 5 with Sentry
 ```
 
@@ -231,5 +246,17 @@ Then:
    GitHub hides the values you set in step 9, but not the ones the deploy makes itself.
 2. Sign in on the app against production, and connect Intervals.icu, to see the OAuth return work end to end.
 3. In Cloudflare, `trainwise.dev`, Security rules: the API's custom rules and its one rate limiting rule are now there.
+
+## 12. Cloudflare: the Anthropic key on the gateway
+
+Until the gateway holds an Anthropic key, every message to the Coach ends `failed`.
+The key lives only on the gateway, as a Provider Key in Secrets Store, as [Cloudflare's Bring Your Own Keys guide](https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/) describes.
+
+1. In the [Claude Console](https://platform.claude.com), make an API key named `trainwise-coach` in the workspace TrainWise bills to, and copy it.
+2. In Cloudflare, open AI, AI Gateway, and the `trainwise-coach` gateway the deploy made.
+3. Under Provider Keys, add a key for Anthropic, paste it, and save it as the default.
+4. Check that Logs, under the gateway's Settings, stay off, and Authentication stays on.
+
+Then ask the Coach something in the app; the gateway's Analytics shows the request, with no prompt or answer in it.
 
 If all of that holds, write down anything this guide got wrong, and fix it in the same change as the README.

@@ -42,6 +42,7 @@ jobs:
           INTERVALS_CLIENT_ID: ${{ vars.INTERVALS_CLIENT_ID }}
           INTERVALS_CLIENT_SECRET: ${{ secrets.INTERVALS_CLIENT_SECRET }}
           INTERVALS_WEBHOOK_SECRET: ${{ secrets.INTERVALS_WEBHOOK_SECRET }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
       - name: Check the API answers
         run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health

@@ -20,7 +20,9 @@
     "PROVIDER_TOKEN_KEY": "",
     "INTERVALS_WEBHOOK_SECRET": "",
     "CLERK_API_URL": "",
-    "CLERK_SECRET_KEY": ""
+    "CLERK_SECRET_KEY": "",
+    "CLAUDE_URL": "",
+    "AI_GATEWAY_TOKEN": ""
   },
   "services": [
     {
@@ -64,6 +66,14 @@
     {
       "name": "INTERVALS_LIMIT",
       "namespace_id": "1002",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "COACH_LIMIT",
+      "namespace_id": "1004",
       "simple": {
         "limit": 10,
         "period": 60

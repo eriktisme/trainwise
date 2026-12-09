@@ -16,6 +16,7 @@ It also keeps how far it climbed, the device that recorded it and which Provider
   `removeEveryActivityFrom` removes all of a Provider's, which [connecting another account](../providers/README.md#connecting) does in the same transaction as the new Connection, since the old account's training is not the Athlete's any more.
   A removal is one small row, kept for good, since a phone that has not asked for months must still hear of it.
 - **Reading.** `activitiesOf` answers every Activity of the Athlete a transaction is for, oldest first.
+  `activitiesWithMatchesBetween` answers those started between two times, each with its effort and Match, for the [Coach](../coaching/README.md)'s `activities` tool.
 - **Fitness, Fatigue and Form.** They come from Training Load alone, so the app works them out from the Activities on the phone, where they open offline and move as soon as an Activity arrives.
   The model is the one Intervals.icu uses: each day, Fitness moves towards that day's total Training Load by 1 - e^(-1/42) of the gap, an exponentially weighted average over about 42 days, and Fatigue by 1 - e^(-1/7), over about 7 days.
   Both start from nothing before the Athlete's first Activity, and Form is Fitness minus Fatigue.

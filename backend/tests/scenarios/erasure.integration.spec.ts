@@ -202,6 +202,14 @@ describe('erasing an account', () => {
          select id, athlete_id, 6 from training.activities where athlete_id = $1 limit 1`,
         [athleteId]
       )
+    // A Conversation with the Coach; coach.integration.spec.ts asks it for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome)
+         values (gen_random_uuid(), $1, gen_random_uuid(), 'Why is Tuesday easy?', 'answered')`,
+        [athleteId]
+      )
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)

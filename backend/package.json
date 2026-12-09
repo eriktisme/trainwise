@@ -16,6 +16,7 @@
     "types": "wrangler types --strict-vars false -c workers/api/wrangler.json workers/api/worker-configuration.d.ts && wrangler types --strict-vars false -c workers/jobs/wrangler.json workers/jobs/worker-configuration.d.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
     "@clerk/backend": "catalog:",
     "@repo/contracts": "workspace:*",
     "@sentry/cloudflare": "catalog:",

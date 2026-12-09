@@ -1,0 +1,229 @@
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
+import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta'
+import type {
+  AskCoach,
+  CoachEnding,
+  CoachEvent,
+  CoachOutcome,
+  CoachTool,
+} from '@repo/contracts'
+
+import { INSTRUCTIONS, turnNote } from '../domain/instructions'
+import {
+  COACH_MODEL,
+  costOf,
+  crossesAlert,
+  monthStartOf,
+  resumesOn,
+  SPEND_CAP,
+} from '../domain/spend'
+import type { CoachPorts, Emit, ToolCall } from './ports'
+
+// Low to read and explain; high once the Coach drafts a change, where explaining it well matters more.
+const EFFORT = { start: 'low', drafting: 'high' } as const
+
+// The tools that change something outside the turn, which a turn that ends early must still remember.
+const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
+  'propose_workout_option',
+  'report_pain',
+])
+
+// A chat answer fits well inside it, and it bounds what one call can cost.
+const MAX_TOKENS = 16_000
+
+// Enough to read a Week, a Workout, its options and draft one, with room to spare.
+const MAX_CALLS = 8
+
+// Longer than any turn takes, so an unanswered turn older than this died with its request.
+const STALE_MS = 10 * 60_000
+
+/**
+ * Answers one message from the Athlete, streaming the answer through `emit`
+ * as it comes. The Spend Cap is checked before every call to the model, and
+ * past it the Coach says so instead of calling it. The message and the
+ * answer, with every tool call, are kept; a message already answered is
+ * sent back as it was kept, so sending it again never asks the model twice.
+ */
+export const askCoach = async (
+  ports: CoachPorts,
+  ask: AskCoach,
+  emit: Emit
+): Promise<CoachEnding> => {
+  emit({ type: 'working' })
+  const now = ports.now()
+  const staleBefore = new Date(now.getTime() - STALE_MS)
+  const kept = await ports.turns.find(ask.id)
+  if (kept?.outcome != null) {
+    if (kept.answer !== '') emit({ type: 'text', text: kept.answer })
+    emit(ending(kept.outcome, kept.askedAt))
+    return kept.outcome
+  }
+  const started =
+    (kept === null || kept.startedAt < staleBefore) &&
+    (await ports.turns.start(
+      { id: ask.id, conversationId: ask.conversationId, question: ask.text },
+      staleBefore
+    ))
+  if (!started) {
+    emit({ type: 'done', outcome: 'answering' })
+    return 'answering'
+  }
+  const monthStart = monthStartOf(now)
+  let spent = await ports.turns.spentSince(monthStart)
+  const question: BetaMessageParam = { role: 'user', content: ask.text }
+  const toolCalls: ToolCall[] = []
+  let answer = ''
+  let outcome: CoachOutcome = 'answered'
+  let messages: BetaMessageParam[] = []
+  try {
+    if (spent >= SPEND_CAP) outcome = 'over cap'
+    else {
+      const history = await ports.turns.history(ask.conversationId)
+      const asked: BetaMessageParam[] = [
+        question,
+        // After the Athlete's words, so the cached prefix holds every earlier turn.
+        { role: 'system', content: turnNote(await ports.today(), spent) },
+      ]
+      const tools = ports
+        .tools((proposalId) => emit({ type: 'proposal', proposalId }))
+        .map((tool) => recorded(tool, toolCalls, emit, ports.failed))
+      const runner = ports.claude.beta.messages.toolRunner({
+        model: COACH_MODEL,
+        max_tokens: MAX_TOKENS,
+        max_iterations: MAX_CALLS,
+        stream: true,
+        // The whole Conversation every time, from what TrainWise keeps, rather than one the API holds.
+        thread: false,
+        system: [
+          {
+            type: 'text',
+            text: INSTRUCTIONS,
+            cache_control: { type: 'ephemeral' },
+          },
+        ],
+        cache_control: { type: 'ephemeral' },
+        output_config: { effort: EFFORT.start },
+        // A refusal is answered again by another model on the API's side.
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        tools,
+        messages: [...history, ...asked],
+      })
+      let unanswered = false
+      for await (const stream of runner) {
+        for await (const event of stream)
+          if (
+            event.type === 'content_block_delta' &&
+            event.delta.type === 'text_delta'
+          ) {
+            answer += event.delta.text
+            emit({ type: 'text', text: event.delta.text })
+          }
+        const message = await stream.finalMessage()
+        await ports.turns.spend(ask.id, costOf(message.model, message.usage))
+        // Read again rather than added up here, so a message answered alongside counts too.
+        const before = spent
+        spent = await ports.turns.spentSince(monthStart)
+        if (crossesAlert(before, spent)) ports.nearCap()
+        const calls = message.content.flatMap((block) =>
+          block.type === 'tool_use' ? [block.name] : []
+        )
+        unanswered = calls.length > 0
+        if (message.stop_reason === 'refusal') {
+          outcome = 'declined'
+          break
+        }
+        // A tool's input cut off by the token limit may still parse, so it is never run.
+        if (message.stop_reason === 'max_tokens' && unanswered) {
+          outcome = 'failed'
+          break
+        }
+        if (unanswered && spent >= SPEND_CAP) {
+          outcome = 'over cap'
+          break
+        }
+        if (calls.some((name) => DRAFTING.has(name)))
+          // The reply goes in too: params hold it only once the next call is sent, and the runner answers the last message's tool calls.
+          runner.setMessagesParams((params) => ({
+            ...params,
+            messages: [
+              ...params.messages,
+              { role: 'assistant', content: message.content },
+            ],
+            output_config: { effort: EFFORT.drafting },
+          }))
+      }
+      // Out of calls while still using tools: there is no answer to keep.
+      if (outcome === 'answered' && unanswered) outcome = 'failed'
+      if (outcome === 'answered')
+        messages = [
+          ...asked,
+          ...runner.params.messages.slice(history.length + 2),
+        ]
+    }
+  } catch (error) {
+    ports.failed(error)
+    outcome = 'failed'
+  }
+  await ports.turns.finish(ask.id, {
+    answer,
+    outcome,
+    // An unfinished turn keeps only the question, and what it drafted, so the Conversation stays one the API accepts.
+    messages:
+      outcome === 'answered' ? messages : [unfinished(ask.text, toolCalls)],
+    toolCalls,
+  })
+  emit(ending(outcome, now))
+  return outcome
+}
+
+const ending = (outcome: CoachOutcome, askedAt: Date): CoachEvent =>
+  outcome === 'over cap'
+    ? { type: 'done', outcome, resumesOn: resumesOn(askedAt) }
+    : { type: 'done', outcome }
+
+// The question, and a note of anything the turn drafted before it stopped, so a later turn knows.
+const unfinished = (
+  question: string,
+  calls: readonly ToolCall[]
+): BetaMessageParam => {
+  const drafted = calls.filter(({ name }) => DRAFTING.has(name))
+  if (drafted.length === 0) return { role: 'user', content: question }
+  return {
+    role: 'user',
+    content: [
+      { type: 'text', text: question },
+      {
+        type: 'text',
+        text: `TrainWise note: this message was not answered, but before it stopped the Coach called ${drafted
+          .map(
+            ({ name, result }) => `${name}, which returned ${String(result)}`
+          )
+          .join('; ')}.`,
+      },
+    ],
+  }
+}
+
+// Each call kept with its answer, and shown to the Athlete while it runs.
+const recorded = (
+  tool: BetaRunnableTool,
+  calls: ToolCall[],
+  emit: Emit,
+  failed: (error: unknown) => void
+): BetaRunnableTool => ({
+  ...tool,
+  run: async (input, context) => {
+    emit({ type: 'tool', name: tool.name as CoachTool })
+    try {
+      const result = await tool.run(input, context)
+      calls.push({ name: tool.name, input, result })
+      return result
+    } catch (error) {
+      // A fault's message can hold SQL, so the model only hears that it failed.
+      failed(error)
+      calls.push({ name: tool.name, input, result: 'failed' })
+      throw new Error('This could not be read just now.', { cause: error })
+    }
+  },
+})

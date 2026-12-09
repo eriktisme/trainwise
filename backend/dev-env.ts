@@ -12,6 +12,7 @@ import {
 } from './domain/db/migrate-local'
 import {
   LOCAL_WEBHOOK_SECRET,
+  localClaudeBindings,
   localClerkBindings,
   localHevyBindings,
   localIntervalsBindings,
@@ -83,6 +84,21 @@ const hevyBindings = async (
   addressOf: (target: string, service: string) => Promise<string>
 ): Promise<Record<string, string>> =>
   localHevyBindings(
+    settings,
+    Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
+    () =>
+      addressOf('backend', 'intervals').then(
+        (address) => `http://${address}`,
+        () => ''
+      )
+  )
+
+// The Coach reaches the fake Claude, which the fake Intervals.icu's Worker serves, unless the developer opts in.
+const claudeBindings = async (
+  settings: Readonly<Record<string, string>>,
+  addressOf: (target: string, service: string) => Promise<string>
+): Promise<Record<string, string>> =>
+  localClaudeBindings(
     settings,
     Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
     () =>
@@ -180,6 +196,7 @@ export default defineManifest({
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await hevyBindings(settings, addressOf)),
+        ...(await claudeBindings(settings, addressOf)),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()
           : {

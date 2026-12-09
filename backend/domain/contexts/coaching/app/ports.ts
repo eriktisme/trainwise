@@ -1,0 +1,74 @@
+import type Anthropic from '@anthropic-ai/sdk'
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
+import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta'
+import type { CoachEvent, CoachOutcome } from '@repo/contracts'
+
+/** One tool the Coach called in a turn, with what it was given and what it answered. */
+export interface ToolCall {
+  readonly name: string
+  readonly input: unknown
+  readonly result: unknown
+}
+
+/** One message from the Athlete and how the Coach answered it. */
+export interface Turn {
+  readonly id: string
+  readonly conversationId: string
+  readonly question: string
+  /** The answer as the Athlete saw it stream, every part of it. */
+  readonly answer: string
+  /** Null while it is being answered. */
+  readonly outcome: CoachOutcome | null
+  readonly askedAt: Date
+  /** When a request last began answering it. */
+  readonly startedAt: Date
+}
+
+/** What a finished turn leaves behind. */
+export interface Answered {
+  readonly answer: string
+  readonly outcome: CoachOutcome
+  /** What the turn adds to the Conversation, sent back unchanged with every later turn. */
+  readonly messages: readonly BetaMessageParam[]
+  readonly toolCalls: readonly ToolCall[]
+}
+
+/**
+ * The Athlete's turns with the Coach. Each method runs in a short
+ * transaction of its own, so no transaction waits on the model.
+ */
+export interface CoachTurns {
+  readonly find: (id: string) => Promise<Turn | null>
+  /** Every message the Conversation's answered turns added, oldest first. */
+  readonly history: (conversationId: string) => Promise<BetaMessageParam[]>
+  /** What the Athlete's turns have spent since `from`, in millionths of a dollar. */
+  readonly spentSince: (from: Date) => Promise<number>
+  /**
+   * Keeps a turn being answered, or takes over one still unanswered that a
+   * request began before `staleBefore`; false when another holds it.
+   */
+  readonly start: (
+    turn: Pick<Turn, 'id' | 'conversationId' | 'question'>,
+    staleBefore: Date
+  ) => Promise<boolean>
+  /** Adds what one call to the model cost to the turn. */
+  readonly spend: (id: string, micros: number) => Promise<void>
+  readonly finish: (id: string, answered: Answered) => Promise<void>
+}
+
+export interface CoachPorts {
+  readonly turns: CoachTurns
+  /** The Anthropic client, pointed at Cloudflare AI Gateway when deployed. */
+  readonly claude: Anthropic
+  /** The Coach's tools, bound to the Athlete; `drafted` hears of each Proposal one drafts. */
+  readonly tools: (drafted: (proposalId: string) => void) => BetaRunnableTool[]
+  /** The Athlete's today, as YYYY-MM-DD. */
+  readonly today: () => Promise<string>
+  readonly now: () => Date
+  /** Tells TrainWise the Athlete has spent 80% of their Spend Cap. */
+  readonly nearCap: () => void
+  /** Tells TrainWise a turn failed on its side or the model's. */
+  readonly failed: (error: unknown) => void
+}
+
+export type Emit = (event: CoachEvent) => void

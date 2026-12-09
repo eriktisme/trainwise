@@ -135,6 +135,31 @@ interface ChangeRow extends Record<string, unknown> {
   readonly comparison: unknown
 }
 
+const changedOf = (row: ChangeRow, athleteId: string): ChangedActivity => ({
+  id: row.id,
+  athleteId,
+  sport: row.sport ?? 'running',
+  name: row.name ?? '',
+  startedAt: new Date(row.started_at ?? 0),
+  durationSeconds: Number(row.duration_seconds),
+  distanceMeters: row.distance_meters,
+  averageHeartRate: row.average_heart_rate,
+  averagePower: row.average_power,
+  trainingLoad: Number(row.training_load),
+  elevationGainMeters: row.elevation_gain_meters,
+  provider: row.provider,
+  deviceName: row.device_name,
+  best20MinutePower: row.best_20_minute_power,
+  paceByHeartRate: row.pace_by_heart_rate,
+  effort: row.effort,
+  match: toMatch({
+    status: row.status,
+    workoutId: row.workout_id,
+    workoutDate: row.workout_date,
+    comparison: row.comparison,
+  }),
+})
+
 /*
  * What changed for the Athlete after a place in their Update: Activities
  * added or changed, and Activities removed, in the one order every writer
@@ -169,38 +194,32 @@ export const activityChangesAfter = async (
   const page = rows.slice(0, limit)
   const last = page.at(-1)
   return {
-    changed: page.flatMap((row): ChangedActivity[] =>
-      row.removed
-        ? []
-        : [
-            {
-              id: row.id,
-              athleteId,
-              sport: row.sport ?? 'running',
-              name: row.name ?? '',
-              startedAt: new Date(row.started_at ?? 0),
-              durationSeconds: Number(row.duration_seconds),
-              distanceMeters: row.distance_meters,
-              averageHeartRate: row.average_heart_rate,
-              averagePower: row.average_power,
-              trainingLoad: Number(row.training_load),
-              elevationGainMeters: row.elevation_gain_meters,
-              provider: row.provider,
-              deviceName: row.device_name,
-              best20MinutePower: row.best_20_minute_power,
-              paceByHeartRate: row.pace_by_heart_rate,
-              effort: row.effort,
-              match: toMatch({
-                status: row.status,
-                workoutId: row.workout_id,
-                workoutDate: row.workout_date,
-                comparison: row.comparison,
-              }),
-            },
-          ]
+    changed: page.flatMap((row) =>
+      row.removed ? [] : [changedOf(row, athleteId)]
     ),
     removed: page.flatMap((row) => (row.removed ? [row.id] : [])),
     position: last === undefined ? after : Number(last.stored_seq),
     hasMore: rows.length > limit,
   }
+}
+
+/** The Athlete's Activities that started from `from` up to, not including, `until`, oldest first, each with what it matched and how hard it felt. */
+export const activitiesWithMatchesBetween = async (
+  { tx, athleteId }: AthleteScope,
+  from: Date,
+  until: Date
+): Promise<ChangedActivity[]> => {
+  const { rows } = await tx.execute<ChangeRow>(sql`
+    select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
+      a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
+      a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
+      e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison
+    from ${activities} a
+    left join ${activityMatches} m on m.activity_id = a.id
+    left join ${perceivedEfforts} e on e.athlete_id = a.athlete_id and e.activity_id = a.id
+    where a.athlete_id = ${athleteId}
+      and a.started_at >= ${from.toISOString()} and a.started_at < ${until.toISOString()}
+    order by a.started_at, a.id
+  `)
+  return rows.map((row) => changedOf(row, athleteId))
 }

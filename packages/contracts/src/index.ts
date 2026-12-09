@@ -7,6 +7,14 @@ export {
   Sport,
 } from './activities'
 export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
+export {
+  AskCoach,
+  COACH_MESSAGE_LIMIT,
+  CoachEnding,
+  CoachEvent,
+  CoachOutcome,
+  CoachTool,
+} from './coach'
 export { ImportProgress } from './imports'
 export {
   Command,
