@@ -27,6 +27,7 @@ import {
 import { TodayPlan, useHomePlan } from '@/home/today-plan'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { dayOf } from '@/plan/days'
+import { Proposals } from '@/plan/proposal-card'
 import { ImportNotice } from '@/providers/import-notice'
 import { LostNotice } from '@/providers/lost-notice'
 import { useIntervals } from '@/providers/intervals'
@@ -110,6 +111,7 @@ export default function Home() {
               <ImportNotice />
             </View>
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
+            <Proposals from="Home" />
             <TodayPlan plan={plan} today={day} trained={rows} />
             {plan.glance === undefined ? null : (
               <ThisWeek all={rows} today={today} glance={plan.glance} />

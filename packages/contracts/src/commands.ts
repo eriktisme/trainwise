@@ -42,6 +42,8 @@ export const COMMAND_PAYLOADS = {
   rateEffort: RateEffort,
   approveProposal: ApproveProposal,
   declineProposal: DeclineProposal,
+  /** Drafts a Proposal as a drafter will, for the app's end-to-end flows; only the local API accepts it. */
+  draftTestProposal: z.object({ id: z.uuid() }),
   chooseWorkoutOption: ChooseWorkoutOption,
   reportPain: ReportPain,
 } as const

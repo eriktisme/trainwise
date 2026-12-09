@@ -52,6 +52,7 @@ export function ConnectedStack() {
               <Stack.Screen name="time-off/add" />
               <Stack.Screen name="time-off/[id]" />
               <Stack.Screen name="workout/[id]" />
+              <Stack.Screen name="proposal/[id]" />
               {/* Development builds only; a release build's link to /changes lands on Home. */}
               <Stack.Protected guard={__DEV__} redirectTo="/">
                 <Stack.Screen name="changes" />

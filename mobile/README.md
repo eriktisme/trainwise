@@ -21,7 +21,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [What and when you train, and time off](#what-and-when-you-train-and-time-off).
 - `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
-- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting, described under [The Season Plan](#the-season-plan).
+- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -368,10 +368,23 @@ The button ignores a second tap until that Update is done, so a Draft is never a
 While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.
 `maestro/plan.yaml` walks it: drafting a first plan, approving it, the season, and stepping through the weeks.
 
-The phone also keeps the Proposals waiting for the Athlete, changes to part of the plan that TrainWise offers, in `proposals`, from each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes; no screen shows them yet.
-`approveProposal` and `declineProposal` mark one answered at once, with no signal, through their applies in `src/plan/proposals.ts`, which follow the planning context's rule: only a Proposal drafted against the current plan can be approved.
-The plan itself changes with the Update that brings the Version approving made, and a refusal puts the Proposal back as waiting.
-`readWaitingProposals` reads the ones not yet answered.
+### Proposals
+
+The phone also keeps the Proposals waiting for the Athlete, changes to part of the plan that TrainWise offers, in `proposals`, from each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
+Each one shows as a card above today's Workout on Home and above the Season and Week on the Plan tab, from board A-Proposal on the design canvas: why in one sentence, its first two changes as Was and Now, each Week it touches with its planned Training Load and time before and after, and Approve and Decline.
+See every change and why opens `trainwise://proposal/<id>`, which lists every change under the Week it lands in, Before and After, with why each Workout after is planned so, and keeps Approve and Decline below the scrolling content, in reach of the thumb.
+`proposalView` in `src/plan/proposal-view.ts` works it out against the current plan on the phone, so both open offline.
+
+- **Why.** `proposalReasonLines` words the Proposal's own reasons and leaves out a code it has no words for, as `tradeOffLines` does; each drafter, such as the Missed Workout or pain, adds the words for its own codes.
+  Until it has words, the card leads with the first changed Workout's own reason, from `workoutReasonLines`.
+- **Building back.** A Proposal that takes load away also shortens Workouts in the Weeks after it, so the plan never ramps faster than the load limit; each of those carries the Workout reason `builds-back`, so it shows under its own Week with why it is shorter.
+- **Answering.** `approveProposal` and `declineProposal` mark one answered at once, with no signal, through their applies in `src/plan/proposals.ts`, which follow the planning context's rule: only a Proposal drafted against the current plan can be approved, so the card offers Approve only for one.
+  Approving plays the plan-approved haptic; declining asks nothing more.
+  The card turns into Approved or Declined in place, and the Update after it, which sends the answer and brings the Version approving made, takes the card away and puts the new Workouts on the Week.
+- **Refused.** A refusal, such as an approval made offline after the plan moved on, plays the warning haptic, puts the Proposal back as waiting, and `ChangesNotice` says why; a Proposal TrainWise drafts again for the plan as it is arrives as a new card under it.
+
+`readProposals` reads them all, answered ones included, and `readWaitingProposals` the ones not yet answered.
+Only TrainWise drafts a Proposal, so a development build's `trainwise://changes` asks the local API for one with `draftTestProposal`, and `maestro/proposal.yaml` reads one, declines it, and approves the next.
 `chooseWorkoutOption` changes nothing on the phone, since only the Training Engine drafts: the Proposal it asks for arrives with an Update.
 The Update's `workoutOptions` are not kept yet; #117 shows them.
 
@@ -609,7 +622,7 @@ For #23, #24 and every screen after them, once the API has the Command, as [the 
    ```
 
 `newId` makes a UUIDv7 from the phone's secure random source, for any record a Command creates; `saveChange` makes the Command's own ID.
-A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change.
+A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, and asks for a Proposal with `draftTestProposal`, local-only too.
 
 ### Changing the tables
 
@@ -637,7 +650,7 @@ A phone can run an older build for weeks and then jump several versions, so a mi
 
 ## Building a screen
 
-A screen is made from `src/ui`: `Screen` for the safe area, scrolling and the link back, `Text` for every word, and the other pieces for the rest.
+A screen is made from `src/ui`: `Screen` for the safe area, scrolling, the link back and actions held in reach of the thumb, `Text` for every word, and the other pieces for the rest.
 `Text` names Inter for each of its roles, title, heading, body, caption and label, because React Native has no default font, so text written with React Native's own `Text` shows in the system font.
 Each role has its colour, muted for a caption and foreground for the rest, and `tone` changes it, since two colour classes on one element do not say which wins.
 Each piece meets the same bar, so a screen built from them does too:

@@ -182,6 +182,19 @@ export const planningCommands = {
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>
     proposalCases.declineProposal(proposalPortsFor(athlete), id),
+  draftTestProposal: async (athlete, { id }) => {
+    const drafted = await proposalCases.draftTestProposal(
+      proposalPortsFor(athlete),
+      id
+    )
+    return drafted.status === 'drafted'
+      ? { status: 'accepted' }
+      : {
+          status: 'refused',
+          reason: 'test proposal not drafted',
+          message: 'TrainWise found no change to propose to this plan.',
+        }
+  },
   chooseWorkoutOption: (athlete, payload) =>
     workoutOptionCases.chooseWorkoutOption(
       proposalPortsFor(athlete),

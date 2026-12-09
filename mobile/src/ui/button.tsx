@@ -14,22 +14,23 @@ import { useWaitStage } from './use-wait-stage'
  */
 const VARIANTS = {
   filled: {
-    box: 'min-h-12 rounded-lg bg-accent px-4',
-    label: 'text-base font-semibold text-accent-foreground',
+    box: 'items-center min-h-12 rounded-lg bg-accent px-4',
+    label: 'text-center text-base font-semibold text-accent-foreground',
     spinner: 'accent-accent-foreground',
   },
   outline: {
-    box: 'min-h-11 rounded-lg border border-border px-4',
-    label: 'text-md font-medium text-foreground',
+    box: 'items-center min-h-11 rounded-lg border border-border px-4',
+    label: 'text-center text-md font-medium text-foreground',
     spinner: 'accent-muted',
   },
   destructive: {
-    box: 'min-h-12 rounded-lg bg-danger px-4',
-    label: 'text-base font-semibold text-background',
+    box: 'items-center min-h-12 rounded-lg bg-danger px-4',
+    label: 'text-center text-base font-semibold text-background',
     spinner: 'accent-background',
   },
   plain: {
-    box: 'min-h-11 self-start',
+    // Left-aligned like the text it sits in, also when a large text size wraps it.
+    box: 'min-h-11 items-start self-start',
     label: 'text-md font-medium text-accent',
     spinner: 'accent-accent',
   },
@@ -85,11 +86,11 @@ export function Button({
       {({ pressed }) => (
         <Animated.View style={pressIn(pressed && !pending, still)}>
           <View
-            className={`items-center justify-center py-2 ${style.box} ${pressed || pending ? 'opacity-70' : ''}`}
+            className={`justify-center py-2 ${style.box} ${pressed || pending ? 'opacity-70' : ''}`}
           >
             {/* The label keeps its place while the spinner covers it, so the button neither moves nor resizes. */}
             <Text
-              className={`text-center font-sans ${style.label} ${working ? 'opacity-0' : ''}`}
+              className={`font-sans ${style.label} ${working ? 'opacity-0' : ''}`}
             >
               {label}
             </Text>

@@ -11,6 +11,7 @@ import {
   approveProposal,
   declineProposal,
   draftProposal,
+  draftTestProposal,
   waitingProposals,
 } from './proposals'
 
@@ -248,5 +249,19 @@ describe('a Proposal', () => {
     expect(tooMany).toMatchObject({ reason: 'too large' })
     expect(past).toMatchObject({ reason: 'day begun' })
     expect(proposals).toEqual([])
+  })
+
+  it('drafted for the app’s flows, is found again when its Command is sent again, though no easy Workout is left', async () => {
+    const { ports, proposals, days } = inMemory()
+
+    const first = await draftTestProposal(ports, 'test')
+    days.today = '2099-01-01'
+    const again = await draftTestProposal(ports, 'test')
+
+    expect([first, again]).toEqual([
+      { status: 'drafted' },
+      { status: 'drafted' },
+    ])
+    expect(proposals).toHaveLength(1)
   })
 })

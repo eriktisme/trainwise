@@ -132,6 +132,50 @@ export const draftProposal = async (
 }
 
 /**
+ * Drafts a Proposal that shortens the next easy run or ride after today by
+ * 10 minutes, with no reasons of its own, as a drafter would; one the engine
+ * refuses moves on to the next. Only the local API runs it, so the app's
+ * end-to-end flows can walk a Proposal.
+ */
+export const draftTestProposal = async (
+  ports: ProposalPorts,
+  id: string
+): Promise<
+  | ProposalDrafted
+  | { readonly status: 'not drafted'; readonly reason: 'no easy workout' }
+> => {
+  const { seasonPlans, proposals } = ports
+  await seasonPlans.lock()
+  // Sent again, it finds what its first send drafted, whatever the plan is now.
+  if ((await proposals.find(id)) !== null) return DRAFTED
+  const current = await seasonPlans.current()
+  if (current === null)
+    return { status: 'not drafted', reason: 'no season plan' }
+  const today = await ports.today()
+  for (const { key, workout } of keyedWorkoutsOf(current.plan)) {
+    if (workout.kind !== 'easy' || workout.date <= today) continue
+    const { main } = workout
+    if (!('kind' in main) || main.minutes < 30) continue
+    const minutes = workout.minutes - 10
+    const after = {
+      ...workout,
+      minutes,
+      trainingLoad: Math.round(
+        (workout.trainingLoad * minutes) / workout.minutes
+      ),
+      main: { ...main, minutes: main.minutes - 10 },
+    }
+    const drafted = await draftProposal(ports, {
+      id,
+      changes: [{ before: key, after }],
+      reasons: [],
+    })
+    if (drafted.status === 'drafted') return drafted
+  }
+  return { status: 'not drafted', reason: 'no easy workout' }
+}
+
+/**
  * Makes the next Version from the one the Proposal was drafted against, with
  * exactly its changes, and approves it. A Proposal drafted against a Version
  * that is no longer current, one for a day that has begun, or one that

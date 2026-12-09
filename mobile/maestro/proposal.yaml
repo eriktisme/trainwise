@@ -1,0 +1,48 @@
+# An Athlete with a Season Plan finds a Proposal waiting on Home, reads every change on its screen and declines it, then approves the next one from the card.
+# TrainWise drafts Proposals on the server, so the development build's /changes screen asks the local API for one with the draftTestProposal Command.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete on Home with an approved Season Plan.
+- runFlow: plan.yaml
+- runFlow: subflows/propose-a-change.yaml
+- takeScreenshot: proposal-home-${THEME || 'default'}
+- assertVisible:
+    id: decline-proposal
+# The screen behind the card lists every change, and its answer takes the athlete back to the card.
+- tapOn:
+    id: open-proposal
+- extendedWaitUntil:
+    visible:
+      id: proposal-change
+    timeout: 10000
+- assertVisible: What changes
+- assertVisible:
+    id: proposal-summary
+- takeScreenshot: proposal-screen-${THEME || 'default'}
+- tapOn:
+    id: decline-proposal-screen
+# Declined shows in place until the Update after it, which no longer brings the Proposal.
+- extendedWaitUntil:
+    notVisible:
+      id: proposal
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: proposal-declined
+    timeout: 30000
+# The next one is approved straight from the card on Home.
+- runFlow: subflows/propose-a-change.yaml
+- tapOn:
+    id: approve-proposal
+- extendedWaitUntil:
+    notVisible:
+      id: proposal
+    timeout: 10000
+# The Update that follows brings the Version approving made, and the card goes.
+- extendedWaitUntil:
+    notVisible:
+      id: proposal-approved
+    timeout: 30000
+- assertNotVisible: A change was not saved
+- assertVisible:
+    id: week-glance

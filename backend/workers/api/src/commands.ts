@@ -60,8 +60,11 @@ const COMMAND_HANDLERS = {
   reportPain: announcingPlanInputs(HANDLERS.reportPain),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
-// Only locally, for the tests: anyone signed in could fill a deployed outbox with it.
-const LOCAL_ONLY: ReadonlySet<CommandName> = new Set(['noop'])
+// Only locally, for the tests: anyone signed in could fill a deployed outbox, or their plan, with them.
+const LOCAL_ONLY: ReadonlySet<CommandName> = new Set([
+  'noop',
+  'draftTestProposal',
+])
 
 /** The handlers the API runs in an environment; a Command left out is refused as unknown. */
 export const commandHandlersFor = (
