@@ -11,12 +11,13 @@ import Animated from 'react-native-reanimated'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities } from '@/db/schema'
+import { activities, intervalsConnection } from '@/db/schema'
 import { keepTogether } from '@/format/format'
 import { useToday } from '@/format/today'
 import { saveChange } from '@/outbox/send'
 import { useIntervals } from '@/providers/intervals'
 import { openIntervalsSettings } from '@/providers/intervals-settings'
+import { rememberedConnection } from '@/providers/remembered'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { planApproved } from '@/ui/haptics'
@@ -27,6 +28,7 @@ import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
 
 import {
+  leavesStepAtIntervals,
   type ThresholdProposalView,
   type ThresholdReminderView,
   thresholdProposalView,
@@ -42,6 +44,7 @@ import {
 import { readThresholds, THRESHOLD_TABLES } from './read'
 
 const ACTIVITY_TABLES = [activities]
+const CONNECTION_TABLES = [intervalsConnection]
 const readKnownActivities = (db: Database) => {
   const ids = readThresholdProposals(db).flatMap(({ evidence }) =>
     evidence.map(({ activityId }) => activityId)
@@ -74,19 +77,14 @@ const readReminderInputs = (db: Database) => ({
   thresholds: readThresholds(db),
 })
 
-/**
- * The approvals still to set at Intervals.icu. A Synthetic Athlete has none
- * there to set, so it is never reminded.
- */
+/** The approvals still to set at Intervals.icu; a Synthetic Athlete's are never kept. */
 export const useThresholdReminders = (): ThresholdReminderView[] => {
   const { reminders, thresholds } = useLiveQuery(
     readReminderInputs,
     REMINDER_TABLES
   )
-  const connected = useIntervals().state.status === 'connected'
   // Re-read each day, so a reminder past its 14 days goes without a new Update.
   const today = useToday()
-  if (!connected) return []
   return thresholdReminders(
     reminders,
     (sport, measure) => {
@@ -105,16 +103,20 @@ export const useThresholdReminders = (): ThresholdReminderView[] => {
  */
 export const useThresholdAnswers = () => {
   const db = useDatabase()
-  const connected = useIntervals().state.status === 'connected'
+  const remembered = useLiveQuery(rememberedConnection, CONNECTION_TABLES)
+  const stepLeft = leavesStepAtIntervals(useIntervals().state, remembered)
   return {
     /** Whether approving leaves a step at Intervals.icu, which a Synthetic Athlete has none of. */
-    oneStepLeft: connected,
+    oneStepLeft: stepLeft,
     approve: (id: string) => {
-      saveChange(db, { name: 'approveThresholdProposal', payload: { id } })
-      rememberApproval(db, id, new Date())
+      const commandId = saveChange(db, {
+        name: 'approveThresholdProposal',
+        payload: { id },
+      })
+      if (stepLeft) rememberApproval(db, id, commandId, new Date())
       planApproved()
       AccessibilityInfo.announceForAccessibility(
-        connected ? 'Approved. One step left.' : 'Approved.'
+        stepLeft ? 'Approved. One step left.' : 'Approved.'
       )
       // Returned, so the button waits for the Update that sends it.
       return updateNow(db)

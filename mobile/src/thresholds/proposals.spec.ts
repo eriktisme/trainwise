@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
-import { saveCommand } from '@/outbox/outbox'
+import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
 import {
@@ -59,13 +59,24 @@ const answer = (
   name: 'approveThresholdProposal' | 'declineThresholdProposal'
 ) => {
   made += 1
+  const id = `0193a1b2-0000-7000-8000-2${String(made).padStart(11, '0')}`
   saveCommand(db, {
-    id: `0193a1b2-0000-7000-8000-2${String(made).padStart(11, '0')}`,
+    id,
     name,
     payload: { id: PROPOSAL },
     createdAt: new Date(),
   })
+  return id
 }
+
+const approveAndRemember = async (db: PhoneDatabase) => {
+  await update(db, [proposal])
+  const commandId = answer(db, 'approveThresholdProposal')
+  rememberApproval(db, PROPOSAL, commandId, new Date(2026, 11, 9))
+}
+
+const proposedReminders = (db: PhoneDatabase) =>
+  readThresholdReminders(db).map(({ proposed }) => proposed)
 
 const answers = (db: PhoneDatabase) =>
   readThresholdProposals(db).map((row) => row.answer)
@@ -86,15 +97,33 @@ describe('a Threshold Proposal on the phone', () => {
 
   it('stays remembered as approved after the Update that stops sending it', async () => {
     const db = openDatabase()
-    await update(db, [proposal])
-    answer(db, 'approveThresholdProposal')
-    rememberApproval(db, PROPOSAL, new Date(2026, 11, 9))
+    await approveAndRemember(db)
 
     await update(db, [])
 
     expect(readThresholdProposals(db)).toEqual([])
-    expect(readThresholdReminders(db).map(({ proposed }) => proposed)).toEqual([
-      256,
-    ])
+    expect(proposedReminders(db)).toEqual([256])
+  })
+
+  it('leaves no reminder once TrainWise refuses the approval', async () => {
+    const db = openDatabase()
+    await approveAndRemember(db)
+
+    await sendWaiting({
+      db,
+      post: async (commands) => ({
+        ok: true,
+        data: {
+          answers: commands.map(({ id }) => ({
+            id,
+            status: 'refused',
+            reason: 'threshold proposal not found',
+            message: 'No.',
+          })),
+        },
+      }),
+    })
+
+    expect(proposedReminders(db)).toEqual([])
   })
 })

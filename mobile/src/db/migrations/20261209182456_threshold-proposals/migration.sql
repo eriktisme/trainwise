@@ -28,6 +28,7 @@ CREATE TABLE `threshold_proposals` (
 --> statement-breakpoint
 CREATE TABLE `threshold_reminders` (
 	`proposal_id` text PRIMARY KEY,
+	`command_id` text NOT NULL,
 	`sport` text NOT NULL,
 	`measure` text NOT NULL,
 	`current` real NOT NULL,

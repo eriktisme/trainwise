@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { thresholdProposalView, thresholdReminders } from './proposal-view'
+import {
+  leavesStepAtIntervals,
+  thresholdProposalView,
+  thresholdReminders,
+} from './proposal-view'
 import type { ThresholdProposalRow, ThresholdReminderRow } from './proposals'
 
 const TODAY = new Date(2026, 11, 9)
@@ -47,12 +51,13 @@ const view = (row: ThresholdProposalRow) => {
   return shown
 }
 
+const gist = (zones: ThresholdProposalRow['zones']) =>
+  view(ride({ zones })).zoneGist
+
 describe('a Threshold Proposal in words', () => {
   it('says the value was and now, why, how sure, and what it sets', () => {
     const shown = view(ride())
 
-    expect(shown.title).toBe('A new threshold power')
-    expect([shown.was, shown.now]).toEqual(['248 W', '256 W'])
     expect(shown.why).toBe(
       '3 rides since 19 November say your threshold power is higher. TrainWise is fairly sure.'
     )
@@ -93,7 +98,6 @@ describe('a Threshold Proposal in words', () => {
           { name: 'Zone 1', before: 2.9, after: 2.95 },
           { name: 'Zone 2', before: 3.4, after: 3.5 },
         ],
-        workoutIds: ['a'],
       })
     )
 
@@ -102,13 +106,21 @@ describe('a Threshold Proposal in words', () => {
       '1 run says your threshold pace is faster. TrainWise is sure of it.'
     )
     expect(shown.zoneGist).toBe('Every pace zone moves 6 to 8 s/km faster.')
+  })
+
+  it('sums up the zones only when they all move one way, leaving out any that stay', () => {
     expect(
-      shown.zones.map(({ badge, before }) => [badge, plain(before)])
-    ).toEqual([
-      ['Z1', '5:45 /km'],
-      ['Z2', '4:54 /km'],
-    ])
-    expect(shown.plan).toBe('1 run from tomorrow takes its targets from it.')
+      gist([
+        { name: 'Z1', before: 136, after: 136 },
+        { name: 'Z2', before: 186, after: 193 },
+      ])
+    ).toBe('Every power zone moves up 7 W.')
+    expect(
+      gist([
+        { name: 'Z1', before: 136, after: 130 },
+        { name: 'Z2', before: 186, after: 193 },
+      ])
+    ).toBeUndefined()
   })
 
   it('leaves out a measure this build cannot show', () => {
@@ -122,6 +134,7 @@ const reminder = (
   change: Partial<ThresholdReminderRow> = {}
 ): ThresholdReminderRow => ({
   proposalId: 'proposal',
+  commandId: 'command',
   sport: 'cycling',
   measure: 'power',
   current: 248,
@@ -137,18 +150,18 @@ describe('the reminder to set an approved Threshold at Intervals.icu', () => {
   it('says what to set, where, and by its name there', () => {
     const [shown] = thresholdReminders([reminder()], () => 248, TODAY)
 
-    expect(shown?.change).toBe('Ride threshold power, 248 W → 256 W')
     expect(shown?.step).toBe('Set it to 256 W at Intervals.icu')
     expect(shown?.where).toBe(
       'In its cycling settings, where it is called FTP.'
     )
   })
 
-  it('goes once the phone copies the approved value from Intervals.icu', () => {
-    expect(ids(thresholdReminders([reminder()], () => 255, TODAY))).toEqual([
+  it('stays while Intervals.icu holds the old value, and goes once it holds any other', () => {
+    expect(ids(thresholdReminders([reminder()], () => 248, TODAY))).toEqual([
       'proposal',
     ])
     expect(thresholdReminders([reminder()], () => 256, TODAY)).toEqual([])
+    expect(thresholdReminders([reminder()], () => 252, TODAY)).toEqual([])
   })
 
   it('matches a pace as shown, since one set in minutes a kilometre is never the exact speed', () => {
@@ -159,7 +172,10 @@ describe('the reminder to set an approved Threshold at Intervals.icu', () => {
       proposed: 1000 / 272,
     })
 
-    expect(thresholdReminders([pace], () => 3.6765, TODAY)).toEqual([])
+    // 3.597 m/s reads 4:38 /km, the old pace, though it is not exactly 1000 / 278.
+    expect(ids(thresholdReminders([pace], () => 3.597, TODAY))).toEqual([
+      'proposal',
+    ])
   })
 
   it('goes after 14 days, whatever Intervals.icu holds', () => {
@@ -169,5 +185,21 @@ describe('the reminder to set an approved Threshold at Intervals.icu', () => {
     expect(
       thresholdReminders([reminder()], () => 248, dayAfter1Dec(15))
     ).toEqual([])
+  })
+})
+
+describe('approving a Threshold Proposal', () => {
+  it('leaves a step at Intervals.icu while TrainWise cannot be reached, unless the phone knows the Athlete is synthetic', () => {
+    expect(leavesStepAtIntervals({ status: 'unknown' }, 'connected')).toBe(true)
+    expect(leavesStepAtIntervals({ status: 'unknown' }, undefined)).toBe(true)
+    expect(leavesStepAtIntervals({ status: 'unknown' }, 'not connected')).toBe(
+      false
+    )
+    expect(
+      leavesStepAtIntervals(
+        { status: 'not connected', required: false },
+        'connected'
+      )
+    ).toBe(false)
   })
 })

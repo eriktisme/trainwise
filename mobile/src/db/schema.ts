@@ -436,6 +436,8 @@ export const confirmedThresholdProposals = sqliteTable(
  */
 export const thresholdReminders = sqliteTable('threshold_reminders', {
   proposalId: text('proposal_id').primaryKey(),
+  /** The `approveThresholdProposal` Command, so a refused one shows no reminder. */
+  commandId: text('command_id').notNull(),
   sport: text('sport').$type<ThresholdSport>().notNull(),
   measure: text('measure').notNull(),
   current: real('current').notNull(),

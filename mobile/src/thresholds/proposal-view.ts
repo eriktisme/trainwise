@@ -139,17 +139,18 @@ const zoneGistOf = (
             : Math.round(1000 / before) - Math.round(1000 / after),
         ]
   )
-  if (moves.length === 0) return undefined
-  const sizes = moves.map(Math.abs)
+  // A Zone that does not move says nothing of the range, and moves both ways have no one summary.
+  const moved = moves.filter((move) => move !== 0)
+  if (moved.length === 0) return undefined
+  const up = moved.every((move) => move > 0)
+  if (!up && moved.some((move) => move > 0)) return undefined
+  const sizes = moved.map(Math.abs)
   const least = Math.min(...sizes)
   const most = Math.max(...sizes)
   const by = least === most ? `${most}` : `${least} to ${most}`
-  if (measure === 'power') {
-    const way = moves.some((move) => move < 0) ? 'down' : 'up'
-    return `Every power zone moves ${way} ${by} W.`
-  }
-  const way = moves.some((move) => move < 0) ? 'slower' : 'faster'
-  return `Every pace zone moves ${by} s/km ${way}.`
+  if (measure === 'power')
+    return `Every power zone moves ${up ? 'up' : 'down'} ${by} W.`
+  return `Every pace zone moves ${by} s/km ${up ? 'faster' : 'slower'}.`
 }
 
 /**
@@ -276,7 +277,7 @@ export type HeldThreshold = (
 
 /**
  * The approvals still to set at the Provider: each until the Threshold the
- * phone copied from it reads as the approved value, or for 14 days.
+ * phone copies from it changes, or for 14 days.
  */
 export const thresholdReminders = (
   reminders: readonly ThresholdReminderRow[],
@@ -289,9 +290,11 @@ export const thresholdReminders = (
     if (now.getTime() - reminder.approvedAt.getTime() > REMINDER_DAYS * DAY_MS)
       return []
     const value = format(measure, proposed)
+    // Any change from the value approved against means the Athlete set it at the Provider.
     // Compared as shown, since a pace set in minutes a kilometre never matches a speed exactly.
     const set = held(sport, measure)
-    if (set != null && format(measure, set) === value) return []
+    if (set != null && format(measure, set) !== format(measure, current))
+      return []
     const label = `${sportLabel[sport]} ${LABELS[measure].toLowerCase()}`
     const provider = providerName(reminder.provider)
     return [
@@ -310,3 +313,29 @@ export const thresholdReminders = (
       },
     ]
   })
+
+/** What TrainWise last said of the Athlete's Intervals.icu Connection, live or remembered by the phone. */
+export type ConnectionStatus =
+  | 'checking'
+  | 'unknown'
+  | 'connected'
+  | 'lost'
+  | 'not connected'
+
+/**
+ * Whether approving leaves the Athlete a step at Intervals.icu. Only a
+ * Synthetic Athlete has no Intervals.icu; with no answer yet, the phone's
+ * last one says, and a real Athlete never stays on Home unconnected, so a
+ * remembered `not connected` is a Synthetic Athlete too.
+ */
+export const leavesStepAtIntervals = (
+  live:
+    | { readonly status: Exclude<ConnectionStatus, 'not connected'> }
+    | { readonly status: 'not connected'; readonly required: boolean },
+  remembered: Exclude<ConnectionStatus, 'checking' | 'unknown'> | undefined
+): boolean => {
+  if (live.status === 'not connected') return live.required
+  if (live.status === 'checking' || live.status === 'unknown')
+    return remembered !== 'not connected'
+  return true
+}

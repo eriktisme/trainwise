@@ -56,14 +56,17 @@ export const caughtUp = (db: Database): void => senderOf(db).caughtUp()
 /**
  * Saves a change on the phone: applies the Command to the phone's own tables
  * and adds it to the outbox, in one transaction, so a screen shows the change
- * at once. Then it sends the outbox, if there is signal.
+ * at once. Then it sends the outbox, if there is signal, and answers the
+ * Command's ID.
  */
 export const saveChange = <N extends CommandName>(
   db: Database,
   command: { readonly name: N; readonly payload: CommandPayload<N> }
-): void => {
-  saveCommand(db, { ...command, id: newId(), createdAt: new Date() })
+): string => {
+  const id = newId()
+  saveCommand(db, { ...command, id, createdAt: new Date() })
   void sendNow(db)
+  return id
 }
 
 /**

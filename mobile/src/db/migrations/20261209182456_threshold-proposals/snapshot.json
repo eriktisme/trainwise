@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "b06bfcc4-e9f7-41ea-b42a-0714d66461cf",
+  "id": "15789c2c-42e5-476b-9611-2b87725be865",
   "prevIds": [
     "0ac929ae-d37e-4982-8738-8738b7ebd773"
   ],
@@ -1841,6 +1841,16 @@
       "name": "proposal_id",
       "type": "text",
       "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "threshold_reminders",
+      "name": "command_id",
+      "type": "text",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,

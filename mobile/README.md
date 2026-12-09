@@ -224,8 +224,10 @@ The phone keeps them in `threshold_proposals`, replaced whole from each Update's
 
 - **Approving changes nothing in TrainWise.** TrainWise copies every Threshold from Intervals.icu, so approving opens a sheet, `trainwise://threshold-approved/<id>`, whose numbered steps say to set the value at Intervals.icu, where threshold power is called FTP, and Open Intervals.icu goes to its settings.
   The next Sync brings the new value in and TrainWise redrafts the plan for the Athlete to approve.
-- **The reminder.** TrainWise stops sending a Proposal once it is answered, so the phone keeps its own copy of each approval in `threshold_reminders`, which only the phone writes, and shows "Approved. One step left." in the card's place until the Threshold it copies from Intervals.icu reads as the approved value, or for 14 days.
-- **A Synthetic Athlete** has no Intervals.icu, so approving one skips that step and shows no reminder.
+- **The reminder.** TrainWise stops sending a Proposal once it is answered, so the phone keeps its own copy of each approval in `threshold_reminders`, which only the phone writes, and shows "Approved. One step left." in the card's place until the Threshold it copies from Intervals.icu changes from the value approved against, or for 14 days.
+  Each copy names its `approveThresholdProposal` Command, so one TrainWise refuses stops showing at once and goes with the next Update.
+- **A Synthetic Athlete** has no Intervals.icu, so approving one skips that step and keeps no reminder.
+  With no answer from TrainWise yet, `leavesStepAtIntervals` goes by the connection the phone remembers, so no signal never reads as synthetic.
 - **Declining** says the Threshold stays and that TrainWise asks again only once 3 more Activities show it has moved.
 
 Approving and declining save at once with no signal, as every Command does.

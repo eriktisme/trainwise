@@ -29,10 +29,12 @@ const readUpdate = (db: Database) => db.select().from(updateState).get()
  * and after, and the Workouts it sets, read from the phone so it opens offline.
  */
 export default function ThresholdProposalScreen() {
-  const { id, from } = useLocalSearchParams<{
+  const { id, from, answered } = useLocalSearchParams<{
     id: string
     /** The screen it was opened from, such as Home, for the link back. */
     from?: string
+    /** Set as the Athlete answers here, so the screen shows no "no longer waiting" while it closes. */
+    answered?: 'here'
   }>()
   const back = from ?? 'Home'
   const backTo =
@@ -41,8 +43,15 @@ export default function ThresholdProposalScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const proposal = useThresholdProposalViews().find((each) => each.id === id)
   const { approve, decline, oneStepLeft } = useThresholdAnswers()
+  const answeredHere = answered === 'here'
 
-  if (proposal === undefined || proposal.answer !== null) {
+  if (answeredHere && proposal === undefined)
+    return (
+      <Screen title="A new threshold" back={back} backTo={backTo}>
+        {null}
+      </Screen>
+    )
+  if (proposal === undefined || (proposal.answer !== null && !answeredHere)) {
     const state = screenState(false, update)
     const retry = () => void updateNow(db)
     return (
@@ -96,6 +105,7 @@ export default function ThresholdProposalScreen() {
             testID="approve-threshold-proposal-screen"
             label="Approve"
             onPress={() => {
+              router.setParams({ answered: 'here' })
               const sent = approve(proposal.id)
               // The step at Intervals.icu takes this screen's place, over the one it came from.
               if (oneStepLeft)
@@ -109,6 +119,7 @@ export default function ThresholdProposalScreen() {
             variant="outline"
             label="Decline"
             onPress={() => {
+              router.setParams({ answered: 'here' })
               const sent = decline(proposal.id)
               leave()
               return sent

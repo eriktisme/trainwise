@@ -1,5 +1,5 @@
 import type { ThresholdProposal } from '@repo/contracts'
-import { eq } from 'drizzle-orm'
+import { eq, inArray, notInArray } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
@@ -29,6 +29,10 @@ export const replaceThresholdProposals = (
   tx: PhoneDatabase,
   proposals: readonly ThresholdProposal[]
 ): void => {
+  // An approval TrainWise refused leaves nothing to set at the Provider.
+  tx.delete(schema.thresholdReminders)
+    .where(inArray(schema.thresholdReminders.commandId, refusedIds(tx)))
+    .run()
   for (const table of [
     schema.confirmedThresholdProposals,
     schema.thresholdProposals,
@@ -70,14 +74,24 @@ export const applyDeclineThresholdProposal: Apply<
   'declineThresholdProposal'
 > = (tx, { id }) => answer(tx, id, 'declined')
 
+const refusedIds = (db: PhoneDatabase) =>
+  db
+    .select({ id: schema.outbox.id })
+    .from(schema.outbox)
+    .where(eq(schema.outbox.status, 'refused'))
+    .all()
+    .map(({ id }) => id)
+
 /**
  * Keeps an approved Threshold Proposal on the phone, so the app can remind the
  * Athlete to set it at the Provider after the Update that stops sending it.
+ * `commandId` is the approval's own Command, so a refused one is forgotten.
  * A repeated approval keeps the first time.
  */
 export const rememberApproval = (
   db: PhoneDatabase,
   id: string,
+  commandId: string,
   now: Date
 ): void => {
   const row = db
@@ -89,6 +103,7 @@ export const rememberApproval = (
   db.insert(schema.thresholdReminders)
     .values({
       proposalId: row.id,
+      commandId,
       sport: row.sport,
       measure: row.measure,
       current: row.current,
@@ -103,6 +118,7 @@ export const rememberApproval = (
 export const THRESHOLD_PROPOSAL_TABLES = [
   schema.thresholdProposals,
   schema.thresholdReminders,
+  schema.outbox,
 ]
 
 /** Every Threshold Proposal on the phone, in the order TrainWise sent them. */
@@ -110,7 +126,12 @@ export const readThresholdProposals = (
   db: PhoneDatabase
 ): ThresholdProposalRow[] => db.select().from(schema.thresholdProposals).all()
 
-/** Every approval the phone still remembers, whether or not its reminder still shows. */
+/** Every approval the phone still remembers and TrainWise has not refused, whether or not its reminder still shows. */
 export const readThresholdReminders = (
   db: PhoneDatabase
-): ThresholdReminderRow[] => db.select().from(schema.thresholdReminders).all()
+): ThresholdReminderRow[] =>
+  db
+    .select()
+    .from(schema.thresholdReminders)
+    .where(notInArray(schema.thresholdReminders.commandId, refusedIds(db)))
+    .all()
