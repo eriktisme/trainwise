@@ -72,3 +72,34 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: something-hurts
+# Milder pain while the knee still rules running out keeps to the knee's rule.
+- tapOn:
+    id: something-hurts
+- extendedWaitUntil:
+    visible:
+      id: pain-form
+    timeout: 5000
+- tapOn:
+    id: pain-area-back
+- scrollUntilVisible:
+    element:
+      id: pain-severity-mild
+- tapOn:
+    id: pain-severity-mild
+- scrollUntilVisible:
+    element:
+      id: pain-moves-as-usual
+- tapOn:
+    id: pain-moves-as-usual
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+- assertVisible: Rest from running for 3 days
+- takeScreenshot: pain-carried-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: pain-done
+- tapOn:
+    id: pain-done
