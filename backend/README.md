@@ -622,6 +622,9 @@ pnpm tests:integration:affected   # the specs your changes since master reach
 pnpm tests:integration            # every spec
 ```
 
+Each Vitest worker runs its files in a lane that dev-env names after the worker, per checkout, so a second run in the same checkout would empty and stop the lanes the first is using, and leave their state files half written.
+`tests/scenarios/lanes.ts` therefore holds the checkout for the whole run, in `.dev-env/backend-integration-run.json`, and a second run prints that it waits and starts once the first ends; a run in another worktree has lanes of its own and never waits.
+
 CI runs them in its `integration tests` job: on a pull request, the specs its changes reach, from the merge base with master, and on master, every spec.
 The job, install included, is stopped after 5 minutes.
 It runs one lane at a time, because on its 2-core runner two lanes side by side slowed every file: the health spec took 11.3 seconds with its lane reset, against 9.1 with one lane.
@@ -636,9 +639,17 @@ The budget covers only what the spec decides: importing it, its own hooks and it
 It leaves out waiting for a lane slot, and the `startTestEnvironment` call that empties the lane's data, or starts the lane for the first file a lane runs.
 Postgres is emptied in place from a snapshot in about 150 ms, so most of a later file's lane reset is restarting the Workers.
 That time depends on dev-env and the machine rather than on the spec, so counting it would fail a fast spec on a slow runner.
-It stays visible: each file prints a line such as `health.integration.spec.ts: spec 2.0 s of its 10 s budget, lane reset 4.0 s.`
+It stays visible: each file prints a line such as `health.integration.spec.ts: spec 2.0 s of its 10 s budget, lane reset 4.0 s, load 0.4 per core.`
+
+The load is the machine's one-minute load average for each core.
+Above 1 the machine runs more than its cores carry, such as another worktree's tests, Metro or an iOS build, and every file slows down whatever its size, so on a laptop the budget then prints that the file went over and leaves it to CI.
+CI runs on a runner of its own, where the time says what the file costs, so there a file over the budget always fails.
 
 When a file goes over, make it faster, split it, or move what it checks into a unit test.
+
+A test waits for a positive signal, such as a row or the Import's end, through `waitForRows` and the helpers beside it, never for a fixed time.
+Each waits up to `PATIENCE_MS`, 30 seconds, from `tests/jobs.ts`; a passing test stops waiting the moment the signal comes, so the long limit costs nothing and only keeps a busy machine from failing a test the budget would have let through.
+A test that must space its steps in time, such as the burst of changes in `season-plan-debounce.integration.spec.ts`, schedules each from when the first began, so a slow request never stretches a gap.
 Raising the budget for one file only hides the cost from the next person.
 
 Nothing is retried: Vitest's `retry` is 0 for integration tests.

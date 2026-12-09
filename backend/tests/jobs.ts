@@ -1,6 +1,14 @@
 import type { TestEnvironment } from '@evandam93/dev-env'
 import { Client, type QueryResultRow } from 'pg'
 
+/*
+ * How long a test waits for a positive signal before it fails. Waiting ends
+ * as soon as the signal comes, so a passing test never spends it; it is long
+ * because a machine busy with other worktrees' tests and simulators can be
+ * several times slower, while budget.ts still holds each file to its budget.
+ */
+export const PATIENCE_MS = 30_000
+
 /** Fires one of the jobs Worker's Cron Triggers, as Cloudflare would on its schedule, at `at` or now. */
 export const runCron = async (
   environment: TestEnvironment,
@@ -22,7 +30,7 @@ export const waitForRows = async (
   ownerUrl: string,
   query: string,
   done: (rows: QueryResultRow[]) => boolean,
-  timeoutMs = 5000
+  timeoutMs = PATIENCE_MS
 ): Promise<QueryResultRow[]> => {
   const client = new Client({ connectionString: ownerUrl })
   await client.connect()

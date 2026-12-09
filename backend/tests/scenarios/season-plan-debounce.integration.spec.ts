@@ -33,14 +33,27 @@ const send = (userId: string, commands: readonly Command[]) =>
   sendCommands(environment, clerk, userId, commands)
 
 /*
- * The local wait before a change drafts is 2 seconds. Changes 1.5 seconds
- * apart keep the burst going, while the first change's own Draft, were it
- * made, would come before the last change and miss it.
+ * The local wait before a change drafts is 2 seconds. Changes that start 1.5
+ * seconds apart keep the burst going, while the first change's own Draft,
+ * were it made, would come before the last change and miss it. Each starts on
+ * that schedule however long the one before took to send, so a busy machine
+ * never stretches a gap past the wait.
  */
 const BETWEEN_CHANGES_MS = 1500
 
-const pause = () =>
-  new Promise((resolve) => setTimeout(resolve, BETWEEN_CHANGES_MS))
+const sendApart = async (
+  userId: string,
+  changes: readonly (readonly Command[])[]
+) => {
+  const startedAt = performance.now()
+  for (const [index, commands] of changes.entries()) {
+    const due = startedAt + index * BETWEEN_CHANGES_MS
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, due - performance.now()))
+    )
+    await send(userId, commands)
+  }
+}
 
 describe('a burst of changes', () => {
   it('makes one Draft, from the last of them, even when it lasts longer than the wait', async () => {
@@ -52,16 +65,10 @@ describe('a burst of changes', () => {
       command('approveSeasonPlan', { id: first }),
     ])
 
-    await send('user_changes_a_lot', [
-      command('addInterruption', busyTimeOff(away, 13)),
-    ])
-    await pause()
-    await send('user_changes_a_lot', [
-      command('changeInterruption', busyTimeOff(away, 20)),
-    ])
-    await pause()
-    await send('user_changes_a_lot', [
-      command('changeInterruption', busyTimeOff(away, 27)),
+    await sendApart('user_changes_a_lot', [
+      [command('addInterruption', busyTimeOff(away, 13))],
+      [command('changeInterruption', busyTimeOff(away, 20))],
+      [command('changeInterruption', busyTimeOff(away, 27))],
     ])
     await planInputsSettled(ownerUrl, 'user_changes_a_lot', 4)
     const versions = await seasonPlanVersionsOf(ownerUrl, 'user_changes_a_lot')
