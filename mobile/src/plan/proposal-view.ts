@@ -134,6 +134,8 @@ export const proposalView = (
     })
   }
 
+  // The Weeks each change moves load in: a Workout moved across Weeks touches both.
+  const touches = new Map<string, readonly (string | undefined)[]>()
   const changes = proposal.changes.flatMap((change, at): ProposalChange[] => {
     const before =
       change.before === null
@@ -144,6 +146,10 @@ export const proposalView = (
     if (before !== undefined) move(before, -1)
     if (change.after !== null) move(change.after, 1)
     const date = change.after?.date ?? before?.date ?? facts.today
+    touches.set(`${date}-${at}`, [
+      before === undefined ? undefined : weekOf(before.date)?.startsOn,
+      change.after === null ? undefined : weekOf(change.after.date)?.startsOn,
+    ])
     const lines =
       change.after === null
         ? undefined
@@ -168,7 +174,8 @@ export const proposalView = (
       },
     ]
   })
-  changes.sort((a, b) => a.key.localeCompare(b.key))
+  // Stable, so changes on one day keep the drafter's order.
+  changes.sort((a, b) => a.date.localeCompare(b.date))
 
   const why = proposalReasonLines(proposal.reasons, facts)
   const drafted = dayOf(proposal.draftedAt)
@@ -191,7 +198,9 @@ export const proposalView = (
       return [
         {
           label: `Week of ${formatDayOfYear(dateOf(week.startsOn), today)}`,
-          changes: changes.filter(({ date }) => weekOf(date) === week),
+          changes: changes.filter(({ key }) =>
+            touches.get(key)?.includes(week.startsOn)
+          ),
           load: {
             before: Math.round(week.trainingLoad),
             after: Math.round(week.trainingLoad + moved.load),

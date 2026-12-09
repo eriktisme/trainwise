@@ -91,7 +91,7 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
 - **Drafting.** `draftProposal` drafts one against the current Season Plan, for what adapts the plan on the server: the Missed Workout, pain, changing a Workout by hand and the Coach slices.
   The drafter names its ID, so drafting the same Proposal twice keeps one.
   No Command drafts one, so the phone can only approve or decline what TrainWise offers.
-  The one exception is `draftTestProposal`, which only the local API accepts, as it does `noop`: it drafts a Proposal shortening the next easy run or ride after today by 10 minutes, with no reasons of its own, so the app's Maestro flows can walk a Proposal before any drafter exists.
+  The one exception is `draftTestProposal`, which only the local API accepts, as it does `noop`: it drafts a Proposal shortening the next easy run or ride after today by 10 minutes that the engine accepts, with no reasons of its own, and sent again finds the one it drafted, so the app's Maestro flows can walk a Proposal before any drafter exists.
 - **Checked before it is offered.** The [Training Engine](../../engine/README.md#checking-a-change)'s `checkChange` checks the plan with the changes made: load limits and hours, hard days apart, the Athlete's days, double days and gym, Interruptions and their Restrictions, and the easy restart after time off.
   It checks them under the Athlete's inputs as they are now, not as the Version read them, so an Interruption or Restriction reported since is kept, and the Proposal stores those inputs.
   One that breaks a rule the plan kept is answered `rejected` with the rules it breaks and is never stored, so it is never offered.

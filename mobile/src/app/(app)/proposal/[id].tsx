@@ -36,6 +36,7 @@ export default function ProposalScreen() {
     from?: string
   }>()
   const back = from ?? 'Home'
+  const backTo = from === 'Plan' ? '/plan' : '/'
   const db = useDatabase()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const proposal = useProposalViews().find((each) => each.id === id)
@@ -45,7 +46,7 @@ export default function ProposalScreen() {
     const state = screenState(false, update)
     const retry = () => void updateNow(db)
     return (
-      <Screen title={TITLE} back={back}>
+      <Screen title={TITLE} back={back} backTo={backTo}>
         {state === 'offline' ? (
           <ErrorState
             title="No signal yet"
@@ -77,7 +78,8 @@ export default function ProposalScreen() {
   // Back to the card, which shows the answer until the Update after it.
   const answer = (send: (id: string) => Promise<unknown>) => () => {
     const sent = send(proposal.id)
-    router.back()
+    if (router.canGoBack()) router.back()
+    else router.replace(backTo)
     return sent
   }
 
@@ -86,6 +88,7 @@ export default function ProposalScreen() {
       title={TITLE}
       eyebrow={proposal.draftedLong}
       back={back}
+      backTo={backTo}
       footer={
         proposal.answer === null ? (
           <>

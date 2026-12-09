@@ -77,7 +77,7 @@ export const spokenChange = (change: ProposalChange): string =>
     `${change.longDay}. Was ${wasLine(change)}. Now ${nowLine(change)}.`
   )
 
-/** "This week's load goes from 235 to 210, and its time from 3 h 55 to 3 h 30." */
+/** "Week of 7 December: load from 235 to 210, time from 3 h 55 to 3 h 30." */
 export const spokenWeek = (week: ProposalView['weeks'][number]): string =>
   `${week.label}: load from ${week.load.before} to ${week.load.after}, time from ${week.time.before} to ${week.time.after}.`
 

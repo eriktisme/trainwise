@@ -170,6 +170,31 @@ describe('a Proposal in words', () => {
     ])
   })
 
+  it('lists a Workout moved across Weeks under both, and keeps the drafter’s order within a day', () => {
+    const added = Array.from({ length: 11 }, (_, n) => ({
+      before: null,
+      after: workout('2026-12-13', 'cycling', 30 + n),
+    }))
+    const moved = 'Run · 40 min · Z2'
+    const view = proposalView(
+      proposal({
+        changes: [
+          { before: EASY, after: workout('2026-12-15', 'running', 40) },
+          ...added,
+        ],
+      }),
+      current,
+      facts
+    )
+
+    expect(
+      view.weeks.map(({ changes }) => changes.map(({ after }) => after?.detail))
+    ).toEqual([
+      [...added.map((_, n) => `Ride · ${30 + n} min · Z2`), moved],
+      [moved],
+    ])
+  })
+
   it('cannot be approved once the plan on the phone is not the one it was drafted against', () => {
     expect(proposalView(proposal(), current, facts).approvable).toBe(true)
     expect(
