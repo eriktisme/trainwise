@@ -9,6 +9,7 @@ export {
   type OptionChange,
   type OptionKind,
   optionsFor,
+  optionsMaker,
   type WorkoutOption,
 } from './options'
 export { planSeason } from './plan-season'

@@ -100,18 +100,34 @@ const sameAs = (a: Workout, b: Workout): boolean => {
 
 const sizeOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.trainingLoad)
 
+// The earlier day first, then by Template, so a tie never depends on the order a Week holds its Workouts in.
+const byDay = (a: Workout, b: Workout): number =>
+  a.date !== b.date
+    ? a.date < b.date
+      ? -1
+      : 1
+    : a.kind === 'goal-event' || b.kind === 'goal-event'
+      ? 0
+      : a.template < b.template
+        ? -1
+        : a.template > b.template
+          ? 1
+          : 0
+
 // One step down for the Week: the longest steady session first, as filling a Week trims.
 const nextTrim = (
   workouts: readonly Workout[],
   trimmable: ReadonlySet<number>,
   ceiling: number
 ): { readonly index: number; readonly to: Workout } | null => {
-  const endurance = workouts.flatMap((w, index) =>
-    trimmable.has(index) &&
-    (w.kind === 'easy' || w.kind === 'long' || w.kind === 'hard')
-      ? [{ w, index }]
-      : []
-  )
+  const endurance = workouts
+    .flatMap((w, index) =>
+      trimmable.has(index) &&
+      (w.kind === 'easy' || w.kind === 'long' || w.kind === 'hard')
+        ? [{ w, index }]
+        : []
+    )
+    .toSorted((a, b) => byDay(a.w, b.w))
   const steady = endurance
     .flatMap(({ w, index }) => {
       const to = trimmedSteady(w, ceiling)

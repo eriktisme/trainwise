@@ -248,6 +248,7 @@ It decides nothing about a plan, so it needs no new engine version; a change to 
 
 A change that only takes load away, such as easing a Workout for pain or by hand, can leave the Week after it ramping faster than the load limit allows from the lower base, since that Week was planned from the old one.
 The owner decided such a change is never refused for that: `buildBackGradually(input, before, after)` trims each later Week that is now over its new ceiling and was not before, the longest easy or long session first, five minutes at a time down to 30, then hard sessions to their Template's shortest, and marks each trimmed Workout `builds-back`.
+Of two alike it trims the one on the earlier day, so the same change always gets the same trims, whatever order its Week holds them in.
 Every Week from the change on is trimmed, the Weeks it touched too, but only the Workouts the change left as they were, never one it set; a Week that cannot fit without those stays over, so the change is refused.
 A change that adds load to any Week gets no trims, so it is checked exactly as before.
 The planning context adds the trims to every Proposal it drafts, so every drafter gets them.
@@ -255,7 +256,7 @@ The planning context adds the trims to every Proposal it drafts, so every drafte
 ## Changing a Workout by hand
 
 When a Workout does not fit the day, the Athlete can change it, and TrainWise offers only the ways the engine has checked, each a Workout Option, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it.
-`optionsFor(input, plan, workout, today)` drafts every option for one Workout and checks each with `checkChange`, after [building back gradually](#building-back-gradually) where it takes load away:
+`optionsFor(input, plan, workout, today)`, or `optionsMaker(input, plan, today)` for many Workouts of one plan, which checks the plan once, drafts every option for one Workout and checks each with `checkChange`, after [building back gradually](#building-back-gradually) where it takes load away:
 
 - **Move** it to each other day of its Week (`moved`, with the day it came from).
 - **Swap** days with each other Workout of its Week (`swapped`).

@@ -15,13 +15,22 @@ export const WEEKDAYS = [
 
 export type Weekday = (typeof WEEKDAYS)[number]
 
+// Parsing a date is slow next to checking a plan, which reads each date many times.
+const NUMBERS = new Map<Day, number>()
+// Far more days than any season holds, so a long-lived Worker never grows it without end.
+const MOST_KNOWN = 20_000
+
 /** Days since 1970-01-01, so dates add and compare as whole numbers. */
 export const dayNumber = (day: Day): number => {
+  const known = NUMBERS.get(day)
+  if (known !== undefined) return known
   const parsed = Date.parse(`${day}T00:00:00Z`)
   const n = Math.round(parsed / DAY_MS)
   // Date.parse rolls 2027-02-30 over to March, so the date must read back the same.
   if (Number.isNaN(parsed) || dayOf(n) !== day)
     throw new Error(`${day} is not a calendar date.`)
+  if (NUMBERS.size >= MOST_KNOWN) NUMBERS.clear()
+  NUMBERS.set(day, n)
   return n
 }
 

@@ -243,10 +243,28 @@ export const optionsFor = (
   plan: SeasonPlan,
   workout: Workout,
   today: Day
+): WorkoutOption[] => optionsMaker(input, plan, today)(workout)
+
+/** `optionsFor` for many Workouts of one plan, which checks that plan once. */
+export const optionsMaker = (
+  input: PlanInput,
+  plan: SeasonPlan,
+  today: Day
+): ((workout: Workout) => WorkoutOption[]) => {
+  const check = changeChecker(input, plan)
+  const weeks = plan.phases.flatMap((phase) => phase.weeks)
+  return (workout) => optionsIn(input, plan, weeks, check, workout, today)
+}
+
+const optionsIn = (
+  input: PlanInput,
+  plan: SeasonPlan,
+  weeks: readonly Week[],
+  check: (after: SeasonPlan) => Violation[],
+  workout: Workout,
+  today: Day
 ): WorkoutOption[] => {
-  const week = plan.phases
-    .flatMap((phase) => phase.weeks)
-    .find((each) => each.workouts.includes(workout))
+  const week = weeks.find((each) => each.workouts.includes(workout))
   if (week === undefined || workout.kind === 'goal-event') return []
   const open = (date: Day) => date > today && date >= plan.startsOn
   if (!open(workout.date)) return []
@@ -306,8 +324,7 @@ export const optionsFor = (
         : [{ kind, changes: [{ from: workout, to }], reason: by }]
     ),
   ]
-  const check = changeChecker(input, plan)
-  const index = plan.phases.flatMap((phase) => phase.weeks).indexOf(week)
+  const index = weeks.indexOf(week)
   return drafted.map((option) => {
     const after = withChanges(plan, option.changes)
     const buildsBack = buildBackGradually(input, plan, after)

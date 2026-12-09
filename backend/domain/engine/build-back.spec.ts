@@ -107,4 +107,58 @@ describe('building back gradually', () => {
     expect(trims.some(({ from }) => from === moved)).toBe(false)
     expect(checkChange(fresh, base, applied(after, trims))).toEqual([])
   })
+
+  it('trims the same Workout of two alike whatever order its Week holds them in', () => {
+    // No history, so the first Week sets the ceiling; the long run changed leaves two alike easy runs to trim.
+    const fresh = example({ recentActivities: [] })
+    const base = planSeason(fresh)
+    const [first, second] = weeksOf(base)
+    const long = second?.workouts.find(({ kind }) => kind === 'long')
+    if (first === undefined || second === undefined || long === undefined)
+      throw new Error('The plan has no two Weeks with a long run.')
+    const gone = first.workouts.filter(({ date }) => date > '2027-01-05')
+    // A little lighter and a day earlier, so one of the two runs alike is enough to trim.
+    const shorter = {
+      ...long,
+      date: '2027-01-16',
+      trainingLoad: loadOf(long) - 4,
+    }
+    const madeWith = (order: (ws: Workout[]) => Workout[]): SeasonPlan => ({
+      ...base,
+      phases: base.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) =>
+          week === first
+            ? {
+                ...week,
+                workouts: week.workouts.filter((w) => !gone.includes(w)),
+                trainingLoad:
+                  week.trainingLoad -
+                  gone.reduce((sum, w) => sum + loadOf(w), 0),
+              }
+            : week === second
+              ? {
+                  ...week,
+                  workouts: order(
+                    week.workouts.map((w) => (w === long ? shorter : w))
+                  ),
+                  trainingLoad:
+                    week.trainingLoad - loadOf(long) + loadOf(shorter),
+                }
+              : week
+        ),
+      })),
+    })
+    const trimmed = (made: SeasonPlan) =>
+      buildBackGradually(fresh, base, made)
+        .map(({ from, to }) => `${from.date} ${loadOf(to)}`)
+        .toSorted()
+
+    expect(
+      trimmed(madeWith((ws) => ws)).filter((t) => t < '2027-01-18')
+    ).toHaveLength(1)
+    expect(trimmed(madeWith((ws) => ws.toReversed()))).toEqual(
+      trimmed(madeWith((ws) => ws))
+    )
+  })
 })
