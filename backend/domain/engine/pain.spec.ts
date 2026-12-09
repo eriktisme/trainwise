@@ -1,12 +1,11 @@
 import {
   PainArea as Areas,
   PainSeverity as Severities,
-  painEasingOf,
+  painEasings as phoneEasings,
 } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import { checkPlan } from './check'
-import { dayNumber } from './days'
 import { goalEvent, input, workoutsOf } from './examples'
 import type { PainArea, PainReport, PainSeverity } from './inputs'
 import { easePain, type PainChange, painEasings } from './pain'
@@ -58,22 +57,38 @@ describe('easing the coming days after pain', () => {
   })
 
   it('matches the copy the phone words its advice from, in @repo/contracts', () => {
-    const reports = Areas.options.flatMap((area) =>
+    const each = Areas.options.flatMap((area) =>
       Severities.options.flatMap((severity) =>
-        [false, true].map((changesMovement) =>
-          report({ area, severity, changesMovement })
-        )
+        [false, true].map((changesMovement) => ({
+          area,
+          severity,
+          changesMovement,
+        }))
       )
     )
+    // Every pair a day to a week and a day apart, so carrying on and lasting a week are both reached.
+    const reported = each.flatMap((first) =>
+      each.flatMap((second) =>
+        [0, 2, 4, 6, 8].map((later) => [
+          report({ ...first, id: 'first' }),
+          report({
+            ...second,
+            id: 'second',
+            reportedOn: `2027-01-${String(5 + later).padStart(2, '0')}`,
+          }),
+        ])
+      )
+    )
+    const lasting = [0, 3, 6, 9].map((later) =>
+      report({
+        id: `day-${later}`,
+        severity: 'mild',
+        reportedOn: `2027-01-${String(5 + later).padStart(2, '0')}`,
+      })
+    )
 
-    for (const each of reports) {
-      const [easing] = painEasings([each])
-      expect({
-        restriction: easing?.restriction,
-        days: dayNumber(easing?.until ?? '') - dayNumber(each.reportedOn) + 1,
-        seeAProfessional: easing?.seeAProfessional,
-      }).toEqual(painEasingOf(each))
-    }
+    for (const reports of [...reported, lasting])
+      expect(painEasings(reports)).toEqual(phoneEasings(reports))
   })
 
   it('lengthens a Restriction when pain is reported again, and never lifts it', () => {

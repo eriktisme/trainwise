@@ -1,4 +1,4 @@
-import type { PainArea, PainSeverity } from '@repo/contracts'
+import type { PainArea, PainReport, PainSeverity } from '@repo/contracts'
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
@@ -7,8 +7,9 @@ import Animated from 'react-native-reanimated'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { outbox, updateState } from '@/db/schema'
+import { outbox, painReports, updateState } from '@/db/schema'
 import { newId, saveChange } from '@/outbox/send'
+import { dayOf } from '@/plan/days'
 import { PROPOSAL_TABLES, readProposals } from '@/plan/proposals'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { updateNow } from '@/update/background'
@@ -55,20 +56,24 @@ type PainEdit =
  * as closed choices, then what to do, at once and with no signal, and the
  * Proposal that eases the coming days once it arrives.
  */
-export function PainSheet() {
+export function PainSheet({ from }: { readonly from: string }) {
   const db = useDatabase()
   const [draft, edit] = useActionState(
     (current: PainDraft, change: PainEdit): PainDraft => {
       if (change !== 'send') return { ...current, ...change }
+      // A second tap before the answer shows would report the same pain twice.
+      if (current.sent !== undefined) return current
       const reported = reportedOf(current)
       if (reported === undefined) return { ...current, tried: true }
-      const sent = { id: newId(), ...reported }
-      saveChange(db, { name: 'reportPain', payload: sent })
+      const payload = { id: newId(), ...reported }
+      const earlier = readPainReports(db)
+      saveChange(db, { name: 'reportPain', payload })
+      const sent = { ...payload, reportedOn: dayOf(new Date()) }
       // Reporting pain is not a refusal, so it is the saved-form tap, never the warning.
       saved()
-      const advice = painAdvice(reported)
+      const advice = painAdvice(sent, earlier)
       AccessibilityInfo.announceForAccessibility(
-        `${advice.title}. ${advice.urgent ?? ''}`
+        [advice.title, advice.urgent].filter(Boolean).join('. ')
       )
       // The Proposal it drafts arrives with an Update.
       void updateNow(db)
@@ -79,7 +84,7 @@ export function PainSheet() {
   const change = (next: PainEdit) => startTransition(() => edit(next))
 
   if (draft.sent !== undefined)
-    return <PainAnswer painId={draft.sent.id} reported={draft.sent} />
+    return <PainAnswer sent={draft.sent} from={from} />
 
   const problems = problemsOf(draft)
   return (
@@ -149,26 +154,29 @@ export function PainSheet() {
 }
 
 const readOutbox = (db: Database) => db.select().from(outbox).all()
+const readPainReports = (db: Database) => db.select().from(painReports).all()
+const PAIN_REPORT_TABLES = [painReports]
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 const OUTBOX_TABLES = [outbox]
 const done = () => router.back()
 const UPDATE_TABLES = [updateState]
 
 function PainAnswer({
-  painId,
-  reported,
+  sent,
+  from,
 }: {
-  readonly painId: string
-  readonly reported: Parameters<typeof painAdvice>[0]
+  readonly sent: PainReport
+  readonly from: string
 }) {
   const still = useReduceMotion()
   const proposals = useLiveQuery(readProposals, PROPOSAL_TABLES)
   const sending = useLiveQuery(readOutbox, OUTBOX_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
-  const advice = painAdvice(reported)
+  const reports = useLiveQuery(readPainReports, PAIN_REPORT_TABLES)
+  const advice = painAdvice(sent, reports)
   const coming = comingDaysOf({
-    painId,
+    painId: sent.id,
     proposals,
     outbox: sending,
     failure: update?.failure ?? null,
@@ -232,7 +240,10 @@ function PainAnswer({
             testID="see-the-change"
             label="See the change"
             onPress={() =>
-              router.replace(`/proposal/${coming.proposalId}?from=Home`)
+              router.replace({
+                pathname: '/proposal/[id]',
+                params: { id: coming.proposalId, from },
+              })
             }
           />
           <Button

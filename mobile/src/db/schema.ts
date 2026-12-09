@@ -4,6 +4,8 @@ import type {
   HeartRatePace,
   GoalEventSport,
   InterruptionType,
+  PainArea,
+  PainSeverity,
   PlannedExercise,
   PlannedPhase,
   PlannedReason,
@@ -455,3 +457,20 @@ export const thresholdReminders = sqliteTable('threshold_reminders', {
   provider: text('provider').notNull(),
   approvedAt: integer('approved_at', { mode: 'timestamp_ms' }).notNull(),
 })
+const painReportColumns = () => ({
+  id: text('id').primaryKey(),
+  /** The Athlete's own day, YYYY-MM-DD. */
+  reportedOn: text('reported_on').notNull(),
+  area: text('area').$type<PainArea>().notNull(),
+  severity: text('severity').$type<PainSeverity>().notNull(),
+  changesMovement: integer('changes_movement', { mode: 'boolean' }).notNull(),
+})
+
+/** The last four weeks of Pain Reports, with unsent ones on top, so new pain is answered with the stricter rule of any still running. */
+export const painReports = sqliteTable('pain_reports', painReportColumns())
+
+/** The Pain Reports as TrainWise last sent them, which `painReports` is rebuilt from. */
+export const confirmedPainReports = sqliteTable(
+  'confirmed_pain_reports',
+  painReportColumns()
+)

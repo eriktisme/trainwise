@@ -184,7 +184,12 @@ export default function WorkoutScreen() {
           testID="something-hurts"
           variant="outline"
           label="Something hurts"
-          onPress={() => router.push('/pain')}
+          onPress={() =>
+            router.push({
+              pathname: '/pain',
+              params: { from: workoutTitle(workout, undefined) },
+            })
+          }
         />
       ) : null}
     </Screen>

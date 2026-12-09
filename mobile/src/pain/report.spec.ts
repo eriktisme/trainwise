@@ -56,6 +56,12 @@ describe('the coming days after reporting pain', () => {
     })
   })
 
+  it('stops waiting once the Update that should bring it fails', () => {
+    expect(comingDaysOf(facts({ failure: 'failed' }))).toEqual({
+      state: 'failed',
+    })
+  })
+
   it('finds the Proposal that eases this report, not one for another', () => {
     expect(
       comingDaysOf(facts({ proposals: [easing('another'), easing(PAIN)] }))

@@ -55,7 +55,11 @@ import type { PainArea, PainSeverity } from './domain/pain'
 import type { WorkoutChange } from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
-import { type SeasonPlanAnswer, todayFor } from './domain/season-plan'
+import {
+  daysBefore,
+  type SeasonPlanAnswer,
+  todayFor,
+} from './domain/season-plan'
 
 export type {
   Answer,
@@ -231,6 +235,15 @@ export const reportPain = async (
     { ...report, reportedOn: todayFor(createdAt, await timeZoneOf(athlete)) }
   )
 }
+
+/** Four weeks reach every earlier report the pain rule can carry on or count as lasting a week. */
+const PAIN_HISTORY_DAYS = 28
+
+/** The Athlete's Pain Reports of the last four weeks, for the phone to say what to do about new pain with no signal. */
+export const recentPainReportsOf = async (athlete: AthleteScope) =>
+  postgresAthletesPainReports(athlete).since(
+    daysBefore(await todayOf(athlete), PAIN_HISTORY_DAYS)
+  )
 
 /**
  * Answers the Missed Workouts of the Week holding `day` together, in one

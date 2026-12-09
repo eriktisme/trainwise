@@ -1,8 +1,8 @@
 import type {
   PainArea,
+  PainReport,
   PainSeverity,
   PlannedTradeOff,
-  ReportPain,
 } from '@repo/contracts'
 
 import type { PainReported } from './advice'
@@ -14,7 +14,8 @@ export interface PainDraft {
   readonly changesMovement: boolean | undefined
   /** True once Tell TrainWise was pressed, so a missing answer says so only then. */
   readonly tried: boolean
-  readonly sent: ReportPain | undefined
+  /** Dated by the phone, as the API dates it from when the Command was made. */
+  readonly sent: PainReport | undefined
 }
 
 export const NEW_DRAFT: PainDraft = {
@@ -61,6 +62,7 @@ export const reportedOf = (draft: PainDraft): PainReported | undefined => {
 export type ComingDays =
   | { readonly state: 'waiting' }
   | { readonly state: 'offline' }
+  | { readonly state: 'failed' }
   | { readonly state: 'refused' }
   | { readonly state: 'arrived'; readonly proposalId: string }
   | { readonly state: 'nothing to change' }
@@ -92,7 +94,8 @@ const namesPain = (payload: unknown, painId: string) =>
 /**
  * The Proposal names the Pain Report in its `pain-eased` reason. Once the
  * report has left the outbox, an Update has brought TrainWise's answer, so
- * no Proposal by then means none is coming.
+ * no Proposal by then means none is coming: nothing needed easing, or the
+ * plan could not be changed, which the phone cannot tell apart.
  */
 export const comingDaysOf = ({
   painId,
@@ -114,7 +117,10 @@ export const comingDaysOf = ({
   if (sending === undefined)
     return { state: hasPlan ? 'nothing to change' : 'no plan' }
   if (sending.status === 'refused') return { state: 'refused' }
-  return { state: failure === 'offline' ? 'offline' : 'waiting' }
+  // Rate limited is a short wait the next Update ends, as Last updated treats it.
+  if (failure === null || failure === 'rate limited')
+    return { state: 'waiting' }
+  return { state: failure === 'offline' ? 'offline' : 'failed' }
 }
 
 export const COMING_DAYS_WORDS: Readonly<
@@ -126,8 +132,10 @@ export const COMING_DAYS_WORDS: Readonly<
     'No signal. Your report is saved on this phone, and TrainWise eases your coming days once you are back online.',
   refused:
     'TrainWise could not take this report. Home says why, under A change was not saved.',
+  failed:
+    'TrainWise could not ease your coming days just now. Your report is saved on this phone, and TrainWise tries again later.',
   'nothing to change':
-    'Nothing in your coming days needs to change. TrainWise keeps to this in every plan it makes.',
+    'No change to your plan came with this report. Keep to the advice above, whatever your plan shows. TrainWise keeps to it in every plan it makes.',
   'no plan':
     'You have no season plan yet. When TrainWise makes one, it keeps to this.',
 }

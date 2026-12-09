@@ -100,7 +100,8 @@ export {
 export {
   PainArea,
   type PainEasing,
-  painEasingOf,
+  painEasings,
+  PainReport,
   PainSeverity,
   ReportPain,
 } from './pain'

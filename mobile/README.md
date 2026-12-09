@@ -525,9 +525,11 @@ Something hurts sits under Today on Home, and at the end of today's and later Wo
 - **What to do, at once.** The same sheet then says what to do, in fixed words that name no condition, from `painAdvice` in `src/pain/advice.ts`, so it shows with no signal.
   Severe pain, pain that changes how they move and pain in the chest lead with Stop training, and see a professional; chest pain also says to call the local emergency number if it came on suddenly or with short breath, dizziness or faintness.
   The rest say how long to rest from running or keep it easy, what to do today, since a Proposal never changes today, and to see a doctor or physiotherapist if it still hurts in a week or gets worse.
-  The days and Restrictions come from `painEasingOf` in [`@repo/contracts`](../packages/contracts/README.md), a copy of the Training Engine's rule that the engine's spec checks against its own; pain reported again for a week is left to the Proposal, which only the engine can see.
-- **The coming days.** Under the advice, `comingDaysOf` in `src/pain/report.ts` follows the Proposal that eases them, which names the report in its `pain-eased` reason: waiting, under `Waiting`, then See the change, which opens it.
-  With no signal it says the report is saved and goes once back online; once an Update brings no Proposal for it, it says nothing needs to change, or that the next plan keeps to it.
+  The days and Restrictions come from `painEasings` in [`@repo/contracts`](../packages/contracts/README.md), a copy of the Training Engine's rule that the engine's spec checks against its own, run over every Pain Report on the phone, so new pain keeps to the stricter rule of any earlier pain still running, and pain reported for a week stops training, as the plan will.
+  The phone holds the last four weeks of them in `pain_reports`, which Updates fill and `reportPain` adds to until one confirms it, as any change is replayed.
+- **The coming days.** Under the advice, `comingDaysOf` in `src/pain/report.ts` follows the Proposal that eases them, which names the report in its `pain-eased` reason: waiting, under `Waiting`, then See the change, which opens it with the screen the sheet was opened over, Home or the Workout, as its way back.
+  With no signal it says the report is saved and goes once back online, and when an Update fails it says TrainWise tries again later.
+  Once an Update brings no Proposal for it, it says none came and to keep to the advice whatever the plan shows, never that nothing needs to change, since the phone cannot tell nothing to ease from a plan that could not be changed; with no plan, it says the next plan keeps to it.
 
 `maestro/pain.yaml` reports pain from Home and reads the answer.
 

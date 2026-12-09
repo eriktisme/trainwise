@@ -63,6 +63,7 @@ import {
 import {
   goalEventsOf,
   proposalsOf,
+  recentPainReportsOf,
   seasonPlansOf,
   thresholdProposalsOf,
   workoutOptionsOf,
@@ -383,6 +384,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     deliveries,
     missedWorkouts,
     proposals,
+    painReports,
     workoutOptions,
     thresholdProposals,
     athleteId,
@@ -419,6 +421,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           ? []
           : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
       proposals: await proposalsOf(scope),
+      painReports: await recentPainReportsOf(scope),
       // Checking every option costs CPU, so only an Update's last page carries them.
       workoutOptions: page.hasMore ? null : await workoutOptionsOf(scope),
       // Evidence still arrives while an Import runs, so only the last page carries them.
@@ -495,6 +498,16 @@ v1.get('/updates', updatesBudget, async (c) => {
         ...(reasons.length === 0 ? {} : { reasons: [...reasons] }),
       })),
       proposals: proposalsForPhone(proposals, athleteId),
+      // Field by field, so nothing but the closed choices and the day leaves for the phone.
+      painReports: painReports.map(
+        ({ id, reportedOn, area, severity, changesMovement }) => ({
+          id,
+          reportedOn,
+          area,
+          severity,
+          changesMovement,
+        })
+      ),
       ...(workoutOptions === null
         ? {}
         : {

@@ -4,6 +4,7 @@ import type {
   ChosenSports,
   ImportProgress,
   Interruption,
+  PainReport,
   MissedWorkout,
   WorkoutOptions,
   Thresholds,
@@ -140,6 +141,16 @@ const replaceInterruptions = (
   for (const table of [schema.confirmedInterruptions, schema.interruptions]) {
     clearTable(tx, table)
     for (const row of rows) tx.insert(table).values(row).run()
+  }
+}
+
+const replacePainReports = (
+  tx: PhoneDatabase,
+  reports: readonly PainReport[]
+): void => {
+  for (const table of [schema.confirmedPainReports, schema.painReports]) {
+    clearTable(tx, table)
+    for (const report of reports) tx.insert(table).values(report).run()
   }
 }
 
@@ -307,6 +318,7 @@ export const storePage = (
       replaceThresholdProposals(tx, page.thresholdProposals)
     if (page.workoutOptions !== undefined)
       replaceWorkoutOptions(tx, page.workoutOptions, now)
+    if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

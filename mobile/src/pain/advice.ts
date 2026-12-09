@@ -1,6 +1,8 @@
 import {
   type PainArea,
-  painEasingOf,
+  type PainEasing,
+  painEasings,
+  type PainReport,
   type PainSeverity,
   type ReportPain,
 } from '@repo/contracts'
@@ -60,21 +62,44 @@ export interface PainAdvice {
 const LATER =
   'If it still hurts in a week, or it gets worse, see a doctor or physiotherapist.'
 
-const whyStop = ({ area, severity }: PainReported): string => {
+const whyStop = (
+  { area, severity, changesMovement }: PainReported,
+  { lengthens }: PainEasing
+): string => {
   if (area === 'chest') return 'You said it is in your chest.'
   if (severity === 'severe') return 'You said the pain is severe.'
-  return 'You said it changes how you move.'
+  if (changesMovement) return 'You said it changes how you move.'
+  if (lengthens !== null)
+    return 'Pain you reported earlier still rules training out.'
+  return 'You have reported pain for a week.'
 }
 
-export const painAdvice = (report: PainReported): PainAdvice => {
-  const { restriction, days } = painEasingOf(report)
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const daysOf = ({ from, until }: PainEasing) =>
+  Math.round((Date.parse(until) - Date.parse(from)) / DAY_MS) + 1
+
+/**
+ * What to do about `report`, with the stricter rule of any earlier Pain
+ * Report on the phone still running, as the Training Engine eases the plan.
+ */
+export const painAdvice = (
+  report: PainReport,
+  earlier: readonly PainReport[]
+): PainAdvice => {
+  const easing = painEasings([
+    ...earlier.filter(({ id }) => id !== report.id),
+    report,
+  ]).find(({ pain }) => pain === report.id) as PainEasing
+  const { restriction } = easing
+  const days = daysOf(easing)
   const told = `You told TrainWise: ${AREA_NAMES[report.area].toLowerCase()}, ${report.severity}, ${report.changesMovement ? 'it changes how you move' : 'you move as usual'}.`
   if (restriction === 'no-training')
     return {
       stop: true,
       told,
       title: 'Stop training, and see a professional',
-      body: `${whyStop(report)} Rest until a doctor or physiotherapist has looked at it, even if your plan still shows a workout.`,
+      body: `${whyStop(report, easing)} Rest until a doctor or physiotherapist has looked at it, even if your plan still shows a workout.`,
       urgent:
         report.area === 'chest'
           ? 'If it came on suddenly, or you feel short of breath, dizzy or faint, call your local emergency number now.'

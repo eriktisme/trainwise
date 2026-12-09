@@ -119,7 +119,7 @@ export default function Home() {
               testID="something-hurts"
               title="Something hurts"
               detail="Tell TrainWise, and it eases your coming days"
-              onPress={() => router.push('/pain')}
+              onPress={() => router.push('/pain?from=Home')}
               last
             />
             {plan.glance === undefined ? null : (
