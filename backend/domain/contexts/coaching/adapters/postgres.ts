@@ -54,7 +54,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
     }),
   start: (turn, staleBefore) =>
     asAthlete(async ({ tx, athleteId }) => {
-      const held = await tx
+      const added = await tx
         .insert(turns)
         .values({
           id: turn.id,
@@ -62,18 +62,23 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           conversationId: turn.conversationId,
           question: turn.question,
         })
-        // Takes over only the Athlete's own turn, still unanswered by a request that died.
-        .onConflictDoUpdate({
-          target: turns.id,
-          set: { startedAt: sql`now()`, answer: '', toolCalls: [] },
-          setWhere: and(
+        .onConflictDoNothing()
+        .returning({ id: turns.id })
+      if (added.length === 1) return true
+      // An update, not ON CONFLICT DO UPDATE, so another Athlete's turn is simply not seen rather than an error.
+      const taken = await tx
+        .update(turns)
+        .set({ startedAt: sql`now()`, answer: '', toolCalls: [] })
+        .where(
+          and(
             eq(turns.athleteId, athleteId),
+            eq(turns.id, turn.id),
             isNull(turns.outcome),
             lt(turns.startedAt, staleBefore)
-          ),
-        })
+          )
+        )
         .returning({ id: turns.id })
-      return held.length === 1
+      return taken.length === 1
     }),
   spend: (id, micros) =>
     asAthlete(async ({ tx, athleteId }) => {

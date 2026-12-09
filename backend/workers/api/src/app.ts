@@ -1,6 +1,7 @@
 import {
   AskCoach,
   Athlete,
+  CoachEnding,
   CoachEvent,
   COMMAND_PAYLOADS,
   CommandAnswers,
@@ -562,17 +563,16 @@ v1.post('/coach/messages', coachBudget, async (c) => {
   const message = AskCoach.safeParse(await c.req.json().catch(() => null))
   if (!message.success) return c.json({ error: 'invalid message' }, 400)
   const pattern = c.req.routePath
-  return streamSSE(
-    c,
-    async (stream) => {
-      let written = Promise.resolve()
-      const emit = (event: CoachEvent) => {
-        const data = JSON.stringify(CoachEvent.parse(event))
-        written = written.then(() =>
-          stream.writeSSE({ event: event.type, data })
-        )
-      }
-      const outcome = await askCoach(
+  // Faults are caught inside, since streamSSE's own handler would send the error's message to the phone.
+  return streamSSE(c, async (stream) => {
+    let written = Promise.resolve()
+    const emit = (event: CoachEvent) => {
+      const data = JSON.stringify(CoachEvent.parse(event))
+      written = written.then(() => stream.writeSSE({ event: event.type, data }))
+    }
+    let outcome: CoachEnding
+    try {
+      outcome = await askCoach(
         (work) => asSignedInAthlete(c, work),
         {
           claude: claudeClient({
@@ -591,17 +591,14 @@ v1.post('/coach/messages', coachBudget, async (c) => {
         message.data,
         emit
       )
-      await written
-      log({ service: SERVICE, event: 'coach answered', reason: outcome })
-    },
-    async (error, stream) => {
+    } catch (error) {
       reportCoachFault(error, pattern)
-      await stream.writeSSE({
-        event: 'done',
-        data: JSON.stringify({ type: 'done', outcome: 'failed' }),
-      })
+      emit({ type: 'done', outcome: 'failed' })
+      outcome = 'failed'
     }
-  )
+    await written
+    log({ service: SERVICE, event: 'coach answered', reason: outcome })
+  })
 })
 
 v1.post('/noop', async (c) => {
