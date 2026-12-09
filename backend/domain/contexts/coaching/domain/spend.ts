@@ -17,9 +17,12 @@ interface Price {
 // Millionths of a dollar per token, from Anthropic's price list; a cache write lasts the default 5 minutes.
 const PRICES: Readonly<Record<string, Price>> = {
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  // The models the server-side fallback may answer with.
+  'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+  'claude-opus-4-8': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
 }
 
-// A fallback model is priced as the dearest one could be, so spend is never counted short.
+// A model not listed is priced as the dearest fallback, so spend is never counted short.
 const UNLISTED: Price = {
   input: 5,
   output: 25,
@@ -27,22 +30,54 @@ const UNLISTED: Price = {
   cacheWrite: 6.25,
 }
 
-/** The tokens one call to the model used, as its answer reports them. */
-export interface Usage {
+interface Tokens {
   readonly input_tokens: number
   readonly output_tokens: number
   readonly cache_read_input_tokens?: number | null
   readonly cache_creation_input_tokens?: number | null
 }
 
-/** What one call to the model cost, in millionths of a dollar, rounded up. */
-export const costOf = (model: string, usage: Usage): number => {
+/** The tokens one call to the model used, as its answer reports them. */
+export interface Usage extends Tokens {
+  /** Each attempt within the call, by the model that ran it. */
+  readonly iterations?:
+    | readonly (Tokens & {
+        readonly model?: string | null
+      })[]
+    | null
+}
+
+/** One call to the model as it answered, or as far as it got. */
+export interface Called {
+  /** The model that answered it. */
+  readonly model: string
+  readonly usage: Usage
+}
+
+const priced = (model: string, tokens: Tokens): number => {
   const price = PRICES[model] ?? UNLISTED
+  return (
+    tokens.input_tokens * price.input +
+    tokens.output_tokens * price.output +
+    (tokens.cache_read_input_tokens ?? 0) * price.cacheRead +
+    (tokens.cache_creation_input_tokens ?? 0) * price.cacheWrite
+  )
+}
+
+/**
+ * What one call to the model cost, in millionths of a dollar, rounded up.
+ * The top-level usage covers only the attempt that answered, so a call the
+ * fallback finished is priced from its iterations, each at its own model.
+ */
+export const costOf = ({ model, usage }: Called): number => {
+  const attempts = usage.iterations ?? []
   return Math.ceil(
-    usage.input_tokens * price.input +
-      usage.output_tokens * price.output +
-      (usage.cache_read_input_tokens ?? 0) * price.cacheRead +
-      (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite
+    attempts.length === 0
+      ? priced(model, usage)
+      : attempts.reduce(
+          (sum, attempt) => sum + priced(attempt.model ?? model, attempt),
+          0
+        )
   )
 }
 

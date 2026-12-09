@@ -3,6 +3,15 @@ import type { Hono } from 'hono'
 /** What each call to the fake Claude reports it used. */
 export const FAKE_USAGE = { input_tokens: 1000, output_tokens: 100 } as const
 
+/** The model the fake Claude falls back to when told to, as the API's server-side fallback would. */
+export const FAKE_FALLBACK_MODEL = 'claude-opus-4-8'
+
+/** What the declined attempt of a fallback reports it used, before the fallback model answers. */
+export const FAKE_DECLINED_USAGE = {
+  input_tokens: 1000,
+  output_tokens: 50,
+} as const
+
 /** The gateway token the local API sends to the fake Claude; never a real one. */
 export const FAKE_GATEWAY_TOKEN = 'local-only-gateway-token'
 
@@ -37,12 +46,16 @@ type Reply =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'tool'; readonly name: string; readonly input: unknown }
   | { readonly kind: 'refusal' }
+  | { readonly kind: 'fallback' }
+  | { readonly kind: 'fail' }
 
 /*
  * Answers as a script in the Athlete's last message says, so a test can
  * drive the Coach's tools without a model: `call [{"name": ..., "input":
  * ...}, ...]` calls each tool in turn and then answers with what they
- * returned, with a step named `refuse` refusing there, `refuse` refuses, and anything else is answered in a sentence.
+ * returned, with a step named `refuse` refusing there, `refuse` refuses,
+ * `fall back` is declined part-way and answered by another model, `fail`
+ * breaks off part-way, and anything else is answered in a sentence.
  */
 export const replyTo = (messages: readonly Message[]): Reply => {
   const lastAsked = messages.findLastIndex(
@@ -51,6 +64,8 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   const asked = textOf(messages[lastAsked]?.content ?? '')
   const results = messages.slice(lastAsked + 1).filter(isToolResults)
   if (asked === 'refuse') return { kind: 'refusal' }
+  if (asked === 'fall back') return { kind: 'fallback' }
+  if (asked === 'fail') return { kind: 'fail' }
   if (!asked.startsWith('call '))
     return { kind: 'text', text: `You asked: ${asked}` }
   const calls = JSON.parse(asked.slice('call '.length)) as {
@@ -72,8 +87,80 @@ export const replyTo = (messages: readonly Message[]): Reply => {
 const event = (data: object) =>
   `event: ${(data as { type: string }).type}\ndata: ${JSON.stringify(data)}\n\n`
 
+const messageStart = (model: string) =>
+  event({
+    type: 'message_start',
+    message: {
+      id: `msg_${crypto.randomUUID()}`,
+      type: 'message',
+      role: 'assistant',
+      model,
+      content: [],
+      stop_reason: null,
+      stop_sequence: null,
+      usage: { input_tokens: FAKE_USAGE.input_tokens, output_tokens: 0 },
+    },
+  })
+
+const textBlock = (index: number, text: string) =>
+  [
+    event({
+      type: 'content_block_start',
+      index,
+      content_block: { type: 'text', text: '' },
+    }),
+    event({
+      type: 'content_block_delta',
+      index,
+      delta: { type: 'text_delta', text },
+    }),
+    event({ type: 'content_block_stop', index }),
+  ].join('')
+
 /** The stream the Messages API would send for the reply. */
 export const streamOf = (model: string, reply: Reply): string => {
+  if (reply.kind === 'fail')
+    return [
+      messageStart(model),
+      textBlock(0, 'Tuesday is easy because'),
+      event({
+        type: 'error',
+        error: { type: 'overloaded_error', message: 'Overloaded' },
+      }),
+    ].join('')
+  // Declined mid-stream: the partial stays, a fallback block marks the switch, and only the iterations name both models.
+  if (reply.kind === 'fallback')
+    return [
+      messageStart(model),
+      textBlock(0, 'Tuesday is easy '),
+      event({
+        type: 'content_block_start',
+        index: 1,
+        content_block: {
+          type: 'fallback',
+          from: { model },
+          to: { model: FAKE_FALLBACK_MODEL },
+        },
+      }),
+      event({ type: 'content_block_stop', index: 1 }),
+      textBlock(2, 'because Monday was long.'),
+      event({
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn', stop_sequence: null },
+        usage: {
+          ...FAKE_USAGE,
+          iterations: [
+            { type: 'message', model, ...FAKE_DECLINED_USAGE },
+            {
+              type: 'fallback_message',
+              model: FAKE_FALLBACK_MODEL,
+              ...FAKE_USAGE,
+            },
+          ],
+        },
+      }),
+      event({ type: 'message_stop' }),
+    ].join('')
   const block =
     reply.kind === 'tool'
       ? {
@@ -102,19 +189,7 @@ export const streamOf = (model: string, reply: Reply): string => {
         ? 'refusal'
         : 'end_turn'
   return [
-    event({
-      type: 'message_start',
-      message: {
-        id: `msg_${crypto.randomUUID()}`,
-        type: 'message',
-        role: 'assistant',
-        model,
-        content: [],
-        stop_reason: null,
-        stop_sequence: null,
-        usage: { input_tokens: FAKE_USAGE.input_tokens, output_tokens: 0 },
-      },
-    }),
+    messageStart(model),
     event({
       type: 'content_block_start',
       index: 0,

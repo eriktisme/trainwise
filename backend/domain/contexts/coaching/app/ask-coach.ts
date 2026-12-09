@@ -10,6 +10,7 @@ import type {
 
 import { INSTRUCTIONS, turnNote } from '../domain/instructions'
 import {
+  type Called,
   COACH_MODEL,
   costOf,
   crossesAlert,
@@ -70,6 +71,15 @@ export const askCoach = async (
   }
   const monthStart = monthStartOf(now)
   let spent = await ports.turns.spentSince(monthStart)
+  const count = async (called: Called) => {
+    await ports.turns.spend(ask.id, costOf(called))
+    // Read again rather than added up here, so a message answered alongside counts too.
+    const before = spent
+    spent = await ports.turns.spentSince(monthStart)
+    if (crossesAlert(before, spent)) ports.nearCap()
+  }
+  // The call being streamed, until what it used is counted.
+  let open: { readonly currentMessage: Called | undefined } | undefined
   const question: BetaMessageParam = { role: 'user', content: ask.text }
   const toolCalls: ToolCall[] = []
   let answer = ''
@@ -111,6 +121,7 @@ export const askCoach = async (
       })
       let unanswered = false
       for await (const stream of runner) {
+        open = stream
         for await (const event of stream)
           if (
             event.type === 'content_block_delta' &&
@@ -120,11 +131,8 @@ export const askCoach = async (
             emit({ type: 'text', text: event.delta.text })
           }
         const message = await stream.finalMessage()
-        await ports.turns.spend(ask.id, costOf(message.model, message.usage))
-        // Read again rather than added up here, so a message answered alongside counts too.
-        const before = spent
-        spent = await ports.turns.spentSince(monthStart)
-        if (crossesAlert(before, spent)) ports.nearCap()
+        open = undefined
+        await count(message)
         const calls = message.content.flatMap((block) =>
           block.type === 'tool_use' ? [block.name] : []
         )
@@ -164,6 +172,9 @@ export const askCoach = async (
   } catch (error) {
     ports.failed(error)
     outcome = 'failed'
+    // Anthropic bills what a call used before it broke off.
+    const seen = open?.currentMessage
+    if (seen !== undefined) await count(seen).catch(ports.failed)
   }
   await ports.turns.finish(ask.id, {
     answer,

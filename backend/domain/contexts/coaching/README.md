@@ -16,7 +16,7 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    At or past the Spend Cap it says so, with the day it resets, and does not call the model.
 3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the spend left, so the Coach can keep a short answer short when little is left.
 4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times, streaming the answer's text as it comes.
-5. After each call it records what the call cost, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
+5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 
 Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
@@ -58,9 +58,11 @@ When the Coach drafts one, the stream says so with a `proposal` event, and the n
 
 ## The Spend Cap
 
-Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at the model's list prices.
+Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at the list prices of the model that ran it.
+A call the fallback finished bills both models, the one that declined and the one that answered, so it is priced from its `usage.iterations`, each attempt at its own model's prices; a model missing from the list is priced as the dearest the fallback could be.
+A call that breaks off part-way is billed for what it used, so it counts the usage its stream had reported when it stopped.
+That is often only the input, since the output is reported at the end, so the cap can still count slightly less than Anthropic bills.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
-A call that fails part-way may have spent without saying how much, so the cap counts slightly less than Anthropic bills.
 
 ## What is kept
 

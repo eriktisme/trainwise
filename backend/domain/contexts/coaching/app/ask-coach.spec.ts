@@ -205,6 +205,25 @@ describe('asking the Coach', () => {
     expect(nearCap).toHaveBeenCalledTimes(1)
   })
 
+  it('counts both models of a call the fallback finished, each at its own price', async () => {
+    const { ask } = coach()
+
+    const { outcome, turn } = await ask('fall back')
+
+    expect(outcome).toBe('answered')
+    // Claude Opus 5.5 declined after 1,000 in and 50 out; Claude Opus 4.8 answered with 1,000 in and 100 out.
+    expect(turn?.cost).toBe(1000 * 4 + 50 * 20 + 1000 * 5 + 100 * 25)
+  })
+
+  it('counts what a call that broke off part-way had used', async () => {
+    const { ask } = coach()
+
+    const { outcome, turn } = await ask('fail')
+
+    expect(outcome).toBe('failed')
+    expect(turn?.cost).toBe(1000 * 4)
+  })
+
   it('sends a message already answered back as it was kept, without asking the model again', async () => {
     const { ask, requests } = coach()
     const first = await ask('Why is Tuesday easy?', 'message')
