@@ -9,12 +9,16 @@ import { v7 as uuidv7 } from 'uuid'
 
 import { callApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
+import { refused } from '@/ui/haptics'
 
 import { type SendOutcome, saveCommand } from './outbox'
 import { createSender, type Sender } from './sender'
 
 /** A UUIDv7 for a Command or a record the phone makes, from the phone's secure random source. */
 export const newId = (): string => uuidv7({ random: getRandomBytes(16) })
+
+const isRefused = ({ status }: { readonly status: string }) =>
+  status === 'refused'
 
 const senders = new WeakMap<Database, Sender>()
 
@@ -23,11 +27,15 @@ const senderOf = (db: Database): Sender => {
   if (sender === undefined) {
     sender = createSender({
       db,
-      post: (commands) =>
-        callApi('/v1/commands', CommandAnswers, {
+      post: async (commands) => {
+        const result = await callApi('/v1/commands', CommandAnswers, {
           method: 'POST',
           body: { commands },
-        }),
+        })
+        // The Athlete feels it as the change leaves the screen and ChangesNotice says why.
+        if (result.ok && result.data.answers.some(isRefused)) refused()
+        return result
+      },
     })
     senders.set(db, sender)
     onClose(db, sender.stop)

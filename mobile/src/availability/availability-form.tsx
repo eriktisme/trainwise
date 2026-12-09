@@ -9,6 +9,7 @@ import { availability as availabilityTable } from '@/db/schema'
 import { formatHours } from '@/format/format'
 import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
+import { refused } from '@/ui/haptics'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { stacks } from '@/ui/layout'
 import { FieldProblem } from '@/ui/field-problem'
@@ -84,6 +85,8 @@ function Section({
 interface AvailabilityFormProps {
   readonly saveLabel: string
   readonly onSaved: () => void
+  /** Shown under the Save button once saved, such as a `SavedMark`. */
+  readonly saved?: ReactNode
 }
 
 /**
@@ -106,6 +109,7 @@ function AvailabilityFields({
   held,
   saveLabel,
   onSaved,
+  saved,
 }: AvailabilityFormProps & { readonly held: Availability | undefined }) {
   const db = useDatabase()
   const { fontScale } = useWindowDimensions()
@@ -127,6 +131,7 @@ function AvailabilityFields({
 
   const save = () => {
     if (problem !== undefined) {
+      refused()
       change({ kind: 'tried' })
       return
     }
@@ -224,7 +229,10 @@ function AvailabilityFields({
         onChange={(on) => change({ kind: 'gym', on })}
       />
 
-      <Button testID="save-availability" label={saveLabel} onPress={save} />
+      <View className="gap-3">
+        <Button testID="save-availability" label={saveLabel} onPress={save} />
+        {saved}
+      </View>
     </View>
   )
 }

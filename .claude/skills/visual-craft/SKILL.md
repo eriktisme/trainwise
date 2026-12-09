@@ -1,11 +1,11 @@
 ---
 name: visual-craft
-description: 'Visual craft checks for anything a person sees: hierarchy, spacing, text, depth, images, finishing touches, and diagrams and data, with rendered before and after comparisons and a symptom-to-fix table. Use when building or reviewing a screen in the TrainWise mobile app, a diagram or a results table. Also use when someone says a screen "looks off", "feels cluttered" or "looks unfinished" without saying why.'
+description: 'Visual craft checks for anything a person sees: hierarchy, spacing, text, depth, images, finishing touches, diagrams and data, and motion, haptics and waiting, with rendered before and after comparisons and a symptom-to-fix table. Use when building or reviewing a screen in the TrainWise mobile app, a diagram or a results table. Also use when someone says a screen "looks off", "feels cluttered" or "looks unfinished" without saying why.'
 ---
 
 # Visual craft
 
-Six checks to run before you call a piece of interface done, plus one for diagrams and data.
+Six checks to run before you call a piece of interface done, one for diagrams and data, and one for how it moves and waits.
 They are craft judgements rather than rules a linter can settle, which is why they are written down.
 
 **If the task is "fix this" rather than "build this", start at `references/diagnose.md`.**
@@ -99,6 +99,28 @@ See `references/finishing.md`.
 A diagram draws the real mechanism, a failure survives without colour, and every number carries its conditions.
 
 See `references/diagrams-and-data.md`.
+
+### 8. Motion, haptics and waiting: does it feel calm and precise?
+
+TrainWise should feel like a coach you trust: quiet, quick, and delightful only at moments that matter.
+The pieces that carry this live in `mobile/src/ui`, and `mobile/README.md` describes them under "How the app feels".
+
+- **Motion has a reason and stays short.**
+  A button presses in, a new row or card fades into place, a done mark settles in, each in 150 to 250 ms, from `motion.ts`.
+  Anything else that moves, such as a slide, a bounce or a number counting up, is noise; remove it.
+- **Reduce Motion stops all of it,** placeholders and spinners included.
+  Turn the setting on and walk the screen again: nothing may move, and nothing may vanish that only motion revealed.
+- **Haptics come at four moments only:** a plan approved and a finished Workout landing on today's plan are a success, a refused change or form a warning, and a saved form a light tap, all from `haptics.ts`.
+  Choosing, toggling and moving around stay silent.
+- **A wait never blinks or dead-ends.**
+  Nothing shows for the first 300 ms; once shown, a loading state stays at least 500 ms; after 10 seconds it says it is taking longer than usual and offers a way on, and the data fills in by itself.
+  Use `Waiting` for this rather than timing it on the screen.
+- **A screen without data yet shows its shape.**
+  A `Placeholder` laid out like the content keeps the layout still when the content lands; a spinner with words is only for an action, such as connecting.
+- **A button that sends something guards itself.**
+  Return the promise from `onPress`, so a second tap sends nothing and the button says it is working.
+- **A save confirms in place.**
+  The new value stays where it is, with a brief check and a light haptic from `useSavedConfirmation`, never a toast.
 
 ## Looking at the comparisons
 

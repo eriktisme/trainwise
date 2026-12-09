@@ -187,7 +187,8 @@ Such a row ends in an arrow out of a box rather than a chevron, since it leaves 
 Connecting leads straight on to `check-thresholds`, the second of three steps of setup, and only then: the guard that holds a not-yet-connected Athlete on `connect-intervals` sends them on to it once they are connected.
 The Thresholds follow the connection by a few seconds, so the screen updates the phone every few seconds until they arrive, with `useUpdatesUntil` from `src/update/keep-updating.ts`.
 It waits for ones copied after the connection's `connectedAt`, so after a reconnect it never offers the ones from before as the ones to check.
-After a minute it stops and says it could not bring them in yet, with Try again; the nightly run copies them anyway.
+Until they come, the list's place holds a placeholder shaped like it.
+After about 10 seconds the screen says it is taking longer than usual, and Carry on moves past it; it keeps asking, every half minute after the first, and the Thresholds fill in by themselves when they arrive, or the nightly run copies them anyway.
 Above them it shows how the Import of the Athlete's history is going, with Home's `ImportNotice`, once that progress has reached the phone and while it runs.
 
 `trainwise://profile`, Your profile in the account menu, shows them all from the phone's database, with every zone Intervals.icu has: pace zones for running, power zones for cycling, and heart rate zones for both, in beats per minute.
@@ -230,6 +231,7 @@ A plan has to fit the Athlete's life, so they say what they train, their Chosen 
 The rules behind them are in the [`athletes` context's README](../backend/domain/contexts/athletes/README.md#availability-and-interruptions), and each form follows them, in `src/sports/rules.ts`, `src/availability/rules.ts` and `src/time-off/rules.ts`, so it says what is missing before TrainWise would refuse it.
 
 - `trainwise://availability` edits the hours a week, the days and times of day, the days with room for two sessions, and the gym, saved as a whole with `setAvailability`.
+  Saving keeps the form in place with what was saved, and shows the saved confirmation described under [How the app feels](#how-the-app-feels).
 - `trainwise://setup-availability` is the same form as the fourth and last step of setup, after choosing what to train, and leads on to Home, with the Import's progress above it.
   `src/providers/connected-stack.tsx` sends an Athlete with Intervals.icu connected back to it until they save, but only once the first Update shows nothing was saved, so a reinstalled phone is never sent there.
 - `trainwise://sports` chooses what the Athlete trains, their Chosen Sports: Run, Ride or both, and whether strength goes alongside, saved as a whole with `chooseSports`.
@@ -340,12 +342,13 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   An Activity that matched nothing shows on its day with What was it?, and opens the Activity to answer.
   For the current plan, On your watch leads to the watch screen, below.
 - **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, Look at the draft, which shows it in place of the current one, and Approve.
-  Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
+  Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal, with the plan-approved haptic; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
   It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
   The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
   Under that, What it gives up lists the Draft's trade-offs, such as a Sport brought back for a Goal Event or strength left out without a gym, each put into words by `tradeOffLines` in `src/plan/trade-offs.ts` with the Goal Event or time off it names; one this build has no words for is left out.
 
 With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and runs an Update to bring the Draft back, or, with no Availability yet, the way to set it.
+The button ignores a second tap until that Update is done, so a Draft is never asked for twice.
 While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.
 `maestro/plan.yaml` walks it: drafting a first plan, approving it, the season, and stepping through the weeks.
 
@@ -506,6 +509,7 @@ The app fills it with an Update, asking the API for what changed since the last 
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
 Each page also carries the Import as it stands, which the phone keeps in `import_progress`, a table of one row, and while it says running the phone asks for another Update every 5 seconds as long as the app is in front, so the count and the Activities arrive as the Import stores them.
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
+While changes wait in the outbox and nothing says they cannot go, it reads "Saving 1 change…" instead, then goes back to when the phone updated; offline, it says Offline, and `ChangesNotice` counts what waits.
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
 It hears of a change through `watchTables` in `src/db/table-changes.ts`, which knows the database by the file name SQLite reports rather than the path it was opened at: SQLite follows symlinks, and on an iPhone, where the app's files sit under `/var`, a link to `/private/var`, the two differ, so screens once kept showing what they first read.
@@ -600,6 +604,27 @@ Each piece meets the same bar, so a screen built from them does too:
 - Every control is at least 44 points and tells VoiceOver its role and label; icons beside words are hidden from it.
 - Nothing is said by colour alone: a Sport shows its name, a Zone its number, and an error an icon and words.
 - Text grows with the phone's text size and wraps rather than being cut off; rows of tiles give way to fewer columns, as `src/ui/layout.ts` decides.
-- Nothing moves on its own except the loading spinner, which stands still when Reduce Motion is on.
+- Motion is short and has a reason, as [How the app feels](#how-the-app-feels) describes, and all of it stops under Reduce Motion.
 
 A new piece joins the gallery in the same change.
+
+### How the app feels
+
+TrainWise should feel like a coach you trust: calm, quick and precise, with a little delight only at moments that matter.
+These pieces in `src/ui` carry that feel, so a screen gets it by using them rather than by animating on its own.
+
+- **Motion**, in `motion.ts`: a button presses in over 150 ms, a new row or card fades into place over 200 ms, and a done mark settles in over 250 ms.
+  Each is a Reanimated CSS animation or transition in a `style`, so it needs no effect and the React Compiler leaves it alone.
+  Under Reduce Motion each one stops, and `useReduceMotion` follows the setting as it changes, since Reanimated only reads it at launch.
+  Nothing else moves: no screen slides, bounces or counts up.
+- **Haptics**, in `haptics.ts`: only four moments tap the hand.
+  Approving a plan and a finished Workout matching today's plan are a success, a change or form refused is a warning, and a saved form is a light tap.
+  Choosing, toggling and moving around stay silent, iOS's own controls keep their own, and iOS's System Haptics setting turns them all off; the app has no setting of its own.
+  A simulator plays none of them, so a change to them is checked on a phone.
+  Nothing calls the finished-Workout one yet; Home starts to when today's card turns to Done while the app is open.
+- **Buttons that send something**, in `button.tsx`: when `onPress` returns a promise, the button ignores every tap until it settles, and after a moment shows a spinner beside its label, so nothing goes twice.
+- **Waiting**, in `waiting.tsx`, `placeholder.tsx` and `wait-stage.ts`: a screen without its data yet shows a `Placeholder` shaped like the content, pulsing gently, and still under Reduce Motion.
+  `Waiting` shows nothing for the first 300 ms, then the placeholder for at least 500 ms, so it never blinks, and after 10 seconds says the wait is taking longer than usual, with a way to carry on; the content fills in by itself whenever it arrives.
+  A spinner with words, `LoadingState`, stays only for an action, such as connecting.
+- **Saving**: a change shows as done at once, since it is stored on the phone, and interrupts only when TrainWise refuses it.
+  After a form saves, `useSavedConfirmation` in `saved.tsx` shows a brief check beside the new value, taps the light haptic and tells VoiceOver, with no toast.

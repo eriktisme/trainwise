@@ -16,38 +16,43 @@ const waiting = (arrived: { value: boolean }) => {
     done: () => arrived.value,
     update,
     everyMs: 3000,
-    limitMs: 60_000,
+    slowAfterMs: 60_000,
+    slowEveryMs: 30_000,
     now: () => Date.now(),
   })
-  wait.subscribe(() => {})
-  return { wait, update }
+  const leave = wait.subscribe(() => {})
+  return { update, leave }
 }
 
 describe('waitUntil', () => {
   it('asks again every few seconds until what it waits for arrives, then stops', () => {
     const arrived = { value: false }
-    const { wait, update } = waiting(arrived)
+    const { update } = waiting(arrived)
 
     vi.advanceTimersByTime(9000)
     arrived.value = true
     vi.advanceTimersByTime(60_000)
 
     expect(update).toHaveBeenCalledTimes(3)
-    expect(wait.state()).toBe('waiting')
   })
 
-  it('gives up after a minute, so the screen can say so, and starts over when asked to try again', () => {
-    const { wait, update } = waiting({ value: false })
+  it('keeps asking after a minute, less often, so what it waits for still fills in by itself', () => {
+    const { update } = waiting({ value: false })
 
     vi.advanceTimersByTime(60_000)
-    expect(wait.state()).toBe('gave up')
-    const asked = update.mock.calls.length
-    vi.advanceTimersByTime(30_000)
-    expect(update).toHaveBeenCalledTimes(asked)
+    const inTheFirstMinute = update.mock.calls.length
+    vi.advanceTimersByTime(120_000)
 
-    wait.retry()
-    expect(wait.state()).toBe('waiting')
-    vi.advanceTimersByTime(3000)
-    expect(update).toHaveBeenCalledTimes(asked + 2)
+    expect(update.mock.calls.length - inTheFirstMinute).toBeGreaterThan(0)
+    expect(update.mock.calls.length - inTheFirstMinute).toBeLessThan(10)
+  })
+
+  it('stops asking once the screen closes', () => {
+    const { update, leave } = waiting({ value: false })
+
+    leave()
+    vi.advanceTimersByTime(60_000)
+
+    expect(update).not.toHaveBeenCalled()
   })
 })

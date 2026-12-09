@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from 'react'
-import { AccessibilityInfo, ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 
 import { Button } from './button'
 import { Icon } from './icon'
+import { useReduceMotion } from './motion'
 import { Text } from './text'
 
 interface EmptyStateProps {
@@ -11,7 +11,7 @@ interface EmptyStateProps {
   /** What will appear here, and when. */
   readonly message: string
   /** The one action that fills the space, when the Athlete can take it. */
-  readonly action?: { readonly label: string; readonly onPress: () => void }
+  readonly action?: { readonly label: string; readonly onPress: () => unknown }
 }
 
 /** Space for something that has not happened yet, saying what will appear. */
@@ -29,36 +29,12 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
   )
 }
 
-/*
- * Whether Reduce Motion is on, read as a subscription to the system setting.
- * iOS only answers asynchronously, so the last answer is kept here and
- * every subscriber is told when it changes; until the first answer, motion
- * counts as allowed.
- */
-let reduceMotion = false
-
-function subscribeToReduceMotion(onChange: () => void): () => void {
-  const update = (enabled: boolean) => {
-    reduceMotion = enabled
-    onChange()
-  }
-  void AccessibilityInfo.isReduceMotionEnabled().then(update)
-  const subscription = AccessibilityInfo.addEventListener(
-    'reduceMotionChanged',
-    update
-  )
-  return () => subscription.remove()
-}
-
 /**
  * Something on its way, with words for what it is. With Reduce Motion on,
  * the spinner stands still and the words carry it.
  */
 export function LoadingState({ label }: { readonly label: string }) {
-  const stillness = useSyncExternalStore(
-    subscribeToReduceMotion,
-    () => reduceMotion
-  )
+  const stillness = useReduceMotion()
 
   return (
     <View
@@ -87,7 +63,7 @@ interface ErrorStateProps {
   readonly message: string
   readonly onRetry?: () => void
   /** Another way out than trying again, such as dismissing what was refused. */
-  readonly action?: { readonly label: string; readonly onPress: () => void }
+  readonly action?: { readonly label: string; readonly onPress: () => unknown }
 }
 
 /**

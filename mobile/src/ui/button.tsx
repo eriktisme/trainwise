@@ -1,4 +1,10 @@
-import { Pressable, Text } from 'react-native'
+import { startTransition, useActionState, useRef } from 'react'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
+
+import { createGuard } from './guard'
+import { pressIn, useReduceMotion } from './motion'
+import { useWaitStage } from './use-wait-stage'
 
 /*
  * Filled is the one next step on a screen, outline is every other action
@@ -10,24 +16,33 @@ const VARIANTS = {
   filled: {
     box: 'min-h-12 rounded-lg bg-accent px-4',
     label: 'text-base font-semibold text-accent-foreground',
+    spinner: 'accent-accent-foreground',
   },
   outline: {
     box: 'min-h-11 rounded-lg border border-border px-4',
     label: 'text-md font-medium text-foreground',
+    spinner: 'accent-muted',
   },
   destructive: {
     box: 'min-h-12 rounded-lg bg-danger px-4',
     label: 'text-base font-semibold text-background',
+    spinner: 'accent-background',
   },
   plain: {
     box: 'min-h-11 self-start',
     label: 'text-md font-medium text-accent',
+    spinner: 'accent-accent',
   },
 } as const
 
 interface ButtonProps {
   readonly label: string
-  readonly onPress: () => void
+  /**
+   * What the button does. When it returns a promise, such as sending
+   * something, the button shows it is working and ignores every tap until
+   * the promise settles, so nothing is sent twice.
+   */
+  readonly onPress: () => unknown
   readonly variant?: keyof typeof VARIANTS
   /** Names the button for the Maestro flows, where its words appear elsewhere on the screen too. */
   readonly testID?: string
@@ -40,15 +55,56 @@ export function Button({
   testID,
 }: ButtonProps) {
   const style = VARIANTS[variant]
+  const still = useReduceMotion()
+  // Kept outside render state, so a second tap before the next render is ignored too.
+  const guard = useRef(createGuard())
+  const [, run, pending] = useActionState(
+    async (_: undefined, work: Promise<void>) => {
+      await work
+      return undefined
+    },
+    undefined
+  )
+  // The spinner waits a moment, so a quick answer never flashes it.
+  const working = useWaitStage(pending) !== 'hidden'
+
+  const press = () => {
+    const work = guard.current(onPress)
+    if (work !== undefined) startTransition(() => run(work))
+  }
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ busy: pending, disabled: pending }}
       testID={testID}
-      onPress={onPress}
-      className={`items-center justify-center py-2 active:opacity-70 ${style.box}`}
+      onPress={press}
+      className={variant === 'plain' ? 'self-start' : undefined}
     >
-      <Text className={`text-center font-sans ${style.label}`}>{label}</Text>
+      {({ pressed }) => (
+        <Animated.View style={pressIn(pressed && !pending, still)}>
+          <View
+            className={`items-center justify-center py-2 ${style.box} ${pressed || pending ? 'opacity-70' : ''}`}
+          >
+            {/* The label keeps its place while the spinner covers it, so the button neither moves nor resizes. */}
+            <Text
+              className={`text-center font-sans ${style.label} ${working ? 'opacity-0' : ''}`}
+            >
+              {label}
+            </Text>
+            {working ? (
+              <View className="absolute inset-0 items-center justify-center">
+                <ActivityIndicator
+                  animating={!still}
+                  hidesWhenStopped={false}
+                  colorClassName={style.spinner}
+                />
+              </View>
+            ) : null}
+          </View>
+        </Animated.View>
+      )}
     </Pressable>
   )
 }

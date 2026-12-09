@@ -27,7 +27,7 @@ export function DraftCard({
   /** Whether the screen shows the Draft rather than the current Season Plan. */
   readonly looking: boolean
   readonly onLook: () => void
-  readonly onApprove: () => void
+  readonly onApprove: () => unknown
   readonly today: string
   /** What the Draft gave up and why, in words. */
   readonly tradeOffs: readonly string[]

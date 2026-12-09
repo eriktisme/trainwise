@@ -46,6 +46,7 @@ import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
+import { planApproved } from '@/ui/haptics'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -130,20 +131,22 @@ export default function Plan() {
     current === undefined || (looking && draft !== undefined) ? draft : current
   const facts = events.map(({ id, name, priority }) => ({ id, name, priority }))
 
+  // Returned, so the button ignores a second tap until the Update is done.
   const draftPlan = () => {
     saveChange(db, {
       name: 'draftSeasonPlan',
       payload: { id: newId(), startsOn: today },
     })
     // An Update sends first, then brings the Draft the Training Engine made.
-    void updateNow(db)
+    return updateNow(db)
   }
 
   const approve = (id: string) => {
     saveChange(db, { name: 'approveSeasonPlan', payload: { id } })
-    // An Update sends first, then brings when TrainWise approved it.
-    void updateNow(db)
+    planApproved()
     startTransition(() => look(false))
+    // An Update sends first, then brings when TrainWise approved it.
+    return updateNow(db)
   }
 
   return (
@@ -315,7 +318,7 @@ function SeasonOver({
   readonly endsOn: string
   readonly today: string
   readonly drafting: boolean
-  readonly onDraft: () => void
+  readonly onDraft: () => unknown
 }) {
   return (
     <View
@@ -346,7 +349,7 @@ function NoPlan({
   readonly drafting: boolean
   readonly state: ReturnType<typeof screenState>
   readonly hasAvailability: boolean
-  readonly onDraft: () => void
+  readonly onDraft: () => unknown
 }) {
   const db = useDatabase()
   const retry = () => void updateNow(db)

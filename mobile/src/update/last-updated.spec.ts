@@ -52,3 +52,18 @@ describe('describeLastUpdated', () => {
     ).toBe('Could not update')
   })
 })
+
+describe('describeLastUpdated while changes wait to send', () => {
+  const caughtUp = { updatedAt: new Date(2026, 11, 7, 7, 5), failure: null }
+
+  it('says they are saving, then goes back to when it updated once they are sent', () => {
+    expect(describeLastUpdated(caughtUp, now, 1)).toMatch(/^Saving 1 change/)
+    expect(describeLastUpdated(caughtUp, now, 0)).toBe('Updated at 07:05')
+  })
+
+  it('says it is offline rather than saving when they cannot go', () => {
+    expect(
+      describeLastUpdated({ ...caughtUp, failure: 'offline' }, now, 2)
+    ).toBe('Offline · updated at 07:05')
+  })
+})
