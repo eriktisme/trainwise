@@ -2,6 +2,7 @@ import type { WorkoutOption } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import { week, workout } from './fixtures'
+import { endOfNextWeek } from './days'
 import { canChange, optionsView } from './workout-options'
 
 const TEMPO = '0193a000-0000-7000-8000-000000000001'
@@ -90,12 +91,31 @@ describe('a Workout’s options', () => {
     ])
   })
 
-  it('can change only one with options, not done, from today on', () => {
-    const withOptions = new Set([TEMPO])
+  it('can change only one with options, not done, from today on, and none of today once one of today is done', () => {
+    const MORNING = '0193a000-0000-7000-8000-000000000003'
+    const morning = workout('2026-12-10', 'strength', 30, { id: MORNING })
+    const days = { withOptions: new Set([TEMPO]), week: [tempo, morning] }
+    const on = (today: string, ...done: string[]) =>
+      canChange(tempo, { ...days, today, done: new Set(done) })
 
-    expect(canChange(tempo, withOptions, '2026-12-10', false)).toBe(true)
-    expect(canChange(tempo, withOptions, '2026-12-10', true)).toBe(false)
-    expect(canChange(tempo, withOptions, '2026-12-11', false)).toBe(false)
-    expect(canChange(tempo, new Set(), '2026-12-09', false)).toBe(false)
+    expect(on('2026-12-10')).toBe(true)
+    expect(on('2026-12-10', TEMPO)).toBe(false)
+    expect(on('2026-12-10', MORNING)).toBe(false)
+    expect(on('2026-12-09', MORNING)).toBe(true)
+    expect(on('2026-12-11')).toBe(false)
+    expect(
+      canChange(tempo, {
+        ...days,
+        withOptions: new Set(),
+        today: '2026-12-09',
+        done: new Set(),
+      })
+    ).toBe(false)
+  })
+
+  it('reach to the Sunday of next week', () => {
+    expect(endOfNextWeek('2026-12-07')).toBe('2026-12-20')
+    expect(endOfNextWeek('2026-12-13')).toBe('2026-12-20')
+    expect(endOfNextWeek('2026-12-14')).toBe('2026-12-27')
   })
 })

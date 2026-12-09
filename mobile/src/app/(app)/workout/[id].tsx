@@ -123,12 +123,12 @@ export default function WorkoutScreen() {
   // Only the approved plan changes by hand.
   const changeable =
     from === current &&
-    canChange(
-      workout,
-      new Set(options.map(({ workoutId }) => workoutId)),
+    canChange(workout, {
+      withOptions: new Set(options.map(({ workoutId }) => workoutId)),
       today,
-      doneIds.has(workout.id ?? '')
-    )
+      done: doneIds,
+      week: week.workouts,
+    })
   // Done wins, as on the Week: an Activity arriving late takes it back from missed.
   const missedReasons =
     workout.id !== undefined && from === current && !doneIds.has(workout.id)

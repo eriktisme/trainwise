@@ -75,7 +75,11 @@ export function Screen({
               className="size-4.5"
               colorClassName="accent-accent"
             />
-            <NativeText className="font-sans text-base text-accent">
+            <NativeText
+              // As iOS keeps a back button near its size at every text size, so a long name stays on one line beside its chevron.
+              maxFontSizeMultiplier={1.5}
+              className="shrink font-sans text-base text-accent"
+            >
               {back}
             </NativeText>
           </Pressable>

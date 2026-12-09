@@ -299,7 +299,12 @@ function Week({
         new Set(
           week.workouts.flatMap((w) =>
             w.id !== undefined &&
-            canChange(w, withOptions, today, done.has(w.id))
+            canChange(w, {
+              withOptions,
+              today,
+              done,
+              week: week.workouts,
+            })
               ? [w.id]
               : []
           )

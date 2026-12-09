@@ -289,7 +289,7 @@ function Day({
                       params: { id, version: versionId },
                     })
                   }
-                  className="min-h-11 flex-1 flex-row items-center gap-x-2 active:opacity-70"
+                  className={`min-h-11 flex-row items-center gap-x-2 active:opacity-70 ${stacked ? '' : 'flex-1'}`}
                 >
                   <WorkoutLine workout={workout} stacked={stacked} />
                   <Icon

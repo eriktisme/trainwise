@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
+import { useRef } from 'react'
 import { Pressable, View } from 'react-native'
 
 import type { Database } from '@/db/database'
@@ -6,7 +7,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities, updateState } from '@/db/schema'
 import { newId, saveChange } from '@/outbox/send'
-import { addDays, dateOf } from '@/plan/days'
+import { dateOf, endOfNextWeek } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { workoutTitle } from '@/plan/workout'
 import { findWorkout } from '@/plan/workout-detail'
@@ -50,6 +51,7 @@ export default function ChangeWorkoutScreen() {
   const backTo = from === 'Plan' ? '/plan' : '/'
   const db = useDatabase()
   const today = useToday()
+  const chosen = useRef(false)
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
@@ -71,19 +73,28 @@ export default function ChangeWorkoutScreen() {
   const { workout, week } = found
   const title = workoutTitle(workout, undefined)
   const back = from ?? title
-  const eyebrow = `${title} · ${formatLongDay(dateOf(workout.date))}`
-  const isDone = done.some(({ workoutId }) => workoutId === workout.id)
-  const open = canChange(
-    workout,
-    new Set(stored === undefined ? [] : [stored.workoutId]),
+  const day = formatLongDay(dateOf(workout.date))
+  // Opened from the Workout, its name is already the link back.
+  const eyebrow = from === undefined ? day : `${title} · ${day}`
+  const doneIds = new Set(done.flatMap(({ workoutId }) => workoutId ?? []))
+  const open = canChange(workout, {
+    withOptions: new Set(stored === undefined ? [] : [stored.workoutId]),
     today,
-    isDone
-  )
+    done: doneIds,
+    week: week.workouts,
+  })
 
   if (stored === undefined || !open) {
-    const past = workout.date < today || isDone
-    // Options come for today to the Sunday of next Week.
-    const later = workout.date > addDays(today, 13)
+    // Everything else that stops a change is checked with the options, which an Update brings.
+    const past =
+      workout.date < today ||
+      !canChange(workout, {
+        withOptions: new Set([id]),
+        today,
+        done: doneIds,
+        week: week.workouts,
+      })
+    const later = workout.date > endOfNextWeek(today)
     return (
       <Screen title={TITLE} eyebrow={eyebrow} back={back} backTo={backTo}>
         {past ? (
@@ -113,6 +124,9 @@ export default function ChangeWorkoutScreen() {
   })
   const offline = update?.failure === 'offline'
   const choose = (choice: Choice) => {
+    // A second tap, before the screen gives way to the Proposal, would draft a second one.
+    if (chosen.current) return
+    chosen.current = true
     const proposalId = newId()
     saveChange(db, {
       name: 'chooseWorkoutOption',
