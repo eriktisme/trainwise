@@ -83,11 +83,14 @@ export const answerMissedWorkouts = async (
     proposal.draftedAgainstId === current.id &&
     sameIds(missedIn(proposal, from, until), open)
   const waiting = drafted.filter(({ answer }) => answer === null)
-  if (open.length > 0 && waiting.some(offers))
-    return { withdrawn: 0, proposal: { status: 'already offered' } }
-  for (const proposal of waiting)
+  const stale = waiting.filter(
+    (proposal) => open.length === 0 || !offers(proposal)
+  )
+  for (const proposal of stale)
     await ports.proposals.answer(proposal.id, 'withdrawn', null)
-  const withdrawn = waiting.length
+  const withdrawn = stale.length
+  if (stale.length < waiting.length)
+    return { withdrawn, proposal: { status: 'already offered' } }
   if (open.length === 0)
     return { withdrawn, proposal: { status: 'nothing missed' } }
   const input = await inputAt(ports, current.input.startsOn)
