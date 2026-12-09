@@ -34,7 +34,8 @@ export default function ThresholdApprovedSheet() {
       <View className="flex-row gap-2.5">
         <Icon
           name="check"
-          className="size-6"
+          size={24}
+          line="heading"
           colorClassName="accent-positive"
         />
         <View className="flex-1 gap-0.5">

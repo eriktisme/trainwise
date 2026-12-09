@@ -40,11 +40,7 @@ export function SavedMark() {
   return (
     <Animated.View testID="saved" style={still ? STILL : MOVING}>
       <View className="min-h-6 flex-row items-center justify-center gap-1.5">
-        <Icon
-          name="check"
-          className="size-5"
-          colorClassName="accent-positive"
-        />
+        <Icon name="check" size={20} colorClassName="accent-positive" />
         <Text className="font-medium">Saved</Text>
       </View>
     </Animated.View>

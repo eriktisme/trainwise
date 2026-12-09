@@ -77,7 +77,7 @@ export function DateField({
         >
           {valueText ?? 'Choose a day'}
         </Text>
-        <Icon name="plan" className="size-4.5" colorClassName="accent-muted" />
+        <Icon name="plan" size={18} colorClassName="accent-muted" />
       </Pressable>
       {problem === undefined ? null : <FieldProblem message={problem} />}
       {open ? (

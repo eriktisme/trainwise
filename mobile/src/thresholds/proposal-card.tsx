@@ -300,7 +300,8 @@ export function ThresholdReminderCard({
         <Animated.View style={settleIn(still)}>
           <Icon
             name="check"
-            className="size-5"
+            size={20}
+            line="heading"
             colorClassName="accent-positive"
           />
         </Animated.View>
@@ -341,7 +342,8 @@ function ThresholdAnswered({
       <Animated.View style={settleIn(still)}>
         <Icon
           name={approved ? 'check' : 'cross'}
-          className="size-5"
+          size={20}
+          line="body"
           colorClassName={approved ? 'accent-positive' : 'accent-muted'}
         />
       </Animated.View>

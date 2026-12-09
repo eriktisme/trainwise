@@ -3,6 +3,8 @@ import {
   type TextProps as NativeTextProps,
 } from 'react-native'
 
+import { lineHeight } from './layout'
+
 /*
  * The text roles a screen is written in. React Native has no default font,
  * so every role names `font-sans`, which is Inter; text that skips this
@@ -49,6 +51,19 @@ const MAX_SCALE: Record<TextVariant, number | undefined> = {
   caption: undefined,
   label: undefined,
 }
+
+// Each role's line height at the default text size, in points, as `--text-*--line-height` in global.css sets it.
+const LINE_HEIGHT: Record<TextVariant, number> = {
+  title: 34,
+  heading: 24,
+  body: 22,
+  caption: 18,
+  label: 18,
+}
+
+/** How tall one line of a role is at this text size, so a mark beside it can centre on its first line. */
+export const firstLineHeight = (variant: TextVariant, fontScale: number) =>
+  lineHeight(LINE_HEIGHT[variant], fontScale, MAX_SCALE[variant])
 
 export interface TextProps extends NativeTextProps {
   readonly variant?: TextVariant

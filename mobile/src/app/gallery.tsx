@@ -292,11 +292,7 @@ function MotionSamples() {
       </Animated.View>
       <View className="flex-row items-center gap-2">
         <Animated.View key={`done-${plays}`} style={settleIn(still)}>
-          <Icon
-            name="check"
-            className="size-5"
-            colorClassName="accent-positive"
-          />
+          <Icon name="check" size={20} colorClassName="accent-positive" />
         </Animated.View>
         <Text>Done</Text>
       </View>

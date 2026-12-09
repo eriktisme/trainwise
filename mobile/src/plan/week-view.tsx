@@ -69,11 +69,7 @@ function Step({
       onPress={onPress}
       className={`size-11 items-center justify-center ${disabled ? 'opacity-30' : 'active:opacity-70'}`}
     >
-      <Icon
-        name={icon}
-        className="size-4.5"
-        colorClassName="accent-foreground"
-      />
+      <Icon name={icon} size={18} colorClassName="accent-foreground" />
     </Pressable>
   )
 }
@@ -101,11 +97,7 @@ function Waiting({
         <NativeText className="font-sans text-xs font-semibold text-accent">
           What was it?
         </NativeText>
-        <Icon
-          name="forward"
-          className="size-3.5"
-          colorClassName="accent-accent"
-        />
+        <Icon name="forward" size={14} colorClassName="accent-accent" />
       </View>
     </Pressable>
   )
@@ -294,7 +286,7 @@ function Day({
                   <WorkoutLine workout={workout} stacked={stacked} />
                   <Icon
                     name="forward"
-                    className="size-4"
+                    size={16}
                     colorClassName="accent-muted"
                   />
                 </Pressable>
@@ -453,11 +445,7 @@ export function WeekView({
             <Text className="font-semibold">On your watch</Text>
             <Text variant="caption">{watch}</Text>
           </View>
-          <Icon
-            name="forward"
-            className="size-4.5"
-            colorClassName="accent-muted"
-          />
+          <Icon name="forward" size={18} colorClassName="accent-muted" />
         </Pressable>
       )}
 

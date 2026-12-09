@@ -33,7 +33,6 @@ export function CheckList<T extends string>({
 }: CheckListProps<T>) {
   const { fontScale } = useWindowDimensions()
   const box = markSize(20, fontScale)
-  const tick = markSize(14, fontScale)
   const dot = markSize(8, fontScale)
   return (
     <View accessibilityLabel={label} className="gap-2">
@@ -55,13 +54,11 @@ export function CheckList<T extends string>({
               className={`items-center justify-center rounded-sm border-2 ${checked ? 'border-accent bg-accent' : 'border-muted'}`}
             >
               {checked ? (
-                <View style={{ width: tick, height: tick }}>
-                  <Icon
-                    name="check"
-                    className="size-full"
-                    colorClassName="accent-accent-foreground"
-                  />
-                </View>
+                <Icon
+                  name="check"
+                  size={14}
+                  colorClassName="accent-accent-foreground"
+                />
               ) : null}
             </View>
             {choice.dot === undefined ? null : (

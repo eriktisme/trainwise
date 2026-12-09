@@ -1,6 +1,9 @@
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { withUniwind } from 'uniwind'
+
+import { markSize } from './layout'
+import { firstLineHeight, type TextVariant } from './text'
 
 // Lets `colorClassName`, such as `accent-muted`, set the colour the strokes draw in.
 const TintedSvg = withUniwind(Svg)
@@ -38,26 +41,36 @@ export type IconName = keyof typeof PATHS
 
 interface IconProps {
   readonly name: IconName
-  /** The icon's size, such as `size-5`. */
-  readonly className: string
-  /** The icon's colour, as an accent class such as `accent-muted`. */
+  /** Its size in points at the default text size; it grows with the text, as `markSize` says. */
+  readonly size: number
+  /** The colour, as an accent class such as `accent-muted`. */
   readonly colorClassName: string
+  /** The role of the text beside it, so it centres on that text's first line however many lines follow. */
+  readonly line?: TextVariant
+  /** How many times it may grow, when the words beside it stop growing sooner, such as a tab's label. */
+  readonly most?: number
 }
 
 /**
  * An icon always sits beside words that say the same thing, so VoiceOver and
- * TalkBack skip it.
+ * TalkBack skip it. It grows with the text size, within `markSize`'s limit,
+ * so it never shrinks to a speck beside large words.
  */
-export function Icon({ name, className, colorClassName }: IconProps) {
+export function Icon({ name, size, colorClassName, line, most }: IconProps) {
+  const { fontScale } = useWindowDimensions()
+  const side = markSize(size, fontScale, most)
+  const box =
+    line === undefined ? side : Math.max(side, firstLineHeight(line, fontScale))
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className={className}
+      style={{ width: side, height: box }}
+      className="justify-center"
     >
       <TintedSvg
-        width="100%"
-        height="100%"
+        width={side}
+        height={side}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
