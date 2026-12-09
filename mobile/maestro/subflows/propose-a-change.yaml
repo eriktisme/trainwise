@@ -1,0 +1,18 @@
+# Asks the local API for a Proposal from the development build's /changes screen, and waits on Home until it arrives.
+appId: dev.trainwise.app
+---
+- openLink: trainwise://changes
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000
+- tapOn: Propose a change to my plan
+- tapOn: Back to Home
+- extendedWaitUntil:
+    visible:
+      id: proposal
+    timeout: 30000
