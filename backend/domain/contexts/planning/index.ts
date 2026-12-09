@@ -27,6 +27,7 @@ import { postgresAthletesGoalEvents } from './adapters/postgres'
 import { postgresAthletesProposals } from './adapters/proposals-postgres'
 import { postgresAthletesSeasonPlans } from './adapters/season-plans-postgres'
 import type { WorkoutChange } from './domain/proposal'
+import { athleteToday } from './queries/proposals'
 import type { SeasonPlanAnswer } from './domain/season-plan'
 
 export type {
@@ -95,8 +96,9 @@ export const redraftSeasonPlan = (
   seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
 const proposalPortsFor = (athlete: AthleteScope): ProposalPorts => ({
-  seasonPlans: approvingSeasonPlans(athlete),
+  ...seasonPlanPortsFor(athlete),
   proposals: postgresAthletesProposals(athlete),
+  today: () => athleteToday(athlete),
 })
 
 /**

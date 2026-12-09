@@ -1,18 +1,29 @@
 import {
   checkChange,
   ENGINE_VERSION,
+  planSeason,
   type Reason,
   type Violation,
 } from '@/domain/engine'
 
 import {
   applyChanges,
+  redraftIdOf,
+  tooLarge,
   type UnfitChange,
   versionIdOf,
   type WorkoutChange,
 } from '../domain/proposal'
-import { ACCEPTED, refused, type SeasonPlanAnswer } from '../domain/season-plan'
+import {
+  ACCEPTED,
+  redraftFirstDay,
+  refused,
+  type SeasonPlanAnswer,
+  whyNotApprovable,
+  wouldRepeat,
+} from '../domain/season-plan'
 import type { ProposalPorts } from './ports'
+import { inputAt } from './season-plans'
 
 /** What drafting a Proposal came to: offered, or never offered and why. */
 export type ProposalDrafted =
@@ -20,18 +31,24 @@ export type ProposalDrafted =
   | { readonly status: 'rejected'; readonly violations: readonly Violation[] }
   | {
       readonly status: 'not drafted'
-      readonly reason: UnfitChange | 'no season plan'
+      readonly reason:
+        | UnfitChange
+        | 'no season plan'
+        | 'no availability'
+        | 'too large'
     }
 
 const DRAFTED: ProposalDrafted = { status: 'drafted' }
 
 /**
  * Drafts a Proposal against the current Season Plan, once the Training
- * Engine finds that its changes break no rule the plan kept. One it rejects
- * is never stored, so it is never offered.
+ * Engine finds that its changes break no rule the plan kept, under the
+ * Athlete's inputs as they are now, such as an Interruption reported since
+ * that Version was approved. One it rejects is never stored, so it is never
+ * offered, and nor is one larger than an Update may carry to the phone.
  */
 export const draftProposal = async (
-  { seasonPlans, proposals }: ProposalPorts,
+  ports: ProposalPorts,
   {
     id,
     changes,
@@ -42,22 +59,28 @@ export const draftProposal = async (
     readonly reasons: readonly Reason[]
   }
 ): Promise<ProposalDrafted> => {
+  const { seasonPlans, proposals } = ports
   await seasonPlans.lock()
   // The drafter names the ID, so drafting the same Proposal again finds it.
   if ((await proposals.find(id)) !== null) return DRAFTED
+  if (tooLarge(changes, reasons))
+    return { status: 'not drafted', reason: 'too large' }
   const current = await seasonPlans.current()
   if (current === null)
     return { status: 'not drafted', reason: 'no season plan' }
-  const changed = applyChanges(current.plan, changes)
+  const changed = applyChanges(current.plan, changes, await ports.today())
   if (typeof changed === 'string')
     return { status: 'not drafted', reason: changed }
-  const violations = checkChange(current.input, current.plan, changed)
+  const input = await inputAt(ports, current.input.startsOn)
+  if (input === null)
+    return { status: 'not drafted', reason: 'no availability' }
+  const violations = checkChange(input, current.plan, changed)
   if (violations.length > 0) return { status: 'rejected', violations }
   await proposals.add({
     id,
     draftedAgainstId: current.id,
     engineVersion: ENGINE_VERSION,
-    input: current.input,
+    input,
     changes,
     reasons,
   })
@@ -67,12 +90,16 @@ export const draftProposal = async (
 /**
  * Makes the next Version from the one the Proposal was drafted against, with
  * exactly its changes, and approves it. A Proposal drafted against a Version
- * that is no longer current is refused, never applied.
+ * that is no longer current, one for a day that has begun, or one that
+ * breaks a rule under the inputs as they are now is refused, never applied.
+ * A change to the inputs that the plan does not hold yet, such as one in a
+ * Draft that approving pushes aside, is drafted again on top of it.
  */
 export const approveProposal = async (
-  { seasonPlans, proposals }: ProposalPorts,
+  ports: ProposalPorts,
   id: string
 ): Promise<SeasonPlanAnswer> => {
+  const { seasonPlans, proposals, now } = ports
   await seasonPlans.lock()
   const proposal = await proposals.find(id)
   if (proposal === null) return refused('proposal not found')
@@ -82,19 +109,45 @@ export const approveProposal = async (
   const current = await seasonPlans.current()
   if (current === null || current.id !== proposal.draftedAgainstId)
     return refused('proposal moved on')
-  const changed = applyChanges(current.plan, proposal.changes)
+  const changed = applyChanges(
+    current.plan,
+    proposal.changes,
+    await ports.today()
+  )
+  if (changed === 'in the past') return refused('proposal too late')
   if (typeof changed === 'string')
     throw new Error(`A stored Proposal no longer fits its Version: ${changed}.`)
+  const input = await inputAt(ports, current.input.startsOn)
+  if (input === null || checkChange(input, current.plan, changed).length > 0)
+    return refused('proposal moved on')
+  const newest = await seasonPlans.newest()
   const versionId = versionIdOf(id)
   await seasonPlans.add({
     id: versionId,
     basedOnId: current.id,
-    engineVersion: proposal.engineVersion,
-    input: proposal.input,
+    engineVersion: current.engineVersion,
+    input: current.input,
     plan: changed,
   })
   await seasonPlans.approve(versionId)
   await proposals.answer(id, 'approved', versionId)
+  // Approving makes a waiting Draft stale, and a redraft would find this Version drafted since the change.
+  const draftWaited =
+    newest !== null &&
+    newest.id !== current.id &&
+    whyNotApprovable(newest, current.id, newest.id) === null
+  const inputsMoved = !wouldRepeat(current, current.engineVersion, input)
+  if (!draftWaited && !inputsMoved) return ACCEPTED
+  const fresh = await inputAt(ports, redraftFirstDay(newest, now()))
+  if (fresh === null) return ACCEPTED
+  const plan = planSeason(fresh)
+  await seasonPlans.add({
+    id: redraftIdOf(id),
+    basedOnId: versionId,
+    engineVersion: plan.engineVersion,
+    input: fresh,
+    plan,
+  })
   return ACCEPTED
 }
 

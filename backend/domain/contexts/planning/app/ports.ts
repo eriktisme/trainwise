@@ -62,7 +62,8 @@ export interface AthletesProposals {
   ) => Promise<void>
 }
 
-export interface ProposalPorts {
-  readonly seasonPlans: AthletesSeasonPlans
+export interface ProposalPorts extends SeasonPlanPorts {
   readonly proposals: AthletesProposals
+  /** The Athlete's today, before which no change may reach. */
+  readonly today: () => Promise<string>
 }

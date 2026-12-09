@@ -239,6 +239,7 @@ A change to part of the plan, a Proposal, as [`planning`](../contexts/planning/R
 - `easy-restart`, a hard session in the easy days after time off, or a long or strength one after an illness, injury or surgery.
 
 It judges only what the change breaks, so a Version an older engine made, which may break a rule this engine keeps, never blocks every change to it.
+A Week already over its load limit or hours still may not grow: a change that raises its Training Load or minutes breaks that rule again.
 `properties.spec.ts` checks that no plan `planSeason` makes breaks any of them, so a change is judged by what it breaks alone.
 It decides nothing about a plan, so it needs no new engine version; a change to what it allows does.
 

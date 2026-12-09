@@ -66,7 +66,11 @@ beforeAll(async () => {
   firstsProposal = uuidv7()
   await asFirst(async (athlete) => {
     const current = await currentSeasonPlanOf(athlete)
-    const [first] = current === null ? [] : keyedWorkoutsOf(current.plan)
+    // Two days ahead, so it is not yet today in any time zone.
+    const ahead = new Date(Date.now() + 2 * 86_400_000).toISOString()
+    const first = (current === null ? [] : keyedWorkoutsOf(current.plan)).find(
+      ({ workout }) => workout.date >= ahead.slice(0, 10)
+    )
     const drafted = await draftProposal(athlete, {
       id: firstsProposal,
       changes: [{ before: first?.key ?? null, after: null }],

@@ -122,6 +122,8 @@ export interface IntervalSet {
 export interface EnduranceWorkout {
   readonly kind: 'easy' | 'long' | 'hard'
   readonly date: Day
+  /** The place a Proposal kept it in on its day, as `2027-01-07/1`, so its ID holds; absent in a plan `planSeason` made. */
+  readonly key?: string
   readonly sport: EnduranceSport
   readonly template: TemplateName
   readonly minutes: number
@@ -161,6 +163,8 @@ export interface Exercise {
 export interface StrengthWorkout {
   readonly kind: 'strength'
   readonly date: Day
+  /** The place a Proposal kept it in on its day, as `2027-01-07/1`, so its ID holds; absent in a plan `planSeason` made. */
+  readonly key?: string
   readonly sport: 'strength'
   readonly template: TemplateName
   readonly minutes: number

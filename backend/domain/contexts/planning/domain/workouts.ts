@@ -32,24 +32,34 @@ export interface KeyedWorkout {
 
 /** Every Workout of the plan, in its order, with its key. */
 export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
+  const workouts = plan.phases.flatMap((phase) =>
+    phase.weeks.flatMap((week) => week.workouts)
+  )
+  const taken = new Set(
+    workouts.flatMap((w) => (w.kind === 'goal-event' ? [] : (w.key ?? [])))
+  )
   const places = new Map<string, number>()
   const keyed: KeyedWorkout[] = []
-  for (const phase of plan.phases)
-    for (const week of phase.weeks)
-      for (const workout of week.workouts) {
-        if (workout.kind === 'goal-event') {
-          // Keyed by its Goal Event, so a race never shifts the places of the day's runs and rides.
-          keyed.push({
-            key: `${workout.date}/race-${workout.goalEventId}`,
-            workout,
-          })
-          continue
-        }
-        const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength-' : ''}`
-        const place = places.get(counter) ?? 0
-        places.set(counter, place + 1)
-        keyed.push({ key: `${counter}${place}`, workout })
-      }
+  for (const workout of workouts) {
+    if (workout.kind === 'goal-event') {
+      // Keyed by its Goal Event, so a race never shifts the places of the day's runs and rides.
+      keyed.push({
+        key: `${workout.date}/race-${workout.goalEventId}`,
+        workout,
+      })
+      continue
+    }
+    if (workout.key !== undefined) {
+      keyed.push({ key: workout.key, workout })
+      continue
+    }
+    const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength-' : ''}`
+    let place = places.get(counter) ?? 0
+    while (taken.has(`${counter}${place}`)) place += 1
+    places.set(counter, place + 1)
+    taken.add(`${counter}${place}`)
+    keyed.push({ key: `${counter}${place}`, workout })
+  }
   return keyed
 }
 

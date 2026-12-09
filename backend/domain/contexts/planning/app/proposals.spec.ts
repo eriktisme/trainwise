@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { planSeason, type Workout } from '@/domain/engine'
-import { input } from '@/domain/engine/examples'
+import { type PlanInput, planSeason, type Workout } from '@/domain/engine'
+import { input, interruption } from '@/domain/engine/examples'
 
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
@@ -14,7 +14,8 @@ const inMemory = () => {
   const first: SeasonPlanVersion = {
     id: 'first',
     basedOnId: null,
-    engineVersion: plan.engineVersion,
+    // Older than the engine now, as a Version approved before an upgrade is.
+    engineVersion: '0.0.0',
     input: input(),
     plan,
     draftedAt: new Date(0),
@@ -22,7 +23,12 @@ const inMemory = () => {
   const versions = [first]
   const approved = ['first']
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
+  // What the Athlete's inputs are now, which a test changes as the Athlete would.
+  const inputs: { now: PlanInput } = { now: input() }
   const ports: ProposalPorts = {
+    inputFor: async () => inputs.now,
+    now: () => new Date('2027-01-04T08:00:00Z'),
+    today: async () => '2027-01-04',
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -47,7 +53,7 @@ const inMemory = () => {
       },
     },
   }
-  return { ports, first, versions, approved, proposals }
+  return { ports, first, versions, approved, proposals, inputs }
 }
 
 const workoutAt = (version: SeasonPlanVersion, key: string): Workout => {
@@ -83,6 +89,7 @@ describe('a Proposal', () => {
     expect(versions).toHaveLength(2)
     expect(approved.at(-1)).toBe(made?.id)
     expect(made?.basedOnId).toBe('first')
+    expect(made?.engineVersion).toBe(first.engineVersion)
     const keysOf = (version?: SeasonPlanVersion) =>
       keyedWorkoutsOf(version?.plan ?? first.plan).map(({ key }) => key)
     expect(keysOf(made)).toEqual(
@@ -138,6 +145,64 @@ describe('a Proposal', () => {
         { code: 'hard-days-together', date: '2027-01-11' },
       ]),
     })
+    expect(proposals).toEqual([])
+  })
+
+  it('is checked against the inputs as they are now, such as time off reported since the plan was approved', async () => {
+    const { ports, first, proposals, inputs } = inMemory()
+    inputs.now = input({
+      interruptions: [
+        interruption({ startsOn: '2027-01-08', endsOn: '2027-01-08' }),
+      ],
+    })
+
+    const drafted = await draftProposal(ports, moveRide(first))
+
+    expect(drafted).toMatchObject({
+      status: 'rejected',
+      violations: [{ code: 'interruption', date: '2027-01-08' }],
+    })
+    expect(proposals).toEqual([])
+  })
+
+  it('once approved after the inputs changed, drafts the plan again on top of it, so the change is never lost', async () => {
+    const { ports, first, versions, inputs } = inMemory()
+    await draftProposal(ports, moveRide(first))
+    inputs.now = input({
+      interruptions: [
+        interruption({ startsOn: '2027-03-01', endsOn: '2027-03-07' }),
+      ],
+    })
+
+    await approveProposal(ports, 'move-ride')
+
+    const [, made, redrafted] = versions
+    expect(redrafted).toMatchObject({
+      basedOnId: made?.id,
+      input: inputs.now,
+    })
+  })
+
+  it('is never offered when larger than the phone takes, or when it reaches a day that has begun', async () => {
+    const { ports, first, proposals } = inMemory()
+    const ride = workoutAt(first, '2027-01-07/0')
+
+    const tooMany = await draftProposal(ports, {
+      id: 'too-many',
+      changes: Array.from({ length: 101 }, () => ({
+        before: null,
+        after: ride,
+      })),
+      reasons: [],
+    })
+    const past = await draftProposal(ports, {
+      id: 'past',
+      changes: [{ before: null, after: { ...ride, date: '2027-01-03' } }],
+      reasons: [],
+    })
+
+    expect(tooMany).toMatchObject({ reason: 'too large' })
+    expect(past).toMatchObject({ reason: 'in the past' })
     expect(proposals).toEqual([])
   })
 })

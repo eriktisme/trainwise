@@ -63,9 +63,13 @@ const withProposal = (userId: string) =>
     await approveSeasonPlan(athlete, { id: plan })
     const current = await currentSeasonPlanOf(athlete)
     if (current === null) throw new Error('No Season Plan was approved.')
+    // Two days ahead, so it is not yet today in any time zone.
+    const ahead = new Date(Date.now() + 2 * 86_400_000).toISOString()
     const easy = keyedWorkoutsOf(current.plan).find(
       ({ workout }) =>
-        workout.kind === 'easy' && new Date(workout.date).getUTCDay() !== 0
+        workout.kind === 'easy' &&
+        workout.date >= ahead.slice(0, 10) &&
+        new Date(workout.date).getUTCDay() !== 0
     )
     if (easy === undefined) throw new Error('The plan has no easy Workout.')
     const date = new Date(Date.parse(easy.workout.date) + 86_400_000)
