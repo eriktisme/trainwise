@@ -21,6 +21,7 @@ import type { TradeOffFacts } from './trade-offs'
 import { weeksOf } from './week'
 import { workoutDetail, workoutTitle } from './workout'
 import {
+  longDayOf,
   minutesOf,
   reasonsOfWorkout,
   workoutReasonLines,
@@ -129,15 +130,14 @@ const WORDS: Readonly<
   Record<string, (params: Params, facts: TradeOffFacts) => string>
 > = {
   moved: (p, { today }) =>
-    `You chose to move the workout on ${formatLongDay(dateOf(text(p, 'from')), dateOf(today))}.`,
+    `You chose to move the workout on ${longDayOf(text(p, 'from'), today)}.`,
   swapped: (p, { today }) =>
-    `You chose to swap the workouts on ${formatLongDay(dateOf(text(p, 'from')), dateOf(today))} and ${formatLongDay(dateOf(text(p, 'to')), dateOf(today))}.`,
+    `You chose to swap the workouts on ${longDayOf(text(p, 'from'), today)} and ${longDayOf(text(p, 'to'), today)}.`,
   shortened: (p) =>
-    `You chose a shorter version of a workout of ${minutesOf(Number(p.from ?? 0))}.`,
+    `You chose to shorten a ${minutesOf(Number(p.from ?? 0))} workout.`,
   eased: () => 'You chose a lighter version of a workout.',
   'missed-workout': (p, { today }) => {
-    const day = (key: string) =>
-      formatLongDay(dateOf(text(p, key)), dateOf(today))
+    const day = (key: string) => longDayOf(text(p, key), today)
     const missed = `You missed your ${missedWorkout(p)} on ${day('date')}`
     switch (text(p, 'resolution')) {
       case 'reschedule':
@@ -162,7 +162,7 @@ const WORDS: Readonly<
     const limit =
       LIMIT_WORDS[text(p, 'restriction') as Restriction] ??
       'you train easy only'
-    return `You reported ${what}${where}${moving}, so until ${formatLongDay(dateOf(text(p, 'until')), dateOf(today))} ${limit}.`
+    return `You reported ${what}${where}${moving}, so until ${longDayOf(text(p, 'until'), today)} ${limit}.`
   },
   'pain-lengthened': () =>
     'An earlier pain report set a stricter limit, so it carries on rather than lifting early.',

@@ -118,6 +118,10 @@ const OWN_SPORT_WORDS: Readonly<
   },
 }
 
+/** "Tuesday 8 December", with the day and month never broken across lines. */
+export const longDayOf = (date: string, today: string): string =>
+  formatLongDay(dateOf(date), dateOf(today)).replace(/(\d) /, '$1\u00a0')
+
 /** "1 h 30" or "45 min", from a reason's minutes, never broken across lines. */
 export const minutesOf = (minutes: number): string =>
   keepTogether(formatDuration(minutes * 60))
@@ -155,7 +159,7 @@ export const workoutReasonLines = (
     event: 'a goal event',
   }
   const day = (date: string) => formatDayOfYear(dateOf(date), dateOf(today))
-  const longDay = (date: string) => formatLongDay(dateOf(date), dateOf(today))
+  const longDay = (date: string) => longDayOf(date, today)
   const event = (params: Params) => {
     const found = goalEvents.find(({ id }) => id === params.goalEvent)
     return found === undefined
@@ -382,7 +386,7 @@ export const workoutReasonLines = (
 const SKIPPED_WORDS: Readonly<Record<string, string>> = {
   'not-made-up': 'Not made up, so the rest of your week stays as planned.',
   'no-room':
-    'Not made up, since the rest of the week has no room for it without making it harder.',
+    'Not made up, since fitting it into the rest of the week would make the week harder than planned.',
 }
 
 /** How TrainWise answered a Missed Workout without a Proposal, from its reasons; a code this build has no words for is left out. */

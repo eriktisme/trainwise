@@ -55,12 +55,14 @@ export function Watch({ line }: { readonly line: WatchLine }) {
 }
 
 function Missed({ lines }: { readonly lines: readonly string[] }) {
+  // At the accessibility text sizes the mark goes above, so the words keep the width.
+  const stacked = stacks(useWindowDimensions().fontScale)
   return (
     <View
       testID="workout-missed"
       accessible
       accessibilityLabel={['Missed', ...lines].join('. ')}
-      className="flex-row items-start gap-2"
+      className={stacked ? 'gap-1' : 'flex-row items-start gap-2'}
     >
       <View className="pt-0.5">
         <Icon

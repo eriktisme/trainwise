@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { AccessibilityInfo, View } from 'react-native'
+import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { useDatabase } from '@/db/context'
@@ -14,6 +14,7 @@ import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { planApproved } from '@/ui/haptics'
 import { Icon } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { Text } from '@/ui/text'
 
@@ -118,9 +119,14 @@ export function ProposalAnswered({
 
 /** Advice no one should miss, such as to see a professional, marked so it never reads as one more reason. */
 export function Care({ line }: { readonly line: string }) {
+  // At the accessibility text sizes the mark goes above, so the words keep the width.
+  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <View testID="proposal-care" className="flex-row items-start gap-2">
-      <View className="pt-0.5">
+    <View
+      testID="proposal-care"
+      className={stacked ? 'gap-1' : 'flex-row items-start gap-2'}
+    >
+      <View className="pt-1">
         <Icon
           name="caution"
           className="size-4"
