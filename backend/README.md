@@ -152,6 +152,8 @@ Locally and in tests `CLAUDE_URL` points at the fake Claude, which the same `int
 It follows a script in the message, described in `tests/fake-intervals/claude.ts`, so a test can call each tool and read what it returned.
 To ask the real Claude locally, add `CLAUDE=real`, `CLAUDE_URL` and `AI_GATEWAY_TOKEN` for a gateway of your own to `backend/.env` and restart the backend; every message then spends.
 
+A change to the Coach's instructions, tools or model is scored against the Synthetic Athletes first, with `pnpm --filter backend coach:eval`, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.
+
 ## Contexts
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.

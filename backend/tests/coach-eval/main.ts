@@ -97,13 +97,13 @@ const show = (result: SituationResult, real: boolean) => {
 if (flags.accept && !flags.real)
   throw new Error('Only a real run can be accepted: add --real.')
 
+const claude = claudeOf(flags.real)
 const environment = await startTestEnvironment('backend', {
   lane: EVAL_LANE,
   without: ['api', 'jobs', 'intervals'],
 })
 let failed = false
 try {
-  const claude = claudeOf(flags.real)
   out(
     flags.real
       ? 'Scoring the Coach against the real Claude Opus 5.5; every situation spends.\n'
