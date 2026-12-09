@@ -46,7 +46,8 @@ const SPLASH_LIGHT = ['#1d4ed8', '#3b6ef0', '#7ea2f7']
 const ICONS = {
   icon: { tones: LIGHT, background: '#1d4ed8' },
   'icon-dark': { tones: DARK, background: '#0f0f11' },
-  'icon-tinted': { tones: TINTED },
+  // Expo flattens a tinted icon onto white, which would erase the white chevron; Apple's template is black.
+  'icon-tinted': { tones: TINTED, background: '#000000' },
   'adaptive-icon': { tones: LIGHT, scale: 0.72 },
   'adaptive-icon-monochrome': { tones: TINTED, scale: 0.72 },
   splash: { tones: SPLASH_LIGHT },
