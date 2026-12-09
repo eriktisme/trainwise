@@ -4,6 +4,7 @@ import {
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
+import { missedWorkoutsOf } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
@@ -27,6 +28,8 @@ import type {
   ThresholdProposalPorts,
 } from './app/ports'
 import * as useCases from './app/goal-events'
+import * as missedCases from './app/missed-workouts'
+import type { MissedWorkoutsAnswered } from './app/missed-workouts'
 import * as painCases from './app/pain'
 import type { PainEased } from './app/pain'
 import * as proposalCases from './app/proposals'
@@ -65,6 +68,7 @@ export type {
   SeasonPlanVersion,
 } from './domain/season-plan'
 export type { ProposalDrafted } from './app/proposals'
+export type { MissedWorkoutsAnswered } from './app/missed-workouts'
 export type { PainEased } from './app/pain'
 export type { PainArea, PainSeverity } from './domain/pain'
 export { proposalIdOf as painProposalIdOf } from './domain/pain'
@@ -216,6 +220,29 @@ export const reportPain = async (
     { ...report, reportedOn: todayFor(createdAt, await timeZoneOf(athlete)) }
   )
 }
+
+/**
+ * Answers the Missed Workouts of the Week holding `day` together, in one
+ * Proposal whose ID the caller names, and withdraws a waiting one that no
+ * longer answers them, as the jobs Worker does once a Workout is missed or
+ * no longer missed.
+ */
+export const answerMissedWorkouts = (
+  athlete: AthleteScope,
+  answer: { readonly id: string; readonly day: string }
+): Promise<MissedWorkoutsAnswered> =>
+  missedCases.answerMissedWorkouts(
+    {
+      ...proposalPortsFor(athlete),
+      proposals: postgresAthletesProposals(athlete),
+      missedWorkouts: async (from, until) =>
+        (await missedWorkoutsOf(athlete, from)).filter(
+          ({ date }) => date <= until
+        ),
+      workoutIdOf: (key) => workoutIdOf(athlete.athleteId, key),
+    },
+    answer
+  )
 
 /** The Commands this context owns, each answering in the Command's own transaction. */
 export const planningCommands = {

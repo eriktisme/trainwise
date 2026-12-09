@@ -1,8 +1,8 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, isNull, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
-import type { AthletesProposals } from '../app/ports'
+import type { MissedWorkoutPorts } from '../app/ports'
 import type { Proposal } from '../domain/proposal'
 import { proposalAnswers, proposals } from './tables'
 
@@ -22,7 +22,7 @@ const toProposal = (row: Row): Proposal => ({
 export const postgresAthletesProposals = ({
   tx,
   athleteId,
-}: AthleteScope): AthletesProposals & {
+}: AthleteScope): MissedWorkoutPorts['proposals'] & {
   /** Every Proposal drafted against the Version and not yet answered, oldest first. */
   readonly waiting: (draftedAgainstId: string) => Promise<Proposal[]>
 } => ({
@@ -62,6 +62,29 @@ export const postgresAthletesProposals = ({
       versionId,
       answeredAt: sql`clock_timestamp()`,
     })
+  },
+  draftedSince: async (day) => {
+    const rows = await tx
+      .select({ proposal: proposals, answer: proposalAnswers.answer })
+      .from(proposals)
+      .leftJoin(
+        proposalAnswers,
+        and(
+          eq(proposalAnswers.proposalId, proposals.id),
+          eq(proposalAnswers.athleteId, athleteId)
+        )
+      )
+      .where(
+        and(
+          eq(proposals.athleteId, athleteId),
+          gte(proposals.draftedAt, sql`${day}::date`)
+        )
+      )
+      .orderBy(asc(proposals.draftedAt), asc(proposals.id))
+    return rows.map((row) => ({
+      ...toProposal(row.proposal),
+      answer: row.answer,
+    }))
   },
   waiting: async (draftedAgainstId) => {
     const rows = await tx

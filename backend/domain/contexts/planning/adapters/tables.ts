@@ -162,6 +162,7 @@ export const proposals = planningSchema
 export const proposalAnswer = planningSchema.enum('proposal_answer', [
   'approved',
   'declined',
+  'withdrawn',
 ])
 
 export const proposalAnswers = planningSchema

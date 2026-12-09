@@ -89,6 +89,22 @@ export interface AthletesPainReports {
   readonly since: (day: string) => Promise<PainReport[]>
 }
 
+export interface MissedWorkoutPorts extends ProposalPorts {
+  readonly proposals: AthletesProposals & {
+    /** Those drafted on the day or after it, with their answers. */
+    readonly draftedSince: (
+      day: string
+    ) => Promise<(Proposal & { readonly answer: ProposalAnswer | null })[]>
+  }
+  /** The Athlete's Missed Workouts on these days, both included, from the training context. */
+  readonly missedWorkouts: (
+    from: string,
+    until: string
+  ) => Promise<readonly { readonly workoutId: string }[]>
+  /** The ID of the Athlete's Workout with this key. */
+  readonly workoutIdOf: (key: string) => string
+}
+
 export interface PainPorts extends ProposalPorts {
   readonly painReports: AthletesPainReports
 }
