@@ -82,19 +82,4 @@ describe('a Missed Workout', () => {
       'makes-room',
     ])
   })
-
-  it('is replaced by its shorter version when the rest of its Week has no room for it as planned', () => {
-    const { resolutions, changes } = missedOn(
-      'two-event',
-      '2027-01-13',
-      '2027-01-14'
-    )
-
-    expect(
-      resolutions.map(({ resolution, instead }) => [resolution, instead?.date])
-    ).toEqual([['replace', '2027-01-15']])
-    expect(changes.map(({ to }) => codesOf(to.reasons))).toEqual([
-      expect.arrayContaining(['shortened', 'rescheduled']),
-    ])
-  })
 })

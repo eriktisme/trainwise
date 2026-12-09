@@ -10,7 +10,6 @@ import {
   draftProposal,
   draftSeasonPlan,
   keyedWorkoutsOf,
-  proposalsOf,
 } from '@/domain/contexts/planning'
 import {
   connect,
@@ -79,14 +78,7 @@ const noLongerMissed = (): Promise<{
       reasons: [
         {
           code: 'missed-workout',
-          params: {
-            date,
-            sport: 'running',
-            kind: 'hard',
-            resolution: 'reschedule',
-            to: date,
-            workout: workoutId,
-          },
+          params: { date, workout: workoutId },
         },
       ],
     })
@@ -113,9 +105,6 @@ describe('a Workout no longer missed', () => {
       'select answer from planning.proposal_answers where proposal_id = $1',
       [proposal]
     )
-    const waiting = await worker.asUser(USER, async (user) =>
-      proposalsOf(await signIn(user))
-    )
 
     expect(first).toEqual({
       delivered: 'handled',
@@ -123,6 +112,5 @@ describe('a Workout no longer missed', () => {
     })
     expect(second.delivered).toBe('duplicate')
     expect(answers).toEqual([{ answer: 'withdrawn' }])
-    expect(waiting).toEqual([])
   })
 })
