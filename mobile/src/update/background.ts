@@ -1,8 +1,11 @@
 import { UpdatePage } from '@repo/contracts'
+import * as Sentry from '@sentry/react-native'
 import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
+import { NOTIFIER } from '@/notifications/notifier'
+import { tellOfProposals } from '@/notifications/proposals'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 
 import { coalesced, nextFollow, type Seen } from './follow'
@@ -67,6 +70,11 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   )
     retryLater(db)
   followImport(db, updated)
+  // Awaited, so a background sync the system wakes the app for posts before it ends; a failure here never fails the Update.
+  if (updated.ok)
+    await tellOfProposals(db, NOTIFIER, new Date()).catch((error: unknown) =>
+      Sentry.captureException(error)
+    )
   return updated
 }
 

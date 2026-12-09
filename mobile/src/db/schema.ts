@@ -474,3 +474,12 @@ export const confirmedPainReports = sqliteTable(
   'confirmed_pain_reports',
   painReportColumns()
 )
+
+/**
+ * Each Proposal, of either kind, the Athlete has been told of: by a
+ * Notification, or by having the app open as it arrived. Kept so no Proposal
+ * notifies twice; only the phone writes it, so it is neither replayed nor confirmed.
+ */
+export const toldProposals = sqliteTable('told_proposals', {
+  proposalId: text('proposal_id').primaryKey(),
+})

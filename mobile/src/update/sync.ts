@@ -2,9 +2,11 @@ import type { Database } from '@/db/database'
 import { rememberIntervals } from '@/providers/intervals'
 
 import { updateInBackground } from './background'
+import { updateWhileClosed } from './while-closed'
 
 /** Everything that keeps the phone's database in step with TrainWise, from the moment it opens. */
 export const syncInBackground = (db: Database): void => {
   updateInBackground(db)
+  updateWhileClosed(db)
   rememberIntervals(db)
 }

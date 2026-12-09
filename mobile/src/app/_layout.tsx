@@ -1,4 +1,6 @@
 import '../global.css'
+// Defines the background Update before anything renders, so a launch the system makes for it finds it.
+import '@/update/while-closed'
 
 import { ClerkProvider, getClerkInstance, useAuth } from '@clerk/expo'
 import { tokenCache } from '@clerk/expo/token-cache'

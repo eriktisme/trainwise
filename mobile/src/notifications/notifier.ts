@@ -1,0 +1,92 @@
+import * as Notifications from 'expo-notifications'
+import { router } from 'expo-router'
+import { AppState, Platform } from 'react-native'
+
+import type { AppPlace, Notifier, Permission } from './proposals'
+
+// Android shows each channel by name in the app's notification settings.
+const CHANNEL = 'proposals'
+
+const ready = async (): Promise<void> => {
+  if (Platform.OS === 'android')
+    await Notifications.setNotificationChannelAsync(CHANNEL, {
+      name: 'Proposals',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    })
+}
+
+const placeOf = (state: string | null | undefined): AppPlace =>
+  state === 'active'
+    ? 'front'
+    : state === 'background'
+      ? 'background'
+      : 'between'
+
+const permissionOf = ({
+  granted,
+  canAskAgain,
+}: Notifications.NotificationPermissionsStatus): Permission =>
+  granted ? 'granted' : canAskAgain ? 'undetermined' : 'denied'
+
+// Answered while one is being asked, so two Updates close together ask once.
+let asking: Promise<unknown> | undefined
+
+// A quiet Notification: no sound and no badge, so it is never asked for.
+export const NOTIFIER: Notifier = {
+  place: () => placeOf(AppState.currentState),
+  permission: async () =>
+    permissionOf(await Notifications.getPermissionsAsync()),
+  ask: () => {
+    asking ??= ready()
+      .then(() =>
+        Notifications.requestPermissionsAsync({
+          ios: { allowAlert: true, allowBadge: false, allowSound: false },
+        })
+      )
+      .finally(() => {
+        asking = undefined
+      })
+    return asking
+  },
+  post: async ({ title, body, url }) => {
+    await ready()
+    return Notifications.scheduleNotificationAsync({
+      content: { title, body, data: { url }, sound: false },
+      trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
+    })
+  },
+}
+
+// One that arrives while the app is in front shows as it would with the app closed, quietly.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+})
+
+const open = (response: Notifications.NotificationResponse): void => {
+  Notifications.clearLastNotificationResponse()
+  const url: unknown = response.notification.request.content.data?.url
+  if (
+    response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER &&
+    typeof url === 'string'
+  )
+    router.push(url)
+}
+
+/**
+ * Opens the Proposal behind a tapped Notification: the one that opened the
+ * app, and each tapped while it runs. A ref callback on a view of the
+ * signed-in app, so it opens only once there is a screen to open it over.
+ */
+export const openTappedNotifications = (node: unknown): (() => void) | void => {
+  if (node === null) return
+  const last = Notifications.getLastNotificationResponse()
+  if (last !== null) open(last)
+  const subscription =
+    Notifications.addNotificationResponseReceivedListener(open)
+  return () => subscription.remove()
+}

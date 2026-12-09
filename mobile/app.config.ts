@@ -107,6 +107,17 @@ export default (): ExpoConfig => ({
     ['@clerk/expo', { appleSignIn: false }],
     '@clerk/expo-native-components',
     '@react-native-community/datetimepicker',
+    // Local Notifications only: remote push needs an Apple Developer team, which there is not yet.
+    [
+      'expo-notifications',
+      {
+        enableRemoteNotifications: false,
+        icon: './assets/adaptive-icon-monochrome.png',
+        color: '#1d4ed8',
+      },
+    ],
+    // Lets the system wake the app to update while it is closed, when it chooses.
+    'expo-background-task',
     // Uploads source maps on an EAS build when SENTRY_AUTH_TOKEN is set; skipped otherwise.
     [
       '@sentry/react-native/expo',
