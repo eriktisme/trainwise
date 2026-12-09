@@ -8,7 +8,7 @@ It reads no database, network, clock or randomness, so the same inputs and the s
 It imports nothing from a context: it defines its own input types, and a context that calls it maps its records onto them.
 Every decision carries a reason, a code and its numbers, so Stage 2 can show the Athlete why.
 
-This first version plans; it does not yet adapt to what happened or send Workouts anywhere, as [What it leaves out](#what-it-leaves-out) lists, and the planning context stores each plan it makes as a Version.
+It plans, and drafts the changes that answer pain and Missed Workouts; it does not send Workouts anywhere, as [What it leaves out](#what-it-leaves-out) lists, and the planning context stores each plan it makes as a Version.
 
 ## Using it
 
@@ -185,6 +185,26 @@ A Pain Report, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, is where it hu
 
 The places, severities and numbers are our conservative defaults, not from a single source, and wait for the owner to revisit them as the [Owner choices](#owner-choices) do.
 
+## Missed Workouts
+
+When the Athlete misses a Workout, TrainWise answers it with a Resolution, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it: skip it, replace it or reschedule it, and never crams it into the rest of the Week, as section 6 of the [product brief](../../../PRODUCT.md) asks.
+`resolveMissed(input, plan, missed, today)` answers the Missed Workouts of a Week together, in day order, by a fixed rule in `missed.ts`:
+
+- **Skip** an easy session, strength or a Goal Event (`not-made-up`), since easy volume is never made up, as after time off.
+- **Reschedule** a hard or long session, as it was planned, in place of a later easy session of its Sport in its own Week, the earliest that fits.
+- **Replace** it with its shorter version, as [Changing a Workout by hand](#changing-a-workout-by-hand) shortens one, when it does not fit as planned.
+- **Skip** a hard or long session that fits nowhere (`no-room`), such as one missed on the Week's last day or one with no later easy session of its Sport.
+
+A session put in a later one's place never adds to the rest of the Week: the Week's other later easy sessions are shortened five minutes at a time, longest first and never below 30 minutes, until the days after `today` hold no more Training Load and no more minutes than the plan had (`makes-room`).
+The day keeps one session, so nothing doubles up.
+Each change is checked as [Checking a change](#checking-a-change) does, with the later Weeks [built back gradually](#building-back-gradually) as a Proposal drafts them, and one that breaks a rule is not made.
+The Missed Workout still stands on its day in the Version, so `checkChange` keeps a hard session placed after it a day apart from it, as it would from one done.
+Only days after `today` change, since today's Workout may already be done.
+
+Its Proposal's reasons are `missed-workout` for each Missed Workout, with its `date`, `sport` and `kind`, the `resolution`, and either the day it moves `to` and the `goalEvent` it builds towards, or `why` it is skipped.
+The Workout put in another's place carries `rescheduled`, with the day it was missed, and for a replace `shortened` too.
+`golden/missed.ts` misses every fourth Workout of each Synthetic Athlete's season, answering each the morning after and approving it, and `missed.spec.ts` checks that no Week's later days ever hold more load or time, nor any day more sessions, than before; the time-crunched Athlete's season is in `golden/plans/missed.txt`.
+
 ## Workout Templates
 
 Every Workout comes from a Workout Template in `templates.ts`, a proven structure whose repeats, durations and targets the engine sets.
@@ -356,10 +376,13 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 | `shortened`                   | `from`                                            | Shortened by hand from that many minutes                                                                                                                      |
 | `eased`                       | `from`                                            | Made easier by hand, from that Template                                                                                                                       |
 | `builds-back`                 | `ceiling`                                         | Trimmed under this load limit after a change took load from an earlier Week, so the load builds back gradually                                                |
+| `rescheduled`                 | `from`                                            | A Missed Workout from that day, put in this Workout's place                                                                                                   |
+| `makes-room`                  | `from`                                            | Shortened from that many minutes, so a Missed Workout put later in the Week adds nothing to it                                                                |
 
 `restriction`, `easy-restart` and `goal-event-during-interruption` name a Pain Report's Restriction by `pain` instead of `interruption`.
 A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
+A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
 Before 1.5.0 a Workout carried only its role, such as `hard-session`, and the reasons of its day, and `goal-event` named the Goal Event by its name; Versions stored then keep them as they were.
@@ -385,26 +408,27 @@ The owner approved these decisions, which the sections above describe:
 Every other coaching number is a documented default, chosen within what the sources give or, where they give nothing, conservatively.
 They stand until the owner revisits them, and any change goes through the [golden scenarios](#golden-scenarios) and a new engine version.
 
-| Default                                      | Value                                                                                                                                                                                   | Basis                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Taper length                                 | 3 Weeks for a marathon, 2 for a half marathon or an A ride of 150 km or more, 1 otherwise                                                                                               | Bosquet and others (2007); Pfitzinger and Douglas for the marathon                     |
-| Taper shares of the training level           | 80, 65 and 45% over 3 Weeks; 70 and 50% over 2; 55% over 1                                                                                                                              | Bosquet and others (2007), a 41 to 60% cut in volume; Mujika and Padilla (2003)        |
-| Peak and Build                               | Up to 2 Weeks of Peak, 2 once 6 Weeks are left before the Taper and 1 once 3 are, and up to 8 Weeks of Build, Base taking the rest                                                      | Bompa and Haff, a specific phase after a general one                                   |
-| Recovery after an Anchor                     | 2 Weeks after a marathon, 1 after any other A or B, none after a C; 50% of the training level, then 90% of it to build from                                                             | Pfitzinger and Douglas on recovering from a marathon; the rest is our choice           |
-| B and C Goal Events inside the season        | A B Week at 80% with the 2 days before and the day after easy; a C trained through with the day before and after easy; either counted as a hard session                                 | The A, B and C race priorities of Friel's _Training Bible_; the numbers are our choice |
-| Days around a Goal Event                     | The day before easy and at most 40 minutes; the 2 days before an A or B easy; 3 easy days after an A and 1 after a B or C                                                               | Pfitzinger and Douglas's race weeks; our choice                                        |
-| Training level after time off                | 90% after up to 3 days, 80% up to 7, 70% up to 14, 60% up to 28, 50% beyond                                                                                                             | Our conservative choice; no single source sets it                                      |
-| Time off as rest                             | A recovery Week becomes a loading Week while the restart after 4 or more days off still runs                                                                                            | Our choice: the time off already gave the rest                                         |
-| Strength after an illness, injury or surgery | None for the 7 days of the restart                                                                                                                                                      | Our conservative choice                                                                |
-| No Goal Event                                | 12 Weeks of Base                                                                                                                                                                        | Bompa and Haff's general preparation; our choice of length                             |
-| Sport split                                  | 60 to 40 when the other Sport has a Goal Event, 75 to 25 when it does not                                                                                                               | Section 4.2 of the [product brief](../../../PRODUCT.md)                                |
-| Long session shares                          | A long run 30% of the Week's running, 40% below 5 hours; a long ride 40% of the Week's riding; the other Sport's long session once it has 150 minutes                                   | Daniels, 25 to 30% at higher mileage; beginner half-marathon plans for the 40%         |
-| Long session caps                            | A long run 90 minutes towards a 10 km, 120 a half marathon, 180 a marathon, 75 otherwise; a long ride 210, or 330 towards 150 km or more, and 150 otherwise                             | Pfitzinger and Douglas; Coggan and Allen                                               |
-| Work in a hard run                           | Threshold work at most 10% of the Week's running, VO2max work 8%, race-pace work 20%                                                                                                    | Daniels for threshold and interval pace; race pace is our choice                       |
-| A Goal Event's own Training Load             | Left out of its Week's Training Load                                                                                                                                                    | Our simplification until the engine estimates it                                       |
-| Strength weight                              | Two reps in reserve: a cue without history, and with it the weight that leaves them, by Epley's estimate from sets of 1 to 10 reps, at most the heaviest lifted, rounded down to 2.5 kg | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate             |
-| Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                                                        | The two to three minutes common for heavy compound lifts; our choice for the rest      |
-| A Workout shortened or eased by hand         | An easy or long session to two thirds, at least 30 minutes; a hard one to its Template's shortest; an easy one in place of a hard one; strength to 30 minutes                           | Our choice                                                                             |
+| Default                                      | Value                                                                                                                                                                                                                           | Basis                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Taper length                                 | 3 Weeks for a marathon, 2 for a half marathon or an A ride of 150 km or more, 1 otherwise                                                                                                                                       | Bosquet and others (2007); Pfitzinger and Douglas for the marathon                     |
+| Taper shares of the training level           | 80, 65 and 45% over 3 Weeks; 70 and 50% over 2; 55% over 1                                                                                                                                                                      | Bosquet and others (2007), a 41 to 60% cut in volume; Mujika and Padilla (2003)        |
+| Peak and Build                               | Up to 2 Weeks of Peak, 2 once 6 Weeks are left before the Taper and 1 once 3 are, and up to 8 Weeks of Build, Base taking the rest                                                                                              | Bompa and Haff, a specific phase after a general one                                   |
+| Recovery after an Anchor                     | 2 Weeks after a marathon, 1 after any other A or B, none after a C; 50% of the training level, then 90% of it to build from                                                                                                     | Pfitzinger and Douglas on recovering from a marathon; the rest is our choice           |
+| B and C Goal Events inside the season        | A B Week at 80% with the 2 days before and the day after easy; a C trained through with the day before and after easy; either counted as a hard session                                                                         | The A, B and C race priorities of Friel's _Training Bible_; the numbers are our choice |
+| Days around a Goal Event                     | The day before easy and at most 40 minutes; the 2 days before an A or B easy; 3 easy days after an A and 1 after a B or C                                                                                                       | Pfitzinger and Douglas's race weeks; our choice                                        |
+| Training level after time off                | 90% after up to 3 days, 80% up to 7, 70% up to 14, 60% up to 28, 50% beyond                                                                                                                                                     | Our conservative choice; no single source sets it                                      |
+| Time off as rest                             | A recovery Week becomes a loading Week while the restart after 4 or more days off still runs                                                                                                                                    | Our choice: the time off already gave the rest                                         |
+| Strength after an illness, injury or surgery | None for the 7 days of the restart                                                                                                                                                                                              | Our conservative choice                                                                |
+| No Goal Event                                | 12 Weeks of Base                                                                                                                                                                                                                | Bompa and Haff's general preparation; our choice of length                             |
+| Sport split                                  | 60 to 40 when the other Sport has a Goal Event, 75 to 25 when it does not                                                                                                                                                       | Section 4.2 of the [product brief](../../../PRODUCT.md)                                |
+| Long session shares                          | A long run 30% of the Week's running, 40% below 5 hours; a long ride 40% of the Week's riding; the other Sport's long session once it has 150 minutes                                                                           | Daniels, 25 to 30% at higher mileage; beginner half-marathon plans for the 40%         |
+| Long session caps                            | A long run 90 minutes towards a 10 km, 120 a half marathon, 180 a marathon, 75 otherwise; a long ride 210, or 330 towards 150 km or more, and 150 otherwise                                                                     | Pfitzinger and Douglas; Coggan and Allen                                               |
+| Work in a hard run                           | Threshold work at most 10% of the Week's running, VO2max work 8%, race-pace work 20%                                                                                                                                            | Daniels for threshold and interval pace; race pace is our choice                       |
+| A Goal Event's own Training Load             | Left out of its Week's Training Load                                                                                                                                                                                            | Our simplification until the engine estimates it                                       |
+| Strength weight                              | Two reps in reserve: a cue without history, and with it the weight that leaves them, by Epley's estimate from sets of 1 to 10 reps, at most the heaviest lifted, rounded down to 2.5 kg                                         | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate             |
+| Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                                                                                                | The two to three minutes common for heavy compound lifts; our choice for the rest      |
+| A Workout shortened or eased by hand         | An easy or long session to two thirds, at least 30 minutes; a hard one to its Template's shortest; an easy one in place of a hard one; strength to 30 minutes                                                                   | Our choice                                                                             |
+| A Missed Workout                             | Easy sessions, strength and Goal Events skipped; a hard or long session in place of a later easy session of its Sport in its Week, as planned or shortened, the other later easy sessions trimmed to make room, or else skipped | Our choice, within the brief's rule never to cram a missed session into the Week       |
 
 ## Golden scenarios
 
@@ -457,12 +481,13 @@ All of them are unit tests, with no database.
 - `check.spec.ts` tests checking a change, through `checkChange`.
 - `options.spec.ts` tests the Workout Options, through `optionsFor`, and `build-back.spec.ts` building back gradually.
 - `pain.spec.ts` tests Pain Reports through `planSeason`, `painEasings` and `easePain`.
+- `missed.spec.ts` tests Missed Workouts through `resolveMissed`.
 - `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
-- `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, and `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, both of which the fingerprint covers too.
+- `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, and `golden/missed.ts` the time-crunched Athlete's Missed Workouts into `golden/plans/missed.txt`, all of which the fingerprint covers too.
 
 ## What it leaves out
 
-- Adapting to what happened, such as Missed Workouts, which is Stage 3; it checks a change, as [Checking a change](#checking-a-change) describes, and eases pain, as [Pain](#pain) does.
+- Adapting to what happened beyond a Missed Workout and pain, which is Stage 3; it checks a change, as [Checking a change](#checking-a-change) describes, eases pain, as [Pain](#pain) does, and answers Missed Workouts, as [Missed Workouts](#missed-workouts) does.
 - Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
@@ -489,6 +514,7 @@ All of them are unit tests, with no database.
 | `options.ts`     | The Workout Options: moving, swapping, shortening and easing a Workout  |
 | `build-back.ts`  | Trimming later Weeks after a change that takes load away                |
 | `pain.ts`        | Pain Reports into Restrictions, the Proposal easing them, their numbers |
+| `missed.ts`      | The Resolution of Missed Workouts                                       |
 | `thresholds.ts`  | Spotting a Threshold that moved, and its numbers                        |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 

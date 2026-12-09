@@ -13,6 +13,12 @@ export {
   type WorkoutOption,
 } from './options'
 export {
+  type MissedResolution,
+  type Resolution,
+  type ResolvedMissed,
+  resolveMissed,
+} from './missed'
+export {
   easePain,
   type EasedPain,
   type PainChange,
