@@ -7,7 +7,6 @@ import { SPORT_FILLS } from '@/ui/sport'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
 
-import type { SeasonWeek } from './week'
 import { exerciseRows, spokenDetail } from './workout'
 import {
   intensityStrip,
@@ -16,8 +15,8 @@ import {
   stepRows,
   type WatchLine,
   type WeekWorkout,
+  type WhyPart,
   type WorkoutStep,
-  whyThisWorkout,
   withoutPowerMeter,
   workoutSummary,
 } from './workout-detail'
@@ -178,20 +177,21 @@ function Exercises({ workout }: { readonly workout: WeekWorkout }) {
   )
 }
 
-function Why({
-  workout,
-  week,
-}: {
-  readonly workout: PlannedWorkout
-  readonly week: SeasonWeek
-}) {
+function Why({ parts }: { readonly parts: readonly WhyPart[] }) {
   return (
-    <View testID="workout-why" className="gap-1.5">
+    <View testID="workout-why" className="gap-3">
       <Text variant="heading" accessibilityRole="header">
         Why this workout
       </Text>
-      {whyThisWorkout(workout, week).map((paragraph) => (
-        <Text key={paragraph}>{paragraph}</Text>
+      {parts.map(({ question, answer }) => (
+        <View key={question ?? answer} className="gap-1">
+          {question === undefined ? null : (
+            <Text variant="label" tone="muted" accessibilityRole="header">
+              {question}
+            </Text>
+          )}
+          <Text>{answer}</Text>
+        </View>
       ))}
     </View>
   )
@@ -205,13 +205,13 @@ function Why({
 export function WorkoutView({
   workout,
   steps,
-  week,
+  why,
   watch,
 }: {
   readonly workout: WeekWorkout
   /** Undefined when the plan came from an API older than steps. */
   readonly steps: readonly WorkoutStep[] | undefined
-  readonly week: SeasonWeek
+  readonly why: readonly WhyPart[]
   readonly watch: WatchLine | undefined
 }) {
   const summary = (
@@ -224,7 +224,7 @@ export function WorkoutView({
       <>
         {summary}
         <Exercises workout={workout} />
-        <Why workout={workout} week={week} />
+        <Why parts={why} />
         {watch === undefined ? null : <Watch line={watch} />}
       </>
     )
@@ -245,7 +245,7 @@ export function WorkoutView({
           <Text>{noPowerMeter}</Text>
         </View>
       )}
-      <Why workout={workout} week={week} />
+      <Why parts={why} />
     </>
   )
 }

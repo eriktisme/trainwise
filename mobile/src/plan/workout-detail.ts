@@ -1,6 +1,7 @@
 import type {
   PlannedExercise,
   PlannedPhase,
+  PlannedReason,
   PlannedStep,
   PlannedWorkout,
   StepTargets,
@@ -12,6 +13,7 @@ import {
   formatLongDay,
   formatPaceRange,
   formatPowerRange,
+  formatWeekday,
 } from '@/format/format'
 import { sportLabel } from '@/ui/sport'
 
@@ -25,6 +27,11 @@ import {
   watchStatusOf,
 } from './watch'
 import { type SeasonWeek, weeksOf } from './week'
+import {
+  reasonsOfWorkout,
+  type WorkoutReasonFacts,
+  workoutReasonLines,
+} from './workout-reasons'
 
 /** A Workout of the season, a strength one with its exercises. */
 export type WeekWorkout = SeasonWeek['workouts'][number]
@@ -448,23 +455,58 @@ const WEEK_REASONS: Readonly<Record<string, string>> = {
     'A smaller goal event falls this week, so training eases off around it.',
 }
 
+/** One part of Why this workout: the question it answers, such as "Why Wednesday", and the answer. */
+export interface WhyPart {
+  /** Undefined for a plan drafted before the Training Engine recorded its reasons. */
+  readonly question: string | undefined
+  readonly answer: string
+}
+
 /**
- * Why this Workout, in plain words, from what the phone holds: what its
- * Workout Template is for, and where it sits in its Phase.
+ * Why this Workout, in plain words: what it trains, why on its day and why
+ * this hard and this long, from the reasons the Training Engine recorded, led
+ * by what its Workout Template is for. A Workout with no reasons, from an
+ * engine before them or a Version whose reasons have not arrived, says what
+ * its template is for and where it sits in its Phase.
  */
 export const whyThisWorkout = (
   workout: PlannedWorkout,
-  week: SeasonWeek
-): readonly string[] => {
+  week: SeasonWeek,
+  /** Its Version's reasons; null until they arrive. */
+  held: readonly PlannedReason[] | null,
+  facts: WorkoutReasonFacts
+): readonly WhyPart[] => {
   const purpose =
     (workout.template === null ? undefined : PURPOSES[workout.template]) ??
     KIND_PURPOSES[workout.kind]
-  const place = `This is week ${week.number} of ${week.of} of your ${week.phase.toLowerCase()} phase.`
-  const because = WEEK_REASONS[week.kind]
-  return [
-    ...(purpose === undefined ? [] : [purpose]),
-    because === undefined ? place : `${place} ${because}`,
+  const lines = workoutReasonLines(
+    reasonsOfWorkout(workout, held ?? []),
+    facts,
+    workout.sport
+  )
+  const parts = [
+    {
+      question: 'What it trains',
+      lines: [...(purpose === undefined ? [] : [purpose]), ...lines.trains],
+    },
+    {
+      question: `Why ${formatWeekday(dateOf(workout.date))}`,
+      lines: lines.day,
+    },
+    { question: 'Why this hard and this long', lines: lines.effort },
   ]
+  const recorded = lines.trains.length + lines.day.length + lines.effort.length
+  if (recorded === 0) {
+    const place = `This is week ${week.number} of ${week.of} of your ${week.phase.toLowerCase()} phase.`
+    const because = WEEK_REASONS[week.kind]
+    return [
+      ...(purpose === undefined ? [] : [purpose]),
+      because === undefined ? place : `${place} ${because}`,
+    ].map((answer) => ({ question: undefined, answer }))
+  }
+  return parts.flatMap(({ question, lines: said }) =>
+    said.length === 0 ? [] : [{ question, answer: said.join(' ') }]
+  )
 }
 
 /** "Run · Wednesday 14 January", above the title. */
