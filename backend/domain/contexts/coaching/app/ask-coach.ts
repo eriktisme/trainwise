@@ -1,5 +1,8 @@
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
-import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta'
+import type {
+  BetaMessageParam,
+  BetaRawContentBlockDelta,
+} from '@anthropic-ai/sdk/resources/beta'
 import type {
   AskCoach,
   CoachEnding,
@@ -11,12 +14,15 @@ import type {
 import { INSTRUCTIONS, turnNote } from '../domain/instructions'
 import {
   type Called,
+  CHARS_PER_TOKEN,
   COACH_MODEL,
   costOf,
   crossesAlert,
+  isCoachModel,
   monthStartOf,
   resumesOn,
   SPEND_CAP,
+  UnpricedModel,
 } from '../domain/spend'
 import type { CoachPorts, Emit, ToolCall } from './ports'
 
@@ -72,6 +78,8 @@ export const askCoach = async (
   const monthStart = monthStartOf(now)
   let spent = await ports.turns.spentSince(monthStart)
   const count = async (called: Called) => {
+    if (!isCoachModel(called.model))
+      ports.failed(new UnpricedModel(called.model))
     await ports.turns.spend(ask.id, costOf(called))
     // Read again rather than added up here, so a message answered alongside counts too.
     const before = spent
@@ -80,6 +88,8 @@ export const askCoach = async (
   }
   // The call being streamed, until what it used is counted.
   let open: { readonly currentMessage: Called | undefined } | undefined
+  // What that call has streamed, since its output tokens are reported only once it ends.
+  let streamed = 0
   const question: BetaMessageParam = { role: 'user', content: ask.text }
   const toolCalls: ToolCall[] = []
   let answer = ''
@@ -120,14 +130,15 @@ export const askCoach = async (
       let unanswered = false
       for await (const stream of runner) {
         open = stream
-        for await (const event of stream)
-          if (
-            event.type === 'content_block_delta' &&
-            event.delta.type === 'text_delta'
-          ) {
+        streamed = 0
+        for await (const event of stream) {
+          if (event.type !== 'content_block_delta') continue
+          streamed += lengthOf(event.delta)
+          if (event.delta.type === 'text_delta') {
             answer += event.delta.text
             emit({ type: 'text', text: event.delta.text })
           }
+        }
         const message = await stream.finalMessage()
         open = undefined
         await count(message)
@@ -172,7 +183,17 @@ export const askCoach = async (
     outcome = 'failed'
     // Anthropic bills what a call used before it broke off.
     const seen = open?.currentMessage
-    if (seen !== undefined) await count(seen).catch(ports.failed)
+    if (seen !== undefined)
+      await count({
+        model: seen.model,
+        usage: {
+          ...seen.usage,
+          output_tokens: Math.max(
+            seen.usage.output_tokens,
+            Math.ceil(streamed / CHARS_PER_TOKEN)
+          ),
+        },
+      }).catch(ports.failed)
   }
   await ports.turns.finish(ask.id, {
     answer,
@@ -185,6 +206,15 @@ export const askCoach = async (
   emit(ending(outcome, now))
   return outcome
 }
+
+const lengthOf = (delta: BetaRawContentBlockDelta): number =>
+  delta.type === 'text_delta'
+    ? delta.text.length
+    : delta.type === 'thinking_delta'
+      ? delta.thinking.length
+      : delta.type === 'input_json_delta'
+        ? delta.partial_json.length
+        : 0
 
 const ending = (outcome: CoachOutcome, askedAt: Date): CoachEvent =>
   outcome === 'over cap'

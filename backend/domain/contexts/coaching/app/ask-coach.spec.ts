@@ -221,14 +221,28 @@ describe('asking the Coach', () => {
     }
   })
 
-  it('fails a turn another model answered rather than guess its price', async () => {
+  it('counts a dated Claude Opus 5.5 at its own price', async () => {
     const { ask, failed } = coach()
 
-    const { outcome } = await ask('answer as claude-opus-5')
+    const { outcome, turn } = await ask('answer as claude-opus-5-5-20261101')
 
-    expect(outcome).toBe('failed')
-    expect(failed).toHaveBeenCalledWith(expect.any(UnpricedModel))
+    expect(outcome).toBe('answered')
+    expect(turn?.cost).toBe(1000 * 4 + 100 * 20)
+    expect(failed).not.toHaveBeenCalled()
   })
+
+  it.each(['claude-opus-5', 'claude-opus-4-8'])(
+    'counts a call %s answered at the dearest Opus price, and reports it',
+    async (model) => {
+      const { ask, failed } = coach()
+
+      const { outcome, turn } = await ask(`answer as ${model}`)
+
+      expect(outcome).toBe('answered')
+      expect(turn?.cost).toBe(1000 * 5 + 100 * 25)
+      expect(failed).toHaveBeenCalledWith(expect.any(UnpricedModel))
+    }
+  )
 
   it('counts what a call that broke off part-way had used', async () => {
     const { ask } = coach()
@@ -236,7 +250,8 @@ describe('asking the Coach', () => {
     const { outcome, turn } = await ask('fail')
 
     expect(outcome).toBe('failed')
-    expect(turn?.cost).toBe(1000 * 4)
+    // 1,000 tokens in, and 'Tuesday is easy because' streamed out, at about 4 characters a token.
+    expect(turn?.cost).toBe(1000 * 4 + 6 * 20)
   })
 
   it('sends a message already answered back as it was kept, without asking the model again', async () => {

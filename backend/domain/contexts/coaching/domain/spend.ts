@@ -7,8 +7,23 @@ export const SPEND_CAP = 10_000_000
 /** The share of the Spend Cap at which TrainWise is told, before the Athlete reaches it. */
 const ALERT_SHARE = 0.8
 
-// Millionths of a dollar per token for Claude Opus 5.5, from Anthropic's price list; a cache write lasts the default 5 minutes.
+// Millionths of a dollar per token, from Anthropic's price list; a cache write lasts the default 5 minutes.
 const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } as const
+
+// Any other model is counted at the dearest Opus price, so the Spend Cap never counts it short.
+const DEAREST = {
+  input: 5,
+  output: 25,
+  cacheRead: 0.5,
+  cacheWrite: 6.25,
+} as const
+
+/** Roughly how many characters of streamed text make one token. */
+export const CHARS_PER_TOKEN = 4
+
+/** Whether `model` is Claude Opus 5.5, by its alias or a dated snapshot of it. */
+export const isCoachModel = (model: string): boolean =>
+  /^claude-opus-5-5(-\d+)?$/.test(model)
 
 /** The tokens one call to the model used, as its answer reports them. */
 export interface Usage {
@@ -25,19 +40,19 @@ export interface Called {
   readonly usage: Usage
 }
 
-/** Thrown for a call another model answered, which the Coach never runs on, so it has no price to count. */
+/** Reported for a call another model answered, which the Coach never runs on. */
 export class UnpricedModel extends Error {
   override name = 'UnpricedModel'
 }
 
 /** What one call to the model cost, in millionths of a dollar, rounded up. */
 export const costOf = ({ model, usage }: Called): number => {
-  if (model !== COACH_MODEL) throw new UnpricedModel(model)
+  const price = isCoachModel(model) ? PRICE : DEAREST
   return Math.ceil(
-    usage.input_tokens * PRICE.input +
-      usage.output_tokens * PRICE.output +
-      (usage.cache_read_input_tokens ?? 0) * PRICE.cacheRead +
-      (usage.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite
+    usage.input_tokens * price.input +
+      usage.output_tokens * price.output +
+      (usage.cache_read_input_tokens ?? 0) * price.cacheRead +
+      (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite
   )
 }
 
