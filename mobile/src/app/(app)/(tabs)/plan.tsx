@@ -20,6 +20,7 @@ import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
 import { DraftCard } from '@/plan/draft-card'
 import { Proposals } from '@/plan/proposal-card'
+import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { tradeOffLines } from '@/plan/trade-offs'
 import {
   DRAFTING_TABLES,
@@ -199,6 +200,7 @@ export default function Plan() {
             />
           )}
           <Proposals from="Plan" />
+          <ThresholdProposals from="Plan" />
           {view === 'Season' ? (
             <SeasonView
               phases={shown.phases}

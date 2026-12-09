@@ -15,9 +15,11 @@ import type {
   Restriction,
   Sport,
   StepTargets,
+  ThresholdEvidence,
   ThresholdSport,
   Weekday,
   Zone,
+  ZoneChange,
 } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 import {
@@ -392,3 +394,52 @@ export const confirmedProposals = sqliteTable(
   'confirmed_proposals',
   proposalColumns()
 )
+
+const thresholdProposalColumns = () => ({
+  id: text('id').primaryKey(),
+  sport: text('sport').$type<ThresholdSport>().notNull(),
+  /** `power`, in watts, or `pace`, in metres per second; a newer word the app cannot show is kept and left out. */
+  measure: text('measure').notNull(),
+  current: real('current').notNull(),
+  proposed: real('proposed').notNull(),
+  /** `moderate` or `high`, or a newer word. */
+  confidence: text('confidence').notNull(),
+  /** The Activities that show it, newest first. */
+  evidence: text('evidence', { mode: 'json' })
+    .$type<ThresholdEvidence[]>()
+    .notNull(),
+  zones: text('zones', { mode: 'json' }).$type<ZoneChange[]>().notNull(),
+  workoutIds: text('workout_ids', { mode: 'json' }).$type<string[]>().notNull(),
+  /** Where the Athlete changes it, such as `intervals.icu`. */
+  provider: text('provider').notNull(),
+  /** `approved` or `declined` on this phone and not yet confirmed; null while it waits. */
+  answer: text('answer').$type<'approved' | 'declined'>(),
+})
+
+/** The Threshold Proposals waiting for the Athlete, with their unsent answers on top. */
+export const thresholdProposals = sqliteTable(
+  'threshold_proposals',
+  thresholdProposalColumns()
+)
+
+/** The Threshold Proposals as TrainWise last sent them, which `threshold_proposals` is rebuilt from. */
+export const confirmedThresholdProposals = sqliteTable(
+  'confirmed_threshold_proposals',
+  thresholdProposalColumns()
+)
+
+/**
+ * A Threshold Proposal the Athlete approved on this phone, kept so the app
+ * reminds them to set it at the Provider: TrainWise stops sending an answered
+ * Proposal, and the new value arrives only once they set it there. Only the
+ * phone writes it, so it is neither replayed nor confirmed.
+ */
+export const thresholdReminders = sqliteTable('threshold_reminders', {
+  proposalId: text('proposal_id').primaryKey(),
+  sport: text('sport').$type<ThresholdSport>().notNull(),
+  measure: text('measure').notNull(),
+  current: real('current').notNull(),
+  proposed: real('proposed').notNull(),
+  provider: text('provider').notNull(),
+  approvedAt: integer('approved_at', { mode: 'timestamp_ms' }).notNull(),
+})

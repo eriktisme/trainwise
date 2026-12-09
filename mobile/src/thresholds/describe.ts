@@ -49,7 +49,8 @@ type Kind = 'pace' | 'power' | 'heart rate'
 // Intervals.icu's own names such as "Zone 5a" say which zone it is better than its place does.
 const NAMED_ZONE = /^zone\s*(\w+)$/i
 
-const identify = (zone: Zone, place: number) => {
+/** What a zone's chip says, the name beside it and the name VoiceOver reads, from Intervals.icu's name or its place. */
+export const identifyZone = (zone: Pick<Zone, 'name'>, place: number) => {
   const named = zone.name?.trim() ? zone.name.trim() : null
   const own = named === null ? undefined : NAMED_ZONE.exec(named)?.[1]
   if (own !== undefined)
@@ -134,7 +135,7 @@ const bands = (
     const to = tops[index] ?? null
     return {
       shade: index + 1,
-      ...identify(zone, index + 1),
+      ...identifyZone(zone, index + 1),
       from,
       to,
       ...describeBand(kind, from, to),
