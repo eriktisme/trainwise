@@ -5,6 +5,7 @@ What lets an Athlete change things with no signal: the app saves each change on 
 A Command is one change the Athlete made, such as adding a Goal Event, named and shaped in [`@repo/contracts`](../../../../packages/contracts/README.md#commands).
 The owning context accepts it, or refuses it with a reason the app shows, because a change made offline can break a rule by the time it arrives, such as a Goal Event whose date has passed by the time the Command arrives.
 Nothing here merges fields or lets the last write win: whatever has a rule decides through its handler.
+Some Commands answer what TrainWise offered rather than make a record, such as `approveSeasonPlan` or `approveProposal`: the phone shows the answer at once, and what TrainWise made of it, such as the next Version of the Season Plan, arrives with the next Update.
 
 The context is named for keeping the phone and TrainWise in step, the direction an Update does not cover; it does not run a Sync from a Provider, which is the providers context's work.
 

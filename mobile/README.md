@@ -21,7 +21,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [What and when you train, and time off](#what-and-when-you-train-and-time-off).
 - `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
-- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, and each Workout's own screen, described under [The Season Plan](#the-season-plan).
+- `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting, described under [The Season Plan](#the-season-plan).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -363,6 +363,11 @@ With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and ru
 The button ignores a second tap until that Update is done, so a Draft is never asked for twice.
 While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.
 `maestro/plan.yaml` walks it: drafting a first plan, approving it, the season, and stepping through the weeks.
+
+The phone also keeps the Proposals waiting for the Athlete, changes to part of the plan that TrainWise offers, in `proposals`, from each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes; no screen shows them yet.
+`approveProposal` and `declineProposal` mark one answered at once, with no signal, through their applies in `src/plan/proposals.ts`, which follow the planning context's rule: only a Proposal drafted against the current plan can be approved.
+The plan itself changes with the Update that brings the Version approving made, and a refusal puts the Proposal back as waiting.
+`readWaitingProposals` reads the ones not yet answered.
 
 ### Planned versus done
 
