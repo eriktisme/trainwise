@@ -6,6 +6,7 @@
   "scripts": {
     "cloud:destroy": "alchemy destroy --stage prod",
     "cloud:plan": "alchemy plan --stage prod",
+    "coach:eval": "tsx tests/coach-eval/main.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx domain/db/migrate-local.ts",
     "lint": "oxlint .",

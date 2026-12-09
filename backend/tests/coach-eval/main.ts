@@ -1,0 +1,149 @@
+import { parseArgs } from 'node:util'
+
+import { startTestEnvironment } from '@evandam93/dev-env'
+import { Hono } from 'hono'
+
+import {
+  addFakeClaude,
+  FAKE_GATEWAY_TOKEN,
+} from '@/tests/fake-intervals/claude'
+import { migratedDatabase } from '@/tests/database'
+
+import { fallenBelow, readAccepted, writeAccepted } from './accepted'
+import {
+  coachFingerprint,
+  type EvalClaude,
+  runEval,
+  type SituationResult,
+} from './run'
+
+// A lane of its own, so a run never shares data with the integration tests.
+const EVAL_LANE = 9
+
+const dollars = (micros: number) => `$${(micros / 1_000_000).toFixed(4)}`
+
+const out = (line = '') => process.stdout.write(`${line}\n`)
+
+const { values: flags } = parseArgs({
+  options: {
+    real: { type: 'boolean', default: false },
+    accept: { type: 'boolean', default: false },
+  },
+})
+
+const claudeOf = (real: boolean): EvalClaude => {
+  if (!real) {
+    const fake = new Hono()
+    addFakeClaude(fake)
+    return {
+      real,
+      settings: {
+        url: 'http://fake-claude.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      fetch: async (url, init) =>
+        fake.request(
+          (url as string).replace('http://fake-claude.test', ''),
+          init
+        ),
+    }
+  }
+  const url = process.env.CLAUDE_URL
+  const gatewayToken = process.env.AI_GATEWAY_TOKEN
+  if (!url || !gatewayToken)
+    throw new Error(
+      'A real run reaches Claude through an AI Gateway: set CLAUDE_URL and AI_GATEWAY_TOKEN.'
+    )
+  return { real, settings: { url, gatewayToken }, fetch: globalThis.fetch }
+}
+
+const tokens = ({ calls }: SituationResult) =>
+  calls.reduce(
+    (sum, { usage }) => ({
+      input: sum.input + usage.input_tokens,
+      cacheRead: sum.cacheRead + (usage.cache_read_input_tokens ?? 0),
+      cacheWrite: sum.cacheWrite + (usage.cache_creation_input_tokens ?? 0),
+      output: sum.output + usage.output_tokens,
+    }),
+    { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }
+  )
+
+const show = (result: SituationResult, real: boolean) => {
+  const used = tokens(result)
+  out(`${result.key} (${result.athlete}): ${result.score.toFixed(2)}`)
+  if (real) {
+    out(`  asked: ${result.message}`)
+    out(`  answered: ${result.answer.replaceAll('\n', '\n    ')}`)
+  }
+  out(`  tools: ${result.tools.join(', ') || 'none'}`)
+  for (const check of result.checks)
+    out(
+      `  ${check.passed ? 'pass' : 'FAIL'} ${check.name}${check.detail === undefined ? '' : `: ${check.detail}`}`
+    )
+  out(
+    `  ${result.calls.length} calls, ${dollars(result.costMicros)}: ${used.input} in, ${used.cacheRead} cache read, ${used.cacheWrite} cache written, ${used.output} out; ${result.sentChars} characters sent`
+  )
+  // Issue #146: whether the cache still hits on the call after the effort is raised.
+  result.calls.forEach((call, i) => {
+    const before = result.calls[i - 1]
+    if (before !== undefined && before.effort !== call.effort)
+      out(
+        `  effort ${before.effort} to ${call.effort} on call ${i + 1}: ${call.usage.cache_read_input_tokens ?? 0} tokens read from the cache`
+      )
+  })
+  out()
+}
+
+if (flags.accept && !flags.real)
+  throw new Error('Only a real run can be accepted: add --real.')
+
+const environment = await startTestEnvironment('backend', {
+  lane: EVAL_LANE,
+  without: ['api', 'jobs', 'intervals'],
+})
+let failed = false
+try {
+  const claude = claudeOf(flags.real)
+  out(
+    flags.real
+      ? 'Scoring the Coach against the real Claude Opus 5.5; every situation spends.\n'
+      : 'Rehearsing the situations against the fake Claude; nothing spends.\n'
+  )
+  const results = await runEval(
+    await migratedDatabase(environment),
+    claude,
+    undefined,
+    (result) => show(result, flags.real)
+  )
+  const scores = Object.fromEntries(
+    results.map(({ key, score }) => [key, score])
+  )
+  const total = results.reduce((sum, { score }) => sum + score, 0)
+  const cost = results.reduce((sum, { costMicros }) => sum + costMicros, 0)
+  out(
+    `Score ${(total / results.length).toFixed(2)} over ${results.length} situations, costing ${dollars(cost)}${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
+  )
+  const accepted = readAccepted()
+  const fingerprint = coachFingerprint()
+  if (accepted !== null && accepted.fingerprint !== fingerprint)
+    out('The Coach’s prompt, tools or model changed since the accepted run.')
+  if (flags.accept) {
+    writeAccepted({
+      fingerprint,
+      acceptedOn: new Date().toISOString().slice(0, 10),
+      scores,
+    })
+    out('Accepted these scores in tests/coach-eval/accepted.json.')
+  } else {
+    const fallen = fallenBelow(scores, accepted)
+    if (fallen.length > 0) {
+      failed = true
+      out(
+        `Below the accepted score: ${fallen.join(', ')}. Fix the Coach, or accept the new scores with --accept.`
+      )
+    }
+  }
+} finally {
+  await environment.stop()
+}
+process.exitCode = failed ? 1 : 0

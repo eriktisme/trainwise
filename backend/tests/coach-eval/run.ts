@@ -1,0 +1,337 @@
+import { createHash } from 'node:crypto'
+
+import type { CoachOutcome } from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+
+import { signIn } from '@/domain/contexts/athletes'
+import {
+  type AsAthlete,
+  askCoach,
+  claudeClient,
+  type ClaudeSettings,
+} from '@/domain/contexts/coaching'
+import { coachTools } from '@/domain/contexts/coaching/adapters/tools'
+import { INSTRUCTIONS } from '@/domain/contexts/coaching/domain/instructions'
+import {
+  COACH_MODEL,
+  costOf,
+  type Usage,
+} from '@/domain/contexts/coaching/domain/spend'
+import {
+  currentSeasonPlanOf,
+  keyedWorkoutsOf,
+  todayOf,
+  workoutIdOf,
+  workoutOptionsOf,
+} from '@/domain/contexts/planning'
+import { postgresAthletesSeasonPlans } from '@/domain/contexts/planning/adapters/season-plans-postgres'
+import { type AthleteScope, connect } from '@/domain/db/connection'
+import { planSeason } from '@/domain/engine'
+import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
+import { type LocalDatabase, withSeedConnections } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
+
+import { type Check, grade, scoreOf } from './grade'
+import { type SeededAthlete, SITUATIONS, type Situation } from './situations'
+
+// How long before today each season ends and the Season Plan starts, so some Workouts are already missed.
+const PLAN_DAYS_AGO = 7
+
+const DAY_MS = 86_400_000
+
+const addDays = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+/** One call to the model in a turn, as its request and stream reported it. */
+export interface Call {
+  readonly effort: string | undefined
+  readonly model: string
+  readonly usage: Usage
+}
+
+export interface SituationResult {
+  readonly key: string
+  readonly athlete: string
+  readonly message: string
+  readonly answer: string
+  readonly outcome: CoachOutcome
+  readonly tools: readonly string[]
+  readonly checks: readonly Check[]
+  readonly score: number
+  readonly calls: readonly Call[]
+  /** What the turn cost at Claude Opus 5.5's prices, in millionths of a dollar. */
+  readonly costMicros: number
+  /** The characters the turn's requests sent, so a run against the fake Claude can tell what a real one would send. */
+  readonly sentChars: number
+}
+
+/** Where the Coach reaches Claude: the real one through a gateway, or the fake one's `fetch`. */
+export interface EvalClaude {
+  readonly settings: ClaudeSettings
+  readonly fetch: typeof globalThis.fetch
+  /** Whether the Athlete's words go to the model, or the situation's rehearsal to the fake Claude. */
+  readonly real: boolean
+}
+
+/** The Coach's prompt, tools and model, so an accepted score names what it scored. */
+export const coachFingerprint = (): string => {
+  // The definitions only: JSON leaves out each tool's functions.
+  const tools = coachTools(
+    () => Promise.reject(new Error('Only the definitions are read.')),
+    () => {}
+  )
+  return createHash('sha256')
+    .update(JSON.stringify({ model: COACH_MODEL, INSTRUCTIONS, tools }))
+    .digest('hex')
+    .slice(0, 16)
+}
+
+interface Recorded {
+  readonly calls: Call[]
+  readonly bodies: string[]
+}
+
+const usageFromStream = async (
+  stream: ReadableStream<Uint8Array>
+): Promise<{ model: string; usage: Usage }> => {
+  const text = await new Response(stream).text()
+  let model = ''
+  let usage: Usage = { input_tokens: 0, output_tokens: 0 }
+  for (const line of text.split('\n')) {
+    if (!line.startsWith('data: ')) continue
+    const event = JSON.parse(line.slice('data: '.length)) as {
+      type: string
+      message?: { model: string; usage: Usage }
+      usage?: Partial<Usage>
+    }
+    if (event.type === 'message_start' && event.message !== undefined) {
+      model = event.message.model
+      usage = event.message.usage
+    }
+    if (event.type === 'message_delta' && event.usage !== undefined)
+      usage = { ...usage, ...event.usage }
+  }
+  return { model, usage }
+}
+
+// Keeps each request and reads what each call used from its stream, as the Coach reads it too.
+const recording =
+  (
+    fetch: typeof globalThis.fetch,
+    recorded: Recorded,
+    reading: Promise<void>[]
+  ): typeof globalThis.fetch =>
+  async (url, init) => {
+    // The SDK sends each request's JSON as a string.
+    const body = init?.body as string
+    recorded.bodies.push(body)
+    const effort = (JSON.parse(body) as { output_config?: { effort?: string } })
+      .output_config?.effort
+    const response = await fetch(url, init)
+    if (response.body === null) return response
+    const [kept, read] = response.body.tee()
+    reading.push(
+      usageFromStream(read).then(({ model, usage }) => {
+        recorded.calls.push({ effort, model, usage })
+      })
+    )
+    return new Response(kept, response)
+  }
+
+/** The day before `day` that ends a Monday to Sunday week, `day` left out. */
+const sundayBefore = (day: string): string => {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
+  return addDays(day, -(weekday === 0 ? 7 : weekday))
+}
+
+// Seasons end, and Season Plans start, a week ago; drafting refuses a past first day, so the adapter adds it.
+const seed = async (
+  database: LocalDatabase,
+  users: ReturnType<typeof syntheticUsers>
+): Promise<Record<string, SeededAthlete>> => {
+  const endsOn = new Date(Date.now() - PLAN_DAYS_AGO * DAY_MS)
+  const startsOn = endsOn.toISOString().slice(0, 10)
+  await withSeedConnections(database, (connections) =>
+    seedSyntheticAthletes(connections, users, {
+      seed: 'coach-eval',
+      endsOn,
+    })
+  )
+  // A connection each, since one runs one transaction at a time.
+  const backdated = await Promise.all(
+    Object.entries(users).map(([key, userId]) =>
+      asUserOn(database, userId, async (athlete) => {
+        const current = await currentSeasonPlanOf(athlete)
+        if (current === null)
+          throw new Error(`The ${key} Synthetic Athlete has no Season Plan.`)
+        const input = { ...current.input, startsOn }
+        const plan = planSeason(input)
+        const plans = postgresAthletesSeasonPlans(athlete)
+        const id = uuidv7()
+        await plans.add({
+          id,
+          basedOnId: current.id,
+          engineVersion: plan.engineVersion,
+          input,
+          plan,
+        })
+        await plans.approve(id)
+        const idOf = (workoutKey: string) =>
+          workoutIdOf(athlete.athleteId, workoutKey)
+        const until = sundayBefore(startsOn)
+        const seeded: SeededAthlete = {
+          today: await todayOf(athlete),
+          workouts: keyedWorkoutsOf(plan).map(({ key: each, workout }) => ({
+            id: idOf(each),
+            date: workout.date,
+            sport: workout.sport,
+            kind: workout.kind,
+          })),
+          offered: (await workoutOptionsOf(athlete)).flatMap(
+            ({ key: each, options }) =>
+              options
+                .filter(({ violations }) => violations.length === 0)
+                .map((option) => ({
+                  workoutId: idOf(each),
+                  kind: option.kind,
+                  date: option.workout.date,
+                  swapWith:
+                    option.swapWith === null ? null : idOf(option.swapWith),
+                }))
+          ),
+          lastWeek: { from: addDays(until, -6), until },
+        }
+        return [key, seeded] as const
+      })
+    )
+  )
+  return Object.fromEntries(backdated)
+}
+
+// Runs `work` as the User's Athlete, in one transaction on a connection of its own.
+const asUserOn = async <T>(
+  database: LocalDatabase,
+  userId: string,
+  work: (athlete: AthleteScope) => Promise<T>
+): Promise<T> => {
+  const worker = await connect(database.workerUrl)
+  try {
+    return await worker.asUser(userId, async (user) => work(await signIn(user)))
+  } finally {
+    await worker.close()
+  }
+}
+
+const turnOf = async (ownerUrl: string, id: string) => {
+  const [row] = await asOwner(
+    ownerUrl,
+    'select answer, outcome, tool_calls from coaching.turns where id = $1',
+    [id]
+  )
+  if (row === undefined) throw new Error('The Coach kept no turn.')
+  return row as {
+    answer: string
+    outcome: CoachOutcome
+    tool_calls: { name: string }[]
+  }
+}
+
+/** Sends each situation to the Coach through `askCoach` and its real tools, and grades the answer. */
+export const runEval = async (
+  database: LocalDatabase,
+  claude: EvalClaude,
+  situations: readonly Situation[] = SITUATIONS,
+  report: (result: SituationResult) => void = () => {}
+): Promise<SituationResult[]> => {
+  const users = syntheticUsers(undefined)
+  const seeded = await seed(database, users)
+  // Each in a Conversation and on a connection of its own, so they run side by side.
+  return Promise.all(
+    situations.map(async (situation) => {
+      const athlete = seeded[situation.athlete]
+      if (athlete === undefined)
+        throw new Error(`No Synthetic Athlete is ${situation.athlete}.`)
+      const worker = await connect(database.workerUrl)
+      try {
+        const result = await answer(
+          situation,
+          athlete,
+          (work) =>
+            worker.asUser(users[situation.athlete], async (user) =>
+              work(await signIn(user))
+            ),
+          database,
+          claude
+        )
+        report(result)
+        return result
+      } finally {
+        await worker.close()
+      }
+    })
+  )
+}
+
+const answer = async (
+  situation: Situation,
+  athlete: SeededAthlete,
+  asAthlete: AsAthlete,
+  database: LocalDatabase,
+  claude: EvalClaude
+): Promise<SituationResult> => {
+  const { message, rehearsal } = situation.ask(athlete)
+  const recorded: Recorded = { calls: [], bodies: [] }
+  const reading: Promise<void>[] = []
+  const failures: unknown[] = []
+  const id = uuidv7()
+  await askCoach(
+    asAthlete,
+    {
+      claude: claudeClient(
+        claude.settings,
+        recording(claude.fetch, recorded, reading)
+      ),
+      nearCap: () => {},
+      failed: (error) => failures.push(error),
+    },
+    {
+      id,
+      conversationId: uuidv7(),
+      text: claude.real ? message : `call ${JSON.stringify(rehearsal)}`,
+    },
+    () => {}
+  )
+  await Promise.all(reading)
+  for (const failure of failures)
+    process.stderr.write(
+      `${situation.key}: the Coach reported ${failure instanceof Error ? failure.name : 'a fault'}.\n`
+    )
+  const turn = await turnOf(database.ownerUrl, id)
+  const last = recorded.bodies.at(-1)
+  const checks = grade(situation.expects, {
+    message,
+    outcome: turn.outcome,
+    answer: turn.answer,
+    toolCalls: turn.tool_calls,
+    // What the turn's last request held: the message, its note and every tool result.
+    given:
+      last === undefined
+        ? message
+        : JSON.stringify((JSON.parse(last) as { messages: unknown }).messages),
+  })
+  return {
+    key: situation.key,
+    athlete: situation.athlete,
+    message,
+    answer: turn.answer,
+    outcome: turn.outcome,
+    tools: turn.tool_calls.map(({ name }) => name),
+    checks,
+    score: scoreOf(checks),
+    calls: recorded.calls,
+    costMicros: recorded.calls.reduce((sum, call) => sum + costOf(call), 0),
+    sentChars: recorded.bodies.reduce((sum, body) => sum + body.length, 0),
+  }
+}
