@@ -32,14 +32,11 @@ describe('changes to a Season Plan', () => {
     )
     const second = workoutAt(twoRides, '2027-01-06/1')
 
+    const easy = workoutAt(twoRides, '2027-01-06/0')
+    if (easy.kind === 'goal-event') throw new Error('Not an easy ride.')
     const shorter = applied(
       twoRides,
-      [
-        {
-          before: '2027-01-06/0',
-          after: { ...workoutAt(twoRides, '2027-01-06/0'), minutes: 20 },
-        },
-      ],
+      [{ before: '2027-01-06/0', after: { ...easy, minutes: 20 } }],
       TODAY
     )
     const removed = applied(
