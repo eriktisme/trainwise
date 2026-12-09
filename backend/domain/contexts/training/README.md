@@ -88,9 +88,10 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   The nightly run still asks for every Athlete, zone or not, so a missed hourly run costs a day at most.
   Marking a Workout missed records a `workout missed` message, and one no longer missed, because an Activity arrived late or the Athlete answered one as it, records `workout no longer missed`, each with the Workout's ID and day, in the transaction that marks it.
   The jobs Worker hands both to [`planning`](../planning/README.md#missed-workouts), which answers the Missed Workouts of that Week with a Proposal.
+  One it skips without a Proposal gets its `reasons`, such as `skipped`, through `noteMissedWorkout`, the only change the API may make to a Missed Workout, and an Update carries them with it.
 - **On the phone.** An Update sends each Activity with its `match`, and an Activity whose Match changed is numbered again, so the phone hears of it in order.
   `missedWorkoutsOf`, given the current Season Plan's first day, answers the Missed Workouts an Update carries whole on every page, the days the phone shows.
-- **Tables.** `training.activity_matches`, one row per Activity on a covered day, and `training.missed_workouts`, one row per Missed Workout, each with its own policies on `athletes.current_athlete_id()` for the API, which may read, add and delete both and change a match.
+- **Tables.** `training.activity_matches`, one row per Activity on a covered day, and `training.missed_workouts`, one row per Missed Workout, each with its own policies on `athletes.current_athlete_id()` for the API, which may read, add and delete both, change a match and give a Missed Workout its `reasons`.
   A Workout is a plain ID from planning, with its date, and no foreign key.
 
 ## Perceived effort

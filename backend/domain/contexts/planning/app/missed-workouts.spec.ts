@@ -5,7 +5,10 @@ import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
-import { answerMissedWorkouts } from './missed-workouts'
+import {
+  answerMissedWorkouts,
+  answerOpenMissedWorkouts,
+} from './missed-workouts'
 import type { MissedWorkoutPorts } from './ports'
 import { approveProposal } from './proposals'
 
@@ -15,6 +18,8 @@ const TUESDAY = 'id-2027-01-12/0'
 const WEDNESDAY = 'id-2027-01-13/0'
 
 const inMemory = (missed: string[]) => {
+  const at = { version: 'first', today: '2027-01-14', draftFails: false }
+  let reads = 0
   const first: SeasonPlanVersion = {
     id: 'first',
     basedOnId: null,
@@ -23,15 +28,18 @@ const inMemory = (missed: string[]) => {
     plan: planSeason(twoEvent),
     draftedAt: new Date(0),
   }
+  const noted = new Map<string, readonly unknown[]>()
   const stored: (Proposal & { answer: ProposalAnswer | null })[] = []
   const ports: MissedWorkoutPorts = {
-    inputFor: async () => twoEvent,
+    // With `draftFails`, `draftProposal` finds no Availability, after the engine resolved.
+    inputFor: async () =>
+      at.draftFails && ++reads % 2 === 0 ? null : twoEvent,
     now: () => new Date('2027-01-14T08:00:00Z'),
-    today: async () => '2027-01-14',
+    today: async () => at.today,
     seasonPlans: {
       lock: async () => {},
       find: async () => first,
-      current: async () => first,
+      current: async () => ({ ...first, id: at.version }),
       newest: async () => first,
       add: async () => {},
       approve: async () => {},
@@ -48,10 +56,18 @@ const inMemory = (missed: string[]) => {
       },
       draftedSince: async () => stored,
     },
-    missedWorkouts: async () => missed.map((workoutId) => ({ workoutId })),
+    missedWorkouts: async () =>
+      missed.map((workoutId) => ({
+        workoutId,
+        date: workoutId.slice(3, 13),
+        reasons: noted.get(workoutId) ?? [],
+      })),
+    noteMissed: async (workoutId, reasons) => {
+      noted.set(workoutId, reasons)
+    },
     workoutIdOf: (key) => `id-${key}`,
   }
-  return { ports, stored, missed }
+  return { ports, stored, missed, at, noted }
 }
 
 const answered = (proposal: Proposal | undefined) =>
@@ -115,5 +131,64 @@ describe('Missed Workouts', () => {
 
     expect(later.proposal).toEqual({ status: 'nothing missed' })
     expect(stored).toHaveLength(1)
+  })
+
+  it('quietly get `skipped` when none of them changes the plan, and are not answered again', async () => {
+    const { ports, stored, noted } = inMemory([TUESDAY])
+
+    const answer = await answerMissedWorkouts(ports, {
+      id: 'a',
+      day: '2027-01-12',
+    })
+    const again = await answerMissedWorkouts(ports, {
+      id: 'b',
+      day: '2027-01-12',
+    })
+
+    expect(answer.proposal).toEqual({ status: 'skipped' })
+    expect(again.proposal).toEqual({ status: 'nothing missed' })
+    expect(stored).toEqual([])
+    expect(noted.get(TUESDAY)).toEqual([
+      { code: 'skipped', params: { why: 'not-made-up' } },
+    ])
+  })
+
+  it('are answered again against a Version approved since, and once a day the waiting Proposal changes has begun', async () => {
+    const { ports, stored, at } = inMemory([TUESDAY, WEDNESDAY])
+    await answerMissedWorkouts(ports, { id: 'a', day: '2027-01-12' })
+
+    at.version = 'second'
+    const approved = await answerOpenMissedWorkouts(ports, { id: 'approval' })
+    at.today = '2027-01-15'
+    const begun = await answerMissedWorkouts(ports, {
+      id: 'c',
+      day: '2027-01-12',
+    })
+
+    expect(approved).toEqual([
+      { withdrawn: 1, proposal: { status: 'drafted' } },
+    ])
+    expect(
+      stored.map(({ draftedAgainstId, answer }) => [draftedAgainstId, answer])
+    ).toEqual([
+      ['first', 'withdrawn'],
+      ['second', 'withdrawn'],
+    ])
+    expect(begun).toEqual({ withdrawn: 1, proposal: { status: 'skipped' } })
+  })
+
+  it('keep the waiting Proposal when its replacement could not be drafted', async () => {
+    const { ports, stored, missed, at } = inMemory([TUESDAY, WEDNESDAY])
+    await answerMissedWorkouts(ports, { id: 'a', day: '2027-01-12' })
+
+    missed.splice(0, 1)
+    at.draftFails = true
+    const answer = await answerMissedWorkouts(ports, {
+      id: 'b',
+      day: '2027-01-12',
+    })
+
+    expect(answer.withdrawn).toBe(0)
+    expect(stored.map(({ answer: given }) => given)).toEqual([null])
   })
 })

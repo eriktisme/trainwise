@@ -489,9 +489,10 @@ v1.get('/updates', updatesBudget, async (c) => {
         ...delivery,
         updatedAt: delivery.updatedAt.toISOString(),
       })),
-      missedWorkouts: missedWorkouts.map(({ workoutId, date }) => ({
+      missedWorkouts: missedWorkouts.map(({ workoutId, date, reasons }) => ({
         workoutId,
         date,
+        ...(reasons.length === 0 ? {} : { reasons: [...reasons] }),
       })),
       proposals: proposalsForPhone(proposals, athleteId),
       ...(workoutOptions === null

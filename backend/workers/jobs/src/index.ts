@@ -214,6 +214,8 @@ const deliveriesOf = (
     deliverMissedWorkout(connection, message),
   'workout no longer missed': (connection, message) =>
     deliverMissedWorkout(connection, message),
+  'answer missed workouts': (connection, message) =>
+    deliverMissedWorkout(connection, message),
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {

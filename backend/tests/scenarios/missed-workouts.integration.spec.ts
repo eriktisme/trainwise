@@ -112,5 +112,14 @@ describe('a Workout no longer missed', () => {
     })
     expect(second.delivered).toBe('duplicate')
     expect(answers).toEqual([{ answer: 'withdrawn' }])
+    // Approving the Season Plan asked for its open Missed Workouts to be answered again.
+    expect(
+      await asOwner(
+        ownerUrl,
+        `select 1 from outbox.messages m join athletes.athletes a on a.id = m.athlete_id
+         where a.user_id = $1 and m.type = 'answer missed workouts'`,
+        [USER]
+      )
+    ).toHaveLength(1)
   })
 })

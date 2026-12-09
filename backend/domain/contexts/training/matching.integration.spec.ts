@@ -16,6 +16,7 @@ import {
   activityChangesAfter,
   explainActivity,
   missedWorkoutsOf,
+  noteMissedWorkout,
   type PlannedWorkout,
   recordActivities,
   updatePositionOf,
@@ -146,6 +147,10 @@ describe("a Synthetic Athlete's Workouts", () => {
       const before = await updatePositionOf(athlete)
       await recordActivities(athlete, [doneAs(first)])
       await matchAfterBoth(athlete)
+      // As planning answers a Missed Workout it skips without a Proposal.
+      await noteMissedWorkout(athlete, second.id, [
+        { code: 'skipped', params: { why: 'no-room' } },
+      ])
       return {
         changes: await activityChangesAfter(athlete, before, 100),
         missed: await missedWorkoutsOf(athlete),
@@ -164,7 +169,11 @@ describe("a Synthetic Athlete's Workouts", () => {
         comparison: expect.objectContaining({ completion: 'completed' }),
       }),
     ])
-    expect(missed.map((workout) => workout.workoutId)).toContain(second.id)
+    expect(
+      missed.find(({ workoutId }) => workoutId === second.id)
+    ).toMatchObject({
+      reasons: [{ code: 'skipped', params: { why: 'no-room' } }],
+    })
     expect(missed.map((workout) => workout.workoutId)).not.toContain(first.id)
     expect(done).toEqual([true, second.date === first.date])
     expect(await announced(second)).toEqual(['workout missed'])

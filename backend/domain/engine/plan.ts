@@ -89,6 +89,7 @@ export type ReasonCode =
   | 'missed-workout'
   | 'rescheduled'
   | 'makes-room'
+  | 'skipped'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

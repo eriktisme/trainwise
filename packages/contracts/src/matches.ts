@@ -83,6 +83,20 @@ export const MatchRefusal = z.enum([
 export const MissedWorkout = z.object({
   workoutId: z.uuid(),
   date: z.iso.date(),
+  /** How TrainWise answered it without a Proposal, such as `skipped` with `why`, as the engine's reason codes; absent from an older API or while it waits. */
+  reasons: z
+    .array(
+      // A PlannedReason, written out: season-plans.ts imports activities.ts, which imports this file.
+      z.object({
+        code: z.string().max(64),
+        params: z.record(
+          z.string().max(64),
+          z.union([z.string().max(64), z.number()])
+        ),
+      })
+    )
+    .max(5)
+    .optional(),
 })
 
 export type MissedWorkout = z.infer<typeof MissedWorkout>

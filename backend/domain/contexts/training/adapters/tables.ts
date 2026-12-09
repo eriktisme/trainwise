@@ -20,6 +20,7 @@ import {
   type HeartRatePace,
   SPORTS,
 } from '../domain/activity'
+import type { MissedReason } from '../app/ports'
 import type { Comparison } from '../domain/comparison'
 import { MATCH_STATUSES } from '../domain/match'
 
@@ -193,6 +194,11 @@ export const missedWorkouts = trainingSchema
       athleteId: uuid('athlete_id').notNull(),
       date: date('date').notNull(),
       sport: sport('sport').notNull(),
+      // How planning answered it without a Proposal, such as a skip, as the engine's reason codes.
+      reasons: jsonb('reasons')
+        .$type<readonly MissedReason[]>()
+        .notNull()
+        .default([]),
       markedAt: timestamp('marked_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

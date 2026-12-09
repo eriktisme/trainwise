@@ -4,7 +4,7 @@ import {
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
-import { missedWorkoutsOf } from '@/domain/contexts/training'
+import { missedWorkoutsOf, noteMissedWorkout } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
@@ -111,6 +111,11 @@ const approvingSeasonPlans = (athlete: AthleteScope) => {
       if ((await currentAthlete(athlete)).synthetic) return
       await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
       await recordMessage(athlete, { type: 'match activities', payload: {} })
+      // A Proposal answering a Missed Workout waits against one Version, so a new one answers them again.
+      await recordMessage(athlete, {
+        type: 'answer missed workouts',
+        payload: { version: id },
+      })
     },
   }
 }
@@ -227,22 +232,28 @@ export const reportPain = async (
  * longer answers them, as the jobs Worker does once a Workout is missed or
  * no longer missed.
  */
+const missedWorkoutPortsFor = (athlete: AthleteScope) => ({
+  ...proposalPortsFor(athlete),
+  proposals: postgresAthletesProposals(athlete),
+  missedWorkouts: async (from: string, until: string) =>
+    (await missedWorkoutsOf(athlete, from)).filter(({ date }) => date <= until),
+  noteMissed: (workoutId: string, reasons: readonly Reason[]) =>
+    noteMissedWorkout(athlete, workoutId, reasons),
+  workoutIdOf: (key: string) => workoutIdOf(athlete.athleteId, key),
+})
+
 export const answerMissedWorkouts = (
   athlete: AthleteScope,
   answer: { readonly id: string; readonly day: string }
 ): Promise<MissedWorkoutsAnswered> =>
-  missedCases.answerMissedWorkouts(
-    {
-      ...proposalPortsFor(athlete),
-      proposals: postgresAthletesProposals(athlete),
-      missedWorkouts: async (from, until) =>
-        (await missedWorkoutsOf(athlete, from)).filter(
-          ({ date }) => date <= until
-        ),
-      workoutIdOf: (key) => workoutIdOf(athlete.athleteId, key),
-    },
-    answer
-  )
+  missedCases.answerMissedWorkouts(missedWorkoutPortsFor(athlete), answer)
+
+/** Answers again every Week with open Missed Workouts, as the jobs Worker does after any Version is approved. */
+export const answerOpenMissedWorkouts = (
+  athlete: AthleteScope,
+  answer: { readonly id: string }
+): Promise<MissedWorkoutsAnswered[]> =>
+  missedCases.answerOpenMissedWorkouts(missedWorkoutPortsFor(athlete), answer)
 
 /** The Commands this context owns, each answering in the Command's own transaction. */
 export const planningCommands = {

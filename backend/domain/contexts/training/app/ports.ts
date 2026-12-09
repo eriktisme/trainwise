@@ -61,6 +61,12 @@ export interface MissedWorkout {
   readonly sport: Sport
 }
 
+/** A reason planning gave a Missed Workout it answered without a Proposal, as the engine's code and its params. */
+export interface MissedReason {
+  readonly code: string
+  readonly params: Readonly<Record<string, string | number>>
+}
+
 export interface AthletesMatches {
   /** Holds the Athlete's matching until the transaction ends, so a run and an answer never interleave. */
   readonly lock: () => Promise<void>

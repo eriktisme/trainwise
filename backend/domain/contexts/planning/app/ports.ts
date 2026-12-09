@@ -1,6 +1,7 @@
 import type {
   LikelyThreshold,
   PlanInput,
+  Reason,
   SeasonPlan,
   ThresholdsInput,
 } from '@/domain/engine'
@@ -100,7 +101,19 @@ export interface MissedWorkoutPorts extends ProposalPorts {
   readonly missedWorkouts: (
     from: string,
     until: string
-  ) => Promise<readonly { readonly workoutId: string }[]>
+  ) => Promise<
+    readonly {
+      readonly workoutId: string
+      readonly date: string
+      /** How it was answered without a Proposal, such as `skipped`; empty while it waits. */
+      readonly reasons: readonly unknown[]
+    }[]
+  >
+  /** Gives a Missed Workout the reasons it was answered with, without a Proposal. */
+  readonly noteMissed: (
+    workoutId: string,
+    reasons: readonly Reason[]
+  ) => Promise<void>
   /** The ID of the Athlete's Workout with this key. */
   readonly workoutIdOf: (key: string) => string
 }

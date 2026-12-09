@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "af57bf84-20e7-4f79-98ee-1b2f2dc74aa6",
+  "prevIds": [
+    "c8f201b9-e0bf-4642-82e1-03c59d65617c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "missed_workouts",
+        "reasons"
+      ],
+      "writes": [
+        "s|col|training.missed_workouts.reasons",
+        "n|col|training.missed_workouts.reasons",
+        "e|col|training.missed_workouts.reasons"
+      ],
+      "reads": [
+        "n|tbl|training.missed_workouts",
+        "n|sch|training"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "missed_workouts",
+        "name": "reasons",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

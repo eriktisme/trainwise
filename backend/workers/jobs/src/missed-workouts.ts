@@ -1,5 +1,8 @@
 import { asRealAthlete } from '@/domain/contexts/athletes'
-import { answerMissedWorkouts } from '@/domain/contexts/planning'
+import {
+  answerMissedWorkouts,
+  answerOpenMissedWorkouts,
+} from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
 import {
   handleOnce,
@@ -19,9 +22,10 @@ const isDay = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 
 /*
- * Answers the Week of a Workout marked missed, or no longer missed, with one
- * Proposal, and withdraws a waiting one that no longer fits. The answer and
- * the record that the message was handled commit in one transaction, the
+ * Answers the Week of a Workout marked missed, or no longer missed, or
+ * after any approval every Week with open Missed Workouts, with one Proposal
+ * each, and withdraws a waiting one that no longer fits. The answer and the
+ * record that the message was handled commit in one transaction, the
  * Athlete's, so a message delivered twice answers once, and the Proposal's ID
  * comes from the message, so drafting it again finds it. It acts for the
  * Athlete only through asRealAthlete, never for a Synthetic one.
@@ -34,23 +38,32 @@ export const deliverMissedWorkout = async (
   readonly outcome: string
 }> => {
   const { date } = message.payload
-  const outcome = !isDay(date)
-    ? 'no day'
-    : await asRealAthlete(connection, message.athleteId, async (athlete) => {
-        const answered = await answerMissedWorkouts(athlete, {
-          id: messageIdFor(`missed-workouts-proposal:${message.id}`),
-          day: date,
+  const id = messageIdFor(`missed-workouts-proposal:${message.id}`)
+  const everyWeek = message.type === 'answer missed workouts'
+  const outcome =
+    !everyWeek && !isDay(date)
+      ? 'no day'
+      : await asRealAthlete(connection, message.athleteId, async (athlete) => {
+          const answered = everyWeek
+            ? await answerOpenMissedWorkouts(athlete, { id })
+            : [await answerMissedWorkouts(athlete, { id, day: String(date) })]
+          if (!(await recordHandledIn(athlete, message.id)))
+            throw new AlreadyHandled()
+          return (
+            answered
+              .map(({ proposal, withdrawn }) => {
+                const status =
+                  proposal.status === 'not drafted'
+                    ? proposal.reason
+                    : proposal.status
+                return `${status}, ${withdrawn} withdrawn`
+              })
+              .join('; ') || 'nothing missed'
+          )
+        }).catch((error: unknown) => {
+          if (error instanceof AlreadyHandled) return 'already handled'
+          throw error
         })
-        if (!(await recordHandledIn(athlete, message.id)))
-          throw new AlreadyHandled()
-        const { proposal, withdrawn } = answered
-        const status =
-          proposal.status === 'not drafted' ? proposal.reason : proposal.status
-        return `${status}, ${withdrawn} withdrawn`
-      }).catch((error: unknown) => {
-        if (error instanceof AlreadyHandled) return 'already handled'
-        throw error
-      })
   // A Synthetic Athlete, a repeat or a message without a day is only recorded or counted, as handleOnce does.
   if (
     outcome === undefined ||

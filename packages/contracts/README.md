@@ -110,7 +110,7 @@ Every page also carries `deliveries`, each Workout TrainWise sent to Intervals.i
 They come whole rather than as changes, since only the coming week's are kept and each changes several times while it is sent, and a Delivery forgotten once its day has passed simply stops arriving.
 A status or a reason is any short word, so a new one never stops an older phone's Update.
 
-`missedWorkouts` come whole on every page too, each a Workout's ID and day: those of the current Season Plan, from its first day, which are the days the Plan tab shows.
+`missedWorkouts` come whole on every page too, each a Workout's ID and day, and once TrainWise answered it without a Proposal, its `reasons`, such as `skipped` with `why`: those of the current Season Plan, from its first day, which are the days the Plan tab shows.
 A Workout an Activity took back after it was missed stops arriving, so the set needs no list of removed IDs, and it never grows past one season.
 Both are absent from an older API, which leaves what the phone has.
 

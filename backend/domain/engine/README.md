@@ -203,6 +203,7 @@ Only days after `today` change, since today's Workout may already be done.
 
 Its Proposal's reasons are `missed-workout` for each Missed Workout, with its `date`, `sport` and `kind`, the `resolution`, and either the day it moves `to` and the `goalEvent` it builds towards, or `why` it is skipped.
 The Workout put in another's place carries `rescheduled`, with the day it was missed, and for a replace `shortened` too.
+A Week whose Missed Workouts are all skipped gets no Proposal; planning gives each Missed Workout `skipped`, with the same `why`, instead.
 `golden/missed.ts` misses every fourth Workout of each Synthetic Athlete's season, answering each the morning after and approving it, and `missed.spec.ts` checks that no Week's later days ever hold more load or time, nor any day more sessions, than before; the time-crunched Athlete's season is in `golden/plans/missed.txt`.
 
 ## Workout Templates
