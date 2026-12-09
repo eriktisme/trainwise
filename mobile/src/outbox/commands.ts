@@ -7,6 +7,10 @@ import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
 import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
 import { applyApprove } from '@/plan/rows'
+import {
+  applyApproveThresholdProposal,
+  applyDeclineThresholdProposal,
+} from '@/thresholds/proposals'
 import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
 import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
 import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
@@ -111,7 +115,6 @@ export const COMMAND_APPLIES = {
   chooseWorkoutOption: () => undefined,
   // Only the Training Engine eases pain, so its Proposal arrives with an Update.
   reportPain: () => undefined,
-  // The phone keeps no Threshold Proposals until the Athlete Profile shows them (#126).
-  approveThresholdProposal: () => undefined,
-  declineThresholdProposal: () => undefined,
+  approveThresholdProposal: applyApproveThresholdProposal,
+  declineThresholdProposal: applyDeclineThresholdProposal,
 } satisfies Applies

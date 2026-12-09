@@ -215,6 +215,24 @@ That rule is reasoning, not documented: Intervals.icu's docs do not say, and the
 Pace is in minutes per kilometre only; the app has no miles yet.
 A zone named like "Zone 5a" takes its badge from the name, Z5a, rather than from its place, and VoiceOver reads each zone's name once and its band in words.
 
+### A new Threshold
+
+When recent rides or runs show a Threshold has moved, TrainWise proposes the new one, as [`planning`](../backend/domain/contexts/planning/README.md#threshold-proposals) explains, so workouts stop being set from an old number.
+It is a kind of Proposal, so it shows the same way: a card on Home, the Plan tab and Your profile, from board B on the design canvas, with the value was and now, why, how much each zone moves, how many planned Workouts it sets, and Approve and Decline.
+Its card opens `trainwise://threshold-proposal/<id>`, which lists each Activity that shows it against the Threshold now, and each zone's top before and after.
+The phone keeps them in `threshold_proposals`, replaced whole from each Update's last page, with `confirmed_threshold_proposals` for the outbox's replay, through `src/thresholds/proposals.ts`; `thresholdProposalView` in `src/thresholds/proposal-view.ts` puts one in words.
+
+- **Approving changes nothing in TrainWise.** TrainWise copies every Threshold from Intervals.icu, so approving opens a sheet, `trainwise://threshold-approved/<id>`, whose numbered steps say to set the value at Intervals.icu, where threshold power is called FTP, and Open Intervals.icu goes to its settings.
+  The next Sync brings the new value in and TrainWise redrafts the plan for the Athlete to approve.
+- **The reminder.** TrainWise stops sending a Proposal once it is answered, so the phone keeps its own copy of each approval in `threshold_reminders`, which only the phone writes, and shows "Approved. One step left." in the card's place until the Threshold it copies from Intervals.icu changes from the value approved against, or for 14 days.
+  Each copy names its `approveThresholdProposal` Command, so one TrainWise refuses stops showing at once and goes with the next Update.
+- **A Synthetic Athlete** has no Intervals.icu, so approving one skips that step and keeps no reminder.
+  With no answer from TrainWise yet, `leavesStepAtIntervals` goes by the connection the phone remembers, so no signal never reads as synthetic.
+- **Declining** says the Threshold stays and that TrainWise asks again only once 3 more Activities show it has moved.
+
+Approving and declining save at once with no signal, as every Command does.
+`maestro/threshold-proposal.yaml` uploads three strong rides to the fake Intervals.icu, then reads the Proposal on Home and its screen, approves it, and checks the reminder stays.
+
 ## The account menu
 
 The avatar at the top of Home opens `account`, a sheet with Your profile, When you can train, Time off, Intervals.icu, Sign out, and Delete my account.

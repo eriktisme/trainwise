@@ -40,6 +40,10 @@ const REPLAYED: readonly {
     confirmed: schema.confirmedSeasonPlanVersions,
   },
   { shown: schema.proposals, confirmed: schema.confirmedProposals },
+  {
+    shown: schema.thresholdProposals,
+    confirmed: schema.confirmedThresholdProposals,
+  },
 ]
 
 const columnsOf = (table: SQLiteTable) =>

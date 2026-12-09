@@ -53,6 +53,16 @@ export function ConnectedStack() {
               <Stack.Screen name="time-off/[id]" />
               <Stack.Screen name="workout/[id]" />
               <Stack.Screen name="proposal/[id]" />
+              <Stack.Screen name="threshold-proposal/[id]" />
+              <Stack.Screen
+                name="threshold-approved/[id]"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  contentStyle: { backgroundColor: String(sheet) },
+                }}
+              />
               {/* Development builds only; a release build's link to /changes lands on Home. */}
               <Stack.Protected guard={__DEV__} redirectTo="/">
                 <Stack.Screen name="changes" />

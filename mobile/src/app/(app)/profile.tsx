@@ -12,6 +12,7 @@ import {
   type ZoneBand,
   zoneBandsOf,
 } from '@/thresholds/describe'
+import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { readThresholds, THRESHOLD_TABLES } from '@/thresholds/read'
 import { Card } from '@/ui/card'
 import { ListRow } from '@/ui/list-row'
@@ -59,6 +60,7 @@ export default function ProfileScreen() {
               From Intervals.icu, copied {formatDate(thresholds.mirroredAt)}.
               {editable ? ' Tap one to change it there.' : ''}
             </Text>
+            <ThresholdProposals from="Your profile" />
             {thresholds.sports.map((sport) => (
               <SportSection
                 key={sport.sport}

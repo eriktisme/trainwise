@@ -342,6 +342,7 @@ export const addFakeActivities = (
       startedAt,
       moving = 2400,
       intervals,
+      watts,
     } = await c.req.json<{
       id: string
       type?: string
@@ -351,6 +352,8 @@ export const addFakeActivities = (
       moving?: number
       /** The parts Intervals.icu told apart, as its API sends them. */
       intervals?: readonly Record<string, string | number>[]
+      /** A ride's average power, from a power meter, which also sets its best 20 minutes. */
+      watts?: number
     }>()
     const start = startedAt === undefined ? new Date() : new Date(startedAt)
     history = [
@@ -367,6 +370,7 @@ export const addFakeActivities = (
         icu_training_load: 52,
         local: localTime(start),
         ...(intervals === undefined ? {} : { icu_intervals: intervals }),
+        ...(watts === undefined ? {} : { icu_average_watts: watts }),
       },
       ...(history ?? fakeHistory(DEFAULT_HISTORY)),
     ]
