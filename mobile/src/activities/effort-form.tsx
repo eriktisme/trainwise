@@ -1,0 +1,83 @@
+import { Text as NativeText, Pressable, View } from 'react-native'
+
+import { useDatabase } from '@/db/context'
+import { saveChange } from '@/outbox/send'
+import { useSavedConfirmation } from '@/ui/saved'
+import { Text } from '@/ui/text'
+
+import { EFFORTS } from './effort'
+
+/**
+ * Asks how hard an Activity felt, in one optional tap, and saves it as a
+ * Command, so it shows at once with or without signal. Tapping the chosen
+ * one again takes it back.
+ */
+export function EffortForm({
+  activityId,
+  effort,
+}: {
+  readonly activityId: string
+  readonly effort: number | null
+}) {
+  const db = useDatabase()
+  const { confirm, mark } = useSavedConfirmation()
+  const rate = (value: number) => {
+    saveChange(db, {
+      name: 'rateEffort',
+      payload: { activityId, effort: value === effort ? null : value },
+    })
+    confirm()
+  }
+  return (
+    <View testID="effort" className="gap-2">
+      <View className="flex-row items-center justify-between gap-2">
+        <Text variant="heading" className="flex-1">
+          How hard did it feel?
+        </Text>
+        {mark}
+      </View>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Effort, from 1 to 10"
+        className="flex-row gap-2"
+      >
+        {EFFORTS.map(({ value, words }) => {
+          const chosen = value === effort
+          return (
+            <Pressable
+              key={value}
+              testID={`effort-${value}`}
+              accessibilityRole="radio"
+              accessibilityLabel={`${value}, ${words}`}
+              accessibilityHint={
+                chosen ? 'Tap again to take it back.' : undefined
+              }
+              accessibilityState={{ checked: chosen }}
+              onPress={() => rate(value)}
+              className={`min-h-11 flex-1 items-center justify-center rounded-lg border-2 px-1 py-2 active:opacity-70 ${chosen ? 'border-accent bg-accent' : 'border-border'}`}
+            >
+              {/* Plain text, since the role's own colour would fight the chosen one's. */}
+              <NativeText
+                className={`font-sans text-md tabular-nums ${chosen ? 'font-semibold text-accent-foreground' : 'font-medium text-foreground'}`}
+              >
+                {value}
+              </NativeText>
+            </Pressable>
+          )
+        })}
+      </View>
+      {/* The words are in each choice's label, so VoiceOver skips this line. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="flex-row justify-between"
+      >
+        <Text variant="caption">Easy</Text>
+        <Text variant="caption">Hardest</Text>
+      </View>
+      <Text variant="caption">
+        Optional, one tap. Kept as your view, beside what the watch measured.
+      </Text>
+    </View>
+  )
+}

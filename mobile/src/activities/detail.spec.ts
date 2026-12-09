@@ -5,6 +5,7 @@ import {
   activityEffect,
   activityEyebrow,
   activityFacts,
+  activitySource,
 } from './detail'
 
 const run: ActivityFacts = {
@@ -62,6 +63,41 @@ describe('an Activity on its own screen', () => {
       { label: 'Average power', value: '168 W' },
       { label: 'Load', value: '81' },
     ])
+  })
+
+  it("adds the climb and a ride's best 20 minutes, but never a flat route's nothing", () => {
+    expect(
+      activityFacts({
+        ...run,
+        sport: 'cycling',
+        averageHeartRate: null,
+        best20MinutePower: 236.4,
+        elevationGainMeters: 612,
+      })
+    ).toEqual([
+      { label: 'Time', value: '56 min' },
+      { label: 'Distance', value: '10.7 km' },
+      { label: 'Best 20 min power', value: '236 W' },
+      { label: 'Climb', value: '612 m' },
+      { label: 'Load', value: '81' },
+    ])
+    expect(
+      activityFacts({ ...run, elevationGainMeters: 0.4 }).map((f) => f.label)
+    ).not.toContain('Climb')
+  })
+
+  it('says where it came from, naming the device when the Provider knew it', () => {
+    expect(
+      activitySource({
+        ...run,
+        provider: 'intervals.icu',
+        deviceName: 'Garmin Forerunner 965',
+      })
+    ).toBe('From Garmin Forerunner 965 via Intervals.icu')
+    expect(
+      activitySource({ ...run, provider: 'intervals.icu', deviceName: null })
+    ).toBe('From Intervals.icu')
+    expect(activitySource({ ...run, provider: null })).toBeUndefined()
   })
 
   it('says what it did to Fitness and Fatigue', () => {

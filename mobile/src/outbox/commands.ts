@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import * as schema from '@/db/schema'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
 import { applyExplain } from '@/activities/answer'
+import { applyRateEffort } from '@/activities/effort'
 import { applyApprove } from '@/plan/rows'
 import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
 import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
@@ -100,4 +101,5 @@ export const COMMAND_APPLIES = {
   draftSeasonPlan: () => undefined,
   approveSeasonPlan: applyApprove,
   explainActivity: applyExplain,
+  rateEffort: applyRateEffort,
 } satisfies Applies

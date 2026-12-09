@@ -20,6 +20,10 @@ export interface ActivityFacts {
   readonly trainingLoad: number | null
   readonly averageHeartRate: number | null
   readonly averagePower: number | null
+  readonly elevationGainMeters?: number | null
+  readonly best20MinutePower?: number | null
+  readonly provider?: string | null
+  readonly deviceName?: string | null
 }
 
 /** The line above an Activity's name, such as "Run · Wednesday 14 January · 18:05", with the year when it is not this year's. */
@@ -68,10 +72,41 @@ export const activityFacts = (activity: ActivityFacts): readonly Fact[] => [
   ...(activity.averagePower === null
     ? []
     : [{ label: 'Average power', value: formatPower(activity.averagePower) }]),
+  ...(activity.best20MinutePower === null ||
+  activity.best20MinutePower === undefined
+    ? []
+    : [
+        {
+          label: 'Best 20 min power',
+          value: formatPower(activity.best20MinutePower),
+        },
+      ]),
+  // A flat route's nothing is left out, as an indoor session's is.
+  ...(activity.elevationGainMeters === null ||
+  activity.elevationGainMeters === undefined ||
+  Math.round(activity.elevationGainMeters) === 0
+    ? []
+    : [
+        { label: 'Climb', value: formatDistance(activity.elevationGainMeters) },
+      ]),
   ...(activity.trainingLoad === null
     ? []
     : [{ label: 'Load', value: formatCount(activity.trainingLoad) }]),
 ]
+
+const PROVIDERS: Readonly<Record<string, string>> = {
+  'intervals.icu': 'Intervals.icu',
+}
+
+/** Where an Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu", or undefined for one no Provider sent. */
+export const activitySource = (activity: ActivityFacts): string | undefined => {
+  if (activity.provider === null || activity.provider === undefined)
+    return undefined
+  const provider = PROVIDERS[activity.provider] ?? activity.provider
+  return activity.deviceName === null || activity.deviceName === undefined
+    ? `From ${provider}`
+    : `From ${activity.deviceName} via ${provider}`
+}
 
 // A tenth while small, so an easy session's 0.6 does not read as nothing.
 const amount = (n: number) => Number(n.toFixed(Math.abs(n) < 10 ? 1 : 0))
