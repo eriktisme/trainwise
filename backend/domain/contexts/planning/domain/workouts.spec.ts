@@ -101,6 +101,31 @@ describe("a Season Plan's Workouts, as matching reads them", () => {
     ])
   })
 
+  it('say which day one the Athlete moved came from, so an Activity there still finds it', () => {
+    const moved: SeasonPlan = JSON.parse(
+      JSON.stringify(plan)
+        .replace(
+          '"date":"2027-01-05","sport":"running","template":"threshold-run","minutes":47,"trainingLoad":60',
+          '"date":"2027-01-06","sport":"running","template":"threshold-run","minutes":47,"trainingLoad":60'
+        )
+        .replace(
+          '"reasons":[]}',
+          '"reasons":[{"code":"moved","params":{"from":"2027-01-05"}}]}'
+        )
+    )
+
+    const [wednesday] = plannedDaysOf(
+      ATHLETE,
+      moved,
+      '2027-01-06',
+      '2027-01-06'
+    )
+    const [thursday] = plannedDaysOf(ATHLETE, moved, '2027-01-07', '2027-01-07')
+
+    expect(wednesday?.workouts[0]?.movedFrom).toBe('2027-01-05')
+    expect(thursday?.workouts[0]?.movedFrom).toBeNull()
+  })
+
   it('cover every day of the plan asked for, a rest day with no Workouts', () => {
     const days = plannedDaysOf(ATHLETE, plan, '2027-01-01', '2027-01-31')
 

@@ -9,9 +9,15 @@ import type { AthletesMatches, StoredActivityToMatch } from './ports'
 // A Wednesday morning in UTC, so Monday has ended everywhere and Tuesday has not.
 const NOW = new Date('2027-01-06T09:00:00Z')
 
-const easyRun = (id: string, date: string, minutes = 45): PlannedWorkout => ({
+const easyRun = (
+  id: string,
+  date: string,
+  minutes = 45,
+  movedFrom: string | null = null
+): PlannedWorkout => ({
   id,
   date,
+  movedFrom,
   sport: 'running',
   seconds: minutes * 60,
   trainingLoad: 40,
@@ -191,6 +197,27 @@ describe('matching Activities to Workouts', () => {
 
     expect(athlete.missed.size).toBe(0)
     expect(athlete.matchOf('a-late')).toMatchObject({ workoutId: 'w-monday' })
+  })
+
+  it('files a run done on the day its Workout was moved off as that Workout, so the later day does not plan it again', async () => {
+    const THURSDAY = '2027-01-07'
+    const athlete = inMemory(
+      [
+        { date: MONDAY, workouts: [] },
+        {
+          date: THURSDAY,
+          workouts: [easyRun('w-moved', THURSDAY, 45, MONDAY)],
+        },
+      ],
+      [run('a-before-the-move', MONDAY)]
+    )
+
+    await athlete.match()
+
+    expect(athlete.matchOf('a-before-the-move')).toMatchObject({
+      status: 'matched',
+      workoutId: 'w-moved',
+    })
   })
 
   it('never overwrites what the Athlete answered', async () => {

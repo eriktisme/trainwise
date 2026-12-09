@@ -17,23 +17,31 @@ const SHORTEST = 0.5
 const LONGEST = 2
 // A repeat more or fewer than planned weighs as much as a tenth of the time off.
 const PER_REPEAT = 0.1
+// A Workout still planned on the day goes before one moved off it.
+const MOVED_AWAY = 1
 
 /** How far an Activity is from a Workout, lower being closer, or null when it cannot be that Workout. */
 export const distanceBetween = (
   activity: ActivityToMatch,
   workout: PlannedWorkout
 ): number | null => {
-  if (activity.sport !== workout.sport || activity.day !== workout.date)
+  const movedAway =
+    activity.day !== workout.date && activity.day === workout.movedFrom
+  if (
+    activity.sport !== workout.sport ||
+    (activity.day !== workout.date && !movedAway)
+  )
     return null
+  const away = movedAway ? MOVED_AWAY : 0
   // A Goal Event has no planned time: racing it on its day is it.
-  if (workout.seconds === null) return 0
+  if (workout.seconds === null) return away
   const ratio = activity.seconds / workout.seconds
   if (ratio < SHORTEST || ratio > LONGEST) return null
   const done = workDoneIn(activity)
   const repeats = workRepeatsOf(workout)
   const shape =
     done === null || repeats <= 1 ? 0 : Math.abs(done - repeats) * PER_REPEAT
-  return Math.abs(Math.log(ratio)) + shape
+  return Math.abs(Math.log(ratio)) + shape + away
 }
 
 /**

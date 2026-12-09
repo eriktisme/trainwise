@@ -100,9 +100,10 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   It checks them under the Athlete's inputs as they are now, not as the Version read them, so an Interruption or Restriction reported since is kept, and the Proposal stores those inputs.
   One that breaks a rule the plan kept is answered `rejected` with the rules it breaks and is never stored, so it is never offered.
   One that names a Workout the Version does not have, adds one outside the plan's days, or changes nothing is `not drafted`.
-  So is one that reaches the Athlete's today or a day before it, in the time zone their phone last sent, or with none the day it is furthest east, so a Workout that may be done or matched is never rewritten (`day begun`).
-  The one exception moves a Workout of today to a later day while no Activity has been matched to a Workout of today, through the training context's `workoutDoneOn`, the same test that keeps today on the watch as it was done.
   So is one larger than the contract lets an Update carry, more than 100 changes or 20 reasons or a reason word over 64 characters (`too large`), since one the phone could not read would stop every Update.
+  A change that reaches the Athlete's today or a day before it, in the time zone their phone last sent, or with none the day it is furthest east, is `not drafted` as well, so a Workout that may be done or matched is never rewritten (`day begun`).
+  The one exception moves a Workout of today to a later day while no Activity has been matched to a Workout of today, through the training context's `workoutDoneOn`, the same test that keeps today on the watch as it was done.
+  An Activity done today that has not synced yet is invisible to that test, so the moved Workout keeps the day it came from, as its `moved` reason, and [matching](../training/README.md#matching-activities-to-workouts) files an Activity of its Sport on that day as the moved Workout; the session done before the move counts, and the later day does not plan it twice.
 - **Approving.** `approveProposal` makes the next Version: the one it was drafted against with exactly its changes, each Week's Training Load and minutes moved by what it lost and gained.
   It approves that Version the way approving a Draft does, so a real Athlete's approval records `deliver workouts` and `match activities`, and the changed Workouts reach their watch and Hevy.
   The Version's ID comes from the Proposal's, and approving again, as a repeated Command does, changes nothing.

@@ -235,7 +235,7 @@ export const coachTools = (
   betaZodTool({
     name: 'workout_options',
     description:
-      'The ways the Training Engine has checked to change one Workout from tomorrow to the end of next Week: move it, swap it with another, shorten it or make it easier. Each says what it would become and the rules it would break, none when it is offered.',
+      'The ways the Training Engine has checked to change one Workout from today to the end of next Week: move it, swap it with another, shorten it or make it easier. Today’s Workout can only move to a later day, and only while nothing today is done. Each says what it would become and the rules it would break, none when it is offered.',
     inputSchema: z.object({ workoutId: WorkoutId }),
     run: async ({ workoutId }) =>
       json(

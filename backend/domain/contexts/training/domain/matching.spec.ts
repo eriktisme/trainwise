@@ -8,6 +8,7 @@ const DAY = '2027-01-05'
 const workout = (id: string, minutes: number): PlannedWorkout => ({
   id,
   date: DAY,
+  movedFrom: null,
   sport: 'running',
   seconds: minutes * 60,
   trainingLoad: minutes,

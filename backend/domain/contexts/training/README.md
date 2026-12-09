@@ -70,6 +70,9 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   When several could pair, the closest pairs go first: nearest in time, and for intervals nearest in the number of repeats done, a repeat more or fewer weighing as much as a tenth of the time.
   Each Activity matches at most one Workout and each Workout at most one Activity, and ties go by ID, so the same day always pairs the same way.
   TrainWise never plans mobility, so a mobility Activity is filed as extra without asking.
+- **Moved Workouts.** A Workout the Athlete moved off today to a later day, through a [Workout Option](../planning/README.md#workout-options), carries the day it came from as `movedFrom`, and an Activity of its Sport on that day matches it as if it were still there, after any Workout still planned on that day.
+  The session may have been done before the move reached TrainWise, as when the watch had not synced, and the later day would otherwise plan it a second time.
+  A move stays within its Week, so a run reads six more days either side for one, and a Workout matched on the day it came from is never also counted missed on its new day.
 - **Unmatched.** An Activity that matches nothing waits for the Athlete to say what it was, through the `explainActivity` Command: done in place of a Workout planned within a week of it, extra training, or not training at all.
   Matching never overwrites an answer, and the Athlete may change it; a change that frees the Workout it stood in for asks for that day to be matched again, so the Workout can match another Activity or be missed.
   An Activity matched without asking, or on a day no plan covers, is refused as `activity not waiting`.

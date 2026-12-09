@@ -106,12 +106,18 @@ const stepsOf = (workout: Workout): PlannedStep[] => {
   ]
 }
 
+const movedFromOf = (workout: Workout): string | null => {
+  const from = workout.reasons.find(({ code }) => code === 'moved')?.params.from
+  return typeof from === 'string' ? from : null
+}
+
 const plannedOf = (
   athleteId: string,
   { key, workout }: KeyedWorkout
 ): PlannedWorkout => ({
   id: workoutIdOf(athleteId, key),
   date: workout.date,
+  movedFrom: movedFromOf(workout),
   sport: workout.sport,
   seconds: workout.kind === 'goal-event' ? null : workout.minutes * 60,
   trainingLoad: workout.kind === 'goal-event' ? null : workout.trainingLoad,

@@ -15,6 +15,9 @@ export interface MatchPorts {
 /** How far back every run looks, as the nightly catch-up of Activities does, so a late Activity still finds its Workout. */
 export const MATCH_WINDOW_DAYS = 14
 
+// A Workout moves at most to the end of its Week, so a run also reads the six days either side for one moved off a day it matches.
+const MOVED_WITHIN_DAYS = 6
+
 export interface Matched {
   /** Activities whose Match changed. */
   readonly changed: number
@@ -26,7 +29,10 @@ export interface Matched {
  * Season Plan covers: the last MATCH_WINDOW_DAYS, and any days Activities
  * were just stored on. Each day is matched again from scratch, so running it
  * twice changes nothing, and an Activity arriving late takes its Workout
- * back from the Missed Workouts. An Athlete's answer is never overwritten.
+ * back from the Missed Workouts. An Activity on the day a Workout was moved
+ * off, of its Sport, is that Workout when none still planned there fits
+ * better, so a session done before the move synced is not planned twice.
+ * An Athlete's answer is never overwritten.
  */
 export const matchActivities = async (
   ports: MatchPorts,
@@ -42,18 +48,31 @@ export const matchActivities = async (
     stored !== undefined && stored.from < earliest ? stored.from : earliest
   const until =
     stored !== undefined && stored.until > latest ? stored.until : latest
-  const days = await ports.workoutsPlanned(from, until)
+  const read = {
+    from: addDays(from, -MOVED_WITHIN_DAYS),
+    until: addDays(until, MOVED_WITHIN_DAYS),
+  }
+  const days = await ports.workoutsPlanned(read.from, read.until)
   if (days.length === 0) return { changed: 0, missed: 0 }
-  const activities = await ports.matches.activitiesOn(from, until)
-  const answered = await ports.matches.answeredWorkouts(from, until)
+  const activities = await ports.matches.activitiesOn(read.from, until)
+  const answered = await ports.matches.answeredWorkouts(read.from, read.until)
   const ended = lastDayEnded(now, ports.timeZone)
   const next = new Map<string, Match>()
   const missed: MissedWorkout[] = []
+  // Each Workout is done at most once, by the first day, in order, that pairs it.
+  const done = new Set<string>()
+  const unanswered = days
+    .flatMap((day) => day.workouts)
+    .filter((workout) => !answered.has(workout.id))
   for (const day of days) {
     const open = activities.filter(
       (activity) => activity.day === day.date && !isAnswered(activity.match)
     )
-    const free = day.workouts.filter((workout) => !answered.has(workout.id))
+    const free = unanswered.filter(
+      (workout) =>
+        !done.has(workout.id) &&
+        (workout.date === day.date || workout.movedFrom === day.date)
+    )
     // TrainWise never plans mobility, so it is extra without asking.
     for (const activity of open)
       if (activity.sport === 'mobility')
@@ -77,10 +96,11 @@ export const matchActivities = async (
             }
       )
     }
-    if (day.date > ended) continue
-    const done = new Set([...paired.values()].map((workout) => workout.id))
+    for (const workout of paired.values()) done.add(workout.id)
+    // The days read only for Workouts moved off them are marked by the run that covers them.
+    if (day.date > ended || day.date < from) continue
     for (const workout of free)
-      if (!done.has(workout.id))
+      if (workout.date === day.date && !done.has(workout.id))
         missed.push({
           workoutId: workout.id,
           date: workout.date,

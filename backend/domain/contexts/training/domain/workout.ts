@@ -23,6 +23,8 @@ export interface PlannedStep {
 export interface PlannedWorkout {
   readonly id: string
   readonly date: string
+  /** The day the Athlete moved it off, through a Workout Option, or null; an Activity there may still be it, done before the move reached TrainWise. */
+  readonly movedFrom: string | null
   readonly sport: Sport
   /** Null for a Goal Event, which the Athlete races rather than follows. */
   readonly seconds: number | null
