@@ -1,6 +1,6 @@
-import type { Availability, AvailabilityRefusal } from '@repo/contracts'
+import type { Availability } from '@repo/contracts'
 import { type ReactNode, startTransition, useActionState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
@@ -45,16 +45,6 @@ const readAvailability = (db: Database): Availability | undefined => {
 
 const TABLES = [availabilityTable]
 
-const WHERE: Readonly<
-  Record<AvailabilityRefusal, 'hours' | 'days' | 'double'>
-> = {
-  'hours out of range': 'hours',
-  'no preferred day': 'days',
-  'listed twice': 'days',
-  'day without time': 'days',
-  'double day not preferred': 'double',
-}
-
 /** What the phone holds of when the Athlete can train, or undefined before they first say. */
 export const useAvailability = (): Availability | undefined =>
   useLiveQuery(readAvailability, TABLES)
@@ -62,12 +52,10 @@ export const useAvailability = (): Availability | undefined =>
 function Section({
   title,
   detail,
-  problem,
   children,
 }: {
   readonly title: string
   readonly detail?: string
-  readonly problem?: string
   readonly children: ReactNode
 }) {
   return (
@@ -76,7 +64,6 @@ function Section({
         <Text variant="heading">{title}</Text>
         {detail === undefined ? null : <Text variant="caption">{detail}</Text>}
       </View>
-      {problem === undefined ? null : <FieldProblem message={problem} />}
       {children}
     </View>
   )
@@ -124,14 +111,10 @@ function AvailabilityFields({
     availability.preferredDays.find((each) => each.day === day)?.times ?? []
   const picked = availability.preferredDays.map(({ day }) => day)
 
-  // Each problem shows beside the part of the form that fixes it, once Save has been tried.
-  const shown =
-    draft.tried && problem !== undefined ? WHERE[problem] : undefined
-  const words = problem === undefined ? undefined : REFUSAL_WORDS[problem]
-
   const save = () => {
     if (problem !== undefined) {
       refused()
+      AccessibilityInfo.announceForAccessibility(REFUSAL_WORDS[problem])
       change({ kind: 'tried' })
       return
     }
@@ -151,14 +134,9 @@ function AvailabilityFields({
         onIncrease={() => change({ kind: 'hours', by: 1 })}
       />
 
-      {shown === 'hours' ? (
-        <FieldProblem message={REFUSAL_WORDS['hours out of range']} />
-      ) : null}
-
       <Section
         title="Days and times"
         detail="Tap the times of day you can usually train."
-        problem={shown === 'days' ? words : undefined}
       >
         <View className="gap-3">
           {WEEKDAYS.map((day) => (
@@ -198,7 +176,6 @@ function AvailabilityFields({
       <Section
         title="Room for two sessions"
         detail="Days you could train twice, such as a run in the morning and the gym in the evening."
-        problem={shown === 'double' ? words : undefined}
       >
         {picked.length === 0 ? (
           <Text variant="caption">Pick a day above first.</Text>
@@ -230,6 +207,10 @@ function AvailabilityFields({
       />
 
       <View className="gap-3">
+        {/* Where Save was tapped, not beside the part that fixes it: at a large text size that part is screens away, and a problem shown there pushes Save off screen. */}
+        {draft.tried && problem !== undefined ? (
+          <FieldProblem message={REFUSAL_WORDS[problem]} />
+        ) : null}
         <Button testID="save-availability" label={saveLabel} onPress={save} />
         {saved}
       </View>
