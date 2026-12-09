@@ -19,18 +19,19 @@ import {
   readSeasonPlans,
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
-import type { SeasonWeek } from '@/plan/week'
 import { spokenDetail } from '@/plan/workout'
 import {
   type SharedSteps,
   stepsOf,
   type WatchLine,
   watchLine,
+  whyInBrief,
   whyThisWorkout,
 } from '@/plan/workout-detail'
 import { canSend } from '@/plan/watch'
 import { IntensityStrip, Watch } from '@/plan/workout-view'
 import { useIntervals } from '@/providers/intervals'
+import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
@@ -102,6 +103,8 @@ export function TodayPlan({
   const db = useDatabase()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const { state: intervals } = useIntervals()
   const retry = () => void updateNow(db)
 
@@ -174,7 +177,13 @@ export function TodayPlan({
             key={workout.key}
             workout={workout}
             version={home.current}
-            week={day.week}
+            why={whyInBrief(
+              whyThisWorkout(workout.planned, day.week, home.current.reasons, {
+                goalEvents: events,
+                timeOff,
+                today,
+              })
+            )}
             of={
               day.workouts.length > 1
                 ? `${at + 1} of ${day.workouts.length}`
@@ -297,7 +306,7 @@ const MARKS = {
 function WorkoutCard({
   workout,
   version,
-  week,
+  why,
   of,
   activity,
   watch,
@@ -305,7 +314,8 @@ function WorkoutCard({
   readonly workout: TodayWorkout
   /** The Season Plan it is in, which holds its steps. */
   readonly version: SharedSteps
-  readonly week: SeasonWeek
+  /** Why it is planned, or undefined when nothing can be said. */
+  readonly why: string | undefined
   /** "1 of 2" on a double day. */
   readonly of: string | undefined
   /** The Activity that carried it out, once one has. */
@@ -381,9 +391,9 @@ function WorkoutCard({
           <IntensityStrip workout={planned} steps={steps} />
         )}
         {/* On a Goal Event's day the reason is the event itself. */}
-        {workout.isGoalEvent ? null : (
+        {workout.isGoalEvent || why === undefined ? null : (
           <Text testID="home-today-why" variant="caption">
-            {`Why: ${whyThisWorkout(planned, week).join(' ')}`}
+            {`Why: ${why}`}
           </Text>
         )}
         {activity === undefined ? null : (

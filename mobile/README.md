@@ -418,10 +418,12 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
   A ride set in watts also says how to ride it without a power meter.
   A Workout from an API older than steps shows its main set alone.
 - **The intensity strip**, each step a bar as long as it lasts and as tall as it is hard, the work in the Sport's colour; VoiceOver reads it as words.
-- **Why this workout**, from what the phone already holds: what its Workout Template is for, from the basis in the [Training Engine's README](../backend/domain/engine/README.md#workout-templates), and where it sits in its Phase and Week.
-  The reasons the Training Engine recorded for each Workout now reach the phone, in each Version's `reasons`, and `workoutReasonLines` in `src/plan/workout-reasons.ts` puts them into words for what it trains, why on its day and why this hard and this long, as `tradeOffLines` does for a Draft; one this build has no words for is left out.
-  The screen does not show them yet (#118).
+- **Why this workout**, in three parts under their own questions: What it trains, Why on its day, such as Why Wednesday, and Why this hard and this long, from option A, One section, three questions, of the Why this workout design canvas.
+  The answers are the reasons the Training Engine recorded for the Workout, in each Version's `reasons`, which `workoutReasonLines` in `src/plan/workout-reasons.ts` puts into words, naming the Workout's own Sport, as `tradeOffLines` does for a Draft; one this build has no words for is left out, and so is a question with no reasons, such as strength's effort.
+  What it trains opens with what its Workout Template is for, from the basis in the [Training Engine's README](../backend/domain/engine/README.md#workout-templates), since the recorded reasons never say it.
+  `whyThisWorkout` in `src/plan/workout-detail.ts` puts the parts together; a Workout with no reasons, drafted before the engine recorded them or in a Version whose reasons have not arrived, says what its template is for and where it sits in its Phase and Week instead, without the questions.
   A phone upgraded to the build that holds them keeps the Versions it held, so the plan still opens offline, but no longer names them to the API until they have their reasons, so the next Update sends them again and fills them in.
+  The Week's Workouts open this screen, so the reasons for any Workout in the Week are a tap away.
 - **Whether it is on the watch**, from `watchLine`, which asks `watchStatusOf` in `src/plan/watch.ts`, as the watch screen does, so the two always agree: on the watch, on the way, not sent and why, or in the app for strength.
   A Workout done or past says nothing, one beyond the coming week says it goes in the week before it, and a Draft never goes to the watch.
 - **A strength Workout** lists its exercises instead of steps, from its Version's `exerciseLists`: each one's sets and reps or seconds, the weight or the reps to leave in reserve, and the rest, from `exerciseRows`, which the Week's exercise lines use too.
@@ -445,7 +447,7 @@ Under the title, the date and when the phone last updated, the notices about cha
 
 `todayOf` in `src/home/today.ts` finds today's Workouts in the current Season Plan, by the phone's own calendar day, from the same `daysOf` the Week uses, so Home and the Plan tab never disagree.
 Each Workout is a card with its Sport, time and Zone in words, its name, and Done or Missed with a mark, as on the Week; a run or ride shows its intensity strip, and a strength Workout lists its Exercises.
-Under it is whether it is on the watch, from `watchLine`, why it is planned, from `whyThisWorkout`, and Open workout, which opens the Workout's own screen with a link back to Home.
+Under it is whether it is on the watch, from `watchLine`, why it is planned, from `whyInBrief`: the What it trains part of `whyThisWorkout`, or, for a plan from before the reasons, all of it, so where the Workout sits in its Phase is not lost, and Open workout, which opens the Workout's own screen with a link back to Home.
 A double day shows both, each saying which of the two it is.
 On a Goal Event's day the card is the Goal Event, by name and Priority, and opens it.
 Once an Activity has carried the Workout out, See how it went opens it, with planned against done.

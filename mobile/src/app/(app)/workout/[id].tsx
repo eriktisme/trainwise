@@ -3,7 +3,13 @@ import { useLocalSearchParams } from 'expo-router'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, updateState, workoutDeliveries } from '@/db/schema'
+import {
+  activities,
+  goalEvents,
+  updateState,
+  workoutDeliveries,
+} from '@/db/schema'
+import { readGoalEvents } from '@/goal-events/rows'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { canSend } from '@/plan/watch'
 import { workoutTitle } from '@/plan/workout'
@@ -11,10 +17,12 @@ import {
   findWorkout,
   stepsOf,
   watchLine,
+  whyThisWorkout,
   workoutEyebrow,
 } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
 import { useIntervals } from '@/providers/intervals'
+import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
@@ -24,6 +32,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 const UPDATE_TABLES = [updateState]
 const DELIVERY_TABLES = [workoutDeliveries]
 const ACTIVITY_TABLES = [activities]
+const GOAL_EVENT_TABLES = [goalEvents]
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 const readDone = (db: Database) =>
@@ -50,6 +59,8 @@ export default function WorkoutScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const { state: intervals } = useIntervals()
 
   // The same Workout can sit in the current plan and the Draft, so the Version it was opened from goes first.
@@ -103,7 +114,11 @@ export default function WorkoutScreen() {
       <WorkoutView
         workout={workout}
         steps={stepsOf(workout, from)}
-        week={week}
+        why={whyThisWorkout(workout, week, from.reasons, {
+          goalEvents: events,
+          timeOff,
+          today,
+        })}
         // Only an approved plan goes to the watch.
         watch={
           from === current

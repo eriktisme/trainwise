@@ -39,7 +39,8 @@ describe('why a Workout is in the plan, in words', () => {
 
     const lines = workoutReasonLines(
       reasonsOfWorkout({ reasons: [3, 2, 1, 0, 9] }, version),
-      facts
+      facts,
+      'running'
     )
 
     expect(lines.trains).toHaveLength(1)
@@ -49,7 +50,11 @@ describe('why a Workout is in the plan, in words', () => {
   })
 
   it('tells the days before a Goal Event from the days after it', () => {
-    const { day } = workoutReasonLines([around(-2), around(2)], facts)
+    const { day } = workoutReasonLines(
+      [around(-2), around(2)],
+      facts,
+      'running'
+    )
 
     expect(day[0]).toMatch(/before/)
     expect(day[1]).toMatch(/after/)
@@ -58,7 +63,7 @@ describe('why a Workout is in the plan, in words', () => {
   it('still reads once the Goal Event it names was removed, without its ID', () => {
     const gone = '0193a5d0-0000-7000-8000-0000000000ff'
 
-    const { trains } = workoutReasonLines([purpose(gone)], facts)
+    const { trains } = workoutReasonLines([purpose(gone)], facts, 'running')
 
     expect(trains).toHaveLength(1)
     expect(trains[0]).not.toContain(gone)
@@ -72,24 +77,49 @@ describe('why a Workout is in the plan, in words', () => {
         { code: 'goal-event', params: { goalEvent: bRace, priority: 'B' } },
         { code: 'goal-event', params: { goalEvent: MARATHON, priority: 'A' } },
       ],
-      facts
+      facts,
+      'running'
     )
     const { effort } = workoutReasonLines(
       [
         { code: 'long-capped', params: { most: 75 } },
         { code: 'long-capped', params: { most: 180, goalEvent: MARATHON } },
       ],
-      facts
+      facts,
+      'running'
     )
     const { day } = workoutReasonLines(
       [{ code: 'hard-days-apart', params: { days: 1 } }],
-      facts
+      facts,
+      'running'
     )
 
-    expect(trains[1]).not.toMatch(/builds towards/)
-    expect(trains[2]).toMatch(/builds towards/)
+    expect(trains[0]).not.toMatch(/builds towards/)
+    expect(trains[1]).toMatch(/builds towards/)
     expect(effort[0]).not.toMatch(/goal event needs|Autumn marathon/)
     expect(effort[1]).toContain('Autumn marathon')
     expect(day[0]).not.toMatch(/fresh/)
+  })
+
+  it("names the Workout's own Sport, and says whether its Week is lighter or harder", () => {
+    const reasons: PlannedReason[] = [
+      { code: 'long-session', params: { share: 0.4 } },
+      { code: 'long-day', params: { weekday: 'saturday', wanted: 'saturday' } },
+      { code: 'week-load', params: { share: 0.76 } },
+      { code: 'week-load', params: { share: 1.07 } },
+      { code: 'long-capped', params: { most: 180 } },
+    ]
+
+    const ride = workoutReasonLines(reasons, facts, 'cycling')
+    const run = workoutReasonLines(reasons, facts, 'running')
+
+    expect([...ride.trains, ...ride.day].join(' ')).toMatch(/ride/)
+    expect([...ride.trains, ...ride.day].join(' ')).not.toMatch(/run/)
+    expect([...run.trains, ...run.day].join(' ')).toMatch(/run/)
+    expect(ride.effort[0]).toMatch(/lighter/)
+    expect(ride.effort[1]).toMatch(/harder/)
+    // A Goal Event in the other Sport does not lift the cap, so the words name this one.
+    expect(ride.effort[2]).toMatch(/cycling goal event/)
+    expect(run.effort[2]).toMatch(/running goal event/)
   })
 })

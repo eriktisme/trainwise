@@ -1,4 +1,4 @@
-import type { PlannedWorkout } from '@repo/contracts'
+import type { PlannedReason, PlannedWorkout } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -18,6 +18,7 @@ import {
   stepRows,
   stepsOf,
   watchLine,
+  whyInBrief,
   whyThisWorkout,
   withoutPowerMeter,
   type WorkoutStep,
@@ -270,22 +271,97 @@ describe('why this workout', () => {
   const weeks = weeksOf([phase('build', '2026-12-14', 3)])
   const second = weeks[1]
   if (second === undefined) throw new Error('No second week.')
+  const facts = { goalEvents: [], timeOff: [], today: '2026-12-14' }
+  // As the engine records them: the Version holds each once, and a Workout names its places.
+  const held: PlannedReason[] = [
+    {
+      code: 'purpose',
+      params: { phase: 'build', weekKind: 'loading', week: 2, weeks: 3 },
+    },
+    { code: 'hard-session', params: { number: 1, of: 1 } },
+    { code: 'preferred-day', params: { weekday: 'wednesday' } },
+    {
+      code: 'intensity',
+      params: { intensity: 'threshold', zone: 4, by: 'pace' },
+    },
+    { code: 'strength-on-hard-day', params: {} },
+  ]
+  const run = { ...THRESHOLD_RUN, reasons: [0, 1, 2, 3] }
 
-  it('says what its Workout Template is for, then where it sits in its Phase', () => {
-    const [purpose, place] = whyThisWorkout(THRESHOLD_RUN, second)
+  it('answers what it trains, why on its day and why this hard, led by what its template is for', () => {
+    const parts = whyThisWorkout(run, second, held, facts)
 
-    expect(purpose).toBeDefined()
-    expect(place).toContain(String(second.number))
+    expect(parts.map(({ question }) => question)).toEqual([
+      'What it trains',
+      'Why Wednesday',
+      'Why this hard and this long',
+    ])
+    expect(parts[0]?.answer).toMatch(
+      /^Threshold work.*hard workout.*Week 2 of 3/
+    )
   })
 
-  it('says more about a recovery week than a loading one', () => {
-    const loading = whyThisWorkout(THRESHOLD_RUN, second)
-    const recovery = whyThisWorkout(THRESHOLD_RUN, {
-      ...second,
-      kind: 'recovery',
+  it('says where it sits in its Phase once, and leaves out a question with no reasons', () => {
+    const strength = workout('2026-12-16', 'strength', 45, {
+      template: 'strength-endurance',
+      reasons: [0, 4],
     })
 
-    expect(recovery[1]?.length).toBeGreaterThan(loading[1]?.length ?? 0)
+    const parts = whyThisWorkout(strength, second, held, facts)
+    const said = parts.map(({ answer }) => answer).join(' ')
+
+    expect(parts).toHaveLength(2)
+    expect(said.match(/week 2 of 3/gi)).toHaveLength(1)
+  })
+
+  it('says what its template is for and where it sits, without questions, until its reasons arrive', () => {
+    for (const parts of [
+      whyThisWorkout(run, second, null, facts),
+      whyThisWorkout(THRESHOLD_RUN, second, held, facts),
+    ]) {
+      const [purpose, place] = parts
+      expect(purpose?.question).toBeUndefined()
+      expect(place?.answer).toContain(String(second.number))
+    }
+  })
+
+  it('says more about a recovery week than a loading one, until its reasons arrive', () => {
+    const loading = whyThisWorkout(THRESHOLD_RUN, second, null, facts)
+    const recovery = whyThisWorkout(
+      THRESHOLD_RUN,
+      { ...second, kind: 'recovery' },
+      null,
+      facts
+    )
+
+    expect(recovery[1]?.answer.length).toBeGreaterThan(
+      loading[1]?.answer.length ?? 0
+    )
+  })
+})
+
+describe('why this workout in a line, on Home', () => {
+  const second = weeksOf([phase('build', '2026-12-14', 3)])[1]
+  if (second === undefined) throw new Error('No second week.')
+
+  it('says what it trains, whichever part comes first', () => {
+    const line = whyInBrief([
+      { about: 'day', question: 'Why Wednesday', answer: 'A day you train.' },
+      { about: 'trains', question: 'What it trains', answer: 'Threshold.' },
+    ])
+
+    expect(line).toBe('Threshold.')
+  })
+
+  it('keeps where it sits in its Phase, and why a recovery week is lighter, until its reasons arrive', () => {
+    const recovery = { ...second, kind: 'recovery' }
+    const parts = whyThisWorkout(THRESHOLD_RUN, recovery, null, {
+      goalEvents: [],
+      timeOff: [],
+      today: '2026-12-14',
+    })
+
+    expect(whyInBrief(parts)).toContain(parts[1]?.answer ?? 'a place')
   })
 })
 

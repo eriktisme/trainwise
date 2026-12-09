@@ -1,4 +1,4 @@
-import type { PlannedExercise } from '@repo/contracts'
+import type { PlannedExercise, PlannedReason } from '@repo/contracts'
 import { StatusBar } from 'expo-status-bar'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { useColorScheme, View } from 'react-native'
@@ -23,7 +23,7 @@ import {
 } from '@/condition/describe'
 import { phase, workout } from '@/plan/fixtures'
 import { weeksOf } from '@/plan/week'
-import { stepsOf } from '@/plan/workout-detail'
+import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
 import { Avatar } from '@/ui/avatar'
 import { Button } from '@/ui/button'
@@ -128,6 +128,24 @@ const LIMITS = [
 
 // A ride set in watts and a strength Workout, as the Training Engine plans them, for the Workout screen's two shapes.
 const SAMPLE_PLAN_WEEK = weeksOf([phase('build', '2026-12-07', 4)])[2]
+// Reasons as the Training Engine records them for a Synthetic Athlete's Week.
+const SAMPLE_REASONS: PlannedReason[] = [
+  {
+    code: 'purpose',
+    params: { phase: 'build', weekKind: 'loading', week: 3, weeks: 4 },
+  },
+  { code: 'hard-session', params: { number: 1, of: 1 } },
+  { code: 'double-day', params: { weekday: 'tuesday' } },
+  { code: 'hard-days-apart', params: { days: 3 } },
+  {
+    code: 'intensity',
+    params: { intensity: 'sweet-spot', zone: 3, by: 'power' },
+  },
+  { code: 'intervals-grow', params: { repeats: 3, workMinutes: 15 } },
+  { code: 'strength-on-hard-day', params: {} },
+  { code: 'double-day', params: { weekday: 'wednesday' } },
+]
+const SAMPLE_FACTS = { goalEvents: [], timeOff: [], today: '2026-12-22' }
 const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {
   kind: 'hard',
   template: 'sweet-spot-ride',
@@ -135,6 +153,7 @@ const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {
   intervals: { repeats: 3, minutes: 15 },
   zone: 3,
   steps: [0, 1, 2, 3],
+  reasons: [0, 1, 2, 3, 4, 5],
 })
 const SAMPLE_RIDE_STEPS = stepsOf(SAMPLE_RIDE, {
   steps: [
@@ -186,6 +205,7 @@ const SAMPLE_STRENGTH = {
   ...workout('2026-12-23', 'strength', 45, {
     template: 'strength-endurance',
     trainingLoad: 30,
+    reasons: [0, 6, 7],
   }),
   exercises: [
     lift('back-squat', 3, 6, 180, { kilograms: 80, repsInReserve: null }),
@@ -686,7 +706,12 @@ export default function Gallery() {
                 <WorkoutView
                   workout={{ ...SAMPLE_RIDE, exercises: [] }}
                   steps={SAMPLE_RIDE_STEPS}
-                  week={SAMPLE_PLAN_WEEK}
+                  why={whyThisWorkout(
+                    SAMPLE_RIDE,
+                    SAMPLE_PLAN_WEEK,
+                    SAMPLE_REASONS,
+                    SAMPLE_FACTS
+                  )}
                   watch={{ text: 'On your watch', tone: 'positive' }}
                 />
               </Section>
@@ -694,7 +719,12 @@ export default function Gallery() {
                 <WorkoutView
                   workout={SAMPLE_STRENGTH}
                   steps={undefined}
-                  week={SAMPLE_PLAN_WEEK}
+                  why={whyThisWorkout(
+                    SAMPLE_STRENGTH,
+                    SAMPLE_PLAN_WEEK,
+                    SAMPLE_REASONS,
+                    SAMPLE_FACTS
+                  )}
                   watch={{ text: 'Stays in the app for now', tone: 'muted' }}
                 />
               </Section>
