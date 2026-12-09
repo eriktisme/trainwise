@@ -1,10 +1,11 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { Athlete } from '@repo/contracts'
+import { Athlete, HevyConnection } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
+import { rowsOf } from '@/tests/erasure'
 import { FAKE_HEVY_KEY, FAKE_HEVY_USER } from '@/tests/fake-intervals/hevy'
 import { importing } from '@/tests/importing'
 import { asOwner, leaseFreed, runCron, waitForRows } from '@/tests/jobs'
@@ -12,6 +13,7 @@ import { command, sendCommands, today } from '@/tests/season-plans'
 
 const NIGHTLY = '30 3 * * *'
 const USER = 'user_in_the_gym'
+const OTHER = 'user_next_door'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -27,10 +29,6 @@ beforeAll(async () => {
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
   athleteId = Athlete.parse(await (await athletes.as(USER, '/v1/me')).json()).id
-  await athletes.as(USER, '/v1/providers/hevy', {
-    method: 'PUT',
-    body: JSON.stringify({ apiKey: FAKE_HEVY_KEY }),
-  })
   // Two sessions on Tuesdays and Thursdays and a gym, so the plan holds strength.
   const id = uuidv7()
   await sendCommands(environment, clerk, USER, [
@@ -48,6 +46,18 @@ beforeAll(async () => {
     command('approveSeasonPlan', { id }),
   ])
 })
+
+const hevy = async (
+  userId: string,
+  method: 'GET' | 'PUT' | 'DELETE',
+  apiKey?: string
+) => {
+  const response = await athletes.as(userId, '/v1/providers/hevy', {
+    method,
+    body: apiKey === undefined ? undefined : JSON.stringify({ apiKey }),
+  })
+  return { status: response.status, body: await response.json() }
+}
 
 type Routine = { id: string; user: string; title: string; folder_id: number }
 
@@ -80,6 +90,23 @@ const sentToHevy = () =>
   )
 
 describe('strength sessions in Hevy', () => {
+  it('connects with a key Hevy knows, says so of one it does not, and shows neither to another Athlete', async () => {
+    expect(await hevy(USER, 'PUT', 'not-a-hevy-key')).toEqual({
+      status: 409,
+      body: { error: 'refused' },
+    })
+    const connected = await hevy(USER, 'PUT', FAKE_HEVY_KEY)
+    expect(HevyConnection.parse(connected.body).status).toBe('connected')
+    // Another Athlete's disconnect reaches only their own, which is none.
+    expect((await hevy(OTHER, 'DELETE')).body).toEqual({
+      status: 'not connected',
+    })
+    expect((await hevy(OTHER, 'GET')).body).toEqual({ status: 'not connected' })
+    expect((await hevy(USER, 'GET')).body).toMatchObject({
+      status: 'connected',
+    })
+  })
+
   it('puts the next two in the TrainWise folder once, even when sent again after TrainWise lost their IDs', async () => {
     const sent = await sentToHevy()
     const first = await inHevy()
@@ -128,10 +155,9 @@ describe('strength sessions in Hevy', () => {
   it('disconnecting empties its routines and leaves no key or routine ID behind', async () => {
     await sentToHevy()
     await leaseFreed(ownerUrl, athleteId)
-    const response = await athletes.as(USER, '/v1/providers/hevy', {
-      method: 'DELETE',
+    expect((await hevy(USER, 'DELETE')).body).toEqual({
+      status: 'not connected',
     })
-    expect(await response.json()).toEqual({ status: 'not connected' })
     expect((await inHevy()).routines.map(({ title }) => title)).toEqual([
       'TrainWise: disconnected',
       'TrainWise: disconnected',
@@ -144,5 +170,25 @@ describe('strength sessions in Hevy', () => {
       [athleteId]
     )
     expect(left).toEqual({ keys: 0, routines: 0 })
+  })
+
+  it('keeps the key sealed, and erasing the account leaves none of it behind', async () => {
+    await hevy(USER, 'PUT', FAKE_HEVY_KEY)
+    const [stored] = await asOwner(
+      ownerUrl,
+      `select sealed_access_token from providers.connections where athlete_id = $1 and provider = 'hevy'`,
+      [athleteId]
+    )
+    expect(stored?.sealed_access_token).toMatch(/^v1\./)
+    expect(stored?.sealed_access_token).not.toContain(FAKE_HEVY_KEY)
+
+    await sentToHevy()
+    await leaseFreed(ownerUrl, athleteId)
+    expect(
+      (await athletes.as(USER, '/v1/me', { method: 'DELETE' })).status
+    ).toBe(200)
+    const left = await rowsOf(ownerUrl, athleteId, [])
+    expect(left['providers.connections']).toBe(0)
+    expect(left['providers.hevy_routines']).toBe(0)
   })
 })
