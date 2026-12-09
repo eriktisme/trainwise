@@ -247,7 +247,8 @@ So once an Activity is stored, a `measure activities` message works them out fro
 A message asks for at most 10 runs' streams, so at most 12 requests, each through `IntervalsBudget` as every other request is, and asks for another message while more wait.
 The `.json` suffix is our reading of the document, which names `{ext}` and says only that `.csv` gives CSV.
 
-- **When.** A Sync of Activities that stored something asks for it, as does every nightly catch-up, so Activities stored before measuring existed are measured a batch at a time from the first night, and a new Connection's history from its first night, never while its Import still needs the budget.
+- **When.** An Import asks for it once its last page is in, and measuring waits while an Import runs, so the two never share the budget; a Sync of Activities that stored something asks too.
+  Every nightly catch-up asks as well, so Activities stored before measuring existed are measured a batch at a time from the first night.
   A later message covers every earlier one waiting, so a burst of webhooks costs one pass.
 - **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.

@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
-import { runCron, waitForRows } from '@/tests/jobs'
+import { waitForRows } from '@/tests/jobs'
 import { command, sendCommands } from '@/tests/season-plans'
 
 const USER = 'user_measures'
@@ -15,7 +15,7 @@ let athletes: ReturnType<typeof importing>
 let activities: Activity[]
 let cursor: string
 
-// A real Athlete whose short history was imported, then measured by the nightly catch-up, as every history is.
+// A real Athlete whose short history was imported, then measured once the Import was done.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
@@ -26,7 +26,6 @@ beforeAll(async () => {
   await athletes.fake('/_fake/history', { count: 6 })
   const connection = await athletes.connectAs(USER)
   await athletes.importEnded(connection)
-  await runCron(environment, '30 3 * * *')
   await waitForRows(
     ownerUrl,
     `select 1 from training.activities where athlete_id = '${connection.athleteId}' and measured_at is not null`,

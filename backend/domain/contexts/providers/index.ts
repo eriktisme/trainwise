@@ -293,8 +293,10 @@ export const importIntervalsHistory = async (
                   connectedAt,
                   at
                 ),
-              imports: postgresAthletesImports(athlete, INTERVALS),
-              // Measured by the nightly catch-up rather than here, so an Import never shares the budget with measuring its own history.
+              imports: measuredOnceDone(
+                athlete,
+                postgresAthletesImports(athlete, INTERVALS)
+              ),
               record: (activities) =>
                 recordActivitiesFrom(athlete, INTERVALS, activities),
             })
@@ -304,6 +306,18 @@ export const importIntervalsHistory = async (
     },
     run.connectedAt
   )
+
+// Measured once the last page is in rather than page by page, so measuring never shares the budget with the Import.
+const measuredOnceDone = (
+  athlete: AthleteScope,
+  imports: ReturnType<typeof postgresAthletesImports>
+): ReturnType<typeof postgresAthletesImports> => ({
+  ...imports,
+  advance: async (progress) => {
+    await imports.advance(progress)
+    if (progress.finishedAt !== null) await askForMeasuring(athlete)
+  },
+})
 
 /** An Import that has not counted a page in for this long has stopped for good, such as a Workflow that died. */
 export const STALLED_AFTER_MS = 2 * 60 * 60 * 1000
@@ -436,9 +450,13 @@ export const measureIntervalsActivities = async (
       ...httpIntervalsActivities(settings.intervalsUrl),
       ...httpIntervalsMeasures(settings.intervalsUrl),
     },
+    // Nothing while an Import runs, which asks again once done, so the two never share the budget.
     toMeasure: async (limit) =>
-      (await asRealAthlete(connection, athleteId, (athlete) =>
-        activitiesToMeasure(athlete, INTERVALS, limit)
+      (await asRealAthlete(connection, athleteId, async (athlete) =>
+        (await postgresAthletesImports(athlete, INTERVALS).find())?.status ===
+        'running'
+          ? []
+          : activitiesToMeasure(athlete, INTERVALS, limit)
       )) ?? [],
     write: async (connectedAt, measured) => {
       await asRealAthlete(connection, athleteId, async (athlete) => {
