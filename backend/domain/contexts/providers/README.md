@@ -70,7 +70,7 @@ sequenceDiagram
 - **Paging.** Intervals.icu lists Activities between two local times, both included, with `oldest`, `newest` and `limit`, and gives no total.
   Its [API docs](https://intervals.icu/api/v1/docs) say `listActivities` answers "in desc date order", by the Athlete's local start time, so a trip to another time zone can list an Activity out of UTC order but never out of local order.
   The Import checks every page is newest first by local time, and fails rather than guess where the next page starts if it is not.
-  Each page asks for 500, with only the 11 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity.
+  Each page asks for 500, with only the 13 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity, among them `total_elevation_gain`, the climb, and `device_name`.
   An Athlete who trained twice a day for 5 years has about 3,650 Activities, so 8 requests.
   The next page ends at the earliest local start on the one before and skips the Activities already seen at that very time, so nothing is lost when two start together.
   A page shorter than 500 is the last.
@@ -233,6 +233,24 @@ Its handler lists the Athlete's Activities of the last 14 days at Intervals.icu,
 One TrainWise cannot keep, such as a type changed to a swim, is removed, as a webhook does.
 It also gives a place in the Update to any row a Worker on older code wrote without one.
 It does not look for deletions: a missed `ACTIVITY_DELETED` leaves the Activity until a later webhook names it.
+
+### Measuring Activities
+
+Analytics shows a run's pace at a heart rate and a ride's best 20-minute power, and an Activity its climb and the device that recorded it, none of which a list of Activities carries in full.
+So once an Activity is stored, a `measure activities` message works them out from what Intervals.icu recorded, through `measureIntervalsActivities`, for the newest of the Athlete's Activities still waiting, up to 100 at a time:
+
+- **Climb and device.** One list of the days those Activities span, with `total_elevation_gain` and `device_name`, as the Import asks for.
+- **Best 20-minute power.** One request to `GET /api/v1/athlete/{id}/activity-power-curves.json`, with `secs=1200` and `type=Ride`, which answers each ride of those days at once, as Intervals.icu's [OpenAPI document](https://intervals.icu/api/v1/docs) describes it, so a whole history of rides costs a request per hundred.
+- **Pace at each heart rate.** A run's own streams, `GET /api/v1/activity/{id}/streams.json` with `time`, `heartrate` and `velocity_smooth`, one request a run, for runs with a heart rate from the last 366 days only, since Analytics looks back a year at most.
+  `paceByHeartRateOf` in `domain/measures.ts` keeps every running sample after the first 10 minutes, when heart rate still lags behind pace, leaves out walking, under 1.5 metres a second, and pauses, and averages the speed in each band 5 beats per minute wide held for at least 2 minutes.
+
+A message asks for at most 10 runs' streams, so at most 12 requests, each through `IntervalsBudget` as every other request is, and asks for another message while more wait.
+The `.json` suffix is our reading of the document, which names `{ext}` and says only that `.csv` gives CSV.
+
+- **When.** A Sync of Activities that stored something asks for it, as does every nightly catch-up, so Activities stored before measuring existed are measured a batch at a time from the first night, and a new Connection's history from its first night, never while its Import still needs the budget.
+  A later message covers every earlier one waiting, so a burst of webhooks costs one pass.
+- **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
+- **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
 
 ### A lost Connection
 

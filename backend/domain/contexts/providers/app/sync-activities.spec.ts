@@ -1,14 +1,27 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { ProviderActivity } from '@/domain/contexts/training'
+import type {
+  MeasuredActivity,
+  ProviderActivity,
+} from '@/domain/contexts/training'
+import { fakeHistory } from '@/tests/fake-intervals/activities'
 import { FAKE_CLIENT, fakeIntervals } from '@/tests/fake-intervals/app'
 import { approveAt, inMemory } from '@/tests/intervals'
 
 import { httpIntervals } from '../adapters/intervals'
-import { httpIntervalsActivities } from '../adapters/intervals-activities'
+import {
+  httpIntervalsActivities,
+  httpIntervalsMeasures,
+} from '../adapters/intervals-activities'
 import { httpIntervalsAthlete } from '../adapters/intervals-athlete'
 import { webCryptoSecrets } from '../adapters/secrets'
 import type { StoredConnection } from '../domain/connection'
+import { activityFromIntervals } from '../domain/import'
+import {
+  MEASURED_AT_ONCE,
+  measureActivities,
+  STREAMS_AT_ONCE,
+} from './measure-activities'
 import { finishConnecting, startConnecting } from './connect'
 import {
   catchUpActivities,
@@ -237,5 +250,63 @@ describe('the nightly catch-up', () => {
 
     expect(syncing.outcome).toBe('lost')
     expect(asked).toBe(0)
+  })
+})
+
+describe('measuring Activities', () => {
+  it('measures the newest waiting with one list, one set of power curves and a run at a time, and says more wait', async () => {
+    const waiting = fakeHistory(400).flatMap((listed) => {
+      const activity = activityFromIntervals(listed)
+      return activity === undefined
+        ? []
+        : [{ ...activity, day: activity.startedOn ?? '' }]
+    })
+    const paths: string[] = []
+    const measured: MeasuredActivity[] = []
+    const counted: typeof fetch = (input, init) => {
+      paths.push(new URL(input instanceof Request ? input.url : input).pathname)
+      return fetcher(input, init)
+    }
+
+    const measuring = await measureActivities({
+      ...(await portsFor()),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, counted),
+        ...httpIntervalsMeasures(INTERVALS_URL, counted),
+      },
+      toMeasure: async (limit) => waiting.slice(0, limit),
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    expect(measuring).toEqual({ outcome: 'measured', more: true })
+    expect(paths.filter((path) => path.endsWith('/activities'))).toHaveLength(1)
+    expect(
+      paths.filter((path) => path.endsWith('power-curves.json'))
+    ).toHaveLength(1)
+    expect(paths.filter((path) => path.endsWith('/streams.json'))).toHaveLength(
+      STREAMS_AT_ONCE
+    )
+    expect(measured.length).toBeLessThanOrEqual(MEASURED_AT_ONCE)
+    const of = (sport: string, measure: (each: MeasuredActivity) => unknown) =>
+      measured
+        .filter(
+          (each) =>
+            waiting.find(
+              (one) => one.providerActivityId === each.providerActivityId
+            )?.sport === sport
+        )
+        .map(measure)
+    expect(of('cycling', (each) => each.best20MinutePower)).toContainEqual(
+      expect.any(Number)
+    )
+    // Runs with a heart rate get a pace at each, and one without gets none.
+    expect(of('running', (each) => each.paceByHeartRate === null)).toEqual(
+      expect.arrayContaining([true, false])
+    )
+    expect(of('running', (each) => each.elevationGainMeters)).toContainEqual(
+      expect.any(Number)
+    )
   })
 })

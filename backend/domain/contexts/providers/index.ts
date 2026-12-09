@@ -7,7 +7,9 @@ import {
 } from '@/domain/contexts/athletes'
 import { currentSeasonPlanOf } from '@/domain/contexts/planning'
 import {
+  activitiesToMeasure,
   numberWaitingActivities,
+  recordActivityMeasures,
   workoutDoneOn,
   recordActivitiesFrom,
   removeActivitiesFrom,
@@ -63,7 +65,11 @@ import {
 } from './adapters/intervals'
 import { type Revoking, revokeBeforeErasure } from './app/revoke'
 import { type Clearing, clearCalendar } from './app/clear-calendar'
-import { httpIntervalsActivities } from './adapters/intervals-activities'
+import {
+  httpIntervalsActivities,
+  httpIntervalsMeasures,
+} from './adapters/intervals-activities'
+import { measureActivities } from './app/measure-activities'
 import {
   failIfStalled,
   forgetImport,
@@ -93,6 +99,7 @@ export type { SyncingHevy } from './app/sync-hevy'
 export type { Disconnecting, Revocation } from './app/disconnect'
 export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
 export type { SyncingActivities } from './app/sync-activities'
+export type { MeasuringActivities } from './app/measure-activities'
 export type { DeliveringWorkouts } from './app/deliver-workouts'
 export type {
   Delivery,
@@ -131,6 +138,23 @@ export interface ProvidersSettings {
   readonly hevyUrl: string
   /** 32 bytes as 64 hex characters, from the Worker's PROVIDER_TOKEN_KEY secret. */
   readonly tokenKey: string
+}
+
+/*
+ * Asks for what a list of Activities never carries to be worked out, once
+ * this transaction commits. Each is a message of its own, and a later one
+ * covers every earlier one still waiting, so a burst costs one pass.
+ */
+export const askForMeasuring = async (
+  athlete: AthleteScope,
+  /** From messageIdFor, when asking again must record nothing new. */
+  id?: string
+): Promise<void> => {
+  await recordMessage(athlete, {
+    type: 'measure activities',
+    payload: {},
+    ...(id === undefined ? {} : { id }),
+  })
 }
 
 /** A message's payload when an Athlete connects Intervals.icu, which starts the Import. */
@@ -270,6 +294,7 @@ export const importIntervalsHistory = async (
                   at
                 ),
               imports: postgresAthletesImports(athlete, INTERVALS),
+              // Measured by the nightly catch-up rather than here, so an Import never shares the budget with measuring its own history.
               record: (activities) =>
                 recordActivitiesFrom(athlete, INTERVALS, activities),
             })
@@ -367,7 +392,10 @@ const syncingPorts = async (
       // Held, so a disconnect waits, and a Connection replaced since the fetch gets nothing from the old account.
       const held = await holdConnection(athlete, INTERVALS)
       if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
-      await recordActivitiesFrom(athlete, INTERVALS, store, { notRemovedAfter })
+      const stored = await recordActivitiesFrom(athlete, INTERVALS, store, {
+        notRemovedAfter,
+      })
+      if (stored > 0) await askForMeasuring(athlete)
       await removeActivitiesFrom(athlete, INTERVALS, remove)
       // Rows a Worker on older code left without a place reach the phone too.
       await numberWaitingActivities(athlete)
@@ -390,6 +418,37 @@ export const syncIntervalsActivity = async (
     await syncingPorts(connection, athleteId, settings, budget),
     activityId
   )
+
+/**
+ * Works out, for the newest of a real Athlete's Activities still waiting,
+ * what a list never carries: climb, device, best 20-minute power and pace at
+ * each heart rate. Answers whether more wait, which another message measures.
+ */
+export const measureIntervalsActivities = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings,
+  budget: RequestBudget
+) =>
+  measureActivities({
+    ...(await askingPorts(connection, athleteId, settings, budget)),
+    intervals: {
+      ...httpIntervalsActivities(settings.intervalsUrl),
+      ...httpIntervalsMeasures(settings.intervalsUrl),
+    },
+    toMeasure: async (limit) =>
+      (await asRealAthlete(connection, athleteId, (athlete) =>
+        activitiesToMeasure(athlete, INTERVALS, limit)
+      )) ?? [],
+    write: async (connectedAt, measured) => {
+      await asRealAthlete(connection, athleteId, async (athlete) => {
+        // Held, so a Connection replaced since the requests gets nothing from the old account.
+        const held = await holdConnection(athlete, INTERVALS)
+        if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
+        await recordActivityMeasures(athlete, INTERVALS, measured)
+      })
+    },
+  })
 
 /** The nightly pass for one real Athlete: every recent Activity a webhook missed, such as one that never came. */
 export const catchUpIntervalsActivities = async (

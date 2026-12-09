@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { RateEffort } from './activities'
+
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
 import { SetAvailability } from './availability'
 import { ChooseSports } from './chosen-sports'
@@ -34,6 +36,7 @@ export const COMMAND_PAYLOADS = {
   draftSeasonPlan: DraftSeasonPlan,
   approveSeasonPlan: ApproveSeasonPlan,
   explainActivity: ExplainActivity,
+  rateEffort: RateEffort,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

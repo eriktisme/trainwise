@@ -6,6 +6,8 @@ import {
   index,
   integer,
   jsonb,
+  primaryKey,
+  smallint,
   pgSchema,
   text,
   timestamp,
@@ -13,7 +15,11 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import { type ActivityInterval, SPORTS } from '../domain/activity'
+import {
+  type ActivityInterval,
+  type HeartRatePace,
+  SPORTS,
+} from '../domain/activity'
 import type { Comparison } from '../domain/comparison'
 import { MATCH_STATUSES } from '../domain/match'
 
@@ -44,6 +50,15 @@ export const activities = trainingSchema
       // Null for an Activity no Provider sent, such as a Synthetic Athlete's.
       provider: text('provider'),
       providerActivityId: text('provider_activity_id'),
+      // Null when the device recorded no climb, as indoors.
+      elevationGainMeters: integer('elevation_gain_meters'),
+      deviceName: text('device_name'),
+      // Worked out from what the Provider recorded after the Activity was stored; null until measured, or when there is none.
+      best20MinutePower: integer('best_20_minute_power'),
+      paceByHeartRate:
+        jsonb('pace_by_heart_rate').$type<readonly HeartRatePace[]>(),
+      // When it was last measured; null while it waits, as after the Provider changed it.
+      measuredAt: timestamp('measured_at', { withTimezone: true }),
       createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),
@@ -66,6 +81,12 @@ export const activities = trainingSchema
         table.storedSeq
       ),
       // Once each: the same Activity from the same Provider is never stored twice for an Athlete.
+      // Measuring finds the newest Activities still waiting.
+      index('activities_athlete_unmeasured')
+        .on(table.athleteId, table.startedAt)
+        .where(
+          sql`${table.measuredAt} is null and ${table.provider} is not null`
+        ),
       uniqueIndex('activities_athlete_provider_activity').on(
         table.athleteId,
         table.provider,
@@ -178,6 +199,32 @@ export const missedWorkouts = trainingSchema
     },
     (table) => [
       index('missed_workouts_athlete_date').on(table.athleteId, table.date),
+    ]
+  )
+  .enableRLS()
+
+/*
+ * How hard the Athlete says each Activity felt, from 1 to 10: their own view,
+ * kept apart from what the device measured so it never changes the Activity.
+ * An Activity has one at most, and no foreign key, like every reference here.
+ */
+export const perceivedEfforts = trainingSchema
+  .table(
+    'perceived_efforts',
+    {
+      activityId: uuid('activity_id').notNull(),
+      athleteId: uuid('athlete_id').notNull(),
+      effort: smallint('effort').notNull(),
+      ratedAt: timestamp('rated_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.activityId] }),
+      check(
+        'perceived_efforts_effort_in_range',
+        sql`${table.effort} between 1 and 10`
+      ),
     ]
   )
   .enableRLS()

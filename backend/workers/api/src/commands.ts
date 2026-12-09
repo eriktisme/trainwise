@@ -4,7 +4,7 @@ import {
   planningCommands,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
-import { explainActivity } from '@/domain/contexts/training'
+import { explainActivity, rateEffort } from '@/domain/contexts/training'
 import { athletesCommands } from '@/domain/contexts/athletes'
 import {
   type CommandHandler,
@@ -37,6 +37,7 @@ const HANDLERS = {
     explainActivity(athlete, payload, (from, until) =>
       workoutsPlannedBetween(athlete, from, until)
     ),
+  rateEffort,
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 /*

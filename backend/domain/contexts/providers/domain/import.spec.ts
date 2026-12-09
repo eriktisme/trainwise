@@ -36,6 +36,8 @@ describe('an Activity from Intervals.icu', () => {
       averageHeartRate: null,
       averagePower: null,
       trainingLoad: 32,
+      elevationGainMeters: null,
+      deviceName: null,
       startedOn: null,
       intervals: null,
     })
@@ -49,6 +51,8 @@ describe('an Activity from Intervals.icu', () => {
       start_date_local: '2026-11-02T19:30:00',
       type: 'Run',
       moving_time: 1800,
+      total_elevation_gain: 84.6,
+      device_name: ' Garmin Forerunner 965 ',
       icu_intervals: [
         { type: 'RECOVERY', moving_time: 600, distance: 1500 },
         {
@@ -63,6 +67,8 @@ describe('an Activity from Intervals.icu', () => {
 
     expect(activity).toMatchObject({
       startedOn: '2026-11-02',
+      elevationGainMeters: 85,
+      deviceName: 'Garmin Forerunner 965',
       intervals: [
         {
           kind: 'recovery',
@@ -92,11 +98,15 @@ describe('an Activity from Intervals.icu', () => {
       moving_time: 3600,
       average_heartrate: 0.4,
       icu_average_watts: 0.3,
+      total_elevation_gain: 0.2,
+      device_name: ' ',
     })
 
     expect(activity).toMatchObject({
       averageHeartRate: null,
       averagePower: null,
+      elevationGainMeters: null,
+      deviceName: null,
     })
   })
 

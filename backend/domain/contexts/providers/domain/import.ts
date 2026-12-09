@@ -39,6 +39,10 @@ export interface IntervalsActivity {
   readonly average_heartrate?: number
   readonly icu_average_watts?: number
   readonly icu_training_load?: number
+  /** Metres climbed, as Intervals.icu worked them out, corrected for elevation where the Athlete asked it to. */
+  readonly total_elevation_gain?: number
+  /** The device that recorded it, such as "Garmin Forerunner 965". */
+  readonly device_name?: string
   /** STRAVA for an Activity Intervals.icu got from Strava, which its API lists as an empty stub. */
   readonly source?: string
   readonly _note?: string
@@ -70,6 +74,8 @@ export const INTERVALS_ACTIVITY_FIELDS: readonly (keyof IntervalsActivity)[] = [
   'average_heartrate',
   'icu_average_watts',
   'icu_training_load',
+  'total_elevation_gain',
+  'device_name',
   'source',
 ]
 
@@ -163,10 +169,25 @@ export const activityFromIntervals = (
     averagePower: measured(listed.icu_average_watts),
     // Intervals.icu leaves it out when it cannot work one out, which counts as no load.
     trainingLoad: Math.max(0, Math.round(listed.icu_training_load ?? 0)),
+    elevationGainMeters: measured(listed.total_elevation_gain),
+    deviceName: deviceNameOf(listed.device_name),
     startedOn: localDayOf(listed.start_date_local),
     intervals: intervalsOf(listed.icu_intervals),
   }
 }
+
+// Kept short, so a strange device name never fills a row.
+const DEVICE_NAME_LENGTH = 80
+
+/** The device's name as the Athlete would read it, or null when Intervals.icu gave none. */
+export const deviceNameOf = (name: string | undefined): string | null => {
+  const trimmed = name?.trim().slice(0, DEVICE_NAME_LENGTH) ?? ''
+  return trimmed === '' ? null : trimmed
+}
+
+/** How many metres an Activity climbed, or null when none was recorded. */
+export const elevationGainOf = (listed: IntervalsActivity): number | null =>
+  measured(listed.total_elevation_gain)
 
 /** The most Activities one request asks for. */
 export const PAGE_SIZE = 500

@@ -53,6 +53,16 @@ const recorded = (
       : session.sport === 'cycling'
         ? Math.round(hours * (14 + 18 * intensity) * 1000)
         : null
+  const averageHeartRate =
+    endurance || session.sport === 'strength'
+      ? Math.round(body.thresholdHeartRate * (0.6 + 0.4 * intensity))
+      : null
+  const averagePower =
+    session.sport === 'cycling'
+      ? Math.round(body.thresholdPowerWatts * intensity)
+      : null
+  // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
+  const afterWarmUp = durationSeconds - 600
   return {
     id: idFor(startedAt, random),
     sport: session.sport,
@@ -60,15 +70,29 @@ const recorded = (
     startedAt,
     durationSeconds,
     distanceMeters,
-    averageHeartRate:
-      endurance || session.sport === 'strength'
-        ? Math.round(body.thresholdHeartRate * (0.6 + 0.4 * intensity))
-        : null,
-    averagePower:
-      session.sport === 'cycling'
-        ? Math.round(body.thresholdPowerWatts * intensity)
-        : null,
+    averageHeartRate,
+    averagePower,
     trainingLoad: Math.round(hours * intensity * intensity * 100),
+    elevationGainMeters:
+      distanceMeters === null ? null : Math.round(distanceMeters * 0.007),
+    best20MinutePower:
+      averagePower !== null && durationSeconds >= 1200
+        ? Math.round(averagePower * 1.08)
+        : null,
+    paceByHeartRate:
+      session.sport === 'running' &&
+      distanceMeters !== null &&
+      averageHeartRate !== null &&
+      afterWarmUp >= 120
+        ? [
+            {
+              bpm: Math.round(averageHeartRate / 5) * 5,
+              seconds: afterWarmUp,
+              metersPerSecond:
+                Math.round((distanceMeters / durationSeconds) * 1000) / 1000,
+            },
+          ]
+        : null,
   }
 }
 

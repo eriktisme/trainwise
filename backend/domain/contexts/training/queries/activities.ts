@@ -2,12 +2,17 @@ import { and, asc, eq, gte, lt, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
-import type { Activity } from '../domain/activity'
+import type {
+  Activity,
+  ActivityMeasures,
+  HeartRatePace,
+} from '../domain/activity'
 import type { Match, MatchStatus } from '../domain/match'
 import { toMatch } from '../adapters/matches-postgres'
 import {
   activities,
   activityMatches,
+  perceivedEfforts,
   removedActivities,
 } from '../adapters/tables'
 
@@ -22,6 +27,8 @@ const ACTIVITY = {
   averageHeartRate: activities.averageHeartRate,
   averagePower: activities.averagePower,
   trainingLoad: activities.trainingLoad,
+  elevationGainMeters: activities.elevationGainMeters,
+  deviceName: activities.deviceName,
 }
 
 export const activitiesOf = ({
@@ -55,8 +62,17 @@ export const activitiesStartedBetween = (
 /** Where a reader stopped in an Athlete's Update: the place of the last change it was given. */
 export type StoredPosition = number
 
-/** An Activity as an Update sends it, with what it matched, or null on a day no Season Plan covers. */
-export type ChangedActivity = Activity & { readonly match: Match | null }
+/**
+ * An Activity as an Update sends it, with its Provider, what was worked out
+ * from it, what it matched, or null on a day no Season Plan covers, and how
+ * hard the Athlete said it felt, or null until they say.
+ */
+export type ChangedActivity = Activity &
+  ActivityMeasures & {
+    readonly provider: string | null
+    readonly match: Match | null
+    readonly effort: number | null
+  }
 
 export interface ActivityChanges {
   /** Activities added or changed, in the order they were stored. */
@@ -79,6 +95,12 @@ interface ChangeRow extends Record<string, unknown> {
   readonly average_heart_rate: number | null
   readonly average_power: number | null
   readonly training_load: number | null
+  readonly elevation_gain_meters: number | null
+  readonly provider: string | null
+  readonly device_name: string | null
+  readonly best_20_minute_power: number | null
+  readonly pace_by_heart_rate: readonly HeartRatePace[] | null
+  readonly effort: number | null
   readonly stored_seq: string | number
   readonly status: MatchStatus | null
   readonly workout_id: string | null
@@ -101,14 +123,16 @@ export const activityChangesAfter = async (
   const { rows } = await tx.execute<ChangeRow>(sql`
     select * from (
       select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
-        a.distance_meters, a.average_heart_rate, a.average_power, a.training_load, a.stored_seq,
-        m.status, m.workout_id, m.workout_date::text, m.comparison
+        a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
+        a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
+        e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison
       from ${activities} a
       left join ${activityMatches} m on m.activity_id = a.id
+      left join ${perceivedEfforts} e on e.athlete_id = a.athlete_id and e.activity_id = a.id
       where a.athlete_id = ${athleteId} and a.stored_seq > ${from}
       union all
-      select id, true, null, null, null, null, null, null, null, null, stored_seq,
-        null, null, null, null
+      select id, true, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, stored_seq, null, null, null, null
       from ${removedActivities}
       where athlete_id = ${athleteId} and stored_seq > ${from}
     ) as changes
@@ -133,6 +157,12 @@ export const activityChangesAfter = async (
               averageHeartRate: row.average_heart_rate,
               averagePower: row.average_power,
               trainingLoad: Number(row.training_load),
+              elevationGainMeters: row.elevation_gain_meters,
+              provider: row.provider,
+              deviceName: row.device_name,
+              best20MinutePower: row.best_20_minute_power,
+              paceByHeartRate: row.pace_by_heart_rate,
+              effort: row.effort,
               match: toMatch({
                 status: row.status,
                 workoutId: row.workout_id,

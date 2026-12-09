@@ -15,6 +15,23 @@ export interface Activity {
   readonly averageHeartRate: number | null
   readonly averagePower: number | null
   readonly trainingLoad: number
+  // How far it climbed; absent where the code that made it knew nothing of climbing.
+  readonly elevationGainMeters?: number | null
+  // The device that recorded it, as the Provider names it.
+  readonly deviceName?: string | null
+}
+
+/** The pace held in one band of heart rate, 5 beats per minute wide, around `bpm`. */
+export interface HeartRatePace {
+  readonly bpm: number
+  readonly seconds: number
+  readonly metersPerSecond: number
+}
+
+/** What TrainWise works out from an Activity's recordings after storing it, which a list of Activities never carries. */
+export interface ActivityMeasures {
+  readonly best20MinutePower: number | null
+  readonly paceByHeartRate: readonly HeartRatePace[] | null
 }
 
 /** One part of an Activity the Provider told apart, such as one repeat of a set of intervals. */
@@ -28,14 +45,34 @@ export interface ActivityInterval {
   readonly trainingLoad: number | null
 }
 
-export type NewActivity = Omit<Activity, 'athleteId'> & {
-  /** The day it started on where the Athlete was, which a Workout's date is in; absent when unknown. */
-  readonly startedOn?: string | null
-  /** Its parts in order, when the Provider sent them; absent or null when it did not. */
-  readonly intervals?: readonly ActivityInterval[] | null
-}
+// A Synthetic Athlete's come measured already, since no Provider holds anything to measure them from.
+export type NewActivity = Omit<Activity, 'athleteId'> &
+  Partial<ActivityMeasures> & {
+    /** The day it started on where the Athlete was, which a Workout's date is in; absent when unknown. */
+    readonly startedOn?: string | null
+    /** Its parts in order, when the Provider sent them; absent or null when it did not. */
+    readonly intervals?: readonly ActivityInterval[] | null
+  }
 
 /** An Activity as a Provider sent it, stored once under the Provider's own ID for it. */
 export type ProviderActivity = Omit<NewActivity, 'id'> & {
   readonly providerActivityId: string
+}
+
+/** An Activity from a Provider still to be measured, with what decides which requests measuring it takes. */
+export interface ActivityToMeasure {
+  readonly providerActivityId: string
+  readonly sport: Sport
+  readonly startedAt: Date
+  // The Athlete's own day it started on, which a Provider's lists are asked by.
+  readonly day: string
+  readonly averageHeartRate: number | null
+  readonly averagePower: number | null
+}
+
+/** What measuring found for one Activity, under its Provider's ID; a field left out stays as it was. */
+export interface MeasuredActivity extends ActivityMeasures {
+  readonly providerActivityId: string
+  readonly elevationGainMeters?: number | null
+  readonly deviceName?: string | null
 }

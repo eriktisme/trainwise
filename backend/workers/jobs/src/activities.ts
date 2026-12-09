@@ -1,10 +1,12 @@
 import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
+  askForMeasuring,
   athletesConnectedToIntervals,
   catchUpIntervalsActivities,
   type ImportSettings,
   checkIntervalsAccess,
   type CheckingAccess,
+  measureIntervalsActivities,
   type RequestBudget,
   syncIntervalsActivity,
   type SyncingActivities,
@@ -68,23 +70,72 @@ export const deliverSyncActivity = async (
   )
 }
 
-/** The nightly pass for one Athlete, which fetches whatever a webhook missed. */
+// Recorded once per message that asks, so a retried delivery asks for nothing new.
+const askForMeasuringAfter = async (
+  connection: JobsConnection,
+  message: QueuedMessage
+): Promise<void> => {
+  await asRealAthlete(connection, message.athleteId, (athlete) =>
+    askForMeasuring(
+      athlete,
+      messageIdFor(`measure-activities-after:${message.id}`)
+    )
+  )
+}
+
+/*
+ * The nightly pass for one Athlete, which fetches whatever a webhook missed,
+ * then asks for anything not yet measured, which is how Activities stored
+ * before measuring existed are measured, a batch at a time.
+ */
 export const deliverCatchUp = async (
   connection: JobsConnection,
   settings: ImportSettings,
   budget: RequestBudget,
   message: QueuedMessage
-): Promise<Delivered> =>
-  handledAfter(
+): Promise<Delivered> => {
+  const syncing = await catchUpIntervalsActivities(
     connection,
-    message,
-    await catchUpIntervalsActivities(
-      connection,
-      message.athleteId,
-      settings,
-      budget
-    )
+    message.athleteId,
+    settings,
+    budget
   )
+  if (syncing.outcome === 'synced')
+    await askForMeasuringAfter(connection, message)
+  return handledAfter(connection, message, syncing)
+}
+
+/*
+ * Measures the newest of the Athlete's Activities still waiting, and asks for
+ * the next batch while more wait. A later message covers this one, so a burst
+ * of webhooks costs one pass.
+ */
+export const deliverMeasureActivities = async (
+  connection: JobsConnection,
+  settings: ImportSettings,
+  budget: RequestBudget,
+  message: QueuedMessage
+): Promise<Delivered> => {
+  if (await hasLaterAbout(connection, message))
+    return {
+      delivered: await handleOnce(connection, message, async () => {}),
+      outcome: 'covered by a later message',
+    }
+  const measuring = await measureIntervalsActivities(
+    connection,
+    message.athleteId,
+    settings,
+    budget
+  )
+  if (measuring.outcome === 'unavailable')
+    throw new RetryLater('IntervalsUnavailable', measuring.retryAfterSeconds)
+  const more = measuring.outcome === 'measured' && measuring.more
+  if (more) await askForMeasuringAfter(connection, message)
+  return {
+    delivered: await handleOnce(connection, message, async () => {}),
+    outcome: more ? 'measured, more waiting' : measuring.outcome,
+  }
+}
 
 /** Intervals.icu said the Athlete changed what TrainWise may read, so it reads their account once to see whether it still may. */
 export const deliverCheckAccess = async (

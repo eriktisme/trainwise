@@ -39,16 +39,17 @@ describe('the nightly catch-up', () => {
     const held = await athletes.updateOf(USER)
 
     await runCron(environment, NIGHTLY)
+    // It then measures what it stored, and the history, which the phone is sent again with what was found.
     await waitForRows(
       ownerUrl,
-      "select 1 from training.activities where provider_activity_id = 'i701'",
-      (rows) => rows.length === 1
+      `select 1 from training.activities where athlete_id = '${athleteId}' and measured_at is not null`,
+      (rows) => rows.length === 4
     )
     const next = await athletes.updateAfter(USER, held.cursor)
 
-    expect(next.activities.changed.map((activity) => activity.name)).toEqual([
-      'Missed run',
-    ])
+    expect(next.activities.changed.map((activity) => activity.name)).toContain(
+      'Missed run'
+    )
   })
 
   it('gives a place to an Activity a Worker on older code left without one, even when nothing else changed', async () => {

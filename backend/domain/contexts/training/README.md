@@ -4,6 +4,7 @@ What each athlete actually did: it keeps their Activities, the sessions a device
 
 An Activity belongs to one Athlete, by the Athlete's ID, and holds what a device measures: its Sport, when it started, its moving time, its distance, average heart rate and power where the device recorded them, and its Training Load.
 A measure a device did not record, such as the distance of a strength session, is absent rather than zero, so an average never counts it as nothing.
+It also keeps how far it climbed, the device that recorded it and which Provider sent it, so the Activity screen can say where it came from.
 
 - **Recording.** `recordActivities` adds the Activities the Athlete does not have yet, by their ID, and answers how many were new, so the same Activities arriving twice change nothing.
   The [simulation](../../simulation/README.md) records them this way.
@@ -30,14 +31,19 @@ A measure a device did not record, such as the distance of a strength session, i
   The lock is taken only once the write is ready, after any request to a Provider, and only for one Athlete, so writers for different Athletes never wait on each other.
   A row written without a number, such as by a Worker still running older code during a deploy, is numbered by the next write for that Athlete.
   Changes and removals come from one statement, so both are read from the same snapshot.
+- **Measures.** What a list of Activities never carries is worked out after an Activity is stored, by [`providers`](../providers/README.md#measuring-activities): a ride's best 20-minute power, and a run's pace at each heart rate, in bands 5 beats per minute wide.
+  `activitiesToMeasure` answers the newest of a Provider's Activities not yet measured, and `recordActivityMeasures` stores what was found, with the climb and device, and marks each measured in `measured_at`.
+  An Activity the Provider changed waits to be measured again, and the phone is sent one again only when what it shows changed.
+  A Synthetic Athlete's come measured already, from the simulation.
+- **Perceived effort.** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could, through the `rateEffort` Command, or null to take it back, as [Perceived effort](#perceived-effort) describes.
 - **Matching.** Each Activity on a day an approved Season Plan covers is matched to the Workout it carried out, and compared with it, as [Matching Activities to Workouts](#matching-activities-to-workouts) describes.
 - **Tables.** `training.activities`, in the context's own `training` schema.
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on it, and `SELECT`, `INSERT` and `UPDATE` on `training.removed_activities` and `training.update_counters`, each with its own policy on `athletes.current_athlete_id()`.
 - **Across athletes.** A query across athletes sees every real Athlete's Activities and no Synthetic Athlete's, as [Looking across athletes](../../../README.md#looking-across-athletes) explains.
 - **Erasing.** `trainingEraser` deletes every Activity of an Athlete whose account is erased, the IDs of those removed and their place in the Update, as [erasing an account](../../erasure/README.md) describes.
-- **Erasing matches.** `trainingEraser` also deletes what each Activity matched and the Athlete's Missed Workouts.
-- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
+- **Erasing matches.** `trainingEraser` also deletes what each Activity matched, how hard each felt and the Athlete's Missed Workouts.
+- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `activityChangesAfter`, `activitiesToMeasure`, `recordActivityMeasures`, `rateEffort`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
 
 ## Matching Activities to Workouts
 
@@ -84,3 +90,14 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   `missedWorkoutsOf`, given the current Season Plan's first day, answers the Missed Workouts an Update carries whole on every page, the days the phone shows.
 - **Tables.** `training.activity_matches`, one row per Activity on a covered day, and `training.missed_workouts`, one row per Missed Workout, each with its own policies on `athletes.current_athlete_id()` for the API, which may read, add and delete both and change a match.
   A Workout is a plain ID from planning, with its date, and no foreign key.
+
+## Perceived effort
+
+The watch measures what the body did; only the Athlete knows how hard it felt.
+So any Activity of theirs, matched or not, takes one optional answer to "How hard did it feel?", from 1 to 10, which the Coach and later decisions can weigh beside what was measured.
+
+- **Their own view.** It is kept in `training.perceived_efforts`, apart from the Activity, so it never changes what the device recorded, and an Update carries it beside the Activity as `effort`.
+- **Changing it.** `rateEffort` sets it, replaces it, or with null takes it back; the same answer twice changes nothing, and only a change sends the Activity to the phone again.
+  An Activity the Athlete does not have is refused as `activity not found`, whoever else holds it.
+- **Reused.** The question after an Activity, which asks only when the answer would change something, takes its optional effort through the same Command and table, so there is one effort per Activity however it was asked.
+- **Tables.** One row per Activity rated, keyed by the Athlete and the Activity, with its own policies on `athletes.current_athlete_id()` for the API, which may read, add, change and delete it, and erased with the account.

@@ -1,8 +1,11 @@
 import { z } from 'zod'
 
+import type { IntervalsAnswer } from '../app/ask-intervals'
 import type { IntervalsActivitiesApi } from '../app/import'
+import type { IntervalsMeasuresApi } from '../app/measure-activities'
 import { retryAfterMs } from '../domain/budget'
 import { INTERVALS_ACTIVITY_FIELDS } from '../domain/import'
+import { PACE_STREAMS } from '../domain/measures'
 
 const TIMEOUT_MS = 10_000
 
@@ -19,6 +22,14 @@ const ListedActivity = z.object({
   average_heartrate: z.number().optional(),
   icu_average_watts: z.number().optional(),
   icu_training_load: z.number().optional(),
+  total_elevation_gain: z
+    .number()
+    .nullish()
+    .transform((v) => v ?? undefined),
+  device_name: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? undefined),
   source: z.string().optional(),
   _note: z.string().optional(),
 })
@@ -141,6 +152,124 @@ export const httpIntervalsActivities = (
           'Intervals.icu answered an Activity in an unknown shape.'
         )
       return { outcome: 'answered', value: body.data }
+    },
+  }
+}
+
+// Loose on purpose, as for a list: a curve Intervals.icu could not work out comes without its watts.
+const PowerCurves = z.object({
+  curves: z
+    .array(
+      z.object({
+        id: z.union([z.string(), z.number()]).transform(String),
+        watts: z.array(z.number().nullable()).nullish(),
+      })
+    )
+    .nullish(),
+})
+
+const Streams = z.array(
+  z.object({
+    type: z.string(),
+    data: z.array(z.number().nullable()).nullish(),
+  })
+)
+
+const BEST_POWER_SECONDS = 20 * 60
+
+/** What measuring asks Intervals.icu besides a list: best power across Activities, and one Activity's streams. */
+export const httpIntervalsMeasures = (
+  url: string,
+  fetcher: typeof fetch = fetch,
+  now: () => number = Date.now
+): IntervalsMeasuresApi => {
+  if (url === '')
+    throw new Error('Intervals.icu is not configured for this Worker.')
+  const get = async <T>(
+    at: URL,
+    accessToken: string,
+    read: (body: unknown) => T
+  ): Promise<IntervalsAnswer<T | null>> => {
+    let response: Response
+    try {
+      response = await fetcher(at, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+    } catch {
+      return { outcome: 'unavailable' }
+    }
+    if (response.status === 429)
+      return {
+        outcome: 'rate limited',
+        retryAfterMs: retryAfterMs(response.headers.get('Retry-After'), now()),
+      }
+    if (response.status === 401) return { outcome: 'refused' }
+    if (response.status === 403) return { outcome: 'forbidden' }
+    if (response.status === 404) return { outcome: 'answered', value: null }
+    if (!response.ok) return { outcome: 'unavailable' }
+    return {
+      outcome: 'answered',
+      value: read(await response.json().catch(() => null)),
+    }
+  }
+  return {
+    bestPower: async ({ accessToken, providerAthleteId, oldest, newest }) => {
+      // One request answers every ride of the days asked, which is what keeps measuring a whole history cheap.
+      const at = new URL(
+        `/api/v1/athlete/${encodeURIComponent(providerAthleteId)}/activity-power-curves.json`,
+        url
+      )
+      at.search = new URLSearchParams({
+        oldest,
+        newest,
+        type: 'Ride',
+        secs: String(BEST_POWER_SECONDS),
+      }).toString()
+      const answer = await get(at, accessToken, (body) => {
+        const parsed = PowerCurves.safeParse(body)
+        if (!parsed.success)
+          throw new Error(
+            'Intervals.icu answered power curves in an unknown shape.'
+          )
+        return new Map(
+          (parsed.data.curves ?? []).flatMap((curve) => {
+            const watts = curve.watts?.[0]
+            return typeof watts === 'number' && watts > 0
+              ? [[curve.id, Math.round(watts)] as const]
+              : []
+          })
+        )
+      })
+      return answer.outcome === 'answered'
+        ? { outcome: 'answered', value: answer.value ?? new Map() }
+        : answer
+    },
+    streams: ({ accessToken, activityId }) => {
+      const at = new URL(
+        `/api/v1/activity/${encodeURIComponent(activityId)}/streams.json`,
+        url
+      )
+      at.search = new URLSearchParams({
+        types: PACE_STREAMS.join(','),
+      }).toString()
+      return get(at, accessToken, (body) => {
+        const parsed = Streams.safeParse(body)
+        if (!parsed.success)
+          throw new Error('Intervals.icu answered streams in an unknown shape.')
+        return Object.fromEntries(
+          parsed.data.flatMap((stream) =>
+            (PACE_STREAMS as readonly string[]).includes(stream.type) &&
+            stream.data !== null &&
+            stream.data !== undefined
+              ? [[stream.type, stream.data]]
+              : []
+          )
+        )
+      })
     },
   }
 }

@@ -69,6 +69,10 @@ export const fakeHistory = (
       }
     const moving = 1800 + (index % 7) * 600
     const endurance = type === 'Run' || type.endsWith('Ride')
+    // Some runs without a heart rate strap and some rides without a power meter, as real histories have.
+    const heartRate = type === 'Run' && index % 18 !== 9
+    const power =
+      type === 'VirtualRide' || (type === 'Ride' && index % 24 !== 7)
     return {
       local,
       activity: {
@@ -82,12 +86,18 @@ export const fakeHistory = (
         ...(endurance
           ? {
               distance: type === 'Run' ? moving * 3.1 : moving * 8.4,
-              average_heartrate: 138 + (index % 11),
+              device_name:
+                type === 'Run' ? 'Garmin Forerunner 965' : 'Garmin Edge 840',
             }
           : {}),
-        ...(type.endsWith('Ride')
-          ? { icu_average_watts: 190 + (index % 30) }
+        ...(heartRate || type.endsWith('Ride')
+          ? { average_heartrate: 138 + (index % 11) }
           : {}),
+        // Indoors climbs nothing.
+        ...(type === 'Run' || type === 'Ride'
+          ? { total_elevation_gain: 20 + ((index * 37) % 400) }
+          : {}),
+        ...(power ? { icu_average_watts: 190 + (index % 30) } : {}),
         icu_training_load: Math.round(moving / 45),
       },
     }
@@ -117,6 +127,39 @@ interface Listed {
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// How many days ago an Activity started, so the fake Athlete grows fitter towards today.
+const daysAgo = (startDate: unknown) =>
+  typeof startDate === 'string'
+    ? Math.max(0, (Date.now() - Date.parse(startDate)) / DAY_MS)
+    : 0
+
+/*
+ * A run's streams, made up from its averages: heart rate climbing through the
+ * run, and speed rising with heart rate, a little faster at the same heart
+ * rate the more recent the run, so pace at a heart rate improves over time.
+ */
+const fakeStreams = (activity: Record<string, unknown>) => {
+  const moving = Number(activity.moving_time ?? 0)
+  const average = Number(activity.average_heartrate ?? 0)
+  const fitter = 1 - Math.min(daysAgo(activity.start_date), 365) / 3650
+  const time = Array.from({ length: moving }, (_, second) => second)
+  const heartrate = time.map((second) =>
+    Math.round(average - 12 + (24 * second) / Math.max(moving, 1))
+  )
+  return [
+    { type: 'time', data: time },
+    { type: 'heartrate', data: average > 0 ? heartrate : null },
+    {
+      type: 'velocity_smooth',
+      data: heartrate.map(
+        (bpm) => Math.round(((bpm - 60) / 30) * fitter * 1000) / 1000
+      ),
+    },
+  ]
+}
 
 /**
  * Intervals.icu's list of Activities, with the controls a test needs: how
@@ -234,6 +277,61 @@ export const addFakeActivities = (
         ? { ...activity, icu_intervals: icu_intervals ?? [] }
         : activity
     )
+  })
+
+  // A run's streams, as /api/v1/activity/{id}/streams.json answers them.
+  app.get('/api/v1/activity/:id/streams.json', (c) => {
+    const token = /^Bearer (\S+)$/.exec(
+      c.req.header('Authorization') ?? ''
+    )?.[1]
+    fetched.push(`${c.req.param('id')}/streams`)
+    if (token === undefined || !isLive(token))
+      return c.json({ error: 'unauthorized' }, 401)
+    history ??= fakeHistory(DEFAULT_HISTORY)
+    const found = history.find((activity) => activity.id === c.req.param('id'))
+    if (found === undefined) return c.json({ error: 'not found' }, 404)
+    return c.json(fakeStreams(found))
+  })
+
+  // Each ride's best power for the durations asked, between two local days, as Intervals.icu answers it.
+  app.get('/api/v1/athlete/:id/activity-power-curves.json', (c) => {
+    const token = /^Bearer (\S+)$/.exec(
+      c.req.header('Authorization') ?? ''
+    )?.[1]
+    if (token === undefined || !isLive(token))
+      return c.json({ error: 'unauthorized' }, 401)
+    const oldest = c.req.query('oldest') ?? ''
+    const newest = c.req.query('newest') ?? ''
+    const secs = (c.req.query('secs') ?? '1200').split(',').map(Number)
+    history ??= fakeHistory(DEFAULT_HISTORY)
+    const curves = history.flatMap((activity) => {
+      const watts = (activity as { icu_average_watts?: number })
+        .icu_average_watts
+      const moving = (activity as { moving_time?: number }).moving_time ?? 0
+      return watts !== undefined &&
+        activity.local >= oldest &&
+        activity.local <= newest
+        ? [
+            {
+              id: activity.id,
+              start_date_local: activity.local,
+              // Held for long enough only on a ride as long as the duration.
+              watts: secs.map((each) =>
+                moving >= each
+                  ? Math.round(
+                      watts * 1.1 -
+                        daysAgo(
+                          (activity as { start_date?: string }).start_date
+                        ) /
+                          20
+                    )
+                  : 0
+              ),
+            },
+          ]
+        : []
+    })
+    return c.json({ secs, curves })
   })
 
   // An Activity the watch just synced, newest of all, as an upload to Intervals.icu adds it.
