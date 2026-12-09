@@ -460,6 +460,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           paceByHeartRate: activity.paceByHeartRate,
           effort: activity.effort,
           match: activity.match,
+          question: activity.question,
         })),
         removed: stored.removed,
       },

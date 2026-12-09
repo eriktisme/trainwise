@@ -39,6 +39,8 @@ const REFUSALS = {
   'workout not found':
     'That workout is not in your plan within a week of this activity.',
   'workout already done': 'Another activity already counts as that workout.',
+  'question not waiting':
+    'There is no question about this activity to answer any more.',
 } as const
 
 export type MatchRefusal = keyof typeof REFUSALS

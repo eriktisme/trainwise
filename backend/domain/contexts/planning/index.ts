@@ -101,6 +101,7 @@ export {
 export {
   type KeyedWorkout,
   keyedWorkoutsOf,
+  plannedDaysOf,
   workoutIdOf,
 } from './domain/workouts'
 

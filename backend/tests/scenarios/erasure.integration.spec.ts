@@ -202,6 +202,14 @@ describe('erasing an account', () => {
          select id, athlete_id, 6 from training.activities where athlete_id = $1 limit 1`,
         [athleteId]
       )
+    // A question asked about an Activity and answered; activity-questions.integration.spec.ts asks one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into training.activity_questions (activity_id, athlete_id, reasons, expires_on, answer, answered_at)
+         select id, athlete_id, '{cut-short}', current_date, 'on-purpose', now() from training.activities where athlete_id = $1 limit 1`,
+        [athleteId]
+      )
     // A Conversation with the Coach; coach.integration.spec.ts asks it for real.
     for (const athleteId of [erased, kept])
       await asOwner(

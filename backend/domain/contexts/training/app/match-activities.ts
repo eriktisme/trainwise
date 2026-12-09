@@ -1,11 +1,18 @@
 import { compare } from '../domain/comparison'
 import { isAnswered, type Match } from '../domain/match'
 import { addDays, dayOf, lastDayEnded, pair } from '../domain/matching'
+import { expiresOn, reasonsToAsk } from '../domain/question'
 import type { WorkoutsPlanned } from '../domain/workout'
-import type { AthletesMatches, MissedWorkout } from './ports'
+import type {
+  AthletesMatches,
+  AthletesQuestions,
+  MissedWorkout,
+  QuestionToAsk,
+} from './ports'
 
 export interface MatchPorts {
   readonly matches: AthletesMatches
+  readonly questions: AthletesQuestions
   readonly workoutsPlanned: WorkoutsPlanned
   readonly now: () => Date
   /** The Athlete's IANA zone, or null while their phone has sent none. */
@@ -22,6 +29,34 @@ export interface Matched {
   /** Activities whose Match changed. */
   readonly changed: number
   readonly missed: number
+  /** Activities newly asked about. */
+  readonly asked: number
+}
+
+/*
+ * Asks about each Activity matched to a Workout it departed from, while a
+ * question about it may still wait, and withdraws an unanswered one about an
+ * Activity that no longer departs, as once its intervals arrive on target.
+ * An Activity is asked about once at most, so it never gets a second.
+ */
+const askAbout = async (
+  questions: AthletesQuestions,
+  next: ReadonlyMap<string, Match>,
+  days: ReadonlyMap<string, string>,
+  today: string
+): Promise<number> => {
+  const toAsk: QuestionToAsk[] = []
+  const settled: string[] = []
+  for (const [activityId, match] of next) {
+    const day = days.get(activityId)
+    const reasons =
+      match.status === 'matched' ? reasonsToAsk(match.comparison) : []
+    if (reasons.length === 0 || day === undefined) settled.push(activityId)
+    else if (expiresOn(day) >= today)
+      toAsk.push({ activityId, reasons, expiresOn: expiresOn(day) })
+  }
+  await questions.withdraw(settled)
+  return questions.ask(toAsk)
 }
 
 /*
@@ -53,7 +88,7 @@ export const matchActivities = async (
     until: addDays(until, MOVED_WITHIN_DAYS),
   }
   const days = await ports.workoutsPlanned(read.from, read.until)
-  if (days.length === 0) return { changed: 0, missed: 0 }
+  if (days.length === 0) return { changed: 0, missed: 0, asked: 0 }
   const activities = await ports.matches.activitiesOn(read.from, until)
   const answered = await ports.matches.answeredWorkouts(read.from, read.until)
   const ended = lastDayEnded(now, ports.timeZone)
@@ -108,7 +143,13 @@ export const matchActivities = async (
         })
   }
   const changed = await ports.matches.save(next)
+  const asked = await askAbout(
+    ports.questions,
+    next,
+    new Map(activities.map((activity) => [activity.id, activity.day])),
+    dayOf(now)
+  )
   if (from <= ended)
     await ports.matches.markMissed(from, until < ended ? until : ended, missed)
-  return { changed, missed: missed.length }
+  return { changed, missed: missed.length, asked }
 }

@@ -28,6 +28,7 @@ import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
 import { postgresAthletesMatches } from './adapters/matches-postgres'
+import { postgresAthletesQuestions } from './adapters/questions-postgres'
 import { matchActivities } from './app/match-activities'
 
 const USER = 'user_synthetic_matching'
@@ -57,6 +58,7 @@ const matchAfterBoth = (athlete: AthleteScope) =>
   matchActivities(
     {
       matches: postgresAthletesMatches(athlete),
+      questions: postgresAthletesQuestions(athlete),
       workoutsPlanned: (from, until) =>
         workoutsPlannedBetween(athlete, from, until),
       now: () => new Date(Date.parse(`${second.date}T00:00:00Z`) + 2 * DAY_MS),
@@ -225,6 +227,7 @@ describe("a Synthetic Athlete's Workouts", () => {
               return stored
             },
           },
+          questions: postgresAthletesQuestions(athlete),
           workoutsPlanned: (from, until) =>
             workoutsPlannedBetween(athlete, from, until),
           now: () =>

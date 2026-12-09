@@ -6,6 +6,7 @@ import type {
   Sport,
 } from '../domain/activity'
 import type { Match } from '../domain/match'
+import type { QuestionAnswer, QuestionReason } from '../domain/question'
 import type { ActivityToMatch } from '../domain/matching'
 
 export interface AthletesActivities {
@@ -97,4 +98,35 @@ export interface AthletesMatches {
   ) => Promise<void>
   /** No longer missed, as once an Activity is answered as it. */
   readonly unmarkMissed: (workoutId: string) => Promise<void>
+}
+
+/** A question to ask about an Activity. */
+export interface QuestionToAsk {
+  readonly activityId: string
+  readonly reasons: readonly QuestionReason[]
+  readonly expiresOn: string
+}
+
+/** A question as answering reads it. */
+export interface StoredQuestion {
+  readonly expiresOn: string
+  /** Withdrawn once its Activity no longer departs from a Workout, before it was answered. */
+  readonly withdrawn: boolean
+  readonly answer: QuestionAnswer | null
+}
+
+export interface AthletesQuestions {
+  /** Asks each one, unless its Activity was ever asked about, and sends the Activity to the phone again; answers how many were new. */
+  readonly ask: (questions: readonly QuestionToAsk[]) => Promise<number>
+  /** Withdraws the unanswered questions about these Activities, and sends each to the phone again. */
+  readonly withdraw: (activityIds: readonly string[]) => Promise<void>
+  readonly find: (activityId: string) => Promise<StoredQuestion | null>
+  /** Whether the Athlete has this Activity, so a refusal says which is missing. */
+  readonly hasActivity: (activityId: string) => Promise<boolean>
+  /** Stores the answer, with the Pain Report "it hurt" became, and sends the Activity to the phone again when that changed it. */
+  readonly answer: (
+    activityId: string,
+    answer: QuestionAnswer,
+    painId: string | null
+  ) => Promise<void>
 }

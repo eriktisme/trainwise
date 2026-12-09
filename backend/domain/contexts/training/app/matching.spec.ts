@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest'
 
+import { plannedDaysOf } from '@/domain/contexts/planning'
+import { planSeason } from '@/domain/engine'
+import { SCENARIOS } from '@/domain/engine/golden/scenarios'
+
 import { isAnswered, type Match } from '../domain/match'
-import type { PlannedDay, PlannedWorkout } from '../domain/workout'
+import type { ActivityInterval } from '../domain/activity'
+import type { ActivityQuestion, QuestionReason } from '../domain/question'
+import type {
+  Band,
+  PlannedDay,
+  PlannedStep,
+  PlannedWorkout,
+} from '../domain/workout'
+import { answerQuestion, type QuestionAnswered } from './answer-question'
 import { explainActivity } from './explain-activity'
 import { matchActivities } from './match-activities'
-import type { AthletesMatches, StoredActivityToMatch } from './ports'
+import type {
+  AthletesMatches,
+  AthletesQuestions,
+  StoredActivityToMatch,
+} from './ports'
 
 // A Wednesday morning in UTC, so Monday has ended everywhere and Tuesday has not.
 const NOW = new Date('2027-01-06T09:00:00Z')
@@ -109,19 +125,73 @@ const inMemory = (
       missed.delete(workoutId)
     },
   }
+  const asked = new Map<
+    string,
+    ActivityQuestion & { withdrawn: boolean; painId: string | null }
+  >()
+  const reported: string[] = []
+  const questions: AthletesQuestions = {
+    ask: async (each) => {
+      const fresh = each.filter(({ activityId }) => !asked.has(activityId))
+      for (const { activityId, reasons, expiresOn } of fresh)
+        asked.set(activityId, {
+          reasons,
+          expiresOn,
+          answer: null,
+          withdrawn: false,
+          painId: null,
+        })
+      return fresh.length
+    },
+    withdraw: async (ids) => {
+      for (const id of ids) {
+        const question = asked.get(id)
+        if (question !== undefined && question.answer === null)
+          asked.set(id, { ...question, withdrawn: true })
+      }
+    },
+    find: async (id) => asked.get(id) ?? null,
+    hasActivity: async (id) => activities.has(id),
+    answer: async (id, answer, painId) => {
+      const question = asked.get(id)
+      if (question !== undefined) asked.set(id, { ...question, answer, painId })
+    },
+  }
   const workoutsPlanned = async (from: string, until: string) =>
     days.filter((day) => day.date >= from && day.date <= until)
   return {
     match: (at = NOW, timeZone: string | null = null) =>
-      matchActivities({ matches, workoutsPlanned, now: () => at, timeZone }),
+      matchActivities({
+        matches,
+        questions,
+        workoutsPlanned,
+        now: () => at,
+        timeZone,
+      }),
     explain: (explanation: Parameters<typeof explainActivity>[1]) =>
       explainActivity({ matches, workoutsPlanned }, explanation),
+    answer: (
+      answered: QuestionAnswered<{ readonly id: string }>,
+      madeAt = NOW
+    ) =>
+      answerQuestion(
+        {
+          questions,
+          reportPain: async ({ id }) => {
+            reported.push(id)
+          },
+        },
+        answered,
+        madeAt
+      ),
     matchOf: (id: string): Match | null => activities.get(id)?.match ?? null,
+    questionOf: (id: string) => asked.get(id) ?? null,
     add: (activity: StoredActivityToMatch) => {
       activities.set(activity.id, activity)
     },
     missed,
     rematched,
+    reported,
   }
 }
 
@@ -375,3 +445,271 @@ describe("the Athlete's answer to an unmatched Activity", () => {
     expect(answer).toMatchObject({ reason: 'workout already done' })
   })
 })
+
+describe('asking about an Activity', () => {
+  const SUNDAY = '2027-01-03'
+  const plannedOn = (...dates: string[]) =>
+    dates.map((date) => ({ date, workouts: [easyRun(`w-${date}`, date)] }))
+  // A 45-minute run held at this pace, in seconds per kilometre.
+  const atPace = (id: string, day: string, pace: number) => ({
+    ...run(id, day),
+    distanceMeters: Math.round((2700 / pace) * 1000),
+  })
+
+  it('asks once about a run cut short, however often matching runs', async () => {
+    const athlete = inMemory(plannedOn(MONDAY), [run('a-short', MONDAY, 30)])
+
+    const first = await athlete.match()
+    const again = await athlete.match()
+
+    expect([first.asked, again.asked]).toEqual([1, 0])
+    expect(athlete.questionOf('a-short')).toMatchObject({
+      reasons: ['cut-short'],
+      expiresOn: '2027-01-07',
+      answer: null,
+    })
+  })
+
+  it('asks about a run well under its pace, or with a heart rate well above its band for the pace held', async () => {
+    const athlete = inMemory(plannedOn(MONDAY, TUESDAY), [
+      atPace('a-slow', MONDAY, 400),
+      { ...run('a-hard', TUESDAY), averageHeartRate: 158 },
+    ])
+
+    await athlete.match()
+
+    expect(athlete.questionOf('a-slow')?.reasons).toEqual(['off-target'])
+    expect(athlete.questionOf('a-hard')?.reasons).toEqual(['hard-heart-rate'])
+  })
+
+  it('asks nothing about a run done as planned, a little slow, or faster than planned', async () => {
+    const athlete = inMemory(plannedOn(SUNDAY, MONDAY, TUESDAY), [
+      run('a-planned', SUNDAY),
+      atPace('a-little-slow', MONDAY, 380),
+      atPace('a-fast', TUESDAY, 300),
+    ])
+
+    const { asked } = await athlete.match()
+
+    expect(asked).toBe(0)
+  })
+
+  it('asks nothing about an Activity older than the days a question waits', async () => {
+    const FRIDAY = '2027-01-01'
+    const athlete = inMemory(plannedOn(FRIDAY), [run('a-old', FRIDAY, 30)])
+
+    await athlete.match()
+
+    expect(athlete.matchOf('a-old')).toMatchObject({ status: 'matched' })
+    expect(athlete.questionOf('a-old')).toBeNull()
+  })
+
+  it('withdraws a question once its Activity no longer departs, and never asks about it again', async () => {
+    const athlete = inMemory(plannedOn(MONDAY), [run('a-run', MONDAY, 30)])
+    await athlete.match()
+
+    // As when the Provider sends the Activity again, corrected.
+    athlete.add(run('a-run', MONDAY, 45))
+    await athlete.match()
+    const withdrawn = athlete.questionOf('a-run')
+    athlete.add(run('a-run', MONDAY, 30))
+    const again = await athlete.match()
+
+    expect(withdrawn?.withdrawn).toBe(true)
+    expect(again.asked).toBe(0)
+    expect(
+      await athlete.answer({ activityId: 'a-run', answer: 'on-purpose' })
+    ).toMatchObject({ reason: 'question not waiting' })
+  })
+})
+
+describe("the Athlete's answer to a question about an Activity", () => {
+  const asked = async () => {
+    const athlete = inMemory(
+      [{ date: MONDAY, workouts: [easyRun('w-monday', MONDAY)] }],
+      [run('a-short', MONDAY, 30), run('a-unasked', TUESDAY)]
+    )
+    await athlete.match()
+    return athlete
+  }
+
+  it('is kept, and may be changed', async () => {
+    const athlete = await asked()
+
+    await athlete.answer({ activityId: 'a-short', answer: 'on-purpose' })
+    const changed = await athlete.answer({
+      activityId: 'a-short',
+      answer: 'too-tired',
+    })
+
+    expect(changed).toEqual({ status: 'accepted' })
+    expect(athlete.questionOf('a-short')?.answer).toBe('too-tired')
+  })
+
+  it('hands "it hurt" to the pain rule, with the Pain Report it carries', async () => {
+    const athlete = await asked()
+
+    await athlete.answer({
+      activityId: 'a-short',
+      answer: 'it-hurt',
+      pain: { id: 'pain-1' },
+    })
+
+    expect(athlete.reported).toEqual(['pain-1'])
+    expect(athlete.questionOf('a-short')).toMatchObject({
+      answer: 'it-hurt',
+      painId: 'pain-1',
+    })
+  })
+
+  it('counts when made before the question expired, however late it arrives, and is refused once made after', async () => {
+    const athlete = await asked()
+
+    const inTime = await athlete.answer(
+      { activityId: 'a-short', answer: 'on-purpose' },
+      new Date('2027-01-07T23:00:00Z')
+    )
+    const late = await athlete.answer(
+      { activityId: 'a-short', answer: 'too-tired' },
+      new Date('2027-01-08T08:00:00Z')
+    )
+
+    expect(inTime).toEqual({ status: 'accepted' })
+    expect(late).toMatchObject({ reason: 'question not waiting' })
+  })
+
+  it('is refused for an Activity never asked about, or one the Athlete does not have', async () => {
+    const athlete = await asked()
+
+    const unasked = await athlete.answer({
+      activityId: 'a-unasked',
+      answer: 'on-purpose',
+    })
+    const unknown = await athlete.answer({
+      activityId: 'a-unknown',
+      answer: 'on-purpose',
+    })
+
+    expect(unasked).toMatchObject({ reason: 'question not waiting' })
+    expect(unknown).toMatchObject({ reason: 'activity not found' })
+  })
+})
+
+describe("a Synthetic Athlete's season", () => {
+  const DEPARTURES = [
+    'cut-short',
+    'off-target',
+    'hard-heart-rate',
+  ] as const satisfies readonly QuestionReason[]
+  type Departure = (typeof DEPARTURES)[number]
+
+  const middle = (band: Band | null) =>
+    band === null ? null : (band.low + band.high) / 2
+  const isMain = (step: PlannedStep) =>
+    step.kind === 'work' || step.kind === 'steady'
+
+  // Each step done in the middle of its bands, apart from how it departs.
+  const partOf = (
+    step: PlannedStep,
+    departure: Departure | null
+  ): ActivityInterval => {
+    const seconds = step.seconds * (departure === 'cut-short' ? 0.6 : 1)
+    const slow = departure === 'off-target' && isMain(step)
+    // Slow is well past the slower edge of the band: a higher pace, a lower power.
+    const pace =
+      slow && step.pace !== null ? step.pace.high * 1.15 : middle(step.pace)
+    const power =
+      slow && step.power !== null ? step.power.low * 0.85 : middle(step.power)
+    return {
+      kind: isMain(step) ? 'work' : 'recovery',
+      seconds,
+      distanceMeters: pace === null ? null : (seconds / pace) * 1000,
+      averageHeartRate:
+        departure === 'hard-heart-rate' &&
+        isMain(step) &&
+        step.heartRate !== null
+          ? step.heartRate.high * 1.08
+          : middle(step.heartRate),
+      averagePower: power,
+      trainingLoad: step.trainingLoad,
+    }
+  }
+
+  const doneAs = (
+    workout: PlannedWorkout,
+    departure: Departure | null
+  ): StoredActivityToMatch => {
+    const parts = workout.steps.map((step) => partOf(step, departure))
+    const seconds =
+      parts.reduce((sum, part) => sum + part.seconds, 0) ||
+      (workout.seconds ?? 3600)
+    const total = (measure: (part: ActivityInterval) => number | null) =>
+      parts.some((part) => measure(part) === null)
+        ? null
+        : parts.reduce((sum, part) => sum + (measure(part) ?? 0), 0)
+    const weighted = (measure: (part: ActivityInterval) => number | null) => {
+      const sum = total((part) => {
+        const value = measure(part)
+        return value === null ? null : value * part.seconds
+      })
+      return sum === null || parts.length === 0 ? null : sum / seconds
+    }
+    return {
+      id: `${workout.id}-done`,
+      sport: workout.sport,
+      day: workout.date,
+      seconds,
+      distanceMeters: total((part) => part.distanceMeters),
+      averageHeartRate: weighted((part) => part.averageHeartRate),
+      averagePower: weighted((part) => part.averagePower),
+      trainingLoad: workout.trainingLoad ?? 100,
+      intervals: parts.length > 1 ? parts : null,
+      match: null,
+    }
+  }
+
+  const nextMorning = (day: string) =>
+    new Date(Date.parse(`${day}T06:00:00Z`) + 24 * 60 * 60 * 1000)
+
+  it.each(Object.keys(SCENARIOS))(
+    'asks about %s only on the Activities that depart from their Workout, and never twice',
+    async (key) => {
+      const plan = planSeason(SCENARIOS[key] ?? fail(key))
+      const days = plannedDaysOf('athlete', plan, plan.startsOn, '9999-12-31')
+      const athlete = inMemory(days, [])
+      const departed = new Map<string, Departure>()
+      let endurance = 0
+      let asked = 0
+      // Every Workout done the day it is planned, every fifth run or ride departing, and matched the morning after.
+      for (const { date, workouts } of days) {
+        for (const workout of workouts) {
+          const departs =
+            (workout.sport === 'running' || workout.sport === 'cycling') &&
+            workout.seconds !== null &&
+            ++endurance % 5 === 0
+          const departure = departs
+            ? (DEPARTURES[(endurance / 5) % DEPARTURES.length] ?? null)
+            : null
+          const activity = doneAs(workout, departure)
+          if (departure !== null) departed.set(activity.id, departure)
+          athlete.add(activity)
+        }
+        asked += (await athlete.match(nextMorning(date))).asked
+      }
+
+      const questions = [...departed.keys()].map((id) => [
+        id,
+        athlete.questionOf(id)?.reasons,
+      ])
+      expect(departed.size).toBeGreaterThan(5)
+      expect(questions).toEqual(
+        [...departed].map(([id, departure]) => [id, [departure]])
+      )
+      expect(asked).toBe(departed.size)
+    }
+  )
+})
+
+const fail = (key: string): never => {
+  throw new Error(`No scenario ${key}.`)
+}
