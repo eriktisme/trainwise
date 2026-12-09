@@ -79,6 +79,11 @@ const proposal = (more: Partial<ProposalRow> = {}): ProposalRow => ({
   ...more,
 })
 
+const missed = (params: PlannedTradeOff['params']): PlannedTradeOff => ({
+  code: 'missed-workout',
+  params: { date: '2026-12-08', sport: 'running', kind: 'long', ...params },
+})
+
 describe('a Proposal in words', () => {
   it('reads each Workout before and after, by day, with what it does to the Week it lands in', () => {
     const view = proposalView(proposal(), current, facts)
@@ -122,10 +127,6 @@ describe('a Proposal in words', () => {
   })
 
   it('words every reason a Proposal is drafted with, and leads with it', () => {
-    const missed = (params: PlannedTradeOff['params']): PlannedTradeOff => ({
-      code: 'missed-workout',
-      params: { date: '2026-12-08', sport: 'running', kind: 'long', ...params },
-    })
     // One of each the backend sends: a Workout Option, a Missed Workout's Resolution, and pain.
     const sent: PlannedTradeOff[] = [
       { code: 'moved', params: { from: '2026-12-10' } },
