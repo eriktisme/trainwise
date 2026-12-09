@@ -17,6 +17,7 @@ import {
   keyedChangesOf,
   MOST_WAITING,
   type Proposal,
+  type Today,
   type UnfitChange,
   versionIdOf,
   type WorkoutChange,
@@ -48,6 +49,12 @@ export type ProposalDrafted =
 
 const DRAFTED: ProposalDrafted = { status: 'drafted' }
 
+/** The Athlete's today, and whether something today is done, which no change may reach past. */
+export const todayOf = async (ports: ProposalPorts): Promise<Today> => ({
+  date: await ports.today(),
+  done: await ports.todayDone(),
+})
+
 /**
  * The changes with the Workouts of later Weeks trimmed, when they only take
  * load away, so the plan never ramps faster than the load limit from the
@@ -57,7 +64,7 @@ export const withBuildBack = (
   input: PlanInput,
   plan: SeasonPlan,
   changes: readonly WorkoutChange[],
-  today: string
+  today: Today
 ): { changes: readonly WorkoutChange[]; changed: Changed } | UnfitChange => {
   const changed = applyChanges(plan, changes, today)
   if (typeof changed === 'string') return changed
@@ -108,7 +115,7 @@ export const draftProposal = async (
   const current = await seasonPlans.current()
   if (current === null)
     return { status: 'not drafted', reason: 'no season plan' }
-  const today = await ports.today()
+  const today = await todayOf(ports)
   const unfit = applyChanges(current.plan, changes, today)
   if (typeof unfit === 'string') return { status: 'not drafted', reason: unfit }
   const input = await inputAt(ports, current.input.startsOn)
@@ -201,7 +208,7 @@ export const approveProposal = async (
   const changed = applyChanges(
     current.plan,
     proposal.changes,
-    await ports.today()
+    await todayOf(ports)
   )
   if (changed === 'day begun') return refused('proposal too late')
   if (typeof changed === 'string')
@@ -278,7 +285,7 @@ export const waitingProposals = async (
   if (current === null) return []
   const waiting = await ports.proposals.waiting(current.id)
   if (waiting.length === 0) return []
-  const today = await ports.today()
+  const today = await todayOf(ports)
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null) return []
   return waiting

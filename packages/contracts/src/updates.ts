@@ -79,8 +79,8 @@ export const UpdatePage = z.object({
    */
   proposals: z.array(Proposal).max(20).optional(),
   /**
-   * The Workout Options of each Workout from tomorrow to the end of next
-   * Week, whole on every page, so one that no longer fits simply stops
+   * The Workout Options of each Workout from today, while nothing today is
+   * done, to the end of next Week, whole on every page, so one that no longer fits simply stops
    * arriving; absent from an older API.
    */
   workoutOptions: z.array(WorkoutOptions).max(30).optional(),

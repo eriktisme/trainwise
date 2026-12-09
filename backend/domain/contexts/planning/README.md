@@ -101,6 +101,7 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   One that breaks a rule the plan kept is answered `rejected` with the rules it breaks and is never stored, so it is never offered.
   One that names a Workout the Version does not have, adds one outside the plan's days, or changes nothing is `not drafted`.
   So is one that reaches the Athlete's today or a day before it, in the time zone their phone last sent, or with none the day it is furthest east, so a Workout that may be done or matched is never rewritten (`day begun`).
+  The one exception moves a Workout of today to a later day while no Activity has been matched to a Workout of today, through the training context's `workoutDoneOn`, the same test that keeps today on the watch as it was done.
   So is one larger than the contract lets an Update carry, more than 100 changes or 20 reasons or a reason word over 64 characters (`too large`), since one the phone could not read would stop every Update.
 - **Approving.** `approveProposal` makes the next Version: the one it was drafted against with exactly its changes, each Week's Training Load and minutes moved by what it lost and gained.
   It approves that Version the way approving a Draft does, so a real Athlete's approval records `deliver workouts` and `match activities`, and the changed Workouts reach their watch and Hevy.
@@ -124,12 +125,12 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
 
 When a Workout does not fit the day, the Athlete can move it, swap it with another, shorten it or make it easier, and TrainWise offers only the ways the [Training Engine](../../engine/README.md#changing-a-workout-by-hand) checked, each a Workout Option.
 
-- **In the Update.** `workoutOptionsOf` answers the options of every Workout of the current Season Plan from the Athlete's tomorrow to the end of next Week, checked under their inputs as they are now, those left out with the rules they would break.
+- **In the Update.** `workoutOptionsOf` answers the options of every Workout of the current Season Plan from the Athlete's today, while nothing today is done, to the end of next Week, today's only moves to a later day, checked under their inputs as they are now, those left out with the rules they would break.
   The API sends them as `workoutOptions` on an Update's last page only, each Workout and a swap's other Workout by its ID, and checks each against the contract first, as it does Proposals.
   For the two-event Synthetic Athlete's 13 Workouts and 152 options in that window, they take about 18 ms of CPU on a laptop, and 57 ms the first time.
 - **Choosing.** `chooseWorkoutOption` names the Proposal it drafts, a UUIDv7 made on the phone, the Workout, the kind of option, the day and, for a swap, the other Workout.
   It drafts the option again under the inputs as they are now and drafts a Proposal of exactly its changes and the trims [building back](#proposals) gave it, so the Proposal holds what was offered and waits for approval like any other.
-  It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, and `option not offered` for one the engine no longer offers or leaves out.
+  It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, today once something today is done, and `option not offered` for one the engine no longer offers or leaves out.
   Drafting that the engine offered should never reject it, so a rejection or a Proposal too large is refused as `option not offered` and logged with the Workout's ID alone.
   Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
 

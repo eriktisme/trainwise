@@ -68,6 +68,12 @@ const withKey = (w: Workout, key: string | undefined): Workout => {
   return key === undefined ? rest : { ...rest, key }
 }
 
+/** The Athlete's today, and whether an Activity already stood in for one of its Workouts. */
+export interface Today {
+  readonly date: string
+  readonly done: boolean
+}
+
 /** A plan with changes made, and the key each change's Workout has in it, null for one removed. */
 export interface Changed {
   readonly plan: SeasonPlan
@@ -75,7 +81,8 @@ export interface Changed {
 }
 
 /**
- * The plan with the changes made, on days after `today` to its last: each
+ * The plan with the changes made, on days after `today` to its last, and
+ * today's Workouts moved to a later day while nothing today is done: each
  * Workout a change names taken out, one changed on its own day put back in
  * its place, each other new one put into its Week after that day's others,
  * and each Week's Training Load and minutes moved by what it lost and gained.
@@ -86,7 +93,7 @@ export interface Changed {
 export const applyChanges = (
   plan: SeasonPlan,
   changes: readonly WorkoutChange[],
-  today: string
+  today: Today
 ): Changed | UnfitChange => {
   if (
     changes.length === 0 ||
@@ -99,6 +106,7 @@ export const applyChanges = (
   const removed = new Set<Workout>()
   const inPlace = new Map<Workout, Workout>()
   const added: Workout[] = []
+  const leavingToday = new Set<Workout>()
   const keys: (string | null)[] = []
   const used = new Set(keyed.map((k) => k.key))
   // After the highest place its day used, so a new Workout never takes a freed one.
@@ -115,6 +123,12 @@ export const applyChanges = (
     if (change.before !== null && (from === undefined || removed.has(from)))
       return 'unknown workout'
     if (from !== undefined) removed.add(from)
+    if (
+      from?.date === today.date &&
+      change.after !== null &&
+      change.after.date > today.date
+    )
+      leavingToday.add(from)
     if (change.after === null) keys.push(null)
     else if (from !== undefined && change.after.date === from.date) {
       inPlace.set(from, withKey(change.after, change.before ?? undefined))
@@ -127,9 +141,11 @@ export const applyChanges = (
   }
   const { from, until } = daysCovered(plan)
   const weeks = plan.phases.flatMap((phase) => phase.weeks)
-  const days = [...removed, ...added].map((w) => w.date)
-  // Today's Workout may already be done and matched, so today counts as begun.
-  if (days.some((day) => day <= today)) return 'day begun'
+  // Today's Workout may already be done and matched, so today counts as begun, but for one moving on before it is.
+  const days = [...removed, ...added]
+    .filter((w) => today.done || !leavingToday.has(w))
+    .map((w) => w.date)
+  if (days.some((day) => day <= today.date)) return 'day begun'
   if (
     added.some(
       (w) =>

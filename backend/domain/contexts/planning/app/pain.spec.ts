@@ -43,6 +43,7 @@ const inMemory = (approved = true, season = twoEvent) => {
     }),
     now: () => new Date('2027-01-05T08:00:00Z'),
     today: async () => '2027-01-05',
+    todayDone: async () => false,
     seasonPlans: {
       lock: async () => {},
       find: async () => first,

@@ -312,7 +312,7 @@ When a Workout does not fit the day, the Athlete can change it, and TrainWise of
 - **Ease** a hard session into an easy one of its Sport, as long as it was but at most as long as an easy session may be, or a 45-minute strength session into the 30-minute one (`eased`, with the Template it had).
 
 A moved Workout drops the reasons for its old day and a shortened one those for its length, since they no longer hold; an eased one also drops those for its hard work.
-Only days after `today` change, since today's Workout may already be done, and a Goal Event has none.
+Nothing lands on `today` or a day before it, since today's Workout may already be done, so today's Workout may only move to a later day of its Week, which the planning context offers only while no Activity has stood in for a Workout of today; a Goal Event has none.
 Each option carries its Week's Training Load and minutes once made, and the rules it would break, so the app can show why one is left out.
 Choosing one drafts a Proposal of exactly its changes, as [`planning`](../contexts/planning/README.md#workout-options) describes.
 

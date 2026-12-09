@@ -25,10 +25,12 @@ const inMemory = (planned: PlanInput = input(), today = TODAY) => {
   const versions = [first]
   const approved = ['first']
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
+  const at = { done: false }
   const ports: ProposalPorts = {
     inputFor: async () => planned,
     now: () => new Date(`${today}T08:00:00Z`),
     today: async () => today,
+    todayDone: async () => at.done,
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -55,7 +57,7 @@ const inMemory = (planned: PlanInput = input(), today = TODAY) => {
       },
     },
   }
-  return { ports, proposals }
+  return { ports, proposals, at }
 }
 
 // Keys stand in for IDs, so a test names a Workout by its day and place.
@@ -155,6 +157,44 @@ describe('choosing a Workout Option', () => {
 
     expect('reason' in answer && answer.reason).toBe('proposal too late')
     expect(proposals).toEqual([])
+  })
+
+  it('moves today’s Workout to a later day only until an Activity stands in for one of today’s', async () => {
+    const memory = inMemory(input(), '2027-01-06')
+    const { at } = memory
+    // Friday becomes a training day, so Wednesday's easy run has a day to move to.
+    const days = input().availability.preferredDays
+    const friday = input({
+      availability: {
+        ...input().availability,
+        preferredDays: [...days, { day: 'friday', times: ['morning'] }],
+      },
+    })
+    const ports = { ...memory.ports, inputFor: async () => friday }
+    const offered = await workoutOptions(ports)
+    const today = offered.find(({ key }) => key.startsWith('2027-01-06'))
+    const move = today?.options.find(({ violations }) => !violations.length)
+    if (today === undefined || move === undefined)
+      throw new Error('Today’s Workout has no move offered.')
+    const choice = choiceOf(today.key, move)
+    await chooseWorkoutOption(ports, idOf, choice)
+
+    at.done = true
+    const later = await workoutOptions(ports)
+    const refused = [
+      await chooseWorkoutOption(ports, idOf, choiceOf(today.key, move, 'b')),
+      await approveProposal(ports, choice.proposalId),
+    ]
+    at.done = false
+
+    expect(today.options.map(({ kind }) => kind)).not.toContain('swap')
+    expect(later.some(({ key }) => key === today.key)).toBe(false)
+    expect(
+      refused.map((answer) => 'reason' in answer && answer.reason)
+    ).toEqual(['proposal too late', 'proposal too late'])
+    expect(await approveProposal(ports, choice.proposalId)).toEqual({
+      status: 'accepted',
+    })
   })
 
   it('accepts the same choice again once its Proposal moved the Workout, drafting nothing more', async () => {
