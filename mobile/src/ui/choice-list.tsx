@@ -4,6 +4,9 @@ import { FieldProblem } from './field-problem'
 import { markSize } from './layout'
 import { Text } from './text'
 
+// The body text's line height in points at the default size, from global.css, so the ring centres on the title's first line.
+const BODY_LINE = 22
+
 interface Choice<T extends string> {
   readonly value: T
   readonly title: string
@@ -65,7 +68,7 @@ export function ChoiceList<T extends string>({
                 width: ring,
                 height: ring,
                 borderWidth: selected ? markSize(6, fontScale) : 2,
-                marginTop: markSize(2, fontScale),
+                marginTop: (BODY_LINE * fontScale - ring) / 2,
               }}
               className={`rounded-full ${selected ? 'border-accent' : 'border-border'}`}
             />
