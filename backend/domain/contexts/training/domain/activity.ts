@@ -54,6 +54,13 @@ export type NewActivity = Omit<Activity, 'athleteId'> &
     readonly intervals?: readonly ActivityInterval[] | null
   }
 
+/** Which Provider, and which account there, sent an Activity. */
+export interface ActivitySource {
+  readonly provider: string
+  /** The Provider's own ID for the account, such as an Intervals.icu athlete. */
+  readonly account: string
+}
+
 /** An Activity as a Provider sent it, stored once under the Provider's own ID for it. */
 export type ProviderActivity = Omit<NewActivity, 'id'> & {
   readonly providerActivityId: string

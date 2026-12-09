@@ -55,7 +55,7 @@ beforeAll(async () => {
     await connection.asUser(SEEDED, async (user) =>
       recordActivitiesFrom(
         await signIn(user),
-        'intervals.icu',
+        { provider: 'intervals.icu', account: 'i100001' },
         Array.from({ length: IMPORTED }, (_, index) => ({
           providerActivityId: `i${index}`,
           sport: 'running' as const,

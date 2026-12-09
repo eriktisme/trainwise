@@ -51,6 +51,8 @@ export const activities = trainingSchema
       // Null for an Activity no Provider sent, such as a Synthetic Athlete's.
       provider: text('provider'),
       providerActivityId: text('provider_activity_id'),
+      // The Provider's ID for the account that sent it, such as an Intervals.icu athlete; null for one stored before it was kept.
+      providerAccount: text('provider_account'),
       // Null when the device recorded no climb, as indoors.
       elevationGainMeters: integer('elevation_gain_meters'),
       deviceName: text('device_name'),

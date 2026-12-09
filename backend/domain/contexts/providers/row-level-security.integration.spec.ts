@@ -44,19 +44,23 @@ beforeAll(async () => {
     await postgresAthletesImports(athlete, 'intervals.icu').start(
       new Date('2027-01-12T18:00:00Z')
     )
-    await recordActivitiesFrom(athlete, 'intervals.icu', [
-      {
-        providerActivityId: 'i1',
-        sport: 'running',
-        name: 'Morning run',
-        startedAt: new Date('2027-01-10T07:00:00Z'),
-        durationSeconds: 1800,
-        distanceMeters: 6000,
-        averageHeartRate: null,
-        averagePower: null,
-        trainingLoad: 40,
-      },
-    ])
+    await recordActivitiesFrom(
+      athlete,
+      { provider: 'intervals.icu', account: 'i100001' },
+      [
+        {
+          providerActivityId: 'i1',
+          sport: 'running',
+          name: 'Morning run',
+          startedAt: new Date('2027-01-10T07:00:00Z'),
+          durationSeconds: 1800,
+          distanceMeters: 6000,
+          averageHeartRate: null,
+          averagePower: null,
+          trainingLoad: 40,
+        },
+      ]
+    )
     return athlete.athleteId
   })
   await connection.asUser('user_second', async (user) =>

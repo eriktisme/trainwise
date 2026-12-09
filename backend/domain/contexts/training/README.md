@@ -13,7 +13,8 @@ It also keeps how far it climbed, the device that recorded it and which Provider
   An Activity the Provider changed, such as renamed, given another type or a recalculated load, replaces the stored one in place; one that arrives unchanged is left alone, so fetching it again sends the phone nothing.
 - **Removing.** `removeActivitiesFrom` deletes the Activities a Provider deleted, by the Provider's ID for each, and keeps each one's IDs in `training.removed_activities`, so the next Update can tell the phone it went.
   Given the place in the Update a fetch began at, `recordActivitiesFrom` stores nothing removed after it, so a slow fetch never brings back what a newer webhook removed.
-  `removeEveryActivityFrom` removes all of a Provider's, which [connecting another account](../providers/README.md#connecting) does in the same transaction as the new Connection, since the old account's training is not the Athlete's any more.
+  Each one keeps which account at the Provider sent it, and `removeActivitiesOfOtherAccounts` removes those any other account sent, which [connecting an account](../providers/README.md#connecting) does in the same transaction as the new Connection, since another account's training is not the Athlete's any more, even one disconnected long before.
+  One stored before Activities kept their account has none, and stays until `claimActivitiesOfUnknownAccount` marks it as the account being disconnected or replaced.
   A removal is one small row, kept for good, since a phone that has not asked for months must still hear of it.
 - **Reading.** `activitiesOf` answers every Activity of the Athlete a transaction is for, oldest first.
   `activitiesWithMatchesBetween` answers those started between two times, each with its effort and Match, for the [Coach](../coaching/README.md)'s `activities` tool.

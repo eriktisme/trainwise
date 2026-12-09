@@ -77,7 +77,11 @@ export interface AthletesImportPorts {
   /** Marks the held Connection lost, after Intervals.icu refused its token. */
   readonly markLost: (connectedAt: Date, at: Date) => Promise<void>
   readonly imports: AthletesImports
-  readonly record: (activities: readonly ProviderActivity[]) => Promise<number>
+  /** Stores a page as sent by this account, the held Connection's. */
+  readonly record: (
+    account: string,
+    activities: readonly ProviderActivity[]
+  ) => Promise<number>
 }
 
 export interface ImportPorts {
@@ -185,7 +189,7 @@ const importPage = async (
       const activity = activityFromIntervals(each)
       return activity === undefined ? [] : [activity]
     })
-    await athlete.record(activities)
+    await athlete.record(connection.providerAthleteId, activities)
     // A page that runs again after it was counted, such as after a crash, is stored again but not counted again.
     if (current.pages < page)
       await athlete.imports.advance({

@@ -11,9 +11,10 @@ import {
   numberWaitingActivities,
   recordActivityMeasures,
   workoutDoneOn,
+  claimActivitiesOfUnknownAccount,
   recordActivitiesFrom,
   removeActivitiesFrom,
-  removeEveryActivityFrom,
+  removeActivitiesOfOtherAccounts,
   updatePositionOf,
 } from '@/domain/contexts/training'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
@@ -57,7 +58,7 @@ import {
   type Steps,
 } from './app/import'
 import type { AthletesConnections } from './app/ports'
-import { HEVY, INTERVALS } from './domain/connection'
+import { type Connection, HEVY, INTERVALS } from './domain/connection'
 import {
   httpIntervals,
   httpRevoke,
@@ -157,6 +158,22 @@ export const askForMeasuring = async (
   })
 }
 
+const sourceOf = (connection: {
+  readonly provider: string
+  readonly providerAthleteId: string
+}) => ({ provider: connection.provider, account: connection.providerAthleteId })
+
+// Another account's training is not the Athlete's any more, whether it was replaced now or disconnected before; the new one's Import or sync brings its own.
+const removeOtherAccountsActivities = async (
+  athlete: AthleteScope,
+  replaced: Connection | undefined,
+  connection: Connection
+) => {
+  if (replaced !== undefined)
+    await claimActivitiesOfUnknownAccount(athlete, sourceOf(replaced))
+  await removeActivitiesOfOtherAccounts(athlete, sourceOf(connection))
+}
+
 /** A message's payload when an Athlete connects Intervals.icu, which starts the Import. */
 export type IntervalsConnected = { readonly connectedAt: string }
 
@@ -168,17 +185,15 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
     save: async (connection) => {
       const replaced = await connections.find(connection.provider)
       await connections.save(connection)
-      // Another Intervals.icu account: what the old one sent is not this account's training, and its Import brings this one's.
+      await removeOtherAccountsActivities(athlete, replaced, connection)
       if (
         replaced !== undefined &&
         replaced.providerAthleteId !== connection.providerAthleteId
-      ) {
-        await removeEveryActivityFrom(athlete, connection.provider)
+      )
         await postgresAthletesDeliveries(
           athlete,
           connection.provider
         ).forgetAll()
-      }
       // A Synthetic Athlete's training is made up, so nothing is imported for one.
       if ((await currentAthlete(athlete)).synthetic) return
       await postgresAthletesImports(athlete, INTERVALS).start(
@@ -232,6 +247,9 @@ export const disconnectIntervals = async (
         // Waits for a page the Import is fetching, which holds the Connection, so its token is never used after this commits.
         const connection =
           await postgresAthletesConnections(athlete).take(INTERVALS)
+        // Kept on its Activities, so connecting another account later removes them.
+        if (connection !== undefined)
+          await claimActivitiesOfUnknownAccount(athlete, sourceOf(connection))
         await forgetImport(athlete, INTERVALS)
         // The API cleared the events still to come first, best effort; any left are found again by their external IDs on reconnecting.
         await postgresAthletesDeliveries(athlete, INTERVALS).forgetAll()
@@ -297,8 +315,12 @@ export const importIntervalsHistory = async (
                 athlete,
                 postgresAthletesImports(athlete, INTERVALS)
               ),
-              record: (activities) =>
-                recordActivitiesFrom(athlete, INTERVALS, activities),
+              record: (account, activities) =>
+                recordActivitiesFrom(
+                  athlete,
+                  { provider: INTERVALS, account },
+                  activities
+                ),
             })
           )
         ),
@@ -406,9 +428,12 @@ const syncingPorts = async (
       // Held, so a disconnect waits, and a Connection replaced since the fetch gets nothing from the old account.
       const held = await holdConnection(athlete, INTERVALS)
       if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
-      const stored = await recordActivitiesFrom(athlete, INTERVALS, store, {
-        notRemovedAfter,
-      })
+      const stored = await recordActivitiesFrom(
+        athlete,
+        sourceOf(held),
+        store,
+        { notRemovedAfter }
+      )
       if (stored > 0) await askForMeasuring(athlete)
       await removeActivitiesFrom(athlete, INTERVALS, remove)
       // Rows a Worker on older code left without a place reach the phone too.
@@ -718,12 +743,12 @@ const saveHevy = async (
   const connections = postgresAthletesConnections(athlete)
   const replaced = await connections.find(HEVY)
   await connections.save(connection)
-  // Another Hevy account: what the old one sent is not this account's training, and its routines are not this account's.
+  await removeOtherAccountsActivities(athlete, replaced, connection)
+  // Another Hevy account: its routines are not this account's.
   if (
     replaced !== undefined &&
     replaced.providerAthleteId !== connection.providerAthleteId
   ) {
-    await removeEveryActivityFrom(athlete, HEVY)
     await postgresAthletesDeliveries(athlete, HEVY).forgetAll()
     await postgresHevyRoutines(athlete).forgetAll()
   }
@@ -810,6 +835,9 @@ export const disconnectHevy = async (
   )
   const taken = await asAthlete(async (athlete) => {
     const connection = await postgresAthletesConnections(athlete).take(HEVY)
+    // Kept on its Activities, so connecting another account later removes them.
+    if (connection !== undefined)
+      await claimActivitiesOfUnknownAccount(athlete, sourceOf(connection))
     await postgresAthletesDeliveries(athlete, HEVY).forgetAll()
     await postgresHevyRoutines(athlete).forgetAll()
     await postgresDeliveryLease(athlete, HEVY).forget()
@@ -900,7 +928,9 @@ export const syncHevyWorkoutsOf = async (
         // Held, so a disconnect waits, and a Connection replaced since the read gets nothing from the old account.
         const held = await holdConnection(athlete, HEVY)
         if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
-        await recordActivitiesFrom(athlete, HEVY, store, { notRemovedAfter })
+        await recordActivitiesFrom(athlete, sourceOf(held), store, {
+          notRemovedAfter,
+        })
         await removeActivitiesFrom(athlete, HEVY, remove)
       })
     },

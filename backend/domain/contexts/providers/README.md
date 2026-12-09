@@ -38,7 +38,8 @@ sequenceDiagram
 - **Retries.** Intervals.icu takes each code once, so a retried `PUT` whose first answer was lost finds the Connection the first one made and answers connected again.
 - **Connecting again** replaces the Connection, as Intervals.icu replaces its token on each new approval.
   Connecting to another Intervals.icu account removes every Activity the old one sent, in the same transaction, so the phone's next Update removes them too, and the new account's Import brings its own.
-  Disconnecting first forgets which account it was, so connecting another account after that keeps the old Activities for now.
+  Each Activity keeps which account sent it, so this holds when the Athlete disconnected in between too, while connecting the same account again keeps them.
+  An Activity stored before it kept its account is marked as the Connection's when that Connection is disconnected or replaced, the last moment TrainWise knows which account it was.
 
 ## Importing history
 
@@ -337,7 +338,7 @@ Its public API is described by its [OpenAPI document](https://developers.hevy.co
 - **Connecting.** Hevy has no OAuth: the Athlete copies an API key from Hevy's settings and pastes it into the app, which sends it with `PUT /v1/providers/hevy`.
   The API checks it with `GET /v1/user/info` before it stores anything, seals it as it [seals a token](#sealing-tokens), and keeps the account's ID as `provider_athlete_id`.
   A key Hevy refuses answers 409 `refused`, and Hevy not answering 502 `unavailable`; the key never reaches a log line or a refusal, which `no-token-leaks.spec.ts` proves.
-  Connecting a different Hevy account removes the Activities and routine IDs of the one before.
+  Connecting a different Hevy account removes the Activities and routine IDs of the one before; its Activities go even when the Athlete disconnected in between, as with [Intervals.icu](#connecting).
 - **What is sent.** The next two strength Workouts of the approved Season Plan, from the same first day as [Sending Workouts to the watch](#sending-workouts-to-the-watch), each as a routine in a folder named `TrainWise`.
   Two, because a free Hevy account holds 4 routines in all, and the Athlete may keep their own.
   Each routine is named by its day and template, such as `Tue 15 Dec · Strength maintenance`, and each exercise carries its Hevy exercise template, sets with reps or seconds, rest, and the planned kilograms, or a note to pick a weight that leaves a number of reps in reserve.

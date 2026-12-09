@@ -16,6 +16,7 @@ import type { Matched } from './app/match-activities'
 import * as rating from './app/rate-effort'
 import type { Rating } from './app/rate-effort'
 import type {
+  ActivitySource,
   ActivityToMeasure,
   MeasuredActivity,
   NewActivity,
@@ -31,6 +32,7 @@ export type {
   Activity,
   ActivityInterval,
   ActivityMeasures,
+  ActivitySource,
   ActivityToMeasure,
   HeartRatePace,
   MeasuredActivity,
@@ -81,11 +83,11 @@ export const recordActivities = (
 /** Stores each Activity once under its Provider's ID, replacing what it held when the Provider changed it. */
 export const recordActivitiesFrom = (
   athlete: AthleteScope,
-  provider: string,
+  source: ActivitySource,
   activities: readonly ProviderActivity[],
   options?: { readonly notRemovedAfter?: number }
 ): Promise<number> =>
-  postgresAthletesActivities(athlete).recordFrom(provider, activities, options)
+  postgresAthletesActivities(athlete).recordFrom(source, activities, options)
 
 /** Removes the Activities a Provider deleted, so the phone's next Update removes them too. */
 export const removeActivitiesFrom = (
@@ -95,12 +97,18 @@ export const removeActivitiesFrom = (
 ): Promise<number> =>
   postgresAthletesActivities(athlete).removeFrom(provider, providerActivityIds)
 
-/** Removes everything a Provider sent, as when the Athlete connects another account there. */
-export const removeEveryActivityFrom = (
+/** Removes what any other account at the Provider sent, as when the Athlete connects another account there. */
+export const removeActivitiesOfOtherAccounts = (
   athlete: AthleteScope,
-  provider: string
+  source: ActivitySource
 ): Promise<number> =>
-  postgresAthletesActivities(athlete).removeEveryOneFrom(provider)
+  postgresAthletesActivities(athlete).removeOtherAccounts(source)
+
+/** Marks what the Provider sent before its account was kept as this account's, while TrainWise still knows which it was. */
+export const claimActivitiesOfUnknownAccount = (
+  athlete: AthleteScope,
+  source: ActivitySource
+): Promise<void> => postgresAthletesActivities(athlete).claimUnknown(source)
 
 /** The last place the Athlete's Update has handed out, to tell later removals from earlier ones. */
 export const updatePositionOf = (athlete: AthleteScope): Promise<number> =>

@@ -1,4 +1,14 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  sql,
+} from 'drizzle-orm'
 import { v7 as uuidv7 } from 'uuid'
 
 import type { AthleteScope, Transaction } from '@/domain/db/connection'
@@ -145,7 +155,8 @@ export const postgresAthletesActivities = (
       if (added.length > 0) await numberChanges(tx, athleteId)
       return added.length
     },
-    recordFrom: async (provider, given, { notRemovedAfter } = {}) => {
+    recordFrom: async (source, given, { notRemovedAfter } = {}) => {
+      const { provider, account } = source
       let toRecord = given
       if (notRemovedAfter !== undefined && given.length > 0) {
         // Locked first, so no removal commits between this check and the insert.
@@ -179,6 +190,7 @@ export const postgresAthletesActivities = (
             id: uuidv7(),
             athleteId,
             provider,
+            providerAccount: account,
           }))
         )
         .onConflictDoUpdate({
@@ -235,8 +247,26 @@ export const postgresAthletesActivities = (
         )
       )
     },
-    removeEveryOneFrom: (provider) =>
-      removeWhere(scope, eq(activities.provider, provider)),
+    removeOtherAccounts: ({ provider, account }) =>
+      removeWhere(
+        scope,
+        and(
+          eq(activities.provider, provider),
+          ne(activities.providerAccount, account)
+        )
+      ),
+    claimUnknown: async ({ provider, account }) => {
+      await tx
+        .update(activities)
+        .set({ providerAccount: account })
+        .where(
+          and(
+            eq(activities.athleteId, athleteId),
+            eq(activities.provider, provider),
+            isNull(activities.providerAccount)
+          )
+        )
+    },
     position: async () => {
       const [counter] = await tx
         .select({ last: updateCounters.last })
