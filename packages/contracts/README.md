@@ -25,6 +25,10 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/season-plans.ts`: the payloads `DraftSeasonPlan`, which asks the Training Engine for a Draft of the Season Plan with an ID made on the phone and the phone's today, and `ApproveSeasonPlan`, which makes a Draft the current Season Plan; `COMMAND_PAYLOADS` names them `draftSeasonPlan` and `approveSeasonPlan`.
   `SeasonPlanVersion`, with its `PlannedPhase`, `PlannedWeek`, `PlannedWorkout`, `PlannedExercise`, `PlannedStep` and `StepTargets`, is one Version as the phone keeps it, and `SeasonPlans` the current one and the Draft waiting, as [Updates](#updates) describes.
   The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#season-plans).
+- `src/proposals.ts`: `Proposal`, a change to part of the Season Plan waiting for the Athlete's approval, with the Version it was drafted against, why, and each `WorkoutChange`: the Workout's ID before, null for one added, and the Workout as it will be, with the ID it will have, null for one removed.
+  Its Workouts name their steps, exercises and reasons in its own `steps`, `targets`, `exerciseLists` and `workoutReasons`, as a Version's do in its `reasons`, since `reasons` is why the Proposal itself is made.
+  The API never sends a Proposal these caps would refuse, so one oversized Proposal cannot stop every Update.
+  `ApproveProposal` and `DeclineProposal` are the payloads `COMMAND_PAYLOADS` names `approveProposal` and `declineProposal`; the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#proposals).
 - `src/matches.ts`: `ActivityMatch`, what became of an Activity on a day an approved Season Plan covers, which each Activity in an Update carries as `match`: `matched` to a Workout without asking, `unmatched` and waiting for the Athlete, or their answer, `replaced`, `extra` or `not-training`.
   A matched or replacing one carries the Workout's ID and date and its `Comparison`: the whole Workout's time and Training Load, and each step's time, pace, power, heart rate and Training Load, each an `Amount` or an `InBand` with a `Verdict` of `under`, `on-target` or `over`, where under is shorter, slower or lower.
   `ExplainActivity` is the payload of `explainActivity`, the Athlete's answer to an unmatched Activity, and `MatchRefusal` names why one was refused.
@@ -99,6 +103,10 @@ A status or a reason is any short word, so a new one never stops an older phone'
 `missedWorkouts` come whole on every page too, each a Workout's ID and day: those of the current Season Plan, from its first day, which are the days the Plan tab shows.
 A Workout an Activity took back after it was missed stops arriving, so the set needs no list of removed IDs, and it never grows past one season.
 Both are absent from an older API, which leaves what the phone has.
+
+`proposals` come whole on every page too: those the Athlete may still approve, drafted against the current Season Plan and not yet answered.
+One approved, declined or drafted against an older Version stops arriving, so the set needs no list of removed IDs.
+It is absent from an older API, which leaves what the phone has, and an older app drops the field, since a schema keeps only the fields it names.
 
 Every page also carries `import`, the Import as it stands right now rather than a change since the cursor, so the phone shows its progress with no signal and from any page.
 It is `null` when there is no Import, such as before connecting Intervals.icu or after disconnecting, and the phone then forgets the one it kept.

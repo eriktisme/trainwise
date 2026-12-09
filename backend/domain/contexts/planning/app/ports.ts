@@ -1,6 +1,7 @@
 import type { PlanInput } from '@/domain/engine'
 
 import type { GoalEvent } from '../domain/goal-event'
+import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
 
 export interface AthletesGoalEvents {
@@ -44,4 +45,27 @@ export interface SeasonPlanPorts {
   /** What the Training Engine plans from, starting on a day; null while the Athlete has no Availability. */
   readonly inputFor: (startsOn: string) => Promise<PlanInput | null>
   readonly now: () => Date
+}
+
+/** The Athlete's Proposals, which are only ever added, and their answers. */
+export interface AthletesProposals {
+  readonly find: (
+    id: string
+  ) => Promise<(Proposal & { readonly answer: ProposalAnswer | null }) | null>
+  /** Fails with a unique violation when its ID is taken, even by another Athlete. */
+  readonly add: (proposal: Omit<Proposal, 'draftedAt'>) => Promise<void>
+  /** Those drafted against the Version and not yet answered, oldest first. */
+  readonly waiting: (draftedAgainstId: string) => Promise<Proposal[]>
+  /** Records the answer, with the Version approving made. */
+  readonly answer: (
+    id: string,
+    answer: ProposalAnswer,
+    versionId: string | null
+  ) => Promise<void>
+}
+
+export interface ProposalPorts extends SeasonPlanPorts {
+  readonly proposals: AthletesProposals
+  /** The Athlete's today, before which no change may reach. */
+  readonly today: () => Promise<string>
 }

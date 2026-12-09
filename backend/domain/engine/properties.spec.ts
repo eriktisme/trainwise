@@ -1,6 +1,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { checkChange } from './check'
 import { dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
 import { THRESHOLDS, trainingOf, weeksOf, workoutsOf } from './examples'
 import type { GoalEvent, Interruption, PlanInput } from './inputs'
@@ -375,6 +376,16 @@ describe('whatever the inputs', () => {
             availability.doubleDays.some((d) => d === weekday) ? 2 : 1
           )
         }
+      }),
+      RUNS
+    )
+  })
+
+  it('makes a plan its own checks find nothing wrong with, so a change is judged only by what it breaks', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const plan = planSeason(input)
+        expect(checkChange(input, { ...plan, phases: [] }, plan)).toEqual([])
       }),
       RUNS
     )

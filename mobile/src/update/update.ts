@@ -16,6 +16,7 @@ import type { ApiResult } from '@/api/client'
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
+import { replaceProposals } from '@/plan/proposals'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
@@ -282,6 +283,7 @@ export const storePage = (
     if (page.deliveries !== undefined) replaceDeliveries(tx, page.deliveries)
     if (page.missedWorkouts !== undefined)
       replaceMissedWorkouts(tx, page.missedWorkouts)
+    if (page.proposals !== undefined) replaceProposals(tx, page.proposals)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

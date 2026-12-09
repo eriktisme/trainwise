@@ -140,6 +140,19 @@ const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
      select gen_random_uuid(), id, current_date - 2, 'running' from unnest($1::uuid[]) as id`,
     [athleteIds]
   )
+  // Nothing drafts a Proposal yet, so each gets a declined one against their current plan.
+  await asOwner(
+    ownerUrl,
+    `with drafted as (
+       insert into planning.proposals (id, athlete_id, drafted_against_id, engine_version, engine_input, changes, reasons)
+       select gen_random_uuid(), a.athlete_id, a.version_id, '0', '{}', '[]', '[]'
+       from planning.season_plan_approvals a where a.athlete_id = any($1::uuid[])
+       returning id, athlete_id
+     )
+     insert into planning.proposal_answers (proposal_id, athlete_id, answer)
+     select id, athlete_id, 'declined' from drafted`,
+    [athleteIds]
+  )
 }
 
 const tokens = async () =>

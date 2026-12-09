@@ -29,7 +29,8 @@ const store = async (
   return ACCEPTED
 }
 
-const inputAt = async (
+/** What the engine plans from now, starting on a day. */
+export const inputAt = async (
   { inputFor, now }: SeasonPlanPorts,
   startsOn: string
 ): Promise<PlanInput | null> => {

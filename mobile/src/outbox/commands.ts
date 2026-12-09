@@ -5,6 +5,7 @@ import * as schema from '@/db/schema'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
 import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
+import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
 import { applyApprove } from '@/plan/rows'
 import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
 import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
@@ -102,4 +103,6 @@ export const COMMAND_APPLIES = {
   approveSeasonPlan: applyApprove,
   explainActivity: applyExplain,
   rateEffort: applyRateEffort,
+  approveProposal: applyApproveProposal,
+  declineProposal: applyDeclineProposal,
 } satisfies Applies

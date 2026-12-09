@@ -228,6 +228,22 @@ The engine sets the band in the Athlete's own numbers: watts from the threshold 
 It names the Athlete's own Zone the band falls in, however many Zones they have, and the plan as text shows the Zone's own name where it has one, such as `Z2 Endurance`.
 A Sport without a Threshold gets Workouts by feel, with `no-threshold`.
 
+## Checking a change
+
+A change to part of the plan, a Proposal, as [`planning`](../contexts/planning/README.md#proposals) keeps it, is offered to the Athlete only once the engine finds it breaks no rule.
+`checkChange(input, before, after)` checks the plan with the change made and answers each rule it breaks that the plan did not already break, each a code and a day:
+
+- `load-limit`, a Week over [the load limit](#the-load-limit) worked out again from the Weeks before it, and `hours`, a Week over the Athlete's hours;
+- `hard-days-together`, a hard session the day after another hard session or a long one, or next to a Goal Event, as [Filling a Week](#filling-a-week) keeps them apart;
+- `interruption`, a Workout or Goal Event in an Interruption that stops training, and `restriction`, one its Restriction does not allow, as [Interruptions and Restrictions](#interruptions-and-restrictions) sets out;
+- `easy-restart`, a hard session in the easy days after time off, or a long or strength one after an illness, injury or surgery;
+- `rest-day`, a Workout on a day the Athlete does not train, `too-many-on-day`, a second Workout on a day that is not one of their double days or that an Interruption covers, and `no-gym`, a strength Workout without gym access, as [Filling a Week](#filling-a-week) keeps them.
+
+It judges only what the change breaks, counting each Workout that breaks a rule, so a second one breaking it on a day that already did counts, while a Version an older engine made, which may break a rule this engine keeps, never blocks every change to it.
+A Week already over its load limit or hours still may not grow: a change that raises its Training Load or minutes breaks that rule again.
+`properties.spec.ts` checks that no plan `planSeason` makes breaks any of them, so a change is judged by what it breaks alone.
+It decides nothing about a plan, so it needs no new engine version; a change to what it allows does.
+
 ## Explaining itself
 
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
@@ -348,11 +364,12 @@ All of them are unit tests, with no database.
   For a wider search now and then, run them with `ENGINE_SEED=random`, or a seed a failure printed, such as `ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts`.
 
 - `purity.spec.ts` checks that the engine's own files import only each other and read no clock, randomness, network or environment.
+- `check.spec.ts` tests checking a change, through `checkChange`.
 - `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint.
 
 ## What it leaves out
 
-- Adapting to what happened, such as Missed Workouts, which is Stage 3.
+- Adapting to what happened, such as Missed Workouts, which is Stage 3; it only checks a change, as [Checking a change](#checking-a-change) describes.
 - Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
@@ -375,6 +392,7 @@ All of them are unit tests, with no database.
 | `intensity.ts`   | Intensity bands and Training Load                                       |
 | `targets.ts`     | Targets in the Athlete's own numbers and Zones                          |
 | `render.ts`      | The plan as text                                                        |
+| `check.ts`       | Checking a change to a plan against the rules it must keep              |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources

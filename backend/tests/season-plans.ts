@@ -62,6 +62,18 @@ export const AVAILABILITY = {
   gymAccess: false,
 }
 
+/** A half marathon four months from now, so a Season Plan has Workouts to plan. */
+export const halfMarathon = () => ({
+  id: uuidv7(),
+  name: 'Autumn half marathon',
+  date: inDays(120),
+  sport: 'running' as const,
+  distanceMeters: 21_097,
+  priority: 'A' as const,
+  minimumTarget: { kind: 'finish' as const },
+  stretchTarget: null,
+})
+
 /** Busy time off from a week from now until the given day. */
 export const busyTimeOff = (id: string, endsInDays: number) => ({
   id,

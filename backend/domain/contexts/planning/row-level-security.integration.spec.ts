@@ -4,14 +4,23 @@ import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { setAvailability, signIn } from '@/domain/contexts/athletes'
-import { approveSeasonPlan, draftSeasonPlan } from '@/domain/contexts/planning'
+import {
+  addGoalEvent,
+  approveSeasonPlan,
+  currentSeasonPlanOf,
+  draftProposal,
+  draftSeasonPlan,
+  keyedWorkoutsOf,
+} from '@/domain/contexts/planning'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { halfMarathon } from '@/tests/season-plans'
 
 // None of these queries filters by athlete: they are the buggy ones row-level security exists for.
 let connection: Connection
 let firstsVersion: string
 let firstsDraft: string
+let firstsProposal: string
 
 const asFirst = <T>(
   work: (athlete: Awaited<ReturnType<typeof signIn>>) => Promise<T>
@@ -28,6 +37,10 @@ const draftAndApprove = async (athlete: Awaited<ReturnType<typeof signIn>>) => {
     preferredDays: [{ day: 'saturday', times: ['morning'] }],
     doubleDays: [],
     gymAccess: false,
+  })
+  await addGoalEvent(athlete, halfMarathon(), {
+    id: uuidv7(),
+    createdAt: new Date(),
   })
   await draftSeasonPlan(athlete, {
     id,
@@ -50,6 +63,21 @@ beforeAll(async () => {
       startsOn: new Date().toISOString().slice(0, 10),
     })
   )
+  firstsProposal = uuidv7()
+  await asFirst(async (athlete) => {
+    const current = await currentSeasonPlanOf(athlete)
+    // Two days ahead, so it is not yet today in any time zone.
+    const ahead = new Date(Date.now() + 2 * 86_400_000).toISOString()
+    const first = (current === null ? [] : keyedWorkoutsOf(current.plan)).find(
+      ({ workout }) => workout.date >= ahead.slice(0, 10)
+    )
+    const drafted = await draftProposal(athlete, {
+      id: firstsProposal,
+      changes: [{ before: first?.key ?? null, after: null }],
+      reasons: [],
+    })
+    if (drafted.status !== 'drafted') throw new Error(drafted.status)
+  })
   await asSecond(draftAndApprove)
 })
 
@@ -109,5 +137,43 @@ describe('Season Plan Versions and approvals', () => {
       codes.push(await asFirst(({ tx }) => codeOf(tx.execute(statement))))
 
     expect(codes).toEqual(['42501', '42501', '42501'])
+  })
+})
+
+describe('Proposals and their answers', () => {
+  it("are only the athlete's own, from a query that forgets to filter", async () => {
+    const seen = await asSecond(async ({ tx }) => [
+      ...(
+        await tx.execute<{ id: string }>(sql`select id from planning.proposals`)
+      ).rows,
+      ...(
+        await tx.execute<{ id: string }>(
+          sql`select proposal_id as id from planning.proposal_answers`
+        )
+      ).rows,
+    ])
+    const firsts = await asFirst(
+      async ({ tx }) =>
+        (
+          await tx.execute<{ id: string }>(
+            sql`select id from planning.proposals`
+          )
+        ).rows
+    )
+
+    expect(seen).toEqual([])
+    expect(firsts).toEqual([{ id: firstsProposal }])
+  })
+
+  it("cannot answer another Athlete's Proposal, even under the athlete's own ID", async () => {
+    const code = await asSecond(async ({ tx, athleteId }) =>
+      codeOf(
+        tx.execute(
+          sql`insert into planning.proposal_answers (proposal_id, athlete_id, answer) values (${firstsProposal}, ${athleteId}, 'declined')`
+        )
+      )
+    )
+
+    expect(code).toBe('23503')
   })
 })

@@ -10,6 +10,7 @@ import type {
   PlannedStep,
   PlannedTradeOff,
   PreferredDay,
+  WorkoutChange,
   Priority,
   Restriction,
   Sport,
@@ -353,3 +354,36 @@ export const missedWorkouts = sqliteTable('missed_workouts', {
   /** YYYY-MM-DD. */
   date: text('date').notNull(),
 })
+
+const proposalColumns = () => ({
+  id: text('id').primaryKey(),
+  /** The Version it was drafted against, the current Season Plan while it waits. */
+  seasonPlanId: text('season_plan_id').notNull(),
+  draftedAt: integer('drafted_at', { mode: 'timestamp_ms' }).notNull(),
+  /** Why it is proposed, as the engine's reason codes. */
+  reasons: text('reasons', { mode: 'json' })
+    .$type<PlannedTradeOff[]>()
+    .notNull(),
+  /** Each Workout before, by its ID, and after, as the plan will hold it. */
+  changes: text('changes', { mode: 'json' }).$type<WorkoutChange[]>().notNull(),
+  exerciseLists: text('exercise_lists', { mode: 'json' })
+    .$type<PlannedExercise[][]>()
+    .notNull(),
+  steps: text('steps', { mode: 'json' }).$type<PlannedStep[]>().notNull(),
+  targets: text('targets', { mode: 'json' }).$type<StepTargets[]>().notNull(),
+  /** Each distinct reason its Workouts give, which their `reasons` are places in; null from an older API. */
+  workoutReasons: text('workout_reasons', { mode: 'json' }).$type<
+    PlannedReason[]
+  >(),
+  /** `approved` or `declined` on this phone and not yet confirmed; null while it waits. */
+  answer: text('answer').$type<'approved' | 'declined'>(),
+})
+
+/** The Proposals waiting for the Athlete, with their unsent answers on top. */
+export const proposals = sqliteTable('proposals', proposalColumns())
+
+/** The Proposals as TrainWise last sent them, which `proposals` is rebuilt from. */
+export const confirmedProposals = sqliteTable(
+  'confirmed_proposals',
+  proposalColumns()
+)

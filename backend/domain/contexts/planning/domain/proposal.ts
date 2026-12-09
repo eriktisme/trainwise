@@ -1,0 +1,233 @@
+import { v5 as uuidv5 } from 'uuid'
+
+import type {
+  PlanInput,
+  Reason,
+  SeasonPlan,
+  Week,
+  Workout,
+} from '@/domain/engine'
+
+import {
+  daysCovered,
+  type KeyedWorkout,
+  keyedWorkoutsOf,
+  placeOf,
+} from './workouts'
+
+/** One Workout a Proposal adds, removes, moves or changes. */
+export interface WorkoutChange {
+  /** The key of the Workout it changes in the Version drafted against, or null for one it adds. */
+  readonly before: string | null
+  /** The Workout as it will be, or null for one it removes. */
+  readonly after: Workout | null
+}
+
+/**
+ * A change to part of the Season Plan that waits for the Athlete's approval.
+ * It names the Version it was drafted against, and approving it makes the
+ * next Version: that one's plan with exactly these changes.
+ */
+export interface Proposal {
+  readonly id: string
+  readonly draftedAgainstId: string
+  /** The Training Engine that checked the changes. */
+  readonly engineVersion: string
+  /** What the Training Engine checked the changes against: the Athlete's inputs as they were when it was drafted. */
+  readonly input: PlanInput
+  readonly changes: readonly WorkoutChange[]
+  /** Why it is proposed, as the engine's reason codes, which the app words. */
+  readonly reasons: readonly Reason[]
+  readonly draftedAt: Date
+}
+
+export type ProposalAnswer = 'approved' | 'declined'
+
+/** Why changes cannot be made to a plan. */
+export type UnfitChange =
+  | 'no changes'
+  | 'unknown workout'
+  | 'outside the plan'
+  | 'day begun'
+
+const inWeek = (week: Week, date: string): boolean => {
+  const last = new Date(Date.parse(`${week.startsOn}T00:00:00Z`) + 6 * 864e5)
+  return week.startsOn <= date && date <= last.toISOString().slice(0, 10)
+}
+
+const loadOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.trainingLoad)
+const minutesOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.minutes)
+const sum = (workouts: readonly Workout[], of: (w: Workout) => number) =>
+  workouts.reduce((total, w) => total + of(w), 0)
+
+// The Workout named by `key` whatever key it came with, so a draft can never claim another's place.
+const withKey = (w: Workout, key: string | undefined): Workout => {
+  if (w.kind === 'goal-event' || w.key === key) return w
+  const { key: _given, ...rest } = w
+  return key === undefined ? rest : { ...rest, key }
+}
+
+/** A plan with changes made, and the key each change's Workout has in it, null for one removed. */
+export interface Changed {
+  readonly plan: SeasonPlan
+  readonly keys: readonly (string | null)[]
+}
+
+/**
+ * The plan with the changes made, on days after `today` to its last: each
+ * Workout a change names taken out, one changed on its own day put back in
+ * its place, each other new one put into its Week after that day's others,
+ * and each Week's Training Load and minutes moved by what it lost and gained.
+ * Every Workout on a day a change touched keeps the key it had, and a new one
+ * takes a place after every place its day ever used, so no Workout takes the
+ * ID of another, nor of one just removed.
+ */
+export const applyChanges = (
+  plan: SeasonPlan,
+  changes: readonly WorkoutChange[],
+  today: string
+): Changed | UnfitChange => {
+  if (
+    changes.length === 0 ||
+    changes.some(({ before, after }) => before === null && after === null)
+  )
+    return 'no changes'
+  const keyed = keyedWorkoutsOf(plan)
+  const byKey = new Map(keyed.map((k) => [k.key, k.workout]))
+  const keyOf = new Map(keyed.map((k) => [k.workout, k.key]))
+  const removed = new Set<Workout>()
+  const inPlace = new Map<Workout, Workout>()
+  const added: Workout[] = []
+  const keys: (string | null)[] = []
+  const used = new Set(keyed.map((k) => k.key))
+  // After the highest place its day used, so a new Workout never takes a freed one.
+  const nextKey = (w: Workout): string => {
+    if (w.kind === 'goal-event') return `${w.date}/race-${w.goalEventId}`
+    const counter = `${w.date}/${w.kind === 'strength' ? 'strength-' : ''}`
+    const places = [...used].flatMap((key) => placeOf(key, counter) ?? [])
+    const key = `${counter}${Math.max(-1, ...places) + 1}`
+    used.add(key)
+    return key
+  }
+  for (const change of changes) {
+    const from = change.before === null ? undefined : byKey.get(change.before)
+    if (change.before !== null && (from === undefined || removed.has(from)))
+      return 'unknown workout'
+    if (from !== undefined) removed.add(from)
+    if (change.after === null) keys.push(null)
+    else if (from !== undefined && change.after.date === from.date) {
+      inPlace.set(from, withKey(change.after, change.before ?? undefined))
+      keys.push(change.before)
+    } else {
+      const key = nextKey(change.after)
+      added.push(withKey(change.after, key))
+      keys.push(key)
+    }
+  }
+  const { from, until } = daysCovered(plan)
+  const weeks = plan.phases.flatMap((phase) => phase.weeks)
+  const days = [...removed, ...added].map((w) => w.date)
+  // Today's Workout may already be done and matched, so today counts as begun.
+  if (days.some((day) => day <= today)) return 'day begun'
+  if (
+    added.some(
+      (w) =>
+        w.date < from ||
+        w.date > until ||
+        !weeks.some((week) => inWeek(week, w.date))
+    )
+  )
+    return 'outside the plan'
+  const touched = new Set([...removed, ...added].map((w) => w.date))
+  // Named by the key it had, so a change never renumbers the rest of its day.
+  const kept = (w: Workout): Workout =>
+    touched.has(w.date) ? withKey(w, keyOf.get(w)) : w
+  const changed: SeasonPlan = {
+    ...plan,
+    phases: plan.phases.map((phase) => ({
+      ...phase,
+      weeks: phase.weeks.map((week) => {
+        const lost = week.workouts.filter((w) => removed.has(w))
+        const back = lost.flatMap((w) => {
+          const put = inPlace.get(w)
+          return put === undefined ? [] : [put]
+        })
+        const gained = added.filter((w) => inWeek(week, w.date))
+        if (lost.length === 0 && gained.length === 0) return week
+        const workouts = week.workouts.flatMap((w) => {
+          const put = inPlace.get(w)
+          if (put !== undefined) return [put]
+          return removed.has(w) ? [] : [kept(w)]
+        })
+        return {
+          ...week,
+          // Stable, so a day's Workouts keep their order.
+          workouts: [...workouts, ...gained].toSorted((a, b) =>
+            a.date < b.date ? -1 : a.date > b.date ? 1 : 0
+          ),
+          trainingLoad:
+            week.trainingLoad -
+            sum(lost, loadOf) +
+            sum([...back, ...gained], loadOf),
+          minutes:
+            week.minutes -
+            sum(lost, minutesOf) +
+            sum([...back, ...gained], minutesOf),
+        }
+      }),
+    })),
+  }
+  return { plan: changed, keys }
+}
+
+/** Each change with the Workout it will be in the plan it makes, so the app can show it before and after. */
+export const keyedChangesOf = (
+  { plan, keys }: Changed,
+  changes: readonly WorkoutChange[]
+): {
+  readonly before: string | null
+  readonly after: KeyedWorkout | null
+}[] => {
+  const byKey = new Map(keyedWorkoutsOf(plan).map((k) => [k.key, k]))
+  return changes.map(({ before }, i) => {
+    const key = keys[i]
+    return { before, after: key == null ? null : (byKey.get(key) ?? null) }
+  })
+}
+
+// The contract's caps, so one Proposal can never stop the phone's Updates.
+/** The most Proposals an Update carries, oldest first. */
+export const MOST_WAITING = 20
+const MOST_CHANGES = 100
+const MOST_REASONS = 20
+const LONGEST_WORD = 64
+
+/** Whether a Proposal holds more than an Update may carry to the phone. */
+export const tooLarge = (
+  changes: readonly WorkoutChange[],
+  reasons: readonly Reason[]
+): boolean =>
+  changes.length > MOST_CHANGES ||
+  reasons.length > MOST_REASONS ||
+  reasons.some(
+    ({ code, params }) =>
+      code.length > LONGEST_WORD ||
+      Object.entries(params).some(
+        ([name, value]) =>
+          name.length > LONGEST_WORD || String(value).length > LONGEST_WORD
+      )
+  )
+
+// Fixed, so approving the same Proposal always names the same Version.
+const VERSION_NAMESPACE = '5f0c3a52-2d7e-4b8e-9a61-7c1e4d2b9f30'
+
+/** The ID of the Version approving a Proposal makes. */
+export const versionIdOf = (proposalId: string): string =>
+  uuidv5(proposalId, VERSION_NAMESPACE)
+
+// Fixed, so approving the same Proposal always names the same new Draft.
+const DRAFT_NAMESPACE = '0b7d9e44-6a1f-4c3b-8e25-93f1d6a0c7e8'
+
+/** The ID of the Draft approving a Proposal makes when the inputs moved on since the plan it changed. */
+export const redraftIdOf = (proposalId: string): string =>
+  uuidv5(proposalId, DRAFT_NAMESPACE)

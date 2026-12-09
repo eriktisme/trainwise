@@ -30,26 +30,46 @@ export interface KeyedWorkout {
   readonly workout: Workout
 }
 
+/** The place a key names on its day, such as 1 for `2027-01-07/1` under `2027-01-07/`, or null for another kind of key. */
+export const placeOf = (key: string, counter: string): number | null =>
+  key.startsWith(counter) && /^\d+$/.test(key.slice(counter.length))
+    ? Number(key.slice(counter.length))
+    : null
+
 /** Every Workout of the plan, in its order, with its key. */
 export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
+  const workouts = plan.phases.flatMap((phase) =>
+    phase.weeks.flatMap((week) => week.workouts)
+  )
+  const taken = new Set(
+    workouts.flatMap((w) => (w.kind === 'goal-event' ? [] : (w.key ?? [])))
+  )
   const places = new Map<string, number>()
   const keyed: KeyedWorkout[] = []
-  for (const phase of plan.phases)
-    for (const week of phase.weeks)
-      for (const workout of week.workouts) {
-        if (workout.kind === 'goal-event') {
-          // Keyed by its Goal Event, so a race never shifts the places of the day's runs and rides.
-          keyed.push({
-            key: `${workout.date}/race-${workout.goalEventId}`,
-            workout,
-          })
-          continue
-        }
-        const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength-' : ''}`
-        const place = places.get(counter) ?? 0
-        places.set(counter, place + 1)
-        keyed.push({ key: `${counter}${place}`, workout })
-      }
+  for (const workout of workouts) {
+    if (workout.kind === 'goal-event') {
+      // Keyed by its Goal Event, so a race never shifts the places of the day's runs and rides.
+      keyed.push({
+        key: `${workout.date}/race-${workout.goalEventId}`,
+        workout,
+      })
+      continue
+    }
+    if (workout.key !== undefined) {
+      keyed.push({ key: workout.key, workout })
+      continue
+    }
+    const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength-' : ''}`
+    // After every place its day has taken, never a lower one a removed Workout freed.
+    const highest = Math.max(
+      -1,
+      ...[...taken].flatMap((key) => placeOf(key, counter) ?? [])
+    )
+    const place = Math.max(places.get(counter) ?? 0, highest + 1)
+    places.set(counter, place + 1)
+    taken.add(`${counter}${place}`)
+    keyed.push({ key: `${counter}${place}`, workout })
+  }
   return keyed
 }
 

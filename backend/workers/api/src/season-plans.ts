@@ -7,11 +7,15 @@ import type {
   SeasonPlanVersion as PhoneVersion,
   StepTargets,
 } from '@repo/contracts'
+import { Proposal as PhoneProposal } from '@repo/contracts'
+
+import { log } from '@/domain/platform/log'
 
 import {
   keyedWorkoutsOf,
   type SeasonPlanVersion,
   type SeasonPlansNow,
+  type WaitingProposal,
   workoutIdOf,
 } from '@/domain/contexts/planning'
 import {
@@ -134,17 +138,8 @@ const workoutForPhone = (
     : { ...shared, intervals: null, zone: zoneOf(main), steps }
 }
 
-// Only what the screens show: the engine's input, and the reasons of each Week and Phase, stay on the server.
-const versionForPhone = (
-  version: SeasonPlanVersion,
-  approvedAt: Date | null,
-  athleteId: string
-): PhoneVersion => {
-  // In the same order the phases, weeks and workouts below walk them.
-  const ids = keyedWorkoutsOf(version.plan).map(({ key }) =>
-    workoutIdOf(athleteId, key)
-  )
-  let next = 0
+// A Version has a few hundred steps but a few dozen distinct ones, and its bands depend only on Sport and intensity, so each is sent once.
+const sharedParts = () => {
   const lists: PlannedExercise[][] = []
   const listIndex = new Map<string, number>()
   const listOf = (exercises: readonly Exercise[]): number => {
@@ -156,7 +151,6 @@ const versionForPhone = (
     lists.push(list)
     return lists.length - 1
   }
-  // A Version has a few hundred steps but a few dozen distinct ones, and its bands depend only on Sport and intensity, so each is sent once.
   const steps: PlannedStep[] = []
   const stepIndex = new Map<string, number>()
   const targets = new Map<string, StepTargets>()
@@ -198,6 +192,30 @@ const versionForPhone = (
     reasons.push(sent)
     return reasons.length - 1
   }
+  return {
+    workout: (workout: Workout, id: string) =>
+      workoutForPhone(workout, id, listOf, stepOf, reasonOf),
+    parts: () => ({
+      exerciseLists: lists,
+      steps,
+      targets: [...targets.values()],
+      reasons,
+    }),
+  }
+}
+
+// Only what the screens show: the engine's input, and the reasons of each Week and Phase, stay on the server.
+const versionForPhone = (
+  version: SeasonPlanVersion,
+  approvedAt: Date | null,
+  athleteId: string
+): PhoneVersion => {
+  // In the same order the phases, weeks and workouts below walk them.
+  const ids = keyedWorkoutsOf(version.plan).map(({ key }) =>
+    workoutIdOf(athleteId, key)
+  )
+  let next = 0
+  const shared = sharedParts()
   const phases = version.plan.phases.map((phase) => ({
     kind: phase.kind,
     startsOn: phase.startsOn,
@@ -208,7 +226,7 @@ const versionForPhone = (
       trainingLoad: week.trainingLoad,
       minutes: week.minutes,
       workouts: week.workouts.map((workout) =>
-        workoutForPhone(workout, ids[next++] ?? '', listOf, stepOf, reasonOf)
+        shared.workout(workout, ids[next++] ?? '')
       ),
     })),
   }))
@@ -219,10 +237,7 @@ const versionForPhone = (
     approvedAt: approvedAt?.toISOString() ?? null,
     startsOn: version.plan.startsOn,
     phases,
-    exerciseLists: lists,
-    steps,
-    targets: [...targets.values()],
-    reasons,
+    ...shared.parts(),
     tradeOffs: version.plan.tradeOffs.map(reasonForPhone),
   }
 }
@@ -238,3 +253,44 @@ export const seasonPlansForPhone = (
       : versionForPhone(current, current.approvedAt, athleteId),
   draft: draft === null ? null : versionForPhone(draft, null, athleteId),
 })
+
+/** The Proposals waiting for the Athlete, each Workout before by its ID and after as the phone shows it. */
+export const proposalsForPhone = (
+  waiting: readonly WaitingProposal[],
+  athleteId: string
+): PhoneProposal[] =>
+  waiting.flatMap(({ proposal, changes }) => {
+    const shared = sharedParts()
+    const sent = {
+      id: proposal.id,
+      seasonPlanId: proposal.draftedAgainstId,
+      draftedAt: proposal.draftedAt.toISOString(),
+      reasons: proposal.reasons.map(reasonForPhone),
+      changes: changes.map(({ before, after }) => ({
+        before: before === null ? null : workoutIdOf(athleteId, before),
+        after:
+          after === null
+            ? null
+            : shared.workout(after.workout, workoutIdOf(athleteId, after.key)),
+      })),
+    }
+    // The Proposal's own reasons keep their name, so its Workouts' are `workoutReasons`.
+    const { reasons: workoutReasons, ...parts } = shared.parts()
+    const parsed = PhoneProposal.safeParse({
+      ...sent,
+      ...parts,
+      workoutReasons,
+    })
+    if (parsed.success) return [parsed.data]
+    // One the phone could not read would stop every Update it is in, so it is never sent; only where it broke the contract is logged.
+    log({
+      service: 'api',
+      event: 'proposal not sent',
+      proposalId: proposal.id,
+      reason: parsed.error.issues
+        .slice(0, 3)
+        .map(({ path }) => path.join('.'))
+        .join(' '),
+    })
+    return []
+  })

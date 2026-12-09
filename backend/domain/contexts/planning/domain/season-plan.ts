@@ -1,5 +1,6 @@
 import type { PlanInput, SeasonPlan } from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
+import { dayIn } from '@/domain/platform/time-zone'
 
 import { furthestDate } from './goal-event'
 
@@ -13,7 +14,11 @@ export interface SeasonPlanVersion {
   /** The Version that was current when this one was drafted, or null when none was. */
   readonly basedOnId: string | null
   readonly engineVersion: string
-  /** Everything the engine read, so planSeason(input) under engineVersion gives `plan` again. */
+  /**
+   * Everything the engine read, so planSeason(input) under engineVersion
+   * gives `plan` again; a Version approving a Proposal made keeps those of
+   * the Version it changed, since only the Proposal's changes tell them apart.
+   */
   readonly input: PlanInput
   /** The Season Plan, with every reason and trade-off. */
   readonly plan: SeasonPlan
@@ -29,6 +34,13 @@ const REFUSALS = {
     'Your plan has changed since this draft was made, so it was not approved. Look at the newest draft instead.',
   'newer draft':
     'There is a newer draft of your plan, made from your latest changes. Approve that one instead.',
+  'proposal not found': 'That change to your plan could not be found.',
+  'proposal moved on':
+    'Your plan has changed since this change was proposed, so it was not made.',
+  'proposal declined': 'You declined this change, so it was not made.',
+  'proposal approved': 'This change is already in your plan.',
+  'proposal too late':
+    'This change was for today or a day already past, so it was not made.',
 } as const
 
 export type SeasonPlanRefusal = keyof typeof REFUSALS
@@ -119,6 +131,12 @@ export const daysBefore = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) - days * DAY_MS)
     .toISOString()
     .slice(0, 10)
+
+/** The Athlete's today in their time zone, or with none, the day it is furthest east, so no change reaches a day begun anywhere. */
+export const todayFor = (now: Date, timeZone: string | null): string =>
+  timeZone === null
+    ? new Date(now.getTime() + AHEAD_MS).toISOString().slice(0, 10)
+    : dayIn(now, timeZone)
 
 /**
  * The input without a Goal Event the API would refuse now as too far ahead,

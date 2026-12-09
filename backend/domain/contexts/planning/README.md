@@ -2,6 +2,7 @@
 
 What each athlete is training for: it keeps their Goal Events, the dated occasions such as a marathon or a long sportive that the rest of their training is planned backwards from.
 It also keeps every Version of their Season Plan, so the plan changes only when the Athlete approves a change, and they can always see what changed and when, as [Season Plans](#season-plans) describes.
+A change to part of the plan, such as moving one Workout, waits for their approval as a Proposal, as [Proposals](#proposals) describes.
 
 A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
 The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, through [the `sync` context](../sync/README.md), which accepts it or refuses it with a reason; the payloads are in [`@repo/contracts`](../../../../packages/contracts/README.md#goal-events).
@@ -80,6 +81,40 @@ The approved Season Plan stays as it is until the Athlete approves the new Draft
 
 A Synthetic Athlete gets their Availability and an approved Season Plan from seeding instead, as [the simulation](../../simulation/README.md#in-the-local-environment) describes.
 
+## Proposals
+
+Every adaptation of the plan to what happened, such as a Missed Workout or reported pain, waits for the Athlete's approval.
+A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it, changes part of it and names the Version it was drafted against.
+
+- **What it holds.** Its changes, each a Workout added, removed, moved or changed: the key of the Workout it changes in that Version, null for one added, and the Workout as it will be, null for one removed.
+  It also holds why it is proposed, as the engine's reason codes, the engine version that checked it, and the input it was checked against.
+- **Drafting.** `draftProposal` drafts one against the current Season Plan, for what adapts the plan on the server: the Missed Workout, pain, changing a Workout by hand and the Coach slices.
+  The drafter names its ID, so drafting the same Proposal twice keeps one.
+  No Command drafts one, so the phone can only approve or decline what TrainWise offers.
+- **Checked before it is offered.** The [Training Engine](../../engine/README.md#checking-a-change)'s `checkChange` checks the plan with the changes made: load limits and hours, hard days apart, the Athlete's days, double days and gym, Interruptions and their Restrictions, and the easy restart after time off.
+  It checks them under the Athlete's inputs as they are now, not as the Version read them, so an Interruption or Restriction reported since is kept, and the Proposal stores those inputs.
+  One that breaks a rule the plan kept is answered `rejected` with the rules it breaks and is never stored, so it is never offered.
+  One that names a Workout the Version does not have, adds one outside the plan's days, or changes nothing is `not drafted`.
+  So is one that reaches the Athlete's today or a day before it, in the time zone their phone last sent, or with none the day it is furthest east, so a Workout that may be done or matched is never rewritten (`day begun`).
+  So is one larger than the contract lets an Update carry, more than 100 changes or 20 reasons or a reason word over 64 characters (`too large`), since one the phone could not read would stop every Update.
+- **Approving.** `approveProposal` makes the next Version: the one it was drafted against with exactly its changes, each Week's Training Load and minutes moved by what it lost and gained.
+  It approves that Version the way approving a Draft does, so a real Athlete's approval records `deliver workouts` and `match activities`, and the changed Workouts reach their watch and Hevy.
+  The Version's ID comes from the Proposal's, and approving again, as a repeated Command does, changes nothing.
+  A Workout's ID comes from its day and place, so a moved Workout gets a new ID and the rest keep theirs.
+  One changed on its own day keeps its place, and every untouched Workout on a day a change touched keeps the key it had, stored on it, so a change never renumbers the rest.
+  A new one takes a place after every place its day used, stored on it too, so it never takes the ID, and the Intervals.icu event, of a Workout just removed.
+  Approving checks the changes again under the inputs as they are now, and refuses one that breaks a rule as `proposal moved on`, and one for a day that has begun as `proposal too late`.
+- **Stale Proposals.** A Proposal drafted against a Version that is no longer current, such as one approved offline after the Athlete approved a Draft, is refused as `proposal moved on` and never applied.
+  Drafting it again against the current Version is the drafter's job, since only it knows what to change.
+- **Declining.** `declineProposal` leaves the Season Plan as it is, and the Proposal is no longer offered; approving it afterwards is refused as `proposal declined`, and declining an approved one as `proposal approved`.
+- **After a Proposal.** A Version a Proposal made holds its base's plan with the changes, and its base's input and engine version, so it is not `planSeason(input)` again: it replays as the Version it was drafted against with the Proposal's changes, which the answer that made it names.
+  A Draft waiting when a Proposal is approved could no longer be approved, and a redraft would find the new Version drafted since the change it waits for.
+  So when a Draft waited, or the inputs moved on since the base was drafted, approving drafts the whole plan again on top of the new Version, from the inputs as they are now, so no change the Athlete made is lost.
+  That Draft makes the whole plan again, without the Proposal's changes.
+- **In the Update.** `proposalsOf` answers the Proposals the Athlete may still approve, oldest first and at most 20: drafted against the current Season Plan, not yet answered, on days not yet begun, and breaking no rule under the inputs as they are now, since any other would only be refused.
+  The API also checks each against the contract before sending it, and logs only the ID and where it broke the contract of one it leaves out.
+  An Update carries them whole on every page, each change as the Workout's ID before and the Workout as it will be after, with the ID it will have.
+
 ## Sending a Command twice
 
 The app makes a Goal Event's ID, a UUIDv7, on the phone, so every Command names it, and one that arrives twice changes nothing the second time, even before the ledger answers it.
@@ -101,6 +136,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 - **Reading.** `goalEventsOf` answers the Athlete's Goal Events, soonest first.
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
 - **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
+- **Use cases for Proposals.** `draftProposal`, `approveProposal` and `declineProposal`, in `app/proposals.ts`; making the changes to a plan is `applyChanges` in `domain/proposal.ts`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
 - **Workouts.** `workoutsPlannedBetween` answers the days between two dates that an approved Season Plan covers, each with its Workouts, for [matching](../training/README.md#matching-activities-to-workouts) in the `training` context.
   The Version approved last decides every day from its first on, and no day after its last; a day before it keeps the Version that decided it then, so approving a Draft, which starts today, leaves the days before it as they were planned.
@@ -118,5 +154,8 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
   Erasing an account deletes the Athlete's rows from both as `trainwise_erasure`, approvals first because of that foreign key.
   `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
-- **Entry points.** `index.ts` exports `planningCommands`, each of its five handlers, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Season Plan Version and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
-- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.
+- **Proposal tables.** `planning.proposals`, one row per Proposal, and `planning.proposal_answers`, one row per approval or decline, with the Version an approval made.
+  The API may only read and add rows to either, as for Versions, and their foreign keys name the Athlete too.
+  Erasing an account deletes answers, then Proposals, before the Versions they name; `engine_input` copies the same personal data as a Version's.
+- **Entry points.** `index.ts` exports `planningCommands`, each of its seven handlers, `draftProposal` and `proposalsOf`, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Season Plan Version, Proposal and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
+- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter, and `app/proposals.spec.ts` the same for Proposals, and `domain/proposal.spec.ts` the keys and days changes keep; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/proposals.integration.spec.ts` approving, refusing and reading a Proposal through the API; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.
