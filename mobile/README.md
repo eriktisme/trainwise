@@ -411,7 +411,8 @@ Only TrainWise drafts a Proposal, so a development build's `trainwise://changes`
 
 An Athlete can move, swap, shorten or ease a Workout of the current plan from today to the end of next week, from Change this workout on its screen or Change beside it on the Week.
 Each Workout Option is checked on the server, and the Update's last page carries them all, which the phone keeps whole in `workout_options` with when they were checked, so the screen opens offline.
-A Workout offers Change only while the last Update brought its options, its day has not passed and nothing has been done for it, from `canChange` in `src/plan/workout-options.ts`.
+A Workout offers Change only while the last Update brought its options, its day has not passed and nothing has been done for it, nor, for one of today, for any Workout of today, as TrainWise refuses those; `canChange` in `src/plan/workout-options.ts` decides.
+A second tap on an option, before the Proposal screen opens, does nothing, so one choice drafts one Proposal.
 `trainwise://change-workout/<id>` lists the options offered under Move it, Swap it, Shorten it and Make it easier, each with what it does to the Week's planned Training Load and time, then Not offered, saying in words which rule each other one would break, from `optionsView`.
 With no signal it says when the options were checked.
 Choosing one saves `chooseWorkoutOption`, which changes nothing on the phone, since only the Training Engine drafts, and opens the Proposal screen, which shows the Proposal once the Update that sends the choice brings it back; the server checks the choice again against the plan as it is then.
