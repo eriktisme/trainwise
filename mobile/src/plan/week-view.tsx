@@ -179,17 +179,20 @@ function WorkoutLine({
 function Change({
   id,
   title,
+  stacked,
 }: {
   readonly id: string
   readonly title: string
+  readonly stacked: boolean
 }) {
   return (
     <Pressable
       testID="week-change"
       accessibilityRole="button"
       accessibilityLabel={`Change ${title}`}
-      onPress={() => router.push(`/change-workout/${id}`)}
-      className="min-h-11 justify-center self-start active:opacity-70"
+      onPress={() => router.push(`/change-workout/${id}?from=Plan`)}
+      // Stacked, it lines up with the Workout's detail rather than its dot.
+      className={`min-h-11 justify-center self-start active:opacity-70 ${stacked ? 'ml-4' : ''}`}
     >
       <View className="rounded-lg border border-border px-2.5 py-1.5">
         <NativeText className="font-sans text-xs font-semibold text-foreground">
@@ -296,7 +299,7 @@ function Day({
                   />
                 </Pressable>
                 {changeable.has(id) ? (
-                  <Change id={id} title={workout.title} />
+                  <Change id={id} title={workout.title} stacked={stacked} />
                 ) : null}
               </View>
             )

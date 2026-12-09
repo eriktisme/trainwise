@@ -42,7 +42,12 @@ const TITLE = 'Change this workout'
  * choosing one asks TrainWise to draft it as a Proposal and opens it.
  */
 export default function ChangeWorkoutScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, from } = useLocalSearchParams<{
+    id: string
+    /** Plan when opened from the Week; otherwise the Workout's own screen opened it. */
+    from?: string
+  }>()
+  const backTo = from === 'Plan' ? '/plan' : '/'
   const db = useDatabase()
   const today = useToday()
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
@@ -55,7 +60,7 @@ export default function ChangeWorkoutScreen() {
 
   if (found === undefined)
     return (
-      <Screen title={TITLE} back="Week" backTo="/plan">
+      <Screen title={TITLE} back={from ?? 'Workout'} backTo={backTo}>
         <EmptyState
           title="This workout is no longer in your plan"
           message="Your season plan changed since you opened it. The Week on the Plan tab shows what is planned now."
@@ -65,6 +70,7 @@ export default function ChangeWorkoutScreen() {
 
   const { workout, week } = found
   const title = workoutTitle(workout, undefined)
+  const back = from ?? title
   const eyebrow = `${title} · ${formatLongDay(dateOf(workout.date))}`
   const isDone = done.some(({ workoutId }) => workoutId === workout.id)
   const open = canChange(
@@ -79,7 +85,7 @@ export default function ChangeWorkoutScreen() {
     // Options come for today to the Sunday of next Week.
     const later = workout.date > addDays(today, 13)
     return (
-      <Screen title={TITLE} eyebrow={eyebrow} back={title}>
+      <Screen title={TITLE} eyebrow={eyebrow} back={back} backTo={backTo}>
         {past ? (
           <EmptyState
             title="This workout can no longer change"
@@ -115,12 +121,12 @@ export default function ChangeWorkoutScreen() {
     void updateNow(db)
     router.replace({
       pathname: '/proposal/[id]',
-      params: { id: proposalId, from: title },
+      params: { id: proposalId, from: back },
     })
   }
 
   return (
-    <Screen title={TITLE} eyebrow={eyebrow} back={title}>
+    <Screen title={TITLE} eyebrow={eyebrow} back={back} backTo={backTo}>
       <Text testID="options-intro" className="-mt-2">
         {view.groups.length === 0
           ? 'None fits this week: each way to change it would break a rule that keeps your week sound.'

@@ -406,8 +406,17 @@ See every change and why opens `trainwise://proposal/<id>`, which lists every ch
 
 `readProposals` reads them all, answered ones included, and `readWaitingProposals` the ones not yet answered.
 Only TrainWise drafts a Proposal, so a development build's `trainwise://changes` asks the local API for one with `draftTestProposal`, and `maestro/proposal.yaml` reads one, declines it, and approves the next.
-`chooseWorkoutOption` changes nothing on the phone, since only the Training Engine drafts: the Proposal it asks for arrives with an Update.
-The Update's `workoutOptions` are not kept yet; #117 shows them.
+
+### Changing a Workout
+
+An Athlete can move, swap, shorten or ease a Workout of the current plan from today to the end of next week, from Change this workout on its screen or Change beside it on the Week.
+Each Workout Option is checked on the server, and the Update's last page carries them all, which the phone keeps whole in `workout_options` with when they were checked, so the screen opens offline.
+A Workout offers Change only while the last Update brought its options, its day has not passed and nothing has been done for it, from `canChange` in `src/plan/workout-options.ts`.
+`trainwise://change-workout/<id>` lists the options offered under Move it, Swap it, Shorten it and Make it easier, each with what it does to the Week's planned Training Load and time, then Not offered, saying in words which rule each other one would break, from `optionsView`.
+With no signal it says when the options were checked.
+Choosing one saves `chooseWorkoutOption`, which changes nothing on the phone, since only the Training Engine drafts, and opens the Proposal screen, which shows the Proposal once the Update that sends the choice brings it back; the server checks the choice again against the plan as it is then.
+The weeks it builds back show on the Proposal screen, not here.
+`maestro/change-workout.yaml` opens the options from today's Workout and from the Week, and chooses one.
 
 ### Planned versus done
 
