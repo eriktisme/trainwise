@@ -12,27 +12,56 @@ const ASSETS = join(import.meta.dirname, '..', 'assets')
 const SIZE = 1024
 
 // Each chevron is two parallelograms meeting at x=50; `a` is its top.
-const chevron = (a, left, right, rightOpacity = 1) =>
+const chevron = (a, left, right) =>
   [
-    `<polygon points="22,${a + 16} 50,${a} 50,${a + 11} 22,${a + 27}" fill="${left}"/>`,
-    `<polygon points="50,${a} 78,${a + 16} 78,${a + 27} 50,${a + 11}" fill="${right}"${rightOpacity < 1 ? ` fill-opacity="${rightOpacity}"` : ''}/>`,
+    `<polygon points="22,${a + 16} 50,${a} 50,${a + 11} 22,${a + 27}" ${left}/>`,
+    `<polygon points="50,${a} 78,${a + 16} 78,${a + 27} 50,${a + 11}" ${right}/>`,
   ].join('')
 
-// Tones run from the brightest, [0], to the faintest, [2].
-const mark = ([t1, t2, t3]) =>
-  chevron(20, t1, t2) + chevron(39, t2, t3) + chevron(58, t3, t3, 0.7)
+const FAINTEST = 0.7
+
+const mix = (colour, under, amount) => {
+  const channels = (hex) =>
+    [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+  const [a, b] = [channels(colour), channels(under)]
+  return `#${a
+    .map((c, i) =>
+      Math.round(c * amount + b[i] * (1 - amount))
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`
+}
+
+/*
+ * Tones run from the brightest, [0], to the faintest, [2]. The last half is
+ * the faintest tone at 70%, mixed into the colour beneath it, because Expo's
+ * splash resize darkens a half-transparent pixel. Android's monochrome icon is
+ * only a shape, so there it keeps the transparency.
+ */
+const mark = ([t1, t2, t3], under) => {
+  const fill = (colour) => `fill="${colour}"`
+  const faintest = under
+    ? fill(mix(t3, under, FAINTEST))
+    : `${fill(t3)} fill-opacity="${FAINTEST}"`
+  return (
+    chevron(20, fill(t1), fill(t2)) +
+    chevron(39, fill(t2), fill(t3)) +
+    chevron(58, fill(t3), faintest)
+  )
+}
 
 /*
  * The chevrons span y 20 to 85, so they sit 2.5 below the middle; the shift
  * centres them. `scale` shrinks the mark about the centre, for Android's
  * adaptive icon, whose mask crops the outer third.
  */
-const svg = ({ tones, background, scale = 1 }) => {
+const svg = ({ tones, background, under = background, scale = 1 }) => {
   const shift = 50 - 50 * scale
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${SIZE}" height="${SIZE}">`,
     background ? `<rect width="100" height="100" fill="${background}"/>` : '',
-    `<g transform="translate(${shift} ${shift - 2.5 * scale}) scale(${scale})">${mark(tones)}</g>`,
+    `<g transform="translate(${shift} ${shift - 2.5 * scale}) scale(${scale})">${mark(tones, under)}</g>`,
     '</svg>',
   ].join('')
 }
@@ -42,16 +71,17 @@ const DARK = ['#8ab0ff', '#5b85e8', '#3d63c4']
 const TINTED = ['#ffffff', '#b3b3b3', '#808080']
 const SPLASH_LIGHT = ['#1d4ed8', '#3b6ef0', '#7ea2f7']
 
-// The splash draws the mark alone: the page colour is the plugin's backgroundColor.
+// `under` is the colour the mark sits on when the image has no background of its own.
 const ICONS = {
   icon: { tones: LIGHT, background: '#1d4ed8' },
   'icon-dark': { tones: DARK, background: '#0f0f11' },
   // Expo flattens a tinted icon onto white, which would erase the white chevron; Apple's template is black.
   'icon-tinted': { tones: TINTED, background: '#000000' },
-  'adaptive-icon': { tones: LIGHT, scale: 0.72 },
+  'adaptive-icon': { tones: LIGHT, under: '#1d4ed8', scale: 0.72 },
   'adaptive-icon-monochrome': { tones: TINTED, scale: 0.72 },
-  splash: { tones: SPLASH_LIGHT },
-  'splash-dark': { tones: DARK },
+  // The splash draws the mark alone, on the plugin's backgroundColor.
+  splash: { tones: SPLASH_LIGHT, under: '#ffffff' },
+  'splash-dark': { tones: DARK, under: '#0f0f11' },
 }
 
 const chunk = (type, data) => {
