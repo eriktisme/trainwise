@@ -1,6 +1,12 @@
+import {
+  PainArea as Areas,
+  PainSeverity as Severities,
+  painEasingOf,
+} from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import { checkPlan } from './check'
+import { dayNumber } from './days'
 import { goalEvent, input, workoutsOf } from './examples'
 import type { PainArea, PainReport, PainSeverity } from './inputs'
 import { easePain, type PainChange, painEasings } from './pain'
@@ -49,6 +55,25 @@ describe('easing the coming days after pain', () => {
         .map(({ after }) => after?.reasons.at(-1))
     ).toEqual([confirm])
     expect(checkPlan(pained, plan)).toEqual([])
+  })
+
+  it('matches the copy the phone words its advice from, in @repo/contracts', () => {
+    const reports = Areas.options.flatMap((area) =>
+      Severities.options.flatMap((severity) =>
+        [false, true].map((changesMovement) =>
+          report({ area, severity, changesMovement })
+        )
+      )
+    )
+
+    for (const each of reports) {
+      const [easing] = painEasings([each])
+      expect({
+        restriction: easing?.restriction,
+        days: dayNumber(easing?.until ?? '') - dayNumber(each.reportedOn) + 1,
+        seeAProfessional: easing?.seeAProfessional,
+      }).toEqual(painEasingOf(each))
+    }
   })
 
   it('lengthens a Restriction when pain is reported again, and never lifts it', () => {

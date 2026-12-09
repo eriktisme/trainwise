@@ -1,0 +1,101 @@
+import {
+  type PainArea,
+  painEasingOf,
+  type PainSeverity,
+  type ReportPain,
+} from '@repo/contracts'
+
+/** Each place it may hurt, as the form offers it: where, never what it is. */
+export const AREA_NAMES: Readonly<Record<PainArea, string>> = {
+  'foot-ankle': 'Foot or ankle',
+  'shin-calf': 'Shin or calf',
+  knee: 'Knee',
+  thigh: 'Thigh',
+  hip: 'Hip',
+  back: 'Back',
+  'upper-body': 'Upper body',
+  chest: 'Chest',
+}
+
+export const SEVERITY_CHOICES: readonly {
+  readonly value: PainSeverity
+  readonly title: string
+  readonly detail: string
+}[] = [
+  {
+    value: 'mild',
+    title: 'Mild',
+    detail: 'I notice it, but I can train as usual',
+  },
+  {
+    value: 'moderate',
+    title: 'Moderate',
+    detail: 'It gets worse when I train, or I hold back',
+  },
+  {
+    value: 'severe',
+    title: 'Severe',
+    detail: 'It stops me training, or hurts when I rest',
+  },
+]
+
+export type PainReported = Pick<
+  ReportPain,
+  'area' | 'severity' | 'changesMovement'
+>
+
+/** What to do, in fixed words that name no condition, worked out on the phone so it shows with no signal. */
+export interface PainAdvice {
+  /** True when it says to stop training and see a professional. */
+  readonly stop: boolean
+  /** "You told TrainWise: knee, moderate, you move as usual." */
+  readonly told: string
+  readonly title: string
+  readonly body: string
+  /** Said first and plainly when the pain may need help now, such as in the chest. */
+  readonly urgent: string | undefined
+  readonly today: string
+}
+
+const LATER =
+  'If it still hurts in a week, or it gets worse, see a doctor or physiotherapist.'
+
+const whyStop = ({ area, severity }: PainReported): string => {
+  if (area === 'chest') return 'You said it is in your chest.'
+  if (severity === 'severe') return 'You said the pain is severe.'
+  return 'You said it changes how you move.'
+}
+
+export const painAdvice = (report: PainReported): PainAdvice => {
+  const { restriction, days } = painEasingOf(report)
+  const told = `You told TrainWise: ${AREA_NAMES[report.area].toLowerCase()}, ${report.severity}, ${report.changesMovement ? 'it changes how you move' : 'you move as usual'}.`
+  if (restriction === 'no-training')
+    return {
+      stop: true,
+      told,
+      title: 'Stop training, and see a professional',
+      body: `${whyStop(report)} Rest until a doctor or physiotherapist has looked at it, even if your plan still shows a workout.`,
+      urgent:
+        report.area === 'chest'
+          ? 'If it came on suddenly, or you feel short of breath, dizzy or faint, call your local emergency number now.'
+          : undefined,
+      today: 'No training today.',
+    }
+  if (restriction === 'no-running')
+    return {
+      stop: false,
+      told,
+      title: `Rest from running for ${days} days`,
+      body: `Easy cycling is fine, as long as it does not hurt. ${LATER}`,
+      urgent: undefined,
+      today: 'No running today.',
+    }
+  return {
+    stop: false,
+    told,
+    title: `Keep it easy for ${days} days`,
+    body: `Only easy sessions, and stop if it hurts more. ${LATER}`,
+    urgent: undefined,
+    today: 'Only easy training today, or rest.',
+  }
+}
