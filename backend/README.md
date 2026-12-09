@@ -145,6 +145,7 @@ AI_GATEWAY_TOKEN=...   # an API token with AI Gateway Run, sent as cf-aig-author
 ```
 
 The deploy creates the gateway, with authentication on and logging and caching off; adding the Anthropic key to it is done by hand, as [`first_deploy.md`](first_deploy.md) describes.
+Alchemy cannot yet turn on the gateway's BYOK only setting, so that is done by hand too: without it, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 The spend cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only `CLAUDE_URL`.
 
 Locally and in tests `CLAUDE_URL` points at the fake Claude, which the same `intervals` Worker serves at `/anthropic/v1/messages`, so nothing calls the model or spends on it.
@@ -520,6 +521,19 @@ The repository's `.mcp.json` gives Claude Code a Cloudflare connection of its ow
 It is kept apart from any Cloudflare connection you use for other work, because each connection signs in to the accounts it was allowed when it was set up.
 The first time, run `/mcp` in Claude Code, choose `cloudflare-trainwise`, and in the browser allow only the account TrainWise deploys to.
 Where the consent screen lets you choose permissions, give it read access only: an agent reads logs through it, and a deploy only ever happens through the Deploy workflow.
+
+### Checking the Coach after a deploy
+
+The tests use the fake Claude, so a few things are seen only against production.
+On 9 December 2026, one conversation of three messages, signed in through a one-time Clerk sign-in ticket, confirmed these:
+
+- The gateway passes each call to Claude Opus 5.5 with the stored Provider Key, and the Coach answers in 7 to 11 seconds.
+- The prompt cache is read on later messages of a Conversation: the Claude Console's usage showed cache-read tokens for `claude-opus-5-5`.
+- A call answered by any model other than Opus 5.5 is no longer possible, since the Coach sends no server-side fallback.
+
+Not yet seen: raising the effort part-way through a turn, which needs a message the Coach drafts a Proposal for, and whether the cache survives it.
+The gateway logs nothing for a call that succeeds, as its logging is off, so cache use is read in the Claude Console, not in Cloudflare.
+Clerk's Backend API makes sessions only on a development instance, so a scripted sign-in on production redeems a sign-in ticket through the Frontend API instead.
 
 ## Edge rules and budgets
 
