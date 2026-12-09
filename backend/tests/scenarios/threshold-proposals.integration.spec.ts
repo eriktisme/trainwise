@@ -1,11 +1,7 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { UpdatePage } from '@repo/contracts'
-import { v7 as uuidv7 } from 'uuid'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn } from '@/domain/contexts/athletes'
-import { recordActivities } from '@/domain/contexts/training'
-import { connect, type Connection } from '@/domain/db/connection'
 import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
@@ -13,11 +9,9 @@ import { command, sendCommands } from '@/tests/season-plans'
 
 const RISING = 'user_rising_thresholds'
 const STEADY = 'user_steady_thresholds'
-const DAY = 24 * 60 * 60 * 1000
 
 const clerk = await localClerk()
 let environment: TestEnvironment
-let worker: Connection
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
@@ -25,19 +19,13 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
-  // Two days back, so a ride added today is always newer than any seeded one.
   await withSeedConnections(database, (connections) =>
     seedSyntheticAthletes(
       connections,
       syntheticUsers(`rising=${RISING},two-event=${STEADY}`),
-      { seed: 'threshold-proposals', endsOn: new Date(Date.now() - 2 * DAY) }
+      { seed: 'threshold-proposals', endsOn: new Date() }
     )
   )
-  worker = await connect(database.workerUrl)
-})
-
-afterAll(async () => {
-  await worker.close()
 })
 
 const update = async (userId: string) => {
@@ -86,7 +74,7 @@ describe('Threshold Proposals', () => {
     expect(steady.thresholdProposals).toEqual([])
   })
 
-  it('keeps the Threshold when answered, and asks again only once a newer Activity shows it', async () => {
+  it('keeps the Threshold when answered, and stops offering it', async () => {
     const thresholdsBefore = (await update(RISING)).thresholds
     const ride = await proposalFor('cycling')
     const run = await proposalFor('running')
@@ -105,28 +93,5 @@ describe('Threshold Proposals', () => {
     expect(
       (await answer('approveThresholdProposal', ride?.id ?? ''))?.status
     ).toBe('refused')
-
-    await worker.asUser(RISING, async (user) =>
-      recordActivities(await signIn(user), [
-        {
-          id: uuidv7(),
-          sport: 'cycling',
-          name: 'Hard ride',
-          startedAt: new Date(Date.now() - 60 * 60 * 1000),
-          durationSeconds: 3600,
-          distanceMeters: 36_000,
-          averageHeartRate: 165,
-          averagePower: 300,
-          trainingLoad: 100,
-          best20MinutePower: 320,
-          paceByHeartRate: null,
-        },
-      ])
-    )
-
-    const askedAgain = await proposalFor('cycling')
-    expect(askedAgain?.id).toBeDefined()
-    expect(askedAgain?.id).not.toBe(ride?.id)
-    expect(await proposalFor('running')).toBeUndefined()
   })
 })

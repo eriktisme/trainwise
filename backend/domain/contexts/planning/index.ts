@@ -1,8 +1,13 @@
-import { currentAthlete, timeZoneOf } from '@/domain/contexts/athletes'
+import {
+  currentAthlete,
+  type MirroredThresholds,
+  thresholdsOf,
+  timeZoneOf,
+} from '@/domain/contexts/athletes'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
-import type { Reason } from '@/domain/engine'
+import type { Reason, SeasonPlan } from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import {
@@ -156,9 +161,10 @@ const thresholdProposalPortsFor = (
   athlete: AthleteScope
 ): ThresholdProposalPorts => {
   const ports = proposalPortsFor(athlete)
+  const inputOf = thresholdsInputOf(athlete)
   return {
     answers: postgresAthletesThresholdAnswers(athlete),
-    inputFor: thresholdsInputOf(athlete),
+    inputFor: async (today) => inputOf(today, await thresholdsOf(athlete)),
     currentPlan: async () => (await ports.seasonPlans.current())?.plan ?? null,
     today: ports.today,
     idOf: (likely) => thresholdProposalIdOf(athlete.athleteId, likely),
@@ -167,10 +173,21 @@ const thresholdProposalPortsFor = (
 
 /**
  * Each Threshold that recent Activities show has likely moved, not answered
- * since its newest evidence, as an Update carries them.
+ * since its newest evidence, as an Update carries them, from the Thresholds
+ * and current Season Plan the Update already read.
  */
-export const thresholdProposalsOf = (athlete: AthleteScope) =>
-  thresholdProposalCases.thresholdProposals(thresholdProposalPortsFor(athlete))
+export const thresholdProposalsOf = (
+  athlete: AthleteScope,
+  read: {
+    readonly thresholds: MirroredThresholds | undefined
+    readonly currentPlan: SeasonPlan | null
+  }
+) =>
+  thresholdProposalCases.thresholdProposals({
+    ...thresholdProposalPortsFor(athlete),
+    inputFor: (today) => thresholdsInputOf(athlete)(today, read.thresholds),
+    currentPlan: async () => read.currentPlan,
+  })
 
 /**
  * The safety rule for pain, and the only way in for it: the `reportPain`

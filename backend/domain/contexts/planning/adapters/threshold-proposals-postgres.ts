@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-import { thresholdsOf } from '@/domain/contexts/athletes'
+import type { MirroredThresholds } from '@/domain/contexts/athletes'
 import { measuredActivitiesBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import {
@@ -57,8 +57,10 @@ const dayOf = (moment: Date) => moment.toISOString().slice(0, 10)
  */
 export const thresholdsInputOf =
   (athlete: AthleteScope) =>
-  async (today: string): Promise<ThresholdsInput | null> => {
-    const thresholds = await thresholdsOf(athlete)
+  async (
+    today: string,
+    thresholds: MirroredThresholds | undefined
+  ): Promise<ThresholdsInput | null> => {
     if (thresholds === undefined) return null
     const activities = await measuredActivitiesBetween(
       athlete,

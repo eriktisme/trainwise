@@ -1,12 +1,13 @@
 import { v5 as uuidv5 } from 'uuid'
 
-import type {
-  Day,
-  EnduranceWorkout,
-  LikelyThreshold,
-  SeasonPlan,
-  Step,
-  ThresholdMeasure,
+import {
+  AGREEING_DAYS,
+  type Day,
+  type EnduranceWorkout,
+  type LikelyThreshold,
+  type SeasonPlan,
+  type Step,
+  type ThresholdMeasure,
 } from '@/domain/engine'
 
 import { keyedWorkoutsOf } from './workouts'
@@ -30,21 +31,21 @@ export interface ThresholdAnswer {
   readonly answer: 'approved' | 'declined'
 }
 
-/** Its ID, made from what it proposes and the Activities that show it, so newer evidence is a new Threshold Proposal. */
+/** The day of its newest evidence. */
+export const evidenceThroughOf = (likely: LikelyThreshold): Day =>
+  likely.evidence[0]?.on ?? ''
+
+/** Its ID, from the Threshold and its newest evidence, so it holds while older evidence ages out and a newer day makes a new one. */
 export const thresholdProposalIdOf = (
   athleteId: string,
   likely: LikelyThreshold
 ): string =>
   uuidv5(
-    `trainwise:${athleteId}:threshold:${likely.sport}:${likely.measure}:${likely.likely}:${likely.evidence.map(({ activityId }) => activityId).join(',')}`,
+    `trainwise:${athleteId}:threshold:${likely.sport}:${likely.measure}:${evidenceThroughOf(likely)}`,
     THRESHOLD_PROPOSAL_NAMESPACE
   )
 
-/** The day of its newest evidence. */
-export const evidenceThroughOf = (likely: LikelyThreshold): Day =>
-  likely.evidence[0]?.on ?? ''
-
-/** Whether an earlier answer covers it: TrainWise asks again only once an Activity after that answer's evidence shows it. */
+/** Whether an earlier answer covers it: TrainWise asks again only once as many days after that answer's evidence show the move as it took to propose it. */
 export const isAnswered = (
   likely: LikelyThreshold,
   answers: readonly ThresholdAnswer[]
@@ -53,7 +54,8 @@ export const isAnswered = (
     (answer) =>
       answer.sport === likely.sport &&
       answer.measure === likely.measure &&
-      answer.evidenceThrough >= evidenceThroughOf(likely)
+      likely.evidence.filter(({ on }) => on > answer.evidenceThrough).length <
+        AGREEING_DAYS
   )
 
 const stepsOf = ({ warmUp, main, coolDown }: EnduranceWorkout): Step[] => [

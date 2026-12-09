@@ -312,7 +312,7 @@ Its input is the Athlete's today, each Sport's Thresholds with the day they were
 - **How sure.** 3 or 4 agreeing days make TrainWise moderately sure, `moderate`, and 5 or more highly sure, `high`.
 - **What it moves.** Each likely Threshold carries the Activities that show it, newest first, and each of its Zones' ceilings in the Athlete's own numbers before and after.
 
-It plans nothing, so it needs no new engine version, as [Changing a Workout by hand](#changing-a-workout-by-hand) says of options; its golden file, below, is how a changed decision is approved.
+It plans nothing, but a Threshold Proposal's answer stores the engine version so the decision can be replayed, so its golden file, below, is part of the fingerprint and a changed decision bumps the version, as for a plan.
 Running power, heart-rate Thresholds and a first Threshold for a Sport without one are left out until a slice needs them.
 
 ## Explaining itself
@@ -380,6 +380,7 @@ The owner approved these decisions, which the sections above describe:
 - No long session before a B race in its Week.
 - Busy time off resuming normally, with 3 easy days only when the Athlete asks to ease back in.
 - A change that only takes load away never refused for a later Week's load limit; the later Weeks are trimmed so the load builds back gradually instead.
+- A moved Threshold: at least 3 days within the last 42, since it was last set, each at least 3% past it, the third strongest day's value, highly sure from 5 days, 95% of a ride's best 20 minutes, 10 minutes at the threshold heart rate for a run's pace, and threshold power only ever moving up.
 
 Every other coaching number is a documented default, chosen within what the sources give or, where they give nothing, conservatively.
 They stand until the owner revisits them, and any change goes through the [golden scenarios](#golden-scenarios) and a new engine version.
@@ -404,7 +405,6 @@ They stand until the owner revisits them, and any change goes through the [golde
 | Strength weight                              | Two reps in reserve: a cue without history, and with it the weight that leaves them, by Epley's estimate from sets of 1 to 10 reps, at most the heaviest lifted, rounded down to 2.5 kg | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate             |
 | Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                                                        | The two to three minutes common for heavy compound lifts; our choice for the rest      |
 | A Workout shortened or eased by hand         | An easy or long session to two thirds, at least 30 minutes; a hard one to its Template's shortest; an easy one in place of a hard one; strength to 30 minutes                           | Our choice                                                                             |
-| A moved Threshold                            | 3 days within 42, since it was last set, each at least 3% past it; the third strongest day's value; highly sure from 5 days; 10 minutes at the threshold heart rate for a run's pace    | Coggan and Allen for 95% of a best 20 minutes; the rest is our choice                  |
 
 ## Golden scenarios
 
@@ -418,9 +418,9 @@ Frozen, so a change to the simulator never changes a golden plan; only a change 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
 A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the fingerprint, since no Version holds options.
 
-`golden/thresholds.spec.ts` renders the likely Thresholds of two Synthetic Athletes into `golden/thresholds.txt`, from the last six weeks of their seasons frozen in `golden/inputs/thresholds.json`.
+`golden/thresholds.ts` renders the likely Thresholds of two Synthetic Athletes into `golden/plans/thresholds.txt`, from the last six weeks of their seasons frozen in `golden/inputs/thresholds.json`.
 `rising` gets 8% faster and stronger over its season while its Thresholds stay as set, so both its Thresholds move; `one-good-day` is the steady two-event Athlete with one ride far above the rest, which moves nothing.
-It is approved the same way as the options, and is not part of the fingerprint either.
+The fingerprint covers it like a plan, since a stored answer names the engine version it was worked out under.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
 A change that alters any decision fails the spec until it is approved:
@@ -458,7 +458,7 @@ All of them are unit tests, with no database.
 - `options.spec.ts` tests the Workout Options, through `optionsFor`, and `build-back.spec.ts` building back gradually.
 - `pain.spec.ts` tests Pain Reports through `planSeason`, `painEasings` and `easePain`.
 - `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
-- `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, which the fingerprint covers too.
+- `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, and `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, both of which the fingerprint covers too.
 
 ## What it leaves out
 

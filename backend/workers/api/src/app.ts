@@ -388,12 +388,13 @@ v1.get('/updates', updatesBudget, async (c) => {
       after.position,
       UPDATE_PAGE_SIZE
     )
+    const held = await thresholdsOf(scope)
     return {
       timeZone: keptZone,
       athleteId: scope.athleteId,
       stored: page,
       imported: await intervalsImportOf(scope),
-      thresholds: await thresholdsOf(scope),
+      thresholds: held,
       goalEvents: await goalEventsOf(scope),
       availability: await availabilityOf(scope),
       chosenSports: await chosenSportsOf(scope),
@@ -411,7 +412,10 @@ v1.get('/updates', updatesBudget, async (c) => {
       // Evidence still arrives while an Import runs, so only the last page carries them.
       thresholdProposals: page.hasMore
         ? null
-        : await thresholdProposalsOf(scope),
+        : await thresholdProposalsOf(scope, {
+            thresholds: held,
+            currentPlan: plans.current?.plan ?? null,
+          }),
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.

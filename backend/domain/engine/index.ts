@@ -22,6 +22,7 @@ export {
 export { planSeason } from './plan-season'
 export { renderPlan } from './render'
 export {
+  AGREEING_DAYS,
   type LikelyThreshold,
   likelyThresholds,
   MEASURE_OF,

@@ -45,7 +45,7 @@ const REFUSALS = {
   'option not offered':
     'That change no longer fits your plan, so it was not proposed.',
   'threshold proposal not found':
-    'Your recent training no longer shows this Threshold, so nothing was answered.',
+    'Newer training has replaced this Threshold, or no longer shows it, so nothing was answered. Look at the newest one instead.',
   'threshold proposal approved': 'You already approved this Threshold.',
   'threshold proposal declined': 'You already declined this Threshold.',
 } as const
