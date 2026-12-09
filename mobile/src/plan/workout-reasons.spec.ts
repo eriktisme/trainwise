@@ -63,4 +63,33 @@ describe('why a Workout is in the plan, in words', () => {
     expect(trains).toHaveLength(1)
     expect(trains[0]).not.toContain(gone)
   })
+
+  it('claims a Goal Event only where it is one, and freshness only with a day between', () => {
+    const bRace = '0193a5d0-0000-7000-8000-000000000004'
+    const { trains } = workoutReasonLines(
+      [
+        purpose(MARATHON),
+        { code: 'goal-event', params: { goalEvent: bRace, priority: 'B' } },
+        { code: 'goal-event', params: { goalEvent: MARATHON, priority: 'A' } },
+      ],
+      facts
+    )
+    const { effort } = workoutReasonLines(
+      [
+        { code: 'long-capped', params: { most: 75 } },
+        { code: 'long-capped', params: { most: 180, goalEvent: MARATHON } },
+      ],
+      facts
+    )
+    const { day } = workoutReasonLines(
+      [{ code: 'hard-days-apart', params: { days: 1 } }],
+      facts
+    )
+
+    expect(trains[1]).not.toMatch(/builds towards/)
+    expect(trains[2]).toMatch(/builds towards/)
+    expect(effort[0]).not.toMatch(/goal event needs|Autumn marathon/)
+    expect(effort[1]).toContain('Autumn marathon')
+    expect(day[0]).not.toMatch(/fresh/)
+  })
 })

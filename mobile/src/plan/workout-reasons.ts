@@ -123,6 +123,10 @@ export const workoutReasonLines = (
       : `your time off from ${day(found.startsOn)}`
   }
 
+  // The Goal Event the Workout's Week builds towards, which a B or C race inside it is not.
+  const anchor = reasons.find(({ code }) => code === 'purpose')?.params
+    .goalEvent
+
   const WORDS: Readonly<
     Record<string, readonly [Group, (params: Params) => string]>
   > = {
@@ -139,7 +143,7 @@ export const workoutReasonLines = (
     'goal-event': [
       'trains',
       (p) =>
-        `This is ${event(p)}, ${PRIORITY_WORDS[text(p, 'priority') as Priority] ?? 'a'} event, which your plan builds towards.`,
+        `This is ${event(p)}, ${PRIORITY_WORDS[text(p, 'priority') as Priority] ?? 'a'} event${p.goalEvent === anchor ? ', which your plan builds towards' : ''}.`,
     ],
     'hard-session': [
       'trains',
@@ -156,7 +160,7 @@ export const workoutReasonLines = (
     'long-session': [
       'trains',
       (p) =>
-        `The long session of the week, about ${percent(count(p, 'share'))} of its time in this sport.`,
+        `The long session of the week, aiming at about ${percent(count(p, 'share'))} of its time in this sport.`,
     ],
     'easy-session': [
       'trains',
@@ -186,7 +190,9 @@ export const workoutReasonLines = (
     'hard-days-apart': [
       'day',
       (p) =>
-        `It is ${days(count(p, 'days'))} from your nearest other hard day, long session or goal event, so you come to it fresh.`,
+        count(p, 'days') < 2
+          ? 'It sits next to a long session or goal event, as close as your days allow.'
+          : `It is ${days(count(p, 'days'))} from your nearest other hard day, long session or goal event, so you come to it fresh.`,
     ],
     'strength-on-hard-day': [
       'day',
@@ -238,16 +244,18 @@ export const workoutReasonLines = (
       (p) => {
         const share = count(p, 'share')
         return share > 1
-          ? `This week aims ${percent(share - 1)} above your recent training, which sets how long it is.`
+          ? `This week aims ${percent(share - 1)} above your training level, which sets how long it is.`
           : share === 1
             ? 'This week holds your training level, which sets how long it is.'
-            : `This week aims for ${percent(share)} of your usual training, which sets how long it is.`
+            : `This week aims for ${percent(share)} of your training level, which sets how long it is.`
       },
     ],
     'long-capped': [
       'effort',
       (p) =>
-        `Held at ${count(p, 'most')} minutes, as long as your goal event needs.`,
+        p.goalEvent === undefined
+          ? `Held at ${count(p, 'most')} minutes, the most for a long session without a goal event in this sport.`
+          : `Held at ${count(p, 'most')} minutes, as long as ${event(p)} needs.`,
     ],
     'work-capped': [
       'effort',
