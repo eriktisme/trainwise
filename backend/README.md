@@ -120,6 +120,13 @@ It stays on the fake one even when `backend/.env` holds `INTERVALS_CLIENT_ID` an
 To use the real one locally, also add `INTERVALS=real` to `backend/.env` and restart the backend.
 A test environment always uses the fake one, whatever `backend/.env` says, because the manifest's `testSettings` mark it as a test.
 
+## Hevy
+
+Athletes connect Hevy by pasting an API key, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, so TrainWise registers nothing with Hevy.
+Both Workers get Hevy's address as `HEVY_URL`, `https://api.hevyapp.com` deployed, and seal and open the key with the same `PROVIDER_TOKEN_KEY`.
+Locally and in tests `HEVY_URL` points at the fake Hevy, which the same `intervals` Worker serves, and which knows the key `fake-hevy-key`.
+To use the real Hevy locally, add `HEVY=real` to `backend/.env` and restart the backend; Hevy's API may need the account to have Hevy Pro.
+
 ## Contexts
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.
@@ -275,7 +282,7 @@ User, tags, extra data, the log entry, the fingerprint, request headers, the bod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-It handles nine kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, `deliver workouts`, which sends the approved Workouts of the next seven days to the Athlete's Intervals.icu calendar, as [Sending Workouts to the watch](domain/contexts/providers/README.md#sending-workouts-to-the-watch) describes, `match activities`, which matches the Athlete's Activities to their Workouts, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, and `noop`, which does nothing and exists for the tests.
+It handles ten kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, `deliver workouts`, which sends the approved Workouts of the next seven days to the Athlete's Intervals.icu calendar, and their next strength sessions to Hevy, as [Sending Workouts to the watch](domain/contexts/providers/README.md#sending-workouts-to-the-watch) describes, `sync hevy workouts`, which reads the workouts the Athlete finished in Hevy, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, `match activities`, which matches the Athlete's Activities to their Workouts, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, and `noop`, which does nothing and exists for the tests.
 
 ### The outbox
 
@@ -345,9 +352,10 @@ Its fourth step keeps Thresholds current: it records a `sync thresholds` message
 It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
 Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
 Its fifth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each.
-Its sixth does it for [sending Workouts](domain/contexts/providers/README.md#sending-workouts-to-the-watch), with a `deliver workouts` message each, so the seven days sent move on with the date.
-Its seventh does it for [matching](domain/contexts/training/README.md#matching-activities-to-workouts), with a `match activities` message each, so a Workout whose day ended with no Activity is marked missed, and the last relays them all.
-The Thresholds, catch-up and Delivery steps leave out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection).
+Its sixth does it for [sending Workouts](domain/contexts/providers/README.md#sending-workouts-to-the-watch), with a `deliver workouts` message each for every real Athlete connected to Intervals.icu or Hevy, so the seven days sent move on with the date.
+Its seventh does it for [reading Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy), with a `sync hevy workouts` message each for every real Athlete connected to Hevy.
+Its eighth does it for [matching](domain/contexts/training/README.md#matching-activities-to-workouts), with a `match activities` message each, so a Workout whose day ended with no Activity is marked missed, and the last relays them all.
+The Thresholds, catch-up, Delivery and Hevy steps leave out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection).
 The matching step instead asks for every real Athlete with an approved Season Plan, connected or not, since a Workout can be missed without a Connection; `trainwise_jobs` reads of `planning` only who approved one.
 
 ### The jobs Worker's login and roles
@@ -516,11 +524,11 @@ Applying them needs the deploy token's Zone WAF Edit and Bot Management Edit per
 
 Each costly operation has a budget per signed-in athlete, counted by a Workers Rate Limiting binding keyed by their Clerk user ID, and declared under `ratelimits` in `workers/api/wrangler.json`:
 
-| Binding           | Routes                                                                          | Budget      |
-| ----------------- | ------------------------------------------------------------------------------- | ----------- |
-| `UPDATES_LIMIT`   | `GET /v1/updates`                                                               | 60 a minute |
-| `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands                          | 60 a minute |
-| `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu, and erasing an account, four routes | 10 a minute |
+| Binding           | Routes                                                                                 | Budget      |
+| ----------------- | -------------------------------------------------------------------------------------- | ----------- |
+| `UPDATES_LIMIT`   | `GET /v1/updates`                                                                      | 60 a minute |
+| `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands                                 | 60 a minute |
+| `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu or Hevy, and erasing an account, six routes | 10 a minute |
 
 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.

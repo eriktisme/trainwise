@@ -31,6 +31,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
 - `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, or that the Connection was lost and when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
+  `HevyConnection` is the same for Hevy, `ConnectHevy` carries the API key the Athlete pasted, and `HevyRefusal` says whether Hevy refused the key or did not answer.
 - `src/commands.ts`: `Command`, one change the Athlete made on the phone, `COMMAND_PAYLOADS`, each Command's name and the shape of its payload, and what `POST /v1/commands` takes and answers.
 - `src/index.ts`: everything the package exports.
 
@@ -84,7 +85,7 @@ A Version never changes once drafted, so matching IDs mean the phone has it all;
 A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.
 An API older than the field leaves it out, and the phone keeps what it has.
 
-Every page also carries `deliveries`, each Workout TrainWise sent to Intervals.icu, by the Workout's ID, with its day, `sending`, `sent` or `failed`, why it failed, and when it last changed.
+Every page also carries `deliveries`, each Workout TrainWise sent to Intervals.icu, or as a strength routine to Hevy, by the Workout's ID, with its day, `sending`, `sent` or `failed`, why it failed, and when it last changed.
 They come whole rather than as changes, since only the coming week's are kept and each changes several times while it is sent, and a Delivery forgotten once its day has passed simply stops arriving.
 A status or a reason is any short word, so a new one never stops an older phone's Update.
 

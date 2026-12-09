@@ -38,6 +38,7 @@ sequenceDiagram
    If Intervals.icu does not answer, or the budget is spent for more than 5 seconds, nothing is deleted and the API answers 503 `unavailable` with `Retry-After`, so the token is still there to revoke on the retry.
    A request that will not wait that long reserves nothing, so it costs no Import a request.
    So while Intervals.icu is down, however long, every retry answers 503 and nothing is erased; the Athlete's rows stay whole until it answers again.
+   Then, if the Athlete connected Hevy, it renames and empties the two routines TrainWise made there, best effort: Hevy's API cannot revoke a key, so a Hevy that does not answer never holds erasing up, and the Athlete deletes the key in Hevy.
 3. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
    The same transaction adds the User to `athletes.erased_users`, so a request still carrying their session makes them no new Athlete, as [what is guaranteed](#what-is-guaranteed) explains.
@@ -81,10 +82,11 @@ Only the jobs Worker's login holds it, with `INHERIT FALSE`, and takes it for th
 
 Nothing about the Athlete at Clerk, at Intervals.icu, which no longer lists TrainWise, or in Postgres beyond one day.
 
-- **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, Connection and its sealed token, Import progress, the Workouts sent to their watch, where each stands and the lease of the run sending them, the ledger of Commands they sent, their outbox messages or the handled records of those.
+- **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, Connections and their sealed Intervals.icu token and Hevy key, Import progress, the Workouts sent to their watch and to Hevy, the IDs of their Hevy routines, where each stands and the lease of the run sending them, the ledger of Commands they sent, their outbox messages or the handled records of those.
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.
   There are no anonymous counters, since nothing yet needs them.
 - **The Athlete's Intervals.icu calendar.** The planned Workouts and races TrainWise put there for days still to come are deleted before the token is revoked, in the same step, so a 503 and the retry delete what is left; those of days that may already be past stay, as the Athlete's own record, as [`providers`](../contexts/providers/README.md#sending-workouts-to-the-watch) describes.
+- **The Athlete's Hevy account.** The two routines TrainWise made stay, renamed `TrainWise: disconnected` and emptied when Hevy answers, with the workouts the Athlete logged, which were always theirs; the API key stays in Hevy until the Athlete deletes it.
 - **Webhooks.** An Intervals.icu webhook that arrives after the erasure names an account no Connection holds any more, so it records nothing.
 - **Messages in flight.** A message relayed to Cloudflare's queue before the erasure still arrives, carrying the Athlete's ID and nothing else; its handler finds no Athlete through `asRealAthlete` and does nothing.
   Its handled record holds only the message's own random ID, and the nightly run forgets it after 14 days.
