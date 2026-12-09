@@ -73,9 +73,10 @@ export const UpdatePage = z.object({
   missedWorkouts: z.array(MissedWorkout).optional(),
   /**
    * Every Proposal the Athlete may still approve, whole on every page, so
-   * one answered or outdated simply stops arriving; absent from an older API.
+   * one answered or outdated simply stops arriving, the 20 oldest at most;
+   * absent from an older API.
    */
-  proposals: z.array(Proposal).optional(),
+  proposals: z.array(Proposal).max(20).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

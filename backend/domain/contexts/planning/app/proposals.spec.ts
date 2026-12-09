@@ -7,7 +7,27 @@ import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
 import { keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
-import { approveProposal, declineProposal, draftProposal } from './proposals'
+import {
+  approveProposal,
+  declineProposal,
+  draftProposal,
+  waitingProposals,
+} from './proposals'
+
+// A plan made before the Athlete added Friday to their days, so a ride can move there.
+const withFriday = (overrides: Partial<PlanInput> = {}): PlanInput => {
+  const { availability } = input()
+  return input({
+    availability: {
+      ...availability,
+      preferredDays: [
+        ...availability.preferredDays,
+        { day: 'friday', times: ['morning'] },
+      ],
+    },
+    ...overrides,
+  })
+}
 
 const inMemory = () => {
   const plan = planSeason(input())
@@ -16,7 +36,7 @@ const inMemory = () => {
     basedOnId: null,
     // Older than the engine now, as a Version approved before an upgrade is.
     engineVersion: '0.0.0',
-    input: input(),
+    input: withFriday(),
     plan,
     draftedAt: new Date(0),
   }
@@ -24,11 +44,12 @@ const inMemory = () => {
   const approved = ['first']
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
   // What the Athlete's inputs are now, which a test changes as the Athlete would.
-  const inputs: { now: PlanInput } = { now: input() }
+  const inputs: { now: PlanInput } = { now: withFriday() }
+  const days = { today: '2027-01-04' }
   const ports: ProposalPorts = {
     inputFor: async () => inputs.now,
     now: () => new Date('2027-01-04T08:00:00Z'),
-    today: async () => '2027-01-04',
+    today: async () => days.today,
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -47,13 +68,18 @@ const inMemory = () => {
       add: async (proposal) => {
         proposals.push({ ...proposal, draftedAt: new Date(0), answer: null })
       },
+      waiting: async (draftedAgainstId) =>
+        proposals.filter(
+          (each) =>
+            each.draftedAgainstId === draftedAgainstId && each.answer === null
+        ),
       answer: async (id, answer) => {
         const found = proposals.find((each) => each.id === id)
         if (found !== undefined) found.answer = answer
       },
     },
   }
-  return { ports, first, versions, approved, proposals, inputs }
+  return { ports, first, versions, approved, proposals, inputs, days }
 }
 
 const workoutAt = (version: SeasonPlanVersion, key: string): Workout => {
@@ -99,11 +125,15 @@ describe('a Proposal', () => {
     )
   })
 
-  it('is refused, never applied, once another Version was approved after it was drafted', async () => {
+  it('is refused, never applied, once another Version was approved after it was drafted, or once its day has begun', async () => {
     const { ports, first, versions, approved } = inMemory()
     await draftProposal(ports, moveRide(first))
     versions.push({ ...first, id: 'second', basedOnId: 'first' })
     approved.push('second')
+    const late = inMemory()
+    await draftProposal(late.ports, moveRide(late.first))
+    // The ride's own Thursday, when it may already be done.
+    late.days.today = '2027-01-07'
 
     const answer = await approveProposal(ports, 'move-ride')
 
@@ -112,6 +142,9 @@ describe('a Proposal', () => {
       reason: 'proposal moved on',
     })
     expect(versions).toHaveLength(2)
+    expect(await approveProposal(late.ports, 'move-ride')).toMatchObject({
+      reason: 'proposal too late',
+    })
   })
 
   it('declined leaves the Season Plan as it is, and can no longer be approved', async () => {
@@ -150,7 +183,12 @@ describe('a Proposal', () => {
 
   it('is checked against the inputs as they are now, such as time off reported since the plan was approved', async () => {
     const { ports, first, proposals, inputs } = inMemory()
-    inputs.now = input({
+    await draftProposal(ports, { ...moveRide(first), id: 'offered' })
+    expect(await waitingProposals(ports)).toMatchObject([
+      { changes: [{ after: { key: '2027-01-08/0' } }] },
+    ])
+    proposals.length = 0
+    inputs.now = withFriday({
       interruptions: [
         interruption({ startsOn: '2027-01-08', endsOn: '2027-01-08' }),
       ],
@@ -163,12 +201,18 @@ describe('a Proposal', () => {
       violations: [{ code: 'interruption', date: '2027-01-08' }],
     })
     expect(proposals).toEqual([])
+    // One drafted before the time off is no longer offered either.
+    await draftProposal(
+      { ...ports, inputFor: async () => withFriday() },
+      moveRide(first)
+    )
+    expect(await waitingProposals(ports)).toEqual([])
   })
 
   it('once approved after the inputs changed, drafts the plan again on top of it, so the change is never lost', async () => {
     const { ports, first, versions, inputs } = inMemory()
     await draftProposal(ports, moveRide(first))
-    inputs.now = input({
+    inputs.now = withFriday({
       interruptions: [
         interruption({ startsOn: '2027-03-01', endsOn: '2027-03-07' }),
       ],
@@ -197,12 +241,12 @@ describe('a Proposal', () => {
     })
     const past = await draftProposal(ports, {
       id: 'past',
-      changes: [{ before: null, after: { ...ride, date: '2027-01-03' } }],
+      changes: [{ before: null, after: { ...ride, date: '2027-01-04' } }],
       reasons: [],
     })
 
     expect(tooMany).toMatchObject({ reason: 'too large' })
-    expect(past).toMatchObject({ reason: 'in the past' })
+    expect(past).toMatchObject({ reason: 'day begun' })
     expect(proposals).toEqual([])
   })
 })

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { planSeason, type SeasonPlan, type Workout } from '@/domain/engine'
 import { input } from '@/domain/engine/examples'
 
-import { applyChanges } from './proposal'
+import { applyChanges, keyedChangesOf, type WorkoutChange } from './proposal'
 import { keyedWorkoutsOf } from './workouts'
 
 const plan = planSeason(input())
@@ -18,7 +18,7 @@ const workoutAt = (of: SeasonPlan, key: string): Workout => {
 const applied = (...args: Parameters<typeof applyChanges>): SeasonPlan => {
   const changed = applyChanges(...args)
   if (typeof changed === 'string') throw new Error(changed)
-  return changed
+  return changed.plan
 }
 
 describe('changes to a Season Plan', () => {
@@ -48,6 +48,29 @@ describe('changes to a Season Plan', () => {
     expect(workoutAt(shorter, '2027-01-06/0')).toMatchObject({ minutes: 20 })
     expect(workoutAt(shorter, '2027-01-06/1')).toMatchObject(second)
     expect(workoutAt(removed, '2027-01-06/1')).toMatchObject(second)
+
+    // A new Workout takes a place after every one its day used, never the one just freed.
+    const swapped = applied(
+      twoRides,
+      [
+        { before: '2027-01-06/0', after: null },
+        { before: null, after: { ...ride, date: '2027-01-06' } },
+      ],
+      TODAY
+    )
+    expect(
+      keyedWorkoutsOf(swapped)
+        .map(({ key }) => key)
+        .filter((key) => key.startsWith('2027-01-06'))
+    ).toEqual(['2027-01-06/1', '2027-01-06/2'])
+
+    // A moved Workout that carried its key is found where it went.
+    const move: WorkoutChange[] = [
+      { before: '2027-01-06/1', after: { ...second, date: '2027-01-09' } },
+    ]
+    const moved = applyChanges(twoRides, move, TODAY)
+    if (typeof moved === 'string') throw new Error(moved)
+    expect(keyedChangesOf(moved, move)[0]?.after?.key).toBe('2027-01-09/1')
   })
 
   it('never reach past the plan’s last day, even in its last Week', () => {

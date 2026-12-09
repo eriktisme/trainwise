@@ -91,17 +91,18 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
 - **Drafting.** `draftProposal` drafts one against the current Season Plan, for what adapts the plan on the server: the Missed Workout, pain, changing a Workout by hand and the Coach slices.
   The drafter names its ID, so drafting the same Proposal twice keeps one.
   No Command drafts one, so the phone can only approve or decline what TrainWise offers.
-- **Checked before it is offered.** The [Training Engine](../../engine/README.md#checking-a-change)'s `checkChange` checks the plan with the changes made: load limits and hours, hard days apart, Interruptions and their Restrictions, and the easy restart after time off.
+- **Checked before it is offered.** The [Training Engine](../../engine/README.md#checking-a-change)'s `checkChange` checks the plan with the changes made: load limits and hours, hard days apart, the Athlete's days, double days and gym, Interruptions and their Restrictions, and the easy restart after time off.
   It checks them under the Athlete's inputs as they are now, not as the Version read them, so an Interruption or Restriction reported since is kept, and the Proposal stores those inputs.
   One that breaks a rule the plan kept is answered `rejected` with the rules it breaks and is never stored, so it is never offered.
   One that names a Workout the Version does not have, adds one outside the plan's days, or changes nothing is `not drafted`.
-  So is one that reaches a day before the Athlete's today, in the time zone their phone last sent, or with none the day it is furthest east, so a done or matched Workout is never rewritten (`in the past`).
+  So is one that reaches the Athlete's today or a day before it, in the time zone their phone last sent, or with none the day it is furthest east, so a Workout that may be done or matched is never rewritten (`day begun`).
   So is one larger than the contract lets an Update carry, more than 100 changes or 20 reasons or a reason word over 64 characters (`too large`), since one the phone could not read would stop every Update.
 - **Approving.** `approveProposal` makes the next Version: the one it was drafted against with exactly its changes, each Week's Training Load and minutes moved by what it lost and gained.
   It approves that Version the way approving a Draft does, so a real Athlete's approval records `deliver workouts` and `match activities`, and the changed Workouts reach their watch and Hevy.
   The Version's ID comes from the Proposal's, and approving again, as a repeated Command does, changes nothing.
   A Workout's ID comes from its day and place, so a moved Workout gets a new ID and the rest keep theirs.
-  One changed on its own day keeps its place, and every untouched Workout on a day a change took one from keeps the key it had, stored on it, so taking one out never renumbers the rest.
+  One changed on its own day keeps its place, and every untouched Workout on a day a change touched keeps the key it had, stored on it, so a change never renumbers the rest.
+  A new one takes a place after every place its day used, stored on it too, so it never takes the ID, and the Intervals.icu event, of a Workout just removed.
   Approving checks the changes again under the inputs as they are now, and refuses one that breaks a rule as `proposal moved on`, and one for a day that has begun as `proposal too late`.
 - **Stale Proposals.** A Proposal drafted against a Version that is no longer current, such as one approved offline after the Athlete approved a Draft, is refused as `proposal moved on` and never applied.
   Drafting it again against the current Version is the drafter's job, since only it knows what to change.
@@ -110,7 +111,8 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   A Draft waiting when a Proposal is approved could no longer be approved, and a redraft would find the new Version drafted since the change it waits for.
   So when a Draft waited, or the inputs moved on since the base was drafted, approving drafts the whole plan again on top of the new Version, from the inputs as they are now, so no change the Athlete made is lost.
   That Draft makes the whole plan again, without the Proposal's changes.
-- **In the Update.** `proposalsOf` answers the Proposals the Athlete may still approve: drafted against the current Season Plan and not yet answered, oldest first.
+- **In the Update.** `proposalsOf` answers the Proposals the Athlete may still approve, oldest first and at most 20: drafted against the current Season Plan, not yet answered, on days not yet begun, and breaking no rule under the inputs as they are now, since any other would only be refused.
+  The API also checks each against the contract before sending it, and logs only the ID and where it broke the contract of one it leaves out.
   An Update carries them whole on every page, each change as the Workout's ID before and the Workout as it will be after, with the ID it will have.
 
 ## Sending a Command twice

@@ -9,6 +9,8 @@ import type {
 } from '@repo/contracts'
 import { Proposal as PhoneProposal } from '@repo/contracts'
 
+import { log } from '@/domain/platform/log'
+
 import {
   keyedWorkoutsOf,
   type SeasonPlanVersion,
@@ -279,6 +281,16 @@ export const proposalsForPhone = (
       ...parts,
       workoutReasons,
     })
-    // One the phone could not read would stop every Update it is in, so it is never sent.
-    return parsed.success ? [parsed.data] : []
+    if (parsed.success) return [parsed.data]
+    // One the phone could not read would stop every Update it is in, so it is never sent; only where it broke the contract is logged.
+    log({
+      service: 'api',
+      event: 'proposal not sent',
+      proposalId: proposal.id,
+      reason: parsed.error.issues
+        .slice(0, 3)
+        .map(({ path }) => path.join('.'))
+        .join(' '),
+    })
+    return []
   })

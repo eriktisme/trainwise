@@ -54,6 +54,8 @@ export interface AthletesProposals {
   ) => Promise<(Proposal & { readonly answer: ProposalAnswer | null }) | null>
   /** Fails with a unique violation when its ID is taken, even by another Athlete. */
   readonly add: (proposal: Omit<Proposal, 'draftedAt'>) => Promise<void>
+  /** Those drafted against the Version and not yet answered, oldest first. */
+  readonly waiting: (draftedAgainstId: string) => Promise<Proposal[]>
   /** Records the answer, with the Version approving made. */
   readonly answer: (
     id: string,

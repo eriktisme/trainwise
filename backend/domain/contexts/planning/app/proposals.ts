@@ -10,6 +10,9 @@ import {
   applyChanges,
   redraftIdOf,
   tooLarge,
+  keyedChangesOf,
+  MOST_WAITING,
+  type Proposal,
   type UnfitChange,
   versionIdOf,
   type WorkoutChange,
@@ -22,6 +25,7 @@ import {
   whyNotApprovable,
   wouldRepeat,
 } from '../domain/season-plan'
+import type { KeyedWorkout } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
 import { inputAt } from './season-plans'
 
@@ -74,7 +78,7 @@ export const draftProposal = async (
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null)
     return { status: 'not drafted', reason: 'no availability' }
-  const violations = checkChange(input, current.plan, changed)
+  const violations = checkChange(input, current.plan, changed.plan)
   if (violations.length > 0) return { status: 'rejected', violations }
   await proposals.add({
     id,
@@ -114,11 +118,14 @@ export const approveProposal = async (
     proposal.changes,
     await ports.today()
   )
-  if (changed === 'in the past') return refused('proposal too late')
+  if (changed === 'day begun') return refused('proposal too late')
   if (typeof changed === 'string')
     throw new Error(`A stored Proposal no longer fits its Version: ${changed}.`)
   const input = await inputAt(ports, current.input.startsOn)
-  if (input === null || checkChange(input, current.plan, changed).length > 0)
+  if (
+    input === null ||
+    checkChange(input, current.plan, changed.plan).length > 0
+  )
     return refused('proposal moved on')
   const newest = await seasonPlans.newest()
   const versionId = versionIdOf(id)
@@ -127,7 +134,7 @@ export const approveProposal = async (
     basedOnId: current.id,
     engineVersion: current.engineVersion,
     input: current.input,
-    plan: changed,
+    plan: changed.plan,
   })
   await seasonPlans.approve(versionId)
   await proposals.answer(id, 'approved', versionId)
@@ -162,4 +169,40 @@ export const declineProposal = async (
   if (proposal.answer === 'approved') return refused('proposal approved')
   if (proposal.answer === null) await proposals.answer(id, 'declined', null)
   return ACCEPTED
+}
+
+/** A Proposal waiting for the Athlete, with the key each changed Workout has before and the Workout it will be after. */
+export interface WaitingProposal {
+  readonly proposal: Proposal
+  readonly changes: readonly {
+    readonly before: string | null
+    readonly after: KeyedWorkout | null
+  }[]
+}
+
+/**
+ * The Proposals the Athlete may still approve, oldest first, as many as an
+ * Update carries: drafted against the current Season Plan, not yet answered,
+ * on days not yet begun, and breaking no rule under the inputs as they are
+ * now. Any other would only be refused, so it is left out.
+ */
+export const waitingProposals = async (
+  ports: ProposalPorts
+): Promise<WaitingProposal[]> => {
+  const current = await ports.seasonPlans.current()
+  if (current === null) return []
+  const waiting = await ports.proposals.waiting(current.id)
+  if (waiting.length === 0) return []
+  const today = await ports.today()
+  const input = await inputAt(ports, current.input.startsOn)
+  if (input === null) return []
+  return waiting
+    .flatMap((proposal) => {
+      const changed = applyChanges(current.plan, proposal.changes, today)
+      return typeof changed === 'string' ||
+        checkChange(input, current.plan, changed.plan).length > 0
+        ? []
+        : [{ proposal, changes: keyedChangesOf(changed, proposal.changes) }]
+    })
+    .slice(0, MOST_WAITING)
 }

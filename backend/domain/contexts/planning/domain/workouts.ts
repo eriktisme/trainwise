@@ -30,6 +30,12 @@ export interface KeyedWorkout {
   readonly workout: Workout
 }
 
+/** The place a key names on its day, such as 1 for `2027-01-07/1` under `2027-01-07/`, or null for another kind of key. */
+export const placeOf = (key: string, counter: string): number | null =>
+  key.startsWith(counter) && /^\d+$/.test(key.slice(counter.length))
+    ? Number(key.slice(counter.length))
+    : null
+
 /** Every Workout of the plan, in its order, with its key. */
 export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
   const workouts = plan.phases.flatMap((phase) =>
@@ -54,8 +60,12 @@ export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
       continue
     }
     const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength-' : ''}`
-    let place = places.get(counter) ?? 0
-    while (taken.has(`${counter}${place}`)) place += 1
+    // After every place its day has taken, never a lower one a removed Workout freed.
+    const highest = Math.max(
+      -1,
+      ...[...taken].flatMap((key) => placeOf(key, counter) ?? [])
+    )
+    const place = Math.max(places.get(counter) ?? 0, highest + 1)
     places.set(counter, place + 1)
     taken.add(`${counter}${place}`)
     keyed.push({ key: `${counter}${place}`, workout })

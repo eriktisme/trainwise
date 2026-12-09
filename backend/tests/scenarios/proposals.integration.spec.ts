@@ -47,8 +47,9 @@ afterAll(async () => {
 
 /**
  * Gives the Athlete an approved Season Plan and drafts a Proposal against it
- * that moves its first easy Workout off a Sunday a day later, as the slices
- * that adapt the plan will; answers the Proposal's ID and what moves.
+ * that moves its first easy Workout off a Sunday a day later, to a day the
+ * Athlete has since freed, as the slices that adapt the plan will; answers
+ * the Proposal's ID and what moves.
  */
 const withProposal = (userId: string) =>
   worker.asUser(userId, async (user) => {
@@ -63,6 +64,15 @@ const withProposal = (userId: string) =>
     await approveSeasonPlan(athlete, { id: plan })
     const current = await currentSeasonPlanOf(athlete)
     if (current === null) throw new Error('No Season Plan was approved.')
+    // Wednesday and Friday free since the plan was made, so an easy Workout can move a day later.
+    await setAvailability(athlete, {
+      ...AVAILABILITY,
+      preferredDays: [
+        ...AVAILABILITY.preferredDays,
+        { day: 'wednesday', times: ['evening'] },
+        { day: 'friday', times: ['evening'] },
+      ],
+    })
     // Two days ahead, so it is not yet today in any time zone.
     const ahead = new Date(Date.now() + 2 * 86_400_000).toISOString()
     const easy = keyedWorkoutsOf(current.plan).find(

@@ -1,4 +1,4 @@
-import { currentAthlete } from '@/domain/contexts/athletes'
+import { currentAthlete, timeZoneOf } from '@/domain/contexts/athletes'
 import type { CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
@@ -27,8 +27,7 @@ import { postgresAthletesGoalEvents } from './adapters/postgres'
 import { postgresAthletesProposals } from './adapters/proposals-postgres'
 import { postgresAthletesSeasonPlans } from './adapters/season-plans-postgres'
 import type { WorkoutChange } from './domain/proposal'
-import { athleteToday } from './queries/proposals'
-import type { SeasonPlanAnswer } from './domain/season-plan'
+import { type SeasonPlanAnswer, todayFor } from './domain/season-plan'
 
 export type {
   Answer,
@@ -47,7 +46,7 @@ export type {
 export type { ProposalDrafted } from './app/proposals'
 export type { Proposal, WorkoutChange } from './domain/proposal'
 export { goalEventsOf } from './queries/goal-events'
-export { proposalsOf, type WaitingProposal } from './queries/proposals'
+export type { WaitingProposal } from './app/proposals'
 export {
   currentSeasonPlanOf,
   type SeasonPlansNow,
@@ -95,11 +94,22 @@ export const redraftSeasonPlan = (
 ): Promise<SeasonPlanAnswer | RedraftSkipped> =>
   seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
-const proposalPortsFor = (athlete: AthleteScope): ProposalPorts => ({
-  ...seasonPlanPortsFor(athlete),
-  proposals: postgresAthletesProposals(athlete),
-  today: () => athleteToday(athlete),
-})
+const proposalPortsFor = (athlete: AthleteScope): ProposalPorts => {
+  const ports = seasonPlanPortsFor(athlete)
+  return {
+    ...ports,
+    proposals: postgresAthletesProposals(athlete),
+    // The Athlete's today, from the time zone their phone last sent.
+    today: async () => todayFor(ports.now(), await timeZoneOf(athlete)),
+  }
+}
+
+/**
+ * The Proposals the Athlete may still approve, as an Update carries them:
+ * any that would only be refused is left out.
+ */
+export const proposalsOf = (athlete: AthleteScope) =>
+  proposalCases.waitingProposals(proposalPortsFor(athlete))
 
 /**
  * Drafts a Proposal against the current Season Plan, for what adapts the

@@ -8,7 +8,12 @@ import type {
   Workout,
 } from '@/domain/engine'
 
-import { daysCovered, type KeyedWorkout, keyedWorkoutsOf } from './workouts'
+import {
+  daysCovered,
+  type KeyedWorkout,
+  keyedWorkoutsOf,
+  placeOf,
+} from './workouts'
 
 /** One Workout a Proposal adds, removes, moves or changes. */
 export interface WorkoutChange {
@@ -43,7 +48,7 @@ export type UnfitChange =
   | 'no changes'
   | 'unknown workout'
   | 'outside the plan'
-  | 'in the past'
+  | 'day begun'
 
 const inWeek = (week: Week, date: string): boolean => {
   const last = new Date(Date.parse(`${week.startsOn}T00:00:00Z`) + 6 * 864e5)
@@ -62,18 +67,26 @@ const withKey = (w: Workout, key: string | undefined): Workout => {
   return key === undefined ? rest : { ...rest, key }
 }
 
+/** A plan with changes made, and the key each change's Workout has in it, null for one removed. */
+export interface Changed {
+  readonly plan: SeasonPlan
+  readonly keys: readonly (string | null)[]
+}
+
 /**
- * The plan with the changes made, on days from `today` to its last: each
+ * The plan with the changes made, on days after `today` to its last: each
  * Workout a change names taken out, one changed on its own day put back in
  * its place, each other new one put into its Week after that day's others,
  * and each Week's Training Load and minutes moved by what it lost and gained.
- * Every untouched Workout on a day a change took one from keeps its key.
+ * Every Workout on a day a change touched keeps the key it had, and a new one
+ * takes a place after every place its day ever used, so no Workout takes the
+ * ID of another, nor of one just removed.
  */
 export const applyChanges = (
   plan: SeasonPlan,
   changes: readonly WorkoutChange[],
   today: string
-): SeasonPlan | UnfitChange => {
+): Changed | UnfitChange => {
   if (
     changes.length === 0 ||
     changes.some(({ before, after }) => before === null && after === null)
@@ -85,19 +98,37 @@ export const applyChanges = (
   const removed = new Set<Workout>()
   const inPlace = new Map<Workout, Workout>()
   const added: Workout[] = []
+  const keys: (string | null)[] = []
+  const used = new Set(keyed.map((k) => k.key))
+  // After the highest place its day used, so a new Workout never takes a freed one.
+  const nextKey = (w: Workout): string => {
+    if (w.kind === 'goal-event') return `${w.date}/race-${w.goalEventId}`
+    const counter = `${w.date}/${w.kind === 'strength' ? 'strength-' : ''}`
+    const places = [...used].flatMap((key) => placeOf(key, counter) ?? [])
+    const key = `${counter}${Math.max(-1, ...places) + 1}`
+    used.add(key)
+    return key
+  }
   for (const change of changes) {
     const from = change.before === null ? undefined : byKey.get(change.before)
     if (change.before !== null && (from === undefined || removed.has(from)))
       return 'unknown workout'
     if (from !== undefined) removed.add(from)
-    if (from !== undefined && change.after?.date === from.date)
+    if (change.after === null) keys.push(null)
+    else if (from !== undefined && change.after.date === from.date) {
       inPlace.set(from, withKey(change.after, change.before ?? undefined))
-    else if (change.after !== null) added.push(withKey(change.after, undefined))
+      keys.push(change.before)
+    } else {
+      const key = nextKey(change.after)
+      added.push(withKey(change.after, key))
+      keys.push(key)
+    }
   }
   const { from, until } = daysCovered(plan)
   const weeks = plan.phases.flatMap((phase) => phase.weeks)
   const days = [...removed, ...added].map((w) => w.date)
-  if (days.some((day) => day < today)) return 'in the past'
+  // Today's Workout may already be done and matched, so today counts as begun.
+  if (days.some((day) => day <= today)) return 'day begun'
   if (
     added.some(
       (w) =>
@@ -107,11 +138,11 @@ export const applyChanges = (
     )
   )
     return 'outside the plan'
-  const touched = new Set([...removed].map((w) => w.date))
-  // Named by the key it had, so taking one out never renumbers the rest of its day.
+  const touched = new Set([...removed, ...added].map((w) => w.date))
+  // Named by the key it had, so a change never renumbers the rest of its day.
   const kept = (w: Workout): Workout =>
     touched.has(w.date) ? withKey(w, keyOf.get(w)) : w
-  return {
+  const changed: SeasonPlan = {
     ...plan,
     phases: plan.phases.map((phase) => ({
       ...phase,
@@ -146,29 +177,27 @@ export const applyChanges = (
       }),
     })),
   }
+  return { plan: changed, keys }
 }
 
-/** Each change with the key its Workout will have in the plan it makes, so the app can show it before and after. */
+/** Each change with the Workout it will be in the plan it makes, so the app can show it before and after. */
 export const keyedChangesOf = (
-  changed: SeasonPlan,
+  { plan, keys }: Changed,
   changes: readonly WorkoutChange[]
 ): {
   readonly before: string | null
   readonly after: KeyedWorkout | null
 }[] => {
-  const keyed = keyedWorkoutsOf(changed)
-  return changes.map(({ before, after }) => ({
-    before,
-    after:
-      keyed.find(
-        ({ key, workout }) =>
-          workout === after ||
-          (after !== null && key === before && workout.date === after.date)
-      ) ?? null,
-  }))
+  const byKey = new Map(keyedWorkoutsOf(plan).map((k) => [k.key, k]))
+  return changes.map(({ before }, i) => {
+    const key = keys[i]
+    return { before, after: key == null ? null : (byKey.get(key) ?? null) }
+  })
 }
 
 // The contract's caps, so one Proposal can never stop the phone's Updates.
+/** The most Proposals an Update carries, oldest first. */
+export const MOST_WAITING = 20
 const MOST_CHANGES = 100
 const MOST_REASONS = 20
 const LONGEST_WORD = 64

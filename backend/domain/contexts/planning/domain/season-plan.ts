@@ -40,7 +40,7 @@ const REFUSALS = {
   'proposal declined': 'You declined this change, so it was not made.',
   'proposal approved': 'This change is already in your plan.',
   'proposal too late':
-    'This change was for a day that has already begun, so it was not made.',
+    'This change was for today or a day already past, so it was not made.',
 } as const
 
 export type SeasonPlanRefusal = keyof typeof REFUSALS
