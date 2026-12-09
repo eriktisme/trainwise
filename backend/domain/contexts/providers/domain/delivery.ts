@@ -161,10 +161,16 @@ const stepLine = (step: Step): string =>
 
 const mainLines = (main: Step | IntervalSet): string[] => {
   if (!('repeats' in main)) return [stepLine(main)]
-  const steps = [main.work, ...(main.recovery === null ? [] : [main.recovery])]
-  if (main.repeats === 1) return steps.map(stepLine)
+  const work = stepLine(main.work)
+  // A block repeats every step in it, so with a recovery the last work step stands alone, and a set of N has N-1 recoveries.
+  const [times, block, after] =
+    main.recovery === null
+      ? [main.repeats, [work], []]
+      : [main.repeats - 1, [work, stepLine(main.recovery)], [work]]
+  if (times === 0) return after
+  if (times === 1) return [...block, ...after]
   // The guide asks for an empty line around a repeat block.
-  return ['', `Main set ${main.repeats}x`, ...steps.map(stepLine), '']
+  return ['', `Main set ${times}x`, ...block, '', ...after]
 }
 
 /** A Workout's steps as Intervals.icu's workout text, which it turns into the steps the watch shows. */
