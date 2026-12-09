@@ -35,7 +35,7 @@ export default function SetupSportsScreen() {
         <ImportNotice />
         <Text variant="title">What do you want to train?</Text>
         <Text variant="caption">
-          TrainWise ticked what you trained in Intervals.icu lately. Your plan
+          TrainWise ticks what you trained in Intervals.icu lately. Your plan
           trains only what is ticked, and you can change it any time.
         </Text>
         <AfterFirstUpdate what="the sports you chose before">
