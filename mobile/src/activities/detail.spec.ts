@@ -97,6 +97,9 @@ describe('an Activity on its own screen', () => {
     expect(
       activitySource({ ...run, provider: 'intervals.icu', deviceName: null })
     ).toBe('From Intervals.icu')
+    expect(activitySource({ ...run, provider: 'hevy', deviceName: null })).toBe(
+      'From Hevy'
+    )
     expect(activitySource({ ...run, provider: null })).toBeUndefined()
   })
 

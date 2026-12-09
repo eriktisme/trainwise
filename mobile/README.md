@@ -381,7 +381,7 @@ Every Activity's screen asks "How hard did it feel?", once and optionally, as fi
 A tap saves `rateEffort`, whose apply in `src/activities/effort.ts` shows it at once and with no signal, and confirms in place with a check and a light haptic; tapping the chosen one again takes it back.
 The question after an Activity reuses the same Command, so an Activity has one effort however it was asked.
 
-Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu", from `activitySource` in `src/activities/detail.ts`.
+Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu" or "From Hevy", from `activitySource` in `src/activities/detail.ts`.
 The first Update after the `activity-measures` migration fetches every Activity again, since the ones already on the phone came without their climb, source, measures and effort.
 
 ### On your watch

@@ -96,6 +96,7 @@ export const activityFacts = (activity: ActivityFacts): readonly Fact[] => [
 
 const PROVIDERS: Readonly<Record<string, string>> = {
   'intervals.icu': 'Intervals.icu',
+  hevy: 'Hevy',
 }
 
 /** Where an Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu", or undefined for one no Provider sent. */
