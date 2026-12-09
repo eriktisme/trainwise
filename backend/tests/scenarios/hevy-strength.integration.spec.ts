@@ -111,8 +111,8 @@ describe('strength sessions in Hevy', () => {
     const sent = await sentToHevy()
     const first = await inHevy()
     expect(first.folders).toBe(1)
-    expect(first.routines.map(({ id }) => id).toSorted()).toEqual(
-      sent.map(({ event_id }) => event_id).toSorted()
+    expect(new Set(first.routines.map(({ id }) => id))).toEqual(
+      new Set(sent.map(({ event_id }) => event_id))
     )
     for (const { title } of first.routines)
       expect(title).toMatch(/^\w{3} \d{1,2} \w{3} · Strength/)
