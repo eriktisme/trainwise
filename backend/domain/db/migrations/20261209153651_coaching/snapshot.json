@@ -1,0 +1,391 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e927c136-14cd-461d-af51-3d81813e2f73",
+  "prevIds": [
+    "e75b68f2-bee2-4de1-bde4-50b4f43514d9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "coaching"
+      ],
+      "writes": [
+        "s|sch|coaching",
+        "n|sch|coaching",
+        "e|sch|coaching"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "coaching",
+        "outcome"
+      ],
+      "writes": [
+        "s|enum|coaching.outcome",
+        "n|enum|coaching.outcome",
+        "e|enum|coaching.outcome",
+        "n|type|coaching.outcome"
+      ],
+      "reads": [
+        "n|sch|coaching"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "coaching",
+        "turns"
+      ],
+      "writes": [
+        "s|tbl|coaching.turns",
+        "n|tbl|coaching.turns",
+        "e|tbl|coaching.turns",
+        "n|rel|coaching.turns",
+        "n|type|coaching.turns",
+        "n|rel|coaching.turns_pkey"
+      ],
+      "reads": [
+        "n|sch|coaching",
+        "n|enum|coaching.outcome"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "coaching",
+        "turns",
+        "turns_athlete_conversation"
+      ],
+      "writes": [
+        "s|idx|coaching.turns_athlete_conversation",
+        "n|idx|coaching.turns_athlete_conversation",
+        "e|idx|coaching.turns_athlete_conversation",
+        "n|rel|coaching.turns_athlete_conversation"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching",
+        "n|col|coaching.turns.athlete_id",
+        "n|col|coaching.turns.conversation_id",
+        "n|col|coaching.turns.asked_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "coaching",
+        "turns",
+        "turns_athlete_asked_at"
+      ],
+      "writes": [
+        "s|idx|coaching.turns_athlete_asked_at",
+        "n|idx|coaching.turns_athlete_asked_at",
+        "e|idx|coaching.turns_athlete_asked_at",
+        "n|rel|coaching.turns_athlete_asked_at"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching",
+        "n|col|coaching.turns.athlete_id",
+        "n|col|coaching.turns.asked_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "coaching",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "name": "turns",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "name": "outcome",
+        "values": [
+          "answered",
+          "over cap",
+          "declined",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "conversation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "asked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "question",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "answer",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "outcome",
+        "type": "outcome",
+        "typeSchema": "coaching",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "messages",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "tool_calls",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "cost_micros",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "turns_athlete_conversation",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "asked_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "turns_athlete_asked_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "asked_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "turns_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -31,6 +31,8 @@ flowchart LR
   api -->|OAuth| icu[Intervals.icu]
   jobs -->|Thresholds| icu
   jobs -->|planned Workouts| icu
+  api -->|the Coach| gateway[AI Gateway]
+  gateway --> claude[Claude]
 ```
 
 ## What you will find
@@ -41,6 +43,7 @@ flowchart LR
   `DELETE /v1/me` erases their account, as [erasing an account](domain/erasure/README.md) describes.
   `GET /v1/updates` keeps the phone's time zone from its `Time-Zone` header and answers one page of an Update, the Activities changed or removed since the phone's cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
   `POST /providers/intervals/webhook` takes Intervals.icu's webhooks, as [`providers`](domain/contexts/providers/README.md#webhooks) describes.
+  `POST /v1/coach/messages` sends a message to the Coach and streams its answer back, as [the Coach](#the-coach) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
@@ -127,11 +130,32 @@ Both Workers get Hevy's address as `HEVY_URL`, `https://api.hevyapp.com` deploye
 Locally and in tests `HEVY_URL` points at the fake Hevy, which the same `intervals` Worker serves, and which knows the key `fake-hevy-key`.
 To use the real Hevy locally, add `HEVY=real` to `backend/.env` and restart the backend; Hevy's API may need the account to have Hevy Pro.
 
+## The Coach
+
+The Coach answers an Athlete's questions about their plan, from the reasons the Training Engine recorded and what they recorded, and drafts Proposals when they ask for a change.
+How it answers, its tools and its Spend Cap are in [`coaching`](domain/contexts/coaching/README.md).
+
+It reaches Claude through Cloudflare AI Gateway, as a thin pass-through with logging off, so no prompt or answer is kept outside TrainWise's database.
+The gateway holds the Anthropic key itself, as a Provider Key in Secrets Store, which Cloudflare calls Bring Your Own Key, so no Worker ever holds it.
+The API Worker gets two values:
+
+```bash
+CLAUDE_URL=https://gateway.ai.cloudflare.com/v1/<account>/trainwise-coach/anthropic   # made by the deploy
+AI_GATEWAY_TOKEN=...   # an API token with AI Gateway Run, sent as cf-aig-authorization; a secret
+```
+
+The deploy creates the gateway, with authentication on and logging and caching off; adding the Anthropic key to it is done by hand, as [`first_deploy.md`](first_deploy.md) describes.
+The spend cap, the fallback to another model and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only `CLAUDE_URL`.
+
+Locally and in tests `CLAUDE_URL` points at the fake Claude, which the same `intervals` Worker serves at `/anthropic/v1/messages`, so nothing calls the model or spends on it.
+It follows a script in the message, described in `tests/fake-intervals/claude.ts`, so a test can call each tool and read what it returned.
+To ask the real Claude locally, add `CLAUDE=real`, `CLAUDE_URL` and `AI_GATEWAY_TOKEN` for a gateway of your own to `backend/.env` and restart the backend; every message then spends.
+
 ## Contexts
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.
 Seven are planned: `athletes`, `planning`, `training`, `wellness`, `coaching`, `providers` and `sync`.
-Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md), [`planning`](domain/contexts/planning/README.md), [`training`](domain/contexts/training/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md) exist.
+Each arrives with the first slice that needs it; today [`athletes`](domain/contexts/athletes/README.md), [`coaching`](domain/contexts/coaching/README.md), [`planning`](domain/contexts/planning/README.md), [`training`](domain/contexts/training/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md) exist.
 
 A change the Athlete makes in the app arrives as a Command, which `sync` hands to the context that owns it.
 [Adding a Command](domain/contexts/sync/README.md#adding-a-command) shows the five places a new one touches.
@@ -529,8 +553,10 @@ Each costly operation has a budget per signed-in athlete, counted by a Workers R
 | `UPDATES_LIMIT`   | `GET /v1/updates`                                                                      | 60 a minute |
 | `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands                                 | 60 a minute |
 | `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu or Hevy, and erasing an account, six routes | 10 a minute |
+| `COACH_LIMIT`     | `POST /v1/coach/messages`, each a message that may call the model several times        | 10 a minute |
 
 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
+10 messages a minute is faster than anyone chats, and the Spend Cap bounds what the Coach costs over a month.
 Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.
 
 An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the binding does not say when its window ends.

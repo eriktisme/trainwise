@@ -1,0 +1,312 @@
+import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
+import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
+import { PainArea, PainSeverity } from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+import { z } from 'zod'
+
+import { timeZoneOf } from '@/domain/contexts/athletes'
+import {
+  chooseWorkoutOption,
+  currentSeasonPlanOf,
+  type KeyedWorkout,
+  keyedWorkoutsOf,
+  painProposalIdOf,
+  proposalsOf,
+  reportPain,
+  todayOf,
+  workoutIdOf,
+  workoutOptionsOf,
+} from '@/domain/contexts/planning'
+import {
+  activitiesStartedBetween,
+  activitiesWithMatchesBetween,
+} from '@/domain/contexts/training'
+import type { AthleteScope } from '@/domain/db/connection'
+import type { Workout } from '@/domain/engine'
+import { dayIn } from '@/domain/platform/time-zone'
+
+import { CONDITION_DAYS, conditionAt } from '../domain/condition'
+import type { AsAthlete } from './postgres'
+
+const DAY_MS = 86_400_000
+
+// As todayOf counts: UTC for an Athlete whose phone never sent a zone.
+const zoneOf = async (athlete: AthleteScope) =>
+  (await timeZoneOf(athlete)) ?? 'UTC'
+
+const addDays = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+// The most days the activities tool reads at once, so one call never floods the context.
+const MOST_ACTIVITY_DAYS = 42
+
+const Day = z.iso.date().describe('A day, as YYYY-MM-DD.')
+
+const WorkoutId = z
+  .uuid()
+  .describe('A Workout’s ID, as the week tool gives it.')
+
+// What every tool answers: JSON, so text an Athlete or a device wrote stays data.
+const json = (value: unknown): string => JSON.stringify(value)
+
+/** One Workout as the Coach reads it, its reasons included, with the ID the app and a Match name it by. */
+const workoutFor = (athleteId: string, { key, workout }: KeyedWorkout) => ({
+  id: workoutIdOf(athleteId, key),
+  ...workout,
+})
+
+const brief = (athleteId: string, keyed: KeyedWorkout) => {
+  const { id, date, sport, kind, reasons } = workoutFor(athleteId, keyed)
+  const { workout } = keyed
+  return workout.kind === 'goal-event'
+    ? { id, date, sport, kind, goalEventId: workout.goalEventId, reasons }
+    : {
+        id,
+        date,
+        sport,
+        kind,
+        template: workout.template,
+        minutes: workout.minutes,
+        trainingLoad: workout.trainingLoad,
+        reasons,
+      }
+}
+
+const inWeek = (startsOn: string, day: string) =>
+  startsOn <= day && day <= addDays(startsOn, 6)
+
+const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
+  const current = await currentSeasonPlanOf(athlete)
+  if (current === null) return null
+  const keyed = keyedWorkoutsOf(current.plan)
+  const found = keyed.find(
+    ({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId
+  )
+  return found === undefined ? null : { current, keyed, found }
+}
+
+/**
+ * The Coach's tools, each bound to the one Athlete `asAthlete` acts for, so
+ * none takes an Athlete and no text can point one at someone else. Each runs
+ * in a short transaction of its own. They read the current Season Plan, the
+ * Activities and Proposals, and change the plan only by drafting a Proposal
+ * through the same checks as the app's Commands, or by handing pain to the
+ * safety rule.
+ */
+export const coachTools = (
+  asAthlete: AsAthlete,
+  drafted: (proposalId: string) => void
+): BetaRunnableTool[] => [
+  betaZodTool({
+    name: 'week',
+    description:
+      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase, what the Week aims for, and each Workout with its ID and the reasons the Training Engine recorded for it.',
+    inputSchema: z.object({ day: Day.optional() }),
+    run: async ({ day }) =>
+      json(
+        await asAthlete(async (athlete) => {
+          const current = await currentSeasonPlanOf(athlete)
+          if (current === null) return { found: 'no approved season plan' }
+          const today = await todayOf(athlete)
+          const asked = day ?? today
+          const keyed = keyedWorkoutsOf(current.plan)
+          const keyedOf = new Map(keyed.map((each) => [each.workout, each]))
+          for (const phase of current.plan.phases)
+            for (const week of phase.weeks)
+              if (inWeek(week.startsOn, asked))
+                return {
+                  today,
+                  phase: {
+                    kind: phase.kind,
+                    startsOn: phase.startsOn,
+                    endsOn: phase.endsOn,
+                    reasons: phase.reasons,
+                  },
+                  week: {
+                    startsOn: week.startsOn,
+                    kind: week.kind,
+                    trainingLoad: week.trainingLoad,
+                    minutes: week.minutes,
+                    reasons: week.reasons,
+                  },
+                  workouts: week.workouts.flatMap((w: Workout) => {
+                    const each = keyedOf.get(w)
+                    return each === undefined
+                      ? []
+                      : [brief(athlete.athleteId, each)]
+                  }),
+                  tradeOffs: current.plan.tradeOffs,
+                }
+          return {
+            found: 'outside the season plan',
+            planStartsOn: current.plan.startsOn,
+            planEndsOn: current.plan.phases.at(-1)?.endsOn,
+          }
+        })
+      ),
+  }),
+  betaZodTool({
+    name: 'workout',
+    description:
+      'One Workout of the approved Season Plan in full: its steps, targets or exercises, and the reasons the Training Engine recorded for it.',
+    inputSchema: z.object({ workoutId: WorkoutId }),
+    run: async ({ workoutId }) =>
+      json(
+        await asAthlete(async (athlete) => {
+          const found = await findWorkout(athlete, workoutId)
+          return found === null
+            ? { found: 'no such workout in the approved season plan' }
+            : workoutFor(athlete.athleteId, found.found)
+        })
+      ),
+  }),
+  betaZodTool({
+    name: 'activities',
+    description: `The Activities the athlete recorded from one day to another, both included, at most ${MOST_ACTIVITY_DAYS} days apart: each one's measures, how hard they said it felt, and its Match, the Workout it carried out and how the two compare step by step.`,
+    inputSchema: z.object({ from: Day, until: Day }),
+    run: async ({ from, until }) => {
+      const last = [until, addDays(from, MOST_ACTIVITY_DAYS - 1)].toSorted()[0]
+      const lastDay = last ?? from
+      return json(
+        await asAthlete(async (athlete) => {
+          const zone = await zoneOf(athlete)
+          // A day either side, then each kept by the day it started where the Athlete is.
+          return (
+            await activitiesWithMatchesBetween(
+              athlete,
+              new Date(`${addDays(from, -1)}T00:00:00Z`),
+              new Date(`${addDays(lastDay, 2)}T00:00:00Z`)
+            )
+          )
+            .filter(({ startedAt }) => {
+              const day = dayIn(startedAt, zone)
+              return from <= day && day <= lastDay
+            })
+            .map(
+              ({ athleteId: _athlete, paceByHeartRate: _pace, ...each }) => each
+            )
+        })
+      )
+    },
+  }),
+  betaZodTool({
+    name: 'condition',
+    description:
+      'The athlete’s Fitness, Fatigue and Form at the end of today, worked out from the Training Load of their Activities.',
+    inputSchema: z.object({}),
+    run: async () =>
+      json(
+        await asAthlete(async (athlete) => {
+          const now = new Date()
+          const zone = await zoneOf(athlete)
+          const today = dayIn(now, zone)
+          const recorded = await activitiesStartedBetween(
+            athlete,
+            new Date(`${addDays(today, -CONDITION_DAYS)}T00:00:00Z`),
+            new Date(`${addDays(today, 2)}T00:00:00Z`)
+          )
+          return { today, condition: conditionAt(recorded, now, zone) }
+        })
+      ),
+  }),
+  betaZodTool({
+    name: 'waiting_proposals',
+    description:
+      'The Proposals waiting for the athlete’s approval: why each is made, and each Workout it changes, before by ID and after in full.',
+    inputSchema: z.object({}),
+    run: async () =>
+      json(
+        await asAthlete(async (athlete) =>
+          (await proposalsOf(athlete)).map(({ proposal, changes }) => ({
+            id: proposal.id,
+            reasons: proposal.reasons,
+            changes: changes.map(({ before, after }) => ({
+              before:
+                before === null ? null : workoutIdOf(athlete.athleteId, before),
+              after:
+                after === null ? null : workoutFor(athlete.athleteId, after),
+            })),
+          }))
+        )
+      ),
+  }),
+  betaZodTool({
+    name: 'workout_options',
+    description:
+      'The ways the Training Engine has checked to change one Workout from tomorrow to the end of next Week: move it, swap it with another, shorten it or make it easier. Each says what it would become and the rules it would break, none when it is offered.',
+    inputSchema: z.object({ workoutId: WorkoutId }),
+    run: async ({ workoutId }) =>
+      json(
+        await asAthlete(async (athlete) => {
+          const options = (await workoutOptionsOf(athlete)).find(
+            ({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId
+          )
+          return (options?.options ?? []).map((option) => ({
+            kind: option.kind,
+            date: option.workout.date,
+            swapWith:
+              option.swapWith === null
+                ? null
+                : workoutIdOf(athlete.athleteId, option.swapWith),
+            workout: option.workout,
+            week: option.week,
+            breaks: option.violations,
+          }))
+        })
+      ),
+  }),
+  betaZodTool({
+    name: 'propose_workout_option',
+    description:
+      'Drafts a Proposal from one Workout Option that workout_options offered, so it waits for the athlete’s approval in the app. Name the option by its Workout, kind, day and, for a swap, the other Workout.',
+    inputSchema: z.object({
+      workoutId: WorkoutId,
+      kind: z.enum(['move', 'swap', 'shorten', 'ease']),
+      date: Day,
+      swapWith: WorkoutId.nullable(),
+    }),
+    run: async (chosen) => {
+      const proposalId = uuidv7()
+      const answer = await asAthlete((athlete) =>
+        chooseWorkoutOption(athlete, { proposalId, ...chosen })
+      )
+      if (answer.status !== 'accepted')
+        return json({ drafted: false, reason: answer.reason })
+      drafted(proposalId)
+      return json({
+        drafted: true,
+        proposalId,
+        waits: 'for the athlete’s approval',
+      })
+    },
+  }),
+  betaZodTool({
+    name: 'report_pain',
+    description:
+      'Hands pain the athlete described, and agreed to report, to TrainWise’s safety rule, which keeps the report and offers a Proposal easing the coming days as far as the Training Engine’s Restriction asks.',
+    inputSchema: z.object({
+      area: PainArea,
+      severity: PainSeverity,
+      changesMovement: z
+        .boolean()
+        .describe('Whether it changes how they move, such as a limp.'),
+    }),
+    run: async (report) => {
+      const id = uuidv7()
+      const eased = await asAthlete((athlete) =>
+        reportPain(athlete, { id, ...report }, { createdAt: new Date() })
+      )
+      if (eased.proposal.status === 'drafted') drafted(painProposalIdOf(id))
+      return json({
+        reported: true,
+        easing: eased.easing,
+        proposal: eased.proposal.status,
+        ...(eased.proposal.status === 'drafted'
+          ? { proposalId: painProposalIdOf(id) }
+          : {}),
+      })
+    },
+  }),
+]

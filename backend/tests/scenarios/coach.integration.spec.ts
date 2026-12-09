@@ -1,0 +1,149 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { UpdatePage } from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { setAvailability, signIn } from '@/domain/contexts/athletes'
+import {
+  addGoalEvent,
+  approveSeasonPlan,
+  draftSeasonPlan,
+} from '@/domain/contexts/planning'
+import { connect, type Connection } from '@/domain/db/connection'
+import { localClerk } from '@/tests/clerk'
+import { askCoach, calling } from '@/tests/coach'
+import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
+import { AVAILABILITY, halfMarathon, today } from '@/tests/season-plans'
+
+const clerk = await localClerk()
+let environment: TestEnvironment
+let worker: Connection
+let ownerUrl: string
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: ['jobs'],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
+  worker = await connect(database.workerUrl)
+})
+
+afterAll(async () => {
+  await worker.close()
+})
+
+const withSeasonPlan = (userId: string) =>
+  worker.asUser(userId, async (user) => {
+    const athlete = await signIn(user)
+    const plan = uuidv7()
+    await setAvailability(athlete, AVAILABILITY)
+    await addGoalEvent(athlete, halfMarathon(), {
+      id: uuidv7(),
+      createdAt: new Date(),
+    })
+    await draftSeasonPlan(athlete, { id: plan, startsOn: today() })
+    await approveSeasonPlan(athlete, { id: plan })
+  })
+
+const updateOf = async (userId: string) => {
+  const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+  })
+  return UpdatePage.parse(await response.json())
+}
+
+const ask = (userId: string, text: string, ids?: { id?: string }) =>
+  askCoach(environment, clerk, userId, text, ids)
+
+const offeredOption = async (userId: string) => {
+  const { workoutOptions = [] } = await updateOf(userId)
+  const [option] = workoutOptions.flatMap(({ workoutId, options }) =>
+    options
+      .filter(({ breaks }) => breaks.length === 0)
+      .map(({ kind, date, swapWith }) => ({ workoutId, kind, date, swapWith }))
+  )
+  if (option === undefined) throw new Error('No Workout Option is offered.')
+  return option
+}
+
+describe('the Coach', () => {
+  it('reads a Workout’s recorded reasons through a tool, and keeps the turn with the tool it called', async () => {
+    await withSeasonPlan('user_coach_reads')
+    const { workoutId } = await offeredOption('user_coach_reads')
+    const id = uuidv7()
+
+    const { status, events, answer } = await ask(
+      'user_coach_reads',
+      calling({ name: 'workout', input: { workoutId } }),
+      { id }
+    )
+
+    expect(status).toBe(200)
+    expect(events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
+    expect(JSON.parse(answer)).toMatchObject({
+      id: workoutId,
+      reasons: expect.arrayContaining([
+        expect.objectContaining({ code: expect.any(String) }),
+      ]),
+    })
+    const [turn] = await asOwner(
+      ownerUrl,
+      'select tool_calls, cost_micros from coaching.turns where id = $1',
+      [id]
+    )
+    expect(turn?.tool_calls).toMatchObject([
+      { name: 'workout', input: { workoutId } },
+    ])
+    expect(turn?.cost_micros).toBeGreaterThan(0)
+  })
+
+  it('cannot read another Athlete’s Workout or turn, whatever its message names', async () => {
+    await withSeasonPlan('user_coach_owner')
+    await withSeasonPlan('user_coach_other')
+    const { workoutId } = await offeredOption('user_coach_owner')
+    const id = uuidv7()
+    await ask('user_coach_owner', 'What is my long run for?', { id })
+
+    const read = await ask(
+      'user_coach_other',
+      calling({ name: 'workout', input: { workoutId } })
+    )
+    const replayed = await ask('user_coach_other', 'Anything', { id })
+
+    expect(JSON.parse(read.answer)).toEqual({
+      found: 'no such workout in the approved season plan',
+    })
+    // Neither its text nor its tools: the ID is taken, and nothing of the turn is told.
+    expect(replayed.events.map(({ type }) => type)).toEqual(['working', 'done'])
+  })
+
+  it('drafts a Proposal only through the Training Engine’s checks, and it waits for the Athlete', async () => {
+    await withSeasonPlan('user_coach_drafts')
+    const option = await offeredOption('user_coach_drafts')
+
+    const offered = await ask(
+      'user_coach_drafts',
+      calling({ name: 'propose_workout_option', input: option })
+    )
+    const notOffered = await ask(
+      'user_coach_drafts',
+      calling({
+        name: 'propose_workout_option',
+        input: { ...option, date: '2020-01-01' },
+      })
+    )
+
+    const drafted = offered.events.find((event) => event.type === 'proposal')
+    const { proposals = [] } = await updateOf('user_coach_drafts')
+    expect(proposals.map(({ id }) => id)).toEqual([
+      drafted?.type === 'proposal' ? drafted.proposalId : 'none',
+    ])
+    expect(JSON.parse(notOffered.answer)).toEqual({
+      drafted: false,
+      reason: 'option not offered',
+    })
+  })
+})

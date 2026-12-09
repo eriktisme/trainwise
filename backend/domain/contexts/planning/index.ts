@@ -67,8 +67,13 @@ export type {
 export type { ProposalDrafted } from './app/proposals'
 export type { PainEased } from './app/pain'
 export type { PainArea, PainSeverity } from './domain/pain'
+export { proposalIdOf as painProposalIdOf } from './domain/pain'
 export type { Proposal, WorkoutChange } from './domain/proposal'
 export { goalEventsOf } from './queries/goal-events'
+
+/** The Athlete's today, in the time zone their phone last sent. */
+export const todayOf = async (athlete: AthleteScope): Promise<string> =>
+  todayFor(new Date(), await timeZoneOf(athlete))
 export type { WaitingProposal } from './app/proposals'
 export type { ThresholdProposal } from './domain/threshold-proposal'
 export type { KeyedOption, OptionsOfWorkout } from './app/workout-options'

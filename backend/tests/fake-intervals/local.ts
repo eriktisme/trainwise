@@ -1,4 +1,5 @@
 import { FAKE_CLIENT } from './app'
+import { FAKE_GATEWAY_TOKEN } from './claude'
 import { FAKE_CLERK_SECRET } from './clerk'
 
 // backend/.env also holds the deploy's real client, so only INTERVALS=real outside a test reaches the real Intervals.icu.
@@ -49,4 +50,22 @@ export const localHevyBindings = async (
   if (!isTest && env.HEVY === 'real')
     return { HEVY_URL: 'https://api.hevyapp.com' }
   return { HEVY_URL: settings.hevyUrl ?? (await fakeUrl()) }
+}
+
+// Like Intervals.icu: only CLAUDE=real outside a test calls the model, through the developer's own AI Gateway, and spends on it.
+export const localClaudeBindings = async (
+  settings: Readonly<Record<string, string>>,
+  env: Readonly<Record<string, string | undefined>>,
+  fakeUrl: () => Promise<string>
+): Promise<Record<string, string>> => {
+  const isTest = Object.keys(settings).length > 0
+  if (!isTest && env.CLAUDE === 'real')
+    return {
+      CLAUDE_URL: env.CLAUDE_URL ?? '',
+      AI_GATEWAY_TOKEN: env.AI_GATEWAY_TOKEN ?? '',
+    }
+  return {
+    CLAUDE_URL: `${await fakeUrl()}/anthropic`,
+    AI_GATEWAY_TOKEN: FAKE_GATEWAY_TOKEN,
+  }
 }

@@ -6,6 +6,7 @@ import {
   forgetErased,
   rememberErased,
 } from '@/domain/contexts/athletes'
+import { coachingEraser } from '@/domain/contexts/coaching'
 import { planningEraser } from '@/domain/contexts/planning'
 import {
   clearHevyBeforeErasure,
@@ -34,6 +35,7 @@ export type { Erasure } from './erase'
  */
 export const ERASERS: readonly Eraser[] = [
   providersEraser,
+  coachingEraser,
   planningEraser,
   trainingEraser,
   syncEraser,

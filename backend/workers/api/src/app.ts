@@ -1,5 +1,7 @@
 import {
+  AskCoach,
   Athlete,
+  CoachEvent,
   COMMAND_PAYLOADS,
   CommandAnswers,
   CommandBatch,
@@ -17,6 +19,7 @@ import {
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
+import { streamSSE } from 'hono/streaming'
 
 import {
   AccountErased,
@@ -30,6 +33,11 @@ import {
   signIn,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
+import {
+  askCoach,
+  claudeClient,
+  SpendNearCap,
+} from '@/domain/contexts/coaching'
 import {
   appReturnUrl,
   askForHevyWorkouts,
@@ -190,6 +198,9 @@ const commandsBudget = withinBudget('COMMANDS_LIMIT')
 
 // Connecting takes two requests, and disconnecting and erasing one each, at Intervals.icu or Hevy; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled.
 const intervalsBudget = withinBudget('INTERVALS_LIMIT')
+
+// Each message can call the model several times, so 10 a minute is a chat's pace and caps an app stuck in a loop.
+const coachBudget = withinBudget('COACH_LIMIT')
 
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
 const nudgeRelay = (c: Context<V1>): void => {
@@ -532,6 +543,65 @@ v1.post('/commands', commandsBudget, async (c) => {
     })
   )
   return c.json(CommandAnswers.parse({ answers }))
+})
+
+const reportCoachFault = (error: unknown, pattern: string) => {
+  log({ service: SERVICE, event: 'coach failed', reason: errorIdentity(error) })
+  Sentry.captureException(error, {
+    contexts: { [ROUTE_CONTEXT]: { pattern } },
+  })
+}
+
+/*
+ * One message to the Coach, answered as a stream of server-sent events, each
+ * a CoachEvent, as @repo/contracts describes. Every read and write takes a
+ * connection and a short transaction of its own as the signed-in Athlete, so
+ * none is held while the model thinks.
+ */
+v1.post('/coach/messages', coachBudget, async (c) => {
+  const message = AskCoach.safeParse(await c.req.json().catch(() => null))
+  if (!message.success) return c.json({ error: 'invalid message' }, 400)
+  const pattern = c.req.routePath
+  return streamSSE(
+    c,
+    async (stream) => {
+      let written = Promise.resolve()
+      const emit = (event: CoachEvent) => {
+        const data = JSON.stringify(CoachEvent.parse(event))
+        written = written.then(() =>
+          stream.writeSSE({ event: event.type, data })
+        )
+      }
+      const outcome = await askCoach(
+        (work) => asSignedInAthlete(c, work),
+        {
+          claude: claudeClient({
+            url: c.env.CLAUDE_URL,
+            gatewayToken: c.env.AI_GATEWAY_TOKEN,
+          }),
+          // Names no one: the alert says only that someone is close to their Spend Cap.
+          nearCap: () => {
+            log({ service: SERVICE, event: 'coach spend near cap' })
+            Sentry.captureException(new SpendNearCap(), {
+              contexts: { [ROUTE_CONTEXT]: { pattern } },
+            })
+          },
+          failed: (error) => reportCoachFault(error, pattern),
+        },
+        message.data,
+        emit
+      )
+      await written
+      log({ service: SERVICE, event: 'coach answered', reason: outcome })
+    },
+    async (error, stream) => {
+      reportCoachFault(error, pattern)
+      await stream.writeSSE({
+        event: 'done',
+        data: JSON.stringify({ type: 'done', outcome: 'failed' }),
+      })
+    }
+  )
 })
 
 v1.post('/noop', async (c) => {

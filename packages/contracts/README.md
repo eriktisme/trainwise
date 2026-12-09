@@ -38,6 +38,10 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `ExplainActivity` is the payload of `explainActivity`, the Athlete's answer to an unmatched Activity, and `MatchRefusal` names why one was refused.
   The phone keeps only which Workout an Activity carried out, for the Week view's done; the screens that show the rest add it.
   The rules are in [the `training` context's README](../../backend/domain/contexts/training/README.md#matching-activities-to-workouts).
+- `src/coach.ts`: `AskCoach`, one message to the Coach, which `POST /v1/coach/messages` takes, with its ID and its Conversation's, both made on the phone, its text, up to `COACH_MESSAGE_LIMIT` characters.
+  The answer streams back as server-sent events, each a `CoachEvent`: `working` at once, `text` as the answer grows, `tool` naming the `CoachTool` the Coach is using, `proposal` with the ID of a Proposal it drafted, which the next Update brings, and last `done` with its `CoachEnding`: the turn's `CoachOutcome`, with the day the Spend Cap resets for `over cap`, or `answering` while an earlier request is still answering the same message, which the app sends again shortly.
+  Sending a message again with the same ID gives back the answer kept for it, without asking the model again.
+  The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md).
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.

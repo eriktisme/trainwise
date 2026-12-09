@@ -1,6 +1,7 @@
 import * as Cloudflare from '@alchemy.run/cloudflare'
 import * as Neon from '@alchemy.run/neon'
 import * as Alchemy from 'alchemy'
+import * as Output from 'alchemy/Output'
 import { passphraseEncryption } from 'alchemy/State/PassphraseEncryption'
 import * as Config from 'effect/Config'
 import * as Effect from 'effect/Effect'
@@ -245,6 +246,19 @@ export default Alchemy.Stack(
       })
     )
 
+    /*
+     * A thin pass-through to Claude for the Coach, with Bring Your Own Key:
+     * the Anthropic key is a Provider Key the gateway keeps in Secrets Store,
+     * added by hand in the dashboard, so the Worker never holds it.
+     * Logging is off, since prompts and answers hold what Athletes wrote.
+     */
+    const coachGateway = yield* Cloudflare.AI.Gateway('coach-gateway', {
+      id: 'trainwise-coach',
+      authentication: true,
+      collectLogs: false,
+      cacheTtl: null,
+    })
+
     const api = yield* Cloudflare.Worker('api', {
       main: `./workers/api/${wrangler.main}`,
       compatibility: {
@@ -278,6 +292,9 @@ export default Alchemy.Stack(
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The Webhook Authorization Header set on the Intervals.icu app's management page; empty refuses every webhook.
         INTERVALS_WEBHOOK_SECRET: Config.Redacted('INTERVALS_WEBHOOK_SECRET'),
+        CLAUDE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${coachGateway.accountId}/${coachGateway.gatewayId}/anthropic`,
+        // An API token with AI Gateway Run, sent as cf-aig-authorization; the Anthropic key stays on the gateway.
+        AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
         ...rateLimits,
       },
       domain: API_HOST,

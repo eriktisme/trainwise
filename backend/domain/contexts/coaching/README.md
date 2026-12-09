@@ -1,0 +1,70 @@
+# Coaching
+
+The Coach: the AI an Athlete talks to about their own training.
+It explains their plan from the reasons the Training Engine recorded, reads what they did, and drafts a Proposal when they ask for a change, so they understand their plan and stay in control of it.
+It never changes the plan itself, as [`PRODUCT.md`](../../../../PRODUCT.md) asks: the Training Engine decides, and the Athlete approves.
+
+## A message and its answer
+
+The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` in [`@repo/contracts`](../../../../packages/contracts/README.md) describes, and reads the answer as it streams back.
+`askCoach`, in `app/ask-coach.ts`, answers it:
+
+1. A message already answered, by its ID, is sent back as it was kept, so a phone retrying after a dropped connection never asks the model twice.
+   One another request is still answering ends `answering`, so the app sends it again shortly.
+   One whose request died, unanswered for over 10 minutes, is taken over and answered.
+2. It adds up what the Athlete's turns cost this calendar month, in UTC.
+   At or past the Spend Cap it says so, with the day it resets, and does not call the model.
+3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the spend left, so the Coach can keep a short answer short when little is left.
+4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times, streaming the answer's text as it comes.
+5. After each call it records what the call cost, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
+6. It keeps the message, the answer, every tool call with what it returned, and the cost.
+
+Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
+
+## The model
+
+Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the backend README](../../../README.md#the-coach) describes.
+
+- **Instructions.** `domain/instructions.ts` gives the Coach its goal, how TrainWise works, and the reason behind each rule and when it applies.
+  They and the tool list come first in every request, unchanged, so prompt caching makes them cheap after the first; anything that changes per turn goes in the turn's note.
+- **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or reports pain, so it explains the change with care.
+- **A refusal.** If the model refuses, the API's server-side fallback answers with another model in the same call.
+  If that refuses too, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
+- **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged after the earlier ones, so the model can keep its reasoning and the cache can hit.
+  A turn that did not end `answered` keeps only the message, with a note of any Proposal it drafted or pain it reported before it stopped, so a later turn knows.
+
+## Tools
+
+`adapters/tools.ts` gives the Coach eight tools.
+Each is bound to the one Athlete the request is for, and none takes an Athlete, so no text in a message or an Activity's name can point the Coach at someone else; row-level security holds it too.
+A tool answers JSON, so text an Athlete or a device wrote stays data, and the instructions say so.
+A fault in a tool is logged and reported, and the model hears only that it could not read just then, never the error.
+
+| Tool                     | What it does                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.         |
+| `workout`                | One Workout in full, with its reasons.                                                                              |
+| `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match.  |
+| `condition`              | Fitness, Fatigue and Form at the end of today, by the days of the Athlete's time zone, as the app works them out.   |
+| `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                 |
+| `workout_options`        | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.      |
+| `propose_workout_option` | Drafts a Proposal from an offered option, through `chooseWorkoutOption`, the same checks as the app's Command.      |
+| `report_pain`            | Hands pain to [the safety rule](../planning/README.md#pain), `reportPain`, which eases the coming days by Proposal. |
+
+The Coach reports pain only once the Athlete agrees: it asks for where, how bad and whether it changes how they move if any is missing, says what it would report, and reports it when they say yes, since a report changes their plan and is their health data.
+
+The plan changes only when the Athlete approves the Proposal in the app.
+When the Coach drafts one, the stream says so with a `proposal` event, and the next Update brings it.
+
+## The Spend Cap
+
+Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at the model's list prices.
+When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
+A call that fails part-way may have spent without saying how much, so the cap counts slightly less than Anthropic bills.
+
+## What is kept
+
+`coaching.turns` keeps each message, its answer, its outcome, the messages it adds to the Conversation and every tool call, as the Athlete's own data.
+None of it reaches the logs or Sentry: a log line names only the outcome, and an error only its type.
+Erasing the account deletes every turn, through `coachingEraser`.
+A request may start a turn, take over one whose request died, and set what it answered and spent, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.

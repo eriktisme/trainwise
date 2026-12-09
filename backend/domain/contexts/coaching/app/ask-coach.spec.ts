@@ -1,0 +1,270 @@
+import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
+import type { CoachEvent } from '@repo/contracts'
+import { Hono } from 'hono'
+import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+
+import {
+  addFakeClaude,
+  FAKE_GATEWAY_TOKEN,
+} from '@/tests/fake-intervals/claude'
+
+import { claudeClient } from '../index'
+import { SPEND_CAP } from '../domain/spend'
+import { askCoach } from './ask-coach'
+import type { Answered, CoachPorts, CoachTurns, Turn } from './ports'
+
+const fakeClaude = new Hono()
+addFakeClaude(fakeClaude)
+
+const NOW = new Date('2026-12-09T08:00:00Z')
+
+const call = (...names: string[]) =>
+  `call ${JSON.stringify(names.map((name) => ({ name, input: {} })))}`
+
+const coach = ({ spent = 0 } = {}) => {
+  // What messages answered alongside this one spend meanwhile.
+  let elsewhere = 0
+  const kept = new Map<
+    string,
+    Turn & Partial<Pick<Answered, 'messages' | 'toolCalls'>> & { cost: number }
+  >()
+  const requests: { messages: { role: string; content: unknown }[] }[] = []
+  const turns: CoachTurns = {
+    find: async (id) => kept.get(id) ?? null,
+    history: async (conversationId) =>
+      [...kept.values()]
+        .filter(
+          (turn) =>
+            turn.conversationId === conversationId && turn.outcome !== null
+        )
+        .flatMap((turn) => turn.messages ?? []),
+    spentSince: async () =>
+      spent +
+      elsewhere +
+      [...kept.values()].reduce((sum, turn) => sum + turn.cost, 0),
+    start: async (turn, staleBefore) => {
+      const held = kept.get(turn.id)
+      if (
+        held !== undefined &&
+        !(held.outcome === null && held.startedAt < staleBefore)
+      )
+        return false
+      kept.set(turn.id, {
+        ...turn,
+        answer: '',
+        outcome: null,
+        askedAt: held?.askedAt ?? NOW,
+        startedAt: NOW,
+        cost: held?.cost ?? 0,
+      })
+      return true
+    },
+    spend: async (id, micros) => {
+      const turn = kept.get(id)
+      if (turn !== undefined)
+        kept.set(id, { ...turn, cost: turn.cost + micros })
+    },
+    finish: async (id, answered) => {
+      const turn = kept.get(id)
+      if (turn !== undefined) kept.set(id, { ...turn, ...answered })
+    },
+  }
+  const claude = claudeClient(
+    { url: 'http://gateway.test/anthropic', gatewayToken: FAKE_GATEWAY_TOKEN },
+    async (url, init) => {
+      requests.push(JSON.parse(init?.body as string))
+      return fakeClaude.request(
+        (url as string).replace('http://gateway.test', ''),
+        init
+      )
+    }
+  )
+  const nearCap = vi.fn()
+  const ports: CoachPorts = {
+    turns,
+    claude,
+    tools: () => [
+      betaZodTool({
+        name: 'week',
+        description: 'The Week.',
+        inputSchema: z.object({}),
+        run: async () => '{"reasons":[{"code":"long-day"}]}',
+      }),
+      betaZodTool({
+        name: 'propose_workout_option',
+        description: 'Drafts a Proposal.',
+        inputSchema: z.object({}),
+        run: async () => '{"drafted":true,"proposalId":"drafted-proposal"}',
+      }),
+      betaZodTool({
+        name: 'spend_elsewhere',
+        description: 'Another message spends the rest of the cap meanwhile.',
+        inputSchema: z.object({}),
+        run: async () => {
+          elsewhere = SPEND_CAP
+          return '{}'
+        },
+      }),
+    ],
+    today: async () => '2026-12-09',
+    now: () => NOW,
+    nearCap,
+    failed: vi.fn(),
+  }
+  const ask = async (text: string, id: string = crypto.randomUUID()) => {
+    const events: CoachEvent[] = []
+    const outcome = await askCoach(
+      ports,
+      { id, conversationId: 'conversation', text },
+      (event) => events.push(event)
+    )
+    return { outcome, events, turn: kept.get(id) }
+  }
+  // A turn another request began answering `minutesAgo`, and has not finished.
+  const inFlight = (id: string, minutesAgo: number) =>
+    kept.set(id, {
+      id,
+      conversationId: 'conversation',
+      question: 'Why is Tuesday easy?',
+      answer: '',
+      outcome: null,
+      askedAt: NOW,
+      startedAt: new Date(NOW.getTime() - minutesAgo * 60_000),
+      cost: 0,
+    })
+  return { ask, requests, nearCap, inFlight }
+}
+
+const textOf = (events: CoachEvent[]) =>
+  events
+    .flatMap((event) => (event.type === 'text' ? [event.text] : []))
+    .join('')
+
+describe('asking the Coach', () => {
+  it('answers from what its tool returned, and keeps the turn with the tool it called', async () => {
+    const { ask } = coach()
+
+    const { outcome, events, turn } = await ask(call('week'))
+
+    expect(outcome).toBe('answered')
+    expect(textOf(events)).toContain('long-day')
+    expect(events).toContainEqual({ type: 'tool', name: 'week' })
+    expect(turn?.toolCalls).toMatchObject([{ name: 'week' }])
+    expect(turn?.messages?.map(({ role }) => role)).toEqual([
+      'user',
+      'system',
+      'assistant',
+      'user',
+      'assistant',
+    ])
+  })
+
+  it('sends an earlier turn back unchanged, before the new message and its note of the spend left', async () => {
+    const { ask, requests } = coach({ spent: SPEND_CAP - 2_500_000 })
+    const first = await ask(call('week'))
+
+    await ask('And tomorrow?')
+
+    const sent = requests.at(-1)?.messages ?? []
+    expect(sent.slice(0, 5)).toEqual(first.turn?.messages)
+    expect(sent.at(-1)).toMatchObject({ role: 'system' })
+    expect(String(sent.at(-1)?.content)).toContain('$2.49 of $10.00')
+  })
+
+  it('says it is past the Spend Cap instead of calling the model', async () => {
+    const { ask, requests } = coach({ spent: SPEND_CAP })
+
+    const { outcome, events } = await ask('Why is Tuesday easy?', 'message')
+    const again = await ask('Why is Tuesday easy?', 'message')
+
+    expect(outcome).toBe('over cap')
+    expect(requests).toEqual([])
+    for (const { events: each } of [{ events }, again])
+      expect(each.at(-1)).toEqual({
+        type: 'done',
+        outcome: 'over cap',
+        resumesOn: '2027-01-01',
+      })
+  })
+
+  it('stops before the next call once messages answered alongside used up the Spend Cap', async () => {
+    const { ask, requests } = coach()
+
+    const { outcome } = await ask(call('spend_elsewhere', 'week'))
+
+    expect(outcome).toBe('over cap')
+    expect(requests).toHaveLength(2)
+  })
+
+  it('tells TrainWise once, when the spend crosses 80% of the Spend Cap', async () => {
+    const { ask, nearCap } = coach({ spent: SPEND_CAP * 0.8 - 1 })
+
+    await ask(call('week'))
+
+    expect(nearCap).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a message already answered back as it was kept, without asking the model again', async () => {
+    const { ask, requests } = coach()
+    const first = await ask('Why is Tuesday easy?', 'message')
+
+    const again = await ask('Why is Tuesday easy?', 'message')
+
+    expect(requests).toHaveLength(1)
+    expect(textOf(again.events)).toBe(textOf(first.events))
+  })
+
+  it('keeps only the question of a turn the model declined, so the Conversation can go on', async () => {
+    const { ask } = coach()
+
+    const { outcome, turn } = await ask('refuse')
+
+    expect(outcome).toBe('declined')
+    expect(turn?.messages).toEqual([{ role: 'user', content: 'refuse' }])
+  })
+
+  it('remembers what a turn drafted even when it ends unanswered', async () => {
+    const { ask } = coach()
+
+    const { outcome, turn } = await ask(
+      call('propose_workout_option', 'refuse')
+    )
+
+    expect(outcome).toBe('declined')
+    expect(JSON.stringify(turn?.messages)).toContain('drafted-proposal')
+  })
+
+  it('thinks harder once it drafts a change', async () => {
+    const { ask, requests } = coach()
+
+    const { turn } = await ask(call('week', 'propose_workout_option'))
+
+    expect(
+      requests.map(
+        (request) =>
+          (request as { output_config?: { effort?: string } }).output_config
+            ?.effort
+      )
+    ).toEqual(['low', 'low', 'high'])
+    expect(turn?.messages?.map(({ role }) => role)).toEqual(
+      ['user', 'system', ...Array(3).fill(['assistant', 'user']).flat()].slice(
+        0,
+        -1
+      )
+    )
+  })
+
+  it('tells a retry to wait while another request answers it, and takes over one whose request died', async () => {
+    const { ask, requests, inFlight } = coach()
+    inFlight('answering', 1)
+    inFlight('died', 30)
+
+    const waiting = await ask('Why is Tuesday easy?', 'answering')
+    const retried = await ask('Why is Tuesday easy?', 'died')
+
+    expect(waiting.outcome).toBe('answering')
+    expect(retried.outcome).toBe('answered')
+    expect(requests).toHaveLength(1)
+  })
+})

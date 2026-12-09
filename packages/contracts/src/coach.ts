@@ -1,0 +1,73 @@
+import { z } from 'zod'
+
+/** The most a message to the Coach may hold, so one message never fills its context. */
+export const COACH_MESSAGE_LIMIT = 4000
+
+/**
+ * What `POST /v1/coach/messages` takes: one message from the Athlete in a
+ * conversation with the Coach. Sending the same message again never asks the
+ * model twice: an answered one comes back as it was stored.
+ */
+export const AskCoach = z.object({
+  /** The message's ID, a UUIDv7 made on the phone. */
+  id: z.uuid(),
+  /** The conversation it belongs to, a UUIDv7 made on the phone with its first message. */
+  conversationId: z.uuid(),
+  text: z.string().trim().min(1).max(COACH_MESSAGE_LIMIT),
+})
+
+export type AskCoach = z.infer<typeof AskCoach>
+
+/** The tools the Coach may call, which the app may name while it works. */
+export const CoachTool = z.enum([
+  'week',
+  'workout',
+  'activities',
+  'condition',
+  'waiting_proposals',
+  'workout_options',
+  'propose_workout_option',
+  'report_pain',
+])
+
+export type CoachTool = z.infer<typeof CoachTool>
+
+/**
+ * How a turn ended: `answered`, `over cap` when this month's AI spend is
+ * used up, so the model was not called, `declined` when the model would not
+ * answer, and `failed` for a fault on TrainWise's side or the model's.
+ */
+export const CoachOutcome = z.enum([
+  'answered',
+  'over cap',
+  'declined',
+  'failed',
+])
+
+export type CoachOutcome = z.infer<typeof CoachOutcome>
+
+/** How a stream ends: a turn's outcome, or `answering` when an earlier request is still answering the same message, so the app sends it again shortly. */
+export const CoachEnding = z.enum([...CoachOutcome.options, 'answering'])
+
+export type CoachEnding = z.infer<typeof CoachEnding>
+
+/**
+ * One event of the answer's stream, each the `data` of a server-sent event:
+ * `working` at once, `text` as the answer grows, `tool` while the Coach
+ * reads or drafts, `proposal` once it drafted one, which the next Update
+ * brings, and last `done`.
+ */
+export const CoachEvent = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('working') }),
+  z.object({ type: z.literal('text'), text: z.string() }),
+  z.object({ type: z.literal('tool'), name: CoachTool }),
+  z.object({ type: z.literal('proposal'), proposalId: z.uuid() }),
+  z.object({
+    type: z.literal('done'),
+    outcome: CoachEnding,
+    /** For `over cap`, the first day the Coach answers again, as YYYY-MM-DD in UTC. */
+    resumesOn: z.iso.date().optional(),
+  }),
+])
+
+export type CoachEvent = z.infer<typeof CoachEvent>
