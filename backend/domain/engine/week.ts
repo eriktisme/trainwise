@@ -61,7 +61,7 @@ export interface WeekRequest {
   readonly strengthHistory: StrengthHistory
   /** What every Workout of the Week trains towards: its Phase, its place there and its Anchor. */
   readonly purpose: Reason
-  /** The share of the training level the Week aims for, which sets how long its easy and long sessions are. */
+  /** The share of the training level the Week's target is, after every limit, which sets how long its easy and long sessions are. */
   readonly share: number
 }
 
@@ -211,7 +211,15 @@ const workoutOf = (
       intensityOf(main),
       reason('week-load', { share: request.share, target: request.target }),
       ...(draft.kind === 'long' && draft.minutes >= most
-        ? [reason('long-capped', { most })]
+        ? [
+            reason(
+              'long-capped',
+              // Only an Anchor in this Sport sets the cap; otherwise it is the most for any long session.
+              request.anchor?.sport === sport
+                ? { most, goalEvent: request.anchor.id }
+                : { most }
+            ),
+          ]
         : []),
       ...noThreshold(request, sport)
     )

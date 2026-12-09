@@ -9,6 +9,7 @@ import {
   trainingOf,
   weeksOf,
 } from './examples'
+import { SCENARIOS } from './golden/scenarios'
 import { planSeason } from './plan-season'
 import { hardDaysOf } from './week'
 
@@ -230,5 +231,72 @@ describe('filling a Week', () => {
     const longest = Math.max(...longRuns.map((w) => w.minutes))
 
     expect(longest).toBe(180)
+  })
+})
+
+describe("a Workout's reasons for its length", () => {
+  it('names a Goal Event as the cap of a long session only when one in its Sport sets it', () => {
+    const capOf = (plan: ReturnType<typeof planSeason>) =>
+      trainingOf(plan).flatMap(({ reasons }) =>
+        reasons.filter(({ code }) => code === 'long-capped')
+      )
+    const busy = {
+      hoursPerWeek: 12,
+      preferredDays: WEEKDAYS.map((day) => ({
+        day,
+        times: ['morning' as const],
+      })),
+      doubleDays: [],
+      gymAccess: false,
+    }
+    const tenK = goalEvent({ distanceMeters: 10_000 })
+
+    const without = capOf(
+      planSeason(
+        input({
+          goalEvents: [
+            goalEvent({
+              id: 'sportive',
+              sport: 'cycling',
+              distanceMeters: 100_000,
+            }),
+          ],
+          availability: busy,
+          recentActivities: history(600, ['running']),
+        })
+      )
+    ).filter(({ params }) => params.most === 75)
+    const towards = capOf(
+      planSeason(
+        input({
+          goalEvents: [tenK],
+          availability: busy,
+          recentActivities: history(600, ['running']),
+        })
+      )
+    )
+
+    expect(without.length).toBeGreaterThan(0)
+    expect(without.every(({ params }) => params.goalEvent === undefined)).toBe(
+      true
+    )
+    expect(towards.length).toBeGreaterThan(0)
+    expect(towards.every(({ params }) => params.goalEvent === tenK.id)).toBe(
+      true
+    )
+  })
+
+  it('says what share of the training level a ramp-capped Week aimed for, not the growth it wanted', () => {
+    const capped = Object.values(SCENARIOS)
+      .flatMap((scenario) => weeksOf(planSeason(scenario)))
+      .filter((week) => codesOf(week.reasons).includes('ramp-capped'))
+    const loads = capped.flatMap((week) =>
+      week.workouts.flatMap(({ reasons }) =>
+        reasons.filter(({ code }) => code === 'week-load')
+      )
+    )
+
+    expect(loads.length).toBeGreaterThan(0)
+    expect(loads.every(({ params }) => Number(params.share) < 1.07)).toBe(true)
   })
 })

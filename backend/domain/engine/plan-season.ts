@@ -353,7 +353,7 @@ export const planSeason = (input: PlanInput): SeasonPlan => {
       thresholds: input.thresholds,
       strengthHistory: input.strengthHistory ?? [],
       purpose: purposeOf(timeline.weeks, index, kind),
-      share,
+      share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
     })
 
     const lastDay = dayOf(frame.monday + 6)
