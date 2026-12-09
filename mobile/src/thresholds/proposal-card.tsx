@@ -398,10 +398,15 @@ export function ZoneChangeRow({
       <ZoneChip shade={zone.shade} badge={zone.badge} />
       <Text className={stacked ? '' : 'flex-1'}>{zone.name ?? ''}</Text>
       <View className="flex-row gap-2.5">
-        <Text tone="muted" className={`tabular-nums ${stacked ? '' : 'w-20 text-right'}`}>
+        <Text
+          tone="muted"
+          className={`tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
+        >
           {zone.before}
         </Text>
-        <Text className={`font-semibold tabular-nums ${stacked ? '' : 'w-20 text-right'}`}>
+        <Text
+          className={`font-semibold tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
+        >
           {stacked ? `→ ${zone.after}` : zone.after}
         </Text>
       </View>

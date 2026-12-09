@@ -32,7 +32,11 @@ export default function ThresholdApprovedSheet() {
       contentContainerClassName="gap-4 bg-sheet px-4 pt-6 pb-4"
     >
       <View className="flex-row gap-2.5">
-        <Icon name="check" className="size-6" colorClassName="accent-positive" />
+        <Icon
+          name="check"
+          className="size-6"
+          colorClassName="accent-positive"
+        />
         <View className="flex-1 gap-0.5">
           <Text variant="heading">
             {reminder === undefined ? 'Approved' : 'Approved. One step left.'}

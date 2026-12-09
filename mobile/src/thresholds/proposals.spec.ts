@@ -68,7 +68,7 @@ const answer = (
 }
 
 const answers = (db: PhoneDatabase) =>
-  readThresholdProposals(db).map(({ answer }) => answer)
+  readThresholdProposals(db).map((row) => row.answer)
 
 describe('a Threshold Proposal on the phone', () => {
   it('is answered at once with no signal, approved or declined', async () => {
@@ -93,8 +93,8 @@ describe('a Threshold Proposal on the phone', () => {
     await update(db, [])
 
     expect(readThresholdProposals(db)).toEqual([])
-    expect(readThresholdReminders(db).map(({ proposed }) => proposed)).toEqual(
-      [256]
-    )
+    expect(readThresholdReminders(db).map(({ proposed }) => proposed)).toEqual([
+      256,
+    ])
   })
 })

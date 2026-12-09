@@ -202,7 +202,9 @@ export const thresholdProposalView = (
     zoneGist: zoneGistOf(measure, row.zones),
     zonesTitle: measure === 'power' ? 'Power zones' : 'Pace zones',
     zonesCaption:
-      measure === 'power' ? 'The top of each zone.' : 'The fastest of each zone.',
+      measure === 'power'
+        ? 'The top of each zone.'
+        : 'The fastest of each zone.',
     plan:
       workouts === 0
         ? undefined
@@ -212,8 +214,7 @@ export const thresholdProposalView = (
       return {
         key: activityId,
         title,
-        day:
-          activity === undefined ? '' : formatDay(activity.startedAt, today),
+        day: activity === undefined ? '' : formatDay(activity.startedAt, today),
         value: format(measure, estimate),
         share: shareOf(estimate),
         spoken: `${title}${activity === undefined ? '' : `, ${formatLongDay(activity.startedAt, today)}`}: ${spokenValue(measure, estimate)}`,

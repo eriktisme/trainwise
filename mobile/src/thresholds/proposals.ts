@@ -6,11 +6,9 @@ import * as schema from '@/db/schema'
 import type { Apply } from '@/outbox/replay'
 import type { PhoneDatabase } from '@/update/update'
 
-export type ThresholdProposalRow =
-  typeof schema.thresholdProposals.$inferSelect
+export type ThresholdProposalRow = typeof schema.thresholdProposals.$inferSelect
 
-export type ThresholdReminderRow =
-  typeof schema.thresholdReminders.$inferSelect
+export type ThresholdReminderRow = typeof schema.thresholdReminders.$inferSelect
 
 const toRow = (proposal: ThresholdProposal): ThresholdProposalRow => ({
   id: proposal.id,

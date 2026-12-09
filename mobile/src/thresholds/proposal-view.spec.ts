@@ -4,6 +4,7 @@ import { thresholdProposalView, thresholdReminders } from './proposal-view'
 import type { ThresholdProposalRow, ThresholdReminderRow } from './proposals'
 
 const TODAY = new Date(2026, 11, 9)
+const dayAfter1Dec = (n: number) => new Date(2026, 11, 1 + n, 12)
 
 // Drops the spacing that keeps "/km" on one line, so a pace reads as typed.
 const plain = (text: string) =>
@@ -62,13 +63,13 @@ describe('a Threshold Proposal in words', () => {
   it('names each Activity the phone holds, and still counts one it does not', () => {
     const { evidence } = view(ride())
 
-    expect(evidence.map(({ title, day, value }) => [title, day, value])).toEqual(
-      [
-        ['Sweet spot', 'Tue 1 Dec', '257 W'],
-        ['A ride', '', '259 W'],
-        ['Hill repeats', 'Thu 19 Nov', '255 W'],
-      ]
-    )
+    expect(
+      evidence.map(({ title, day, value }) => [title, day, value])
+    ).toEqual([
+      ['Sweet spot', 'Tue 1 Dec', '257 W'],
+      ['A ride', '', '259 W'],
+      ['Hill repeats', 'Thu 19 Nov', '255 W'],
+    ])
   })
 
   it('draws every Activity past the mark of the Threshold it beat', () => {
@@ -101,7 +102,9 @@ describe('a Threshold Proposal in words', () => {
       '1 run says your threshold pace is faster. TrainWise is sure of it.'
     )
     expect(shown.zoneGist).toBe('Every pace zone moves 6 to 8 s/km faster.')
-    expect(shown.zones.map(({ badge, before }) => [badge, plain(before)])).toEqual([
+    expect(
+      shown.zones.map(({ badge, before }) => [badge, plain(before)])
+    ).toEqual([
       ['Z1', '5:45 /km'],
       ['Z2', '4:54 /km'],
     ])
@@ -160,11 +163,11 @@ describe('the reminder to set an approved Threshold at Intervals.icu', () => {
   })
 
   it('goes after 14 days, whatever Intervals.icu holds', () => {
-    const day = (n: number) => new Date(2026, 11, 1 + n, 12)
-
-    expect(ids(thresholdReminders([reminder()], () => 248, day(13)))).toEqual([
-      'proposal',
-    ])
-    expect(thresholdReminders([reminder()], () => 248, day(15))).toEqual([])
+    expect(
+      ids(thresholdReminders([reminder()], () => 248, dayAfter1Dec(13)))
+    ).toEqual(['proposal'])
+    expect(
+      thresholdReminders([reminder()], () => 248, dayAfter1Dec(15))
+    ).toEqual([])
   })
 })

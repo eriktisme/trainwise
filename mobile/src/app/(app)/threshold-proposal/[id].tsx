@@ -97,7 +97,8 @@ export default function ThresholdProposalScreen() {
             onPress={() => {
               const sent = approve(proposal.id)
               // The step at Intervals.icu takes this screen's place, over the one it came from.
-              if (oneStepLeft) router.replace(`/threshold-approved/${proposal.id}`)
+              if (oneStepLeft)
+                router.replace(`/threshold-approved/${proposal.id}`)
               else leave()
               return sent
             }}
@@ -130,11 +131,7 @@ export default function ThresholdProposalScreen() {
         <Text>{proposal.why}</Text>
         <View accessibilityRole="list">
           {proposal.evidence.map((line) => (
-            <Evidence
-              key={line.key}
-              line={line}
-              mark={proposal.currentShare}
-            />
+            <Evidence key={line.key} line={line} mark={proposal.currentShare} />
           ))}
         </View>
         <Text variant="caption">
