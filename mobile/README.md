@@ -236,6 +236,8 @@ The rules behind them are in the [`athletes` context's README](../backend/domain
 - `trainwise://setup-sports` is the same choice as the third step of setup, after checking the Thresholds.
   Until the Athlete has chosen, it ticks each Sport they trained at least twice in the last twelve weeks, and each with a Goal Event still ahead, by the rule in `src/sports/rules.ts`; while the Import has brought nothing yet, it says the history is arriving.
   The same guard sends a connected Athlete there before Availability, so an Athlete who set up before this step existed is asked once, on its own, and lands back on Home.
+  Until a phone's first Update, such as after a reinstall, on a second phone or on upgrading to the build with this step, it shows `first-update`, a loading screen, rather than Home, so it asks only once TrainWise says there is no choice, and never opens tabs a guard would take away again: tabs taken away underneath leave their bar catching taps on the screen that replaces them.
+  The migration that added the Chosen Sports counts an upgraded phone as not yet updated for that reason.
 - `trainwise://time-off` lists time off, now and coming up, then past, and adds, changes, ends or removes it.
   The account menu links to all three editors.
 
@@ -507,6 +509,7 @@ The phone counts as updated only once it has every page, and remembers why the l
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
 Every screen reading the same query moves to the new answer in the same frame, through `changeStore` in `src/db/change-store.ts`, so a screen never sees a change before the layout that guards it: setup's last step once sent itself back to itself that way, and its first Save and finish did nothing.
+SQLite empties a table told to delete with no WHERE without calling the change hook that `useLiveQuery` rests on, so a screen would go on showing the rows; every whole-table delete goes through `clearTable` in `src/db/clear.ts` instead.
 A change the Athlete makes is saved on the phone at once and sent later, as [Sending changes](#sending-changes) describes.
 
 ### Sending changes

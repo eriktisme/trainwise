@@ -29,6 +29,8 @@ export function ConnectedStack() {
     state.status === 'connected' &&
     firstUpdate === 'done' &&
     chosenSports === undefined
+  // Until then nothing says whether setup must ask, and tabs a guard takes away underneath leave their bar catching the next screen's taps.
+  const holding = state.status === 'connected' && firstUpdate === 'waiting'
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -38,19 +40,21 @@ export function ConnectedStack() {
             guard={!mustSayWhen}
             redirectTo="/setup-availability"
           >
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="intervals" />
-            <Stack.Screen name="goal-events" />
-            <Stack.Screen name="goal-event" />
-            <Stack.Screen name="availability" />
-            <Stack.Screen name="sports" />
-            <Stack.Screen name="time-off/index" />
-            <Stack.Screen name="time-off/add" />
-            <Stack.Screen name="time-off/[id]" />
-            <Stack.Screen name="workout/[id]" />
-            {/* Development builds only; a release build's link to /changes lands on Home. */}
-            <Stack.Protected guard={__DEV__} redirectTo="/">
-              <Stack.Screen name="changes" />
+            <Stack.Protected guard={!holding} redirectTo="/first-update">
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="intervals" />
+              <Stack.Screen name="goal-events" />
+              <Stack.Screen name="goal-event" />
+              <Stack.Screen name="availability" />
+              <Stack.Screen name="sports" />
+              <Stack.Screen name="time-off/index" />
+              <Stack.Screen name="time-off/add" />
+              <Stack.Screen name="time-off/[id]" />
+              <Stack.Screen name="workout/[id]" />
+              {/* Development builds only; a release build's link to /changes lands on Home. */}
+              <Stack.Protected guard={__DEV__} redirectTo="/">
+                <Stack.Screen name="changes" />
+              </Stack.Protected>
             </Stack.Protected>
           </Stack.Protected>
           {/* The last step of setup, reached once the Sports are chosen, so swiping back cannot skip it. */}
@@ -73,6 +77,12 @@ export function ConnectedStack() {
             contentStyle: { backgroundColor: String(sheet) },
           }}
         />
+        <Stack.Protected guard={holding} redirectTo="/">
+          <Stack.Screen
+            name="first-update"
+            options={{ gestureEnabled: false }}
+          />
+        </Stack.Protected>
         {/* The third step of setup, so swiping back cannot skip it. */}
         <Stack.Screen name="setup-sports" options={{ gestureEnabled: false }} />
       </Stack.Protected>
