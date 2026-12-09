@@ -11,16 +11,15 @@ import { approveProposal, declineProposal, draftProposal } from './proposals'
 
 const inMemory = () => {
   const plan = planSeason(input())
-  const versions: SeasonPlanVersion[] = [
-    {
-      id: 'first',
-      basedOnId: null,
-      engineVersion: plan.engineVersion,
-      input: input(),
-      plan,
-      draftedAt: new Date(0),
-    },
-  ]
+  const first: SeasonPlanVersion = {
+    id: 'first',
+    basedOnId: null,
+    engineVersion: plan.engineVersion,
+    input: input(),
+    plan,
+    draftedAt: new Date(0),
+  }
+  const versions = [first]
   const approved = ['first']
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
   const ports: ProposalPorts = {
@@ -48,7 +47,7 @@ const inMemory = () => {
       },
     },
   }
-  return { ports, versions, approved, proposals }
+  return { ports, first, versions, approved, proposals }
 }
 
 const workoutAt = (version: SeasonPlanVersion, key: string): Workout => {
@@ -71,9 +70,7 @@ const moveRide = (version: SeasonPlanVersion) => ({
 
 describe('a Proposal', () => {
   it('once approved, makes the next Version with exactly its changes, and approving it again changes nothing', async () => {
-    const { ports, versions, approved } = inMemory()
-    const [first] = versions
-    if (first === undefined) throw new Error('No Version.')
+    const { ports, first, versions, approved } = inMemory()
     await draftProposal(ports, moveRide(first))
 
     expect(await approveProposal(ports, 'move-ride')).toEqual({
@@ -96,9 +93,7 @@ describe('a Proposal', () => {
   })
 
   it('is refused, never applied, once another Version was approved after it was drafted', async () => {
-    const { ports, versions, approved } = inMemory()
-    const [first] = versions
-    if (first === undefined) throw new Error('No Version.')
+    const { ports, first, versions, approved } = inMemory()
     await draftProposal(ports, moveRide(first))
     versions.push({ ...first, id: 'second', basedOnId: 'first' })
     approved.push('second')
@@ -113,9 +108,7 @@ describe('a Proposal', () => {
   })
 
   it('declined leaves the Season Plan as it is, and can no longer be approved', async () => {
-    const { ports, versions, approved } = inMemory()
-    const [first] = versions
-    if (first === undefined) throw new Error('No Version.')
+    const { ports, first, versions, approved } = inMemory()
     await draftProposal(ports, moveRide(first))
 
     await declineProposal(ports, 'move-ride')
@@ -127,9 +120,7 @@ describe('a Proposal', () => {
   })
 
   it('that the Training Engine rejects is never offered', async () => {
-    const { ports, versions, proposals } = inMemory()
-    const [first] = versions
-    if (first === undefined) throw new Error('No Version.')
+    const { ports, first, proposals } = inMemory()
     const hard = workoutAt(first, '2027-01-05/0')
 
     // The Monday after the long run, the day before the next hard session.

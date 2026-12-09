@@ -140,27 +140,6 @@ describe('a Proposal', () => {
     expect(await proposalsInUpdate('user_approves_proposal')).toEqual([])
   })
 
-  it('is refused once another Version was approved after it was drafted, and the plan stays as approved', async () => {
-    const proposal = await withProposal('user_stale_proposal')
-    const newer = uuidv7()
-    await sendCommands(environment, clerk, 'user_stale_proposal', [
-      command('draftSeasonPlan', { id: newer, startsOn: today() }),
-      command('approveSeasonPlan', { id: newer }),
-    ])
-
-    const [answer] = await send(
-      'user_stale_proposal',
-      'approveProposal',
-      proposal.id
-    )
-
-    expect(answer).toMatchObject({
-      status: 'refused',
-      reason: 'proposal moved on',
-    })
-    expect(await currentVersionOf(ownerUrl, 'user_stale_proposal')).toBe(newer)
-  })
-
   it('is not found by another Athlete, who can neither read nor approve it', async () => {
     const proposal = await withProposal('user_proposal_owner')
 

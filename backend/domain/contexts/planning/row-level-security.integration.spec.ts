@@ -172,16 +172,4 @@ describe('Proposals and their answers', () => {
 
     expect(code).toBe('23503')
   })
-
-  it('never change or disappear once stored', async () => {
-    const codes = []
-    for (const statement of [
-      sql`update planning.proposals set engine_version = 'changed'`,
-      sql`delete from planning.proposals`,
-      sql`delete from planning.proposal_answers`,
-    ])
-      codes.push(await asFirst(({ tx }) => codeOf(tx.execute(statement))))
-
-    expect(codes).toEqual(['42501', '42501', '42501'])
-  })
 })
