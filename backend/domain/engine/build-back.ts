@@ -91,15 +91,24 @@ export const atShortest = (w: EnduranceWorkout): EnduranceWorkout | null => {
   }
 }
 
+// A Workout as the plan had it, whatever key a change gave it.
+const sameAs = (a: Workout, b: Workout): boolean => {
+  const { key: _a, ...left } = a as Workout & { key?: string }
+  const { key: _b, ...right } = b as Workout & { key?: string }
+  return JSON.stringify(left) === JSON.stringify(right)
+}
+
 const sizeOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.trainingLoad)
 
 // One step down for the Week: the longest steady session first, as filling a Week trims.
 const nextTrim = (
   workouts: readonly Workout[],
+  trimmable: ReadonlySet<number>,
   ceiling: number
 ): { readonly index: number; readonly to: Workout } | null => {
   const endurance = workouts.flatMap((w, index) =>
-    w.kind === 'easy' || w.kind === 'long' || w.kind === 'hard'
+    trimmable.has(index) &&
+    (w.kind === 'easy' || w.kind === 'long' || w.kind === 'hard')
       ? [{ w, index }]
       : []
   )
@@ -125,8 +134,9 @@ const nextTrim = (
  * at a time, then hard sessions to their Template's shortest, each marked
  * `builds-back`, so the load builds back gradually. A change that adds load
  * to any Week, or a Week already over before the change, gets nothing here,
- * so checking it is unchanged. Only Weeks after the last one the change
- * touched are trimmed, so a trim never changes a Workout the change did.
+ * so checking it is unchanged. Every Week from the change on is trimmed,
+ * but only the Workouts the change left as they were, never one it set; a
+ * Week that cannot fit without those is left over, so the change is refused.
  */
 export const buildBackGradually = (
   input: PlanInput,
@@ -143,19 +153,25 @@ export const buildBackGradually = (
   )
     return []
   const overBefore = overEach(input, was)
-  const last = Math.max(...changed)
+  const first = Math.min(...changed)
   const loads = [...historyLoads(input)]
   const trims: BuildBackChange[] = []
   now.forEach((week, i) => {
     const ceiling = Math.max(ceilingAfter(loads), doneOf(week))
     let load = week.trainingLoad
-    if (i > last && load > ceiling && overBefore[i] !== true) {
+    if (i >= first && load > ceiling && overBefore[i] !== true) {
       const workouts = [...week.workouts]
-      let step = nextTrim(workouts, ceiling)
+      const left = was[i]?.workouts ?? []
+      const trimmable = new Set(
+        workouts.flatMap((w, index) =>
+          left.some((each) => sameAs(each, w)) ? [index] : []
+        )
+      )
+      let step = nextTrim(workouts, trimmable, ceiling)
       while (step !== null && load > ceiling) {
         load += sizeOf(step.to) - sizeOf(workouts[step.index] ?? step.to)
         workouts[step.index] = step.to
-        step = nextTrim(workouts, ceiling)
+        step = nextTrim(workouts, trimmable, ceiling)
       }
       week.workouts.forEach((from, index) => {
         const to = workouts[index]

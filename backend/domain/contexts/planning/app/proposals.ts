@@ -63,7 +63,7 @@ export const withBuildBack = (
   if (typeof changed === 'string') return changed
   const trims = buildBackGradually(input, plan, changed.plan)
   if (trims.length === 0) return { changes, changed }
-  // Weeks after the change are untouched, so each trimmed Workout keeps the key it had.
+  // A trim only changes a Workout the change left alone, which keeps the key it had.
   const keyOf = new Map(
     keyedWorkoutsOf(changed.plan).map(({ key, workout }) => [workout, key])
   )

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { type BuildBackChange, buildBackGradually } from './build-back'
 import { checkChange } from './check'
-import { codesOf } from './examples'
+import { codesOf, input as example, weeksOf } from './examples'
 import { SCENARIOS } from './golden/scenarios'
 import { optionsFor } from './options'
 import type { SeasonPlan, Workout } from './plan'
@@ -62,5 +62,49 @@ describe('building back gradually', () => {
     expect(trims.map(({ from }) => from.date > '2027-01-17')).toEqual([true])
     expect(codesOf(trims[0]?.to.reasons ?? [])).toContain('builds-back')
     expect(checkChange(input, plan, applied(after, trims))).toEqual([])
+  })
+
+  it('trims the Workouts a change left alone in a Week it touched, never the ones it set', () => {
+    // No history, so the first Week sets the ceiling, as after a severe pain report.
+    const fresh = example({ recentActivities: [] })
+    const base = planSeason(fresh)
+    const [first, second] = weeksOf(base)
+    if (first === undefined || second === undefined)
+      throw new Error('The plan has no two Weeks.')
+    const gone = first.workouts.filter(({ date }) => date > '2027-01-05')
+    const tuesday = second.workouts.find(({ date }) => date === '2027-01-12')
+    if (tuesday === undefined) throw new Error('No Tuesday run.')
+    const moved = { ...tuesday, date: '2027-01-13' }
+    const after: SeasonPlan = {
+      ...base,
+      phases: base.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) =>
+          week === first
+            ? {
+                ...week,
+                workouts: week.workouts.filter((w) => !gone.includes(w)),
+                trainingLoad:
+                  week.trainingLoad -
+                  gone.reduce((sum, w) => sum + loadOf(w), 0),
+              }
+            : week === second
+              ? {
+                  ...week,
+                  workouts: week.workouts.map((w) =>
+                    w === tuesday ? moved : w
+                  ),
+                }
+              : week
+        ),
+      })),
+    }
+
+    const trims = buildBackGradually(fresh, base, after)
+
+    expect(codesOf(checkChange(fresh, base, after))).toContain('load-limit')
+    expect(trims.some(({ from }) => from.date < '2027-01-18')).toBe(true)
+    expect(trims.some(({ from }) => from === moved)).toBe(false)
+    expect(checkChange(fresh, base, applied(after, trims))).toEqual([])
   })
 })
