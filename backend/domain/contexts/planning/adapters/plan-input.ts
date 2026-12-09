@@ -9,7 +9,9 @@ import type { AthleteScope } from '@/domain/db/connection'
 import type { PlanInput } from '@/domain/engine'
 
 import { daysBefore, RECENT_DAYS } from '../domain/season-plan'
+import type { PainReport } from '../domain/pain'
 import { goalEventsOf } from '../queries/goal-events'
+import { postgresAthletesPainReports } from './pain-postgres'
 
 /*
  * Copies the Athlete's records onto the engine's own input, field by field,
@@ -71,5 +73,26 @@ export const planInputOf =
       strengthHistory: [],
       // Left out until the Athlete chooses, so the engine works their Sports out as it did before.
       ...(chosen === undefined ? {} : { sports: [...chosen] }),
+      ...painReportsOf(
+        await postgresAthletesPainReports(athlete).since(
+          daysBefore(startsOn, RECENT_DAYS)
+        )
+      ),
     }
   }
+
+// Left out without any, so an input from before Pain Reports still repeats exactly.
+const painReportsOf = (reports: readonly PainReport[]) =>
+  reports.length === 0
+    ? {}
+    : {
+        painReports: reports.map(
+          ({ id, reportedOn, area, severity, changesMovement }) => ({
+            id,
+            reportedOn,
+            area,
+            severity,
+            changesMovement,
+          })
+        ),
+      }

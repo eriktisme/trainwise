@@ -1,0 +1,284 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f6dbad54-97be-4a1a-a591-c346af8871f8",
+  "prevIds": [
+    "ca3d9f6b-eed3-4ea3-b48f-c07e86cfd663"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "planning",
+        "pain_area"
+      ],
+      "writes": [
+        "s|enum|planning.pain_area",
+        "n|enum|planning.pain_area",
+        "e|enum|planning.pain_area",
+        "n|type|planning.pain_area"
+      ],
+      "reads": [
+        "n|sch|planning"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "planning",
+        "pain_severity"
+      ],
+      "writes": [
+        "s|enum|planning.pain_severity",
+        "n|enum|planning.pain_severity",
+        "e|enum|planning.pain_severity",
+        "n|type|planning.pain_severity"
+      ],
+      "reads": [
+        "n|sch|planning"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "planning",
+        "pain_reports"
+      ],
+      "writes": [
+        "s|tbl|planning.pain_reports",
+        "n|tbl|planning.pain_reports",
+        "e|tbl|planning.pain_reports",
+        "n|rel|planning.pain_reports",
+        "n|type|planning.pain_reports",
+        "n|rel|planning.pain_reports_pkey"
+      ],
+      "reads": [
+        "n|sch|planning",
+        "n|enum|planning.pain_area",
+        "n|enum|planning.pain_severity"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "planning",
+        "pain_reports",
+        "pain_reports_athlete_reported_on"
+      ],
+      "writes": [
+        "s|idx|planning.pain_reports_athlete_reported_on",
+        "n|idx|planning.pain_reports_athlete_reported_on",
+        "e|idx|planning.pain_reports_athlete_reported_on",
+        "n|rel|planning.pain_reports_athlete_reported_on"
+      ],
+      "reads": [
+        "n|tbl|planning.pain_reports",
+        "n|sch|planning",
+        "n|col|planning.pain_reports.athlete_id",
+        "n|col|planning.pain_reports.reported_on"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "name": "pain_reports",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "name": "pain_area",
+        "values": [
+          "foot-ankle",
+          "shin-calf",
+          "knee",
+          "thigh",
+          "hip",
+          "back",
+          "upper-body",
+          "chest"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "name": "pain_severity",
+        "values": [
+          "mild",
+          "moderate",
+          "severe"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "reported_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "area",
+        "type": "pain_area",
+        "typeSchema": "planning",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "severity",
+        "type": "pain_severity",
+        "typeSchema": "planning",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "changes_movement",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "reported_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "pain_reports_athlete_reported_on",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reported_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "pain_reports",
+        "name": "pain_reports_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

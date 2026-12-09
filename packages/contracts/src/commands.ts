@@ -12,6 +12,7 @@ import {
   RemoveInterruption,
 } from './interruptions'
 import { ExplainActivity } from './matches'
+import { ReportPain } from './pain'
 import { ApproveProposal, DeclineProposal } from './proposals'
 import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
 import { ChooseWorkoutOption } from './workout-options'
@@ -42,6 +43,7 @@ export const COMMAND_PAYLOADS = {
   approveProposal: ApproveProposal,
   declineProposal: DeclineProposal,
   chooseWorkoutOption: ChooseWorkoutOption,
+  reportPain: ReportPain,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

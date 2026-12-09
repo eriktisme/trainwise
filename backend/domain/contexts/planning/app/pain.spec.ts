@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest'
+
+import { type PlanInput, planSeason } from '@/domain/engine'
+import { SCENARIOS } from '@/domain/engine/golden/scenarios'
+
+import {
+  PAIN_AREAS,
+  PAIN_SEVERITIES,
+  type PainReport,
+  proposalIdOf,
+} from '../domain/pain'
+import type { Proposal } from '../domain/proposal'
+import type { SeasonPlanVersion } from '../domain/season-plan'
+import { reportPain } from './pain'
+import type { PainPorts } from './ports'
+
+// A hard run and strength on the Wednesday after the report, as the golden pain cases have.
+const season = SCENARIOS['two-event'] as PlanInput
+
+const inMemory = (approved = true) => {
+  const first: SeasonPlanVersion = {
+    id: 'first',
+    basedOnId: null,
+    engineVersion: '1.6.0',
+    input: season,
+    plan: planSeason(season),
+    draftedAt: new Date(0),
+  }
+  const reports: PainReport[] = []
+  const proposals: Proposal[] = []
+  const ports: PainPorts = {
+    // As the adapter copies them, so the engine sees every report kept.
+    inputFor: async () => ({ ...season, painReports: [...reports] }),
+    now: () => new Date('2027-01-05T08:00:00Z'),
+    today: async () => '2027-01-05',
+    seasonPlans: {
+      lock: async () => {},
+      find: async () => first,
+      current: async () => (approved ? first : null),
+      newest: async () => first,
+      add: async () => {},
+      approve: async () => {},
+    },
+    proposals: {
+      find: async (id) => {
+        const found = proposals.find((each) => each.id === id)
+        return found === undefined ? null : { ...found, answer: null }
+      },
+      add: async (proposal) => {
+        proposals.push({ ...proposal, draftedAt: new Date(0) })
+      },
+      waiting: async () => proposals,
+      answer: async () => {},
+    },
+    painReports: {
+      find: async (id) => reports.find((each) => each.id === id) ?? null,
+      add: async (report) => {
+        reports.push(report)
+      },
+      since: async () => reports,
+    },
+  }
+  return { ports, reports, proposals }
+}
+
+const pain = (overrides: Partial<PainReport> = {}): PainReport => ({
+  id: 'pain',
+  reportedOn: '2027-01-05',
+  area: 'knee',
+  severity: 'moderate',
+  changesMovement: false,
+  ...overrides,
+})
+
+describe('reporting pain', () => {
+  it('offers a checked Proposal easing the coming days for every place and severity, and severe pain says to see a professional', async () => {
+    const offered = []
+    for (const area of PAIN_AREAS)
+      for (const severity of PAIN_SEVERITIES) {
+        const { ports, proposals } = inMemory()
+        const eased = await reportPain(ports, pain({ area, severity }))
+        const codes = proposals[0]?.reasons.map(({ code }) => code) ?? []
+        offered.push({
+          area,
+          severity,
+          status: eased.proposal.status,
+          professional:
+            codes.includes('see-a-professional') === (severity === 'severe'),
+        })
+      }
+
+    expect(offered.filter((each) => each.status !== 'drafted')).toEqual([])
+    expect(
+      offered.filter((each) => !each.professional && each.area !== 'chest')
+    ).toEqual([])
+  })
+
+  it('keeps one report and one Proposal when the same report arrives twice', async () => {
+    const { ports, reports, proposals } = inMemory()
+
+    await reportPain(ports, pain())
+    const again = await reportPain(ports, pain())
+
+    expect(again.proposal).toEqual({ status: 'drafted' })
+    expect(reports).toHaveLength(1)
+    expect(proposals.map(({ id }) => id)).toEqual([proposalIdOf('pain')])
+  })
+
+  it('keeps the report without a Season Plan to ease, so later plans still honour it', async () => {
+    const { ports, reports } = inMemory(false)
+
+    const eased = await reportPain(ports, pain({ severity: 'severe' }))
+
+    expect(eased.proposal).toEqual({ status: 'no season plan' })
+    expect(reports).toHaveLength(1)
+  })
+})

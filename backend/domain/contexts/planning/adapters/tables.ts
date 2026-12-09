@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   date,
   foreignKey,
@@ -16,9 +17,10 @@ import {
 import type { PlanInput, Reason, SeasonPlan } from '@/domain/engine'
 
 import { GOAL_EVENT_SPORTS, PRIORITIES } from '../domain/goal-event'
+import { PAIN_AREAS, PAIN_SEVERITIES } from '../domain/pain'
 import type { WorkoutChange } from '../domain/proposal'
 
-// Grants, policies and FORCE are in the planning_access, season_plan_versions_access and proposals_access migrations, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access and pain_reports_access migrations, which drizzle-kit cannot write.
 export const planningSchema = pgSchema('planning')
 
 export const goalEventSport = planningSchema.enum(
@@ -183,6 +185,37 @@ export const proposalAnswers = planningSchema
       check(
         'proposal_answers_version_when_approved',
         sql`(${table.answer} = 'approved') = (${table.versionId} is not null)`
+      ),
+    ]
+  )
+  .enableRLS()
+
+export const painArea = planningSchema.enum('pain_area', PAIN_AREAS)
+
+export const painSeverity = planningSchema.enum(
+  'pain_severity',
+  PAIN_SEVERITIES
+)
+
+// Health data in closed choices only, apart from what was measured; reporting pain again adds a row and changes none.
+export const painReports = planningSchema
+  .table(
+    'pain_reports',
+    {
+      id: uuid('id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      reportedOn: date('reported_on', { mode: 'string' }).notNull(),
+      area: painArea('area').notNull(),
+      severity: painSeverity('severity').notNull(),
+      changesMovement: boolean('changes_movement').notNull(),
+      reportedAt: timestamp('reported_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('pain_reports_athlete_reported_on').on(
+        table.athleteId,
+        table.reportedOn
       ),
     ]
   )
