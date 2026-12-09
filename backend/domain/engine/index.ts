@@ -12,6 +12,13 @@ export {
   optionsMaker,
   type WorkoutOption,
 } from './options'
+export {
+  easePain,
+  type EasedPain,
+  type PainChange,
+  type PainEasing,
+  painEasings,
+} from './pain'
 export { planSeason } from './plan-season'
 export { renderPlan } from './render'
 export { TEMPLATES, type TemplateName, type WorkoutTemplate } from './templates'

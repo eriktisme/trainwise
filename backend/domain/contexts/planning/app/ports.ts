@@ -1,6 +1,7 @@
 import type { PlanInput } from '@/domain/engine'
 
 import type { GoalEvent } from '../domain/goal-event'
+import type { PainReport } from '../domain/pain'
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
 
@@ -68,4 +69,17 @@ export interface ProposalPorts extends SeasonPlanPorts {
   readonly proposals: AthletesProposals
   /** The Athlete's today, before which no change may reach. */
   readonly today: () => Promise<string>
+}
+
+/** The Athlete's Pain Reports, which are only ever added. */
+export interface AthletesPainReports {
+  readonly find: (id: string) => Promise<PainReport | null>
+  /** Fails with a unique violation when its ID is taken, even by another Athlete. */
+  readonly add: (report: PainReport) => Promise<void>
+  /** Those reported on the day or after it, oldest first. */
+  readonly since: (day: string) => Promise<PainReport[]>
+}
+
+export interface PainPorts extends ProposalPorts {
+  readonly painReports: AthletesPainReports
 }

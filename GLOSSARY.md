@@ -103,9 +103,14 @@ On screen it is called time off, a plainer word for the person reading it; code 
 _Avoid_: absence, break, exception
 
 **Restriction**:
-What the **Athlete** may still do during an illness, injury or surgery **Interruption**, from one closed list: no training, no running, easy only, or easy cycling only.
+What the **Athlete** may still do during an illness, injury or surgery **Interruption**, or in the days after a **Pain Report**, from one closed list: no training, no running, easy only, or easy cycling only.
 No **Goal Event** or **Target** overrides it.
 _Avoid_: limitation, medical note
+
+**Pain Report**:
+What the **Athlete** says hurts: where, from a closed list, how much, mild, moderate or severe, and whether it changes how they move.
+It is their own account, kept apart from what was measured, and TrainWise never names a diagnosis from it; the **Training Engine** turns it into a **Restriction** for the coming days and a **Proposal** that applies it.
+_Avoid_: injury report, symptom, complaint, niggle
 
 ## Training
 

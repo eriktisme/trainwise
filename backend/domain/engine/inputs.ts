@@ -49,6 +49,8 @@ export type InterruptionType =
   | 'surgery'
   /** Busy with work or life: never a Restriction, never until cleared. */
   | 'busy'
+  /** Made by the engine from a Pain Report's Restriction; never sent in an input. */
+  | 'pain'
 
 export type Restriction =
   | 'no-training'
@@ -105,6 +107,30 @@ export interface Lift {
 
 export type StrengthHistory = readonly Lift[]
 
+/** Where it hurts, from a closed list: TrainWise asks where, never what it is. */
+export type PainArea =
+  | 'foot-ankle'
+  | 'shin-calf'
+  | 'knee'
+  | 'thigh'
+  | 'hip'
+  | 'back'
+  | 'upper-body'
+  | 'chest'
+
+export type PainSeverity = 'mild' | 'moderate' | 'severe'
+
+/** What the Athlete said hurts, in their own closed choices, never a diagnosis. */
+export interface PainReport {
+  readonly id: string
+  /** The Athlete's own day they reported it. */
+  readonly reportedOn: Day
+  readonly area: PainArea
+  readonly severity: PainSeverity
+  /** Whether it changes how they move, such as a limp. */
+  readonly changesMovement: boolean
+}
+
 export interface PlanInput {
   /** The first day Workouts may be planned on, usually today; the engine never reads a clock. */
   readonly startsOn: Day
@@ -122,4 +148,6 @@ export interface PlanInput {
    * who gets strength whenever they can get to a gym.
    */
   readonly sports?: readonly PlannedSport[]
+  /** The Athlete's recent Pain Reports; absent from an input stored before engine 1.6.0. */
+  readonly painReports?: readonly PainReport[]
 }

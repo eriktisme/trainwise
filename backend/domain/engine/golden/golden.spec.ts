@@ -10,6 +10,7 @@ import {
 } from '@/domain/engine'
 
 import fingerprints from './fingerprints.json'
+import { renderPainCases } from './pain'
 import { SCENARIOS } from './scenarios'
 
 // A Goal Event's day is its own reason.
@@ -19,9 +20,13 @@ const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
   'goal-event',
 ])
 
-const rendered = Object.entries(SCENARIOS).map(
-  ([key, scenario]) => [key, renderPlan(planSeason(scenario))] as const
-)
+// What each Pain Report limits and the Proposal that eases it are decisions too.
+const rendered = [
+  ...Object.entries(SCENARIOS).map(
+    ([key, scenario]) => [key, renderPlan(planSeason(scenario))] as const
+  ),
+  ['pain', renderPainCases()] as const,
+]
 
 /*
  * A changed decision fails here until a reviewer approves it: run the specs

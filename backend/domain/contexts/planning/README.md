@@ -3,6 +3,7 @@
 What each athlete is training for: it keeps their Goal Events, the dated occasions such as a marathon or a long sportive that the rest of their training is planned backwards from.
 It also keeps every Version of their Season Plan, so the plan changes only when the Athlete approves a change, and they can always see what changed and when, as [Season Plans](#season-plans) describes.
 A change to part of the plan, such as moving one Workout, waits for their approval as a Proposal, as [Proposals](#proposals) describes.
+When the Athlete reports pain, it keeps the Pain Report and offers a Proposal that eases the coming days, as [Pain](#pain) describes.
 
 A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
 The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, through [the `sync` context](../sync/README.md), which accepts it or refuses it with a reason; the payloads are in [`@repo/contracts`](../../../../packages/contracts/README.md#goal-events).
@@ -130,6 +131,25 @@ When a Workout does not fit the day, the Athlete can move it, swap it with anoth
   Drafting that the engine offered should never reject it, so a rejection or a Proposal too large is refused as `option not offered` and logged with the Workout's ID alone.
   Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
 
+## Pain
+
+When the Athlete says something hurts, TrainWise stops pushing: it offers a Proposal that takes what is hard or painful out of the coming days, says to see a professional when it may matter, and never names a diagnosis, as section 7 of the [product brief](../../../../PRODUCT.md) asks.
+
+- **One way in.** `reportPain` in `index.ts` is the safety rule, and everything that hears pain hands it there: the `reportPain` Command now, and the Coach and the question after an Activity later.
+  It keeps the Pain Report, then drafts the Proposal, so no model decides what is safe.
+- **What is kept.** A Pain Report is where it hurts, from a closed list, how much, mild, moderate or severe, and whether it changes how the Athlete moves, with no words of their own, since it is health data; the payload is in [`@repo/contracts`](../../../../packages/contracts/README.md).
+  Its day is the Athlete's own day when the Command was made, in the time zone their phone last sent, held between three days before the API's today and today, so a phone clock far behind or ahead never puts it outside the days a plan reads.
+  It is kept apart from what was measured, in `planning.pain_reports`, never with an Activity.
+- **The rule.** The [Training Engine](../../engine/README.md#pain) turns each Pain Report into a Restriction for the coming days and the changes that keep the plan inside it: severe pain, pain that changes how they move, pain in the chest or pain that lasts a week stops training and says to see a professional, `see-a-professional` in the Proposal's reasons, which the app words in fixed words that name no condition.
+  Pain reported again lengthens the Restriction, never lifts it.
+- **In every later plan.** The input the engine plans and checks from carries the Pain Reports of the five weeks before its first day, so a Draft, a redraft after a change or another Proposal keeps the Restriction too, and no Goal Event or Target loosens it.
+  An input without any leaves them out, so a Version stored before them still repeats exactly.
+- **The Proposal.** It is drafted with `draftProposal`, so it is checked like any other, and its ID comes from the Pain Report's, so the same report arriving twice keeps one report and one Proposal.
+  It changes only days after the Athlete's today, since today's Workout may already be done.
+  There is none without a Season Plan, or when nothing in the coming days breaks the Restriction; the report is still kept, so the next plan honours it.
+  The Command is always accepted, and `reportPain` answers what the report limits and what became of the Proposal, for the Coach.
+- **Approving it** makes the next Version as any Proposal does; since the inputs now hold the Pain Report, approving it also drafts the whole plan again on top of it, as [After a Proposal](#proposals) describes.
+
 ## Sending a Command twice
 
 The app makes a Goal Event's ID, a UUIDv7, on the phone, so every Command names it, and one that arrives twice changes nothing the second time, even before the ledger answers it.
@@ -152,6 +172,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
 - **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
 - **Use cases for Proposals.** `draftProposal`, `approveProposal` and `declineProposal`, in `app/proposals.ts`, and `workoutOptions` and `chooseWorkoutOption` in `app/workout-options.ts`; making the changes to a plan is `applyChanges` in `domain/proposal.ts`.
+- **Pain.** `reportPain`, in `app/pain.ts`, with the Pain Report and its Proposal's ID in `domain/pain.ts`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
 - **Workouts.** `workoutsPlannedBetween` answers the days between two dates that an approved Season Plan covers, each with its Workouts, for [matching](../training/README.md#matching-activities-to-workouts) in the `training` context.
   The Version approved last decides every day from its first on, and no day after its last; a day before it keeps the Version that decided it then, so approving a Draft, which starts today, leaves the days before it as they were planned.
@@ -169,8 +190,10 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
   Erasing an account deletes the Athlete's rows from both as `trainwise_erasure`, approvals first because of that foreign key.
   `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
+- **Pain Report table.** `planning.pain_reports`, one row per Pain Report; the API may only read and add one, never change or delete it, and no job reads it across athletes.
+  Erasing an account deletes them as `trainwise_erasure`.
 - **Proposal tables.** `planning.proposals`, one row per Proposal, and `planning.proposal_answers`, one row per approval or decline, with the Version an approval made.
   The API may only read and add rows to either, as for Versions, and their foreign keys name the Athlete too.
   Erasing an account deletes answers, then Proposals, before the Versions they name; `engine_input` copies the same personal data as a Version's.
-- **Entry points.** `index.ts` exports `planningCommands`, each of its eight handlers, `draftProposal`, `proposalsOf` and `workoutOptionsOf`, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Season Plan Version, Proposal and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
-- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter, and `app/proposals.spec.ts` the same for Proposals, `app/workout-options.spec.ts` the Workout Options and choosing one, and `domain/proposal.spec.ts` the keys and days changes keep; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/proposals.integration.spec.ts` approving, refusing and reading a Proposal through the API; `tests/scenarios/workout-options.integration.spec.ts` reading and choosing a Workout Option; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.
+- **Entry points.** `index.ts` exports `planningCommands`, each of its nine handlers, `reportPain`, `draftProposal`, `proposalsOf` and `workoutOptionsOf`, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Pain Report, Season Plan Version, Proposal and approval of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
+- **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter, and `app/proposals.spec.ts` the same for Proposals, `app/workout-options.spec.ts` the Workout Options and choosing one, `app/pain.spec.ts` Pain Reports, and `domain/proposal.spec.ts` the keys and days changes keep; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/proposals.integration.spec.ts` approving, refusing and reading a Proposal through the API; `tests/scenarios/workout-options.integration.spec.ts` reading and choosing a Workout Option; `tests/scenarios/pain.integration.spec.ts` reporting pain; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.

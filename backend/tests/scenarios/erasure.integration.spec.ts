@@ -88,12 +88,19 @@ const everythingOf = async (userId: string, connection: Connection) => {
               startsOn: new Date().toISOString().slice(0, 10),
             }),
             command('approveSeasonPlan', { id: draft }),
+            command('reportPain', {
+              id: uuidv7(),
+              area: 'knee',
+              severity: 'mild',
+              changesMovement: false,
+            }),
           ],
         }),
       })
     ).json()
   ).answers
   expect(answers.map(({ status }) => status)).toEqual([
+    'accepted',
     'accepted',
     'accepted',
     'accepted',
