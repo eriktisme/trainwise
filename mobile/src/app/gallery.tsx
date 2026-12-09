@@ -2,6 +2,7 @@ import type { PlannedExercise } from '@repo/contracts'
 import { StatusBar } from 'expo-status-bar'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { useColorScheme, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { ScopedTheme } from 'uniwind'
 
 import { hoursChartLabel, rangeStart, weeklyHours } from '@/analytics/hours'
@@ -36,7 +37,12 @@ import { SegmentedControl } from '@/ui/segmented-control'
 import { SPORT_FILLS, sportLabel } from '@/ui/sport'
 import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
+import * as haptics from '@/ui/haptics'
+import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
+import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
+import { useSavedConfirmation } from '@/ui/saved'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { Icon } from '@/ui/icon'
 import { StepProgress } from '@/ui/step-progress'
 import { Stepper } from '@/ui/stepper'
 import { SwitchRow } from '@/ui/switch-row'
@@ -44,7 +50,9 @@ import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { ZoneChip } from '@/ui/zone-chip'
+import { Waiting } from '@/ui/waiting'
 import { ZoneRow } from '@/ui/zone-row'
+import { describeLastUpdated } from '@/update/last-updated'
 import { zoneBandsOf } from '@/thresholds/describe'
 
 const THEMES = ['Light', 'Dark'] as const
@@ -179,6 +187,90 @@ const SAMPLE_STRENGTH = {
 
 const nothing = () => undefined
 
+// Stands in for sending something that takes a couple of seconds.
+const sendSlowly = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 2000)
+  })
+
+const again = (times: number) => times + 1
+
+// A card's shape while its content is on its way.
+function CardPlaceholder() {
+  return (
+    <Placeholder label="Loading your last activity">
+      <View className="gap-3 rounded-2xl bg-surface p-4">
+        <PlaceholderBlock className="h-3 w-28" />
+        <PlaceholderBlock className="h-5 w-44" />
+        <View className="flex-row gap-3">
+          <PlaceholderBlock className="h-10 flex-1" />
+          <PlaceholderBlock className="h-10 flex-1" />
+          <PlaceholderBlock className="h-10 flex-1" />
+        </View>
+      </View>
+    </Placeholder>
+  )
+}
+
+// Each piece of motion, played again on a tap, and the saved check.
+function MotionSamples() {
+  const still = useReduceMotion()
+  const [plays, play] = useActionState(again, 0)
+  const { confirm, mark } = useSavedConfirmation()
+  return (
+    <>
+      <Text variant="caption">
+        {still
+          ? 'Reduce Motion is on, so nothing below moves.'
+          : 'A row fades into place, and a done mark settles in.'}
+      </Text>
+      <Animated.View key={`row-${plays}`} style={fadeIn(still)}>
+        <ListRow title="Threshold intervals" value="1 h 05" last />
+      </Animated.View>
+      <View className="flex-row items-center gap-2">
+        <Animated.View key={`done-${plays}`} style={settleIn(still)}>
+          <Icon
+            name="check"
+            className="size-5"
+            colorClassName="accent-positive"
+          />
+        </Animated.View>
+        <Text>Done</Text>
+      </View>
+      <Button
+        label="Play again"
+        onPress={() => startTransition(play)}
+        variant="outline"
+      />
+      <Button label="Save" onPress={confirm} />
+      {mark}
+    </>
+  )
+}
+
+// A wait that never ends, to show each stage: nothing, the placeholder, then taking longer.
+function WaitingSample() {
+  const [waits, wait] = useActionState(again, 0)
+  return (
+    <>
+      <Waiting
+        key={waits}
+        waiting
+        placeholder={<CardPlaceholder />}
+        longer="This is taking longer than usual. It fills in here by itself once it arrives."
+        onCarryOn={nothing}
+      >
+        {null}
+      </Waiting>
+      <Button
+        label="Wait again"
+        onPress={() => startTransition(wait)}
+        variant="outline"
+      />
+    </>
+  )
+}
+
 // A choice the person makes replaces the last one.
 const choose = <T,>(_: T, next: T): T => next
 
@@ -263,6 +355,11 @@ export default function Gallery() {
 
           <Section title="Buttons">
             <Button label="Draft my plan" onPress={nothing} />
+            <Button
+              testID="gallery-pending"
+              label="Send, then wait"
+              onPress={sendSlowly}
+            />
             <Button
               label="Ask the Coach about it"
               onPress={nothing}
@@ -509,6 +606,44 @@ export default function Gallery() {
               message="Your training on this phone is safe. Try again in a minute."
               onRetry={nothing}
             />
+          </Section>
+
+          <Section title="Placeholders and waiting">
+            <CardPlaceholder />
+            <WaitingSample />
+          </Section>
+
+          <Section title="Saving">
+            <Text variant="caption">
+              {`Wednesday 9 December · ${describeLastUpdated(undefined, SAMPLE_TODAY, 1).toLowerCase()}`}
+            </Text>
+          </Section>
+
+          <Section title="Motion">
+            <MotionSamples />
+          </Section>
+
+          <Section title="Haptics">
+            <Text variant="caption">
+              Only these four moments tap the hand. Feel them on a phone; a
+              simulator has none.
+            </Text>
+            <Button
+              label="Plan approved"
+              onPress={haptics.planApproved}
+              variant="plain"
+            />
+            <Button
+              label="A change refused"
+              onPress={haptics.refused}
+              variant="plain"
+            />
+            <Button
+              label="Workout landed"
+              onPress={haptics.workoutLanded}
+              variant="plain"
+            />
+            <Button label="Saved" onPress={haptics.saved} variant="plain" />
           </Section>
 
           {SAMPLE_PLAN_WEEK === undefined ? null : (
