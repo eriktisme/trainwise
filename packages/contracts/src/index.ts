@@ -81,6 +81,7 @@ export {
   PlannedExercise,
   PlannedPhase,
   PlannedStep,
+  PlannedReason,
   PlannedTradeOff,
   PlannedWeek,
   PlannedWorkout,
