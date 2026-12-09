@@ -158,6 +158,13 @@ describe('erasing an account', () => {
       everythingOf('user_kept', keptConnection),
     ])
     await bothRemoveAnActivity([erased, kept])
+    // Hevy's slots, as sending to a connected Hevy leaves them; hevy-strength.integration.spec.ts sends them for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into providers.hevy_routines (athlete_id, slot, routine_id, folder_id) values ($1, 0, 'routine', 1)`,
+        [athleteId]
+      )
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)
