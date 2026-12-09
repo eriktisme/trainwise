@@ -36,8 +36,8 @@ const mix = (colour, under, amount) => {
 /*
  * Tones run from the brightest, [0], to the faintest, [2]. The last half is
  * the faintest tone at 70%, mixed into the colour beneath it, because Expo's
- * splash resize darkens a half-transparent pixel. Android's monochrome icon is
- * only a shape, so there it keeps the transparency.
+ * image resize darkens a half-transparent pixel, as it did on the splash.
+ * Android's monochrome icon is only a shape, so there it keeps the transparency.
  */
 const mark = ([t1, t2, t3], under) => {
   const fill = (colour) => `fill="${colour}"`
@@ -71,7 +71,7 @@ const DARK = ['#8ab0ff', '#5b85e8', '#3d63c4']
 const TINTED = ['#ffffff', '#b3b3b3', '#808080']
 const SPLASH_LIGHT = ['#1d4ed8', '#3b6ef0', '#7ea2f7']
 
-// `under` is the colour the mark sits on when the image has no background of its own.
+// `under` is the colour beneath a mark drawn with no background of its own.
 const ICONS = {
   icon: { tones: LIGHT, background: '#1d4ed8' },
   'icon-dark': { tones: DARK, background: '#0f0f11' },
@@ -79,9 +79,9 @@ const ICONS = {
   'icon-tinted': { tones: TINTED, background: '#000000' },
   'adaptive-icon': { tones: LIGHT, under: '#1d4ed8', scale: 0.72 },
   'adaptive-icon-monochrome': { tones: TINTED, scale: 0.72 },
-  // The splash draws the mark alone, on the plugin's backgroundColor.
-  splash: { tones: SPLASH_LIGHT, under: '#ffffff' },
-  'splash-dark': { tones: DARK, under: '#0f0f11' },
+  // On the page colour, the plugin's backgroundColor, so Expo's resize meets no transparent edge to darken.
+  splash: { tones: SPLASH_LIGHT, background: '#ffffff' },
+  'splash-dark': { tones: DARK, background: '#0f0f11' },
 }
 
 const chunk = (type, data) => {
