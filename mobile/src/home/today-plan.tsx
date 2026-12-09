@@ -25,6 +25,7 @@ import {
   stepsOf,
   type WatchLine,
   watchLine,
+  whyInBrief,
   whyThisWorkout,
 } from '@/plan/workout-detail'
 import { canSend } from '@/plan/watch'
@@ -176,14 +177,13 @@ export function TodayPlan({
             key={workout.key}
             workout={workout}
             version={home.current}
-            // The first part, what it trains, as the Workout's own screen opens its Why with.
-            why={
+            why={whyInBrief(
               whyThisWorkout(workout.planned, day.week, home.current.reasons, {
                 goalEvents: events,
                 timeOff,
                 today,
-              })[0]?.answer
-            }
+              })
+            )}
             of={
               day.workouts.length > 1
                 ? `${at + 1} of ${day.workouts.length}`

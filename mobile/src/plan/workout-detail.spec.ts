@@ -18,6 +18,7 @@ import {
   stepRows,
   stepsOf,
   watchLine,
+  whyInBrief,
   whyThisWorkout,
   withoutPowerMeter,
   type WorkoutStep,
@@ -336,6 +337,31 @@ describe('why this workout', () => {
     expect(recovery[1]?.answer.length).toBeGreaterThan(
       loading[1]?.answer.length ?? 0
     )
+  })
+})
+
+describe('why this workout in a line, on Home', () => {
+  const second = weeksOf([phase('build', '2026-12-14', 3)])[1]
+  if (second === undefined) throw new Error('No second week.')
+
+  it('says what it trains, whichever part comes first', () => {
+    const line = whyInBrief([
+      { about: 'day', question: 'Why Wednesday', answer: 'A day you train.' },
+      { about: 'trains', question: 'What it trains', answer: 'Threshold.' },
+    ])
+
+    expect(line).toBe('Threshold.')
+  })
+
+  it('keeps where it sits in its Phase, and why a recovery week is lighter, until its reasons arrive', () => {
+    const recovery = { ...second, kind: 'recovery' }
+    const parts = whyThisWorkout(THRESHOLD_RUN, recovery, null, {
+      goalEvents: [],
+      timeOff: [],
+      today: '2026-12-14',
+    })
+
+    expect(whyInBrief(parts)).toContain(parts[1]?.answer ?? 'a place')
   })
 })
 

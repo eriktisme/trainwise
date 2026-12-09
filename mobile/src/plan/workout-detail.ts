@@ -457,7 +457,8 @@ const WEEK_REASONS: Readonly<Record<string, string>> = {
 
 /** One part of Why this workout: the question it answers, such as "Why Wednesday", and the answer. */
 export interface WhyPart {
-  /** Undefined for a plan drafted before the Training Engine recorded its reasons. */
+  /** Which question it answers; undefined for a plan drafted before the Training Engine recorded its reasons. */
+  readonly about: 'trains' | 'day' | 'effort' | undefined
   readonly question: string | undefined
   readonly answer: string
 }
@@ -486,14 +487,20 @@ export const whyThisWorkout = (
   )
   const parts = [
     {
+      about: 'trains' as const,
       question: 'What it trains',
       lines: [...(purpose === undefined ? [] : [purpose]), ...lines.trains],
     },
     {
+      about: 'day' as const,
       question: `Why ${formatWeekday(dateOf(workout.date))}`,
       lines: lines.day,
     },
-    { question: 'Why this hard and this long', lines: lines.effort },
+    {
+      about: 'effort' as const,
+      question: 'Why this hard and this long',
+      lines: lines.effort,
+    },
   ]
   const recorded = lines.trains.length + lines.day.length + lines.effort.length
   if (recorded === 0) {
@@ -502,11 +509,26 @@ export const whyThisWorkout = (
     return [
       ...(purpose === undefined ? [] : [purpose]),
       because === undefined ? place : `${place} ${because}`,
-    ].map((answer) => ({ question: undefined, answer }))
+    ].map((answer) => ({ about: undefined, question: undefined, answer }))
   }
-  return parts.flatMap(({ question, lines: said }) =>
-    said.length === 0 ? [] : [{ question, answer: said.join(' ') }]
+  return parts.flatMap(({ about, question, lines: said }) =>
+    said.length === 0 ? [] : [{ about, question, answer: said.join(' ') }]
   )
+}
+
+/**
+ * Why a Workout is planned in a line, as Home says it: what it trains, or
+ * all of it for a plan from before the reasons, which is short and holds
+ * where it sits in its Phase.
+ */
+export const whyInBrief = (parts: readonly WhyPart[]): string | undefined => {
+  const recorded = parts.some(({ about }) => about !== undefined)
+  const said = recorded
+    ? parts.filter(({ about }) => about === 'trains')
+    : parts
+  return said.length === 0
+    ? undefined
+    : said.map(({ answer }) => answer).join(' ')
 }
 
 /** "Run · Wednesday 14 January", above the title. */

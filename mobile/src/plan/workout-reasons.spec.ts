@@ -107,6 +107,7 @@ describe('why a Workout is in the plan, in words', () => {
       { code: 'long-day', params: { weekday: 'saturday', wanted: 'saturday' } },
       { code: 'week-load', params: { share: 0.76 } },
       { code: 'week-load', params: { share: 1.07 } },
+      { code: 'long-capped', params: { most: 180 } },
     ]
 
     const ride = workoutReasonLines(reasons, facts, 'cycling')
@@ -117,5 +118,8 @@ describe('why a Workout is in the plan, in words', () => {
     expect([...run.trains, ...run.day].join(' ')).toMatch(/run/)
     expect(ride.effort[0]).toMatch(/lighter/)
     expect(ride.effort[1]).toMatch(/harder/)
+    // A Goal Event in the other Sport does not lift the cap, so the words name this one.
+    expect(ride.effort[2]).toMatch(/cycling goal event/)
+    expect(run.effort[2]).toMatch(/running goal event/)
   })
 })

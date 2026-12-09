@@ -85,12 +85,23 @@ const SPORT_WORDS: Readonly<Record<string, string>> = {
 const sport = (params: Params) =>
   SPORT_WORDS[text(params, 'sport')] ?? text(params, 'sport')
 
-// How a reason names the Workout's own Sport, such as "long rides" or "your riding".
+// How a reason names the Workout's own Sport, such as "long rides", "your riding" or "a cycling goal event".
 const OWN_SPORT_WORDS: Readonly<
-  Record<string, { readonly long: string; readonly doing: string }>
+  Record<
+    string,
+    { readonly long: string; readonly doing: string; readonly event: string }
+  >
 > = {
-  running: { long: 'long run', doing: 'running' },
-  cycling: { long: 'long ride', doing: 'riding' },
+  running: {
+    long: 'long run',
+    doing: 'running',
+    event: 'a running goal event',
+  },
+  cycling: {
+    long: 'long ride',
+    doing: 'riding',
+    event: 'a cycling goal event',
+  },
 }
 
 const PRIORITY_WORDS: Readonly<Record<Priority, string>> = {
@@ -122,6 +133,7 @@ export const workoutReasonLines = (
   const own = OWN_SPORT_WORDS[workoutSport] ?? {
     long: 'long workout',
     doing: 'training',
+    event: 'a goal event',
   }
   const day = (date: string) => formatDayOfYear(dateOf(date), dateOf(today))
   const event = (params: Params) => {
@@ -174,7 +186,8 @@ export const workoutReasonLines = (
     'long-session': [
       'trains',
       (p) =>
-        `The ${own.long} of the week, about ${percent(count(p, 'share'))} of your ${own.doing} this week.`,
+        // The engine's aim before any cap, so a capped long workout can fall short of it.
+        `The ${own.long} of the week, aiming at about ${percent(count(p, 'share'))} of your ${own.doing} this week.`,
     ],
     'easy-session': [
       'trains',
@@ -199,7 +212,7 @@ export const workoutReasonLines = (
       (p) =>
         text(p, 'weekday') === text(p, 'wanted')
           ? `${capital(own.long)}s go on ${weekday(p)}s.`
-          : `${capital(own.long)}s go on ${weekday(p, 'wanted')}s, but this week ${weekday(p)} suits it better.`,
+          : `${capital(own.long)}s usually go on ${weekday(p, 'wanted')}s, and this week it is on ${weekday(p)}.`,
     ],
     'hard-days-apart': [
       'day',
@@ -268,7 +281,8 @@ export const workoutReasonLines = (
       'effort',
       (p) =>
         p.goalEvent === undefined
-          ? `Held at ${count(p, 'most')} minutes, the longest a ${own.long} gets without a goal event to train for.`
+          ? // The cap follows a Goal Event only in its own Sport, so one in the other Sport does not lift it.
+            `Held at ${count(p, 'most')} minutes, the longest a ${own.long} gets without ${own.event}.`
           : `Held at ${count(p, 'most')} minutes, as long as ${event(p)} needs.`,
     ],
     'work-capped': [
