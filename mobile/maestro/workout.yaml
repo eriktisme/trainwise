@@ -1,4 +1,4 @@
-# An Athlete opens a Workout from its day on the Week and reads its steps, why it is planned and whether it is on the watch, then goes back.
+# An Athlete opens a Workout from its day on the Week and reads its steps, what it trains and why it is on its day, and whether it is on the watch, then goes back.
 appId: dev.trainwise.app
 ---
 # Approves a Season Plan, and ends on Home.
@@ -38,6 +38,10 @@ appId: dev.trainwise.app
     element:
       id: workout-why
 - assertVisible: Why this workout
+# The reasons the Training Engine recorded: what it trains and why on its day, which every Workout has.
+- scrollUntilVisible:
+    element: Why (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)
+- assertVisible: What it trains
 - scrollUntilVisible:
     element:
       id: workout-watch
