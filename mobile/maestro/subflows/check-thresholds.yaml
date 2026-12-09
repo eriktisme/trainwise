@@ -24,6 +24,14 @@ appId: dev.trainwise.app
       id: sport-running
     timeout: 30000
 - takeScreenshot: setup-sports-${THEME || 'default'}
+# Only the Athlete's tap may save their choice, so the step stays put until then.
+- extendedWaitUntil:
+    notVisible:
+      id: setup-sports
+    timeout: 5000
+    optional: true
+- assertVisible:
+    id: setup-sports
 - runFlow:
     when:
       visible:

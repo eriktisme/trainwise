@@ -13,6 +13,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
+import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
@@ -59,8 +60,8 @@ const replaceThresholds = (
     held?.thresholdsMirroredAt.getTime() === Date.parse(thresholds.mirroredAt)
   )
     return
-  db.delete(schema.sportThresholds).run()
-  db.delete(schema.athleteProfile).run()
+  clearTable(db, schema.sportThresholds)
+  clearTable(db, schema.athleteProfile)
   if (thresholds === null) return
   db.insert(schema.athleteProfile)
     .values({
@@ -93,7 +94,7 @@ const replaceAvailability = (
   const held = tx.select().from(schema.confirmedAvailability).all()
   if (sameRows(held, rows)) return
   for (const table of [schema.confirmedAvailability, schema.availability]) {
-    tx.delete(table).run()
+    clearTable(tx, table)
     for (const row of rows) tx.insert(table).values(row).run()
   }
 }
@@ -109,7 +110,7 @@ const replaceChosenSports = (
   const held = tx.select().from(schema.confirmedChosenSports).all()
   if (sameRows(held, rows)) return
   for (const table of [schema.confirmedChosenSports, schema.chosenSports]) {
-    tx.delete(table).run()
+    clearTable(tx, table)
     for (const row of rows) tx.insert(table).values(row).run()
   }
 }
@@ -128,7 +129,7 @@ const replaceInterruptions = (
     .all()
   if (sameRows(held, rows)) return
   for (const table of [schema.confirmedInterruptions, schema.interruptions]) {
-    tx.delete(table).run()
+    clearTable(tx, table)
     for (const row of rows) tx.insert(table).values(row).run()
   }
 }
@@ -150,7 +151,7 @@ const replaceDeliveries = (
   const sorted = [...rows]
   sorted.sort((a, b) => (a.workoutId < b.workoutId ? -1 : 1))
   if (sameRows(held, sorted)) return
-  tx.delete(schema.workoutDeliveries).run()
+  clearTable(tx, schema.workoutDeliveries)
   for (const row of rows) tx.insert(schema.workoutDeliveries).values(row).run()
 }
 
@@ -166,7 +167,7 @@ const replaceMissedWorkouts = (
     .orderBy(asc(schema.missedWorkouts.workoutId))
     .all()
   if (sameRows(held, rows)) return
-  tx.delete(schema.missedWorkouts).run()
+  clearTable(tx, schema.missedWorkouts)
   for (const row of rows) tx.insert(schema.missedWorkouts).values(row).run()
 }
 
@@ -203,7 +204,7 @@ const writeImportProgress = (
   progress: ImportProgress | null
 ) => {
   if (progress === null) {
-    db.delete(schema.importProgress).run()
+    clearTable(db, schema.importProgress)
     return
   }
   const row = {

@@ -1,6 +1,7 @@
 import type { GoalEvent } from '@repo/contracts'
 import { asc, eq } from 'drizzle-orm'
 
+import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import type { Apply } from '@/outbox/replay'
 import type { PhoneDatabase } from '@/update/update'
@@ -59,7 +60,7 @@ export const replaceGoalEvents = (
   table: typeof schema.goalEvents | typeof schema.confirmedGoalEvents,
   events: readonly GoalEvent[]
 ): void => {
-  tx.delete(table).run()
+  clearTable(tx, table)
   for (const event of events) tx.insert(table).values(toRow(event)).run()
 }
 

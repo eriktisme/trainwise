@@ -1,4 +1,8 @@
 import type { Activity, Thresholds, UpdatePage } from '@repo/contracts'
+import { cpSync, mkdtempSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import Database from 'better-sqlite3'
 import { desc } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
@@ -507,5 +511,87 @@ describe('runUpdate, for Thresholds and Zones', () => {
     await runUpdate({ db, fetchPage })
 
     expect(thresholdsOnPhone(db).sports).toHaveLength(1)
+  })
+})
+
+describe('runUpdate, emptying a table', () => {
+  // SQLite empties a table told to delete with no WHERE without calling its change hook, so a screen would keep the rows.
+  it('empties tables in a way screens hear of, such as the Chosen Sports TrainWise no longer holds', async () => {
+    const client = new Database(':memory:')
+    const statements: { query: string; params: unknown[] }[] = []
+    const db = drizzle({
+      client,
+      logger: {
+        logQuery: (query, params) => statements.push({ query, params }),
+      },
+    })
+    migrate(db, {
+      migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
+    })
+    const chosen = { sports: ['running' as const] }
+    const { fetchPage } = api(
+      {
+        ok: true,
+        data: { ...page('c1', {}), chosenSports: chosen, goalEvents: [] },
+      },
+      {
+        ok: true,
+        data: {
+          ...page('c2', {}),
+          chosenSports: null,
+          goalEvents: [],
+          import: null,
+          thresholds: null,
+          availability: null,
+          interruptions: [],
+          seasonPlans: { current: null, draft: null },
+          deliveries: [],
+          missedWorkouts: [],
+        },
+      }
+    )
+    await runUpdate({ db, fetchPage, now })
+    statements.length = 0
+    await runUpdate({ db, fetchPage, now })
+
+    expect(db.select().from(schema.chosenSports).all()).toEqual([])
+    const truncating = statements.filter(({ query, params }) =>
+      client
+        .prepare(`explain ${query}`)
+        .all(...params)
+        .some((step) => (step as { opcode: string }).opcode === 'Clear')
+    )
+    expect(truncating.map(({ query }) => query)).toEqual([])
+  })
+})
+
+describe('a phone upgraded to the app that asks which Sports to train', () => {
+  it('counts as not caught up until an Update says whether the Athlete chose, so setup never asks over a choice made elsewhere', async () => {
+    const MIGRATIONS = new URL('../db/migrations', import.meta.url).pathname
+    const before = mkdtempSync(join(tmpdir(), 'migrations-'))
+    for (const name of readdirSync(MIGRATIONS))
+      if (name < '20261208203450_chosen-sports')
+        cpSync(join(MIGRATIONS, name), join(before, name), { recursive: true })
+    const client = new Database(':memory:')
+    const db = drizzle({ client })
+    migrate(db, { migrationsFolder: before })
+    client
+      .prepare(
+        `insert into update_state (id, cursor, updated_at) values (1, 'c1', ?)`
+      )
+      .run(Date.parse('2026-12-01T08:00:00Z'))
+
+    migrate(db, { migrationsFolder: MIGRATIONS })
+
+    expect(updatedAt(db)).toBeNull()
+    const { fetchPage } = api({
+      ok: true,
+      data: { ...page('c2', {}), chosenSports: { sports: ['cycling'] } },
+    })
+    await runUpdate({ db, fetchPage, now })
+    expect(updatedAt(db)).toEqual(now())
+    expect(db.select().from(schema.chosenSports).all()).toEqual([
+      { id: 1, sports: ['cycling'] },
+    ])
   })
 })
