@@ -42,7 +42,13 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      # Before the install, so a task this change does not reach costs no install.
+      - id: affected
+        run: echo "tasks=$(.github/scripts/affected-tasks.sh "$TASK" | xargs)" >> "$GITHUB_OUTPUT"
+        env:
+          TASK: ${{ matrix.task }}
+      - if: matrix.task == 'lint' || steps.affected.outputs.tasks != ''
+        uses: ./.github/actions/setup
       - if: matrix.task == 'lint'
         run: pnpm format:check && pnpm secrets:check && pnpm boundaries
       # An engine version master approved keeps its golden plans; a changed decision needs a new version.
@@ -51,10 +57,6 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
-      - id: affected
-        run: echo "tasks=$(.github/scripts/affected-tasks.sh "$TASK" | xargs)" >> "$GITHUB_OUTPUT"
-        env:
-          TASK: ${{ matrix.task }}
       - if: steps.affected.outputs.tasks != ''
         run: |
           # shellcheck disable=SC2086 # Split on purpose: each word is one task.
@@ -82,8 +84,14 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - if: github.event_name == 'pull_request'
+      # A change that reaches no package with integration tests skips the install and Docker.
+      - id: affected
+        run: echo "tasks=$(.github/scripts/affected-tasks.sh tests:integration:affected | xargs)" >> "$GITHUB_OUTPUT"
+      - if: steps.affected.outputs.tasks != ''
+        uses: ./.github/actions/setup
+      - if: github.event_name == 'pull_request' && steps.affected.outputs.tasks != ''
         run: pnpm tests:integration:affected
       - if: github.event_name != 'pull_request'
         run: pnpm tests:integration
+      - if: steps.affected.outputs.tasks == ''
+        run: echo "This change reaches no integration tests."
