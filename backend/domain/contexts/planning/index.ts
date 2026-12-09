@@ -160,11 +160,9 @@ export const reportPain = async (
   { createdAt }: { readonly createdAt: Date }
 ): Promise<PainEased> => {
   const ports = proposalPortsFor(athlete)
-  // A phone clock ahead of the API's never counts.
-  const made = new Date(Math.min(createdAt.getTime(), ports.now().getTime()))
   return painCases.reportPain(
     { ...ports, painReports: postgresAthletesPainReports(athlete) },
-    { ...report, reportedOn: todayFor(made, await timeZoneOf(athlete)) }
+    { ...report, reportedOn: todayFor(createdAt, await timeZoneOf(athlete)) }
   )
 }
 

@@ -11,7 +11,11 @@ import {
   proposalIdOf,
 } from '../domain/pain'
 import type { Proposal } from '../domain/proposal'
-import type { SeasonPlanVersion } from '../domain/season-plan'
+import {
+  daysBefore,
+  RECENT_DAYS,
+  type SeasonPlanVersion,
+} from '../domain/season-plan'
 import { reportPain } from './pain'
 import type { PainPorts } from './ports'
 
@@ -29,9 +33,14 @@ const inMemory = (approved = true, season = twoEvent) => {
   }
   const reports: PainReport[] = []
   const proposals: Proposal[] = []
+  // As the adapter reads them: from a day on, by the day each was made.
+  const since = (day: string) =>
+    reports.filter((each) => each.reportedOn >= day)
   const ports: PainPorts = {
-    // As the adapter copies them, so the engine sees every report kept.
-    inputFor: async () => ({ ...season, painReports: [...reports] }),
+    inputFor: async (startsOn) => ({
+      ...season,
+      painReports: since(daysBefore(startsOn, RECENT_DAYS)),
+    }),
     now: () => new Date('2027-01-05T08:00:00Z'),
     today: async () => '2027-01-05',
     seasonPlans: {
@@ -58,7 +67,7 @@ const inMemory = (approved = true, season = twoEvent) => {
       add: async (report) => {
         reports.push(report)
       },
-      since: async () => reports,
+      since: async (day) => since(day),
     },
   }
   return { ports, reports, proposals }
@@ -113,6 +122,43 @@ describe('reporting pain', () => {
     const eased = await reportPain(ports, pain({ severity: 'severe' }))
 
     expect(eased.proposal).toEqual({ status: 'no season plan' })
+    expect(reports).toHaveLength(1)
+  })
+
+  it('keeps a report from a phone clock far behind or ahead on a day near today, and still eases', async () => {
+    const behind = inMemory()
+    const ahead = inMemory()
+
+    const late = await reportPain(
+      behind.ports,
+      pain({ reportedOn: '2026-10-01' })
+    )
+    const early = await reportPain(
+      ahead.ports,
+      pain({ reportedOn: '2027-02-01' })
+    )
+
+    expect([late.proposal, early.proposal]).toEqual([
+      { status: 'drafted' },
+      { status: 'drafted' },
+    ])
+    expect(
+      [...behind.reports, ...ahead.reports].map(({ reportedOn }) => reportedOn)
+    ).toEqual(['2027-01-02', '2027-01-05'])
+  })
+
+  it('eases nothing for a report from before the days a plan starting later reads', async () => {
+    const { ports, reports } = inMemory(true, {
+      ...twoEvent,
+      startsOn: '2027-03-01',
+    })
+
+    const eased = await reportPain(ports, pain())
+
+    expect(eased).toEqual({
+      easing: null,
+      proposal: { status: 'nothing to ease' },
+    })
     expect(reports).toHaveLength(1)
   })
 

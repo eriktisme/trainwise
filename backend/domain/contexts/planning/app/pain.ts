@@ -1,10 +1,14 @@
 import { easePain, type PainEasing } from '@/domain/engine'
 
 import { type PainReport, proposalIdOf } from '../domain/pain'
+import { daysBefore } from '../domain/season-plan'
 import { keyedWorkoutsOf } from '../domain/workouts'
 import type { PainPorts } from './ports'
 import { draftProposal, type ProposalDrafted } from './proposals'
 import { inputAt } from './season-plans'
+
+/** Days a report may reach the API after it was made; one dated earlier came from a phone clock running behind. */
+const LATE_DAYS = 3
 
 /** What reporting pain came to: what it limits, and the Proposal easing the coming days, when there is one. */
 export interface PainEased {
@@ -27,8 +31,13 @@ export const reportPain = async (
   report: PainReport
 ): Promise<PainEased> => {
   await ports.seasonPlans.lock()
+  const today = await ports.today()
+  // The phone's clock dates the report; one far off would fall outside every plan's days, or outlast them.
+  const reportedOn = [daysBefore(today, LATE_DAYS), report.reportedOn, today]
+    .toSorted()
+    .at(1) as string
   if ((await ports.painReports.find(report.id)) === null)
-    await ports.painReports.add(report)
+    await ports.painReports.add({ ...report, reportedOn })
   const current = await ports.seasonPlans.current()
   if (current === null)
     return { easing: null, proposal: { status: 'no season plan' } }
@@ -38,9 +47,10 @@ export const reportPain = async (
       easing: null,
       proposal: { status: 'not drafted', reason: 'no availability' },
     }
-  const eased = easePain(input, current.plan, report.id, await ports.today())
+  const eased = easePain(input, current.plan, report.id, today)
+  // Null for a report older than the days a plan starting later reads, which it cannot reach.
   if (eased === null)
-    throw new Error('A Pain Report just kept is missing from the input.')
+    return { easing: null, proposal: { status: 'nothing to ease' } }
   if (eased.changes.length === 0)
     return { easing: eased.easing, proposal: { status: 'nothing to ease' } }
   const keys = new Map(

@@ -13,6 +13,7 @@ import {
 import { connect, type Connection } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 import {
   AVAILABILITY,
   command,
@@ -24,13 +25,16 @@ import {
 const clerk = await localClerk()
 let environment: TestEnvironment
 let worker: Connection
+let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: ['jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
-  worker = await connect((await migratedDatabase(environment)).workerUrl)
+  const database = await migratedDatabase(environment)
+  worker = await connect(database.workerUrl)
+  ownerUrl = database.ownerUrl
 })
 
 afterAll(async () => {
@@ -68,10 +72,17 @@ const proposalsInUpdate = async (userId: string) => {
 }
 
 describe('reporting pain', () => {
-  it('is accepted and kept as the Athlete reported it', async () => {
+  it('is accepted, kept as the Athlete reported it, and drafts the Season Plan again', async () => {
     await withSeasonPlan('user_reports_pain')
 
     const answers = await report('user_reports_pain')
+    // A waiting Draft made before the pain must not stay approvable, so the jobs Worker drafts again.
+    const announced = await asOwner(
+      ownerUrl,
+      `select 1 from outbox.messages m
+       join athletes.athletes a on a.id = m.athlete_id
+       where a.user_id = 'user_reports_pain' and m.type = 'season plan inputs changed'`
+    )
     const kept = await worker.asUser('user_reports_pain', async (user) => {
       const { tx } = await signIn(user)
       return (
@@ -89,6 +100,7 @@ describe('reporting pain', () => {
     expect(kept).toEqual([
       { area: 'knee', severity: 'severe', changes_movement: false },
     ])
+    expect(announced).toHaveLength(1)
   })
 
   // Waits on #113: stopping a new Athlete's first Week lowers the next Week's load limit until draftProposal trims it.
