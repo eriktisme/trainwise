@@ -73,8 +73,8 @@ jobs:
     name: integration tests
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # Every file on master took 4m58s on this runner, so 5 minutes cancelled a change that reaches them all.
-    timeout-minutes: 8
+    # Every file on master took 7m34s on this runner by December 2026, so 8 minutes cancelled runs at random.
+    timeout-minutes: 15
     env:
       # Two lanes on this 2-core runner slowed every file down.
       INTEGRATION_LANES: '1'
