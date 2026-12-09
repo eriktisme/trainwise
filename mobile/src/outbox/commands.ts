@@ -108,6 +108,8 @@ export const COMMAND_APPLIES = {
   approveSeasonPlan: applyApprove,
   explainActivity: applyExplain,
   rateEffort: applyRateEffort,
+  // Nothing on the phone shows a question yet, so its answer arrives with an Update.
+  answerActivityQuestion: () => undefined,
   approveProposal: applyApproveProposal,
   declineProposal: applyDeclineProposal,
   // Only TrainWise drafts, so the Proposal arrives with an Update.
