@@ -50,8 +50,8 @@ export const workoutOptionsForPhone = (
     log({
       service: 'api',
       event: 'workout options cut',
-      workouts: sent.length,
-      sent: MOST_WORKOUTS,
+      // How many Workouts had options; the first MOST_WORKOUTS are sent.
+      count: sent.length,
     })
   return sent.slice(0, MOST_WORKOUTS)
 }
