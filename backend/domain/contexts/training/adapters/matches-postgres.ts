@@ -68,7 +68,10 @@ const fromMatch = (match: Match) =>
         comparison: null,
       }
 
-const MISSED = { workoutId: missedWorkouts.workoutId, date: missedWorkouts.date }
+const MISSED = {
+  workoutId: missedWorkouts.workoutId,
+  date: missedWorkouts.date,
+}
 
 // Filters by Athlete even though row-level security would too, so either alone holds.
 export const postgresAthletesMatches = (

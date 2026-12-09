@@ -52,7 +52,11 @@ export const deliverMissedWorkout = async (
         throw error
       })
   // A Synthetic Athlete, a repeat or a message without a day is only recorded or counted, as handleOnce does.
-  if (outcome === undefined || outcome === 'already handled' || outcome === 'no day')
+  if (
+    outcome === undefined ||
+    outcome === 'already handled' ||
+    outcome === 'no day'
+  )
     return {
       delivered: await handleOnce(connection, message, noWork),
       outcome: outcome ?? 'not a real athlete',
