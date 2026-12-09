@@ -36,7 +36,7 @@ damage, and hierarchy accounts for most of those.
 | A button spans the full width of its card or form           | A flex column's default `align-items: stretch`       | `self-start` on the button, unless full width is the decision, as on a phone sheet                               |
 | A rail is too wide on large screens and truncates on small  | A percentage width taken from a grid                 | Fixed width for the rail, sized to its contents; the main area flexes                                            |
 | A headline is enormous at 320px                             | Desktop sizes carried down proportionally            | Size each breakpoint. Large things shrink faster than small ones                                                 |
-| The page scrolls sideways                                   | A fixed width, a long unbroken value, or an overflow | This is not a judgement call - measure it in a browser. See `in-this-repo.md`                                    |
+| The page scrolls sideways                                   | A fixed width, a long unbroken value, or an overflow | This is not a judgement call - check it on the smallest simulator. See `in-this-repo.md`                         |
 
 ## Text
 

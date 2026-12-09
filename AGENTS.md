@@ -61,40 +61,57 @@ It starts no simulator, so the Maestro flows below are on you.
    When checks fail, let the whole run finish, fix every failure, and run those tests locally before you push again.
    Each push starts every check from a fresh install, so push once per round of fixes, never once per fix.
 
-## Never do
+## Hard limits
 
-- **Never invent a result.** Every number comes from a command that ran. Label reasoning as reasoning.
-- **Never commit anything private.** No secrets, keys or people's details, in code, docs or commit messages. `pnpm secrets:check` catches the common keys, not all of them.
-- **Never copy `.private/` into git, a worktree or a doc.** It holds the owner's personal goals and the build plan, and lives only in the main checkout, where `.git/info/exclude` keeps it out of git. From a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../.private`.
-- **Never push to `master`.**
-- **Never make a package depend on an app.** CI's lint job enforces it with `pnpm boundaries`, and CI's unit tests fail on any workspace missing its `turbo.json` tag.
-- **Never assume a port.** Ask `pnpm env:info --json`.
-- **Never deploy without being asked.** Deploying costs money, and a person decides when it happens.
-- **Never edit `mobile/ios` or `mobile/android`.** Expo generates them from `app.config.ts` and config plugins.
+- Never invent a result.
+  Every number comes from a command that ran, and reasoning is labelled as reasoning.
+- Never commit anything private: no secrets, keys or people's details, in code, docs or commit messages.
+  `pnpm secrets:check` catches the common keys, not all of them.
+- Never copy `.private/` into git, a worktree or a doc.
+  It holds the owner's personal goals and the build plan, and lives only in the main checkout, where `.git/info/exclude` keeps it out of git.
+  From a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../.private`.
+- Never push to `master`.
+  It changes only through a pull request that CI has passed and the owner has merged.
+- Never make a package depend on an app.
+  CI's lint job enforces it with `pnpm boundaries`, and CI's unit tests fail on any workspace missing its `turbo.json` tag.
+- Never assume a port.
+  Each checkout gets its own free ports, so ask `pnpm env:info --json`.
+- Never deploy without being asked.
+  Deploying costs money, and a person decides when it happens.
+- Never create or edit files in `mobile/ios` or `mobile/android`.
+  Expo generates them from `app.config.ts` and config plugins, so an edit there is lost.
 
 ## How to change code
 
-- **Code over documents.** The reason for a choice goes in a comment where it applies, the README of the area it shapes, or the pull request. There are no decision records.
-- **Make the smallest change that does the job.** Modify before you create, and add no option or layer for a single caller.
-- **Shared code comes last.** Code enters `packages/` once both the app and the backend need it, such as the API's types or the sync protocol. Until then, some duplication is the right answer.
-- **Every package and app has a `README.md` and an `AGENTS.md`.** The README holds the contract and the reasons, and `AGENTS.md` lists only the rules that cost the most when missed. CI fails without them, in `packages/config`'s unit tests.
-- **A test earns its place by catching a mistake a person would notice.** Test through the public interface. Do not pin copy, repeat what the type checker proves, or assert on a mock you set up yourself.
-- **Tests cost upkeep and CI time, so a change adds at most 300 net lines of test code.** Past that, delete or merge tests that repeat another test or mirror the code, or say in the pull request why the new lines earn their place.
-- **A test is done only once you have seen it fail.** Break the behaviour it names, run only that test, watch it fail for that reason, then put the code back. Name that one-line change in the pull request.
-- **Use the newest version of a dependency.** In the app, that means the newest one the current Expo SDK supports.
-- **Format with `pnpm format`, which runs oxfmt.** Never run prettier.
+- Code over documents.
+  The reason for a choice goes in a comment where it applies, the README of the area it shapes, or the pull request; there are no decision records.
+- Make the smallest change that does the job.
+  Modify before you create, and add no option or layer for a single caller.
+- Shared code comes last.
+  Code enters `packages/` once both the app and the backend need it, such as the API's types or the sync protocol; until then, some duplication is the right answer.
+- Every package and app has a `README.md` and an `AGENTS.md`, which `packages/config`'s unit tests check.
+  The README holds the contract and the reasons, and `AGENTS.md` lists only the rules that cost the most when missed.
+- A test earns its place by catching a mistake a person would notice.
+  Test through the public interface, and do not pin copy, repeat what the type checker proves, or assert on a mock you set up yourself.
+- Tests cost upkeep and CI time, so a change adds at most 300 net lines of test code.
+  Past that, delete or merge tests that repeat another test or mirror the code, or say in the pull request why the new lines earn their place.
+- A test is done only once you have seen it fail.
+  Break the behaviour it names, run only that test, watch it fail for that reason, then put the code back.
+  Name that one-line change in the pull request.
+- Use the newest version of a dependency; in the app, the newest one the current Expo SDK supports.
+- Format with `pnpm format`, which runs oxfmt, not prettier, because CI checks oxfmt's output.
 
 ## Writing docs
 
-- **Write for a person reading it for the first time.** Open with what the thing does for the people using TrainWise and why it exists, then how it works.
-- **Plain words first.** Name a term before you use it, or link to where it is explained.
-- **Say it once.** Link to what already says it, rather than repeating it.
-- **Keep it current.** A doc that describes code is updated in the same change as the code.
-- **One sentence per line, and a plain hyphen, never an em dash.**
+- Write for a person reading it for the first time: open with what the thing does for the people using TrainWise and why it exists, then how it works.
+- Plain words first: name a term before you use it, or link to where it is explained.
+- Say it once: link to what already says it, rather than repeating it.
+- Keep it current: a doc that describes code is updated in the same change as the code.
+- One sentence per line, and a plain hyphen, never an em dash.
 
 The voice and the shape of each kind of doc are in `.claude/skills/writing-docs/SKILL.md`.
 
 ## Handing work to an agent
 
-- **One agent per branch.**
-- **Commit each piece as it works**, so an agent that stops leaves nothing behind uncommitted.
+- One agent per branch, so no agent overwrites another's commits.
+- Commit each piece as it works, so an agent that stops leaves nothing behind uncommitted.
