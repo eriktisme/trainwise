@@ -85,18 +85,23 @@ export function Button({
       {({ pressed }) => (
         <Animated.View style={pressIn(pressed && !pending, still)}>
           <View
-            className={`flex-row items-center justify-center gap-2 py-2 ${style.box} ${pressed || pending ? 'opacity-70' : ''}`}
+            className={`items-center justify-center py-2 ${style.box} ${pressed || pending ? 'opacity-70' : ''}`}
           >
-            {working ? (
-              <ActivityIndicator
-                animating={!still}
-                hidesWhenStopped={false}
-                colorClassName={style.spinner}
-              />
-            ) : null}
-            <Text className={`shrink text-center font-sans ${style.label}`}>
+            {/* The label keeps its place while the spinner covers it, so the button neither moves nor resizes. */}
+            <Text
+              className={`text-center font-sans ${style.label} ${working ? 'opacity-0' : ''}`}
+            >
               {label}
             </Text>
+            {working ? (
+              <View className="absolute inset-0 items-center justify-center">
+                <ActivityIndicator
+                  animating={!still}
+                  hidesWhenStopped={false}
+                  colorClassName={style.spinner}
+                />
+              </View>
+            ) : null}
           </View>
         </Animated.View>
       )}
