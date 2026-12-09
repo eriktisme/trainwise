@@ -248,6 +248,15 @@ describe('whether it is on the watch', () => {
     ).toBeUndefined()
   })
 
+  it('says where a strength Workout stands with Hevy, and why Hevy refused it', () => {
+    const strength = workout(TODAY, 'strength', 45)
+    expect(watchLine(strength, sent('sent'), HERE)?.text).toBe('In Hevy')
+    expect(watchLine(strength, sent('sending'), HERE)?.tone).toBe('muted')
+    const refused = watchLine(strength, sent('failed', 'routine limit'), HERE)
+    expect(refused?.tone).toBe('caution')
+    expect(refused?.text).toContain('4 routines')
+  })
+
   it('says a strength Workout stays in the app, and a run beyond the coming week is not sent yet', () => {
     const strength = workout(TODAY, 'strength', 45)
     expect(watchLine(strength, undefined, HERE)?.tone).toBe('muted')

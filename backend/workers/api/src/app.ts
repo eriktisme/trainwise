@@ -3,10 +3,12 @@ import {
   COMMAND_PAYLOADS,
   CommandAnswers,
   CommandBatch,
+  ConnectHevy,
   ConnectIntervals,
   ErasedAccount,
   ErasureRefusal,
   heldSeasonPlans,
+  HevyRefusal,
   type ImportProgress,
   type IntervalsConnection,
   IntervalsRefusal,
@@ -30,8 +32,12 @@ import {
 } from '@/domain/contexts/athletes'
 import {
   appReturnUrl,
+  askForHevyWorkouts,
   type Clearing,
   type Connection,
+  connectHevy,
+  disconnectHevy,
+  hevyConnectionOf,
   disconnectIntervals,
   finishConnectingIntervals,
   type Import,
@@ -174,7 +180,7 @@ const updatesBudget = withinBudget('UPDATES_LIMIT')
 // One request per send of up to 50 Commands; 60 a minute drains any backlog, and caps an app stuck in a loop.
 const commandsBudget = withinBudget('COMMANDS_LIMIT')
 
-// Connecting takes two requests, and disconnecting and erasing one each; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled by Intervals.icu.
+// Connecting takes two requests, and disconnecting and erasing one each, at Intervals.icu or Hevy; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled.
 const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
@@ -360,6 +366,8 @@ v1.get('/updates', updatesBudget, async (c) => {
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
     const plans = await seasonPlansOf(scope)
+    // Hevy sends no webhooks, so the phone asking is when a finished workout is looked for.
+    await askForHevyWorkouts(scope, new Date())
     return {
       timeZone: await keepSentTimeZone(scope, c.req.header(TIME_ZONE_HEADER)),
       athleteId: scope.athleteId,
@@ -492,6 +500,7 @@ const providersSettings = (env: ApiEnv): ProvidersSettings => ({
     clientId: env.INTERVALS_CLIENT_ID,
     clientSecret: env.INTERVALS_CLIENT_SECRET,
   },
+  hevyUrl: env.HEVY_URL,
   tokenKey: env.PROVIDER_TOKEN_KEY,
 })
 
@@ -576,6 +585,57 @@ v1.delete('/providers/intervals', intervalsBudget, async (c) => {
         disconnecting.revocation === 'unopenable'
           ? 'token did not open'
           : 'intervals unavailable',
+      route: c.req.routePath,
+    })
+  return c.json(statusOf(undefined))
+})
+
+v1.get('/providers/hevy', async (c) =>
+  c.json(statusOf(await asSignedInAthlete(c, hevyConnectionOf)))
+)
+
+// The key goes only to Hevy and, sealed, to the database: never into a log line or a refusal.
+v1.put('/providers/hevy', intervalsBudget, async (c) => {
+  const request = ConnectHevy.safeParse(await c.req.json().catch(() => null))
+  if (!request.success) return c.json({ error: 'invalid' }, 400)
+  const athleteId = await asSignedInAthlete(
+    c,
+    async (athlete) => athlete.athleteId
+  )
+  const connecting = await connectHevy(
+    (work) => asSignedInAthlete(c, work),
+    providersSettings(c.env),
+    athleteId,
+    request.data.apiKey
+  )
+  if (connecting.outcome === 'connected')
+    return c.json(statusOf(connecting.connection))
+  log({
+    service: SERVICE,
+    event: 'hevy not connected',
+    reason: connecting.outcome,
+    route: c.req.routePath,
+  })
+  return c.json(
+    HevyRefusal.parse({ error: connecting.outcome }),
+    connecting.outcome === 'unavailable' ? 502 : 409
+  )
+})
+
+v1.delete('/providers/hevy', intervalsBudget, async (c) => {
+  const disconnecting = await disconnectHevy(
+    (work) => asSignedInAthlete(c, work),
+    providersSettings(c.env)
+  )
+  // Best effort: leaving never waits on Hevy, and an emptied routine is one the Athlete can delete.
+  if (
+    disconnecting.outcome === 'disconnected' &&
+    disconnecting.clearing.outcome !== 'cleared'
+  )
+    log({
+      service: SERVICE,
+      event: 'hevy routines not cleared',
+      reason: disconnecting.clearing.outcome,
       route: c.req.routePath,
     })
   return c.json(statusOf(undefined))

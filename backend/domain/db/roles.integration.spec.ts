@@ -797,6 +797,16 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'providers.hevy_routines',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'providers.hevy_routines',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'providers.imports',
         privilege: 'DELETE',
         columns: 'every column',

@@ -38,3 +38,15 @@ export const localClerkBindings = async (
     }
   return { CLERK_API_URL: await fakeUrl(), CLERK_SECRET_KEY: FAKE_CLERK_SECRET }
 }
+
+// Like Intervals.icu: only HEVY=real outside a test reaches the real Hevy, which then needs the Athlete's own API key.
+export const localHevyBindings = async (
+  settings: Readonly<Record<string, string>>,
+  env: Readonly<Record<string, string | undefined>>,
+  fakeUrl: () => Promise<string>
+): Promise<Record<string, string>> => {
+  const isTest = Object.keys(settings).length > 0
+  if (!isTest && env.HEVY === 'real')
+    return { HEVY_URL: 'https://api.hevyapp.com' }
+  return { HEVY_URL: settings.hevyUrl ?? (await fakeUrl()) }
+}

@@ -1,0 +1,244 @@
+import { keyedWorkoutsOf } from '@/domain/contexts/planning'
+import type { ProviderActivity } from '@/domain/contexts/training'
+import {
+  type Exercise,
+  exercisesOf,
+  loadOf,
+  type SeasonPlan,
+  STRENGTH_FACTOR,
+  type StrengthWorkout,
+} from '@/domain/engine'
+import { canonical } from '@/domain/platform/canonical'
+import { dayIn } from '@/domain/platform/time-zone'
+
+import { type Delivery, type DeliveryWindow, TITLES } from './delivery'
+
+/** The routine folder in the Athlete's Hevy account that holds TrainWise's routines. */
+export const HEVY_FOLDER = 'TrainWise'
+
+/** How many routines TrainWise keeps there: a free Hevy account holds 4, so the Athlete keeps room for two of their own. */
+export const HEVY_SLOTS = 2
+
+/** One set of a routine's exercise, as Hevy's routine endpoints take it. */
+export interface HevySet {
+  readonly type: 'normal'
+  readonly weight_kg: number | null
+  readonly reps: number | null
+  readonly duration_seconds: number | null
+}
+
+export interface HevyExercise {
+  readonly exercise_template_id: string
+  readonly superset_id: null
+  readonly rest_seconds: number
+  readonly notes: string | null
+  readonly sets: readonly HevySet[]
+}
+
+/** A routine as Hevy's `PUT /v1/routines/{id}` takes it, apart from its folder, which never changes. */
+export interface HevyRoutine {
+  readonly title: string
+  readonly notes: string
+  readonly exercises: readonly HevyExercise[]
+}
+
+/** A routine TrainWise keeps in the folder, by its place there, and what it last sent to it. */
+export interface HevySlot {
+  readonly slot: number
+  readonly routineId: string
+  readonly folderId: number
+  /** The routine last sent, as canonical JSON, or null when not known, such as one found again in the folder. */
+  readonly content: string | null
+}
+
+/** A routine kept, but with no session in it, so nothing stale waits in the gym. */
+export const RESTING_ROUTINE: HevyRoutine = {
+  title: 'TrainWise: nothing planned',
+  notes: 'TrainWise puts your next strength session here once one is planned.',
+  exercises: [],
+}
+
+/** What each routine becomes once the Athlete disconnects Hevy or erases their account. */
+export const LEFT_ROUTINE: HevyRoutine = {
+  title: 'TrainWise: disconnected',
+  notes:
+    'TrainWise no longer keeps this routine up to date, so you can delete it.',
+  exercises: [],
+}
+
+const dayFormat = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' })
+
+const shortDay = dayFormat({ weekday: 'short', day: 'numeric', month: 'short' })
+const longDay = dayFormat({ weekday: 'long', day: 'numeric', month: 'long' })
+
+const midnight = (date: string) => new Date(`${date}T00:00:00Z`)
+
+const exerciseNotes = ({ eachSide, weight }: Exercise): string | null => {
+  const notes = [
+    eachSide ? 'Each side.' : null,
+    weight?.kind === 'reps-in-reserve'
+      ? `Pick a weight that leaves ${weight.reps} reps in reserve.`
+      : null,
+  ].filter((note) => note !== null)
+  return notes.length === 0 ? null : notes.join(' ')
+}
+
+const exerciseOf = (exercise: Exercise): HevyExercise => ({
+  exercise_template_id: exercise.hevyTemplateId,
+  superset_id: null,
+  rest_seconds: exercise.restSeconds,
+  notes: exerciseNotes(exercise),
+  sets: exercise.sets.map((set) => ({
+    type: 'normal',
+    weight_kg:
+      exercise.weight?.kind === 'kilograms' ? exercise.weight.kilograms : null,
+    reps: set.reps,
+    duration_seconds: set.seconds,
+  })),
+})
+
+/** A strength Workout as a Hevy routine: routines have no date, so its title starts with its day. */
+export const routineOf = (workout: StrengthWorkout): HevyRoutine => {
+  const exercises = exercisesOf(workout)
+  const day = longDay.format(midnight(workout.date))
+  return {
+    title: `${shortDay.format(midnight(workout.date))} · ${TITLES[workout.template]}`,
+    notes:
+      exercises === null
+        ? // Planned before Workouts listed their exercises as data, so its text is all there is.
+          `Planned by TrainWise for ${day}: ${workout.exercises.map(String).join(', ')}.`
+        : `Planned by TrainWise for ${day}, about ${workout.minutes} minutes.`,
+    exercises: exercises === null ? [] : exercises.map(exerciseOf),
+  }
+}
+
+/** The routine a strength Workout should be, by the Workout's key. */
+export interface WantedRoutine {
+  readonly key: string
+  readonly date: string
+  readonly routine: HevyRoutine
+  readonly content: string
+}
+
+/** The next strength Workouts from the window's first day, one per routine TrainWise keeps, soonest first. */
+export const wantedRoutines = (
+  plan: SeasonPlan,
+  window: Pick<DeliveryWindow, 'from'>
+): WantedRoutine[] =>
+  keyedWorkoutsOf(plan)
+    .flatMap(({ key, workout }) =>
+      workout.kind === 'strength' && workout.date >= window.from
+        ? [{ key, workout }]
+        : []
+    )
+    .toSorted((a, b) => (a.key < b.key ? -1 : 1))
+    .slice(0, HEVY_SLOTS)
+    .map(({ key, workout }) => {
+      const routine = routineOf(workout)
+      return { key, date: workout.date, routine, content: canonical(routine) }
+    })
+
+/** A routine to send to its slot, and the Workout it carries, if any. */
+export interface SlotChange {
+  readonly slot: number
+  readonly routine: HevyRoutine
+  readonly content: string
+  readonly wanted: WantedRoutine | undefined
+}
+
+/**
+ * The slots whose routine must be sent: a Workout not yet in its slot, or
+ * whose Delivery never arrived, and a slot left over, which rests. A slot
+ * TrainWise never made a routine for stays unmade until a Workout needs it,
+ * so it never takes one of the Athlete's routines for nothing.
+ */
+export const slotChanges = (
+  wanted: readonly WantedRoutine[],
+  slots: readonly HevySlot[],
+  deliveries: readonly Delivery[]
+): SlotChange[] =>
+  Array.from({ length: HEVY_SLOTS }, (_, slot) => slot).flatMap(
+    (slot): SlotChange[] => {
+      const want = wanted[slot]
+      const stored = slots.find((each) => each.slot === slot)
+      if (want === undefined && stored === undefined) return []
+      const routine = want?.routine ?? RESTING_ROUTINE
+      const content = want?.content ?? canonical(RESTING_ROUTINE)
+      const arrived =
+        want === undefined ||
+        deliveries.find(({ key }) => key === want.key)?.status === 'sent'
+      return stored?.content === content && arrived
+        ? []
+        : [{ slot, routine, content, wanted: want }]
+    }
+  )
+
+/** A workout as Hevy's workout events carry it, the fields TrainWise keeps. */
+export interface HevyWorkout {
+  readonly id: string
+  readonly title: string | null
+  readonly start_time: string | null
+  readonly end_time: string | null
+}
+
+/** One of Hevy's workout events: a workout logged or changed, or deleted. */
+export type HevyWorkoutEvent =
+  | { readonly type: 'updated'; readonly workout: HevyWorkout }
+  | { readonly type: 'deleted'; readonly id: string }
+
+const MOST_NAME_LENGTH = 200
+
+/**
+ * A finished Hevy workout as a strength Activity. Hevy measures no effort a
+ * Training Load could come from, so it gets the load the Training Engine
+ * plans for strength of the same length. Hevy gives times in UTC, so its day
+ * is worked out in the Athlete's own zone, once their phone has sent one.
+ */
+export const activityFromHevy = (
+  workout: HevyWorkout,
+  timeZone: string | null
+): ProviderActivity | undefined => {
+  const start = Date.parse(workout.start_time ?? '')
+  const end = Date.parse(workout.end_time ?? '')
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+    return undefined
+  const seconds = Math.round((end - start) / 1000)
+  const startedAt = new Date(start)
+  return {
+    providerActivityId: workout.id,
+    sport: 'strength',
+    name: workout.title?.trim().slice(0, MOST_NAME_LENGTH) || 'Strength',
+    startedAt,
+    durationSeconds: seconds,
+    distanceMeters: null,
+    averageHeartRate: null,
+    averagePower: null,
+    trainingLoad: Math.round(loadOf(seconds / 60, STRENGTH_FACTOR)),
+    startedOn: timeZone === null ? null : dayIn(startedAt, timeZone),
+    intervals: null,
+  }
+}
+
+/** What Hevy's events since a time come to: the Activities to store, newest change of each, and the workouts gone. */
+export const changesFromHevy = (
+  events: readonly HevyWorkoutEvent[],
+  timeZone: string | null
+): { store: ProviderActivity[]; remove: string[] } => {
+  const seen = new Set<string>()
+  const store: ProviderActivity[] = []
+  const remove: string[] = []
+  // Newest first, so the first event about a workout is what it is now.
+  for (const event of events) {
+    const id = event.type === 'updated' ? event.workout.id : event.id
+    if (seen.has(id)) continue
+    seen.add(id)
+    const activity =
+      event.type === 'updated'
+        ? activityFromHevy(event.workout, timeZone)
+        : undefined
+    if (activity === undefined) remove.push(id)
+    else store.push(activity)
+  }
+  return { store, remove }
+}

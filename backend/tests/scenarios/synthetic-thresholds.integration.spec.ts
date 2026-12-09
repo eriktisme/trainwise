@@ -74,7 +74,7 @@ describe('a Sync of Thresholds for a Synthetic Athlete', () => {
 
     const delivered = await deliverSyncThresholds(
       jobs,
-      { intervalsUrl: NOWHERE, tokenKey: KEY },
+      { intervalsUrl: NOWHERE, hevyUrl: NOWHERE, tokenKey: KEY },
       {
         reserve: async () => {
           reserved += 1

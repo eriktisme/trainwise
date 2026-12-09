@@ -21,8 +21,20 @@ import {
   connections as connectionsTable,
   deliveries as deliveriesTable,
   deliveryLeases as deliveryLeasesTable,
+  hevyRoutines as hevyRoutinesTable,
   imports as importsTable,
 } from './adapters/tables'
+import { httpHevy } from './adapters/hevy'
+import { postgresHevyRoutines } from './adapters/hevy-routines-postgres'
+import {
+  clearHevyRoutines,
+  type ClearHevyPorts,
+  type ClearingHevy,
+  type ConnectingHevy,
+  connectHevy as connectHevyWith,
+} from './app/connect-hevy'
+import { deliverHevyWorkouts } from './app/deliver-hevy'
+import { syncHevyWorkouts } from './app/sync-hevy'
 import {
   postgresAthletesDeliveries,
   postgresDeliveryLease,
@@ -43,7 +55,7 @@ import {
   type Steps,
 } from './app/import'
 import type { AthletesConnections } from './app/ports'
-import { INTERVALS } from './domain/connection'
+import { HEVY, INTERVALS } from './domain/connection'
 import {
   httpIntervals,
   httpRevoke,
@@ -75,6 +87,9 @@ import { webCryptoSecrets } from './adapters/secrets'
 import { connectionOf } from './queries/connection'
 
 export type { Connecting } from './app/connect'
+export type { ClearingHevy, ConnectingHevy } from './app/connect-hevy'
+export type { DeliveringToHevy } from './app/deliver-hevy'
+export type { SyncingHevy } from './app/sync-hevy'
 export type { Disconnecting, Revocation } from './app/disconnect'
 export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
 export type { SyncingActivities } from './app/sync-activities'
@@ -91,7 +106,10 @@ export {
 } from './domain/webhook'
 export type { Revoking } from './app/revoke'
 export type { Clearing } from './app/clear-calendar'
-export { athletesConnectedToIntervals } from './queries/connected'
+export {
+  athletesConnectedToHevy,
+  athletesConnectedToIntervals,
+} from './queries/connected'
 export type { WorkoutDelivery } from './queries/deliveries'
 export type { Connection, Provider } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
@@ -109,6 +127,8 @@ export { appReturnUrl } from './domain/approval'
 
 export interface ProvidersSettings {
   readonly intervals: IntervalsSettings
+  /** https://api.hevyapp.com deployed; a fake one in every test and, by default, locally. */
+  readonly hevyUrl: string
   /** 32 bytes as 64 hex characters, from the Worker's PROVIDER_TOKEN_KEY secret. */
   readonly tokenKey: string
 }
@@ -208,6 +228,8 @@ export const intervalsImportOf = (athlete: AthleteScope) =>
 export interface ImportSettings {
   /** https://intervals.icu deployed; a fake one in every test and, by default, locally. */
   readonly intervalsUrl: string
+  /** https://api.hevyapp.com deployed; a fake one in every test and, by default, locally. */
+  readonly hevyUrl: string
   readonly tokenKey: string
 }
 
@@ -593,14 +615,294 @@ export const deliverIntervalsWorkouts = async (
   })
 }
 
-/** Each of the Athlete's Workouts sent to Intervals.icu, by the Workout's ID, and where it stands, soonest first. */
+/** Each of the Athlete's Workouts sent to Intervals.icu or Hevy, by the Workout's ID, and where it stands, soonest first. */
 export const workoutDeliveriesOf = (athlete: AthleteScope) =>
-  workoutDeliveriesTo(athlete, INTERVALS)
+  workoutDeliveriesTo(athlete)
 
-/** Deletes the Connections, sealed tokens included, Imports, Deliveries and leases of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+/** Deletes the Connections, sealed tokens and Hevy keys included, Imports, Deliveries, leases and Hevy routine IDs of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
 export const providersEraser = eraserOf(
   importsTable,
   deliveriesTable,
   deliveryLeasesTable,
+  hevyRoutinesTable,
   connectionsTable
 )
+
+type AsAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) => Promise<T>
+
+/** A message's payload asks for nothing: each Hevy job reads what it needs as the Athlete. */
+const NO_PAYLOAD = {}
+
+// A new Connection asks for its workouts and sends the plan in the same transaction, so they commit together or not at all.
+const saveHevy = async (
+  athlete: AthleteScope,
+  connection: Parameters<AthletesConnections['save']>[0]
+) => {
+  const connections = postgresAthletesConnections(athlete)
+  const replaced = await connections.find(HEVY)
+  await connections.save(connection)
+  // Another Hevy account: what the old one sent is not this account's training, and its routines are not this account's.
+  if (
+    replaced !== undefined &&
+    replaced.providerAthleteId !== connection.providerAthleteId
+  ) {
+    await removeEveryActivityFrom(athlete, HEVY)
+    await postgresAthletesDeliveries(athlete, HEVY).forgetAll()
+    await postgresHevyRoutines(athlete).forgetAll()
+  }
+  if ((await currentAthlete(athlete)).synthetic) return
+  await recordMessage(athlete, {
+    type: 'sync hevy workouts',
+    payload: NO_PAYLOAD,
+  })
+  await recordMessage(athlete, {
+    type: 'deliver workouts',
+    payload: NO_PAYLOAD,
+  })
+}
+
+/** Connects Hevy with the Athlete's API key once Hevy says it works; `asAthlete` runs each write in a transaction as the signed-in Athlete. */
+export const connectHevy = async (
+  asAthlete: AsAthlete,
+  settings: ProvidersSettings,
+  athleteId: string,
+  apiKey: string
+): Promise<ConnectingHevy> =>
+  connectHevyWith(
+    {
+      athleteId,
+      hevy: httpHevy(settings.hevyUrl),
+      secrets: await webCryptoSecrets(settings.tokenKey),
+      save: (connection) =>
+        asAthlete((athlete) => saveHevy(athlete, connection)),
+      now: () => new Date(),
+    },
+    apiKey
+  )
+
+/** The Athlete's Connection to Hevy, without its key. */
+export const hevyConnectionOf = (athlete: AthleteScope) =>
+  connectionOf(athlete, HEVY)
+
+const clearingPorts = async (
+  asAthlete: <T>(
+    work: (athlete: AthleteScope) => Promise<T>
+  ) => Promise<T | undefined>,
+  athleteId: string,
+  settings: Pick<ImportSettings, 'hevyUrl' | 'tokenKey'>
+): Promise<ClearHevyPorts> => ({
+  athleteId,
+  connections: {
+    find: (provider) =>
+      asAthlete((athlete) =>
+        postgresAthletesConnections(athlete).find(provider)
+      ),
+    markLost: async (provider, connectedAt, at) => {
+      await asAthlete((athlete) =>
+        postgresAthletesConnections(athlete).markLost(provider, connectedAt, at)
+      )
+    },
+  },
+  secrets: await webCryptoSecrets(settings.tokenKey),
+  hevy: httpHevy(settings.hevyUrl),
+  claim: async (leaseId) =>
+    (await asAthlete((athlete) =>
+      postgresDeliveryLease(athlete, HEVY).claim(leaseId, LEASE_MS)
+    )) ?? { outcome: 'not connected' },
+  slots: async () =>
+    (await asAthlete((athlete) => postgresHevyRoutines(athlete).list())) ?? [],
+  now: Date.now,
+})
+
+/**
+ * Empties and renames the Athlete's TrainWise routines in Hevy, best effort,
+ * then deletes the Connection, its key, the routine IDs, the Deliveries and
+ * the lease. Leaving never waits on Hevy, and the delete commits whatever it
+ * answered. Hevy's API cannot revoke a key; the Athlete deletes it in Hevy.
+ */
+export const disconnectHevy = async (
+  asAthlete: AsAthlete,
+  settings: ProvidersSettings
+): Promise<
+  | { readonly outcome: 'not connected' }
+  | { readonly outcome: 'disconnected'; readonly clearing: ClearingHevy }
+> => {
+  const athleteId = await asAthlete(async (athlete) => athlete.athleteId)
+  const clearing = await clearHevyRoutines(
+    await clearingPorts(asAthlete, athleteId, settings)
+  )
+  const taken = await asAthlete(async (athlete) => {
+    const connection = await postgresAthletesConnections(athlete).take(HEVY)
+    await postgresAthletesDeliveries(athlete, HEVY).forgetAll()
+    await postgresHevyRoutines(athlete).forgetAll()
+    await postgresDeliveryLease(athlete, HEVY).forget()
+    return connection
+  })
+  return taken === undefined
+    ? { outcome: 'not connected' }
+    : { outcome: 'disconnected', clearing }
+}
+
+/** Before a real Athlete's account is erased, empties their TrainWise routines in Hevy, best effort; providersEraser deletes the rest. */
+export const clearHevyBeforeErasure = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings
+): Promise<ClearingHevy> =>
+  clearHevyRoutines(
+    await clearingPorts(
+      (work) => asRealAthlete(connection, athleteId, work),
+      athleteId,
+      settings
+    )
+  )
+
+/** How often an Update may ask for the Athlete's Hevy workouts: the phone asks for one far more often. */
+export const HEVY_READ_EVERY_MS = 5 * 60 * 1000
+
+/**
+ * Asks for the Athlete's Hevy workouts to be read, as the phone asking for
+ * an Update does, at most once per HEVY_READ_EVERY_MS, since Hevy sends no
+ * webhooks. Nothing is asked without a working Connection.
+ */
+export const askForHevyWorkouts = async (
+  athlete: AthleteScope,
+  now: Date
+): Promise<void> => {
+  const connection = await connectionOf(athlete, HEVY)
+  if (connection === undefined || connection.lostAt !== null) return
+  const window = Math.floor(now.getTime() / HEVY_READ_EVERY_MS)
+  await recordMessage(athlete, {
+    type: 'sync hevy workouts',
+    payload: NO_PAYLOAD,
+    id: messageIdFor(`sync-hevy-workouts:${athlete.athleteId}:${window}`),
+  })
+}
+
+// Each port is its own short transaction as the Athlete, so none is held open while Hevy answers.
+const askingHevyPorts = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings
+) => ({
+  athleteId,
+  connections: {
+    find: (provider: Parameters<AthletesConnections['find']>[0]) =>
+      asRealAthlete(connection, athleteId, (athlete) =>
+        postgresAthletesConnections(athlete).find(provider)
+      ),
+    markLost: async (
+      ...[provider, connectedAt, at]: Parameters<
+        AthletesConnections['markLost']
+      >
+    ) => {
+      await asRealAthlete(connection, athleteId, (athlete) =>
+        postgresAthletesConnections(athlete).markLost(provider, connectedAt, at)
+      )
+    },
+  },
+  secrets: await webCryptoSecrets(settings.tokenKey),
+  hevy: httpHevy(settings.hevyUrl),
+  now: Date.now,
+})
+
+/** Reads a real Athlete's Hevy workouts of the last fortnight into strength Activities, acting only through asRealAthlete. */
+export const syncHevyWorkoutsOf = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings
+) =>
+  syncHevyWorkouts({
+    ...(await askingHevyPorts(connection, athleteId, settings)),
+    position: async () =>
+      (await asRealAthlete(connection, athleteId, updatePositionOf)) ?? 0,
+    timeZone: async () =>
+      (await asRealAthlete(connection, athleteId, timeZoneOf)) ?? null,
+    write: async (connectedAt, { store, remove, notRemovedAfter }) => {
+      await asRealAthlete(connection, athleteId, async (athlete) => {
+        // Held, so a disconnect waits, and a Connection replaced since the read gets nothing from the old account.
+        const held = await holdConnection(athlete, HEVY)
+        if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
+        await recordActivitiesFrom(athlete, HEVY, store, { notRemovedAfter })
+        await removeActivitiesFrom(athlete, HEVY, remove)
+      })
+    },
+  })
+
+/** Keeps a real Athlete's next strength Workouts in their Hevy folder, acting only through asRealAthlete. */
+export const deliverHevyWorkoutsOf = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings
+) => {
+  const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
+    asRealAthlete(connection, athleteId, work)
+  const lease = (athlete: AthleteScope) => postgresDeliveryLease(athlete, HEVY)
+  return deliverHevyWorkouts({
+    ...(await askingHevyPorts(connection, athleteId, settings)),
+    newLeaseId: () => uuidv7(),
+    claim: async (leaseId) =>
+      (await asAthlete((athlete) =>
+        lease(athlete).claim(leaseId, LEASE_MS)
+      )) ?? {
+        outcome: 'not connected',
+      },
+    read: async () =>
+      (await asAthlete(async (athlete) => {
+        const current = await currentSeasonPlanOf(athlete)
+        return {
+          approved:
+            current === null
+              ? null
+              : { versionId: current.id, plan: current.plan },
+          deliveries: await postgresAthletesDeliveries(athlete, HEVY).list(),
+          slots: await postgresHevyRoutines(athlete).list(),
+          timeZone: await timeZoneOf(athlete),
+        }
+      })) ?? { approved: null, deliveries: [], slots: [], timeZone: null },
+    doneOn: async (day) =>
+      (await asAthlete((athlete) => workoutDoneOn(athlete, day))) === true,
+    mark: async (held, marked) =>
+      (await asAthlete(async (athlete) => {
+        if ((await lease(athlete).holds(held)) !== 'held') return false
+        await postgresAthletesDeliveries(athlete, HEVY).save(marked)
+        return true
+      })) === true,
+    keepSlot: async (held, slot) => {
+      await asAthlete(async (athlete) => {
+        const holds = await lease(athlete).holds(held)
+        // A disconnect forgot the routines, and nothing may put them back.
+        if (holds === 'gone') return
+        // Another run may have sent since, so only the ID is sure.
+        await postgresHevyRoutines(athlete).save(
+          holds === 'held' ? slot : { ...slot, content: null }
+        )
+      })
+    },
+    settle: async (held, versionId, { sent, forgotten }) =>
+      (await asAthlete(async (athlete) => {
+        const deliveries = postgresAthletesDeliveries(athlete, HEVY)
+        const holds = await lease(athlete).holds(held)
+        if (holds === 'gone') return false
+        if (holds === 'held') {
+          await deliveries.save(sent)
+          await deliveries.forget(forgotten)
+        } else
+          await deliveries.save(
+            sent.map((each) => ({ ...each, status: 'sending', content: null }))
+          )
+        if (
+          holds === 'lost' ||
+          ((await currentSeasonPlanOf(athlete))?.id ?? null) !== versionId
+        )
+          await recordMessage(athlete, {
+            type: 'deliver workouts',
+            payload: NO_PAYLOAD,
+          })
+        return holds === 'held'
+      })) === true,
+    release: async (held) => {
+      await asAthlete((athlete) => lease(athlete).release(held))
+    },
+  })
+}

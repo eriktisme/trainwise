@@ -1,9 +1,14 @@
-/** The Providers TrainWise can connect to; Intervals.icu is the first. */
-export const PROVIDERS = ['intervals.icu'] as const
+/** The Providers TrainWise can connect to: Intervals.icu for runs and rides, Hevy for strength. */
+export const PROVIDERS = ['intervals.icu', 'hevy'] as const
 
 export type Provider = (typeof PROVIDERS)[number]
 
 export const INTERVALS: Provider = 'intervals.icu'
+
+export const HEVY: Provider = 'hevy'
+
+// Hevy grants no scopes: an API key reads and writes the whole account.
+export const HEVY_SCOPE = 'api key'
 
 // Reads Activities, wellness and the settings that hold the Thresholds; writes only the calendar, for planned Workouts.
 export const INTERVALS_SCOPE =
@@ -17,7 +22,7 @@ export interface Connection {
   /** What the Athlete granted, as the Provider wrote it. */
   readonly scope: string
   readonly connectedAt: Date
-  /** When Intervals.icu refused its token, or null while it works; a lost Connection is never called again. */
+  /** When the Provider refused its token or key, or null while it works; a lost Connection is never called again. */
   readonly lostAt: Date | null
 }
 

@@ -1,0 +1,55 @@
+# An Athlete connects Hevy with an API key from the account menu, against the local API and its fake Hevy, then disconnects.
+# A key Hevy does not know is refused first, beside the field, and the fake knows `fake-hevy-key`, FAKE_HEVY_KEY in backend/tests/fake-intervals/hevy.ts.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- tapOn:
+    id: open-hevy
+- extendedWaitUntil:
+    visible:
+      id: hevy
+    timeout: 15000
+# An earlier run may have left this Athlete connected.
+- runFlow:
+    when:
+      visible:
+        id: disconnect-hevy
+    commands:
+      - tapOn:
+          id: disconnect-hevy
+      - tapOn: Disconnect
+- extendedWaitUntil:
+    visible:
+      id: hevy-key
+    timeout: 15000
+- tapOn:
+    id: hevy-key
+- inputText: not-a-hevy-key
+- tapOn:
+    id: connect-hevy
+- extendedWaitUntil:
+    visible: Hevy did not accept this key.*
+    timeout: 15000
+- takeScreenshot: hevy-refused-${THEME || 'default'}
+- tapOn:
+    id: hevy-key
+- eraseText: 20
+- inputText: fake-hevy-key
+- tapOn:
+    id: connect-hevy
+- extendedWaitUntil:
+    visible: Connected
+    timeout: 15000
+- assertVisible:
+    id: saved
+- takeScreenshot: hevy-connected-${THEME || 'default'}
+- tapOn:
+    id: disconnect-hevy
+- tapOn: Disconnect
+- extendedWaitUntil:
+    visible:
+      id: hevy-key
+    timeout: 15000
+- assertVisible: Not connected

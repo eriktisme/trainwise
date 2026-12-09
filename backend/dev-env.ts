@@ -13,6 +13,7 @@ import {
 import {
   LOCAL_WEBHOOK_SECRET,
   localClerkBindings,
+  localHevyBindings,
   localIntervalsBindings,
 } from './tests/fake-intervals/local'
 import {
@@ -67,6 +68,21 @@ const clerkBackendBindings = async (
   addressOf: (target: string, service: string) => Promise<string>
 ): Promise<Record<string, string>> =>
   localClerkBindings(
+    settings,
+    Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
+    () =>
+      addressOf('backend', 'intervals').then(
+        (address) => `http://${address}`,
+        () => ''
+      )
+  )
+
+// Hevy is served by the fake Intervals.icu's Worker too, unless the developer opts in.
+const hevyBindings = async (
+  settings: Readonly<Record<string, string>>,
+  addressOf: (target: string, service: string) => Promise<string>
+): Promise<Record<string, string>> =>
+  localHevyBindings(
     settings,
     Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
     () =>
@@ -146,6 +162,7 @@ export default defineManifest({
         // Only the address: the Import needs no OAuth client.
         INTERVALS_URL:
           (await intervalsBindings(settings, addressOf)).INTERVALS_URL ?? '',
+        ...(await hevyBindings(settings, addressOf)),
       }),
     },
     api: {
@@ -162,6 +179,7 @@ export default defineManifest({
         INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
+        ...(await hevyBindings(settings, addressOf)),
         ...(settings.clerkJwtKey === undefined
           ? developerClerk()
           : {

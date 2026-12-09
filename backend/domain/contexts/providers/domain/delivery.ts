@@ -16,11 +16,12 @@ export const DELIVERY_STATUSES = ['sending', 'sent', 'failed'] as const
 
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number]
 
-/** Why a Delivery failed: only `unreachable` passes by itself, the others wait for the Athlete to connect again. */
+/** Why a Delivery failed: only `unreachable` passes by itself; `routine limit`, Hevy's, waits for room in the Athlete's account, the others for them to connect again. */
 export const DELIVERY_FAILURES = [
   'unreachable',
   'no calendar access',
   'not connected',
+  'routine limit',
 ] as const
 
 export type DeliveryFailure = (typeof DELIVERY_FAILURES)[number]
@@ -100,7 +101,7 @@ export const deliveryWindow = (
   }
 }
 
-const TITLES: Readonly<Record<TemplateName, string>> = {
+export const TITLES: Readonly<Record<TemplateName, string>> = {
   'easy-run': 'Easy run',
   'long-run': 'Long run',
   'tempo-run': 'Tempo run',

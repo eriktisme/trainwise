@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
 import { connectionLabel } from '@/providers/remembered'
 import { stacks } from '@/ui/layout'
@@ -14,11 +15,12 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 /**
  * The account menu, a sheet over Home that the avatar opens: the Athlete's
  * profile, what and when they train, their time off, their Intervals.icu
- * connection, signing out, and deleting the account.
+ * and Hevy connections, signing out, and deleting the account.
  */
 export default function AccountSheet() {
   const { signOut } = useAuth()
   const { state } = useIntervals()
+  const hevy = useHevy().state
   const name = useAccountName()
   const { fontScale, height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
@@ -72,6 +74,17 @@ export default function AccountSheet() {
               : undefined
           }
           onPress={() => router.replace('/intervals')}
+        />
+        <ListRow
+          testID="open-hevy"
+          title="Hevy"
+          detail="Strength sessions"
+          value={
+            hevy.status === 'connected' || hevy.status === 'lost'
+              ? connectionLabel(hevy.status, undefined)
+              : undefined
+          }
+          onPress={() => router.replace('/hevy')}
         />
         <ListRow
           testID="sign-out"

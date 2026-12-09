@@ -1,0 +1,201 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c6060046-d19e-42aa-b638-f9a1b9b12938",
+  "prevIds": [
+    "6ed52df1-9617-46e4-bfb1-cd87b795de22"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "providers",
+        "provider"
+      ],
+      "writes": [
+        "s|enum|providers.provider"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "providers",
+        "delivery_failure"
+      ],
+      "writes": [
+        "s|enum|providers.delivery_failure"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "providers",
+        "hevy_routines"
+      ],
+      "writes": [
+        "s|tbl|providers.hevy_routines",
+        "n|tbl|providers.hevy_routines",
+        "e|tbl|providers.hevy_routines",
+        "n|rel|providers.hevy_routines",
+        "n|type|providers.hevy_routines",
+        "n|rel|providers.hevy_routines_pkey"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "hevy_routines",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "hevy_routines",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "hevy_routines",
+        "name": "slot",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "hevy_routines",
+        "name": "routine_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "hevy_routines",
+        "name": "folder_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "hevy_routines",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "hevy_routines",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "hevy_routines",
+        "name": "hevy_routines_pkey",
+        "columns": [
+          "athlete_id",
+          "slot"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"providers\",\"provider\"]",
+      "set": {
+        "values": [
+          "intervals.icu",
+          "hevy"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"providers\",\"delivery_failure\"]",
+      "set": {
+        "values": [
+          "unreachable",
+          "no calendar access",
+          "not connected",
+          "routine limit"
+        ]
+      }
+    }
+  ]
+}

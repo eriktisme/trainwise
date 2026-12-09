@@ -110,6 +110,14 @@ export const notSentReason = (failure: string | null): string => {
   return "Intervals.icu didn't answer, and TrainWise tries again on its own"
 }
 
+/** Why a strength Workout did not reach Hevy, in a few words. */
+export const notInHevyReason = (failure: string | null): string => {
+  if (failure === NOT_CONNECTED) return 'Hevy is not connected'
+  if (failure === 'routine limit')
+    return 'your Hevy account already holds its 4 routines'
+  return "Hevy didn't answer, and TrainWise tries again on its own"
+}
+
 /**
  * Each Workout of today and the six days after, with where its Delivery
  * stands. One TrainWise will never send is left out: done before it was

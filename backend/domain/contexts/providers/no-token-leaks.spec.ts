@@ -1,5 +1,6 @@
 import type { ErrorEvent } from '@sentry/cloudflare'
 import { DrizzleQueryError } from 'drizzle-orm/errors'
+import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { errorIdentity, log } from '@/domain/platform/log'
@@ -8,6 +9,9 @@ import { FAKE_CLIENT, fakeIntervals } from '@/tests/fake-intervals/app'
 import { importHarness } from '@/tests/import'
 import { approveAt, inMemory } from '@/tests/intervals'
 
+import { addFakeHevy, FAKE_HEVY_KEY } from '@/tests/fake-intervals/hevy'
+
+import { httpHevy } from './adapters/hevy'
 import { httpIntervals } from './adapters/intervals'
 import { httpIntervalsAthlete } from './adapters/intervals-athlete'
 import { webCryptoSecrets } from './adapters/secrets'
@@ -16,6 +20,7 @@ import {
   finishConnecting,
   startConnecting,
 } from './app/connect'
+import { connectHevy } from './app/connect-hevy'
 import { disconnect } from './app/disconnect'
 import { syncThresholds } from './app/sync-thresholds'
 import { INTERVALS, type StoredConnection } from './domain/connection'
@@ -120,6 +125,48 @@ describe('an Intervals.icu access token', () => {
     const everything = JSON.stringify({ lines, failedSave })
     expect(everything).not.toContain(token)
     expect(everything).not.toContain(saved?.sealedAccessToken)
+  })
+})
+
+describe('a Hevy API key', () => {
+  it('never reaches a log line or a Sentry event, even when saving it fails', async () => {
+    const hevy = new Hono()
+    addFakeHevy(hevy)
+    let sealed = ''
+    const failed = await connectHevy(
+      {
+        athleteId: ATHLETE,
+        hevy: httpHevy('https://hevy.example', inMemory(hevy)),
+        secrets: await webCryptoSecrets('cd'.repeat(32)),
+        save: (connection) => {
+          sealed = connection.sealedAccessToken
+          return Promise.reject(
+            new DrizzleQueryError(
+              'insert into "providers"."connections" values ($1, $2)',
+              [ATHLETE, sealed],
+              new Error('connection terminated')
+            )
+          )
+        },
+        now: () => new Date(),
+      },
+      FAKE_HEVY_KEY
+    ).then(
+      () => undefined,
+      (error: unknown) => {
+        log({
+          service: 'api',
+          event: 'request failed',
+          reason: errorIdentity(error),
+        })
+        return scrubEvent(eventOf(error as Error, lines), error)
+      }
+    )
+
+    expect(failed).toBeDefined()
+    const everything = JSON.stringify({ lines, failed })
+    expect(everything).not.toContain(FAKE_HEVY_KEY)
+    expect(everything).not.toContain(sealed)
   })
 })
 

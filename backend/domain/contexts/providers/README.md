@@ -309,6 +309,29 @@ sequenceDiagram
   Erasing clears it as part of the step that must succeed, as [Erasing an account](#erasing-an-account) describes.
   Connecting another Intervals.icu account forgets the Deliveries and leaves the old account's calendar as it is; connecting the same account again finds them by their `external_id`.
 
+## Sending strength sessions to Hevy
+
+An Athlete who lifts with [Hevy](https://www.hevy.com) finds their next strength sessions there as routines, with each exercise, set, rep, rest and weight, and the sessions they finish there come back to TrainWise as Activities, so they never type a workout twice.
+Hevy is the second Provider, `hevy`, beside Intervals.icu, and uses the same `providers.connections`, `providers.deliveries` and `providers.delivery_leases` rows, keyed by Provider.
+Its public API is described by its [OpenAPI document](https://developers.hevy.com/openapi.json).
+
+- **Connecting.** Hevy has no OAuth: the Athlete copies an API key from Hevy's settings and pastes it into the app, which sends it with `PUT /v1/providers/hevy`.
+  The API checks it with `GET /v1/user/info` before it stores anything, seals it as it [seals a token](#sealing-tokens), and keeps the account's ID as `provider_athlete_id`.
+  A key Hevy refuses answers 409 `refused`, and Hevy not answering 502 `unavailable`; the key never reaches a log line or a refusal, which `no-token-leaks.spec.ts` proves.
+  Connecting a different Hevy account removes the Activities and routine IDs of the one before.
+- **What is sent.** The next two strength Workouts of the approved Season Plan, from the same first day as [Sending Workouts to the watch](#sending-workouts-to-the-watch), each as a routine in a folder named `TrainWise`.
+  Two, because a free Hevy account holds 4 routines in all, and the Athlete may keep their own.
+  Each routine is named by its day and template, such as `Tue 15 Dec · Strength maintenance`, and each exercise carries its Hevy exercise template, sets with reps or seconds, rest, and the planned kilograms, or a note to pick a weight that leaves a number of reps in reserve.
+- **Once each.** The two routines are fixed slots, kept in `providers.hevy_routines` with Hevy's routine and folder IDs and what was last sent, and updated in place with `PUT /v1/routines/{id}`.
+  A slot with no routine ID first adopts the routines already in the `TrainWise` folder, oldest first, and only then makes one, so sending again after a lost answer, or after reconnecting, never adds a routine.
+  A routine the Athlete deleted in Hevy answers 404, and is made again.
+  A slot whose Workout left the plan becomes `TrainWise: nothing planned`, rather than being deleted, since Hevy's API cannot delete a routine.
+- **When.** The same `deliver workouts` message that sends to Intervals.icu sends to Hevy after it, on approval, on connecting and every night, under its own lease.
+- **Statuses.** Each strength Workout sent has a Delivery, which the app shows as on Hevy, waiting, or failed with its reason; `routine limit` means Hevy refused a new routine because the account already holds 4.
+- **Reading back.** Hevy sends no webhooks, so a `sync hevy workouts` message reads `GET /v1/workouts/events?since=` for the last 14 days, every night and when the phone asks for an [Update](../../../README.md), at most once each 5 minutes.
+  Each finished workout becomes a strength Activity, its load from its minutes at the strength factor of the [engine](../../engine/README.md), and a deleted one is removed, so reading again changes nothing; [matching](../training/README.md#matching-activities-to-workouts) then pairs it with its Workout.
+- **Disconnecting.** `DELETE /v1/providers/hevy` renames each routine `TrainWise: disconnected` and empties it, best effort, then forgets the key, the Deliveries and the routine IDs; the Athlete deletes the key and the routines in Hevy.
+
 ## Background jobs
 
 The Import and every later Sync need the token from a background job.
@@ -319,10 +342,10 @@ It reads `provider_athlete_id` to find the Athletes a [webhook](#webhooks) names
 
 ## Tables
 
-`providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, `providers.deliveries`, one row per Workout sent to a Provider, and `providers.delivery_leases`, the [one run at a time](#sending-workouts-to-the-watch) sending for each Athlete and Provider.
+`providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, `providers.deliveries`, one row per Workout sent to a Provider, `providers.delivery_leases`, the [one run at a time](#sending-workouts-to-the-watch) sending for each Athlete and Provider, and `providers.hevy_routines`, the Athlete's two [Hevy routine slots](#sending-strength-sessions-to-hevy).
 Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
 One Intervals.icu account may be connected to several Athletes, so `provider_athlete_id` is not unique, and a webhook that names it reaches every Athlete connected to that account.
-The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all four, each with its own policy on `athletes.current_athlete_id()`; no query across athletes reads `providers.deliveries` or `providers.delivery_leases`.
+The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all five, each with its own policy on `athletes.current_athlete_id()`; no query across athletes reads `providers.deliveries`, `providers.delivery_leases` or `providers.hevy_routines`.
 `trainwise_jobs` reads three columns of `providers.imports`, as [Background jobs](#background-jobs) says.
 
 ## Entry points
@@ -332,7 +355,8 @@ For the Import it exports `importIntervalsHistory`, which the jobs Worker's Work
 For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`.
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
 For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf` with its `WorkoutDelivery` type, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
-For erasing an account it exports `revokeIntervalsBeforeErasure` and `providersEraser`.
+For Hevy it exports `connectHevy`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`.
+For erasing an account it exports `revokeIntervalsBeforeErasure`, `clearHevyBeforeErasure` and `providersEraser`.
 
 ## Testing
 
@@ -344,3 +368,5 @@ It also serves one Activity by its ID, and through `/_fake/activities/upload`, `
 It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
 It also keeps a calendar, with the bulk event endpoints in Intervals.icu's shape, which answers 403 to a token granted no `CALENDAR:WRITE`; `GET /_fake/events` lists every event on it, and `/_fake/events/fail` fails the next writes, before they are applied or, with `applied`, after, as a lost answer would.
 The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.
+The same Worker stands in for Hevy, from `tests/fake-intervals/hevy.ts`: it knows one API key, `FAKE_HEVY_KEY`, answers 401 to any other, keeps folders, routines and workouts per account, ten to a page, and refuses a fifth routine with 403 `routine-limit-exceeded`, as a free account does.
+`POST /_fake/hevy/workouts` finishes a workout from the first routine of the `TrainWise` folder, `GET /_fake/hevy/routines` lists every routine, `/_fake/hevy/keys` adds or revokes a key, and `/_fake/hevy/fail` fails the next requests.

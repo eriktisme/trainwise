@@ -1,0 +1,233 @@
+import { z } from 'zod'
+
+import type { HevyAnswer, HevyApi } from '../app/ask-hevy'
+import { retryAfterMs } from '../domain/budget'
+import type { HevyWorkoutEvent } from '../domain/hevy'
+
+const TIMEOUT_MS = 10_000
+
+// Loose: only the fields TrainWise reads, so a field Hevy adds or leaves out never fails a request.
+const UserInfo = z.object({ data: z.object({ id: z.string().min(1) }) })
+
+const Paged = z.object({ page_count: z.number().int().nonnegative() })
+
+const Folders = Paged.extend({
+  routine_folders: z.array(z.object({ id: z.number(), title: z.string() })),
+})
+
+const Folder = z.object({ id: z.number() })
+
+const Routines = Paged.extend({
+  routines: z.array(
+    z.object({
+      id: z.string(),
+      folder_id: z.number().nullish(),
+      created_at: z.string().nullish(),
+    })
+  ),
+})
+
+const CreatedRoutine = z.object({
+  // The spec says an object; an array of one is taken too, so a looser answer never makes a second routine.
+  routine: z.union([
+    z.object({ id: z.string() }),
+    z.array(z.object({ id: z.string() })).nonempty(),
+  ]),
+})
+
+const Workout = z.object({
+  id: z.string(),
+  title: z.string().nullish(),
+  start_time: z.string().nullish(),
+  end_time: z.string().nullish(),
+})
+
+const Events = Paged.extend({
+  events: z.array(
+    z.union([
+      z.object({ type: z.literal('updated'), workout: Workout }),
+      z.object({ type: z.literal('deleted'), id: z.string() }),
+      // A kind of event Hevy adds later is passed over.
+      z.object({ type: z.string() }).transform(() => null),
+    ])
+  ),
+})
+
+// Hevy's public API, as https://developers.hevy.com/openapi.json describes it, with the Athlete's own API key.
+export const httpHevy = (
+  url: string,
+  fetcher: typeof fetch = fetch,
+  now: () => number = Date.now
+): HevyApi => {
+  if (url === '') throw new Error('Hevy is not configured for this Worker.')
+  const send = async <T>(
+    apiKey: string,
+    path: string,
+    shape: z.ZodType<T>,
+    init: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}
+  ): Promise<HevyAnswer<T>> => {
+    let response: Response
+    try {
+      response = await fetcher(new URL(path, url), {
+        method: init.method ?? 'GET',
+        headers: {
+          'api-key': apiKey,
+          Accept: 'application/json',
+          ...(init.body === undefined
+            ? {}
+            : { 'Content-Type': 'application/json' }),
+        },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+    } catch {
+      return { outcome: 'unavailable' }
+    }
+    if (response.status === 429)
+      return {
+        outcome: 'unavailable',
+        retryAfterSeconds: Math.ceil(
+          retryAfterMs(response.headers.get('Retry-After'), now()) / 1000
+        ),
+      }
+    if (response.status === 401) return { outcome: 'refused' }
+    if (response.status === 403) {
+      const body = (await response.json().catch(() => null)) as {
+        error?: unknown
+      } | null
+      // Free accounts hold 4 routines; any other 403 means the key may not do it.
+      return body?.error === 'routine-limit-exceeded'
+        ? { outcome: 'routine limit' }
+        : { outcome: 'refused' }
+    }
+    if (response.status === 404) return { outcome: 'missing' }
+    if (!response.ok) return { outcome: 'unavailable' }
+    const parsed = shape.safeParse(await response.json().catch(() => null))
+    if (!parsed.success)
+      throw new Error(
+        `Hevy answered ${path.split('?')[0]} in an unknown shape.`
+      )
+    return { outcome: 'answered', value: parsed.data }
+  }
+  const pageOf = (page: number) => `page=${page}&pageSize=10`
+  return {
+    userInfo: async (apiKey) => {
+      const answer = await send(apiKey, '/v1/user/info', UserInfo)
+      // Hevy answers a key it has no user for with 404.
+      if (answer.outcome === 'missing') return { outcome: 'refused' }
+      return answer.outcome === 'answered'
+        ? { outcome: 'answered', value: { id: answer.value.data.id } }
+        : answer
+    },
+    folders: async (apiKey, page) => {
+      const answer = await send(
+        apiKey,
+        `/v1/routine_folders?${pageOf(page)}`,
+        Folders
+      )
+      // Hevy answers 404 for a page past the last.
+      if (answer.outcome === 'missing')
+        return { outcome: 'answered', value: { pageCount: 0, folders: [] } }
+      return answer.outcome === 'answered'
+        ? {
+            outcome: 'answered',
+            value: {
+              pageCount: answer.value.page_count,
+              folders: answer.value.routine_folders,
+            },
+          }
+        : answer
+    },
+    createFolder: async (apiKey, title) => {
+      const answer = await send(apiKey, '/v1/routine_folders', Folder, {
+        method: 'POST',
+        body: { routine_folder: { title } },
+      })
+      return answer.outcome === 'answered'
+        ? { outcome: 'answered', value: { id: answer.value.id } }
+        : answer
+    },
+    routines: async (apiKey, page) => {
+      const answer = await send(
+        apiKey,
+        `/v1/routines?${pageOf(page)}`,
+        Routines
+      )
+      if (answer.outcome === 'missing')
+        return { outcome: 'answered', value: { pageCount: 0, routines: [] } }
+      return answer.outcome === 'answered'
+        ? {
+            outcome: 'answered',
+            value: {
+              pageCount: answer.value.page_count,
+              routines: answer.value.routines.map((routine) => ({
+                id: routine.id,
+                folderId: routine.folder_id ?? null,
+                createdAt: routine.created_at ?? '',
+              })),
+            },
+          }
+        : answer
+    },
+    createRoutine: async (apiKey, folderId, routine) => {
+      const answer = await send(apiKey, '/v1/routines', CreatedRoutine, {
+        method: 'POST',
+        body: { routine: { ...routine, folder_id: folderId } },
+      })
+      if (answer.outcome !== 'answered') return answer
+      const created = answer.value.routine
+      const id = Array.isArray(created) ? created[0]?.id : created.id
+      if (id === undefined)
+        throw new Error('Hevy made a routine without an ID.')
+      return { outcome: 'answered', value: { id } }
+    },
+    updateRoutine: async (apiKey, routineId, folderId, routine) => {
+      const answer = await send(
+        apiKey,
+        `/v1/routines/${encodeURIComponent(routineId)}`,
+        z.unknown(),
+        {
+          method: 'PUT',
+          body: { routine: { ...routine, folder_id: folderId } },
+        }
+      )
+      return answer.outcome === 'answered'
+        ? { outcome: 'answered', value: null }
+        : answer
+    },
+    workoutEvents: async (apiKey, since, page) => {
+      const answer = await send(
+        apiKey,
+        `/v1/workouts/events?${pageOf(page)}&since=${encodeURIComponent(since)}`,
+        Events
+      )
+      if (answer.outcome === 'missing')
+        return { outcome: 'answered', value: { pageCount: 0, events: [] } }
+      return answer.outcome === 'answered'
+        ? {
+            outcome: 'answered',
+            value: {
+              pageCount: answer.value.page_count,
+              events: answer.value.events.flatMap((event): HevyWorkoutEvent[] =>
+                event === null
+                  ? []
+                  : event.type === 'updated'
+                    ? [
+                        {
+                          type: 'updated' as const,
+                          workout: {
+                            id: event.workout.id,
+                            title: event.workout.title ?? null,
+                            start_time: event.workout.start_time ?? null,
+                            end_time: event.workout.end_time ?? null,
+                          },
+                        },
+                      ]
+                    : [{ type: 'deleted' as const, id: event.id }]
+              ),
+            },
+          }
+        : answer
+    },
+  }
+}

@@ -23,7 +23,10 @@ export {
   TimeTarget,
 } from './goal-events'
 export {
+  ConnectHevy,
   ConnectIntervals,
+  HevyConnection,
+  HevyRefusal,
   IntervalsAuthorization,
   IntervalsConnection,
   IntervalsRefusal,

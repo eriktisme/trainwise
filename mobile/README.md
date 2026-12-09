@@ -178,6 +178,18 @@ With no answer from the API it says it could not check, with Try again, rather t
 
 The local API talks to a fake Intervals.icu, whose consent page has Approve and Deny, so `maestro/connect-intervals.yaml` connects and disconnects with no account anywhere.
 
+## Connecting Hevy
+
+An Athlete who lifts with Hevy connects it from the account menu, on `trainwise://hevy`, by pasting the API key Hevy shows under Settings, then Developer; Hevy has no sign-in sheet for apps.
+The phone sends the key once, to the API, which checks it with Hevy and keeps it sealed, as [`providers`](../backend/domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, and never stores it.
+A key Hevy does not accept says so under the field, and connecting shows the saved confirmation beside Connected.
+Disconnecting asks first, then waits while TrainWise empties its routines in Hevy.
+Hevy is optional, so no step of setup asks for it.
+
+A strength Workout's screen and today's card say where it stands with Hevy, from its Delivery in `workout_deliveries`: In Hevy, Waiting to go to Hevy, or Not in Hevy with why, such as a free account already holding its 4 routines.
+Without a Delivery, such as when Hevy is not connected or the Workout is not one of the next two, it stays in the app.
+`maestro/connect-hevy.yaml` connects with a wrong key, then the fake Hevy's, and disconnects.
+
 ## Thresholds and Zones
 
 Every Zone is set from a Threshold, so a wrong one makes each workout too easy or too hard.
