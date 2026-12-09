@@ -2,10 +2,22 @@ import { createHash } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
-import { ENGINE_VERSION, planSeason, renderPlan } from '@/domain/engine'
+import {
+  ENGINE_VERSION,
+  planSeason,
+  type ReasonCode,
+  renderPlan,
+} from '@/domain/engine'
 
 import fingerprints from './fingerprints.json'
 import { SCENARIOS } from './scenarios'
+
+// A Goal Event's day is its own reason.
+const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
+  'preferred-day',
+  'double-day',
+  'goal-event',
+])
 
 const rendered = Object.entries(SCENARIOS).map(
   ([key, scenario]) => [key, renderPlan(planSeason(scenario))] as const
@@ -19,6 +31,24 @@ describe('the golden scenarios', () => {
   it.each(rendered)('plans the %s season as approved', async (key, plan) => {
     await expect(plan).toMatchFileSnapshot(`./plans/${key}.txt`)
   })
+
+  it.each(Object.entries(SCENARIOS))(
+    'says what each Workout of the %s season trains and why on its day',
+    (_, scenario) => {
+      const unexplained = planSeason(scenario)
+        .phases.flatMap((phase) => phase.weeks)
+        .flatMap((week) => week.workouts)
+        .filter(({ reasons }) => {
+          const codes = reasons.map(({ code }) => code)
+          return (
+            !codes.includes('purpose') ||
+            !codes.some((code) => DAY_CODES.has(code))
+          )
+        })
+
+      expect(unexplained).toEqual([])
+    }
+  )
 
   it('pairs every approved set of plans with its own engine version', () => {
     const hash = createHash('sha256')
