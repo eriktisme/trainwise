@@ -284,7 +284,6 @@ export const addFakeActivities = (
     const token = /^Bearer (\S+)$/.exec(
       c.req.header('Authorization') ?? ''
     )?.[1]
-    fetched.push(`${c.req.param('id')}/streams`)
     if (token === undefined || !isLive(token))
       return c.json({ error: 'unauthorized' }, 401)
     history ??= fakeHistory(DEFAULT_HISTORY)
