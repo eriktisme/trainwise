@@ -15,6 +15,9 @@ appId: dev.trainwise.app
       visible:
         id: plan-empty
     commands:
+      # Below the fold at the largest text size.
+      - scrollUntilVisible:
+          element: Draft my plan
       - tapOn: Draft my plan
 - extendedWaitUntil:
     visible:
@@ -24,27 +27,40 @@ appId: dev.trainwise.app
 - runFlow:
     when:
       visible:
-        id: approve-draft
+        id: plan-draft
     commands:
       - takeScreenshot: plan-draft-${THEME || 'default'}
+      - scrollUntilVisible:
+          element:
+            id: approve-draft
       - tapOn:
           id: approve-draft
-      - extendedWaitUntil:
-          visible:
+      # Approve sits below the status at the largest text size, so the status is scrolled back to as it arrives.
+      - scrollUntilVisible:
+          element:
             id: plan-status
             text: 'Approved \d+ .*'
+          direction: UP
           timeout: 30000
 - assertVisible:
     id: plan-season
-- assertVisible:
-    id: season-phase
+# Taller than the screen at the largest text size, so part of it is enough.
+- scrollUntilVisible:
+    element:
+      id: season-phase
+    visibilityPercentage: 30
+# Approving can leave the screen scrolled below the switch between Season and Week.
+- scrollUntilVisible:
+    element: Week
+    direction: UP
 - tapOn: Week
 - extendedWaitUntil:
     visible:
       id: plan-week
     timeout: 5000
-- assertVisible:
-    id: week-load
+- scrollUntilVisible:
+    element:
+      id: week-load
 # The plan starts today, so the week it opens on holds today.
 - scrollUntilVisible:
     element:
@@ -87,8 +103,9 @@ appId: dev.trainwise.app
       visible:
         id: home-today-open
     commands:
-      - assertVisible:
-          id: home-today-why
+      - scrollUntilVisible:
+          element:
+            id: home-today-why
       - tapOn:
           id: home-today-open
       - extendedWaitUntil:

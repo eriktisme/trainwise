@@ -10,6 +10,8 @@ appId: dev.trainwise.app
     timeout: 30000
 - tapOn: Enter your email
 - inputText: maestro+clerk_test@trainwise.dev
+# The return key puts the keyboard away, which covers Continue at the largest text size.
+- pressKey: Enter
 - tapOn: Continue
 - extendedWaitUntil:
     visible: Check your email

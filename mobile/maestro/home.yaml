@@ -35,6 +35,7 @@ appId: dev.trainwise.app
       id: activity-facts
     timeout: 15000
 # A filed Activity shows what was measured; one no Workout stands for asks what it was first, under a one-line summary.
+# An earlier flow's session can lose its Workout when a Draft is approved on its day, which #213 tracks; once that is fixed, this can expect a filed Activity again.
 - runFlow:
     when:
       notVisible: What was it\?
