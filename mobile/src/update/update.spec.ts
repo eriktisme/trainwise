@@ -17,7 +17,8 @@ import { describe, expect, it } from 'vitest'
 import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
 import * as schema from '@/db/schema'
-import { readForecasts } from '@/forecast/rows'
+import { readForecasts, readForecastStates } from '@/forecast/rows'
+import { saveCommand, sendWaiting } from '@/outbox/outbox'
 
 import {
   readFuellingTicks,
@@ -505,6 +506,46 @@ describe('Forecasts on the phone', () => {
     await runUpdate({ db, fetchPage })
 
     expect(heldForecasts(db)).toEqual([HALF_ID])
+  })
+
+  it("reads a changed Goal Event's Forecast as being worked out again, sent or not, until the Update after the change brings its new one", async () => {
+    const db = openDatabase()
+    const withForecast = (cursor: string): ApiResult<UpdatePage> => ({
+      ok: true,
+      data: { ...page(cursor, {}), forecasts: [forecastOf(HALF_ID)] },
+    })
+    const CHANGE = '0193a1b2-0000-7000-8000-0000000000cc'
+    await runUpdate({ db, fetchPage: api(withForecast('c1')).fetchPage })
+
+    saveCommand(db, {
+      id: CHANGE,
+      name: 'changeGoalEvent',
+      payload: {
+        id: HALF_ID,
+        name: 'Half marathon',
+        date: '2027-03-14',
+        sport: 'running',
+        distanceMeters: 21_100,
+        priority: 'A',
+        minimumTarget: { kind: 'time', seconds: 6600 },
+        stretchTarget: null,
+      },
+      createdAt: new Date(),
+    })
+    expect(readForecastStates(db).get(HALF_ID)).toBe('changed')
+    await sendWaiting({
+      db,
+      post: async () => ({
+        ok: true,
+        data: { answers: [{ id: CHANGE, status: 'accepted' }] },
+      }),
+    })
+    expect(readForecastStates(db).get(HALF_ID)).toBe('changed')
+    await runUpdate({ db, fetchPage: api(withForecast('c2')).fetchPage })
+
+    expect(readForecastStates(db).get(HALF_ID)).toMatchObject({
+      goalEventId: HALF_ID,
+    })
   })
 })
 

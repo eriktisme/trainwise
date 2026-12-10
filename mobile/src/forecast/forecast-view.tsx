@@ -12,14 +12,12 @@ import { Text } from '@/ui/text'
 
 import {
   type describeForecast,
+  historyChart,
   historyRows,
   historySummary,
-  historyWeeks,
   type Outlook,
   SURE_WORDS,
   type Sure,
-  spokenRange,
-  targetsLine,
 } from './describe'
 import type { ForecastRow } from './rows'
 
@@ -122,18 +120,13 @@ export function ForecastSummary({
         </View>
       </View>
     )
-  const onTheDay = range.rows.at(-1)
   return (
     <View className="gap-4">
       <View className="gap-1.5">
         <SureChip sure={sure} />
         <View
           accessible
-          accessibilityLabel={
-            onTheDay === undefined
-              ? range.words
-              : `On the day, ${spokenRange(onTheDay)}, if your plan goes as planned.`
-          }
+          accessibilityLabel={`${range.spoken}, if you follow your plan.`}
           className="gap-1 pt-1"
         >
           <Text variant="caption">On the day</Text>
@@ -146,7 +139,7 @@ export function ForecastSummary({
             {range.words}
           </Text>
           <Text tone="muted">
-            {`${range.likely}, if your plan goes as planned.`}
+            {`${range.likely}, if you follow your plan.`}
           </Text>
         </View>
       </View>
@@ -154,9 +147,7 @@ export function ForecastSummary({
         testID="forecast-ruler"
         rows={range.rows}
         marks={range.marks}
-        ticks={range.ticks}
-        lo={range.lo}
-        hi={range.hi}
+        axis={range.axis}
         sport={sport}
         label={range.label}
       />
@@ -179,7 +170,7 @@ export function ForecastTargets({
           <View
             key={target.name}
             accessible
-            accessibilityLabel={`${target.name}: ${target.words.toLowerCase()}`}
+            accessibilityLabel={`${target.spoken}: ${target.words.toLowerCase()}`}
             className="min-h-11 flex-row items-center gap-3 border-b border-border py-2.5"
           >
             <OutlookIcon outlook={target.outlook} />
@@ -224,14 +215,16 @@ export function ForecastHistory({
   forecast,
   described,
   sport,
+  today,
 }: {
   readonly forecast: ForecastRow
   readonly described: Described
   readonly sport: 'running' | 'cycling'
+  readonly today: string
 }) {
   const summary = historySummary(forecast.history)
-  if (summary === undefined) return null
-  const weeks = historyWeeks(forecast.history)
+  const drawing = historyChart(forecast.history, today)
+  if (summary === undefined || drawing === undefined) return null
   return (
     <ChartSection
       testID="forecast-history"
@@ -239,10 +232,10 @@ export function ForecastHistory({
       summary={summary}
       chart={
         <ForecastHistoryChart
-          weeks={weeks.map((week) => week.onTheDay)}
+          drawing={drawing}
           marks={described.range?.marks ?? []}
           sport={sport}
-          label={`How your forecast on the day moved over ${weeks.length} weeks. ${summary}`}
+          label={`How your forecast on the day moved, from ${drawing.from} to ${drawing.to}. ${summary}`}
         />
       }
       table={
@@ -256,36 +249,49 @@ export function ForecastHistory({
   )
 }
 
+/** In place of the range while a change to the Goal Event is on its way, since the stored Forecast is for it as it was. */
+export function ForecastChanged() {
+  return (
+    <View
+      testID="forecast-changed"
+      className="gap-1 rounded-2xl bg-surface p-4"
+    >
+      <Text variant="heading" accessibilityRole="none">
+        Your forecast is being worked out again after your change
+      </Text>
+      <Text tone="muted">
+        It shows here once TrainWise has your change, with how sure it is.
+      </Text>
+    </View>
+  )
+}
+
 /** Race week's short Forecast: the range on the day, how sure, and the Targets in one line, opening the whole Forecast. */
 export function RaceForecastCard({
   forecast,
-  described,
   onOpen,
 }: {
-  readonly forecast: ForecastRow
-  readonly described: Described
+  readonly forecast: Described | 'changed'
   readonly onOpen: () => void
 }) {
-  const { range } = described
-  const onTheDay = range?.rows.at(-1)
+  const range = forecast === 'changed' ? undefined : forecast.range
   return (
     <Card>
       <View testID="race-forecast" className="gap-2">
         <View className="flex-row flex-wrap items-center justify-between gap-2">
           <Text variant="heading">Forecast</Text>
-          <SureChip sure={described.sure} />
+          {forecast === 'changed' ? null : <SureChip sure={forecast.sure} />}
         </View>
-        {range === undefined ? (
+        {forecast === 'changed' ? (
+          <Text tone="muted">
+            Your forecast is being worked out again after your change.
+          </Text>
+        ) : range === undefined ? (
           <Text tone="muted">Not enough to forecast from yet.</Text>
         ) : (
           <View
             accessible
-            accessibilityLabel={[
-              onTheDay === undefined
-                ? range.words
-                : `On the day, ${spokenRange(onTheDay)}.`,
-              targetsLine(forecast.targets),
-            ].join(' ')}
+            accessibilityLabel={[`${range.spoken}.`, forecast.line].join(' ')}
             className="gap-1"
           >
             <Text
@@ -295,8 +301,8 @@ export function RaceForecastCard({
             >
               {range.words}
             </Text>
-            <Text tone="muted">
-              {[`${range.likely}.`, targetsLine(forecast.targets)]
+            <Text testID="race-forecast-targets" tone="muted">
+              {[`${range.likely}.`, forecast.line]
                 .filter((part) => part !== '')
                 .join(' ')}
             </Text>

@@ -1,5 +1,4 @@
-import type { ResultRange } from '@repo/contracts'
-import { Text, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import Svg, {
   Circle,
   Line,
@@ -8,65 +7,66 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg'
 
-import { tickLabel, timeAxis } from '@/forecast/describe'
+import type { historyChart } from '@/forecast/describe'
 import type { RangeMark } from '@/ui/forecast-range'
 import { stacks } from '@/ui/layout'
+import { Text } from '@/ui/text'
 
 import { useChartColors } from './colors'
 
 // The drawing's own units; it stretches to the screen's width and keeps this shape.
 const WIDTH = 288
 const HEIGHT = 150
-const LEFT = 30
+const LEFT = 34
 const RIGHT = 282
 const TOP = 8
 const BOTTOM = 128
 
+type Drawing = NonNullable<ReturnType<typeof historyChart>>
+
 /**
- * The range on the day, week by week: a light band from the fastest to the
+ * The range on the day, week by week: a band from the fastest to the
  * slowest likely result and a line through the likely middle, faster at the
- * top, with each Target as a dashed line named at its start. VoiceOver reads
- * `label`; the table view has every week's range.
+ * top, each week placed by its date so a missing week leaves a gap, and each
+ * Target as a dashed line named at its start. VoiceOver reads `label`; the
+ * table view has every week's range.
  */
 export function ForecastHistoryChart({
-  weeks,
+  drawing,
   marks,
   sport,
   label,
 }: {
-  /** Oldest first. */
-  readonly weeks: readonly ResultRange[]
+  readonly drawing: Drawing
   readonly marks: readonly RangeMark[]
   readonly sport: 'running' | 'cycling'
   readonly label: string
 }) {
   const colors = useChartColors()
   const { fontScale } = useWindowDimensions()
-  const last = weeks.at(-1)
+  const { points, axis } = drawing
+  const last = points.at(-1)
   if (last === undefined) return null
-  const axis = timeAxis([
-    ...weeks.flatMap((week) => [week.fastestSeconds, week.slowestSeconds]),
-    ...marks.map((mark) => mark.seconds),
-  ])
-  const x = (index: number) =>
-    weeks.length === 1
-      ? RIGHT
-      : LEFT + ((RIGHT - LEFT) * index) / (weeks.length - 1)
+  const x = (at: number) =>
+    points.length === 1 ? RIGHT : LEFT + (RIGHT - LEFT) * at
   const y = (seconds: number) =>
     TOP + ((BOTTOM - TOP) * (seconds - axis.lo)) / (axis.hi - axis.lo)
-  const along = (pick: (week: ResultRange) => number) =>
-    weeks.map(
-      (week, index) => `${x(index).toFixed(1)},${y(pick(week)).toFixed(1)}`
+  const along = (pick: (point: Drawing['points'][number]) => number) =>
+    points.map(
+      (point) => `${x(point.at).toFixed(1)},${y(pick(point)).toFixed(1)}`
     )
-  const slowest = along((week) => week.slowestSeconds)
+  const slowest = along((point) => point.slowestSeconds)
   // Back along the slow edge, read from the end, as Hermes has no toReversed.
   const band = [
-    ...along((week) => week.fastestSeconds),
+    ...along((point) => point.fastestSeconds),
     ...slowest.map((_, index) => slowest[slowest.length - 1 - index]),
   ].join(' ')
   const color = sport === 'cycling' ? colors.ride : colors.run
   // At the accessibility text sizes the 10-point ticks cannot grow, so the table carries the values instead.
   const ticks = !stacks(fontScale)
+  const shown = marks.filter(
+    (mark) => mark.seconds >= axis.lo && mark.seconds <= axis.hi
+  )
 
   return (
     <View
@@ -80,11 +80,11 @@ export function ForecastHistoryChart({
         <Svg width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
           {axis.ticks.map((tick) => (
             <Line
-              key={`grid-${tick}`}
+              key={`grid-${tick.seconds}`}
               x1={LEFT}
               x2={RIGHT}
-              y1={y(tick)}
-              y2={y(tick)}
+              y1={y(tick.seconds)}
+              y2={y(tick.seconds)}
               stroke={colors.border}
               strokeWidth={1}
             />
@@ -92,20 +92,20 @@ export function ForecastHistoryChart({
           {ticks
             ? axis.ticks.map((tick) => (
                 <SvgText
-                  key={`tick-${tick}`}
+                  key={`tick-${tick.seconds}`}
                   x={LEFT - 5}
-                  y={y(tick) + 3.5}
+                  y={y(tick.seconds) + 3.5}
                   fontSize={10}
                   fontFamily="Inter"
                   fill={colors.muted}
                   textAnchor="end"
                 >
-                  {tickLabel(tick, axis.hi)}
+                  {tick.label}
                 </SvgText>
               ))
             : null}
-          <Polygon points={band} fill={color} opacity={0.16} />
-          {marks.map((mark) => [
+          <Polygon points={band} fill={color} opacity={0.3} />
+          {shown.map((mark) => [
             <Line
               key={`mark-${mark.label}`}
               x1={LEFT}
@@ -129,7 +129,7 @@ export function ForecastHistoryChart({
             </SvgText>,
           ])}
           <Polyline
-            points={along((week) => week.likelySeconds).join(' ')}
+            points={along((point) => point.likelySeconds).join(' ')}
             fill="none"
             stroke={color}
             strokeWidth={2}
@@ -137,14 +137,14 @@ export function ForecastHistoryChart({
             strokeLinecap="round"
           />
           <Circle
-            cx={x(weeks.length - 1)}
+            cx={x(last.at)}
             cy={y(last.likelySeconds)}
             r={4}
             fill={color}
             stroke={colors.background}
             strokeWidth={2}
           />
-          {weeks.length > 1 ? (
+          {ticks && points.length > 1 ? (
             <SvgText
               x={LEFT}
               y={HEIGHT - 4}
@@ -152,28 +152,35 @@ export function ForecastHistoryChart({
               fontFamily="Inter"
               fill={colors.muted}
             >
-              {weeks.length === 2
-                ? '1 week ago'
-                : `${weeks.length - 1} weeks ago`}
+              {drawing.from}
             </SvgText>
           ) : null}
-          <SvgText
-            x={RIGHT}
-            y={HEIGHT - 4}
-            fontSize={10}
-            fontFamily="Inter"
-            fill={colors.muted}
-            textAnchor="end"
-          >
-            This week
-          </SvgText>
+          {ticks ? (
+            <SvgText
+              x={RIGHT}
+              y={HEIGHT - 4}
+              fontSize={10}
+              fontFamily="Inter"
+              fill={colors.muted}
+              textAnchor="end"
+            >
+              {drawing.to}
+            </SvgText>
+          ) : null}
         </Svg>
       </View>
-      {ticks ? null : (
-        <Text className="font-sans text-xs text-muted">
-          Every value is in the table.
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="flex-row flex-wrap justify-between gap-x-3"
+      >
+        <Text variant="caption">↑ Faster</Text>
+        <Text variant="caption">
+          {ticks
+            ? axis.unit
+            : `${drawing.from} to ${drawing.to}. Every value is in the table.`}
         </Text>
-      )}
+      </View>
     </View>
   )
 }

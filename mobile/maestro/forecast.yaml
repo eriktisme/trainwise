@@ -12,10 +12,14 @@ appId: dev.trainwise.app
     visible:
       id: goal-events
     timeout: 15000
-# Each row shows its range on the day, never one time.
-- assertVisible: '.* to .*'
+# Each row reads its range on the day, never one time.
+- assertVisible:
+    id: 'goal-event-.*'
+    text: '.*likely between.*'
 - takeScreenshot: forecast-list-${THEME || 'default'}
-- tapOn: '.* to .*'
+- tapOn:
+    id: 'goal-event-.*'
+    index: 0
 - extendedWaitUntil:
     visible:
       id: forecast-range
@@ -70,7 +74,9 @@ appId: dev.trainwise.app
       id: analytics-forecasts
     timeout: 60000
 - takeScreenshot: forecast-analytics-${THEME || 'default'}
-- tapOn: '.* to .*'
+- tapOn:
+    id: 'goal-event-.*'
+    index: 0
 - extendedWaitUntil:
     visible:
       id: forecast-range

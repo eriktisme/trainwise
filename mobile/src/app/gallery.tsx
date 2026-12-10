@@ -24,6 +24,7 @@ import {
 import { describeForecast } from '@/forecast/describe'
 import {
   FAR_MARATHON,
+  FAST_FIVE_K,
   HALF_MARATHON,
   NOTHING_TO_GO_ON,
   RIDE_NO_POWER,
@@ -409,7 +410,10 @@ function ReadinessSamples() {
   )
 }
 
+const GALLERY_DAY = '2026-12-10'
+
 const GALLERY_FORECASTS = [
+  { title: 'A 5 km, near 20 minutes', forecast: FAST_FIVE_K, sport: 'running' },
   { title: 'A run, fairly sure', forecast: HALF_MARATHON, sport: 'running' },
   { title: 'A ride with no power', forecast: RIDE_NO_POWER, sport: 'cycling' },
   { title: 'Far away', forecast: FAR_MARATHON, sport: 'running' },
@@ -1160,7 +1164,9 @@ export default function Gallery() {
 
           <Section title="Forecast">
             {GALLERY_FORECASTS.map(({ title, forecast, sport }) => {
-              const described = describeForecast(forecast)
+              const described = describeForecast(forecast, {
+                today: GALLERY_DAY,
+              })
               return (
                 <View key={title} className="gap-4 pb-4">
                   <Text variant="label">{title}</Text>
@@ -1175,14 +1181,21 @@ export default function Gallery() {
             })}
             <ForecastHistory
               forecast={HALF_MARATHON}
-              described={describeForecast(HALF_MARATHON)}
+              described={describeForecast(HALF_MARATHON, {
+                today: GALLERY_DAY,
+              })}
               sport="running"
+              today={GALLERY_DAY}
             />
+            <Text variant="label">Race week, still racing under pain</Text>
             <RaceForecastCard
-              forecast={HALF_MARATHON}
-              described={describeForecast(HALF_MARATHON)}
+              forecast={describeForecast(HALF_MARATHON, {
+                today: GALLERY_DAY,
+                underPain: true,
+              })}
               onOpen={nothing}
             />
+            <RaceForecastCard forecast="changed" onOpen={nothing} />
           </Section>
 
           <Text testID="gallery-end" variant="caption" className="pt-4">

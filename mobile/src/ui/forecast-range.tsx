@@ -1,11 +1,22 @@
-import { View } from 'react-native'
-import Svg, { Circle, Line, Rect, Text as SvgText } from 'react-native-svg'
+import { useWindowDimensions, View } from 'react-native'
+import Svg, {
+  Circle,
+  Line,
+  Path,
+  Rect,
+  Text as SvgText,
+} from 'react-native-svg'
 
 import { useChartColors } from '@/charts/colors'
+import type { Axis } from '@/forecast/describe'
+import { stacks } from '@/ui/layout'
+import { Text } from '@/ui/text'
 
 export interface RangeRow {
   /** What the range is of, such as "Today" or "On the day". */
   readonly label: string
+  /** The range in words, such as "1 h 46 to 1 h 58". */
+  readonly words: string
   readonly fastestSeconds: number
   readonly likelySeconds: number
   readonly slowestSeconds: number
@@ -14,7 +25,7 @@ export interface RangeRow {
 }
 
 export interface RangeMark {
-  /** Such as "Target 1:55". */
+  /** Such as "Target 1 h 55". */
   readonly label: string
   readonly seconds: number
 }
@@ -25,40 +36,37 @@ const EDGE = 4
 const ROW = 38
 const MARK_LINE = 16
 const AXIS = 20
+const ARROW = 6
 
 /**
  * Forecast ranges on one time axis, faster to the left: a bar from the
  * fastest to the slowest likely result with a dot at the likely middle,
  * one row each, and each Target as a dashed mark across every row, named
- * above it. The ranges are never one number, and VoiceOver reads `label`,
- * which says every range and Target in words, so nothing rests on the drawing.
+ * above it, or as an arrow at the edge when it is off the axis. VoiceOver
+ * reads `label`, which says every range and Target in words.
  */
 export function ForecastRange({
   rows,
   marks,
-  ticks,
-  lo,
-  hi,
+  axis,
   sport,
   label,
   testID,
 }: {
   readonly rows: readonly RangeRow[]
   readonly marks: readonly RangeMark[]
-  /** The axis's round times and their words, from `lo` to `hi`. */
-  readonly ticks: readonly {
-    readonly seconds: number
-    readonly label: string
-  }[]
-  readonly lo: number
-  readonly hi: number
+  readonly axis: Axis
   readonly sport: 'running' | 'cycling'
   readonly label: string
   readonly testID?: string
 }) {
   const colors = useChartColors()
+  const { fontScale } = useWindowDimensions()
+  // At the accessibility text sizes the 10-point text cannot grow, so the ranges and Targets follow in words.
+  const words = stacks(fontScale)
+  const { lo, hi, ticks } = axis
   const top = EDGE + MARK_LINE * marks.length
-  const height = top + ROW * rows.length + AXIS
+  const height = top + ROW * rows.length + (words ? 4 : AXIS)
   const x = (seconds: number) =>
     EDGE + ((WIDTH - 2 * EDGE) * (seconds - lo)) / (hi - lo)
   const color = sport === 'cycling' ? colors.ride : colors.run
@@ -71,110 +79,173 @@ export function ForecastRange({
     at < 40 ? 'start' : at > WIDTH - 40 ? 'end' : 'middle'
 
   return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={label}
-      className="w-full"
-      style={{ aspectRatio: WIDTH / height }}
-    >
-      <Svg width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${height}`}>
-        {ticks.map((tick) => (
-          <Line
-            key={`grid-${tick.seconds}`}
-            x1={x(tick.seconds)}
-            x2={x(tick.seconds)}
-            y1={top}
-            y2={height - AXIS + 2}
-            stroke={colors.border}
-            strokeWidth={1}
-          />
-        ))}
-        {ticks.map((tick, index) => (
-          <SvgText
-            key={`tick-${tick.seconds}`}
-            x={x(tick.seconds)}
-            y={height - 4}
-            fontSize={10}
-            fontFamily="Inter"
-            fill={colors.muted}
-            textAnchor={
-              index === 0
-                ? 'start'
-                : index === ticks.length - 1
-                  ? 'end'
-                  : 'middle'
-            }
-          >
-            {tick.label}
-          </SvgText>
-        ))}
-        {rows.map((row, index) => {
-          const y = top + index * ROW
-          const fill = row.strong ? color : colors.muted
-          return [
-            <SvgText
-              key={`label-${row.label}`}
-              x={EDGE}
-              y={y + 12}
-              fontSize={10}
-              fontWeight="500"
-              fontFamily="Inter"
-              fill={colors.muted}
-            >
-              {row.label}
-            </SvgText>,
-            <Rect
-              key={`range-${row.label}`}
-              x={x(row.fastestSeconds)}
-              y={y + 22}
-              width={Math.max(x(row.slowestSeconds) - x(row.fastestSeconds), 8)}
-              height={8}
-              rx={4}
-              fill={fill}
-              opacity={0.35}
-            />,
-            <Circle
-              key={`likely-${row.label}`}
-              cx={x(row.likelySeconds)}
-              cy={y + 26}
-              r={5.5}
-              fill={fill}
-              stroke={colors.background}
-              strokeWidth={2}
-            />,
-          ]
-        })}
-        {marks.map((mark) => {
-          const at = x(mark.seconds)
-          const y = EDGE + MARK_LINE * lineOf(mark) + 10
-          return [
+    <View className="gap-1">
+      <View
+        testID={testID}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={label}
+        className="w-full"
+        style={{ aspectRatio: WIDTH / height }}
+      >
+        <Svg width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${height}`}>
+          {ticks.map((tick) => (
             <Line
-              key={`mark-${mark.label}`}
-              x1={at}
-              x2={at}
-              y1={y + 3}
-              y2={height - AXIS + 2}
-              stroke={colors.foreground}
-              strokeWidth={1.5}
-              strokeDasharray="3 3"
-            />,
-            <SvgText
-              key={`mark-label-${mark.label}`}
-              x={at}
-              y={y}
-              fontSize={10}
-              fontWeight="600"
-              fontFamily="Inter"
-              fill={colors.foreground}
-              textAnchor={anchorAt(at)}
-            >
+              key={`grid-${tick.seconds}`}
+              x1={x(tick.seconds)}
+              x2={x(tick.seconds)}
+              y1={top}
+              y2={top + ROW * rows.length + 2}
+              stroke={colors.border}
+              strokeWidth={1}
+            />
+          ))}
+          {words
+            ? null
+            : ticks.map((tick, index) => (
+                <SvgText
+                  key={`tick-${tick.seconds}`}
+                  x={x(tick.seconds)}
+                  y={height - 4}
+                  fontSize={10}
+                  fontFamily="Inter"
+                  fill={colors.muted}
+                  textAnchor={
+                    index === 0
+                      ? 'start'
+                      : index === ticks.length - 1
+                        ? 'end'
+                        : 'middle'
+                  }
+                >
+                  {tick.label}
+                </SvgText>
+              ))}
+          {rows.map((row, index) => {
+            const y = top + index * ROW
+            const fill = row.strong ? color : colors.muted
+            return [
+              words ? null : (
+                <SvgText
+                  key={`label-${row.label}`}
+                  x={EDGE}
+                  y={y + 12}
+                  fontSize={10}
+                  fontWeight="500"
+                  fontFamily="Inter"
+                  fill={colors.muted}
+                >
+                  {row.label}
+                </SvgText>
+              ),
+              <Rect
+                key={`range-${row.label}`}
+                x={x(row.fastestSeconds)}
+                y={y + 22}
+                width={Math.max(
+                  x(row.slowestSeconds) - x(row.fastestSeconds),
+                  8
+                )}
+                height={8}
+                rx={4}
+                fill={fill}
+                fillOpacity={0.6}
+                stroke={fill}
+                strokeWidth={1}
+              />,
+              <Circle
+                key={`likely-${row.label}`}
+                cx={x(row.likelySeconds)}
+                cy={y + 26}
+                r={5.5}
+                fill={fill}
+                stroke={colors.background}
+                strokeWidth={2}
+              />,
+            ]
+          })}
+          {marks.map((mark) => {
+            const y = EDGE + MARK_LINE * lineOf(mark) + 10
+            const side =
+              mark.seconds < lo ? 'faster' : mark.seconds > hi ? 'slower' : 'in'
+            if (side !== 'in') {
+              // Off the axis, so an arrow at the edge points the way to it.
+              const tip = side === 'faster' ? EDGE : WIDTH - EDGE
+              const back = side === 'faster' ? tip + ARROW : tip - ARROW
+              return [
+                <Path
+                  key={`mark-${mark.label}`}
+                  d={`M${tip} ${y - 4}L${back} ${y - 8}L${back} ${y}Z`}
+                  fill={colors.foreground}
+                />,
+                <SvgText
+                  key={`mark-label-${mark.label}`}
+                  x={side === 'faster' ? back + 3 : back - 3}
+                  y={y}
+                  fontSize={10}
+                  fontWeight="600"
+                  fontFamily="Inter"
+                  fill={colors.foreground}
+                  textAnchor={side === 'faster' ? 'start' : 'end'}
+                >
+                  {mark.label}
+                </SvgText>,
+              ]
+            }
+            const at = x(mark.seconds)
+            return [
+              <Line
+                key={`mark-${mark.label}`}
+                x1={at}
+                x2={at}
+                y1={y + 3}
+                y2={top + ROW * rows.length + 2}
+                stroke={colors.foreground}
+                strokeWidth={1.5}
+                strokeDasharray="3 3"
+              />,
+              <SvgText
+                key={`mark-label-${mark.label}`}
+                x={at}
+                y={y}
+                fontSize={10}
+                fontWeight="600"
+                fontFamily="Inter"
+                fill={colors.foreground}
+                textAnchor={anchorAt(at)}
+              >
+                {mark.label}
+              </SvgText>,
+            ]
+          })}
+        </Svg>
+      </View>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="flex-row flex-wrap justify-between gap-x-3"
+      >
+        <Text variant="caption">← Faster</Text>
+        {words ? null : <Text variant="caption">{axis.unit}</Text>}
+      </View>
+      {words ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="gap-0.5"
+        >
+          {rows.map((row) => (
+            <Text key={row.label} variant="caption">
+              {`${row.label}: ${row.words}`}
+            </Text>
+          ))}
+          {marks.map((mark) => (
+            <Text key={mark.label} variant="caption">
               {mark.label}
-            </SvgText>,
-          ]
-        })}
-      </Svg>
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </View>
   )
 }

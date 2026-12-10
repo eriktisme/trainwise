@@ -138,3 +138,27 @@ export const NOTHING_TO_GO_ON: ForecastRow = {
     { code: 'no-threshold', params: RUN },
   ],
 }
+
+export const FAST_FIVE_K: ForecastRow = {
+  goalEventId: 'gallery-five-k',
+  day: '2026-12-10',
+  confidence: 'high',
+  today: range(at(0, 19) + 50, at(0, 20) + 10, at(0, 20) + 40),
+  onTheDay: range(at(0, 19) + 30, at(0, 19) + 55, at(0, 20) + 25),
+  targets: [
+    {
+      which: 'minimum',
+      target: { kind: 'time', seconds: at(0, 20) },
+      outlook: 'likely',
+    },
+    {
+      which: 'stretch',
+      target: { kind: 'time', seconds: at(0, 19) + 15 },
+      outlook: 'unlikely',
+    },
+  ],
+  factors: [{ code: 'weeks-to-go', params: { weeks: 0.6 } }],
+  gaps: [],
+  improvements: [],
+  history: [],
+}

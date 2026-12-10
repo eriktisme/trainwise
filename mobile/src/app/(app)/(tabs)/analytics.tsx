@@ -36,7 +36,7 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { activities, goalEvents, updateState } from '@/db/schema'
 import { ForecastRows } from '@/forecast/forecast-rows'
-import { FORECAST_TABLES, readForecasts } from '@/forecast/rows'
+import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { readGoalEvents } from '@/goal-events/rows'
 import { useToday } from '@/format/today'
 import { useToday as useCalendarDay } from '@/time-off/today'
@@ -109,7 +109,7 @@ function Forecasts() {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES).filter(
     ({ date }) => date >= today
   )
-  const forecasts = useLiveQuery(readForecasts, FORECAST_TABLES)
+  const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   if (events.length === 0) return null
   return (
     <View testID="analytics-forecasts" className="gap-1 pb-2">

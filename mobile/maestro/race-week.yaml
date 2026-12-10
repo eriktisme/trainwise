@@ -70,17 +70,28 @@ appId: dev.trainwise.app
 - assertVisible:
     id: race-pacing
 - takeScreenshot: race-week-top-${THEME || 'default'}
-# The Forecast on the day sits above the pacing and opens the whole Forecast.
+# The Forecast on the day sits above the pacing and opens the whole Forecast; still under pain, neither names the stretch Target.
 - scrollUntilVisible:
     element:
       id: race-forecast
     direction: UP
+- assertNotVisible: '.*[Ss]tretch.*'
 - tapOn:
     id: race-forecast-open
 - extendedWaitUntil:
     visible:
       id: forecast-range
     timeout: 5000
+- assertNotVisible: '.*[Ss]tretch.*'
+- runFlow:
+    when:
+      visible:
+        id: forecast-targets
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: forecast-targets
+      - assertNotVisible: '.*[Ss]tretch.*'
 - tapOn: Back to Race week
 - extendedWaitUntil:
     visible:

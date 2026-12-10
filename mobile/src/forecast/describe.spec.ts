@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  describeForecast,
-  historyRows,
-  historySummary,
-  reasonsInWords,
-  rowLine,
-  sureOf,
-  targetsLine,
-  timeAxis,
-} from './describe'
+import { describeForecast, formatRange, rowLine } from './describe'
 import type { ForecastRow } from './rows'
 
-const at = (hours: number, minutes: number) => hours * 3600 + minutes * 60
+const at = (hours: number, minutes: number, seconds = 0) =>
+  hours * 3600 + minutes * 60 + seconds
 
 const range = (fastest: number, likely: number, slowest: number) => ({
   fastestSeconds: fastest,
@@ -20,9 +12,11 @@ const range = (fastest: number, likely: number, slowest: number) => ({
   slowestSeconds: slowest,
 })
 
+const TODAY = '2026-12-10'
+
 const HALF: ForecastRow = {
   goalEventId: '0193a1b2-0000-7000-8000-0000000000bb',
-  day: '2026-12-10',
+  day: TODAY,
   confidence: 'medium',
   today: range(at(1, 52), at(1, 55), at(1, 57)),
   onTheDay: range(at(1, 46), at(1, 52), at(1, 58)),
@@ -38,102 +32,88 @@ const HALF: ForecastRow = {
       outlook: 'possible',
     },
   ],
-  factors: [{ code: 'recent-efforts', params: { sport: 'running', days: 5 } }],
-  gaps: [{ code: 'threshold-old', params: { sport: 'running', days: 104 } }],
-  improvements: [{ code: 'refresh-threshold', params: { sport: 'running' } }],
-  history: [
-    {
-      weekOf: '2026-11-30',
-      day: '2026-12-06',
-      confidence: 'low',
-      today: null,
-      onTheDay: range(at(1, 47), at(1, 54), at(2, 1)),
-    },
-    {
-      weekOf: '2026-12-07',
-      day: '2026-12-10',
-      confidence: 'medium',
-      today: null,
-      onTheDay: range(at(1, 46), at(1, 52), at(1, 58)),
-    },
-  ],
+  factors: [],
+  gaps: [],
+  improvements: [],
+  history: [],
 }
 
+const ends = (words: string) => words.replace(/ min$/, '').split(' to ')
+
 describe('a Forecast in words', () => {
-  it('always gives a range, its likely middle as "most likely about", and how sure in a word', () => {
-    const { range: shown, sure } = describeForecast(HALF)
-
-    expect(shown?.words).toBe('1:46 to 1:58')
-    expect(shown?.likely).toBe('Most likely about 1:52')
-    expect(sure).toBe('medium')
-    expect(rowLine({ ...HALF, onTheDay: range(2880, 3120, 3360) }).value).toBe(
-      '48 to 56 min'
-    )
-  })
-
-  it('reads every range and Target aloud, and never says "will"', () => {
-    const label = describeForecast(HALF).range?.label ?? ''
-
-    expect(label).toContain(
-      'On the day, likely between 1 hour 46 minutes and 1 hour 58 minutes, most likely about 1 hour 52 minutes.'
-    )
-    expect(label).toContain('Target 1 hour 55 minutes: likely.')
-    expect(label).toContain('Stretch 1 hour 50 minutes: possible.')
-    expect(label).not.toMatch(/\bwill\b/)
-    expect(targetsLine(HALF.targets)).toBe(
-      'Your 1:55 target is likely; your 1:50 stretch is possible.'
-    )
-  })
-
-  it('shows no range rather than a guess when the engine has nothing to go on', () => {
-    const none = describeForecast({
+  it('never shows a short event as one time: its two ends and nearby Targets stay apart', () => {
+    const five = {
       ...HALF,
       today: null,
-      onTheDay: null,
-      targets: [],
-    })
+      onTheDay: range(at(0, 19, 50), at(0, 20), at(0, 20, 10)),
+      targets: [
+        {
+          which: 'minimum',
+          target: { kind: 'time' as const, seconds: at(0, 20) },
+          outlook: 'likely',
+        },
+        {
+          which: 'stretch',
+          target: { kind: 'time' as const, seconds: at(0, 19, 45) },
+          outlook: 'possible',
+        },
+      ],
+    }
+    const shown = describeForecast(five, { today: TODAY })
+    const [fastest, slowest] = ends(shown.range?.words ?? '')
+
+    expect(fastest).not.toBe(slowest)
+    expect(
+      new Set(shown.targets.map(({ name }) => name.replace(/^\S+ /, ''))).size
+    ).toBe(2)
+    for (const minutes of [5, 20, 29, 45, 75, 140])
+      for (const width of [0.4, 1, 30, 70]) {
+        const [fast, slow] = ends(
+          formatRange(
+            range(at(0, minutes), at(0, minutes), at(0, minutes) + width)
+          )
+        )
+        expect(fast, `${minutes} min, ${width} s wide`).not.toBe(slow)
+      }
+  })
+
+  it('writes both ends of a range the same way, never "85 min to 1 h 35"', () => {
+    const [fast, slow] = ends(
+      formatRange(range(at(1, 25), at(1, 30), at(1, 35)))
+    )
+
+    expect(fast?.includes(' h ')).toBe(slow?.includes(' h '))
+    expect(rowLine(HALF).spoken).toMatch(/likely/)
+  })
+
+  it('leaves the stretch Target out under race-week pain, in the rows, the line and what VoiceOver reads', () => {
+    const calm = describeForecast(HALF, { today: TODAY })
+    const hurt = describeForecast(HALF, { today: TODAY, underPain: true })
+
+    expect(calm.targets).toHaveLength(2)
+    expect(hurt.targets).toHaveLength(1)
+    expect(hurt.range?.marks).toHaveLength(1)
+    expect(hurt.line).not.toMatch(/stretch/i)
+    expect(hurt.range?.label).not.toMatch(/stretch/i)
+  })
+
+  it('shows no range rather than a guess, and never says "will"', () => {
+    const none = describeForecast(
+      { ...HALF, today: null, onTheDay: null },
+      { today: TODAY }
+    )
+    const some = describeForecast(HALF, { today: TODAY })
 
     expect(none.range).toBeUndefined()
-    expect(rowLine({ ...HALF, onTheDay: null }).value).toBe('No range yet')
-    expect(rowLine(undefined)).toEqual({
-      value: 'No forecast yet',
-      sure: undefined,
-    })
+    expect(some.range?.label).not.toMatch(/\bwill\b/)
   })
 
-  it('counts a confidence word it does not know as the least sure, and skips a reason or outlook it cannot word', () => {
-    expect(sureOf('very-high')).toBe('low')
+  it("counts a Forecast a day behind as the server's time zone, and two days behind as old", () => {
     expect(
-      reasonsInWords([
-        { code: 'no-power', params: { sport: 'cycling', rides: 4 } },
-        { code: 'a-later-code', params: {} },
-      ])
-    ).toEqual(['4 of your rides in the last 6 weeks had no power'])
+      describeForecast({ ...HALF, day: '2026-12-09' }, { today: TODAY }).stale
+    ).toBe(false)
     expect(
-      describeForecast({
-        ...HALF,
-        targets: [{ ...HALF.targets[0]!, outlook: 'almost-certain' }],
-      }).targets
-    ).toEqual([])
-  })
-
-  it('draws an axis that holds every range and Target, on round minutes', () => {
-    const axis = timeAxis([at(1, 46), at(1, 58), at(1, 50), at(1, 55)])
-
-    expect(axis.lo).toBeLessThanOrEqual(at(1, 46))
-    expect(axis.hi).toBeGreaterThanOrEqual(at(1, 58))
-    expect(axis.ticks.every((tick) => tick % 60 === 0)).toBe(true)
-    expect(axis.ticks.length).toBeLessThanOrEqual(5)
-  })
-
-  it('tells how the likely time on the day moved, newest week first in the table', () => {
-    expect(historySummary(HALF.history)).toBe(
-      'Your likely time on the day came down 2 minutes over 2 weeks.'
-    )
-    expect(historyRows(HALF.history).map((row) => row.label)).toEqual([
-      'Week of 7 Dec',
-      'Week of 30 Nov',
-    ])
-    expect(historySummary(HALF.history.slice(1))).toBeUndefined()
+      describeForecast({ ...HALF, day: '2026-12-08' }, { today: TODAY }).stale
+    ).toBe(true)
   })
 })

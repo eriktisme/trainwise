@@ -2,7 +2,7 @@ import type { ForecastReason, ForecastWeek, ResultRange } from '@repo/contracts'
 
 import { formatDuration } from '@/format/format'
 
-import type { ForecastRow } from './rows'
+import type { ForecastRow, ForecastState } from './rows'
 
 /*
  * A Forecast in words. It is always a range with how sure TrainWise is, and
@@ -18,32 +18,79 @@ export const sureOf = (confidence: string): Sure =>
 export const SURE_WORDS: Record<Sure, string> = {
   low: 'Not sure yet',
   medium: 'Fairly sure',
-  high: 'Quite sure',
+  high: 'Sure',
 }
 
-const minutesOf = (seconds: number) => Math.round(seconds / 60)
-
-/** "1:52" from an hour, "48 min" under it, to the nearest minute. */
-export const formatResult = (seconds: number): string => {
-  const minutes = minutesOf(seconds)
-  if (minutes < 60) return `${minutes} min`
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+/** How a Forecast writes its times: in minutes or hours and minutes, and to the second for a short event. */
+export interface Clock {
+  readonly hours: boolean
+  readonly seconds: boolean
 }
 
-/** "1:46 to 1:58", or "48 to 56 min" when both ends are under an hour. */
-export const formatRange = (range: ResultRange): string => {
-  const fastest = minutesOf(range.fastestSeconds)
-  const slowest = minutesOf(range.slowestSeconds)
-  if (slowest < 60) return `${fastest} to ${slowest} min`
-  return `${formatResult(range.fastestSeconds)} to ${formatResult(range.slowestSeconds)}`
+const SHORT = 30 * 60
+const LONG = 90 * 60
+
+/** One way of writing every time in a Forecast, so a range never mixes "58 min" and "1 h 02", and its ends never meet. */
+export const clockFor = (values: readonly number[]): Clock => {
+  const fastest = Math.min(...values)
+  const slowest = Math.max(...values)
+  const hours = slowest >= LONG
+  return {
+    hours,
+    seconds:
+      !hours &&
+      (slowest < SHORT || Math.floor(fastest / 60) === Math.ceil(slowest / 60)),
+  }
 }
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+const written = (
+  seconds: number,
+  clock: Clock,
+  round: (n: number) => number = Math.round
+): string => {
+  if (clock.seconds) {
+    const whole = round(seconds)
+    return `${Math.floor(whole / 60)}:${pad(whole % 60)}`
+  }
+  const minutes = round(seconds / 60)
+  return clock.hours
+    ? `${Math.floor(minutes / 60)} h ${pad(minutes % 60)}`
+    : `${minutes}`
+}
+
+const unitOf = (clock: Clock) => (clock.hours ? '' : ' min')
+
+/** "1 h 52", "48 min" or "19:45 min", in the Forecast's clock. */
+export const formatTime = (seconds: number, clock: Clock): string =>
+  `${written(seconds, clock)}${unitOf(clock)}`
+
+/** "1 h 46 to 1 h 58", "48 to 56 min" or "19:30 to 20:45 min": the fast end rounded down and the slow end up, so the ends never meet. */
+export const formatRange = (
+  range: ResultRange,
+  clock: Clock = clockFor([range.fastestSeconds, range.slowestSeconds])
+): string =>
+  `${written(range.fastestSeconds, clock, Math.floor)} to ${written(range.slowestSeconds, clock, Math.ceil)}${unitOf(clock)}`
 
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`
 
-/** "1 hour 52 minutes", as VoiceOver should say a result. */
-export const spokenResult = (seconds: number): string => {
-  const minutes = minutesOf(seconds)
+/** "1 hour 52 minutes", or "19 minutes 45 seconds" for a short event, as VoiceOver should say a time. */
+export const spokenTime = (
+  seconds: number,
+  clock: Clock,
+  round: (n: number) => number = Math.round
+): string => {
+  if (clock.seconds) {
+    const whole = round(seconds)
+    const rest = whole % 60
+    const minutes = Math.floor(whole / 60)
+    if (minutes === 0) return plural(rest, 'second')
+    const said = plural(minutes, 'minute')
+    return rest === 0 ? said : `${said} ${plural(rest, 'second')}`
+  }
+  const minutes = round(seconds / 60)
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
   if (hours === 0) return plural(rest, 'minute')
@@ -51,12 +98,15 @@ export const spokenResult = (seconds: number): string => {
   return `${plural(hours, 'hour')} ${plural(rest, 'minute')}`
 }
 
-export const likelyLine = (range: ResultRange): string =>
-  `Most likely about ${formatResult(range.likelySeconds)}`
+export const likelyLine = (range: ResultRange, clock: Clock): string =>
+  `Most likely about ${formatTime(range.likelySeconds, clock)}`
 
 /** The range as one sentence for VoiceOver, never a single time on its own. */
-export const spokenRange = (range: ResultRange): string =>
-  `likely between ${spokenResult(range.fastestSeconds)} and ${spokenResult(range.slowestSeconds)}, most likely about ${spokenResult(range.likelySeconds)}`
+export const spokenRange = (
+  range: ResultRange,
+  clock: Clock = clockFor([range.fastestSeconds, range.slowestSeconds])
+): string =>
+  `likely between ${spokenTime(range.fastestSeconds, clock, Math.floor)} and ${spokenTime(range.slowestSeconds, clock, Math.ceil)}, most likely about ${spokenTime(range.likelySeconds, clock)}`
 
 type TargetForecast = ForecastRow['targets'][number]
 
@@ -70,10 +120,13 @@ export type Outlook = keyof typeof OUTLOOKS
 
 /** A Target's name and how likely it is, or undefined for an outlook this build has no words for. */
 export const describeTarget = (
-  forecast: TargetForecast
+  forecast: TargetForecast,
+  clock: Clock
 ):
   | {
       readonly name: string
+      /** The name as VoiceOver should say it. */
+      readonly spoken: string
       readonly seconds: number | null
       readonly outlook: Outlook
       readonly words: string
@@ -86,19 +139,26 @@ export const describeTarget = (
   const name =
     seconds === null
       ? 'Finish'
-      : `${forecast.which === 'stretch' ? 'Stretch' : 'Target'} ${formatResult(seconds)}`
-  return { name, seconds, outlook, words: OUTLOOKS[outlook] }
+      : `${forecast.which === 'stretch' ? 'Stretch' : 'Target'} ${formatTime(seconds, clock)}`
+  const spoken =
+    seconds === null
+      ? 'Finishing'
+      : `${forecast.which === 'stretch' ? 'Stretch' : 'Target'} ${spokenTime(seconds, clock)}`
+  return { name, spoken, seconds, outlook, words: OUTLOOKS[outlook] }
 }
 
-/** "Your 1:55 target is likely; your 1:50 stretch is possible.", for a card with no room for the rows. */
-export const targetsLine = (targets: readonly TargetForecast[]): string => {
+/** "Your 1 h 55 target is likely; your 1 h 50 stretch is possible.", for a card with no room for the rows. */
+export const targetsLine = (
+  targets: readonly TargetForecast[],
+  clock: Clock
+): string => {
   const parts = targets.flatMap((each) => {
-    const described = describeTarget(each)
+    const described = describeTarget(each, clock)
     if (described === undefined) return []
     const what =
       described.seconds === null
         ? 'finishing'
-        : `your ${formatResult(described.seconds)} ${each.which === 'stretch' ? 'stretch' : 'target'}`
+        : `your ${formatTime(described.seconds, clock)} ${each.which === 'stretch' ? 'stretch' : 'target'}`
     return [`${what} is ${described.words.toLowerCase()}`]
   })
   if (parts.length === 0) return ''
@@ -139,7 +199,7 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
       const onTheDay = num(reason, 'onTheDay')
       if (today === undefined || onTheDay === undefined) return undefined
       return Math.round(onTheDay) > Math.round(today)
-        ? `Your fitness, ${Math.round(today)} now and about ${Math.round(onTheDay)} by the day if your plan goes as planned`
+        ? `Your fitness, ${Math.round(today)} now and about ${Math.round(onTheDay)} by the day if you follow your plan`
         : `Your fitness, ${Math.round(today)} now`
     }
     case 'plan-followed':
@@ -152,7 +212,9 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
     case 'weeks-to-go': {
       const weeks = num(reason, 'weeks')
       if (weeks === undefined) return undefined
-      return `${plural(Math.round(weeks), 'week')} to go, so the range on the day allows for them`
+      return weeks < 1
+        ? `${plural(Math.max(1, Math.round(weeks * 7)), 'day')} to go, so the range on the day is wider`
+        : `${plural(Math.round(weeks), 'week')} to go, so the range on the day is wider`
     }
     case 'goal-event-passed':
       return 'This goal event has passed'
@@ -160,7 +222,7 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
       if (num(reason, 'mostMeters') !== undefined)
         return 'TrainWise cannot forecast a run longer than a marathon yet'
       if (num(reason, 'leastMeters') !== undefined)
-        return 'TrainWise forecasts runs from 1.5 km to about 4 hours best, so it is less sure of this one'
+        return 'TrainWise is most reliable for runs of 1.5 km up to about 4 hours, so it is less sure of this one'
       return 'TrainWise cannot forecast a ride longer than 6 hours yet'
     case 'no-recent-efforts':
       return `No hard ${sport.many} ${WINDOW}`
@@ -185,7 +247,9 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
       return `TrainWise does not know when your ${sport.threshold} was set`
     case 'short-history': {
       if (days === undefined) return undefined
-      return `Only ${plural(Math.floor(days / 7), 'week')} of training history, so it counts on no gain from your plan yet`
+      const span =
+        days < 14 ? plural(days, 'day') : plural(Math.floor(days / 7), 'week')
+      return `Only ${span} of training history, so it assumes no gain from training yet`
     }
     case 'long-session-short': {
       const longest = num(reason, 'longestMinutes')
@@ -229,17 +293,35 @@ export const reasonsInWords = (reasons: readonly ForecastReason[]): string[] =>
     return words === undefined ? [] : [words]
   })
 
-const MINUTE_STEPS = [1, 2, 5, 10, 15, 30, 60, 120]
+const STEPS = [15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200]
 
-/** A time axis with round ticks a whole number of minutes apart, at most `most` gaps, holding every value. */
+export interface Axis {
+  readonly lo: number
+  readonly hi: number
+  /** Round times from `lo` to `hi`, each written the same way. */
+  readonly ticks: readonly {
+    readonly seconds: number
+    readonly label: string
+  }[]
+  /** What the ticks count in, such as "Minutes". */
+  readonly unit: string
+}
+
+const tickLabel = (seconds: number, clock: Clock, step: number): string =>
+  step < 60
+    ? written(seconds, { hours: false, seconds: true })
+    : written(seconds, { hours: clock.hours, seconds: false })
+
+/** A time axis fitted to `values`, with round ticks at most `most` gaps apart, all in one format with its unit. */
 export const timeAxis = (
   values: readonly number[],
+  clock: Clock,
   most = 4
-): { readonly lo: number; readonly hi: number; readonly ticks: number[] } => {
+): Axis => {
   const min = Math.min(...values)
   const max = Math.max(...values)
-  for (const minutes of MINUTE_STEPS) {
-    const step = minutes * 60
+  for (const step of STEPS) {
+    if (step < 60 && !clock.seconds) continue
     const lo = Math.floor(min / step) * step
     const hi = Math.max(Math.ceil(max / step) * step, lo + step)
     if ((hi - lo) / step <= most)
@@ -248,16 +330,21 @@ export const timeAxis = (
         hi,
         ticks: Array.from(
           { length: Math.round((hi - lo) / step) + 1 },
-          (_, index) => lo + index * step
+          (_, index) => {
+            const seconds = lo + index * step
+            return { seconds, label: tickLabel(seconds, clock, step) }
+          }
         ),
+        unit:
+          step < 60
+            ? 'Minutes and seconds'
+            : clock.hours
+              ? 'Hours and minutes'
+              : 'Minutes',
       }
   }
-  return { lo: min, hi: max, ticks: [min, max] }
+  return { lo: min, hi: max, ticks: [], unit: '' }
 }
-
-/** A tick's words: the minutes alone under an hour, so "45", "50", "55", "1:00" read as one scale. */
-export const tickLabel = (seconds: number, hi: number): string =>
-  hi <= 3600 ? `${minutesOf(seconds)}` : formatResult(seconds)
 
 const SHORT_MONTHS = [
   'Jan',
@@ -274,10 +361,15 @@ const SHORT_MONTHS = [
   'Dec',
 ]
 
-const weekOf = (iso: string) => {
+/** "7 Dec" from a YYYY-MM-DD day. */
+export const shortDate = (iso: string): string => {
   const [, month, day] = iso.split('-').map(Number)
-  return `Week of ${day} ${SHORT_MONTHS[(month ?? 1) - 1]}`
+  return `${day} ${SHORT_MONTHS[(month ?? 1) - 1]}`
 }
+
+/** Whole days from one YYYY-MM-DD day to another. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
 /** The weeks with a range on the day, oldest first, which the history chart draws. */
 export const historyWeeks = (
@@ -287,6 +379,14 @@ export const historyWeeks = (
     week.onTheDay === null ? [] : [{ ...week, onTheDay: week.onTheDay }]
   )
 
+const clockOfWeeks = (weeks: readonly { readonly onTheDay: ResultRange }[]) =>
+  clockFor(
+    weeks.flatMap(({ onTheDay }) => [
+      onTheDay.fastestSeconds,
+      onTheDay.slowestSeconds,
+    ])
+  )
+
 // Read from the end rather than reversed, as Hermes has no toReversed.
 const newestFirst = <T>(items: readonly T[]): T[] =>
   items.flatMap((_, index) => {
@@ -294,16 +394,48 @@ const newestFirst = <T>(items: readonly T[]): T[] =>
     return item === undefined ? [] : [item]
   })
 
-/** Every week of the history as a table row, newest first. */
-export const historyRows = (history: readonly ForecastWeek[]) =>
-  newestFirst(historyWeeks(history)).map((week) => ({
-    label: weekOf(week.weekOf),
+/** Every week of the history as a table row, newest first, in one clock. */
+export const historyRows = (history: readonly ForecastWeek[]) => {
+  const weeks = historyWeeks(history)
+  const clock = clockOfWeeks(weeks)
+  return newestFirst(weeks).map((week) => ({
+    label: `Week of ${shortDate(week.weekOf)}`,
     values: [
-      formatRange(week.onTheDay),
-      formatResult(week.onTheDay.likelySeconds),
+      formatRange(week.onTheDay, clock),
+      formatTime(week.onTheDay.likelySeconds, clock),
       SURE_WORDS[sureOf(week.confidence)],
     ],
   }))
+}
+
+/** The history chart's drawing: each week placed by its date, so a missing week leaves a gap, one axis and the words at each end. */
+export const historyChart = (
+  history: readonly ForecastWeek[],
+  today: string
+) => {
+  const weeks = historyWeeks(history)
+  const first = weeks[0]
+  const last = weeks.at(-1)
+  if (first === undefined || last === undefined) return undefined
+  const clock = clockOfWeeks(weeks)
+  const span = Math.max(daysBetween(first.weekOf, last.weekOf), 1)
+  const since = daysBetween(last.weekOf, today)
+  return {
+    points: weeks.map((week) => ({
+      at: daysBetween(first.weekOf, week.weekOf) / span,
+      ...week.onTheDay,
+    })),
+    axis: timeAxis(
+      weeks.flatMap(({ onTheDay }) => [
+        onTheDay.fastestSeconds,
+        onTheDay.slowestSeconds,
+      ]),
+      clock
+    ),
+    from: shortDate(first.weekOf),
+    to: since >= 0 && since < 7 ? 'This week' : shortDate(last.weekOf),
+  }
+}
 
 /** How the likely time on the day moved over the history, in a sentence, or undefined with under two weeks of it. */
 export const historySummary = (
@@ -314,20 +446,49 @@ export const historySummary = (
   const last = weeks.at(-1)
   if (first === undefined || last === undefined || weeks.length < 2)
     return undefined
-  const span = plural(weeks.length, 'week')
-  const change =
-    minutesOf(last.onTheDay.likelySeconds) -
-    minutesOf(first.onTheDay.likelySeconds)
-  if (change === 0)
+  const clock = clockOfWeeks(weeks)
+  const span = plural(
+    Math.max(1, Math.round(daysBetween(first.weekOf, last.weekOf) / 7)),
+    'week'
+  )
+  const change = last.onTheDay.likelySeconds - first.onTheDay.likelySeconds
+  const moved = clock.seconds
+    ? Math.round(Math.abs(change))
+    : Math.round(Math.abs(change) / 60) * 60
+  if (moved === 0)
     return `Your likely time on the day held steady over ${span}.`
-  return `Your likely time on the day ${change < 0 ? 'came down' : 'went up'} ${plural(Math.abs(change), 'minute')} over ${span}.`
+  return `Your likely time on the day ${change < 0 ? 'came down' : 'went up'} ${spokenTime(moved, clock)} over ${span}.`
 }
 
-/** Everything the Forecast screen and its card show, worked out from the row. */
-export const describeForecast = (forecast: ForecastRow) => {
+/**
+ * Everything the Forecast screen and its card show, worked out from the row.
+ * Under pain in a Race Week the stretch Target is left out, so nothing nudges
+ * the Athlete towards a faster time.
+ */
+export const describeForecast = (
+  forecast: ForecastRow,
+  {
+    today,
+    underPain = false,
+  }: { readonly today: string; readonly underPain?: boolean }
+) => {
   const sure = sureOf(forecast.confidence)
-  const targets = forecast.targets.flatMap((each) => {
-    const described = describeTarget(each)
+  const kept = underPain
+    ? forecast.targets.filter(({ which }) => which !== 'stretch')
+    : forecast.targets
+  const onTheDay = forecast.onTheDay
+  const times = [
+    ...[onTheDay, forecast.today].flatMap((range) =>
+      range === null ? [] : [range.fastestSeconds, range.slowestSeconds]
+    ),
+    ...kept.flatMap(({ target }) =>
+      target.kind === 'time' ? [target.seconds] : []
+    ),
+  ]
+  const clock =
+    times.length === 0 ? { hours: false, seconds: false } : clockFor(times)
+  const targets = kept.flatMap((each) => {
+    const described = describeTarget(each, clock)
     return described === undefined ? [] : [described]
   })
   const reasons = {
@@ -335,56 +496,87 @@ export const describeForecast = (forecast: ForecastRow) => {
     gaps: reasonsInWords(forecast.gaps),
     rests: reasonsInWords(forecast.factors),
   }
-  const onTheDay = forecast.onTheDay
-  if (onTheDay === null) return { sure, targets, reasons, range: undefined }
+  // A day behind can be the server's time zone, not an old Forecast.
+  const stale = daysBetween(forecast.day, today) > 1
+  const shared = {
+    sure,
+    targets,
+    line: targetsLine(kept, clock),
+    reasons,
+    stale,
+  }
+  if (onTheDay === null) return { ...shared, range: undefined }
   const rows = [
     ...(forecast.today === null
       ? []
-      : [{ label: 'Today', ...forecast.today, strong: false }]),
-    { label: 'On the day', ...onTheDay, strong: true },
+      : [
+          {
+            label: stale ? shortDate(forecast.day) : 'Today',
+            words: formatRange(forecast.today, clock),
+            ...forecast.today,
+            strong: false,
+          },
+        ]),
+    {
+      label: 'On the day',
+      words: formatRange(onTheDay, clock),
+      ...onTheDay,
+      strong: true,
+    },
   ]
   const marks = targets.flatMap(({ name, seconds }) =>
     seconds === null ? [] : [{ label: name, seconds }]
   )
-  const axis = timeAxis([
-    ...rows.flatMap((row) => [row.fastestSeconds, row.slowestSeconds]),
-    ...marks.map((mark) => mark.seconds),
-  ])
-  const spoken = [
-    ...rows.map((row) => `${row.label}, ${spokenRange(row)}.`),
-    ...targets.map(
-      (target) =>
-        `${target.seconds === null ? 'Finishing' : `${target.name.split(' ')[0]} ${spokenResult(target.seconds)}`}: ${target.words.toLowerCase()}.`
-    ),
-  ].join(' ')
+  const axis = timeAxis(
+    rows.flatMap((row) => [row.fastestSeconds, row.slowestSeconds]),
+    clock
+  )
+  const spoken = `On the day, ${spokenRange(onTheDay, clock)}`
   return {
-    sure,
-    targets,
-    reasons,
+    ...shared,
     range: {
-      words: formatRange(onTheDay),
-      likely: likelyLine(onTheDay),
+      words: formatRange(onTheDay, clock),
+      likely: likelyLine(onTheDay, clock),
+      spoken,
       rows,
       marks,
-      lo: axis.lo,
-      hi: axis.hi,
-      ticks: axis.ticks.map((seconds) => ({
-        seconds,
-        label: tickLabel(seconds, axis.hi),
-      })),
-      label: spoken,
+      axis,
+      label: [
+        ...rows.map((row) => `${row.label}, ${spokenRange(row, clock)}.`),
+        ...targets.map(
+          (target) => `${target.spoken}: ${target.words.toLowerCase()}.`
+        ),
+      ].join(' '),
     },
   }
 }
 
-/** What a Goal Event's row says of its Forecast: the range on the day and how sure, or that there is none yet. */
+/** What a Goal Event's row says of its Forecast: the range on the day and how sure, or why there is none. */
 export const rowLine = (
-  forecast: ForecastRow | undefined
-): { readonly value: string; readonly sure: string | undefined } => {
+  forecast: ForecastState
+): {
+  readonly value: string
+  readonly sure: string | undefined
+  readonly spoken: string
+} => {
   if (forecast === undefined)
-    return { value: 'No forecast yet', sure: undefined }
+    return {
+      value: 'No forecast yet',
+      sure: undefined,
+      spoken: 'No forecast yet',
+    }
+  if (forecast === 'changed')
+    return {
+      value: 'Being worked out again',
+      sure: undefined,
+      spoken: 'Forecast being worked out again after your change',
+    }
   const sure = SURE_WORDS[sureOf(forecast.confidence)]
-  return forecast.onTheDay === null
-    ? { value: 'No range yet', sure }
-    : { value: formatRange(forecast.onTheDay), sure }
+  if (forecast.onTheDay === null)
+    return { value: 'No range yet', sure, spoken: 'No range yet' }
+  return {
+    value: formatRange(forecast.onTheDay),
+    sure,
+    spoken: `On the day, ${spokenRange(forecast.onTheDay)}`,
+  }
 }

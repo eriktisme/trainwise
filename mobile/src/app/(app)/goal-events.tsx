@@ -6,7 +6,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
 import { ForecastRows } from '@/forecast/forecast-rows'
-import { FORECAST_TABLES, readForecasts } from '@/forecast/rows'
+import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { Button } from '@/ui/button'
@@ -22,7 +22,7 @@ const add = () => router.push('/goal-event')
 /** The Athlete's Goal Events, soonest first, each with its range on the day and opening its Forecast. */
 export default function GoalEvents() {
   const events = useLiveQuery(readGoalEvents, TABLES)
-  const forecasts = useLiveQuery(readForecasts, FORECAST_TABLES)
+  const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const db = useDatabase()
   const [, refresh, refreshing] = useActionState(async () => {
     await updateNow(db)
