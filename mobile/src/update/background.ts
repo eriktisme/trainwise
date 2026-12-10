@@ -8,6 +8,7 @@ import { forgetClosedAnswers } from '@/activities/question'
 import { NOTIFIER } from '@/notifications/notifier'
 import { tellOfProposals } from '@/notifications/proposals'
 import { tellOfQuestions } from '@/notifications/questions'
+import { scheduleReminders } from '@/notifications/reminder'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 
@@ -84,6 +85,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
     await Promise.all([
       tellOfProposals(db, NOTIFIER, new Date()),
       tellOfQuestions(db, NOTIFIER, new Date()),
+      scheduleReminders(db, NOTIFIER, new Date()),
     ]).catch((error: unknown) => Sentry.captureException(error))
   return updated
 }

@@ -23,6 +23,9 @@ const PATHS = {
   offline:
     'M3 3l18 18M8.5 16.4a5 5 0 016.9 0M12 20h.01M5 12.5a10 10 0 014.4-2.3M14.6 10.3a10 10 0 014.4 2.2M2 8.8a15 15 0 013.6-2.3M10 5.1a15 15 0 0112 3.7',
   clock: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
+  lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12v10H6z',
+  'bell-off':
+    'M13.7 21a2 2 0 01-3.4 0M18 8a6 6 0 00-9.3-5M6 8c0 7-3 9-3 9h14M3 3l18 18',
 } as const
 
 export type IconName = keyof typeof PATHS

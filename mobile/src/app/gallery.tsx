@@ -51,6 +51,7 @@ import { Icon } from '@/ui/icon'
 import { StepProgress } from '@/ui/step-progress'
 import { Stepper } from '@/ui/stepper'
 import { SwitchRow } from '@/ui/switch-row'
+import { TimeRow } from '@/ui/time-row'
 import { Chip } from '@/ui/chip'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
@@ -845,6 +846,21 @@ export default function Gallery() {
               detail="So strength sessions can use weights and machines."
               value={gym}
               onChange={act(chooseGym)}
+            />
+            <SwitchRow
+              label="Proposals"
+              detail="Off while the Coach prepares no Proposals"
+              value={false}
+              disabled
+              onChange={nothing}
+            />
+            <TimeRow
+              label="Remind me at"
+              value="07:30"
+              open={false}
+              onToggle={nothing}
+              onChange={nothing}
+              last
             />
           </Section>
 

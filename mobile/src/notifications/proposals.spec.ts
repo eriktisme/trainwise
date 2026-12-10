@@ -1,4 +1,9 @@
-import type { Proposal, ThresholdProposal } from '@repo/contracts'
+import {
+  type CoachSettings,
+  DEFAULT_COACH_SETTINGS,
+  type Proposal,
+  type ThresholdProposal,
+} from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
@@ -48,7 +53,8 @@ let pages = 0
 const update = (
   db: PhoneDatabase,
   proposals: Proposal[],
-  thresholdProposals: ThresholdProposal[] = []
+  thresholdProposals: ThresholdProposal[] = [],
+  coachSettings: CoachSettings | null = null
 ) =>
   runUpdate({
     db,
@@ -58,6 +64,7 @@ const update = (
         activities: { changed: [], removed: [] },
         proposals,
         thresholdProposals,
+        coachSettings,
         cursor: `cursor-${(pages += 1)}`,
         hasMore: false,
       },
@@ -82,6 +89,7 @@ const phone = (place: AppPlace, permission: Permission) => {
     dismiss: async (notificationId: string) => {
       dismissed.push(notificationId)
     },
+    remind: async () => {},
   }
   return { state, posted, dismissed, notifier }
 }
@@ -171,5 +179,34 @@ describe('telling the Athlete of a Proposal', () => {
     await update(db, [])
     await tellOfProposals(db, notifier, NOW)
     expect(dismissed).toEqual(['notification-p-1'])
+  })
+
+  it('never notifies while the Athlete turned Proposals off, nor of those once they turn it back on', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    const off = { ...DEFAULT_COACH_SETTINGS, notifyProposals: false }
+    await update(db, [plan('p-1')], [], off)
+    await tellOfProposals(db, notifier, NOW)
+
+    await update(db, [plan('p-1'), plan('p-2')], [], DEFAULT_COACH_SETTINGS)
+    await tellOfProposals(db, notifier, NOW)
+
+    expect(urls(posted)).toEqual(['/proposal/p-2'])
+  })
+
+  it('holds a Proposal that arrives in quiet hours until they end', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    await update(db, [plan('p-1')], [], {
+      ...DEFAULT_COACH_SETTINGS,
+      quietFrom: '22:00',
+      quietUntil: '07:00',
+    })
+
+    await tellOfProposals(db, notifier, new Date(2026, 11, 9, 23, 30))
+    expect(posted).toEqual([])
+
+    await tellOfProposals(db, notifier, new Date(2026, 11, 10, 7, 5))
+    expect(urls(posted)).toEqual(['/proposal/p-1'])
   })
 })

@@ -1,6 +1,7 @@
 import type {
   Availability,
   ChooseSports,
+  CoachSettings,
   Interruption,
   ReportPain,
 } from '@repo/contracts'
@@ -48,6 +49,16 @@ const chooseSports = (tx: PhoneDatabase, { sports }: ChooseSports) => {
     .run()
 }
 
+const COACH_SETTINGS_ID = 1
+
+const setCoachSettings = (tx: PhoneDatabase, settings: CoachSettings) => {
+  const row = { id: COACH_SETTINGS_ID, ...settings }
+  tx.insert(schema.coachSettings)
+    .values(row)
+    .onConflictDoUpdate({ target: schema.coachSettings.id, set: row })
+    .run()
+}
+
 const valid = (interruption: Interruption) =>
   whyTimeOffRefused({
     ...interruption,
@@ -92,6 +103,7 @@ export const COMMAND_APPLIES = {
   removeGoalEvent: applyRemove,
   setAvailability,
   chooseSports,
+  setCoachSettings,
   // A repeated add leaves the stored one as it is, as TrainWise does.
   addInterruption: (tx, interruption) => {
     if (!valid(interruption)) return

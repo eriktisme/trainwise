@@ -53,6 +53,7 @@ it('notifies once of a question that waits, opening its Activity, and takes it a
     dismiss: async (notificationId: string) => {
       dismissed.push(notificationId)
     },
+    remind: async () => {},
   }
   const now = new Date('2026-12-11T08:00:00Z')
 

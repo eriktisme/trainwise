@@ -5,17 +5,52 @@ import * as Sentry from '@sentry/react-native'
 import { AppState, Platform } from 'react-native'
 
 import type { AppPlace, Notifier, Permission } from './notice'
+import type { Reminder } from './reminder'
 
 // Android shows each channel by name in the app's notification settings.
 const CHANNEL = 'proposals'
+const REMINDERS = 'reminders'
 
 const ready = async (): Promise<void> => {
-  if (Platform.OS === 'android')
-    await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Proposals',
-      importance: Notifications.AndroidImportance.DEFAULT,
+  if (Platform.OS !== 'android') return
+  await Notifications.setNotificationChannelAsync(CHANNEL, {
+    name: 'Proposals',
+    importance: Notifications.AndroidImportance.DEFAULT,
+  })
+  await Notifications.setNotificationChannelAsync(REMINDERS, {
+    name: 'Daily reminder',
+    importance: Notifications.AndroidImportance.DEFAULT,
+  })
+}
+
+// Marks a scheduled daily reminder, so replacing them leaves every other Notification alone.
+const REMINDER = 'reminder'
+
+const replaceReminders = async (
+  reminders: readonly Reminder[]
+): Promise<void> => {
+  await ready()
+  for (const scheduled of await Notifications.getAllScheduledNotificationsAsync())
+    if (scheduled.content.data?.kind === REMINDER)
+      await Notifications.cancelScheduledNotificationAsync(scheduled.identifier)
+  for (const { at, title, body } of reminders)
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        data: { url: '/', kind: REMINDER },
+        sound: false,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: at,
+        channelId: REMINDERS,
+      },
     })
 }
+
+// One replacement at a time, so two Updates close together never schedule a reminder twice.
+let replacing: Promise<void> = Promise.resolve()
 
 const placeOf = (state: string | null | undefined): AppPlace =>
   state === 'active'
@@ -64,6 +99,12 @@ export const NOTIFIER: Notifier = {
   },
   dismiss: (notificationId) =>
     Notifications.dismissNotificationAsync(notificationId),
+  remind: (reminders) => {
+    replacing = replacing
+      .catch(() => {})
+      .then(() => replaceReminders(reminders))
+    return replacing
+  },
 }
 
 // One that arrives while the app is in front shows as it would with the app closed, quietly.
@@ -76,7 +117,7 @@ Notifications.setNotificationHandler({
   }),
 })
 
-// Only `tell` posts here, always with one of the app's own routes, such as `/proposal/<id>`.
+// Only `tell` and the daily reminder post here, always with one of the app's own routes, such as `/proposal/<id>`.
 const isRoute = (url: unknown): url is Href =>
   typeof url === 'string' && url.startsWith('/')
 

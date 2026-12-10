@@ -293,6 +293,35 @@ export const confirmedChosenSports = sqliteTable(
   (table) => [check('confirmed_chosen_sports_one_row', sql`${table.id} = 1`)]
 )
 
+const coachSettingsColumns = () => ({
+  id: integer('id').primaryKey(),
+  notifyProposals: integer('notify_proposals', { mode: 'boolean' }).notNull(),
+  notifyQuestions: integer('notify_questions', { mode: 'boolean' }).notNull(),
+  dailyReminder: integer('daily_reminder', { mode: 'boolean' }).notNull(),
+  reminderAt: text('reminder_at').notNull(),
+  quietHours: integer('quiet_hours', { mode: 'boolean' }).notNull(),
+  quietFrom: text('quiet_from').notNull(),
+  quietUntil: text('quiet_until').notNull(),
+  lookAtActivities: integer('look_at_activities', {
+    mode: 'boolean',
+  }).notNull(),
+  prepareProposals: integer('prepare_proposals', { mode: 'boolean' }).notNull(),
+})
+
+/** The Athlete's Coach Settings in a single row, with their unsent change on top; none until they first change one. */
+export const coachSettings = sqliteTable(
+  'coach_settings',
+  coachSettingsColumns(),
+  (table) => [check('coach_settings_one_row', sql`${table.id} = 1`)]
+)
+
+/** The Coach Settings as TrainWise last confirmed them, which `coach_settings` is rebuilt from. */
+export const confirmedCoachSettings = sqliteTable(
+  'confirmed_coach_settings',
+  coachSettingsColumns(),
+  (table) => [check('confirmed_coach_settings_one_row', sql`${table.id} = 1`)]
+)
+
 // Only type, dates and restriction: an illness, injury or surgery is health data.
 const interruptionColumns = () => ({
   id: text('id').primaryKey(),

@@ -3,6 +3,8 @@ import { and, eq, inArray, notInArray } from 'drizzle-orm'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
+import type { Reminder } from './reminder'
+
 /** What a Notification tells of, kept apart so each kind counts its own as told. */
 export type NoticeKind = 'proposal' | 'question'
 
@@ -31,6 +33,14 @@ export interface Notifier {
   /** Posts it, and answers with the Notification's own identifier. */
   readonly post: (notice: Notice) => Promise<string>
   readonly dismiss: (notificationId: string) => Promise<unknown>
+  /** Replaces every daily reminder scheduled on this phone with these. */
+  readonly remind: (reminders: readonly Reminder[]) => Promise<void>
+}
+
+/** Whether a kind notifies at all, and whether now is within the Athlete's quiet hours. */
+export interface NoticeRule {
+  readonly notify: boolean
+  readonly quiet: boolean
 }
 
 const { toldNotices: told } = schema
@@ -92,14 +102,18 @@ const record = (
  * front, it already shows, and the first time something waits the phone asks
  * whether TrainWise may notify. Until then, or without that permission,
  * nothing is posted and nothing counts as told, so it can still notify once
- * permission is given; what waits still shows in the app.
+ * permission is given; what waits still shows in the app. In quiet hours
+ * nothing is posted either, so it notifies once they end; with the kind
+ * turned off, it counts as told without a Notification, so turning it back
+ * on never brings old ones.
  */
 export const tell = async (
   db: PhoneDatabase,
   notifier: Notifier,
   kind: NoticeKind,
   waiting: readonly Notice[],
-  held: readonly string[]
+  held: readonly string[],
+  rule: NoticeRule
 ): Promise<void> => {
   for (const notificationId of forgetGone(db, kind, held))
     await notifier.dismiss(notificationId)
@@ -107,13 +121,26 @@ export const tell = async (
   if (place === 'front') {
     for (const { id } of freshOf(db, kind, waiting)) record(db, kind, id, null)
     // Not awaited, so the Update, and a pull to refresh, end while the question is still up.
-    if (waiting.length > 0 && (await notifier.permission()) === 'undetermined')
+    if (
+      rule.notify &&
+      waiting.length > 0 &&
+      (await notifier.permission()) === 'undetermined'
+    )
       notifier.ask()
     return
   }
   if (place !== 'background') return
   const fresh = freshOf(db, kind, waiting)
-  if (fresh.length === 0 || (await notifier.permission()) !== 'granted') return
+  if (!rule.notify) {
+    for (const { id } of fresh) record(db, kind, id, null)
+    return
+  }
+  if (
+    fresh.length === 0 ||
+    rule.quiet ||
+    (await notifier.permission()) !== 'granted'
+  )
+    return
   for (const notice of fresh)
     record(db, kind, notice.id, await notifier.post(notice))
 }
