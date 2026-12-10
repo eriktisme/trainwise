@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { breakable } from './hyphenate'
 
-const SOFT_HYPHEN = '­'
+const SOFT_HYPHEN = '\u00AD'
+const WORD_JOINER = '\u2060'
 const DEFAULT = 1
 const LARGEST = 3.571
 
@@ -24,5 +25,14 @@ describe('breakable', () => {
 
   it('leaves text as written at the default text size', () => {
     expect(breakable(ADVICE, DEFAULT)).toBe(ADVICE)
+  })
+
+  it('holds a name such as Intervals.icu together at any size', () => {
+    const held = 'Intervals.icu'.split('').join(WORD_JOINER)
+    for (const fontScale of [DEFAULT, LARGEST]) {
+      expect(breakable('Synced from Intervals.icu daily', fontScale)).toBe(
+        `Synced from ${held} daily`
+      )
+    }
   })
 })
