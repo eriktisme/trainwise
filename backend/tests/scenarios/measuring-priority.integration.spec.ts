@@ -75,6 +75,8 @@ beforeAll(async () => {
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
   await athletes.fake('/_fake/history', { count: 0 })
+  // No wellness, whose reads would share the lane a webhook's run takes; wellness.integration.spec.ts covers them.
+  await athletes.fake('/_fake/wellness', { days: 0 })
   const first = await athletes.connectAs('user_synced_first')
   await athletes.importEnded(first)
   // The first sync starts the Workers' code paths, so only the second is timed.

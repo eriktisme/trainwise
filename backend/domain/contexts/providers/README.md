@@ -299,7 +299,7 @@ Readiness needs each morning's sleep, resting heart rate and heart-rate variabil
 - **When.** A `sync wellness` message carries its window as `oldest/newest`:
   - the Import asks for the last year once its last page is in, and each year whose wellness reaches into its first month asks for the year before, up to ten, so no one answer is large and an Athlete with a year of wellness costs one request;
   - `WELLNESS_UPDATED` asks for the last 14 days, as soon as a watch syncs a night;
-  - the phone asking for an Update asks for the last 3 days, at most once an hour and only until today's sleep is in, for an Athlete with wellness from the last 14 days, so a lost webhook still leaves the morning's night in before the Athlete looks at today;
+  - the phone asking for an Update asks for the last 3 days, at most once an hour and only until today's sleep is in, for an Athlete with sleep from the last 14 days, so a lost webhook still leaves the morning's night in before the Athlete looks at today;
   - the [nightly run](../../../README.md#the-nightly-run) asks for the last 14 days, so a morning the phone never asked about, or a day corrected by hand, is caught by the next night.
     A later message for the same window covers every earlier one still waiting, so a burst costs one request.
 - **`WELLNESS_UPDATED`.** Intervals.icu's Manage App page offers a webhook type for wellness, described as "... HRV etc. updated", though neither the [API Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090) nor the OpenAPI document names it, so `WELLNESS_UPDATED` is TrainWise's assumption until a real one is seen.

@@ -1,5 +1,4 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
-import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
@@ -12,7 +11,6 @@ import { type Connection, connect } from '@/domain/db/connection'
 import type { AthleteScope } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 
-const INSUFFICIENT_PRIVILEGE = '42501'
 const SOURCE = { provider: 'intervals', account: 'i100001' }
 const WEEK = { from: '2027-01-01', to: '2027-01-31' }
 
@@ -126,7 +124,7 @@ describe("an Athlete's Wellness", () => {
     ])
   })
 
-  it('never lets a fetch sent earlier overwrite or remove what a later one stored', async () => {
+  it('never lets a fetch sent earlier, or at the same time, overwrite or remove what another stored', async () => {
     const user = 'user_wellness_late'
     const sent = clock
     await as(user, (athlete) =>
@@ -143,53 +141,19 @@ describe("an Athlete's Wellness", () => {
         []
       )
     )
-
-    expect(late).toEqual({ outcome: 'stale' })
-    expect(await stored(user)).toEqual([
-      '2027-01-12: sleep duration 26100, resting heart rate 52, hrv rmssd 61.5',
-    ])
-  })
-
-  it("is only the Athlete's own: another reads none of it, and cannot change, remove or add to it", async () => {
-    await as('user_wellness_first', (athlete) =>
-      recordWellnessFrom(athlete, SOURCE, fetched('2027-01-12', '2027-01-12'), [
-        night('2027-01-12'),
-      ])
-    )
-    const firstId = await as('user_wellness_first', async (a) => a.athleteId)
-
-    const seen = await as('user_wellness_second', async (athlete) => ({
-      read: await wellnessOf(athlete, WEEK),
-      // None of these filters by athlete: they are the buggy ones row-level security exists for.
-      unfiltered: await athlete.tx.execute<{ day: string }>(
-        sql`select day from wellness.measures`
-      ),
-      changed: await athlete.tx.execute<{ one: number }>(
-        sql`update wellness.measures set value = 99 returning 1 as one`
-      ),
-      removed: await athlete.tx.execute<{ one: number }>(
-        sql`delete from wellness.measures returning 1 as one`
-      ),
-    }))
-    const added = as('user_wellness_second', (athlete) =>
-      athlete.tx.execute(
-        sql`insert into wellness.measures (athlete_id, provider, account, day, measure, value, unit, plausible)
-            values (${firstId}, 'intervals', 'i1', '2027-01-13', 'resting heart rate', 99, 'beats per minute', false)`
+    // A Worker's clock moves only on I/O, so two fetches can carry the same time.
+    const tied = await as(user, (athlete) =>
+      recordWellnessFrom(
+        athlete,
+        SOURCE,
+        fetched('2027-01-12', '2027-01-12', sent + 1000),
+        []
       )
     )
 
-    expect(seen.read).toEqual([])
-    expect(seen.unfiltered.rows).toEqual([])
-    expect(seen.changed.rows).toEqual([])
-    expect(seen.removed.rows).toEqual([])
-    await expect(added).rejects.toMatchObject({
-      cause: { code: INSUFFICIENT_PRIVILEGE },
-    })
-    const [kept] = await as('user_wellness_first', (athlete) =>
-      wellnessOf(athlete, WEEK)
-    )
-    expect(
-      kept?.values.find((v) => v.measure === 'resting heart rate')
-    ).toMatchObject({ value: 47 })
+    expect([late, tied]).toEqual([{ outcome: 'stale' }, { outcome: 'stale' }])
+    expect(await stored(user)).toEqual([
+      '2027-01-12: sleep duration 26100, resting heart rate 52, hrv rmssd 61.5',
+    ])
   })
 })

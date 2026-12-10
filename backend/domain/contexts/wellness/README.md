@@ -38,7 +38,7 @@ Each value is a row of `wellness.measures`: the Athlete, the Provider and the At
 It answers how many values changed, so a later reader, such as Readiness, can tell whether anything moved.
 
 Two reads of the same days can cross, so the later one to commit is not always the newer.
-`wellness.fetches` keeps, per Athlete and Provider, when the newest fetch stored was sent; each write takes that row `FOR UPDATE` first, and one sent before it answers `stale` and stores nothing, so the caller asks again rather than leave an older answer over a newer one.
+`wellness.fetches` keeps, per Athlete and Provider, when the newest fetch stored was sent; each write takes that row `FOR UPDATE` first, and one sent before it, or at the same time, answers `stale` and stores nothing, so the caller asks again rather than leave an older answer over a newer one.
 `removeWellnessOfOtherAccounts` removes what another account at the same Provider sent, once the Athlete connects a different one, as [`providers`](../providers/README.md#connecting) does with Activities.
 
 [`providers`](../providers/README.md#wellness) brings it in from Intervals.icu: once with the Import, then each morning when the phone asks for an Update, until the night is in, and every night.
@@ -46,14 +46,15 @@ Two reads of the same days can cross, so the later one to commit is not always t
 ## Reading it
 
 `wellnessOf` answers the Athlete's days from one date to another, oldest first, each with its values, and leaves out a day with none.
+`hasMeasure` answers whether a Provider sent a measure for any day of a range, reading only the primary key, as the morning read asks on each Update.
 
 ## Keeping it the Athlete's own
 
 `wellness.measures` and `wellness.fetches` carry `athlete_id`, with the API's role holding `SELECT`, `INSERT`, and `UPDATE` of the value's own columns, and `DELETE` of a measure, each through a policy on `athletes.current_athlete_id()`, as [the backend README](../../../README.md#the-pattern-a-new-context-copies) shows.
 No query looks across Athletes, so `trainwise_jobs` holds nothing here.
-`wellness.integration.spec.ts` shows another Athlete reading none of it and changing none of it, through queries that forget to filter.
+[`athletes`' row-level security spec](../athletes/row-level-security.integration.spec.ts) checks both tables' policies with every other schema's.
 `wellnessEraser` deletes it when the Athlete erases their account, as [erasing an account](../../erasure/README.md) describes.
 
 ## Entry points
 
-`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording` and `Measure`.
+`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `hasMeasure`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording` and `Measure`.

@@ -56,8 +56,8 @@ const rowsOf = (
  * changes nothing. One statement whatever the number of days.
  *
  * It first holds the Athlete's watermark for the Provider FOR UPDATE, and
- * answers `stale`, writing nothing, when a fetch sent after this one was
- * stored already, so the caller asks again.
+ * answers `stale`, writing nothing, when a fetch sent after this one, or at
+ * the same time, was stored already, so the caller asks again.
  */
 export const recordWellnessFrom = async (
   { tx, athleteId }: AthleteScope,
@@ -65,9 +65,10 @@ export const recordWellnessFrom = async (
   fetch: WellnessFetch,
   days: readonly ProviderWellnessDay[]
 ): Promise<Recording> => {
+  // At the epoch, so the first fetch always moves it on.
   await tx
     .insert(fetches)
-    .values({ athleteId, provider: source.provider, fetchedAt: fetch.at })
+    .values({ athleteId, provider: source.provider, fetchedAt: new Date(0) })
     .onConflictDoNothing()
   const [held] = await tx
     .select({ fetchedAt: fetches.fetchedAt })
@@ -79,7 +80,8 @@ export const recordWellnessFrom = async (
       )
     )
     .for('update')
-  if (held !== undefined && held.fetchedAt > fetch.at)
+  // A tie is stale too: a Worker's clock moves only on I/O, so two fetches can carry the same time, and the loser fetches again.
+  if (held !== undefined && held.fetchedAt >= fetch.at)
     return { outcome: 'stale' }
   await tx
     .update(fetches)

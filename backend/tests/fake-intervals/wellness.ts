@@ -35,8 +35,6 @@ export const addFakeWellness = (
   athleteOf: (token: string) => string | undefined
 ): void => {
   let records: WellnessRecord[] | undefined
-  // The window of every list asked for, in order, as `oldest/newest`.
-  const listed: string[] = []
   // Holds the next list asked for until a test lets it go, as a slow answer would.
   let holding = false
   let held = 0
@@ -53,7 +51,6 @@ export const addFakeWellness = (
       return c.json({ error: 'forbidden' }, 403)
     const oldest = c.req.query('oldest') ?? ''
     const newest = c.req.query('newest') ?? '9999-12-31'
-    listed.push(`${oldest}/${newest}`)
     if (holding) {
       holding = false
       held += 1
@@ -122,5 +119,5 @@ export const addFakeWellness = (
     records = [after, ...current.filter((record) => record.id !== id)]
     return c.json(after)
   })
-  app.get('/_fake/wellness/requests', (c) => c.json({ listed, held }))
+  app.get('/_fake/wellness/requests', (c) => c.json({ held }))
 }

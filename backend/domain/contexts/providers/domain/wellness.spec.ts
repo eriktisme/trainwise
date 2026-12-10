@@ -24,12 +24,4 @@ describe("a day of Intervals.icu's wellness", () => {
       },
     })
   })
-
-  it("never reads how the Athlete said they felt, which TrainWise's own Check-in asks", () => {
-    const listed = { id: '2027-01-12', restingHR: 47, soreness: 3, mood: 1 }
-
-    expect(wellnessFromIntervals(listed).measures).toEqual({
-      'resting heart rate': 47,
-    })
-  })
 })

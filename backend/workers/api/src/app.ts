@@ -438,7 +438,13 @@ v1.get('/updates', updatesBudget, async (c) => {
       c.req.header(TIME_ZONE_HEADER)
     )
     // Intervals.icu sends no webhook when a watch syncs a night, so the phone asking is when this morning's is looked for.
-    await askForMorningWellness(scope, new Date())
+    await askForMorningWellness(
+      scope,
+      new Date(),
+      keptZone === 'not sent' || keptZone === 'refused'
+        ? undefined
+        : c.req.header(TIME_ZONE_HEADER)
+    )
     const page = await activityChangesAfter(
       scope,
       after.position,

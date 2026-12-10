@@ -17,7 +17,7 @@ export {
   recordWellnessFrom,
   removeWellnessOfOtherAccounts,
 } from './adapters/postgres'
-export { wellnessOf } from './queries/wellness'
+export { hasMeasure, wellnessOf } from './queries/wellness'
 
 /** Deletes every day of Wellness of an Athlete whose account is erased. */
 export const wellnessEraser = eraserOf(measures, fetches)

@@ -20,10 +20,10 @@ import {
 import {
   recordWellnessFrom,
   removeWellnessOfOtherAccounts,
+  hasMeasure,
   type WellnessWindow,
-  wellnessOf,
 } from '@/domain/contexts/wellness'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, knownTimeZone } from '@/domain/platform/time-zone'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { lastRecordedOf, messageIdFor, recordMessage } from '@/domain/outbox'
 import { eraserOf } from '@/domain/db/eraser'
@@ -257,26 +257,34 @@ export const MORNING_WELLNESS_EVERY_MS = 60 * 60 * 1000
  * for an Update does, at most once per MORNING_WELLNESS_EVERY_MS and only
  * until today's sleep is in, in case the webhook for the night was lost.
  * Nothing is asked without a working Connection, or for an Athlete with no
- * wellness from the last 14 days.
+ * sleep from the last 14 days, such as one whose device records none.
  */
 export const askForMorningWellness = async (
   athlete: AthleteScope,
-  now: Date
+  now: Date,
+  /** The zone the phone sent with this Update, when it is one, which saves reading the kept one. */
+  sentZone: string | undefined
 ): Promise<void> => {
   const connection = await connectionOf(athlete, INTERVALS)
   if (connection === undefined || connection.lostAt !== null) return
   // Without a zone from the phone, UTC, so the day asked about is one a night can already have ended in.
-  const today = dayIn(now, (await timeZoneOf(athlete)) ?? 'UTC')
-  const recent = await wellnessOf(athlete, {
-    from: new Date(Date.parse(today) - RECENT_WELLNESS_DAYS * DAY_MS)
-      .toISOString()
-      .slice(0, 10),
-    to: today,
-  })
-  // None lately is an Import whose history is still to come, which reads today anyway, or a watch that records none, which the nightly pass watches for.
-  if (recent.length === 0) return
-  const stored = recent.find(({ day }) => day === today)
-  if (stored?.values.some(({ measure }) => measure === 'sleep duration')) return
+  const zone =
+    (sentZone === undefined ? undefined : knownTimeZone(sentZone)) ??
+    (await timeZoneOf(athlete))
+  const today = dayIn(now, zone ?? 'UTC')
+  const sleep = (from: string) =>
+    hasMeasure(athlete, {
+      provider: INTERVALS,
+      measure: 'sleep duration',
+      from,
+      to: today,
+    })
+  if (await sleep(today)) return
+  const lately = new Date(Date.parse(today) - RECENT_WELLNESS_DAYS * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+  // No sleep lately is an Import whose history is still to come, which reads today anyway, or a device that records none, which the nightly pass watches for.
+  if (!(await sleep(lately))) return
   const hour = Math.floor(now.getTime() / MORNING_WELLNESS_EVERY_MS)
   await askForWellness(
     athlete,
@@ -686,6 +694,12 @@ export const syncIntervalsWellness = async (
           // Held, so a disconnect waits, and a Connection replaced since the fetch gets nothing from the old account.
           const held = await holdConnection(athlete, INTERVALS)
           if (held?.connectedAt.getTime() !== connectedAt.getTime())
+            return { outcome: 'replaced' as const }
+          // A year of an Import's history is for the Connection that Import was for, never one made since.
+          if (
+            history !== undefined &&
+            history.connectedAt !== held.connectedAt.toISOString()
+          )
             return { outcome: 'replaced' as const }
           const recorded = await recordWellnessFrom(
             athlete,

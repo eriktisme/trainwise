@@ -1,8 +1,8 @@
-import { and, asc, eq, gte, lte } from 'drizzle-orm'
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
-import type { WellnessDay } from '../domain/wellness'
+import type { Measure, WellnessDay } from '../domain/wellness'
 import { measures } from '../adapters/tables'
 
 /** The Athlete's Wellness of each day from `from` to `to`, both included, oldest first; a day with none is left out. */
@@ -35,4 +35,35 @@ export const wellnessOf = async (
     days.set(day, values)
   }
   return [...days].map(([day, values]) => ({ day, values }))
+}
+
+/** Whether a Provider sent the Athlete any of `measure` for a day from `from` to `to`, both included; it reads the primary key only. */
+export const hasMeasure = async (
+  { tx, athleteId }: AthleteScope,
+  {
+    provider,
+    measure,
+    from,
+    to,
+  }: {
+    readonly provider: string
+    readonly measure: Measure
+    readonly from: string
+    readonly to: string
+  }
+): Promise<boolean> => {
+  const [row] = await tx
+    .select({ found: sql<boolean>`true` })
+    .from(measures)
+    .where(
+      and(
+        eq(measures.athleteId, athleteId),
+        eq(measures.provider, provider),
+        gte(measures.day, from),
+        lte(measures.day, to),
+        eq(measures.measure, measure)
+      )
+    )
+    .limit(1)
+  return row !== undefined
 }
