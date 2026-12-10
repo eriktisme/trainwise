@@ -54,6 +54,7 @@ const toRow = (activity: Activity): typeof schema.activities.$inferInsert => ({
   best20MinutePower: activity.best20MinutePower ?? null,
   paceByHeartRate: activity.paceByHeartRate ?? null,
   effort: activity.effort ?? null,
+  question: activity.question ?? null,
 })
 
 const ATHLETE_PROFILE_ID = 1
