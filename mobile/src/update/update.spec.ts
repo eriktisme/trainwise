@@ -393,19 +393,19 @@ describe('what is on the watch and what was missed, on the phone', () => {
   })
 })
 
+const raceWeek = (goalEventId: string, date: string) => ({
+  goalEventId,
+  date,
+  daysToGo: 4,
+  expectedMinutes: 50,
+  pacing: [],
+  taper: [],
+  fuelling: [{ code: 'breakfast', when: 'morning', params: {} }],
+})
+
 describe('Race Weeks on the phone', () => {
   const TEN_K = '0193a1b2-0000-7000-8000-0000000000f1'
   const HALF = '0193a1b2-0000-7000-8000-0000000000f2'
-  const raceWeek = (goalEventId: string, date: string) => ({
-    goalEventId,
-    date,
-    daysToGo: 4,
-    expectedMinutes: 50,
-    pacing: [],
-    taper: [],
-    fuelling: [{ code: 'breakfast', when: 'morning', params: {} }],
-  })
-
   it('keeps the ticks of a running Race Week through an Update, forgets one that ended, and leaves them when a page says nothing', async () => {
     const db = openDatabase()
     const { fetchPage } = api(

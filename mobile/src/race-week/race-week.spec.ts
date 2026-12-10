@@ -51,6 +51,8 @@ const ride = (overrides: Partial<Pacing> = {}): Pacing => ({
   ...overrides,
 })
 
+const notes = (pacing: Pacing) => describePacing(pacing)?.notes.join(' ')
+
 const CONFIRM = {
   pain: '0193f6c2-0000-7000-8000-000000000001',
   reportedOn: '2026-12-10',
@@ -125,7 +127,6 @@ describe('a Pacing Plan', () => {
   })
 
   it('says when a stretch ride sits in a harder band than its minimum', () => {
-    const notes = (pacing: Pacing) => describePacing(pacing)?.notes.join(' ')
     expect(notes(ride({ beyondMinimumBand: true }))).toContain('harder band')
     expect(notes(ride())).not.toContain('harder band')
   })

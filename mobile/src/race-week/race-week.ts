@@ -47,10 +47,14 @@ export const homeRaceWeek = (
   names: ReadonlyMap<string, string>,
   today: string
 ): HomeRaceWeek | undefined => {
-  // Hermes has no toSorted, and filter has already copied.
-  const [soonest] = weeks
+  // Hermes has no toSorted, so the soonest is picked rather than sorted.
+  const soonest = weeks
     .filter(({ date }) => runsToday(date, today))
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .reduce<(typeof weeks)[number] | undefined>(
+      (best, week) =>
+        best === undefined || week.date < best.date ? week : best,
+      undefined
+    )
   if (soonest === undefined) return undefined
   return {
     goalEventId: soonest.goalEventId,
