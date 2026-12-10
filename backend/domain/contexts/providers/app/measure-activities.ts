@@ -11,7 +11,7 @@ import {
   askIntervals,
   type IntervalsAnswer,
 } from './ask-intervals'
-import type { IntervalsActivitiesApi } from './import'
+import type { IntervalsActivitiesApi, RequestBudget } from './import'
 
 export interface IntervalsMeasuresApi {
   /** Each ride's best 20-minute power between two local days, both included, by its Intervals.icu ID. */
@@ -28,7 +28,13 @@ export interface IntervalsMeasuresApi {
   }) => Promise<IntervalsAnswer<IntervalsStreams | null>>
 }
 
+/** The request budget's background lane, which also says when its daily share has room for a whole message. */
+export interface BackgroundBudget extends RequestBudget {
+  readonly roomAt: (requests: number) => Promise<number>
+}
+
 export interface MeasureActivitiesPorts extends AskIntervalsPorts {
+  readonly budget: BackgroundBudget
   readonly intervals: Pick<IntervalsActivitiesApi, 'listActivities'> &
     IntervalsMeasuresApi
   /** The newest Activities still to be measured, as the Athlete. */
@@ -44,6 +50,8 @@ export interface MeasureActivitiesPorts extends AskIntervalsPorts {
 export const MEASURED_AT_ONCE = 100
 // A run's streams are a request each, so a message asks for this many at most.
 export const STREAMS_AT_ONCE = 10
+// The most one message sends: a list, a set of power curves and the streams.
+const REQUESTS_AT_ONCE = STREAMS_AT_ONCE + 2
 // Analytics looks back a year at most, so an older run's streams would never be shown.
 const PACE_WITHIN_MS = 366 * 24 * 60 * 60 * 1000
 
@@ -98,6 +106,13 @@ export const measureActivities = async (
   const waiting = await ports.toMeasure(MEASURED_AT_ONCE + 1)
   const batch = batchOf(waiting, now)
   if (batch.length === 0) return { outcome: 'measured', more: false }
+  // Only what is written at the end counts, so a message the share would stop part-way never starts.
+  const roomAt = await ports.budget.roomAt(REQUESTS_AT_ONCE)
+  if (roomAt > now)
+    return {
+      outcome: 'unavailable',
+      retryAfterSeconds: Math.ceil((roomAt - now) / 1000),
+    }
   const span = spanOf(batch)
   const listed = await askIntervals(
     ports,

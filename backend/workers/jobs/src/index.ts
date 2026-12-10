@@ -14,6 +14,7 @@ import {
   type WebhookEvent,
   type ImportEnd,
   importIntervalsHistory,
+  type BackgroundBudget,
   type IntervalsConnected,
   type RequestBudget,
 } from '@/domain/contexts/providers'
@@ -97,10 +98,11 @@ const intervalsBudget = (env: JobsEnv): RequestBudget => {
 }
 
 // The same budget's background lane, for measuring, which nobody waits on.
-const measuringBudget = (env: JobsEnv): RequestBudget => {
+const measuringBudget = (env: JobsEnv): BackgroundBudget => {
   const budget = env.INTERVALS_BUDGET.getByName('intervals')
   return {
     reserve: (longestWaitMs) => budget.reserveBackground(longestWaitMs),
+    roomAt: (requests) => budget.backgroundRoomAt(requests),
     pauseUntil: (at) => budget.pauseUntil(at),
   }
 }

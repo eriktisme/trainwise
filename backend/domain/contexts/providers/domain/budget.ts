@@ -110,6 +110,12 @@ const windowsOf = (limits: RequestLimits) => ({
   },
 })
 
+const shareOf = (background: BackgroundLimits): Window => ({
+  limit: background.perDay,
+  windowMs: DAY_MS,
+  bucketMs: QUARTER_HOUR_MS,
+})
+
 const after = (last: number | null, perSecond: number, now: number) =>
   last === null ? now : last + Math.ceil(SECOND_MS / perSecond)
 
@@ -178,11 +184,7 @@ export const reserveBackground = (
   background: BackgroundLimits = BACKGROUND_LIMITS
 ): { readonly at: number; readonly state: BudgetState } => {
   const { minute, quarter } = windowsOf(limits)
-  const share: Window = {
-    limit: background.perDay,
-    windowMs: DAY_MS,
-    bucketMs: QUARTER_HOUR_MS,
-  }
+  const share = shareOf(background)
   const minutes = overlapping(state.minutes, now, minute)
   const quarters = overlapping(state.quarters, now, quarter)
   const shared = overlapping(state.background.quarters, now, share)
@@ -212,6 +214,25 @@ export const reserveBackground = (
       },
     },
   }
+}
+
+/** When the background lane's daily share has room for `requests` more: `now`, or once enough of it is a day old. */
+export const backgroundRoomAt = (
+  state: BudgetState,
+  now: number,
+  requests: number,
+  background: BackgroundLimits = BACKGROUND_LIMITS
+): number => {
+  const share = shareOf(background)
+  const inWindow = overlapping(state.background.quarters, now, share)
+  let count = inWindow.reduce((sum, bucket) => sum + bucket.count, 0)
+  let at = now
+  for (const bucket of inWindow) {
+    if (count + requests <= share.limit) break
+    count -= bucket.count
+    at = bucket.start + share.bucketMs + share.windowMs
+  }
+  return at
 }
 
 /** Holds every later reservation back until `until`, after Intervals.icu answered 429. */

@@ -4,6 +4,7 @@ import {
   type BudgetState,
   EMPTY_BUDGET,
   pauseBudget,
+  backgroundRoomAt,
   reserveBackgroundRequest,
   reserveRequest,
   reserveRequestWithin,
@@ -43,6 +44,11 @@ export class IntervalsBudget extends DurableObject<Env> {
     )
     this.ctx.storage.kv.put(STATE, state)
     return at
+  }
+
+  /** When the background lane's daily share has room for that many more requests. */
+  backgroundRoomAt(requests: number): number {
+    return backgroundRoomAt(this.read(), Date.now(), requests)
   }
 
   pauseUntil(at: number): void {
