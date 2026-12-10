@@ -29,7 +29,7 @@ export const CheckIn = z.object({
   day: z.iso.date(),
   /** At least one, in the order the phone asks them; the phone skips one it has no words for. */
   questions: z.array(EngineWord).min(1).max(10),
-  /** The parts of Readiness in doubt, each `off` or `missing`, which the phone may word as why it asks. */
+  /** The parts of Readiness measured off, each with `why` `off`, which the phone may word as why it asks. */
   doubts: z.array(z.object({ part: EngineWord, why: EngineWord })).max(20),
   /** The Athlete's answer to each question answered so far. */
   answers: z

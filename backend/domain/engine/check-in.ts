@@ -24,10 +24,10 @@ const SPEAKS_TO: Readonly<
   'perceived-readiness': ['resting-heart-rate', 'hrv'],
 }
 
-/** Why a part is in doubt: off its Usual Range, or not measured today against one. */
+/** A part of Readiness in doubt: off its Usual Range. */
 export type DoubtfulPart = {
   readonly part: ReadinessPartName
-  readonly why: 'off' | 'missing'
+  readonly why: 'off'
 }
 
 export interface CheckIn {
@@ -39,15 +39,14 @@ export interface CheckIn {
 
 const OFF_CODES: ReadonlySet<string> = new Set(['off', 'far-off'])
 
+// Only a part measured off: a missing part alone is not enough for an answer to change anything.
 const doubtsOf = (readiness: Readiness): DoubtfulPart[] =>
-  readiness.parts.flatMap(({ part, quality }): DoubtfulPart[] =>
+  readiness.parts.flatMap(({ part }): DoubtfulPart[] =>
     readiness.reasons.some(
       ({ code, params }) => OFF_CODES.has(code) && params.part === part
     )
       ? [{ part, why: 'off' }]
-      : quality === 'today'
-        ? []
-        : [{ part, why: 'missing' }]
+      : []
   )
 
 const covers = (
@@ -81,7 +80,7 @@ const withAnswers = (
  * The Check-in to ask today, or null to ask nothing: only on a day with a
  * hard or long Workout, no Goal Event and no Restriction, while Readiness
  * is judged but neither easy only nor clear, and only the questions about
- * the parts in doubt, when answering them worse could move today's word.
+ * the parts measured off, when answering them worse could move today's word.
  */
 export const checkInFor = (input: CheckInInput): CheckIn | null => {
   const today = dayNumber(input.readiness.today)

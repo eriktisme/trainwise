@@ -6,12 +6,17 @@ import type {
 } from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
 
+/** An answer with when the Athlete made it, so an older one arriving from another phone never replaces it. */
+export interface StoredAnswer extends CheckInAnswered {
+  readonly answeredAt: string
+}
+
 /** One day's Check-in as kept; no questions means the day was decided and nothing asked. */
 export interface StoredCheckIn {
   readonly day: string
   readonly questions: readonly CheckInQuestion[]
   readonly doubts: readonly DoubtfulPart[]
-  readonly answers: readonly CheckInAnswered[]
+  readonly answers: readonly StoredAnswer[]
 }
 
 export interface CheckInStore {
@@ -23,7 +28,7 @@ export interface CheckInStore {
   /** Replaces the answers; a Pain Report's ID replaces the one kept, and null keeps it. */
   readonly answer: (
     day: string,
-    answers: readonly CheckInAnswered[],
+    answers: readonly StoredAnswer[],
     painId: string | null
   ) => Promise<void>
 }
@@ -105,18 +110,22 @@ export const recordCheckIn = async <Pain extends { readonly id: string }>(
     return given.pain === undefined
       ? refused(why ?? 'check-in not found')
       : { status: 'accepted' }
-  // In the order asked, each the newest answer given.
-  const answers = stored.questions.flatMap((question) => {
-    const answered =
-      given.answers.find((each) => each.question === question) ??
-      stored.answers.find((each) => each.question === question)
-    return answered === undefined ? [] : [{ question, answer: answered.answer }]
+  const answeredAt = madeAt.toISOString()
+  // In the order asked, each the answer made last, wherever it was made.
+  const answers = stored.questions.flatMap((question): StoredAnswer[] => {
+    const kept = stored.answers.find((each) => each.question === question)
+    const fresh = given.answers.find((each) => each.question === question)
+    return fresh !== undefined &&
+      (kept === undefined || kept.answeredAt <= answeredAt)
+      ? [{ question, answer: fresh.answer, answeredAt }]
+      : kept === undefined
+        ? []
+        : [kept]
   })
   // The same answers again change nothing.
-  if (
-    given.pain !== undefined ||
-    JSON.stringify(answers) !== JSON.stringify(stored.answers)
-  )
+  const said = (kept: readonly StoredAnswer[]) =>
+    JSON.stringify(kept.map(({ question, answer }) => [question, answer]))
+  if (given.pain !== undefined || said(answers) !== said(stored.answers))
     await ports.checkIns.answer(given.day, answers, given.pain?.id ?? null)
   return { status: 'accepted' }
 }

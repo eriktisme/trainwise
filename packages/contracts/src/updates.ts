@@ -19,6 +19,9 @@ import { SeasonPlans } from './season-plans'
 import { ThresholdProposal, Thresholds } from './thresholds'
 import { WorkoutOptions } from './workout-options'
 
+/** The query parameter, `?foreground=1`, an Update carries only while the app is in front, so it may decide today's Check-in before the night has arrived. */
+export const FOREGROUND_PARAMETER = 'foreground'
+
 /** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
 export const TIME_ZONE_HEADER = 'Time-Zone'
 

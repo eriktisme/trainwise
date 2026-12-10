@@ -3,8 +3,11 @@ import type {
   GoalEvent,
   Interruption,
   PlanInput,
+  ReadinessInput,
   RecentActivity,
   SportThresholds,
+  WellnessMeasure,
+  WellnessReading,
 } from './inputs'
 import type { SeasonPlan, Week, Workout } from './plan'
 
@@ -108,3 +111,81 @@ export const trainingOf = (plan: SeasonPlan) =>
 
 export const codesOf = (reasons: readonly { code: string }[]): string[] =>
   reasons.map((each) => each.code)
+
+export const READINESS_DAY = '2027-03-01'
+/** The day this many days before `READINESS_DAY`. */
+export const readinessDayBefore = (days: number) =>
+  dayOf(dayNumber(READINESS_DAY) - days)
+const before = readinessDayBefore
+
+// Sleep about 7 hours, a resting heart rate about 50 and HRV about 65, each varying a little from day to day.
+const USUAL: Readonly<Record<WellnessMeasure, [number, number]>> = {
+  'sleep duration': [7 * 3600, 1800],
+  'resting heart rate': [50, 2],
+  'hrv rmssd': [65, 5],
+  'hrv sdnn': [80, 6],
+}
+const WAVE = [-1, -0.5, 0, 0.5, 1]
+
+export const wellnessReading = (
+  back: number,
+  measure: WellnessMeasure,
+  value: number,
+  provider = 'intervals.icu'
+): WellnessReading => ({
+  day: before(back),
+  measure,
+  value,
+  provider,
+  plausible: true,
+})
+
+const wellnessHistory = (
+  measure: WellnessMeasure,
+  days = 42,
+  provider?: string
+): WellnessReading[] =>
+  Array.from({ length: days }, (_, i) =>
+    wellnessReading(
+      i + 1,
+      measure,
+      USUAL[measure][0] + USUAL[measure][1] * (WAVE[i % WAVE.length] ?? 0),
+      provider
+    )
+  )
+
+const MEASURED: readonly WellnessMeasure[] = [
+  'sleep duration',
+  'resting heart rate',
+  'hrv rmssd',
+]
+
+/** For Readiness: an Athlete with six weeks of usual days and Form; `today` sets this morning's values, the usual middle otherwise. */
+export const readinessOf = ({
+  today = {},
+  measures = MEASURED,
+  days = 42,
+  formToday = 0,
+}: {
+  today?: Partial<Record<WellnessMeasure, number | null>>
+  measures?: readonly WellnessMeasure[]
+  days?: number
+  formToday?: number
+} = {}): ReadinessInput => ({
+  today: READINESS_DAY,
+  wellness: measures.flatMap((measure) => {
+    const value =
+      today[measure] === undefined ? USUAL[measure][0] : today[measure]
+    return [
+      ...wellnessHistory(measure, days),
+      ...(value === null ? [] : [wellnessReading(0, measure, value)]),
+    ]
+  }),
+  form: [
+    { day: before(1), form: formToday },
+    ...Array.from({ length: 42 }, (_, i) => ({
+      day: before(i + 2),
+      form: 5 * (WAVE[i % WAVE.length] ?? 0),
+    })),
+  ],
+})

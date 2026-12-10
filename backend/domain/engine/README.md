@@ -472,7 +472,7 @@ The [`wellness`](../contexts/wellness/README.md#readiness) context stores each R
   A long night, a high HRV or a low resting heart rate never counts against the Athlete.
   It is far off when it sits beyond the range's edge by more than half the range's width.
 - **Held.** A resting heart rate or HRV off on each of the last 3 days, today included and against today's Usual Range, is held.
-- **Feeling worse.** A Check-in answer worse than usual, or soreness that hurts, counts as one part off, with `felt-worse`; it is never far off or held, so how the Athlete feels confirms what was measured and never decides alone.
+- **Feeling worse.** Answers worse than usual, or soreness that hurts, together count as one more part off, however many say so, and only beside a part measured off, each with `felt-worse`; never far off or held, so how the Athlete feels confirms what was measured and never decides alone or counts twice.
   An answer as usual or better counts for nothing, so feeling fine never lifts what was measured, and answers never make a judgement when there is too little to judge.
 - **The judgement.** `easy-only` with a held part, three parts off, or two far off; `go-easier` with two parts off, or a resting heart rate, HRV or Form far off; `ready` otherwise, since one sign alone, which one day in ten brings by chance, is not enough.
   One far-short night alone stays `ready`, by the owner's choice: sleep goes easier only with a second part off.
@@ -492,14 +492,14 @@ Its input is what today's Readiness is judged from, today's Workouts of the appr
 - **A day it matters.** Only with a hard or long Workout today, since an easy one is easy whatever the answer.
   Never on a rest day, on a Goal Event's day, which the Athlete has trained toward and races whatever the morning says, or under any Restriction, from an Interruption or from pain, since that already keeps today easy.
 - **Readiness unclear.** Only while Readiness is judged and is `ready` or `go-easier`: with too little to judge an answer judges nothing, and `easy-only` cannot ease further.
-- **The parts in doubt.** A part is in doubt when it is off, or not measured today against a Usual Range.
+- **The parts in doubt.** A part is in doubt when it is measured off; a part only missing is not, since an answer adds to a part measured off and never stands in for one.
   Each question speaks to some parts: energy to sleep, soreness and motivation to Form, the load the Athlete carries, and perceived readiness to resting heart rate and HRV.
   Only the questions about a part in doubt are asked.
-- **Could change today.** It asks only when answering every one of those questions worse would move today's word, from `ready` to `go-easier` or from `go-easier` to `easy-only`, so a day with one part missing and nothing off, or one far off that already decided, asks nothing.
+- **Could change today.** It asks only when answering every one of those questions worse would move today's word, from `ready` to `go-easier` or from `go-easier` to `easy-only`, so a day with nothing off, or one far off that already decided, asks nothing.
   The word is what changes today's Workout, through the Proposal that eases a day from Readiness (#177), and soreness that hurts reaches the pain rule whatever the word.
 - **Once a day.** The engine decides for one day; the [`wellness`](../contexts/wellness/README.md#check-ins) context keeps each decision, so it is made once a day.
 
-Its answer is null, or the questions with the doubts behind them, each a part and `off` or `missing`.
+Its answer is null, or the questions with the doubts behind them, each a part and `off`.
 Its questions never name an illness or ask about one: each asks how the Athlete feels against how they usually do.
 `golden/plans/check-ins.txt` lists the mornings each Synthetic Athlete would be asked, as [Golden scenarios](#golden-scenarios) describes.
 
@@ -638,7 +638,7 @@ The fingerprint covers it like a plan, since a stored Readiness names the engine
 
 `golden/check-ins.ts` renders into `golden/plans/check-ins.txt` the mornings of the same 24 Weeks each Synthetic Athlete would be asked a Check-in, with the sessions they did that day as its Workouts, the doubts and the questions, and how many mornings it asked of those with a hard or long Workout, so a change in how often it asks is seen in review.
 `freeze-readiness.ts` froze the kind of each session beside the Wellness, from its name, so an easy run the roster runs a little hard is still easy.
-It asks on few mornings: 23 of 161 for `two-event`, about one a week, down to 4 for `novice`, which has few hard or long days.
+It asks on few mornings: 21 of 161 for `two-event`, about one a week, 18 for `time-crunched`, 10 for `rising` and 3 for `novice`, which has few hard or long days.
 The fingerprint covers it too.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.

@@ -11,13 +11,13 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import type {
-  CheckInAnswered,
   CheckInQuestion,
   DoubtfulPart,
   Readiness,
   ReadinessInput,
 } from '@/domain/engine'
 
+import type { StoredAnswer } from '../app/check-ins'
 import { MEASURES } from '../domain/wellness'
 
 // Grants, policies and FORCE are in the wellness_access migration, which drizzle-kit cannot write.
@@ -127,7 +127,7 @@ export const checkIns = wellnessSchema
         .notNull(),
       doubts: jsonb('doubts').$type<readonly DoubtfulPart[]>().notNull(),
       answers: jsonb('answers')
-        .$type<readonly CheckInAnswered[]>()
+        .$type<readonly StoredAnswer[]>()
         .notNull()
         .default([]),
       // The Pain Report soreness that hurts made, last; planning keeps it.

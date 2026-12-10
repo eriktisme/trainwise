@@ -166,7 +166,8 @@ Its `day` says which day it is for, so the phone shows one kept from an earlier 
 `wellness` comes beside it, the Athlete's Wellness of the 7 days up to that day, oldest first, each value with its measure, Provider and whether it is plausible, for the week of each part the Readiness screen shows.
 A part, reason, quality or measure is any short word, so a new one never stops an older phone's Update; the phone skips one it has no words for.
 A Check-in's answer is a part of its own, named for its question, such as `energy`, with its `answer` and no value, and an answer worse than usual adds the reason `felt-worse`.
-`checkIn` comes beside them, today's Check-in while it has questions, or null when none is asked today, with its `day`, the last day it may be answered, its `questions` in the order to ask them, the `doubts` behind them, each a part and `off` or `missing`, and the `answers` so far; its questions and doubts are any short word too.
+A phone asks with `?foreground=1` only while the app is in front, never from its background task, since only the Athlete opening the app may decide today's Check-in before last night's sleep has arrived; a background Update at 02:00 decides nothing.
+`checkIn` comes beside them, today's Check-in while it has questions, or null when none is asked today, with its `day`, the last day it may be answered, its `questions` in the order to ask them, the `doubts` behind them, each a part measured `off`, and the `answers` so far; its questions and doubts are any short word too.
 All three are absent from other pages and from an older API, which leave what the phone has.
 
 `painReports` come whole on every page too, a `PainReport` each, the payload with the Athlete's own day: those of the last four weeks, which reach every earlier report the pain rule can carry on or count as lasting a week.

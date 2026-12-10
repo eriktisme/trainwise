@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import type { CheckInInput, ReadinessInput } from '@/domain/engine'
+import { READINESS_DAY, readinessOf } from '@/domain/engine/examples'
 
 import {
   type CheckInStore,
   recordCheckIn,
   type StoredCheckIn,
 } from './check-ins'
-import { readinessToday, type ReadinessPorts } from './readiness'
+import { readinessToday } from './readiness'
 
-const DAY = '2027-03-01'
+const DAY = READINESS_DAY
 
-const memoryCheckIns = (kept: StoredCheckIn[] = []): CheckInStore => ({
+const memoryCheckIns = (kept: StoredCheckIn[]): CheckInStore => ({
   on: async (day) => kept.find((each) => each.day === day),
   decide: async ({ day, questions, doubts, answers }) => {
     const found = kept.find((each) => each.day === day)
@@ -33,55 +34,57 @@ const asked = (): StoredCheckIn => ({
   answers: [],
 })
 
-const PAIN = {
-  id: 'pain',
-  area: 'knee',
-  severity: 'mild',
-  changesMovement: false,
-} as const
+// Made in Amsterdam, an hour ahead of UTC, so 23:30 UTC is already the next day there.
+const answer = (
+  kept: StoredCheckIn[],
+  answers: Parameters<typeof recordCheckIn>[1]['answers'],
+  madeAt: string,
+  reported: string[] = []
+) =>
+  recordCheckIn(
+    {
+      checkIns: memoryCheckIns(kept),
+      reportPain: async ({ id }: { id: string }) => {
+        reported.push(id)
+      },
+      timeZone: 'Europe/Amsterdam',
+    },
+    {
+      day: DAY,
+      answers,
+      ...(answers.some(({ answer: a }) => a === 'it-hurts')
+        ? { pain: { id: 'pain' } }
+        : {}),
+    },
+    new Date(`${DAY}T${madeAt}Z`)
+  )
 
-const answering = (kept: StoredCheckIn[], reported: string[] = []) => ({
-  checkIns: memoryCheckIns(kept),
-  reportPain: async (pain: { id: string }) => {
-    reported.push(pain.id)
-  },
-  timeZone: 'Europe/Amsterdam',
-})
+const said = (kept: StoredCheckIn[]) =>
+  kept[0]?.answers.map(({ question, answer: a }) => `${question} ${a}`)
 
 describe('answering a Check-in', () => {
-  it('keeps each answer made before its day ended where the Athlete is, with those given before', async () => {
+  it('keeps each answer made last, with those given before, from either phone', async () => {
     const kept = [asked()]
 
-    const late = await recordCheckIn(
-      answering(kept),
-      { day: DAY, answers: [{ question: 'energy', answer: 'worse' }] },
-      new Date('2027-03-01T22:30:00Z')
-    )
-    const merged = await recordCheckIn(
-      answering(kept),
-      { day: DAY, answers: [{ question: 'soreness', answer: 'usual' }] },
-      new Date('2027-03-01T22:50:00Z')
-    )
+    await answer(kept, [{ question: 'energy', answer: 'worse' }], '22:30:00')
+    await answer(kept, [{ question: 'soreness', answer: 'usual' }], '22:40:00')
+    await answer(kept, [{ question: 'energy', answer: 'better' }], '22:00:00')
 
-    expect([late.status, merged.status]).toEqual(['accepted', 'accepted'])
-    expect(kept[0]?.answers).toEqual([
-      { question: 'energy', answer: 'worse' },
-      { question: 'soreness', answer: 'usual' },
-    ])
+    expect(said(kept)).toEqual(['energy worse', 'soreness usual'])
   })
 
-  it('refuses an answer made after its day, or to a question not asked, with a reason the phone shows', async () => {
+  it('refuses an answer made after its day where the Athlete is, or to a question not asked, with a reason the phone shows', async () => {
     const kept = [asked()]
 
-    const expired = await recordCheckIn(
-      answering(kept),
-      { day: DAY, answers: [{ question: 'energy', answer: 'worse' }] },
-      new Date('2027-03-01T23:30:00Z')
+    const expired = await answer(
+      kept,
+      [{ question: 'energy', answer: 'worse' }],
+      '23:30:00'
     )
-    const unasked = await recordCheckIn(
-      answering(kept),
-      { day: DAY, answers: [{ question: 'motivation', answer: 'worse' }] },
-      new Date('2027-03-01T08:00:00Z')
+    const unasked = await answer(
+      kept,
+      [{ question: 'motivation', answer: 'worse' }],
+      '08:00:00'
     )
 
     expect(expired).toEqual({
@@ -90,94 +93,79 @@ describe('answering a Check-in', () => {
       message: expect.any(String),
     })
     expect(unasked).toMatchObject({ reason: 'question not asked' })
-    expect(kept[0]?.answers).toEqual([])
+    expect(said(kept)).toEqual([])
   })
 
   it('passes soreness that hurts to the pain rule, even once the Check-in has expired', async () => {
     const reported: string[] = []
 
-    const answer = await recordCheckIn(
-      answering([asked()], reported),
-      {
-        day: DAY,
-        answers: [{ question: 'soreness', answer: 'it-hurts' }],
-        pain: PAIN,
-      },
-      new Date('2027-03-02T09:00:00Z')
+    const late = await answer(
+      [asked()],
+      [{ question: 'soreness', answer: 'it-hurts' }],
+      '23:30:00',
+      reported
     )
 
-    expect(answer.status).toBe('accepted')
+    expect(late.status).toBe('accepted')
     expect(reported).toEqual(['pain'])
   })
 })
 
-// Every part usual for three weeks, then this morning's HRV a little low, which one answer could tip.
-const borderline = (sleptToday: boolean): ReadinessInput['wellness'] =>
-  Array.from({ length: 22 }, (_, i) => {
-    const day = new Date(Date.parse(DAY) - (21 - i) * 86_400_000)
-      .toISOString()
-      .slice(0, 10)
-    const reading = (measure: 'sleep duration' | 'hrv rmssd', value: number) =>
-      ({ day, measure, value, provider: 'intervals', plausible: true }) as const
-    return [
-      ...(i === 21 && !sleptToday
-        ? []
-        : [reading('sleep duration', 26_000 + (i % 4) * 600)]),
-      reading('hrv rmssd', i === 21 ? 58 : 60 + (i % 5)),
-    ]
-  }).flat()
-
-const deciding = (
-  kept: StoredCheckIn[],
-  wellness: ReadinessInput['wellness'],
-  day: Omit<CheckInInput, 'readiness'>
-): ReadinessPorts => ({
-  store: { storedOn: async () => undefined, store: async () => undefined },
-  wellnessOf: async () =>
-    [...new Set(wellness.map(({ day: on }) => on))].map((on) => ({
-      day: on,
-      values: wellness
-        .filter((each) => each.day === on)
-        .map(({ measure, value, provider, plausible }) => ({
-          measure,
-          value,
-          provider,
-          plausible,
-          unit: '',
-        })),
-    })),
-  loadsBetween: async () => [],
-  checkIns: memoryCheckIns(kept),
-  checkInDay: async () => day,
-})
-
-const HARD_DAY = {
-  workouts: [{ kind: 'hard' as const }],
-  interruptions: [],
-  painReports: [],
+// This morning's HRV a little low, one part off an answer could tip, with or without last night's sleep in.
+const morning = (slept: boolean): ReadinessInput => {
+  const input = readinessOf({ today: { 'hrv rmssd': 58 } })
+  return {
+    ...input,
+    wellness: input.wellness.filter(
+      ({ day, measure }) => slept || day !== DAY || measure !== 'sleep duration'
+    ),
+  }
 }
-const MORNING = { now: new Date(`${DAY}T07:00:00Z`), timeZone: 'UTC' }
+
+const decide = (
+  kept: StoredCheckIn[],
+  input: ReadinessInput,
+  deciding: 'night-arrived' | 'app-opened'
+) =>
+  readinessToday(
+    {
+      store: { storedOn: async () => undefined, store: async () => undefined },
+      wellnessOf: async () =>
+        [...new Set(input.wellness.map(({ day }) => day))].map((day) => ({
+          day,
+          values: input.wellness
+            .filter((each) => each.day === day)
+            .map((each) => ({ ...each, unit: '' })),
+        })),
+      loadsBetween: async () => [],
+      checkIns: memoryCheckIns(kept),
+      checkInDay: async (): Promise<Omit<CheckInInput, 'readiness'>> => ({
+        workouts: [{ kind: 'hard' }],
+        interruptions: [],
+        painReports: [],
+      }),
+    },
+    { now: new Date(`${DAY}T07:00:00Z`), timeZone: 'UTC', deciding }
+  )
 
 describe('deciding a Check-in', () => {
-  it('waits for the night, unless the app opens first, then keeps what it decided for the day', async () => {
+  it('leaves the day open through a background Update before the night, then asks once the night arrives, and keeps that', async () => {
     const kept: StoredCheckIn[] = []
 
-    const noNight = await readinessToday(
-      deciding(kept, borderline(false), HARD_DAY),
-      { ...MORNING, deciding: 'night-arrived' }
-    )
-    const night = await readinessToday(
-      deciding(kept, borderline(true), HARD_DAY),
-      { ...MORNING, deciding: 'night-arrived' }
-    )
-    const restDay = await readinessToday(
-      deciding(kept, borderline(true), { ...HARD_DAY, workouts: [] }),
-      { ...MORNING, deciding: 'app-opened' }
-    )
+    const overnight = await decide(kept, morning(false), 'night-arrived')
+    const night = await decide(kept, morning(true), 'night-arrived')
+    const opened = await decide(kept, readinessOf(), 'app-opened')
 
-    expect(noNight.checkIn).toBeUndefined()
+    expect(overnight.checkIn).toBeUndefined()
     expect(night.checkIn?.questions).toContain('perceived-readiness')
-    expect(restDay.checkIn).toEqual(night.checkIn)
-    expect(kept).toHaveLength(1)
+    expect(opened.checkIn).toEqual(night.checkIn)
+  })
+
+  it('never keeps a decision made with too little to judge', async () => {
+    const kept: StoredCheckIn[] = []
+
+    await decide(kept, readinessOf({ measures: [] }), 'app-opened')
+
+    expect(kept).toEqual([])
   })
 })

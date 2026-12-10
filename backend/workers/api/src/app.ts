@@ -16,6 +16,7 @@ import {
   type ImportProgress,
   type IntervalsConnection,
   IntervalsRefusal,
+  FOREGROUND_PARAMETER,
   TIME_ZONE_HEADER,
   UpdatePage,
 } from '@repo/contracts'
@@ -478,8 +479,11 @@ v1.get('/updates', updatesBudget, async (c) => {
             keptZone === 'not sent' || keptZone === 'refused'
               ? undefined
               : knownTimeZone(c.req.header(TIME_ZONE_HEADER) ?? ''),
-          // Opening the app decides today's Check-in when the night has not.
-          deciding: 'app-opened',
+          // Opening the app in front decides today's Check-in when the night has not; a background Update waits for the night.
+          deciding:
+            c.req.query(FOREGROUND_PARAMETER) === '1'
+              ? 'app-opened'
+              : 'night-arrived',
         })
       : null
     return {

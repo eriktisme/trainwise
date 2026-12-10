@@ -321,43 +321,30 @@ const sourceOf = (
     : { measure: chosen.measure, provider: chosen.provider }
 }
 
-// What feels worse counts as one part off, never far or held: it confirms what was measured, and never stands alone as far off.
-const answersOf = (input: ReadinessInput, today: number): Judged[] =>
+// Each answer is a part of its own, shown with the answer, judged by `judgeReadiness` as a whole.
+const answerPartsOf = (input: ReadinessInput, today: number): ReadinessPart[] =>
   CHECK_IN_QUESTIONS.flatMap((question) => {
     const answered = input.checkIn?.find((each) => each.question === question)
-    if (answered === undefined) return []
-    const off = answered.answer === 'worse' || answered.answer === 'it-hurts'
-    return [
-      {
-        part: {
-          part: question,
-          measure: null,
-          provider: null,
-          value: null,
-          on: dayOf(today),
-          usualRange: null,
-          position: null,
-          quality: 'today',
-          history: 0,
-          moreDays: 0,
-          answer: answered.answer,
-        },
-        reasons: off
-          ? [{ code: 'felt-worse', params: { part: question } }]
-          : [],
-        off,
-        far: false,
-        held: false,
-        rule: {
-          part: question,
-          worse: 'below',
-          floor: 0,
-          holds: false,
-          farAlone: false,
-        },
-      },
-    ]
+    return answered === undefined
+      ? []
+      : [
+          {
+            part: question,
+            measure: null,
+            provider: null,
+            value: null,
+            on: dayOf(today),
+            usualRange: null,
+            position: null,
+            quality: 'today' as const,
+            history: 0,
+            moreDays: 0,
+            answer: answered.answer,
+          },
+        ]
   })
+
+const FELT_WORSE: ReadonlySet<string> = new Set(['worse', 'it-hurts'])
 
 /** How ready the Athlete is to train today, part by part, against their own usual range. */
 export const judgeReadiness = (input: ReadinessInput): Readiness => {
@@ -389,8 +376,9 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     })),
     today
   )
-  const all = [...wellness, form, ...answersOf(input, today)]
-  const parts = all.map(({ part }) => part)
+  const all = [...wellness, form]
+  const answers = answerPartsOf(input, today)
+  const parts = [...all.map(({ part }) => part), ...answers]
   if (!wellness.some(({ part }) => part.quality === 'today'))
     return {
       day: input.today,
@@ -398,7 +386,13 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
       reasons: [{ code: 'too-little-to-judge', params: {} }],
       parts,
     }
-  const off = all.filter((judged) => judged.off).length
+  const measuredOff = all.filter((judged) => judged.off).length
+  // Feeling worse, however many answers say so, adds one part off, and only to a part measured off: it never decides alone.
+  const felt =
+    measuredOff > 0
+      ? answers.filter(({ answer }) => FELT_WORSE.has(answer ?? ''))
+      : []
+  const off = measuredOff + (felt.length > 0 ? 1 : 0)
   const far = all.filter((judged) => judged.far).length
   const held = all.some((judged) => judged.held)
   const farAlone = all.some((judged) => judged.far && judged.rule.farAlone)
@@ -413,6 +407,10 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     judgement,
     reasons: [
       ...all.flatMap(({ reasons }) => reasons),
+      ...felt.map(({ part }) => ({
+        code: 'felt-worse' as const,
+        params: { part },
+      })),
       ...(held ? [{ code: 'rest-if-unwell' as const, params: {} }] : []),
     ],
     parts,

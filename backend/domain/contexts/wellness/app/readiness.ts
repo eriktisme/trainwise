@@ -63,8 +63,9 @@ export interface ReadinessPorts {
 }
 
 /**
- * Why Readiness is worked out, when that may decide today's Check-in: once
- * the night has arrived, or when the Athlete opens the app before it has.
+ * Why Readiness is worked out, when that may decide today's Check-in: any
+ * read once the night has arrived, or the Athlete opening the app in the
+ * foreground before it has.
  */
 export type Deciding = 'night-arrived' | 'app-opened'
 
@@ -190,7 +191,10 @@ const decideCheckIn = async (
     ({ day, measure, plausible }) =>
       day === readiness.today && measure === 'sleep duration' && plausible
   )
+  // Asleep or not yet synced, a background Update must not settle the day before the night is in.
   if (deciding === 'night-arrived' && !slept) return undefined
+  // Never kept with too little to judge, so the night arriving later still decides.
+  if (judgeReadiness(readiness).judgement === null) return undefined
   const asked = checkInFor({
     readiness,
     ...(await ports.checkInDay(readiness.today)),

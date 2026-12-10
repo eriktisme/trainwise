@@ -76,12 +76,15 @@ Most mornings TrainWise asks the Athlete nothing.
 On a morning when how they feel could change what they do, such as a hard session planned while their HRV sits a little low, it asks one short question or a few, about energy, soreness, motivation or how ready they feel, each answered with a tap from a short scale against how they usually feel: worse, as usual or better, and for soreness also that it hurts.
 Whether to ask, and what, is the Training Engine's `checkInFor`, whose rules [the engine README](../../engine/README.md#asking-a-check-in) gives; this context decides when, keeps the decision and the answers, and turns the answers into parts of Readiness.
 
-- **When it is decided.** Once a day, the first time either happens: last night's sleep arrives, as `readinessToday` runs from [`providers`](../providers/README.md#wellness), or the Athlete opens the app, as the Update's last page runs it, even with no night in yet.
+- **When it is decided.** Once a day, the first time either happens: Readiness is worked out once last night's sleep is in, from [`providers`](../providers/README.md#wellness) or any Update, or the Athlete opens the app in front, an Update with `?foreground=1`, even with no night in yet.
+  The phone's background task never sends that flag, so an Update at 02:00 leaves the day open for the night.
+  A decision made with too little to judge is never kept, so the night arriving later still decides.
   The decision reads today's Readiness before any answer, and from [`planning`](../planning/README.md) today's Workouts of the approved Season Plan, the Interruptions and the Pain Reports of the last four weeks, through `checkInDayOf`.
 - **Once.** It is kept in `wellness.check_ins`, one row per Athlete and day, with no questions when nothing is asked, so a day is decided once and asked at most once, however often Readiness is worked out, and two requests deciding at once keep the first.
   A later night or a changed plan never asks again that day.
 - **The Update.** The Update's last page carries today's `checkIn` while it has questions, with the doubts behind them and the answers so far, and null otherwise, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
 - **Answers.** The `recordCheckIn` Command gives or changes answers to the Check-in of a day, each question at most once; a question it leaves out keeps its answer, and the same answers again change nothing.
+  Each answer keeps when it was made, so with two phones the one made last wins, and an older one arriving later is skipped.
   Each answer becomes a part of that day's Readiness the next time it is worked out, which the same Update does, so the Athlete sees their answer move it.
 - **Expiring.** A Check-in waits until the end of its day where the Athlete is.
   An answer made before then counts when it arrives later, as from a phone offline, since a Command carries when it was made, never later than the server's clock; with no time zone from their phone it counts until the day has ended everywhere.

@@ -1,6 +1,5 @@
 two-event
-  asked on 23 of 161 mornings, 84 with a hard or long Workout
-  2026-08-11 ready | hard | form missing | asks soreness, motivation
+  asked on 21 of 161 mornings, 84 with a hard or long Workout
   2026-08-16 ready | long | form off | asks soreness, motivation
   2026-08-29 go-easier | long | sleep off, hrv off | asks energy, perceived-readiness
   2026-09-10 ready | hard | sleep off | asks energy
@@ -8,7 +7,6 @@ two-event
   2026-09-17 ready | hard | hrv off | asks perceived-readiness
   2026-09-27 go-easier | long | resting-heart-rate off, hrv off | asks perceived-readiness
   2026-09-29 ready | hard | sleep off | asks energy
-  2026-10-04 ready | long | sleep missing, hrv missing | asks energy, perceived-readiness
   2026-10-11 go-easier | long | resting-heart-rate off, hrv off | asks perceived-readiness
   2026-10-17 go-easier | long | resting-heart-rate off, hrv off | asks perceived-readiness
   2026-10-18 go-easier | long | resting-heart-rate off, hrv off | asks perceived-readiness
@@ -25,14 +23,13 @@ two-event
   2027-01-03 ready | long | hrv off | asks perceived-readiness
 
 novice
-  asked on 4 of 161 mornings, 23 with a hard or long Workout
-  2026-09-19 ready | long | sleep missing, hrv missing | asks energy, perceived-readiness
-  2026-10-24 ready | long | resting-heart-rate off, hrv missing | asks perceived-readiness
-  2026-12-19 ready | long | sleep off, hrv missing | asks energy, perceived-readiness
-  2027-01-02 ready | long | resting-heart-rate off, hrv missing | asks perceived-readiness
+  asked on 3 of 161 mornings, 23 with a hard or long Workout
+  2026-10-24 ready | long | resting-heart-rate off | asks perceived-readiness
+  2026-12-19 ready | long | sleep off | asks energy
+  2027-01-02 ready | long | resting-heart-rate off | asks perceived-readiness
 
 time-crunched
-  asked on 19 of 161 mornings, 53 with a hard or long Workout
+  asked on 18 of 161 mornings, 53 with a hard or long Workout
   2026-08-22 ready | long | resting-heart-rate off | asks perceived-readiness
   2026-09-02 ready | hard | resting-heart-rate off | asks perceived-readiness
   2026-09-06 go-easier | long | resting-heart-rate off, hrv off | asks perceived-readiness
@@ -50,22 +47,17 @@ time-crunched
   2026-12-13 go-easier | long | resting-heart-rate off, form off | asks soreness, motivation, perceived-readiness
   2026-12-16 ready | hard | resting-heart-rate off | asks perceived-readiness
   2026-12-27 go-easier | long | resting-heart-rate off, hrv off | asks perceived-readiness
-  2027-01-02 ready | long | sleep missing, hrv missing | asks energy, perceived-readiness
   2027-01-03 ready | long | form off | asks soreness, motivation
 
 rising
-  asked on 14 of 161 mornings, 92 with a hard or long Workout
-  2026-08-11 ready | hard | sleep off, form missing | asks energy, soreness, motivation
+  asked on 10 of 161 mornings, 92 with a hard or long Workout
+  2026-08-11 ready | hard | sleep off | asks energy
   2026-08-16 ready | long | form off | asks soreness, motivation
   2026-08-18 ready | hard | sleep off | asks energy
   2026-08-23 ready | long | hrv off | asks perceived-readiness
-  2026-09-06 ready | long | sleep missing, hrv missing | asks energy, perceived-readiness
   2026-10-03 ready | long | hrv off | asks perceived-readiness
   2026-10-06 ready | hard | sleep off | asks energy
-  2026-10-20 ready | hard | sleep missing, hrv missing | asks energy, perceived-readiness
   2026-10-24 ready | long | sleep off | asks energy
   2026-10-29 ready | hard | sleep off | asks energy
-  2026-11-08 ready | long | sleep missing, hrv missing | asks energy, perceived-readiness
   2026-11-17 ready | hard | hrv off | asks perceived-readiness
-  2026-12-08 ready | hard | sleep missing, hrv missing | asks energy, perceived-readiness
   2026-12-27 ready | long | sleep off | asks energy
