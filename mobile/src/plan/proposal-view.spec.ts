@@ -155,6 +155,7 @@ describe('a Proposal in words', () => {
       { code: 'off', params: { part: 'sleep', position: 'below' } },
       { code: 'far-off', params: { part: 'form', position: 'below' } },
       { code: 'held-off', params: { part: 'hrv', days: 3 } },
+      { code: 'felt-worse', params: { part: 'sleep' } },
       { code: 'rest-if-unwell', params: {} },
       {
         code: 'easier-day',
@@ -163,6 +164,17 @@ describe('a Proposal in words', () => {
           sport: 'running',
           kind: 'hard',
           minutes: 45,
+        },
+      },
+      {
+        code: 'easier-day',
+        params: {
+          change: 'trimmed',
+          sport: 'running',
+          kind: 'long',
+          date: '2026-12-13',
+          from: 90,
+          minutes: 75,
         },
       },
     ]
@@ -180,7 +192,7 @@ describe('a Proposal in words', () => {
     expect(new Set(views.slice(4, 8).map(({ gist }) => gist)).size).toBe(4)
   })
 
-  it('leads an easier day with Readiness, says plainly where the long session goes, and names no illness', () => {
+  it('leads an easier day with Readiness, says plainly where the long session goes, skips a change it has no words for, and names no illness', () => {
     const view = proposalView(
       proposal({
         reasons: [
@@ -201,6 +213,7 @@ describe('a Proposal in words', () => {
               withKind: 'easy',
             },
           },
+          { code: 'easier-day', params: { change: 'from-a-later-build' } },
         ],
       }),
       current,
@@ -208,6 +221,7 @@ describe('a Proposal in words', () => {
     )
 
     const swap = view.why.at(-1) ?? ''
+    expect(view.why).toHaveLength(4)
     expect(view.gist).toContain('go easier')
     for (const said of ['long ride', 'Sunday', 'easy run'])
       expect(swap).toContain(said)

@@ -668,8 +668,8 @@ const SAMPLE_PROPOSALS: readonly ProposalView[] = [
         why: changeWhy(
           [
             {
-              code: 'eased',
-              params: { from: 'tempo-run', for: 'readiness' },
+              code: 'eased-for-readiness',
+              params: { from: 'tempo-run', judgement: 'go-easier' },
             },
           ],
           'running'

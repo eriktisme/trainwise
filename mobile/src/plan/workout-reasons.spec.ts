@@ -129,7 +129,7 @@ describe('why a Workout is in the plan, in words', () => {
     expect(run.effort[2]).toMatch(/running goal event/)
   })
 
-  it('words every reason a changed Workout carries, from an Option, a Missed Workout or pain', () => {
+  it('words every reason a changed Workout carries, from an Option, a Missed Workout, pain or Readiness', () => {
     // One of each the backend sends on a Workout a Proposal changes.
     const sent: PlannedReason[] = [
       { code: 'moved', params: { from: '2027-03-02' } },
@@ -140,6 +140,18 @@ describe('why a Workout is in the plan, in words', () => {
       { code: 'rescheduled', params: { from: '2027-03-02' } },
       { code: 'makes-room', params: { from: 45 } },
       { code: 'confirm-race', params: { pain: 'p', reportedOn: '2027-03-01' } },
+      {
+        code: 'swapped-for-readiness',
+        params: { from: '2027-03-02', judgement: 'go-easier' },
+      },
+      {
+        code: 'eased-for-readiness',
+        params: { from: 'threshold-run', judgement: 'easy-only' },
+      },
+      {
+        code: 'shortened-for-readiness',
+        params: { from: 90, judgement: 'go-easier' },
+      },
     ]
 
     for (const reason of sent) {
