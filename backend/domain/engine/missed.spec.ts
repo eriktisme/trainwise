@@ -70,11 +70,11 @@ describe('a Missed Workout', () => {
 
     expect(
       resolutions.map(({ resolution, instead }) => [resolution, instead?.date])
-    ).toEqual([['reschedule', '2027-05-06']])
+    ).toEqual([['reschedule', '2027-05-05']])
     expect(changes.map(({ to }) => [to.date, to.kind])).toEqual([
-      ['2027-05-06', 'hard'],
-      ['2027-05-05', 'easy'],
-      ['2027-05-08', 'easy'],
+      ['2027-05-05', 'hard'],
+      ['2027-05-06', 'easy'],
+      ['2027-05-09', 'easy'],
     ])
     expect(changes.map(({ to }) => codesOf(to.reasons).at(-1))).toEqual([
       'rescheduled',
