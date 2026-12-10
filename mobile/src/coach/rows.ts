@@ -1,5 +1,5 @@
 import type { CoachTurn } from '@repo/contracts'
-import { asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
@@ -30,36 +30,30 @@ export const storeCoachTurns = (
   }
 }
 
-/** Keeps a message as sent, or starts it over when sent again, with nothing of its answer yet. */
+/**
+ * Keeps a message as sent, or starts it over when sent again. A resent
+ * message keeps the tools and Proposals already kept for it, since the API
+ * replays a settled turn's answer without them.
+ */
 export const startTurn = (
   db: PhoneDatabase,
   turn: Pick<TurnRow, 'id' | 'conversationId' | 'question' | 'askedAt'>
 ): TurnRow => {
-  const row: TurnRow = {
-    ...turn,
-    answer: '',
-    outcome: null,
-    tools: [],
-    proposalIds: [],
-    resumesOn: null,
-  }
-  const { answer, outcome, tools, proposalIds, resumesOn } = row
-  db.insert(schema.coachTurns)
-    .values(row)
-    .onConflictDoUpdate({
-      target: schema.coachTurns.id,
-      set: { answer, outcome, tools, proposalIds, resumesOn },
-    })
-    .run()
-  return row
+  const restart = { answer: '', outcome: null, resumesOn: null }
+  return db
+    .insert(schema.coachTurns)
+    .values({ ...turn, ...restart, tools: [], proposalIds: [] })
+    .onConflictDoUpdate({ target: schema.coachTurns.id, set: restart })
+    .returning()
+    .get()
 }
 
-/** Writes what has arrived of a turn's answer. */
+/** Writes what has arrived of a turn's answer, unless it has settled meanwhile, such as from an Update. */
 export const writeTurn = (db: PhoneDatabase, turn: TurnRow): void => {
   const { id, answer, outcome, tools, proposalIds, resumesOn } = turn
   db.update(schema.coachTurns)
     .set({ answer, outcome, tools, proposalIds, resumesOn })
-    .where(eq(schema.coachTurns.id, id))
+    .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
     .run()
 }
 

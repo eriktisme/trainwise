@@ -573,13 +573,18 @@ The composer sits below them, in reach of the thumb, and Send fills only once th
 Asking anything starts a new Conversation, `trainwise://conversation/<id>`, above the tabs.
 
 - **Answering.** `askCoach` in `src/coach/ask.ts` keeps the message in `coach_turns` before anything is sent, so its Conversation shows it, and Thinking, at once.
-  It sends it to `POST /v1/coach/messages` with Expo's fetch, which streams where React Native's own does not, and writes each event into the same row as it arrives, through `turnAfter` in `src/coach/turn.ts`, so the screen follows the answer from the phone's database.
+  It sends it to `POST /v1/coach/messages` with Expo's fetch, which streams where React Native's own does not, and `answerTurn` in `src/coach/answer.ts` writes each event into the same row as it arrives, through `turnAfter` in `src/coach/turn.ts`, so the screen follows the answer from the phone's database.
+  It never writes over a turn an Update already settled, and it stops writing once the database closes, such as on signing out.
   Each tool the Coach uses shows as a line in words while it works, such as Reading your week, and folds into one line once it has answered.
-  One message is answered at a time in a Conversation; when an earlier request is still answering it, the app asks again every 3 seconds.
+  One message is answered at a time in a Conversation; when an earlier request is still answering it, the app asks again every 3 seconds for 2 minutes, then says the Coach is still answering and to try again in a few minutes, since the API takes a turn over only after 10.
+- **A turn left unanswered.** The app keeps in memory which messages it is sending, `src/coach/in-flight.ts`, so a message whose app closed part-way shows as dropped, with Try again, rather than Thinking forever.
 - **A Proposal.** One the Coach drafts shows in the Conversation as the same card as on Home, approved the same way, once the Update the app runs after the answer brings it.
-- **Settled turns** come with each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and replace the phone's own copy by ID, so past Conversations open with no signal and on a reinstalled phone.
+- **Settled turns** come with each Update, which asks for them with `?coachTurns=1`, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and replace the phone's own copy by ID, so past Conversations open with no signal and on a reinstalled phone.
+  A cursor the API cannot read, such as one from a build it rolled back, starts the Update over from the beginning, once.
 - **No signal.** While the last Update found no signal, the composer says the Coach needs a connection, and nothing is kept as if sent.
   A message whose answer was cut off says so, with Try again, which sends the same message ID, so the model is never asked twice.
+  A turn that failed on the server is settled, so its Try again sends the question as a new message in the same Conversation.
+  A request the API asked to slow down, or refused because the session ended, says that instead of a dropped connection.
 - **This month's limit.** After an answer saying the Spend Cap was reached, the composer says the day the Coach answers again, from `pausedUntil`, and never what it costs.
 - **Why today's workout?** With no signal or past the limit, it opens today's Workout, whose Why this workout reads the reasons the plan recorded.
 

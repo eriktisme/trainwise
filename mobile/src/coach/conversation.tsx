@@ -10,11 +10,13 @@ import { Icon } from '@/ui/icon'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
-import { askCoach } from './ask'
+import { askCoach, tryAgain } from './ask'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
+import { useInFlight } from './in-flight'
 import { COACH_TABLES, readConversation } from './rows'
 import { useCoachStatus } from './status'
+import { shownTurn } from './turn'
 import { TurnView } from './turn-view'
 
 function BackToCoach() {
@@ -51,7 +53,10 @@ export function Conversation({
     () => (database: Database) => readConversation(database, conversationId),
     [conversationId]
   )
-  const turns = useLiveQuery(read, COACH_TABLES)
+  const inFlight = useInFlight()
+  const turns = useLiveQuery(read, COACH_TABLES).map((turn) =>
+    shownTurn(turn, inFlight)
+  )
   const [first] = turns
   const busy = turns.some(({ outcome }) => outcome === null)
   const send = (question: string) =>
@@ -77,7 +82,7 @@ export function Conversation({
           <TurnView
             key={turn.id}
             turn={turn}
-            onRetry={() => askCoach(db, turn)}
+            onRetry={() => tryAgain(db, turn)}
           />
         ))
       )}

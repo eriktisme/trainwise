@@ -39,8 +39,20 @@ import {
   text,
 } from 'drizzle-orm/sqlite-core'
 
-/** How a turn with the Coach ended, as the phone keeps it. */
-export type CoachTurnOutcome = CoachOutcome | 'dropped'
+/**
+ * How a turn with the Coach ended, as the phone keeps it: a `CoachOutcome`,
+ * or why the phone has no answer, each of which Try again can mend.
+ */
+export type CoachTurnOutcome =
+  | CoachOutcome
+  /** The phone lost the answer, such as with no signal, or the app closed while it streamed. */
+  | 'dropped'
+  /** An earlier request still answers it, longer than the phone waits. */
+  | 'still answering'
+  /** The API asked the phone to slow down. */
+  | 'rate limited'
+  /** The API no longer accepts the person's session. */
+  | 'signed out'
 
 const activityColumns = () => ({
   id: text('id').primaryKey(),
@@ -517,8 +529,8 @@ export const coachTurns = sqliteTable(
     question: text('question').notNull(),
     answer: text('answer').notNull().default(''),
     /**
-     * How it ended: a `CoachOutcome`; `dropped` when the phone lost the
-     * answer, such as with no signal; null while it is being answered.
+     * How it ended, a `CoachTurnOutcome`; null while it is being answered,
+     * or once the app closed part-way, which the screens show as dropped.
      */
     outcome: text('outcome').$type<CoachTurnOutcome>(),
     /** The tools the Coach called, in order, as TrainWise names them. */

@@ -23,6 +23,15 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
   return turn
 }
 
+/** A turn as the screens show it: one left unanswered that this app is no longer sending, such as after it closed part-way, has dropped. */
+export const shownTurn = (
+  turn: TurnRow,
+  inFlight: ReadonlySet<string>
+): TurnRow =>
+  turn.outcome === null && !inFlight.has(turn.id)
+    ? { ...turn, outcome: 'dropped' }
+    : turn
+
 const TOOL_WORDS: Readonly<
   Record<CoachTool, { readonly now: string; readonly done: string }>
 > = {
@@ -123,9 +132,9 @@ export const conversationsOf = (
   turns: readonly Pick<TurnRow, 'conversationId' | 'question' | 'askedAt'>[]
 ): ConversationSummary[] => {
   const byId = new Map<string, ConversationSummary>()
-  const oldestFirst = turns.toSorted(
-    (a, b) => a.askedAt.getTime() - b.askedAt.getTime()
-  )
+  // Hermes has no toSorted, so copies are sorted in place.
+  const oldestFirst = [...turns]
+  oldestFirst.sort((a, b) => a.askedAt.getTime() - b.askedAt.getTime())
   for (const turn of oldestFirst) {
     const seen = byId.get(turn.conversationId)
     byId.set(turn.conversationId, {
@@ -135,7 +144,7 @@ export const conversationsOf = (
       messages: (seen?.messages ?? 0) + 1,
     })
   }
-  return [...byId.values()].toSorted(
-    (a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime()
-  )
+  const newestFirst = [...byId.values()]
+  newestFirst.sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
+  return newestFirst
 }

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   conversationsOf,
   pausedUntil,
+  shownTurn,
   stepsOf,
   toolsInBrief,
-  turnAfter,
   type TurnRow,
 } from './turn'
 
@@ -20,35 +20,6 @@ const turn: TurnRow = {
   proposalIds: [],
   resumesOn: null,
 }
-
-describe('a turn as it streams in', () => {
-  it('grows its answer and tools, keeps each Proposal once, and ends only on a real outcome', () => {
-    const streamed = [
-      { type: 'working' },
-      { type: 'tool', name: 'week' },
-      { type: 'text', text: 'Today is ' },
-      { type: 'proposal', proposalId: 'p1' },
-      { type: 'proposal', proposalId: 'p1' },
-      { type: 'text', text: 'your hard run.' },
-      { type: 'done', outcome: 'answering' },
-    ] as const
-    const answering = streamed.reduce(turnAfter, turn)
-
-    expect(answering).toMatchObject({
-      answer: 'Today is your hard run.',
-      tools: ['week'],
-      proposalIds: ['p1'],
-      outcome: null,
-    })
-    expect(
-      turnAfter(answering, {
-        type: 'done',
-        outcome: 'over cap',
-        resumesOn: '2027-01-01',
-      })
-    ).toMatchObject({ outcome: 'over cap', resumesOn: '2027-01-01' })
-  })
-})
 
 describe('what the Coach did', () => {
   it('names each tool once in a row, the last still going, and leaves out one this build does not know', () => {
@@ -101,5 +72,15 @@ describe('the list of Conversations', () => {
       ['How was my week?', 1],
       ['Can it move?', 2],
     ])
+  })
+})
+
+describe('a turn the app is not sending', () => {
+  it('shows as dropped once the app no longer sends it, such as after it closed part-way, so it can be tried again', () => {
+    expect(shownTurn(turn, new Set(['t1'])).outcome).toBeNull()
+    expect(shownTurn(turn, new Set()).outcome).toBe('dropped')
+    expect(shownTurn({ ...turn, outcome: 'answered' }, new Set()).outcome).toBe(
+      'answered'
+    )
   })
 })

@@ -15,7 +15,7 @@ import { Text } from '@/ui/text'
 
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
+import { type CoachTurnOutcome, updateState } from '@/db/schema'
 import { formatLongDay } from '@/format/format'
 
 import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
@@ -121,6 +121,36 @@ function Drafted({ turn }: { readonly turn: TurnRow }) {
 }
 
 /** How a turn ended when the Coach did not answer, with a way to ask again where that can help. */
+// Each way a turn can end without an answer that Try again can mend, and how it is said.
+const UNANSWERED: Partial<
+  Record<
+    CoachTurnOutcome,
+    { readonly icon: 'offline' | 'caution' | 'clock'; readonly words: string }
+  >
+> = {
+  dropped: {
+    icon: 'offline',
+    words: 'The connection dropped before the Coach finished.',
+  },
+  failed: {
+    icon: 'caution',
+    words: 'Something went wrong before the Coach finished.',
+  },
+  'still answering': {
+    icon: 'clock',
+    words: 'The Coach is still answering this. Try again in a few minutes.',
+  },
+  'rate limited': {
+    icon: 'clock',
+    words: 'Too many messages at once. Try again in a minute.',
+  },
+  'signed out': {
+    icon: 'caution',
+    words:
+      'TrainWise could not check it is you. Sign in again, then try again.',
+  },
+}
+
 function Ending({
   turn,
   onRetry,
@@ -158,22 +188,19 @@ function Ending({
         </View>
       </View>
     )
-  if (turn.outcome === 'failed' || turn.outcome === 'dropped')
+  const unanswered = UNANSWERED[turn.outcome ?? 'answered']
+  if (unanswered !== undefined)
     return (
       <View testID="coach-dropped" className="gap-2 rounded-xl bg-surface p-3">
         <View className="flex-row items-start gap-2">
           <View className="pt-0.5">
             <Icon
-              name={turn.outcome === 'dropped' ? 'offline' : 'caution'}
+              name={unanswered.icon}
               className="size-4.5"
               colorClassName="accent-foreground"
             />
           </View>
-          <Text className="flex-1 text-md font-medium">
-            {turn.outcome === 'dropped'
-              ? 'The connection dropped before the Coach finished.'
-              : 'Something went wrong before the Coach finished.'}
-          </Text>
+          <Text className="flex-1 text-md font-medium">{unanswered.words}</Text>
         </View>
         <View className="self-start">
           <Button variant="outline" label="Try again" onPress={onRetry} />

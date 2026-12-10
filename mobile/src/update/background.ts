@@ -60,6 +60,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
         `/v1/updates?${new URLSearchParams({
           ...(cursor === null ? {} : { cursor }),
           seasonPlans: held,
+          coachTurns: '1',
         }).toString()}`,
         UpdatePage
       ),

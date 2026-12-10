@@ -371,9 +371,16 @@ export const runUpdate = async ({
     writeUpdateState(db, { failure: failure.reason })
     return failure
   }
+  let restarted = false
   for (;;) {
     const cursor = readUpdateState(db)?.cursor ?? null
     const result = await fetchPage(cursor, heldSeasonPlansOf(db))
+    // A cursor the API cannot read, such as one from a build it rolled back, starts over from the beginning, once.
+    if (!result.ok && result.status === 400 && cursor !== null && !restarted) {
+      restarted = true
+      writeUpdateState(db, { cursor: null })
+      continue
+    }
     if (!result.ok) return fail(result)
     // A page that promises more without moving on would have the phone ask forever.
     if (result.data.hasMore && result.data.cursor === cursor)
