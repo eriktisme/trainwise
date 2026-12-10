@@ -48,6 +48,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   Sending a message again with the same ID gives back the answer kept for it, without asking the model again.
   `CoachTurn` is one message and its settled answer as an Update carries it: its IDs, when it was asked, the question, the answer, the outcome, the tools the Coach called, in order and as open text, and the IDs of the Proposals it drafted.
   The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md).
+- `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left and the Fuelling Checklist, each step a `FuellingStep`, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
@@ -136,6 +137,11 @@ It is absent from an older API.
 
 `thresholdProposals` come whole on an Update's last page too, at most one per Sport and measure, since the evidence for them still arrives while an Import runs; a page without them leaves what the phone has.
 One answered, or replaced by newer evidence, simply stops arriving, and a `measure` or a `confidence` is any short word, so a new one never stops an older phone's Update.
+It is absent from an older API.
+
+`raceWeeks` come whole on an Update's last page too, one for each A or B Goal Event from 7 days before it to the day itself, at most 10, so one whose Goal Event has passed simply stops arriving; a page without them leaves what the phone has.
+A `Pacing` has one shape for a run and a ride, a run's pace and splits or a ride's most effort for each hour, with the other part empty, and its Sport, Target and basis, each fuelling step's code and when it comes, are any short word, so a new one never stops an older phone's Update.
+The phone words each step and keeps its own ticks; the rules and their sources are in [the engine's README](../../backend/domain/engine/README.md#race-week).
 It is absent from an older API.
 
 `painReports` come whole on every page too, a `PainReport` each, the payload with the Athlete's own day: those of the last four weeks, which reach every earlier report the pain rule can carry on or count as lasting a week.

@@ -10,6 +10,7 @@ export const raceWeeksForPhone = (
 ): PhoneRaceWeek[] =>
   weeks.flatMap((week) => {
     const parsed = PhoneRaceWeek.safeParse({
+      goalEventId: week.goalEventId,
       date: week.date,
       daysToGo: week.daysToGo,
       expectedMinutes: week.expectedMinutes,
