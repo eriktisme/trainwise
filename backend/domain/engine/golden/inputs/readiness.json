@@ -1,0 +1,4681 @@
+{
+  "two-event": {
+    "wellness": [
+      {
+        "day": "2026-07-27",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 23040,
+          "hrv rmssd": 72
+        }
+      },
+      {
+        "day": "2026-07-28",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 30540,
+          "hrv rmssd": 78
+        }
+      },
+      {
+        "day": "2026-07-29",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 22320,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-07-30",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 24480,
+          "hrv rmssd": 76
+        }
+      },
+      {
+        "day": "2026-07-31",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 18600,
+          "hrv rmssd": 81
+        }
+      },
+      {
+        "day": "2026-08-01",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 26940,
+          "hrv rmssd": 79
+        }
+      },
+      {
+        "day": "2026-08-02",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 32940,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-08-03",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 25800,
+          "hrv rmssd": 86
+        }
+      },
+      {
+        "day": "2026-08-04",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 25560,
+          "hrv rmssd": 76
+        }
+      },
+      {
+        "day": "2026-08-05",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 24960,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-08-06",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 27900,
+          "hrv rmssd": 75
+        }
+      },
+      {
+        "day": "2026-08-07",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 29520,
+          "hrv rmssd": 72
+        }
+      },
+      {
+        "day": "2026-08-08",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 31620,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-08-09",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 22440,
+          "hrv rmssd": 68
+        }
+      },
+      {
+        "day": "2026-08-10",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 28860,
+          "hrv rmssd": 76
+        }
+      },
+      {
+        "day": "2026-08-11",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 27960,
+          "hrv rmssd": 78
+        }
+      },
+      {
+        "day": "2026-08-12",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 21060,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-08-13",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 25860,
+          "hrv rmssd": 70
+        }
+      },
+      { "day": "2026-08-14", "measures": { "resting heart rate": 46 } },
+      {
+        "day": "2026-08-15",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 29160,
+          "hrv rmssd": 80
+        }
+      },
+      {
+        "day": "2026-08-16",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 31560,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-08-17",
+        "measures": {
+          "resting heart rate": 43,
+          "sleep duration": 28980,
+          "hrv rmssd": 94
+        }
+      },
+      {
+        "day": "2026-08-18",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 28260,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-08-19",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 28800,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-08-20",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 27780,
+          "hrv rmssd": 81
+        }
+      },
+      {
+        "day": "2026-08-21",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 28620,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-08-22",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 29220,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-08-23",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 25440,
+          "hrv rmssd": 72
+        }
+      },
+      {
+        "day": "2026-08-24",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 25800,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-08-25",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 27840,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-08-26",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 29580,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-08-27",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 25080,
+          "hrv rmssd": 68
+        }
+      },
+      {
+        "day": "2026-08-28",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 24960,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-08-29",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 15840,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-08-30",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 31500,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-08-31",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 26280,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-09-01",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 25980,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-09-02",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 23340,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-09-07",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 27780,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-09-08",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 25980,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-09-09",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25440,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-09-10",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 22380,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-09-11",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25080,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-09-12",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 21420,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-09-13",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 26460,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-09-14",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 24540,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2026-09-15",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 25800,
+          "hrv rmssd": 74
+        }
+      },
+      {
+        "day": "2026-09-16",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27900,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-09-17",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 22920,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-09-18",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 26040,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-09-19",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 25860,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-09-20",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 29700,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-09-21",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 27300,
+          "hrv rmssd": 77
+        }
+      },
+      {
+        "day": "2026-09-22",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 27780,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-09-23",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 27960,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-09-24",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 25320,
+          "hrv rmssd": 80
+        }
+      },
+      {
+        "day": "2026-09-25",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 22680,
+          "hrv rmssd": 80
+        }
+      },
+      {
+        "day": "2026-09-26",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 27540,
+          "hrv rmssd": 89
+        }
+      },
+      {
+        "day": "2026-09-27",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 33420,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-09-28",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 25560,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-09-29",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 15540,
+          "hrv rmssd": 86
+        }
+      },
+      {
+        "day": "2026-09-30",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 23340,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-10-01",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 22980,
+          "hrv rmssd": 77
+        }
+      },
+      {
+        "day": "2026-10-02",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 26280,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-10-03",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 30660,
+          "hrv rmssd": 67
+        }
+      },
+      { "day": "2026-10-04", "measures": { "resting heart rate": 49 } },
+      {
+        "day": "2026-10-05",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 25200,
+          "hrv rmssd": 86
+        }
+      },
+      {
+        "day": "2026-10-06",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25380,
+          "hrv rmssd": 74
+        }
+      },
+      {
+        "day": "2026-10-07",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 26700,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-10-08",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 22920,
+          "hrv rmssd": 72
+        }
+      },
+      {
+        "day": "2026-10-09",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 27480,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-10-10",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 29880,
+          "hrv rmssd": 81
+        }
+      },
+      {
+        "day": "2026-10-11",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 26580,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-12",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 21720,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-10-13",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 25500,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-10-14",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25620,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-10-15",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 28680,
+          "hrv rmssd": 68
+        }
+      },
+      {
+        "day": "2026-10-16",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 23940,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-10-17",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 29580,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-18",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 30000,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-10-19",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 28380,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-10-20",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 28440,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-10-21",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 22380,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-10-22",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 26700,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-10-23",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 26160,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-10-24",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29940,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-10-25",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 33900,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-10-26",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 26820,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-10-27",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 24180,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2026-10-28",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 26880,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-29",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 23880,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-10-30",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 28920,
+          "hrv rmssd": 68
+        }
+      },
+      {
+        "day": "2026-10-31",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 29640,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-11-01",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 24360,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-11-02",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 31800,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-11-03",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 16080,
+          "hrv rmssd": 84
+        }
+      },
+      {
+        "day": "2026-11-04",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 27120,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-11-05",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 29700,
+          "hrv rmssd": 78
+        }
+      },
+      {
+        "day": "2026-11-06",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 14820,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-11-07",
+        "measures": {
+          "resting heart rate": 43,
+          "sleep duration": 31740,
+          "hrv rmssd": 82
+        }
+      },
+      {
+        "day": "2026-11-08",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 28980,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-11-09",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 27000,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-11-10",
+        "measures": {
+          "resting heart rate": 42,
+          "sleep duration": 29580,
+          "hrv rmssd": 85
+        }
+      },
+      {
+        "day": "2026-11-11",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 23940,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-11-12",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 29340,
+          "hrv rmssd": 74
+        }
+      },
+      {
+        "day": "2026-11-13",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 23100,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-11-14",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 20220,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-11-15",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 28740,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-11-16",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 27360,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-11-17",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 28620,
+          "hrv rmssd": 68
+        }
+      },
+      {
+        "day": "2026-11-18",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27540,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-11-19",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 25620,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-11-20",
+        "measures": {
+          "resting heart rate": 46,
+          "sleep duration": 29340,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-11-21",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 30120,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-11-22",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 18240,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-11-23",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 15180,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-11-24",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 26520,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-11-25",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 26580,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-11-26",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27660,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-11-27",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 22860,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-11-28",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 30960,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-11-29",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 31080,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-11-30",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 28440,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-01",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 29640,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-12-02",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26220,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-12-03",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 20460,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-12-04",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 26520,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-05",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 29220,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-12-06",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 29160,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-12-07",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 29820,
+          "hrv rmssd": 75
+        }
+      },
+      {
+        "day": "2026-12-08",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 31260,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-12-09",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26700,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-12-10",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 23940,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-12-11",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27000,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-12-12",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 24660,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-12-13",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 34320,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-14",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 26220,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-15",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 24780,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-12-16",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25920,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-12-17",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 29760,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-12-18",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 24900,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-12-19",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 29340,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2026-12-20",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 25320,
+          "hrv rmssd": 48
+        }
+      },
+      {
+        "day": "2026-12-21",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 25320,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-12-22",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 31020,
+          "hrv rmssd": 75
+        }
+      },
+      {
+        "day": "2026-12-23",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 27600,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-12-24",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 30120,
+          "hrv rmssd": 76
+        }
+      },
+      {
+        "day": "2026-12-25",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 26820,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-12-26",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 29520,
+          "hrv rmssd": 74
+        }
+      },
+      {
+        "day": "2026-12-27",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 31860,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-12-28",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 29100,
+          "hrv rmssd": 75
+        }
+      },
+      {
+        "day": "2026-12-29",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25080,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-12-30",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 26760,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-12-31",
+        "measures": {
+          "resting heart rate": 45,
+          "sleep duration": 29820,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2027-01-01",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 25080,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2027-01-02",
+        "measures": {
+          "resting heart rate": 44,
+          "sleep duration": 32520,
+          "hrv rmssd": 81
+        }
+      },
+      {
+        "day": "2027-01-03",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 29400,
+          "hrv rmssd": 57
+        }
+      }
+    ],
+    "loads": [
+      { "day": "2026-07-28", "trainingLoad": 70 },
+      { "day": "2026-07-29", "trainingLoad": 31 },
+      { "day": "2026-07-30", "trainingLoad": 63 },
+      { "day": "2026-07-31", "trainingLoad": 36 },
+      { "day": "2026-08-01", "trainingLoad": 96 },
+      { "day": "2026-08-02", "trainingLoad": 55 },
+      { "day": "2026-08-04", "trainingLoad": 64 },
+      { "day": "2026-08-05", "trainingLoad": 32 },
+      { "day": "2026-08-06", "trainingLoad": 64 },
+      { "day": "2026-08-07", "trainingLoad": 33 },
+      { "day": "2026-08-08", "trainingLoad": 95 },
+      { "day": "2026-08-09", "trainingLoad": 51 },
+      { "day": "2026-08-11", "trainingLoad": 67 },
+      { "day": "2026-08-12", "trainingLoad": 33 },
+      { "day": "2026-08-13", "trainingLoad": 65 },
+      { "day": "2026-08-14", "trainingLoad": 32 },
+      { "day": "2026-08-15", "trainingLoad": 96 },
+      { "day": "2026-08-16", "trainingLoad": 53 },
+      { "day": "2026-08-18", "trainingLoad": 64 },
+      { "day": "2026-08-19", "trainingLoad": 33 },
+      { "day": "2026-08-20", "trainingLoad": 66 },
+      { "day": "2026-08-21", "trainingLoad": 36 },
+      { "day": "2026-08-22", "trainingLoad": 97 },
+      { "day": "2026-08-23", "trainingLoad": 55 },
+      { "day": "2026-08-25", "trainingLoad": 64 },
+      { "day": "2026-08-26", "trainingLoad": 33 },
+      { "day": "2026-08-27", "trainingLoad": 71 },
+      { "day": "2026-08-28", "trainingLoad": 36 },
+      { "day": "2026-08-29", "trainingLoad": 98 },
+      { "day": "2026-08-30", "trainingLoad": 55 },
+      { "day": "2026-09-01", "trainingLoad": 63 },
+      { "day": "2026-09-02", "trainingLoad": 33 },
+      { "day": "2026-09-03", "trainingLoad": 69 },
+      { "day": "2026-09-04", "trainingLoad": 33 },
+      { "day": "2026-09-05", "trainingLoad": 94 },
+      { "day": "2026-09-06", "trainingLoad": 56 },
+      { "day": "2026-09-08", "trainingLoad": 75 },
+      { "day": "2026-09-09", "trainingLoad": 34 },
+      { "day": "2026-09-10", "trainingLoad": 72 },
+      { "day": "2026-09-11", "trainingLoad": 37 },
+      { "day": "2026-09-12", "trainingLoad": 100 },
+      { "day": "2026-09-13", "trainingLoad": 57 },
+      { "day": "2026-09-15", "trainingLoad": 74 },
+      { "day": "2026-09-16", "trainingLoad": 31 },
+      { "day": "2026-09-17", "trainingLoad": 73 },
+      { "day": "2026-09-18", "trainingLoad": 35 },
+      { "day": "2026-09-19", "trainingLoad": 97 },
+      { "day": "2026-09-20", "trainingLoad": 62 },
+      { "day": "2026-09-22", "trainingLoad": 63 },
+      { "day": "2026-09-23", "trainingLoad": 32 },
+      { "day": "2026-09-24", "trainingLoad": 62 },
+      { "day": "2026-09-25", "trainingLoad": 35 },
+      { "day": "2026-09-26", "trainingLoad": 101 },
+      { "day": "2026-09-27", "trainingLoad": 53 },
+      { "day": "2026-09-29", "trainingLoad": 73 },
+      { "day": "2026-09-30", "trainingLoad": 30 },
+      { "day": "2026-10-01", "trainingLoad": 73 },
+      { "day": "2026-10-02", "trainingLoad": 37 },
+      { "day": "2026-10-03", "trainingLoad": 109 },
+      { "day": "2026-10-04", "trainingLoad": 59 },
+      { "day": "2026-10-06", "trainingLoad": 78 },
+      { "day": "2026-10-07", "trainingLoad": 34 },
+      { "day": "2026-10-08", "trainingLoad": 81 },
+      { "day": "2026-10-09", "trainingLoad": 40 },
+      { "day": "2026-10-10", "trainingLoad": 110 },
+      { "day": "2026-10-11", "trainingLoad": 63 },
+      { "day": "2026-10-13", "trainingLoad": 63 },
+      { "day": "2026-10-14", "trainingLoad": 34 },
+      { "day": "2026-10-15", "trainingLoad": 65 },
+      { "day": "2026-10-16", "trainingLoad": 33 },
+      { "day": "2026-10-17", "trainingLoad": 95 },
+      { "day": "2026-10-18", "trainingLoad": 52 },
+      { "day": "2026-11-03", "trainingLoad": 70 },
+      { "day": "2026-11-04", "trainingLoad": 33 },
+      { "day": "2026-11-05", "trainingLoad": 67 },
+      { "day": "2026-11-06", "trainingLoad": 33 },
+      { "day": "2026-11-07", "trainingLoad": 96 },
+      { "day": "2026-11-08", "trainingLoad": 57 },
+      { "day": "2026-11-10", "trainingLoad": 84 },
+      { "day": "2026-11-11", "trainingLoad": 31 },
+      { "day": "2026-11-12", "trainingLoad": 84 },
+      { "day": "2026-11-13", "trainingLoad": 41 },
+      { "day": "2026-11-14", "trainingLoad": 116 },
+      { "day": "2026-11-15", "trainingLoad": 72 },
+      { "day": "2026-11-17", "trainingLoad": 86 },
+      { "day": "2026-11-18", "trainingLoad": 32 },
+      { "day": "2026-11-19", "trainingLoad": 89 },
+      { "day": "2026-11-20", "trainingLoad": 42 },
+      { "day": "2026-11-21", "trainingLoad": 133 },
+      { "day": "2026-11-22", "trainingLoad": 73 },
+      { "day": "2026-11-24", "trainingLoad": 75 },
+      { "day": "2026-11-25", "trainingLoad": 29 },
+      { "day": "2026-11-26", "trainingLoad": 71 },
+      { "day": "2026-11-27", "trainingLoad": 34 },
+      { "day": "2026-11-28", "trainingLoad": 107 },
+      { "day": "2026-11-29", "trainingLoad": 62 },
+      { "day": "2026-12-01", "trainingLoad": 93 },
+      { "day": "2026-12-02", "trainingLoad": 33 },
+      { "day": "2026-12-03", "trainingLoad": 89 },
+      { "day": "2026-12-04", "trainingLoad": 45 },
+      { "day": "2026-12-05", "trainingLoad": 130 },
+      { "day": "2026-12-06", "trainingLoad": 74 },
+      { "day": "2026-12-08", "trainingLoad": 94 },
+      { "day": "2026-12-09", "trainingLoad": 32 },
+      { "day": "2026-12-10", "trainingLoad": 90 },
+      { "day": "2026-12-11", "trainingLoad": 46 },
+      { "day": "2026-12-12", "trainingLoad": 127 },
+      { "day": "2026-12-13", "trainingLoad": 77 },
+      { "day": "2026-12-15", "trainingLoad": 78 },
+      { "day": "2026-12-16", "trainingLoad": 30 },
+      { "day": "2026-12-17", "trainingLoad": 77 },
+      { "day": "2026-12-18", "trainingLoad": 39 },
+      { "day": "2026-12-19", "trainingLoad": 112 },
+      { "day": "2026-12-20", "trainingLoad": 61 },
+      { "day": "2026-12-22", "trainingLoad": 87 },
+      { "day": "2026-12-23", "trainingLoad": 31 },
+      { "day": "2026-12-24", "trainingLoad": 87 },
+      { "day": "2026-12-25", "trainingLoad": 45 },
+      { "day": "2026-12-26", "trainingLoad": 141 },
+      { "day": "2026-12-27", "trainingLoad": 73 },
+      { "day": "2026-12-29", "trainingLoad": 90 },
+      { "day": "2026-12-30", "trainingLoad": 33 },
+      { "day": "2026-12-31", "trainingLoad": 87 },
+      { "day": "2027-01-01", "trainingLoad": 46 },
+      { "day": "2027-01-02", "trainingLoad": 130 },
+      { "day": "2027-01-03", "trainingLoad": 80 }
+    ]
+  },
+  "novice": {
+    "wellness": [
+      {
+        "day": "2026-07-27",
+        "measures": { "resting heart rate": 61, "sleep duration": 21180 }
+      },
+      {
+        "day": "2026-07-28",
+        "measures": { "resting heart rate": 59, "sleep duration": 21420 }
+      },
+      {
+        "day": "2026-07-29",
+        "measures": { "resting heart rate": 57, "sleep duration": 23340 }
+      },
+      {
+        "day": "2026-07-30",
+        "measures": { "resting heart rate": 60, "sleep duration": 22860 }
+      },
+      {
+        "day": "2026-07-31",
+        "measures": { "resting heart rate": 55, "sleep duration": 26520 }
+      },
+      {
+        "day": "2026-08-01",
+        "measures": { "resting heart rate": 57, "sleep duration": 27660 }
+      },
+      {
+        "day": "2026-08-02",
+        "measures": { "resting heart rate": 59, "sleep duration": 28860 }
+      },
+      {
+        "day": "2026-08-03",
+        "measures": { "resting heart rate": 60, "sleep duration": 28080 }
+      },
+      {
+        "day": "2026-08-04",
+        "measures": { "resting heart rate": 58, "sleep duration": 21780 }
+      },
+      {
+        "day": "2026-08-05",
+        "measures": { "resting heart rate": 57, "sleep duration": 23880 }
+      },
+      {
+        "day": "2026-08-06",
+        "measures": { "resting heart rate": 59, "sleep duration": 27000 }
+      },
+      {
+        "day": "2026-08-07",
+        "measures": { "resting heart rate": 58, "sleep duration": 24840 }
+      },
+      { "day": "2026-08-08", "measures": { "resting heart rate": 56 } },
+      {
+        "day": "2026-08-09",
+        "measures": { "resting heart rate": 60, "sleep duration": 30420 }
+      },
+      {
+        "day": "2026-08-10",
+        "measures": { "resting heart rate": 58, "sleep duration": 26520 }
+      },
+      {
+        "day": "2026-08-11",
+        "measures": { "resting heart rate": 59, "sleep duration": 22800 }
+      },
+      {
+        "day": "2026-08-12",
+        "measures": { "resting heart rate": 57, "sleep duration": 24660 }
+      },
+      {
+        "day": "2026-08-13",
+        "measures": { "resting heart rate": 56, "sleep duration": 25260 }
+      },
+      {
+        "day": "2026-08-14",
+        "measures": { "resting heart rate": 59, "sleep duration": 20760 }
+      },
+      {
+        "day": "2026-08-15",
+        "measures": { "resting heart rate": 57, "sleep duration": 25680 }
+      },
+      {
+        "day": "2026-08-16",
+        "measures": { "resting heart rate": 58, "sleep duration": 27240 }
+      },
+      {
+        "day": "2026-08-17",
+        "measures": { "resting heart rate": 61, "sleep duration": 25440 }
+      },
+      {
+        "day": "2026-08-18",
+        "measures": { "resting heart rate": 59, "sleep duration": 17820 }
+      },
+      {
+        "day": "2026-08-19",
+        "measures": { "resting heart rate": 57, "sleep duration": 23700 }
+      },
+      {
+        "day": "2026-08-20",
+        "measures": { "resting heart rate": 56, "sleep duration": 16380 }
+      },
+      {
+        "day": "2026-08-21",
+        "measures": { "resting heart rate": 59, "sleep duration": 27540 }
+      },
+      {
+        "day": "2026-08-22",
+        "measures": { "resting heart rate": 60, "sleep duration": 25320 }
+      },
+      {
+        "day": "2026-08-23",
+        "measures": { "resting heart rate": 61, "sleep duration": 28800 }
+      },
+      {
+        "day": "2026-08-24",
+        "measures": { "resting heart rate": 56, "sleep duration": 27420 }
+      },
+      {
+        "day": "2026-08-25",
+        "measures": { "resting heart rate": 57, "sleep duration": 27000 }
+      },
+      { "day": "2026-08-26", "measures": { "resting heart rate": 59 } },
+      {
+        "day": "2026-08-27",
+        "measures": { "resting heart rate": 58, "sleep duration": 25620 }
+      },
+      {
+        "day": "2026-08-28",
+        "measures": { "resting heart rate": 58, "sleep duration": 23700 }
+      },
+      {
+        "day": "2026-08-29",
+        "measures": { "resting heart rate": 58, "sleep duration": 25920 }
+      },
+      {
+        "day": "2026-08-30",
+        "measures": { "resting heart rate": 60, "sleep duration": 25260 }
+      },
+      {
+        "day": "2026-08-31",
+        "measures": { "resting heart rate": 57, "sleep duration": 24360 }
+      },
+      {
+        "day": "2026-09-01",
+        "measures": { "resting heart rate": 60, "sleep duration": 14220 }
+      },
+      {
+        "day": "2026-09-02",
+        "measures": { "resting heart rate": 60, "sleep duration": 22860 }
+      },
+      {
+        "day": "2026-09-03",
+        "measures": { "resting heart rate": 57, "sleep duration": 30660 }
+      },
+      {
+        "day": "2026-09-04",
+        "measures": { "resting heart rate": 58, "sleep duration": 26040 }
+      },
+      {
+        "day": "2026-09-05",
+        "measures": { "resting heart rate": 60, "sleep duration": 25560 }
+      },
+      {
+        "day": "2026-09-06",
+        "measures": { "resting heart rate": 60, "sleep duration": 30960 }
+      },
+      {
+        "day": "2026-09-07",
+        "measures": { "resting heart rate": 60, "sleep duration": 21480 }
+      },
+      {
+        "day": "2026-09-08",
+        "measures": { "resting heart rate": 59, "sleep duration": 24420 }
+      },
+      {
+        "day": "2026-09-09",
+        "measures": { "resting heart rate": 60, "sleep duration": 25980 }
+      },
+      { "day": "2026-09-10", "measures": { "resting heart rate": 60 } },
+      {
+        "day": "2026-09-11",
+        "measures": { "resting heart rate": 59, "sleep duration": 25560 }
+      },
+      {
+        "day": "2026-09-12",
+        "measures": { "resting heart rate": 60, "sleep duration": 25800 }
+      },
+      {
+        "day": "2026-09-13",
+        "measures": { "resting heart rate": 58, "sleep duration": 25080 }
+      },
+      {
+        "day": "2026-09-14",
+        "measures": { "resting heart rate": 60, "sleep duration": 22560 }
+      },
+      {
+        "day": "2026-09-15",
+        "measures": { "resting heart rate": 56, "sleep duration": 22680 }
+      },
+      {
+        "day": "2026-09-16",
+        "measures": { "resting heart rate": 58, "sleep duration": 23400 }
+      },
+      {
+        "day": "2026-09-17",
+        "measures": { "resting heart rate": 58, "sleep duration": 20160 }
+      },
+      {
+        "day": "2026-09-18",
+        "measures": { "resting heart rate": 61, "sleep duration": 28440 }
+      },
+      { "day": "2026-09-19", "measures": { "resting heart rate": 60 } },
+      {
+        "day": "2026-09-20",
+        "measures": { "resting heart rate": 62, "sleep duration": 30660 }
+      },
+      {
+        "day": "2026-09-21",
+        "measures": { "resting heart rate": 57, "sleep duration": 21540 }
+      },
+      {
+        "day": "2026-09-22",
+        "measures": { "resting heart rate": 59, "sleep duration": 25080 }
+      },
+      {
+        "day": "2026-09-23",
+        "measures": { "resting heart rate": 60, "sleep duration": 28140 }
+      },
+      {
+        "day": "2026-09-24",
+        "measures": { "resting heart rate": 57, "sleep duration": 20220 }
+      },
+      {
+        "day": "2026-09-25",
+        "measures": { "resting heart rate": 59, "sleep duration": 25200 }
+      },
+      {
+        "day": "2026-09-26",
+        "measures": { "resting heart rate": 59, "sleep duration": 29760 }
+      },
+      {
+        "day": "2026-09-27",
+        "measures": { "resting heart rate": 58, "sleep duration": 27360 }
+      },
+      {
+        "day": "2026-09-28",
+        "measures": { "resting heart rate": 56, "sleep duration": 23160 }
+      },
+      {
+        "day": "2026-09-29",
+        "measures": { "resting heart rate": 59, "sleep duration": 25680 }
+      },
+      {
+        "day": "2026-09-30",
+        "measures": { "resting heart rate": 58, "sleep duration": 23880 }
+      },
+      {
+        "day": "2026-10-01",
+        "measures": { "resting heart rate": 60, "sleep duration": 25200 }
+      },
+      {
+        "day": "2026-10-02",
+        "measures": { "resting heart rate": 60, "sleep duration": 27360 }
+      },
+      {
+        "day": "2026-10-06",
+        "measures": { "resting heart rate": 60, "sleep duration": 25800 }
+      },
+      {
+        "day": "2026-10-07",
+        "measures": { "resting heart rate": 57, "sleep duration": 28440 }
+      },
+      {
+        "day": "2026-10-08",
+        "measures": { "resting heart rate": 57, "sleep duration": 25140 }
+      },
+      {
+        "day": "2026-10-09",
+        "measures": { "resting heart rate": 57, "sleep duration": 21360 }
+      },
+      {
+        "day": "2026-10-10",
+        "measures": { "resting heart rate": 56, "sleep duration": 27540 }
+      },
+      {
+        "day": "2026-10-11",
+        "measures": { "resting heart rate": 59, "sleep duration": 27720 }
+      },
+      { "day": "2026-10-12", "measures": { "resting heart rate": 58 } },
+      {
+        "day": "2026-10-13",
+        "measures": { "resting heart rate": 57, "sleep duration": 25440 }
+      },
+      {
+        "day": "2026-10-14",
+        "measures": { "resting heart rate": 59, "sleep duration": 28500 }
+      },
+      {
+        "day": "2026-10-15",
+        "measures": { "resting heart rate": 61, "sleep duration": 29100 }
+      },
+      {
+        "day": "2026-10-16",
+        "measures": { "resting heart rate": 57, "sleep duration": 24180 }
+      },
+      {
+        "day": "2026-10-17",
+        "measures": { "resting heart rate": 57, "sleep duration": 28620 }
+      },
+      {
+        "day": "2026-10-18",
+        "measures": { "resting heart rate": 62, "sleep duration": 31140 }
+      },
+      {
+        "day": "2026-10-19",
+        "measures": { "resting heart rate": 59, "sleep duration": 30360 }
+      },
+      {
+        "day": "2026-10-20",
+        "measures": { "resting heart rate": 60, "sleep duration": 20820 }
+      },
+      {
+        "day": "2026-10-21",
+        "measures": { "resting heart rate": 56, "sleep duration": 25980 }
+      },
+      {
+        "day": "2026-10-22",
+        "measures": { "resting heart rate": 60, "sleep duration": 25860 }
+      },
+      {
+        "day": "2026-10-23",
+        "measures": { "resting heart rate": 59, "sleep duration": 21840 }
+      },
+      {
+        "day": "2026-10-24",
+        "measures": { "resting heart rate": 61, "sleep duration": 22680 }
+      },
+      {
+        "day": "2026-10-25",
+        "measures": { "resting heart rate": 61, "sleep duration": 22440 }
+      },
+      {
+        "day": "2026-10-26",
+        "measures": { "resting heart rate": 60, "sleep duration": 24900 }
+      },
+      {
+        "day": "2026-10-27",
+        "measures": { "resting heart rate": 61, "sleep duration": 22920 }
+      },
+      {
+        "day": "2026-10-28",
+        "measures": { "resting heart rate": 59, "sleep duration": 28020 }
+      },
+      {
+        "day": "2026-10-29",
+        "measures": { "resting heart rate": 58, "sleep duration": 24660 }
+      },
+      {
+        "day": "2026-10-30",
+        "measures": { "resting heart rate": 56, "sleep duration": 21780 }
+      },
+      {
+        "day": "2026-10-31",
+        "measures": { "resting heart rate": 56, "sleep duration": 28620 }
+      },
+      { "day": "2026-11-01", "measures": { "resting heart rate": 62 } },
+      {
+        "day": "2026-11-02",
+        "measures": { "resting heart rate": 58, "sleep duration": 22020 }
+      },
+      {
+        "day": "2026-11-03",
+        "measures": { "resting heart rate": 56, "sleep duration": 30840 }
+      },
+      { "day": "2026-11-04", "measures": { "resting heart rate": 58 } },
+      {
+        "day": "2026-11-05",
+        "measures": { "resting heart rate": 58, "sleep duration": 23760 }
+      },
+      {
+        "day": "2026-11-06",
+        "measures": { "resting heart rate": 60, "sleep duration": 23820 }
+      },
+      {
+        "day": "2026-11-07",
+        "measures": { "resting heart rate": 57, "sleep duration": 27840 }
+      },
+      {
+        "day": "2026-11-08",
+        "measures": { "resting heart rate": 59, "sleep duration": 28500 }
+      },
+      {
+        "day": "2026-11-09",
+        "measures": { "resting heart rate": 59, "sleep duration": 28500 }
+      },
+      {
+        "day": "2026-11-10",
+        "measures": { "resting heart rate": 56, "sleep duration": 26340 }
+      },
+      {
+        "day": "2026-11-11",
+        "measures": { "resting heart rate": 61, "sleep duration": 19740 }
+      },
+      {
+        "day": "2026-11-12",
+        "measures": { "resting heart rate": 58, "sleep duration": 23580 }
+      },
+      {
+        "day": "2026-11-13",
+        "measures": { "resting heart rate": 61, "sleep duration": 23880 }
+      },
+      {
+        "day": "2026-11-14",
+        "measures": { "resting heart rate": 58, "sleep duration": 26760 }
+      },
+      {
+        "day": "2026-11-15",
+        "measures": { "resting heart rate": 57, "sleep duration": 26820 }
+      },
+      {
+        "day": "2026-11-16",
+        "measures": { "resting heart rate": 59, "sleep duration": 22980 }
+      },
+      {
+        "day": "2026-11-17",
+        "measures": { "resting heart rate": 60, "sleep duration": 20100 }
+      },
+      {
+        "day": "2026-11-18",
+        "measures": { "resting heart rate": 59, "sleep duration": 29220 }
+      },
+      {
+        "day": "2026-11-19",
+        "measures": { "resting heart rate": 61, "sleep duration": 26820 }
+      },
+      {
+        "day": "2026-11-20",
+        "measures": { "resting heart rate": 60, "sleep duration": 30300 }
+      },
+      {
+        "day": "2026-11-21",
+        "measures": { "resting heart rate": 58, "sleep duration": 26340 }
+      },
+      { "day": "2026-11-22", "measures": { "resting heart rate": 61 } },
+      {
+        "day": "2026-11-23",
+        "measures": { "resting heart rate": 57, "sleep duration": 29280 }
+      },
+      {
+        "day": "2026-11-24",
+        "measures": { "resting heart rate": 55, "sleep duration": 23220 }
+      },
+      {
+        "day": "2026-11-25",
+        "measures": { "resting heart rate": 58, "sleep duration": 25920 }
+      },
+      {
+        "day": "2026-11-26",
+        "measures": { "resting heart rate": 57, "sleep duration": 27420 }
+      },
+      {
+        "day": "2026-11-27",
+        "measures": { "resting heart rate": 60, "sleep duration": 23640 }
+      },
+      {
+        "day": "2026-11-28",
+        "measures": { "resting heart rate": 59, "sleep duration": 31680 }
+      },
+      {
+        "day": "2026-11-29",
+        "measures": { "resting heart rate": 58, "sleep duration": 27540 }
+      },
+      {
+        "day": "2026-11-30",
+        "measures": { "resting heart rate": 58, "sleep duration": 23880 }
+      },
+      {
+        "day": "2026-12-01",
+        "measures": { "resting heart rate": 61, "sleep duration": 20880 }
+      },
+      {
+        "day": "2026-12-02",
+        "measures": { "resting heart rate": 57, "sleep duration": 20340 }
+      },
+      {
+        "day": "2026-12-03",
+        "measures": { "resting heart rate": 57, "sleep duration": 17040 }
+      },
+      {
+        "day": "2026-12-04",
+        "measures": { "resting heart rate": 56, "sleep duration": 22740 }
+      },
+      {
+        "day": "2026-12-05",
+        "measures": { "resting heart rate": 59, "sleep duration": 27840 }
+      },
+      {
+        "day": "2026-12-06",
+        "measures": { "resting heart rate": 62, "sleep duration": 23340 }
+      },
+      {
+        "day": "2026-12-07",
+        "measures": { "resting heart rate": 56, "sleep duration": 20940 }
+      },
+      {
+        "day": "2026-12-08",
+        "measures": { "resting heart rate": 60, "sleep duration": 13380 }
+      },
+      {
+        "day": "2026-12-09",
+        "measures": { "resting heart rate": 56, "sleep duration": 24600 }
+      },
+      {
+        "day": "2026-12-10",
+        "measures": { "resting heart rate": 56, "sleep duration": 26280 }
+      },
+      {
+        "day": "2026-12-11",
+        "measures": { "resting heart rate": 59, "sleep duration": 28920 }
+      },
+      {
+        "day": "2026-12-12",
+        "measures": { "resting heart rate": 60, "sleep duration": 29340 }
+      },
+      {
+        "day": "2026-12-13",
+        "measures": { "resting heart rate": 62, "sleep duration": 28440 }
+      },
+      {
+        "day": "2026-12-14",
+        "measures": { "resting heart rate": 59, "sleep duration": 29580 }
+      },
+      {
+        "day": "2026-12-15",
+        "measures": { "resting heart rate": 57, "sleep duration": 24720 }
+      },
+      {
+        "day": "2026-12-16",
+        "measures": { "resting heart rate": 60, "sleep duration": 16860 }
+      },
+      {
+        "day": "2026-12-17",
+        "measures": { "resting heart rate": 58, "sleep duration": 27780 }
+      },
+      {
+        "day": "2026-12-18",
+        "measures": { "resting heart rate": 58, "sleep duration": 26160 }
+      },
+      {
+        "day": "2026-12-19",
+        "measures": { "resting heart rate": 60, "sleep duration": 17100 }
+      },
+      {
+        "day": "2026-12-20",
+        "measures": { "resting heart rate": 59, "sleep duration": 28080 }
+      },
+      { "day": "2026-12-21", "measures": { "resting heart rate": 58 } },
+      {
+        "day": "2026-12-22",
+        "measures": { "resting heart rate": 58, "sleep duration": 25320 }
+      },
+      {
+        "day": "2026-12-23",
+        "measures": { "resting heart rate": 58, "sleep duration": 25140 }
+      },
+      {
+        "day": "2026-12-24",
+        "measures": { "resting heart rate": 61, "sleep duration": 26460 }
+      },
+      {
+        "day": "2026-12-25",
+        "measures": { "resting heart rate": 58, "sleep duration": 26160 }
+      },
+      {
+        "day": "2026-12-26",
+        "measures": { "resting heart rate": 59, "sleep duration": 28140 }
+      },
+      {
+        "day": "2026-12-27",
+        "measures": { "resting heart rate": 58, "sleep duration": 27120 }
+      },
+      {
+        "day": "2026-12-28",
+        "measures": { "resting heart rate": 58, "sleep duration": 21600 }
+      },
+      {
+        "day": "2026-12-29",
+        "measures": { "resting heart rate": 59, "sleep duration": 23640 }
+      },
+      {
+        "day": "2026-12-30",
+        "measures": { "resting heart rate": 58, "sleep duration": 25680 }
+      },
+      {
+        "day": "2026-12-31",
+        "measures": { "resting heart rate": 59, "sleep duration": 26520 }
+      },
+      {
+        "day": "2027-01-01",
+        "measures": { "resting heart rate": 60, "sleep duration": 21600 }
+      },
+      {
+        "day": "2027-01-02",
+        "measures": { "resting heart rate": 62, "sleep duration": 27000 }
+      },
+      {
+        "day": "2027-01-03",
+        "measures": { "resting heart rate": 59, "sleep duration": 28920 }
+      }
+    ],
+    "loads": [
+      { "day": "2026-07-28", "trainingLoad": 56 },
+      { "day": "2026-07-30", "trainingLoad": 60 },
+      { "day": "2026-08-01", "trainingLoad": 81 },
+      { "day": "2026-08-02", "trainingLoad": 5 },
+      { "day": "2026-08-04", "trainingLoad": 55 },
+      { "day": "2026-08-06", "trainingLoad": 58 },
+      { "day": "2026-08-08", "trainingLoad": 88 },
+      { "day": "2026-08-09", "trainingLoad": 5 },
+      { "day": "2026-08-11", "trainingLoad": 64 },
+      { "day": "2026-08-13", "trainingLoad": 64 },
+      { "day": "2026-08-15", "trainingLoad": 88 },
+      { "day": "2026-08-16", "trainingLoad": 5 },
+      { "day": "2026-08-18", "trainingLoad": 57 },
+      { "day": "2026-08-20", "trainingLoad": 59 },
+      { "day": "2026-08-22", "trainingLoad": 86 },
+      { "day": "2026-08-23", "trainingLoad": 5 },
+      { "day": "2026-08-25", "trainingLoad": 64 },
+      { "day": "2026-08-27", "trainingLoad": 61 },
+      { "day": "2026-08-29", "trainingLoad": 82 },
+      { "day": "2026-08-30", "trainingLoad": 5 },
+      { "day": "2026-09-01", "trainingLoad": 65 },
+      { "day": "2026-09-03", "trainingLoad": 64 },
+      { "day": "2026-09-05", "trainingLoad": 88 },
+      { "day": "2026-09-06", "trainingLoad": 5 },
+      { "day": "2026-09-08", "trainingLoad": 60 },
+      { "day": "2026-09-10", "trainingLoad": 57 },
+      { "day": "2026-09-12", "trainingLoad": 85 },
+      { "day": "2026-09-13", "trainingLoad": 5 },
+      { "day": "2026-09-15", "trainingLoad": 65 },
+      { "day": "2026-09-17", "trainingLoad": 66 },
+      { "day": "2026-09-19", "trainingLoad": 87 },
+      { "day": "2026-09-20", "trainingLoad": 5 },
+      { "day": "2026-09-22", "trainingLoad": 63 },
+      { "day": "2026-09-24", "trainingLoad": 66 },
+      { "day": "2026-09-26", "trainingLoad": 85 },
+      { "day": "2026-09-27", "trainingLoad": 5 },
+      { "day": "2026-09-29", "trainingLoad": 65 },
+      { "day": "2026-10-01", "trainingLoad": 60 },
+      { "day": "2026-10-03", "trainingLoad": 87 },
+      { "day": "2026-10-04", "trainingLoad": 6 },
+      { "day": "2026-10-06", "trainingLoad": 61 },
+      { "day": "2026-10-08", "trainingLoad": 62 },
+      { "day": "2026-10-10", "trainingLoad": 86 },
+      { "day": "2026-10-11", "trainingLoad": 5 },
+      { "day": "2026-10-13", "trainingLoad": 64 },
+      { "day": "2026-10-15", "trainingLoad": 69 },
+      { "day": "2026-10-17", "trainingLoad": 92 },
+      { "day": "2026-10-18", "trainingLoad": 6 },
+      { "day": "2026-10-20", "trainingLoad": 65 },
+      { "day": "2026-10-22", "trainingLoad": 67 },
+      { "day": "2026-10-24", "trainingLoad": 89 },
+      { "day": "2026-10-25", "trainingLoad": 6 },
+      { "day": "2026-10-27", "trainingLoad": 62 },
+      { "day": "2026-10-29", "trainingLoad": 61 },
+      { "day": "2026-10-31", "trainingLoad": 89 },
+      { "day": "2026-11-01", "trainingLoad": 6 },
+      { "day": "2026-11-03", "trainingLoad": 71 },
+      { "day": "2026-11-05", "trainingLoad": 63 },
+      { "day": "2026-11-07", "trainingLoad": 88 },
+      { "day": "2026-11-08", "trainingLoad": 5 },
+      { "day": "2026-11-10", "trainingLoad": 65 },
+      { "day": "2026-11-12", "trainingLoad": 66 },
+      { "day": "2026-11-14", "trainingLoad": 88 },
+      { "day": "2026-11-15", "trainingLoad": 6 },
+      { "day": "2026-11-17", "trainingLoad": 64 },
+      { "day": "2026-11-19", "trainingLoad": 68 },
+      { "day": "2026-11-21", "trainingLoad": 97 },
+      { "day": "2026-11-22", "trainingLoad": 6 },
+      { "day": "2026-11-24", "trainingLoad": 68 },
+      { "day": "2026-11-26", "trainingLoad": 68 },
+      { "day": "2026-11-28", "trainingLoad": 89 },
+      { "day": "2026-11-29", "trainingLoad": 6 },
+      { "day": "2026-12-01", "trainingLoad": 68 },
+      { "day": "2026-12-03", "trainingLoad": 71 },
+      { "day": "2026-12-05", "trainingLoad": 96 },
+      { "day": "2026-12-06", "trainingLoad": 6 },
+      { "day": "2026-12-08", "trainingLoad": 72 },
+      { "day": "2026-12-10", "trainingLoad": 65 },
+      { "day": "2026-12-12", "trainingLoad": 100 },
+      { "day": "2026-12-13", "trainingLoad": 6 },
+      { "day": "2026-12-15", "trainingLoad": 67 },
+      { "day": "2026-12-17", "trainingLoad": 69 },
+      { "day": "2026-12-19", "trainingLoad": 92 },
+      { "day": "2026-12-20", "trainingLoad": 6 },
+      { "day": "2026-12-22", "trainingLoad": 74 },
+      { "day": "2026-12-24", "trainingLoad": 68 },
+      { "day": "2026-12-26", "trainingLoad": 95 },
+      { "day": "2026-12-27", "trainingLoad": 6 },
+      { "day": "2026-12-29", "trainingLoad": 74 },
+      { "day": "2026-12-31", "trainingLoad": 66 },
+      { "day": "2027-01-02", "trainingLoad": 90 },
+      { "day": "2027-01-03", "trainingLoad": 6 }
+    ]
+  },
+  "time-crunched": {
+    "wellness": [
+      {
+        "day": "2026-07-27",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 20400,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-07-28",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 19800,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-07-29",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 21840,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-07-30",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 21300,
+          "hrv rmssd": 38
+        }
+      },
+      {
+        "day": "2026-07-31",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 18660,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-08-01",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27540,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-08-02",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29520,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-08-03",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25320,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-08-04",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 20700,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-08-05",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23820,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-08-06",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 21840,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-08-07",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 25500,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2026-08-08",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 21240,
+          "hrv rmssd": 43
+        }
+      },
+      {
+        "day": "2026-08-09",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 26820,
+          "hrv rmssd": 44
+        }
+      },
+      { "day": "2026-08-10", "measures": { "resting heart rate": 52 } },
+      {
+        "day": "2026-08-11",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 24300,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-08-12",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 21180,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-08-13",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23220,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-08-14",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 25980,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-08-15",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 25440,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-08-16",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 29280,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-08-17",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 24240,
+          "hrv rmssd": 39
+        }
+      },
+      {
+        "day": "2026-08-18",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 22140,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-08-19",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25020,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-08-20",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27360,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-08-21",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 23700,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-08-22",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 28140,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-08-23",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 20940,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-08-24",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 26880,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-08-25",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 18180,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-08-26",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 20940,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-08-27",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 26820,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-08-28",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 23340,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-08-29",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 30660,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-08-30",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 29160,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-08-31",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23160,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-09-01",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 25860,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-09-02",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 26220,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-09-03",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 26400,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-09-04",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 22260,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-09-05",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 25980,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-09-06",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 23760,
+          "hrv rmssd": 36
+        }
+      },
+      {
+        "day": "2026-09-07",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 17580,
+          "hrv rmssd": 41
+        }
+      },
+      {
+        "day": "2026-09-08",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 27060,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-09-09",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 13920,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-09-10",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 19080,
+          "hrv rmssd": 43
+        }
+      },
+      {
+        "day": "2026-09-11",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 24780,
+          "hrv rmssd": 43
+        }
+      },
+      {
+        "day": "2026-09-12",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 27120,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-09-13",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 23100,
+          "hrv rmssd": 38
+        }
+      },
+      {
+        "day": "2026-09-14",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 21480,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-09-15",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 24000,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-09-16",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23520,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-09-22",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 22740,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-09-23",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 19500,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-09-24",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 24060,
+          "hrv rmssd": 39
+        }
+      },
+      { "day": "2026-09-25", "measures": { "resting heart rate": 52 } },
+      {
+        "day": "2026-09-26",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 28980,
+          "hrv rmssd": 38
+        }
+      },
+      {
+        "day": "2026-09-27",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 27600,
+          "hrv rmssd": 36
+        }
+      },
+      {
+        "day": "2026-09-28",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 22440,
+          "hrv rmssd": 39
+        }
+      },
+      {
+        "day": "2026-09-29",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23040,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-09-30",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 12420,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-10-01",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 20580,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-10-02",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 23700,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-10-03",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 25920,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-10-04",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 23580,
+          "hrv rmssd": 39
+        }
+      },
+      {
+        "day": "2026-10-05",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 24780,
+          "hrv rmssd": 41
+        }
+      },
+      {
+        "day": "2026-10-06",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23280,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-10-07",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 25080,
+          "hrv rmssd": 41
+        }
+      },
+      {
+        "day": "2026-10-08",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23640,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-10-09",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 23280,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-10-10",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26160,
+          "hrv rmssd": 43
+        }
+      },
+      {
+        "day": "2026-10-11",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 26460,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-10-12",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 25620,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-10-13",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 22680,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-10-14",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 28680,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-10-15",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 27480,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-10-16",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 22440,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-10-17",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26520,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2026-10-18",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 27180,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-10-19",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 21300,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-10-20",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 17220,
+          "hrv rmssd": 50
+        }
+      },
+      { "day": "2026-10-21", "measures": { "resting heart rate": 54 } },
+      {
+        "day": "2026-10-22",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 25560,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-10-23",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 21660,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-24",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 28560,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-10-25",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 23220,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-10-26",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27120,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-10-27",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 22320,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-10-28",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 21660,
+          "hrv rmssd": 51
+        }
+      },
+      { "day": "2026-10-29", "measures": { "resting heart rate": 52 } },
+      {
+        "day": "2026-10-30",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 22560,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-10-31",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 26220,
+          "hrv rmssd": 48
+        }
+      },
+      {
+        "day": "2026-11-01",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 27060,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-11-02",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25260,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-11-03",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25200,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-11-04",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 24660,
+          "hrv rmssd": 48
+        }
+      },
+      {
+        "day": "2026-11-05",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 23940,
+          "hrv rmssd": 41
+        }
+      },
+      {
+        "day": "2026-11-06",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 25860,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-11-07",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 21720,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-11-08",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 23040,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-11-09",
+        "measures": {
+          "resting heart rate": 57,
+          "sleep duration": 19860,
+          "hrv rmssd": 37
+        }
+      },
+      {
+        "day": "2026-11-10",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 24480,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-11-11",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 12120,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-11-12",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 27540,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-11-13",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 25260,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-11-14",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 20160,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-11-15",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 28140,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-11-16",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 23880,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-11-17",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 23880,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-11-18",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 23400,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-11-19",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 26340,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-11-20",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23940,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-11-21",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 17520,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-11-22",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 22500,
+          "hrv rmssd": 40
+        }
+      },
+      {
+        "day": "2026-11-23",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 25260,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-11-24",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 24000,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-11-25",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 25020,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-11-26",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 24480,
+          "hrv rmssd": 38
+        }
+      },
+      {
+        "day": "2026-11-27",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 23040,
+          "hrv rmssd": 38
+        }
+      },
+      {
+        "day": "2026-11-28",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 22740,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-11-29",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 23880,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-11-30",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 21660,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-12-01",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 25320,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-12-02",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 22620,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-12-03",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 20160,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-12-04",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 13860,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-12-05",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26100,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-12-06",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 22020,
+          "hrv rmssd": 41
+        }
+      },
+      {
+        "day": "2026-12-07",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 18360,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-12-08",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 17640,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-12-09",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 21240,
+          "hrv rmssd": 36
+        }
+      },
+      {
+        "day": "2026-12-10",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 23280,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-12-11",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 27600,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-12-12",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 19320,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-12-13",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 26820,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-12-14",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 26460,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-12-15",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26820,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-12-16",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 30240,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-12-17",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 22800,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-12-18",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 21240,
+          "hrv rmssd": 45
+        }
+      },
+      {
+        "day": "2026-12-19",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25560,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-12-20",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27600,
+          "hrv rmssd": 44
+        }
+      },
+      {
+        "day": "2026-12-21",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 23160,
+          "hrv rmssd": 40
+        }
+      },
+      {
+        "day": "2026-12-22",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 23520,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-12-23",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 24300,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-12-24",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 24180,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-12-25",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 19680,
+          "hrv rmssd": 42
+        }
+      },
+      {
+        "day": "2026-12-26",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 19920,
+          "hrv rmssd": 41
+        }
+      },
+      {
+        "day": "2026-12-27",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 25380,
+          "hrv rmssd": 39
+        }
+      },
+      {
+        "day": "2026-12-28",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 15840,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-12-29",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 25260,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-12-30",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 29640,
+          "hrv rmssd": 43
+        }
+      },
+      {
+        "day": "2026-12-31",
+        "measures": {
+          "resting heart rate": 56,
+          "sleep duration": 23400,
+          "hrv rmssd": 40
+        }
+      },
+      {
+        "day": "2027-01-01",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26400,
+          "hrv rmssd": 47
+        }
+      },
+      { "day": "2027-01-02", "measures": { "resting heart rate": 55 } },
+      {
+        "day": "2027-01-03",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 25800,
+          "hrv rmssd": 41
+        }
+      }
+    ],
+    "loads": [
+      { "day": "2026-07-27", "trainingLoad": 54 },
+      { "day": "2026-07-29", "trainingLoad": 108 },
+      { "day": "2026-07-30", "trainingLoad": 30 },
+      { "day": "2026-08-05", "trainingLoad": 132 },
+      { "day": "2026-08-09", "trainingLoad": 98 },
+      { "day": "2026-08-10", "trainingLoad": 64 },
+      { "day": "2026-08-12", "trainingLoad": 125 },
+      { "day": "2026-08-13", "trainingLoad": 37 },
+      { "day": "2026-08-16", "trainingLoad": 89 },
+      { "day": "2026-08-17", "trainingLoad": 32 },
+      { "day": "2026-08-20", "trainingLoad": 16 },
+      { "day": "2026-08-22", "trainingLoad": 64 },
+      { "day": "2026-08-23", "trainingLoad": 46 },
+      { "day": "2026-08-24", "trainingLoad": 54 },
+      { "day": "2026-08-26", "trainingLoad": 108 },
+      { "day": "2026-08-27", "trainingLoad": 31 },
+      { "day": "2026-08-29", "trainingLoad": 121 },
+      { "day": "2026-08-31", "trainingLoad": 53 },
+      { "day": "2026-09-02", "trainingLoad": 117 },
+      { "day": "2026-09-05", "trainingLoad": 116 },
+      { "day": "2026-09-06", "trainingLoad": 79 },
+      { "day": "2026-09-07", "trainingLoad": 49 },
+      { "day": "2026-09-09", "trainingLoad": 99 },
+      { "day": "2026-09-12", "trainingLoad": 103 },
+      { "day": "2026-09-13", "trainingLoad": 71 },
+      { "day": "2026-09-14", "trainingLoad": 50 },
+      { "day": "2026-09-16", "trainingLoad": 101 },
+      { "day": "2026-09-17", "trainingLoad": 25 },
+      { "day": "2026-09-19", "trainingLoad": 102 },
+      { "day": "2026-09-20", "trainingLoad": 71 },
+      { "day": "2026-09-23", "trainingLoad": 139 },
+      { "day": "2026-09-26", "trainingLoad": 145 },
+      { "day": "2026-09-27", "trainingLoad": 95 },
+      { "day": "2026-09-28", "trainingLoad": 50 },
+      { "day": "2026-09-30", "trainingLoad": 106 },
+      { "day": "2026-10-01", "trainingLoad": 27 },
+      { "day": "2026-10-03", "trainingLoad": 102 },
+      { "day": "2026-10-04", "trainingLoad": 69 },
+      { "day": "2026-10-05", "trainingLoad": 31 },
+      { "day": "2026-10-07", "trainingLoad": 60 },
+      { "day": "2026-10-08", "trainingLoad": 18 },
+      { "day": "2026-10-10", "trainingLoad": 69 },
+      { "day": "2026-10-12", "trainingLoad": 66 },
+      { "day": "2026-10-14", "trainingLoad": 130 },
+      { "day": "2026-10-17", "trainingLoad": 139 },
+      { "day": "2026-10-22", "trainingLoad": 38 },
+      { "day": "2026-10-25", "trainingLoad": 101 },
+      { "day": "2026-10-26", "trainingLoad": 46 },
+      { "day": "2026-10-28", "trainingLoad": 98 },
+      { "day": "2026-11-01", "trainingLoad": 68 },
+      { "day": "2026-11-02", "trainingLoad": 66 },
+      { "day": "2026-11-04", "trainingLoad": 134 },
+      { "day": "2026-11-05", "trainingLoad": 33 },
+      { "day": "2026-11-08", "trainingLoad": 100 },
+      { "day": "2026-11-09", "trainingLoad": 28 },
+      { "day": "2026-11-11", "trainingLoad": 61 },
+      { "day": "2026-11-12", "trainingLoad": 17 },
+      { "day": "2026-11-15", "trainingLoad": 41 },
+      { "day": "2026-11-16", "trainingLoad": 63 },
+      { "day": "2026-11-18", "trainingLoad": 122 },
+      { "day": "2026-11-21", "trainingLoad": 125 },
+      { "day": "2026-11-22", "trainingLoad": 91 },
+      { "day": "2026-11-23", "trainingLoad": 49 },
+      { "day": "2026-11-28", "trainingLoad": 116 },
+      { "day": "2026-11-29", "trainingLoad": 76 },
+      { "day": "2026-11-30", "trainingLoad": 32 },
+      { "day": "2026-12-02", "trainingLoad": 63 },
+      { "day": "2026-12-05", "trainingLoad": 68 },
+      { "day": "2026-12-07", "trainingLoad": 63 },
+      { "day": "2026-12-09", "trainingLoad": 126 },
+      { "day": "2026-12-10", "trainingLoad": 34 },
+      { "day": "2026-12-12", "trainingLoad": 125 },
+      { "day": "2026-12-13", "trainingLoad": 87 },
+      { "day": "2026-12-16", "trainingLoad": 79 },
+      { "day": "2026-12-17", "trainingLoad": 22 },
+      { "day": "2026-12-19", "trainingLoad": 79 },
+      { "day": "2026-12-20", "trainingLoad": 58 },
+      { "day": "2026-12-21", "trainingLoad": 65 },
+      { "day": "2026-12-24", "trainingLoad": 37 },
+      { "day": "2026-12-26", "trainingLoad": 133 },
+      { "day": "2026-12-27", "trainingLoad": 89 },
+      { "day": "2026-12-28", "trainingLoad": 55 },
+      { "day": "2026-12-30", "trainingLoad": 116 },
+      { "day": "2026-12-31", "trainingLoad": 29 },
+      { "day": "2027-01-02", "trainingLoad": 119 },
+      { "day": "2027-01-03", "trainingLoad": 76 }
+    ]
+  },
+  "rising": {
+    "wellness": [
+      {
+        "day": "2026-07-27",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 33000,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-07-28",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 29340,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-07-29",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 31920,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-07-30",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26640,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-07-31",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26760,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-08-01",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25260,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-08-02",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 32580,
+          "hrv rmssd": 75
+        }
+      },
+      {
+        "day": "2026-08-03",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 24600,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-08-04",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 28380,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-08-05",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29700,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-08-06",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25980,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-08-07",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 27780,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-08-08",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 31920,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-08-09",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 26340,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2026-08-10",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27540,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-08-11",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 13500,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-08-12",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 23400,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-08-13",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 24540,
+          "hrv rmssd": 74
+        }
+      },
+      {
+        "day": "2026-08-14",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 21360,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-08-15",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 35880,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-08-16",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 27720,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-08-17",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 27780,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-08-18",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 12420,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-08-19",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 28320,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-08-20",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26880,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-08-21",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26700,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-08-22",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 33600,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-08-23",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 35640,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-08-24",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27840,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-08-25",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 25080,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-08-26",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29580,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-08-27",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 25620,
+          "hrv rmssd": 68
+        }
+      },
+      {
+        "day": "2026-08-28",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 33300,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-08-29",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 31200,
+          "hrv rmssd": 68
+        }
+      },
+      {
+        "day": "2026-08-30",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 35700,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-08-31",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 24600,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-09-01",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 29100,
+          "hrv rmssd": 77
+        }
+      },
+      {
+        "day": "2026-09-02",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26400,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-09-03",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25140,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-09-04",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 24600,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-09-05",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 35340,
+          "hrv rmssd": 74
+        }
+      },
+      { "day": "2026-09-06", "measures": { "resting heart rate": 51 } },
+      {
+        "day": "2026-09-07",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 25440,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-09-08",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25380,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-09-09",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 32160,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-09-10",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 27900,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-09-11",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 27360,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-09-12",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 24540,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-09-18",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 27420,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-09-19",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 28680,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-09-20",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 28620,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-09-21",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26160,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-09-22",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 30420,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-09-23",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 29880,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-09-24",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 28620,
+          "hrv rmssd": 64
+        }
+      },
+      { "day": "2026-09-25", "measures": { "resting heart rate": 52 } },
+      {
+        "day": "2026-09-26",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 28680,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-09-27",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 30300,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-09-28",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 19800,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-09-29",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27720,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-09-30",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 30000,
+          "hrv rmssd": 59
+        }
+      },
+      {
+        "day": "2026-10-01",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 25260,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-10-02",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 28920,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-10-03",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 30360,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-10-04",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 29340,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-10-05",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 19080,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-10-06",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 23760,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-10-07",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27240,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-10-08",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 25380,
+          "hrv rmssd": 63
+        }
+      },
+      {
+        "day": "2026-10-09",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 28500,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-10-10",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 26520,
+          "hrv rmssd": 69
+        }
+      },
+      {
+        "day": "2026-10-11",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 30840,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-10-12",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 32340,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-10-13",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 25320,
+          "hrv rmssd": 80
+        }
+      },
+      {
+        "day": "2026-10-14",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 30600,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-10-15",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26100,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-16",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 27120,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-10-17",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27900,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-10-18",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 28860,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-19",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 23760,
+          "hrv rmssd": 60
+        }
+      },
+      { "day": "2026-10-20", "measures": { "resting heart rate": 53 } },
+      {
+        "day": "2026-10-21",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 27960,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-10-22",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 31140,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-10-23",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 31680,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-24",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 18840,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-10-25",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 31740,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-10-26",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27000,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-10-27",
+        "measures": {
+          "resting heart rate": 47,
+          "sleep duration": 25380,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-10-28",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 26940,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-10-29",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 13800,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2026-10-30",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 29040,
+          "hrv rmssd": 49
+        }
+      },
+      {
+        "day": "2026-10-31",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 26760,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-11-01",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 31680,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-11-02",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 27660,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-11-03",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 29460,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-11-04",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 20640,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-11-05",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27060,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-11-06",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 18480,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-11-07",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 27660,
+          "hrv rmssd": 74
+        }
+      },
+      { "day": "2026-11-08", "measures": { "resting heart rate": 52 } },
+      {
+        "day": "2026-11-09",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 19080,
+          "hrv rmssd": 75
+        }
+      },
+      {
+        "day": "2026-11-10",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 24360,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-11-11",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25680,
+          "hrv rmssd": 57
+        }
+      },
+      {
+        "day": "2026-11-12",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 25080,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-11-13",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 24360,
+          "hrv rmssd": 50
+        }
+      },
+      {
+        "day": "2026-11-14",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 35280,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-11-15",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 36180,
+          "hrv rmssd": 72
+        }
+      },
+      {
+        "day": "2026-11-16",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 29220,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-11-17",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29640,
+          "hrv rmssd": 51
+        }
+      },
+      {
+        "day": "2026-11-18",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29220,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-11-19",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 32400,
+          "hrv rmssd": 77
+        }
+      },
+      {
+        "day": "2026-11-20",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 26640,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2026-11-21",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 31080,
+          "hrv rmssd": 74
+        }
+      },
+      {
+        "day": "2026-11-22",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 32760,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-11-23",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29460,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-11-24",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 28560,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-11-25",
+        "measures": {
+          "resting heart rate": 54,
+          "sleep duration": 24720,
+          "hrv rmssd": 52
+        }
+      },
+      {
+        "day": "2026-11-26",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 29700,
+          "hrv rmssd": 61
+        }
+      },
+      {
+        "day": "2026-11-27",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 24180,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-11-28",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 27360,
+          "hrv rmssd": 71
+        }
+      },
+      {
+        "day": "2026-11-29",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 29220,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-11-30",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 28560,
+          "hrv rmssd": 82
+        }
+      },
+      {
+        "day": "2026-12-01",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26040,
+          "hrv rmssd": 53
+        }
+      },
+      { "day": "2026-12-02", "measures": { "resting heart rate": 52 } },
+      {
+        "day": "2026-12-03",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 28380,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-12-04",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 31620,
+          "hrv rmssd": 46
+        }
+      },
+      {
+        "day": "2026-12-05",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 27240,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-06",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 27900,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-07",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29220,
+          "hrv rmssd": 60
+        }
+      },
+      { "day": "2026-12-08", "measures": { "resting heart rate": 50 } },
+      {
+        "day": "2026-12-09",
+        "measures": {
+          "resting heart rate": 55,
+          "sleep duration": 27600,
+          "hrv rmssd": 47
+        }
+      },
+      {
+        "day": "2026-12-10",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 30540,
+          "hrv rmssd": 67
+        }
+      },
+      {
+        "day": "2026-12-11",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 30480,
+          "hrv rmssd": 53
+        }
+      },
+      {
+        "day": "2026-12-12",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 29280,
+          "hrv rmssd": 55
+        }
+      },
+      {
+        "day": "2026-12-13",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 30780,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-12-14",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 29880,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-12-15",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 25860,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-16",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 31260,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-17",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25560,
+          "hrv rmssd": 80
+        }
+      },
+      {
+        "day": "2026-12-18",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 26640,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-12-19",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 27780,
+          "hrv rmssd": 58
+        }
+      },
+      {
+        "day": "2026-12-20",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 31320,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-12-21",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 21420,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-12-22",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 26760,
+          "hrv rmssd": 56
+        }
+      },
+      { "day": "2026-12-23", "measures": { "resting heart rate": 52 } },
+      {
+        "day": "2026-12-24",
+        "measures": {
+          "resting heart rate": 48,
+          "sleep duration": 31260,
+          "hrv rmssd": 66
+        }
+      },
+      {
+        "day": "2026-12-25",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 27060,
+          "hrv rmssd": 64
+        }
+      },
+      {
+        "day": "2026-12-26",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 30180,
+          "hrv rmssd": 65
+        }
+      },
+      {
+        "day": "2026-12-27",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 22980,
+          "hrv rmssd": 54
+        }
+      },
+      {
+        "day": "2026-12-28",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 23520,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2026-12-29",
+        "measures": {
+          "resting heart rate": 51,
+          "sleep duration": 25980,
+          "hrv rmssd": 70
+        }
+      },
+      {
+        "day": "2026-12-30",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 23280,
+          "hrv rmssd": 62
+        }
+      },
+      {
+        "day": "2026-12-31",
+        "measures": {
+          "resting heart rate": 49,
+          "sleep duration": 25980,
+          "hrv rmssd": 73
+        }
+      },
+      {
+        "day": "2027-01-01",
+        "measures": {
+          "resting heart rate": 53,
+          "sleep duration": 25140,
+          "hrv rmssd": 60
+        }
+      },
+      {
+        "day": "2027-01-02",
+        "measures": {
+          "resting heart rate": 50,
+          "sleep duration": 31380,
+          "hrv rmssd": 56
+        }
+      },
+      {
+        "day": "2027-01-03",
+        "measures": {
+          "resting heart rate": 52,
+          "sleep duration": 26580,
+          "hrv rmssd": 58
+        }
+      }
+    ],
+    "loads": [
+      { "day": "2026-07-28", "trainingLoad": 67 },
+      { "day": "2026-07-30", "trainingLoad": 96 },
+      { "day": "2026-08-01", "trainingLoad": 107 },
+      { "day": "2026-08-02", "trainingLoad": 62 },
+      { "day": "2026-08-04", "trainingLoad": 71 },
+      { "day": "2026-08-06", "trainingLoad": 94 },
+      { "day": "2026-08-08", "trainingLoad": 116 },
+      { "day": "2026-08-09", "trainingLoad": 65 },
+      { "day": "2026-08-11", "trainingLoad": 65 },
+      { "day": "2026-08-13", "trainingLoad": 99 },
+      { "day": "2026-08-15", "trainingLoad": 118 },
+      { "day": "2026-08-16", "trainingLoad": 66 },
+      { "day": "2026-08-18", "trainingLoad": 65 },
+      { "day": "2026-08-20", "trainingLoad": 97 },
+      { "day": "2026-08-22", "trainingLoad": 113 },
+      { "day": "2026-08-23", "trainingLoad": 67 },
+      { "day": "2026-08-25", "trainingLoad": 67 },
+      { "day": "2026-08-27", "trainingLoad": 94 },
+      { "day": "2026-08-29", "trainingLoad": 114 },
+      { "day": "2026-08-30", "trainingLoad": 67 },
+      { "day": "2026-09-01", "trainingLoad": 64 },
+      { "day": "2026-09-03", "trainingLoad": 99 },
+      { "day": "2026-09-05", "trainingLoad": 117 },
+      { "day": "2026-09-06", "trainingLoad": 62 },
+      { "day": "2026-09-08", "trainingLoad": 67 },
+      { "day": "2026-09-10", "trainingLoad": 99 },
+      { "day": "2026-09-12", "trainingLoad": 114 },
+      { "day": "2026-09-13", "trainingLoad": 63 },
+      { "day": "2026-09-15", "trainingLoad": 66 },
+      { "day": "2026-09-17", "trainingLoad": 98 },
+      { "day": "2026-09-19", "trainingLoad": 116 },
+      { "day": "2026-09-20", "trainingLoad": 64 },
+      { "day": "2026-09-22", "trainingLoad": 69 },
+      { "day": "2026-09-24", "trainingLoad": 104 },
+      { "day": "2026-09-26", "trainingLoad": 117 },
+      { "day": "2026-09-27", "trainingLoad": 66 },
+      { "day": "2026-09-29", "trainingLoad": 68 },
+      { "day": "2026-10-01", "trainingLoad": 98 },
+      { "day": "2026-10-03", "trainingLoad": 111 },
+      { "day": "2026-10-04", "trainingLoad": 61 },
+      { "day": "2026-10-06", "trainingLoad": 65 },
+      { "day": "2026-10-08", "trainingLoad": 104 },
+      { "day": "2026-10-10", "trainingLoad": 112 },
+      { "day": "2026-10-11", "trainingLoad": 60 },
+      { "day": "2026-10-13", "trainingLoad": 65 },
+      { "day": "2026-10-15", "trainingLoad": 94 },
+      { "day": "2026-10-17", "trainingLoad": 114 },
+      { "day": "2026-10-18", "trainingLoad": 61 },
+      { "day": "2026-10-20", "trainingLoad": 68 },
+      { "day": "2026-10-22", "trainingLoad": 103 },
+      { "day": "2026-10-24", "trainingLoad": 114 },
+      { "day": "2026-10-25", "trainingLoad": 64 },
+      { "day": "2026-10-27", "trainingLoad": 66 },
+      { "day": "2026-10-29", "trainingLoad": 107 },
+      { "day": "2026-10-31", "trainingLoad": 115 },
+      { "day": "2026-11-01", "trainingLoad": 65 },
+      { "day": "2026-11-03", "trainingLoad": 67 },
+      { "day": "2026-11-05", "trainingLoad": 101 },
+      { "day": "2026-11-07", "trainingLoad": 116 },
+      { "day": "2026-11-08", "trainingLoad": 69 },
+      { "day": "2026-11-10", "trainingLoad": 67 },
+      { "day": "2026-11-12", "trainingLoad": 96 },
+      { "day": "2026-11-14", "trainingLoad": 112 },
+      { "day": "2026-11-15", "trainingLoad": 70 },
+      { "day": "2026-11-17", "trainingLoad": 66 },
+      { "day": "2026-11-19", "trainingLoad": 99 },
+      { "day": "2026-11-21", "trainingLoad": 121 },
+      { "day": "2026-11-22", "trainingLoad": 63 },
+      { "day": "2026-11-24", "trainingLoad": 68 },
+      { "day": "2026-11-26", "trainingLoad": 98 },
+      { "day": "2026-11-28", "trainingLoad": 115 },
+      { "day": "2026-11-29", "trainingLoad": 64 },
+      { "day": "2026-12-01", "trainingLoad": 68 },
+      { "day": "2026-12-03", "trainingLoad": 100 },
+      { "day": "2026-12-05", "trainingLoad": 121 },
+      { "day": "2026-12-06", "trainingLoad": 66 },
+      { "day": "2026-12-08", "trainingLoad": 68 },
+      { "day": "2026-12-10", "trainingLoad": 107 },
+      { "day": "2026-12-12", "trainingLoad": 117 },
+      { "day": "2026-12-13", "trainingLoad": 63 },
+      { "day": "2026-12-15", "trainingLoad": 69 },
+      { "day": "2026-12-17", "trainingLoad": 98 },
+      { "day": "2026-12-19", "trainingLoad": 117 },
+      { "day": "2026-12-20", "trainingLoad": 65 },
+      { "day": "2026-12-22", "trainingLoad": 71 },
+      { "day": "2026-12-24", "trainingLoad": 98 },
+      { "day": "2026-12-26", "trainingLoad": 116 },
+      { "day": "2026-12-27", "trainingLoad": 62 },
+      { "day": "2026-12-29", "trainingLoad": 71 },
+      { "day": "2026-12-31", "trainingLoad": 98 },
+      { "day": "2027-01-02", "trainingLoad": 115 },
+      { "day": "2027-01-03", "trainingLoad": 65 }
+    ]
+  }
+}

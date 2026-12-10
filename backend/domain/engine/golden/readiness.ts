@@ -9,12 +9,13 @@ import {
 } from '@/domain/engine'
 
 import { dayNumber, dayOf } from '../days'
+import frozen from './inputs/readiness.json'
 
 /*
  * Made-up bodies through 14 Weeks, so each rule of Readiness shows in one
- * file. Every value comes from a fixed formula, never randomness, so the file
- * changes only when a rule does. They stand in until the Synthetic Athletes
- * have Wellness of their own (#169).
+ * file, every value from a fixed formula, never randomness. Then the
+ * Synthetic Athletes' own seasons, frozen as data by freeze-readiness.ts, so
+ * a change to the simulator never changes the file; only a rule change does.
  */
 
 const FIRST = dayNumber('2027-01-04')
@@ -176,25 +177,68 @@ const renderPart = ({
   return `${name} ${shown(value, part)} ${range}${quality === 'earlier' ? ` from ${on}` : ''}`
 }
 
-/** Each made-up body's Readiness on every day of its 14 Weeks, as text, for the golden file. */
+const renderDay = (readiness: Readiness): string =>
+  [
+    `  ${readiness.day} ${readiness.judgement ?? 'not judged'}`,
+    readiness.parts.map(renderPart).join(', '),
+    readiness.reasons
+      .map(({ code, params }) =>
+        params.part === undefined ? code : `${code}(${params.part})`
+      )
+      .join(' '),
+  ]
+    .filter((text) => text !== '')
+    .join(' | ')
+
+interface FrozenSeason {
+  readonly wellness: readonly {
+    readonly day: string
+    readonly measures: Partial<Record<WellnessMeasure, number>>
+  }[]
+  readonly loads: readonly { day: string; trainingLoad: number }[]
+}
+
+// A Synthetic Athlete's Readiness on every morning of their season, as their own wellness and Training Load set it.
+const syntheticSeason = ({ wellness, loads }: FrozenSeason): string[] => {
+  const readings: WellnessReading[] = wellness.flatMap(({ day, measures }) =>
+    Object.entries(measures).map(([measure, value]) => ({
+      day,
+      measure: measure as WellnessMeasure,
+      value,
+      provider: 'synthetic',
+      plausible: true,
+    }))
+  )
+  const first = dayNumber(wellness[0]?.day ?? '2027-01-04')
+  const last = dayNumber(wellness.at(-1)?.day ?? '2027-01-04')
+  return Array.from({ length: last - first + 1 }, (_, i) => {
+    const today = first + i
+    return renderDay(
+      judgeReadiness({
+        today: dayOf(today),
+        wellness: readings.filter(({ day }) => {
+          const n = dayNumber(day)
+          return n <= today && n >= today - 42
+        }),
+        form: formBetween(loads, dayOf(today - 43), dayOf(today - 1)),
+      })
+    )
+  })
+}
+
+/** Each made-up body's Readiness on every day of its 14 Weeks, then each Synthetic Athlete's through their season, as text, for the golden file. */
 export const renderReadinessSeasons = (): string =>
-  Object.entries(BODIES)
-    .map(([key, body]) =>
+  [
+    ...Object.entries(BODIES).map(([key, body]) =>
       [
         key,
-        ...Array.from({ length: DAYS }, (_, day) => {
-          const readiness = readinessOf(body, day)
-          const reasons = readiness.reasons.map(({ code, params }) =>
-            params.part === undefined ? code : `${code}(${params.part})`
-          )
-          return [
-            `  ${readiness.day} ${readiness.judgement ?? 'not judged'}`,
-            readiness.parts.map(renderPart).join(', '),
-            reasons.join(' '),
-          ]
-            .filter((text) => text !== '')
-            .join(' | ')
-        }),
+        ...Array.from({ length: DAYS }, (_, day) =>
+          renderDay(readinessOf(body, day))
+        ),
       ].join('\n')
-    )
-    .join('\n\n') + '\n'
+    ),
+    ...Object.entries(frozen as Readonly<Record<string, FrozenSeason>>).map(
+      ([key, season]) =>
+        [`synthetic ${key}`, ...syntheticSeason(season)].join('\n')
+    ),
+  ].join('\n\n') + '\n'

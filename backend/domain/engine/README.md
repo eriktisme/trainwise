@@ -608,7 +608,8 @@ The fingerprint covers it like a plan, since a stored answer names the engine ve
 
 `golden/readiness.ts` renders the Readiness of five made-up bodies on each day of 14 Weeks into `golden/plans/readiness.txt`, every value from a fixed formula with noise as large as real mornings have: sleep varying by about 50 minutes, a resting heart rate by about 1.75 beats a minute and HRV by about 12%, the last two moving against each other, and each body with a few nights in a row with nothing recorded.
 `rested` is ready on most days, and goes easier on the few where noise alone puts two parts off at once; `hard-block` goes easier and then easy only in a heavy block in Weeks 7 and 8, and ready again after; `illness` is easy only, with `rest-if-unwell`, while its resting heart rate stays high; `no-hrv` names HRV as missing, never as low; and `new-device` says how many more days it needs, and shows a night with no sleep as from an earlier day.
-They stand in until the Synthetic Athletes have Wellness of their own (#169).
+Then each Synthetic Athlete's Readiness on every morning of the 24 Weeks before the golden scenarios' first day, from their own simulated Wellness and Training Load, which `golden/freeze-readiness.ts` froze into `golden/inputs/readiness.json`; run it again only to change the frozen data on purpose.
+`two-event` goes easier and then easy only, with `rest-if-unwell`, in the days around its two weeks off ill; `novice` is judged without HRV, which its device never records; and every Synthetic Athlete goes easier on some mornings after a short night or a hard day, and is ready on most.
 The fingerprint covers it like a plan, since a stored Readiness names the engine version it was worked out under.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
