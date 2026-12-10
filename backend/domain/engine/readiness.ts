@@ -30,6 +30,8 @@ interface PartRule {
   readonly floor: number
   /** Whether a departure held for several days counts on its own. */
   readonly holds: boolean
+  /** Whether far off on its own is enough to go easier; one short night is not, by the owner's choice. */
+  readonly farAlone: boolean
 }
 
 const WELLNESS_PARTS: readonly (PartRule & {
@@ -42,6 +44,7 @@ const WELLNESS_PARTS: readonly (PartRule & {
     worse: 'below',
     floor: 30 * 60,
     holds: false,
+    farAlone: false,
   },
   {
     part: 'resting-heart-rate',
@@ -49,6 +52,7 @@ const WELLNESS_PARTS: readonly (PartRule & {
     worse: 'above',
     floor: 3,
     holds: true,
+    farAlone: true,
   },
   {
     part: 'hrv',
@@ -56,10 +60,17 @@ const WELLNESS_PARTS: readonly (PartRule & {
     worse: 'below',
     floor: 5,
     holds: true,
+    farAlone: true,
   },
 ]
 
-const FORM: PartRule = { part: 'form', worse: 'below', floor: 5, holds: false }
+const FORM: PartRule = {
+  part: 'form',
+  worse: 'below',
+  floor: 5,
+  holds: false,
+  farAlone: true,
+}
 
 export type Judgement = 'ready' | 'go-easier' | 'easy-only'
 
@@ -153,6 +164,7 @@ interface Judged {
   readonly off: boolean
   readonly far: boolean
   readonly held: boolean
+  readonly rule: PartRule
 }
 
 /** One part, from its values of the window, each on its own day. */
@@ -201,7 +213,7 @@ const judgePart = (
     moreDays: Math.max(0, LEAST_USUAL_DAYS - history.length),
   }
   if (quality !== 'today' || usualRange === null || latest === undefined)
-    return { part, reasons: [], off: false, far: false, held: false }
+    return { part, reasons: [], off: false, far: false, held: false, rule }
   const by = offBy(latest.value, usualRange, rule)
   const far = by !== null && isFar(by, usualRange, rule)
   // Each of the last few days off, against today's usual range, with no day missing.
@@ -226,7 +238,7 @@ const judgePart = (
       code: 'held-off',
       params: { part: rule.part, days: HELD_DAYS },
     })
-  return { part, reasons, off: by !== null, far, held }
+  return { part, reasons, off: by !== null, far, held, rule }
 }
 
 /** The Provider and measure of the part's newest plausible value, so two devices are never mixed in one usual range. */
@@ -286,10 +298,11 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
   const off = all.filter((judged) => judged.off).length
   const far = all.filter((judged) => judged.far).length
   const held = all.some((judged) => judged.held)
+  const farAlone = all.some((judged) => judged.far && judged.rule.farAlone)
   const judgement: Judgement =
     held || off >= 3 || far >= 2
       ? 'easy-only'
-      : off >= 2 || far >= 1
+      : off >= 2 || farAlone
         ? 'go-easier'
         : 'ready'
   return {

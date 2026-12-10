@@ -122,8 +122,21 @@ describe('judging Readiness', () => {
       ).judgement
     ).toBe('go-easier')
     expect(
+      judgeReadiness(athlete({ today: { 'resting heart rate': 56 } })).judgement
+    ).toBe('go-easier')
+  })
+
+  it('stays ready after one far-short night alone, and goes easier once another part is off too', () => {
+    expect(
       judgeReadiness(athlete({ today: { 'sleep duration': 4 * 3600 } }))
         .judgement
+    ).toBe('ready')
+    expect(
+      judgeReadiness(
+        athlete({
+          today: { 'sleep duration': 4 * 3600, 'resting heart rate': 53 },
+        })
+      ).judgement
     ).toBe('go-easier')
   })
 
