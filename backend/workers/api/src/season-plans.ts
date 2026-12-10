@@ -7,7 +7,10 @@ import type {
   SeasonPlanVersion as PhoneVersion,
   StepTargets,
 } from '@repo/contracts'
-import { Proposal as PhoneProposal } from '@repo/contracts'
+import {
+  Proposal as PhoneProposal,
+  WEEK_REASONS_FOR_PHONE,
+} from '@repo/contracts'
 
 import { log } from '@/domain/platform/log'
 
@@ -205,15 +208,14 @@ const sharedParts = () => {
   }
 }
 
-// The Week reasons the phone has words for; the rest, such as each Week's load limit, would ride along unread.
-const WEEK_REASONS_FOR_PHONE: ReadonlySet<string> = new Set(['long-too-short'])
+const WEEK_REASONS: ReadonlySet<string> = new Set(WEEK_REASONS_FOR_PHONE)
 
 // Only what the screens show: the engine's input, and the reasons of each Phase and the other reasons of each Week, stay on the server.
 const weekReasonsForPhone = (
   reasons: readonly Reason[],
   reasonOf: ReasonOf
 ): { reasons?: number[] } => {
-  const shown = reasons.filter(({ code }) => WEEK_REASONS_FOR_PHONE.has(code))
+  const shown = reasons.filter(({ code }) => WEEK_REASONS.has(code))
   return shown.length === 0 ? {} : { reasons: shown.map(reasonOf) }
 }
 

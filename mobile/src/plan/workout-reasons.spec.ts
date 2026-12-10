@@ -204,6 +204,9 @@ const tooShort = (sport: string, minutes: number): PlannedReason => ({
   params: { sport, minutes, least: sport === 'running' ? 50 : 90 },
 })
 
+const EASY_RUN = { sport: 'running', kind: 'easy' } as const
+const EASY_RIDE = { sport: 'cycling', kind: 'easy' } as const
+
 describe('why a Week holds what it does, in words', () => {
   it('says the long session was left out, with the time it had and the least it needs, and skips one it has no words for', () => {
     const version = [
@@ -211,7 +214,10 @@ describe('why a Week holds what it does, in words', () => {
       { code: 'ramp-capped', params: { ceiling: 287, busiest: 261 } },
     ]
 
-    const lines = weekReasonLines({ reasons: [0, 1, 7] }, version)
+    const lines = weekReasonLines(
+      { reasons: [0, 1, 7], workouts: [EASY_RIDE] },
+      version
+    )
 
     expect(lines).toHaveLength(1)
     expect(lines[0]).toContain('long ride')
@@ -219,15 +225,38 @@ describe('why a Week holds what it does, in words', () => {
     expect(lines[0]).toContain(minutesOf(90))
   })
 
+  it('says the time goes to easy rides when the Week holds one', () => {
+    const [line] = weekReasonLines(
+      { reasons: [0], workouts: [EASY_RUN, EASY_RIDE] },
+      [tooShort('cycling', 25)]
+    )
+
+    expect(line).toContain('easy ride')
+  })
+
+  it('never says the time goes to easy rides when the Week holds none', () => {
+    // Under 30 min the engine plans no easy ride, and an easy run is not one.
+    const [line] = weekReasonLines({ reasons: [0], workouts: [EASY_RUN] }, [
+      tooShort('cycling', 25),
+    ])
+
+    expect(line).toContain(minutesOf(25))
+    expect(line).not.toContain('easy ride')
+  })
+
   it('never says a long session has no minutes as if that were time', () => {
-    const [line] = weekReasonLines({ reasons: [0] }, [tooShort('running', 0)])
+    const [line] = weekReasonLines({ reasons: [0], workouts: [EASY_RUN] }, [
+      tooShort('running', 0),
+    ])
 
     expect(line).toContain('long run')
     expect(line).not.toMatch(/\b0\smin/)
   })
 
   it('says nothing for a Week from an API older than its reasons', () => {
-    expect(weekReasonLines({}, [tooShort('running', 40)])).toEqual([])
+    expect(
+      weekReasonLines({ workouts: [EASY_RUN] }, [tooShort('running', 40)])
+    ).toEqual([])
   })
 })
 

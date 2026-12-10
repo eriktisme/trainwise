@@ -4,6 +4,7 @@ import type {
   PlannedWorkout,
   Priority,
   Restriction,
+  WeekReasonForPhone,
 } from '@repo/contracts'
 
 import {
@@ -264,7 +265,7 @@ export const workoutReasonLines = (
     'strength-before-long-session': [
       'day',
       () =>
-        'No other easy day was free, so strength goes the day before a long workout. It never goes the day before a hard workout or a goal event.',
+        'No easy day had room away from your hard and long workouts, so strength goes the day before a long workout. It never goes the day before a hard workout or a goal event.',
     ],
     'around-goal-event': [
       'day',
@@ -398,26 +399,48 @@ export const workoutReasonLines = (
   return lines
 }
 
+type WeekWorkouts = {
+  readonly workouts: readonly Pick<PlannedWorkout, 'sport' | 'kind'>[]
+}
+
+// Each Week reason the API sends, in words; a code added to the contract fails type-checking here until it has them.
+const WEEK_WORDS: Readonly<
+  Record<WeekReasonForPhone, (params: Params, week: WeekWorkouts) => string>
+> = {
+  'long-too-short': (params, week) => {
+    const longSport = text(params, 'sport')
+    const own = OWN_SPORT_WORDS[longSport]
+    const long = own?.long ?? 'long workout'
+    const minutes = count(params, 'minutes')
+    const plans = `TrainWise plans a ${long} at ${minutesOf(count(params, 'least'))} or more`
+    if (minutes <= 0)
+      return `No ${long} this week: your week leaves no time for it, and ${plans}.`
+    // The engine counts these minutes before it fills and trims the Week, so they are near, not exact.
+    const left = `No ${long} this week: your week leaves about ${minutesOf(minutes)} for it, and ${plans}`
+    // Under the least easy session, the time is dropped, not given to one.
+    const easy = week.workouts.some(
+      (workout) => workout.sport === longSport && workout.kind === 'easy'
+    )
+    return easy
+      ? `${left}, so that time goes to ${own?.easy ?? 'easy workout'}s.`
+      : `${left}.`
+  },
+}
+
+const isWeekReason = (code: string): code is WeekReasonForPhone =>
+  Object.hasOwn(WEEK_WORDS, code)
+
 /**
  * Why a Week holds what it does, from the places it names in its Version's
  * `reasons`; a reason this build has no words for is left out.
  */
 export const weekReasonLines = (
-  week: Pick<PlannedWeek, 'reasons'>,
+  week: Pick<PlannedWeek, 'reasons'> & WeekWorkouts,
   reasons: readonly PlannedReason[]
 ): string[] =>
-  reasonsOfWorkout(week, reasons).flatMap(({ code, params }) => {
-    if (code !== 'long-too-short') return []
-    const own = OWN_SPORT_WORDS[text(params, 'sport')]
-    const long = own?.long ?? 'long workout'
-    const minutes = count(params, 'minutes')
-    const least = minutesOf(count(params, 'least'))
-    return [
-      minutes > 0
-        ? `No ${long} this week: your week leaves ${minutesOf(minutes)} for it, short of the ${least} a ${long} needs, so that time goes to ${own?.easy ?? 'easy workout'}s.`
-        : `No ${long} this week: your week leaves no time for it, and a ${long} needs at least ${least}.`,
-    ]
-  })
+  reasonsOfWorkout(week, reasons).flatMap(({ code, params }) =>
+    isWeekReason(code) ? [WEEK_WORDS[code](params, week)] : []
+  )
 
 /** Why a Missed Workout that is not hard or long is not made up, the same on the Week and in a Proposal. */
 export const NOT_MADE_UP = 'Not made up: only hard and long sessions are moved.'

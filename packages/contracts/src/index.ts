@@ -98,6 +98,8 @@ export {
   SeasonPlans,
   SeasonPlanVersion,
   StepTargets,
+  WEEK_REASONS_FOR_PHONE,
+  type WeekReasonForPhone,
 } from './season-plans'
 export {
   PainArea,

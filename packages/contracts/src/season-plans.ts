@@ -144,6 +144,15 @@ export const PlannedWorkout = z.object({
 
 export type PlannedWorkout = z.infer<typeof PlannedWorkout>
 
+/**
+ * The Week reasons the API sends and the phone puts in words; the rest, such
+ * as each Week's load limit, stay on the server. A code added here needs words
+ * on the phone, which its type checker asks for.
+ */
+export const WEEK_REASONS_FOR_PHONE = ['long-too-short'] as const
+
+export type WeekReasonForPhone = (typeof WEEK_REASONS_FOR_PHONE)[number]
+
 /** Seven days of a Phase. */
 export const PlannedWeek = z.object({
   /** Its Monday. */

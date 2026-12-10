@@ -432,9 +432,9 @@ const PURPOSES: Readonly<Record<string, string>> = {
   'strength-maintenance':
     'Fewer sets keep the strength you built without tiring your legs before your goal event.',
   'bodyweight-strength':
-    'Strength work on one leg at a time, so your body weight alone loads each leg enough to make running and cycling more economical.',
+    'Working one leg at a time lets your body weight alone load each leg enough to make you more economical, with push-ups and planks for your upper body and trunk.',
   'bodyweight-power':
-    'Harder variations and jumps build on the strength of your base phase, and jumping makes your running more economical.',
+    'Harder variations and a jump add power to the strength you have built.',
   'bodyweight-maintenance':
     'Fewer sets keep the strength you built without tiring your legs for the rest of your training.',
 }
