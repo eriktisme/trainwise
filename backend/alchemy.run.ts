@@ -304,6 +304,10 @@ export default Alchemy.Stack(
         // Deletes the erased Athlete's User at Clerk; the API's only call to Clerk's Backend API.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+        // The Signing Secret of the endpoint registered under Webhooks in Clerk's dashboard, which checks a User deleted there.
+        CLERK_WEBHOOK_SIGNING_SECRET: Config.Redacted(
+          'CLERK_WEBHOOK_SIGNING_SECRET'
+        ),
         INTERVALS_URL: 'https://intervals.icu',
         INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),

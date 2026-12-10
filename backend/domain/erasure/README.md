@@ -1,6 +1,7 @@
 # Erasing an account
 
 An Athlete can ask for everything TrainWise keeps about them to be erased, from Delete my account in the app's account menu.
+When their User is deleted at Clerk instead, such as by the owner in Clerk's dashboard, TrainWise erases the same, as [a User deleted at Clerk](#a-user-deleted-at-clerk) describes.
 Illness, injury and surgery are health data, and what someone trains for and how they train says a lot about them, so erasing leaves nothing that could be tied back to them.
 
 ## What the Athlete sees
@@ -49,6 +50,22 @@ sequenceDiagram
 
 Each step done twice changes nothing, so the same request, sent again after any failure, finishes the erasure.
 The app sends it again when the Athlete taps Try again.
+
+## A User deleted at Clerk
+
+A User can also be deleted outside the app, in Clerk's dashboard or through its Backend API.
+Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/clerk`, which `workers/api/src/edge.ts` serves without a session.
+
+1. **The signature.** `clerkWebhookOf` checks the webhook's Svix signature with `CLERK_WEBHOOK_SIGNING_SECRET`, and refuses with 401 one that does not match, has none, or was signed more than five minutes from now, so a captured webhook cannot be sent again later.
+   With no secret set, every webhook is refused, and any other event answers 200 and does nothing.
+2. **The rows.** The API then takes the same steps 1 to 3 as `DELETE /v1/me`, for the User the event names: it finds their Athlete without making one, revokes the token and deletes every row in the jobs Worker, and remembers the User in `athletes.erased_users`.
+   It skips step 4, since Clerk has already deleted the User.
+3. **The answer.** Svix sends a webhook again, over about a day, until it answers 2xx.
+   So while Intervals.icu is unavailable, or rows are left, the API answers 503 and the next delivery finishes it.
+   A User with no Athlete, one already erased through Delete my account, or the same webhook delivered twice answers 200 and changes nothing.
+   A Synthetic Athlete's User answers 200 and keeps the Athlete, as `DELETE /v1/me` refuses to erase one.
+
+If every delivery fails, Clerk's dashboard lists the message as failed under Webhooks, and replaying it there erases the Athlete.
 
 ## What is guaranteed
 

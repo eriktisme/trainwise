@@ -25,6 +25,9 @@ export const localIntervalsBindings = async (
 /** The webhook Authorization value locally and in every test, which the fake Intervals.icu sends; deployed, the owner sets a long random one. */
 export const LOCAL_WEBHOOK_SECRET = 'local-only-intervals-webhook-secret'
 
+/** Clerk's webhook signing secret locally and in every test, shaped like Svix's; deployed, Clerk makes it. */
+export const LOCAL_CLERK_WEBHOOK_SECRET = `whsec_${btoa('local-only-clerk-webhook-secret')}`
+
 // Like Intervals.icu: backend/.env may hold a deploy's Clerk secret, so only CLERK=real outside a test reaches the real Clerk.
 export const localClerkBindings = async (
   settings: Readonly<Record<string, string>>,

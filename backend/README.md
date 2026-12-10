@@ -46,12 +46,13 @@ flowchart LR
   `DELETE /v1/me` erases their account, as [erasing an account](domain/erasure/README.md) describes.
   `GET /v1/updates` keeps the phone's time zone from its `Time-Zone` header and answers one page of an Update, the Activities changed or removed and, when the phone asks with `?coachTurns=1`, the Coach turns settled since its cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
   `POST /providers/intervals/webhook` takes Intervals.icu's webhooks, as [`providers`](domain/contexts/providers/README.md#webhooks) describes.
+  `POST /webhooks/clerk` takes Clerk's `user.deleted` webhook and erases that User's account, as [a User deleted at Clerk](domain/erasure/README.md#a-user-deleted-at-clerk) describes.
   `POST /v1/coach/messages` sends a message to the Coach and streams its answer back, as [the Coach](#the-coach) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
 - `domain/outbox`, the outbox every context records its messages in, and how the jobs Worker relays and handles them.
-- `domain/erasure`, erasing an Athlete's account on their request, `DELETE /v1/me`, with every context's eraser, described in [its README](domain/erasure/README.md).
+- `domain/erasure`, erasing an Athlete's account on their request, `DELETE /v1/me`, or when their User is deleted at Clerk, with every context's eraser, described in [its README](domain/erasure/README.md).
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
 - `domain/simulation`, the Synthetic Athletes and their simulated seasons, described in [its README](domain/simulation/README.md).
 - `domain/engine`, the Training Engine: a pure library, outside the contexts, that builds a Season Plan from Goal Events, Availability, Interruptions, Zones and recent Training Load, described in [its README](domain/engine/README.md).
@@ -95,6 +96,14 @@ CLERK_SECRET_KEY=sk_live_...   # API keys, Secret keys; a secret, never committe
 
 Locally, and in every test, that call reaches a fake Clerk, which the fake Intervals.icu's Worker also serves, with a key of its own, so erasing an account locally never deletes a User from a real Clerk instance, even when `backend/.env` holds a deploy's secret key.
 To delete Users from the Clerk instance in `backend/.env`, add `CLERK=real` and `CLERK_SECRET_KEY` there and restart the backend.
+
+Clerk tells the API when a User is deleted anywhere else, such as in its dashboard, with a webhook Svix signs, and the API checks the signature with the endpoint's signing secret:
+
+```bash
+CLERK_WEBHOOK_SIGNING_SECRET=whsec_...   # Webhooks, the endpoint, Signing Secret; a secret, never committed
+```
+
+Locally and in tests it is a fixed local value, `LOCAL_CLERK_WEBHOOK_SECRET` in `tests/fake-intervals/local.ts`, and `signedClerkWebhook` in `tests/clerk.ts` signs a webhook with it as Svix would.
 
 ## Intervals.icu
 
@@ -553,12 +562,12 @@ So Cloudflare's edge turns most of that away before it reaches the Worker, and t
 It owns the zone's whole custom rules phase and rate limiting phase, not only the API's part: every deploy replaces each phase with exactly the rules in `alchemy.run.ts`, so a rule added in the dashboard is wiped, and a rule for any other hostname in the zone, such as a future site, must be added there.
 
 - On `api.trainwise.dev`, every path the API does not serve is blocked, such as `/.env` or `/wp-login.php`.
-  The API serves `/health`, `/providers/intervals/return`, `/providers/intervals/webhook` and everything under `/v1/`, and `workers/api/src/edge.ts` lists them.
+  The API serves `/health`, `/providers/intervals/return`, `/providers/intervals/webhook`, `/webhooks/clerk` and everything under `/v1/`, and `workers/api/src/edge.ts` lists them.
   This is an allowlist rather than a list of scanner paths, so a new scanner needs no new rule.
 - A request to the API with no user agent is blocked; the app and a browser always send one.
 - The paths that need no sign-in, `/health` and `/providers/intervals/return`, are limited to 10 requests from one IP in 10 seconds, and an IP past that is blocked for 10 seconds.
   The Free plan allows one such rule, with a 10 second period and a block action, and its expression may match only the path, not the host, as [Cloudflare's availability table](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) shows, so the rule applies to those paths on every hostname in the zone.
-  The Intervals.icu webhook is left out of this rule, since Intervals.icu may send many events from one address, and the API refuses any webhook without the shared secret before it reaches the database.
+  The webhooks are left out of this rule, since Intervals.icu may send many events from one address, and the API refuses any webhook without its shared secret or signature before it reaches the database.
 - Bot Fight Mode is off, because it can challenge the app's requests and the Free plan cannot exempt them.
 
 No rule challenges a request or filters by country: the app and Intervals.icu cannot solve a challenge, so it would only break them, and athletes travel abroad for races.

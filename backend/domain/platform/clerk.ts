@@ -1,3 +1,5 @@
+import { verifyWebhook } from '@clerk/backend/webhooks'
+
 export interface ClerkSettings {
   /** https://api.clerk.com deployed; a fake one in every test and, by default, locally. */
   readonly apiUrl: string
@@ -54,4 +56,30 @@ export const deleteClerkUser = async (
   if (response.status === 429 || response.status >= 500)
     return { outcome: 'unavailable', retryAfterSeconds: retryAfterOf(response) }
   return { outcome: 'refused', status: response.status }
+}
+
+export type ClerkWebhook =
+  | { readonly outcome: 'refused' }
+  /** Signed, but about something TrainWise does not act on. */
+  | { readonly outcome: 'ignored' }
+  | { readonly outcome: 'user deleted'; readonly userId: string }
+
+/**
+ * Reads a webhook Clerk sends through Svix. One whose signature does not match
+ * the signing secret, or that was signed more than five minutes from now, is
+ * refused, so a captured request cannot be sent again later. With no secret
+ * set, every one is refused.
+ */
+export const clerkWebhookOf = async (
+  request: Request,
+  signingSecret: string
+): Promise<ClerkWebhook> => {
+  if (signingSecret === '') return { outcome: 'refused' }
+  const event = await verifyWebhook(request, { signingSecret }).catch(
+    () => undefined
+  )
+  if (event === undefined) return { outcome: 'refused' }
+  if (event.type !== 'user.deleted' || event.data.id === undefined)
+    return { outcome: 'ignored' }
+  return { outcome: 'user deleted', userId: event.data.id }
 }

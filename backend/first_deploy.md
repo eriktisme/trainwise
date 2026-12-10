@@ -134,13 +134,18 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
    You do not add them: the deploy does, from `CLERK_DNS` in `alchemy.run.ts`, with the proxy off, since Clerk checks each record by looking it up and a proxied one answers with Cloudflare's addresses.
    Compare Clerk's list with `CLERK_DNS`; if they differ, as they will for a new Clerk instance, change `CLERK_DNS` in a pull request before step 10.
 3. After step 10, press Verify in Clerk, and wait until it shows every record as verified.
-   This can take from minutes to a few hours, and steps 4 to 6 need none of it.
+   This can take from minutes to a few hours, and steps 4 to 8 need none of it.
 4. Open API keys.
    Copy the Frontend API URL, which for production should be `https://clerk.trainwise.dev`, and note it as `CLERK_ISSUER`.
 5. On the same page, choose Show JWT public key, and copy the PEM Public Key into a file, `clerk-jwt.pem`, outside the repository, as [Clerk's manual JWT verification guide](https://clerk.com/docs/guides/sessions/manual-jwt-verification) shows.
    It begins `-----BEGIN PUBLIC KEY-----`, and it becomes `CLERK_JWT_KEY`.
 6. On the same page, copy the Secret key, which begins `sk_live_`, and note it as `CLERK_SECRET_KEY`.
    The API uses it for one call only, deleting an Athlete's User when they erase their account.
+7. Open Webhooks, and choose Add Endpoint, as [Clerk's guide to syncing with webhooks](https://clerk.com/docs/guides/development/webhooks/syncing) describes.
+   Set the Endpoint URL to `https://api.trainwise.dev/webhooks/clerk`, subscribe to `user.deleted` alone, and create it.
+   A User deleted in the dashboard, or anywhere else outside the app, is then erased in TrainWise too, as [erasing an account](domain/erasure/README.md#a-user-deleted-at-clerk) describes.
+8. On the endpoint's page, copy the Signing Secret, which begins `whsec_`, and note it as `CLERK_WEBHOOK_SIGNING_SECRET`.
+   The API refuses any webhook it did not sign.
 
 ## 7. The state passphrase
 
@@ -200,6 +205,7 @@ gh secret set ALCHEMY_STATE_PASSPHRASE --env production
 gh secret set INTERVALS_CLIENT_SECRET --env production
 gh secret set INTERVALS_WEBHOOK_SECRET --env production
 gh secret set CLERK_SECRET_KEY --env production
+gh secret set CLERK_WEBHOOK_SIGNING_SECRET --env production
 gh secret set AI_GATEWAY_TOKEN --env production
 
 gh variable set CLOUDFLARE_ACCOUNT_ID --env production
@@ -214,7 +220,7 @@ With no value on the command line, [`gh secret set`](https://cli.github.com/manu
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 7 secrets
+gh secret list --env production     # 8 secrets
 gh variable list --env production   # 4 variables, or 5 with Sentry
 ```
 

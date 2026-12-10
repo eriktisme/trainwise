@@ -9,8 +9,8 @@ export const API_HOST = 'api.trainwise.dev'
 // Served without a session, so the edge limits them by IP.
 export const SIGNED_OUT_PATHS = ['/health', '/providers/intervals/return']
 
-// Served without a session or a rate limit by IP: the API refuses any without the shared secret, and Intervals.icu may send many at once.
-export const WEBHOOK_PATHS = ['/providers/intervals/webhook']
+// Served without a session or a rate limit by IP: the API refuses any without its secret or signature, and Intervals.icu may send many at once.
+export const WEBHOOK_PATHS = ['/providers/intervals/webhook', '/webhooks/clerk']
 
 // Everything under these needs a session, which the API checks.
 export const SIGNED_IN_PREFIXES = ['/v1/']
