@@ -5,7 +5,7 @@ Race Week of 0193a5d0-0000-7000-8000-000000000005, B cycling on 2027-05-23, seen
     hour 3: at most 180 W 149 bpm Z2
     hour 4: at most 180 W 149 bpm Z2
   Taper
-    Sun 2027-05-16  strength strength-maintenance  30' load  21  Back squat 2x5 RIR2 rest 180s, Romanian deadlift 2x5 RIR2 rest 180s, Calf raise 2x12 RIR2 rest 60s, Plank 2x40s rest 60s  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-away-from-key-days, preferred-day(weekday=sunday)]
+    Sun 2027-05-16  running  easy-run              45' load  35  45' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1 target=208)]
     Mon 2027-05-17  cycling  endurance-ride        90' load  69  90' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=monday), intensity(intensity=endurance zone=2 by=power), week-load(share=0.55 target=114)]
     Thu 2027-05-20  running  easy-run              60' load  46  60' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.55 target=114)]
   Fuelling
