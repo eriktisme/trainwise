@@ -24,6 +24,14 @@ const answerOf = (id: string, outcome: CommandOutcome): CommandAnswer =>
         message: outcome.message,
       }
 
+// Thrown to roll the Command's claim back with its transaction, so the ledger never keeps this refusal.
+class RefusedForNow extends Error {
+  constructor(readonly answer: CommandAnswer) {
+    super('The Command was refused for now.')
+    this.name = 'RefusedForNow'
+  }
+}
+
 const isKnown = <Scope>(
   name: string,
   handlers: CommandHandlers<Scope>
@@ -71,6 +79,8 @@ const handleOne = async <Scope>(
   const claim = await unit.ledger.claim(command.id, command.name)
   if (!claim.claimed) return answerOf(command.id, claim.outcome)
   const outcome = await decide(unit, command, command.name, handlers)
+  if (outcome.status === 'refused' && outcome.remembered === false)
+    throw new RefusedForNow(answerOf(command.id, outcome))
   await unit.ledger.settle(command.id, outcome)
   return answerOf(command.id, outcome)
 }
@@ -98,6 +108,10 @@ export const handleCommands = async <Scope>({
         await inTransaction((unit) => handleOne(unit, command, handlers))
       )
     } catch (error) {
+      if (error instanceof RefusedForNow) {
+        answers.push(error.answer)
+        continue
+      }
       onError(error, command)
       break
     }

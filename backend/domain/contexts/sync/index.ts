@@ -16,6 +16,7 @@ export {
   type CommandHandlers,
   type CommandOutcome,
   refused,
+  refusedForNow,
 } from './domain/command'
 
 /** The Commands this context owns. `noop` exists for the tests, so only the local API accepts it. */

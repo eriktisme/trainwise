@@ -9,6 +9,8 @@ export type CommandOutcome =
       readonly reason: string
       /** For the Athlete, in one sentence the app shows as it is. */
       readonly message: string
+      /** False for a refusal that may not hold when the Command is sent again, such as a spent budget, so the ledger never keeps it. */
+      readonly remembered?: false
     }
 
 export const ACCEPTED: CommandOutcome = { status: 'accepted' }
@@ -18,6 +20,11 @@ export const refused = (reason: string, message: string): CommandOutcome => ({
   reason,
   message,
 })
+
+export const refusedForNow = (
+  reason: string,
+  message: string
+): CommandOutcome => ({ status: 'refused', reason, message, remembered: false })
 
 /** What a handler knows about the Command besides its payload. */
 export interface CommandFacts {

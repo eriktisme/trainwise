@@ -163,11 +163,27 @@ type Budget = {
   [K in keyof ApiEnv]-?: ApiEnv[K] extends RateLimit ? K : never
 }[keyof ApiEnv]
 
+const reportUnchecked = (c: Context<V1>, error: unknown): void => {
+  log({
+    service: SERVICE,
+    event: 'budget unchecked',
+    reason: errorIdentity(error),
+    route: c.req.routePath,
+  })
+  Sentry.captureException(error, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+  })
+}
+
 /*
  * Counts one more use of a budget for the signed-in User, and answers whether
  * it was left, so one account cannot run up costs for everyone.
  */
-const spends = (c: Context<V1>, budget: Budget): Promise<boolean> =>
+const spends = (
+  c: Context<V1>,
+  budget: Budget,
+  unchecked: (error: unknown) => void = (error) => reportUnchecked(c, error)
+): Promise<boolean> =>
   // Fails open, so an outage of Cloudflare's limiter never takes a route down with it.
   c.env[budget].limit({ key: c.var.session.userId }).then(
     (outcome) => {
@@ -176,18 +192,21 @@ const spends = (c: Context<V1>, budget: Budget): Promise<boolean> =>
       return outcome.success
     },
     (error: unknown) => {
-      log({
-        service: SERVICE,
-        event: 'budget unchecked',
-        reason: errorIdentity(error),
-        route: c.req.routePath,
-      })
-      Sentry.captureException(error, {
-        contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
-      })
+      unchecked(error)
       return true
     }
   )
+
+// A batch can hold many Drafts, so a limiter outage is reported once for the request, not once for each.
+const draftsBudgetOf = (c: Context<V1>): (() => Promise<boolean>) => {
+  let reported = false
+  return () =>
+    spends(c, 'DRAFTS_LIMIT', (error) => {
+      if (reported) return
+      reported = true
+      reportUnchecked(c, error)
+    })
+}
 
 /*
  * Counts a route's requests per signed-in User. The binding cannot say when
@@ -560,9 +579,7 @@ v1.post('/commands', commandsBudget, async (c) => {
     handleCommands({
       commands: batch.data.commands,
       // The app asks for a Draft only with a tap, and never while one is on its way, so 3 a minute leaves room after a refusal.
-      handlers: commandHandlersFor(c.env.ENVIRONMENT, () =>
-        spends(c, 'DRAFTS_LIMIT')
-      ),
+      handlers: commandHandlersFor(c.env.ENVIRONMENT, draftsBudgetOf(c)),
       asAthlete: (work) => inAthleteTransaction(c, connection, work),
       onError: (error, command) => {
         log({

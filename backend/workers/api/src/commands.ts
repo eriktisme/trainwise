@@ -14,7 +14,7 @@ import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   type CommandHandler,
   type CommandHandlers,
-  refused,
+  refusedForNow,
   syncCommands,
 } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
@@ -90,7 +90,7 @@ const withinDraftBudget =
   async (athlete, payload) =>
     (await spendDraft())
       ? COMMAND_HANDLERS.draftSeasonPlan(athlete, payload)
-      : refused(
+      : refusedForNow(
           'too many drafts',
           'You asked for a new plan several times in a minute, so this one was not made. Wait a minute, then ask again.'
         )
