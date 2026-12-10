@@ -45,6 +45,11 @@ appId: dev.trainwise.app
       - waitForAnimationToEnd
 - assertVisible: A new threshold power
 - takeScreenshot: threshold-proposal-home-${THEME || 'default'}
+# A plan Proposal waiting above can push the card's button below the tab bar.
+- scrollUntilVisible:
+    element:
+      id: open-threshold-proposal
+    centerElement: true
 - tapOn:
     id: open-threshold-proposal
 - extendedWaitUntil:
