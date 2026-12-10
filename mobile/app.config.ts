@@ -118,12 +118,13 @@ export default (): ExpoConfig => ({
     ],
     // Lets the system wake the app to update while it is closed, when it chooses.
     'expo-background-task',
-    // Uploads source maps on an EAS build when SENTRY_AUTH_TOKEN is set; skipped otherwise.
+    // Uploads source maps only with SENTRY_AUTH_TOKEN, which only EAS has, so a local Release build still succeeds.
     [
       '@sentry/react-native/expo',
       {
         organization: process.env.SENTRY_ORG,
         project: process.env.SENTRY_PROJECT,
+        disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
       },
     ],
   ],
