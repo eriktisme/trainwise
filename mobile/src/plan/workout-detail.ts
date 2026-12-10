@@ -431,6 +431,12 @@ const PURPOSES: Readonly<Record<string, string>> = {
     'Heavy strength work makes running and cycling more economical, so the same pace costs you less.',
   'strength-maintenance':
     'Fewer sets keep the strength you built without tiring your legs before your goal event.',
+  'bodyweight-strength':
+    'Strength work on one leg at a time, so your body weight alone loads each leg enough to make running and cycling more economical.',
+  'bodyweight-power':
+    'Harder variations and jumps build on the strength of your base phase, and jumping makes your running more economical.',
+  'bodyweight-maintenance':
+    'Fewer sets keep the strength you built without tiring your legs for the rest of your training.',
 }
 
 const KIND_PURPOSES: Readonly<Record<string, string>> = {

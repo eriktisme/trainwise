@@ -154,6 +154,8 @@ export const PlannedWeek = z.object({
   trainingLoad: z.number().nonnegative(),
   minutes: z.number().nonnegative(),
   workouts: z.array(PlannedWorkout),
+  /** Why the Week holds what it does, such as a long session left out, each its place in its Version's `reasons`; absent from an older API. */
+  reasons: z.array(z.int().nonnegative()).max(30).optional(),
 })
 
 export type PlannedWeek = z.infer<typeof PlannedWeek>
@@ -189,7 +191,7 @@ export const SeasonPlanVersion = z.object({
   steps: z.array(PlannedStep).max(500).optional(),
   /** The bands its steps ask for, once for each Sport and intensity; absent from an older API. */
   targets: z.array(StepTargets).max(100).optional(),
-  /** Each distinct reason its Workouts give, once, since hundreds of Workouts share a few hundred; absent from an older API. */
+  /** Each distinct reason its Workouts and Weeks give, once, since hundreds of Workouts share a few hundred; absent from an older API. */
   reasons: z.array(PlannedReason).max(2000).optional(),
   /** What the season gives up, in the engine's order; absent from an older API. */
   tradeOffs: z.array(PlannedTradeOff).max(100).optional(),

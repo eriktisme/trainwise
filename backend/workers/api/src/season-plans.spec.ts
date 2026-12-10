@@ -232,6 +232,31 @@ describe('the Season Plan an Update carries', () => {
     }
   )
 
+  it('carries a Week whose long session was left out as too short, and none of its load limits', () => {
+    const version = versionOf('chosen-sports', CURRENT)
+    const { current } = seasonPlansForPhone(
+      { current: { ...version, approvedAt: new Date() }, draft: null },
+      ATHLETE
+    )
+    const sent = current?.phases.flatMap((phase) =>
+      phase.weeks.flatMap((week) =>
+        (week.reasons ?? []).map((at) => current.reasons?.[at])
+      )
+    )
+
+    expect(sent).toEqual(
+      version.plan.phases.flatMap((phase) =>
+        phase.weeks.flatMap((week) =>
+          week.reasons.filter(({ code }) => code === 'long-too-short')
+        )
+      )
+    )
+    expect(sent).toContainEqual({
+      code: 'long-too-short',
+      params: expect.objectContaining({ sport: expect.any(String) }),
+    })
+  })
+
   it('leaves out the reasons of a Workout an engine before 1.5.0 planned, whose Goal Event reason carried its name', () => {
     const version = versionOf('two-event', CURRENT)
     const older = {

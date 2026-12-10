@@ -1,5 +1,6 @@
 import type {
   PlannedReason,
+  PlannedWeek,
   PlannedWorkout,
   Priority,
   Restriction,
@@ -260,6 +261,11 @@ export const workoutReasonLines = (
       () =>
         'Strength goes on an easy day with no hard or long workout the day after, so it does not spoil them.',
     ],
+    'strength-before-long-session': [
+      'day',
+      () =>
+        'No other easy day was free, so strength goes the day before a long workout. It never goes the day before a hard workout or a goal event.',
+    ],
     'around-goal-event': [
       'day',
       (p) => {
@@ -391,6 +397,27 @@ export const workoutReasonLines = (
   }
   return lines
 }
+
+/**
+ * Why a Week holds what it does, from the places it names in its Version's
+ * `reasons`; a reason this build has no words for is left out.
+ */
+export const weekReasonLines = (
+  week: Pick<PlannedWeek, 'reasons'>,
+  reasons: readonly PlannedReason[]
+): string[] =>
+  reasonsOfWorkout(week, reasons).flatMap(({ code, params }) => {
+    if (code !== 'long-too-short') return []
+    const own = OWN_SPORT_WORDS[text(params, 'sport')]
+    const long = own?.long ?? 'long workout'
+    const minutes = count(params, 'minutes')
+    const least = minutesOf(count(params, 'least'))
+    return [
+      minutes > 0
+        ? `No ${long} this week: your week leaves ${minutesOf(minutes)} for it, short of the ${least} a ${long} needs, so that time goes to ${own?.easy ?? 'easy workout'}s.`
+        : `No ${long} this week: your week leaves no time for it, and a ${long} needs at least ${least}.`,
+    ]
+  })
 
 /** Why a Missed Workout that is not hard or long is not made up, the same on the Week and in a Proposal. */
 export const NOT_MADE_UP = 'Not made up: only hard and long sessions are moved.'

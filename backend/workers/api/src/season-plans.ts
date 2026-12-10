@@ -195,6 +195,7 @@ const sharedParts = () => {
   return {
     workout: (workout: Workout, id: string) =>
       workoutForPhone(workout, id, listOf, stepOf, reasonOf),
+    reason: reasonOf,
     parts: () => ({
       exerciseLists: lists,
       steps,
@@ -204,7 +205,18 @@ const sharedParts = () => {
   }
 }
 
-// Only what the screens show: the engine's input, and the reasons of each Week and Phase, stay on the server.
+// The Week reasons the phone has words for; the rest, such as each Week's load limit, would ride along unread.
+const WEEK_REASONS_FOR_PHONE: ReadonlySet<string> = new Set(['long-too-short'])
+
+// Only what the screens show: the engine's input, and the reasons of each Phase and the other reasons of each Week, stay on the server.
+const weekReasonsForPhone = (
+  reasons: readonly Reason[],
+  reasonOf: ReasonOf
+): { reasons?: number[] } => {
+  const shown = reasons.filter(({ code }) => WEEK_REASONS_FOR_PHONE.has(code))
+  return shown.length === 0 ? {} : { reasons: shown.map(reasonOf) }
+}
+
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -228,6 +240,7 @@ const versionForPhone = (
       workouts: week.workouts.map((workout) =>
         shared.workout(workout, ids[next++] ?? '')
       ),
+      ...weekReasonsForPhone(week.reasons, shared.reason),
     })),
   }))
   return {
