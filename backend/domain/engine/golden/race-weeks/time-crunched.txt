@@ -1,0 +1,19 @@
+Race Week of 0193a5d0-0000-7000-8000-000000000005, B cycling on 2027-05-23, seen from 2027-05-16, 7 days to go, about 240 min
+  Pacing minimum, finishing: about 4:00:00
+    hours 1-1: at most 180 W 149 bpm Z2
+    hours 2-2: at most 192 W 152 bpm Z3
+    hours 3-4: at most 204 W 154 bpm Z3
+  Taper
+    Sun 2027-05-16  running  easy-run              45' load  35  45' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1 target=208)]
+    Mon 2027-05-17  cycling  endurance-ride        90' load  69  90' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=monday), intensity(intensity=endurance zone=2 by=power), week-load(share=0.55 target=114)]
+    Thu 2027-05-20  running  easy-run              60' load  46  60' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.55 target=114)]
+  Fuelling
+    days-before carbohydrate-days-before(days=2)
+    evening-before meal-evening-before
+    morning breakfast(hoursBefore=3)
+    morning drink-before
+    morning nothing-new
+    during carbohydrate-during(gramsLow=60 gramsHigh=90 everyMinutes=20 practisedOnly=1)
+    during drink-during(millilitresLow=400 millilitresHigh=800 toThirst=1)
+    during electrolytes
+    after recover-after

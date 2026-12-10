@@ -1,6 +1,8 @@
 import {
   type OptionKind,
   optionsMaker,
+  type PlanInput,
+  type SeasonPlan,
   type Violation,
   type Workout,
   type WorkoutOption,
@@ -12,6 +14,7 @@ import {
   type SeasonPlanAnswer,
   type SeasonPlanRefusal,
 } from '../domain/season-plan'
+import type { Today } from '../domain/proposal'
 import { keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
 import { draftProposal, type ProposalDrafted, todayOf } from './proposals'
@@ -53,15 +56,36 @@ const endOfNextWeek = (today: string): string => {
 export const workoutOptions = async (
   ports: ProposalPorts
 ): Promise<OptionsOfWorkout[]> => {
+  const loaded = await loadedPlan(ports)
+  return loaded === null ? [] : optionsOfPlan(loaded)
+}
+
+/** The current Season Plan with the Athlete's inputs and today as they are now, which the options and Race Weeks both work from. */
+export interface LoadedPlan {
+  readonly plan: SeasonPlan
+  readonly input: PlanInput
+  readonly today: Today
+}
+
+export const loadedPlan = async (
+  ports: ProposalPorts
+): Promise<LoadedPlan | null> => {
   const current = await ports.seasonPlans.current()
-  if (current === null) return []
+  if (current === null) return null
   const input = await inputAt(ports, current.input.startsOn)
-  if (input === null) return []
-  const { date: today, done } = await todayOf(ports)
+  if (input === null) return null
+  return { plan: current.plan, input, today: await todayOf(ports) }
+}
+
+export const optionsOfPlan = ({
+  plan,
+  input,
+  today: { date: today, done },
+}: LoadedPlan): OptionsOfWorkout[] => {
   const until = endOfNextWeek(today)
-  const keyed = keyedWorkoutsOf(current.plan)
+  const keyed = keyedWorkoutsOf(plan)
   const keyOf = new Map(keyed.map(({ key, workout }) => [workout, key]))
-  const optionsOf = optionsMaker(input, current.plan, today)
+  const optionsOf = optionsMaker(input, plan, today)
   return keyed
     .filter(
       ({ workout }) =>

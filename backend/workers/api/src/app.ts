@@ -64,11 +64,12 @@ import {
 } from '@/domain/contexts/providers'
 import {
   goalEventsOf,
+  lastPageOf,
   proposalsOf,
+  raceWeekNear,
   recentPainReportsOf,
   seasonPlansOf,
   thresholdProposalsOf,
-  workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
 import {
@@ -98,6 +99,7 @@ import { commandHandlersFor } from './commands'
 import { proposalsForPhone, seasonPlansForPhone } from './season-plans'
 import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
+import { raceWeeksForPhone } from './race-weeks'
 import { workoutOptionsForPhone } from './workout-options'
 
 const SERVICE = 'api'
@@ -420,6 +422,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     proposals,
     painReports,
     workoutOptions,
+    raceWeeks,
     thresholdProposals,
     coachTurns,
     athleteId,
@@ -438,16 +441,26 @@ v1.get('/updates', updatesBudget, async (c) => {
       UPDATE_PAGE_SIZE
     )
     const held = await thresholdsOf(scope)
+    const turns = wantsCoachTurns
+      ? await coachTurnsSettledAfter(scope, after.coach, COACH_TURNS_PER_PAGE)
+      : null
+    const goals = await goalEventsOf(scope)
+    // Coach turns page too, so the last page is the one with nothing more of either.
+    const last = !page.hasMore && !(turns?.hasMore ?? false)
+    // Checking every option costs CPU, so only an Update's last page carries them, and Race Weeks only when one may be near.
+    const worked = last
+      ? await lastPageOf(scope, {
+          raceWeeks: raceWeekNear(goals, new Date()),
+        })
+      : null
     return {
       timeZone: keptZone,
       athleteId: scope.athleteId,
       stored: page,
       imported: await intervalsImportOf(scope),
       thresholds: held,
-      coachTurns: wantsCoachTurns
-        ? await coachTurnsSettledAfter(scope, after.coach, COACH_TURNS_PER_PAGE)
-        : null,
-      goalEvents: await goalEventsOf(scope),
+      coachTurns: turns,
+      goalEvents: goals,
       availability: await availabilityOf(scope),
       chosenSports: await chosenSportsOf(scope),
       interruptions: await interruptionsOf(scope),
@@ -460,8 +473,8 @@ v1.get('/updates', updatesBudget, async (c) => {
           : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
       proposals: await proposalsOf(scope),
       painReports: await recentPainReportsOf(scope),
-      // Checking every option costs CPU, so only an Update's last page carries them.
-      workoutOptions: page.hasMore ? null : await workoutOptionsOf(scope),
+      workoutOptions: worked?.workoutOptions ?? null,
+      raceWeeks: worked?.raceWeeks ?? null,
       // Evidence still arrives while an Import runs, so only the last page carries them.
       thresholdProposals: page.hasMore
         ? null
@@ -552,6 +565,9 @@ v1.get('/updates', updatesBudget, async (c) => {
         : {
             workoutOptions: workoutOptionsForPhone(workoutOptions, athleteId),
           }),
+      ...(raceWeeks === null
+        ? {}
+        : { raceWeeks: raceWeeksForPhone(raceWeeks, athleteId) }),
       ...(thresholdProposals === null
         ? {}
         : {

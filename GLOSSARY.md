@@ -36,6 +36,20 @@ The result the **Athlete** aims for at a **Goal Event**, such as a finish time o
 Each **Goal Event** has one minimum **Target** and may have a stretch **Target**.
 _Avoid_: goal, A-goal, aim
 
+**Race Week**:
+The seven days before an A or B **Goal Event** and the day itself, when TrainWise gives the **Athlete** a **Pacing Plan**, what is left of the Taper and a **Fuelling Checklist**.
+_Avoid_: race day, taper week, event week
+
+**Pacing Plan**:
+How to spread the effort of a **Goal Event** for one **Target**: a steady pace with the time every 5 km for a run, or the most effort in each hour for a ride, holding the first hours back.
+It is built for finishing when the **Target** is simply to finish.
+_Avoid_: race plan, pace chart, strategy
+
+**Fuelling Checklist**:
+The practical steps for eating and drinking before, during and after a **Goal Event**, set by how long it is likely to take, which the **Athlete** ticks off on the phone.
+It is general endurance guidance, never weighing, calorie counting or dietary advice.
+_Avoid_: nutrition plan, meal plan, diet
+
 ## Planning
 
 **Season Plan**:

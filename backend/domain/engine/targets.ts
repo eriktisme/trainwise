@@ -2,7 +2,7 @@ import type { EnduranceSport, SportThresholds, Zone } from './inputs'
 import { BANDS, type Intensity } from './intensity'
 import type { Range, Targets, ZoneLabel } from './plan'
 
-const zoneAt = (
+export const zoneAt = (
   zones: readonly Zone[],
   value: number,
   kind: ZoneLabel['kind']

@@ -1,0 +1,19 @@
+Race Week of 0193a5d0-0000-7000-8000-000000000003, A running on 2027-04-18, seen from 2027-04-11, 7 days to go, about 147 min
+  Pacing minimum, finishing: 6:58/km 143-157 bpm Z2, finish 2:27:02
+    splits 5 km 34:51, 10 km 1:09:42, 15 km 1:44:32, 20 km 2:19:23, 21.097 km 2:27:02
+  Pacing stretch, target-time: 6:10/km Z3, finish 2:10:00
+    splits 5 km 30:49, 10 km 1:01:37, 15 km 1:32:26, 20 km 2:03:14, 21.097 km 2:10:00
+  Taper
+    Sun 2027-04-11  running  long-run              60' load  46  60' endurance 6:37-7:22/km 143-157 bpm Z2  [purpose(phase=taper weekKind=taper week=1 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000003), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.7 target=120)]
+    Tue 2027-04-13  running  easy-run              55' load  42  55' endurance 6:37-7:22/km 143-157 bpm Z2  [purpose(phase=taper weekKind=event week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000003), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.5 target=86)]
+    Thu 2027-04-15  running  easy-run              55' load  42  55' endurance 6:37-7:22/km 143-157 bpm Z2  [purpose(phase=taper weekKind=event week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000003), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.5 target=86)]
+  Fuelling
+    days-before carbohydrate-days-before(days=2)
+    evening-before meal-evening-before
+    morning breakfast(hoursBefore=3)
+    morning drink-before
+    morning nothing-new
+    during carbohydrate-during(gramsLow=30 gramsHigh=60 everyMinutes=20)
+    during drink-during(millilitresLow=400 millilitresHigh=800 toThirst=1)
+    during electrolytes
+    after recover-after
