@@ -153,9 +153,12 @@ export default Alchemy.Stack(
 
     const messages = yield* Cloudflare.Queues.Queue('messages')
     const deadLetters = yield* Cloudflare.Queues.Queue('dead-letters')
+    // Measuring's own, so no message an Athlete waits on queues behind it.
+    const measuring = yield* Cloudflare.Queues.Queue('measuring')
     const [workflow, importWorkflow] = jobsWrangler.workflows
     const [budget] = jobsWrangler.durable_objects.bindings
-    const [delivery, deadLettering] = jobsWrangler.queues.consumers
+    const [delivery, deadLettering, measuringDelivery] =
+      jobsWrangler.queues.consumers
     const [relayBinding, webhooksBinding, erasureBinding, calendarBinding] =
       wrangler.services
     if (
@@ -164,6 +167,7 @@ export default Alchemy.Stack(
       budget === undefined ||
       delivery === undefined ||
       deadLettering === undefined ||
+      measuringDelivery === undefined ||
       relayBinding === undefined ||
       webhooksBinding === undefined ||
       erasureBinding === undefined ||
@@ -185,6 +189,7 @@ export default Alchemy.Stack(
       env: {
         HYPERDRIVE: jobsHyperdrive,
         MESSAGES: messages,
+        MEASURING: measuring,
         NIGHTLY_RUN: Cloudflare.Workflow(workflow.class_name, {
           workflowName: workflow.name,
           className: workflow.class_name,
@@ -223,6 +228,13 @@ export default Alchemy.Stack(
       scriptName: jobs.workerName,
       deadLetterQueue: deadLetters.queueName,
       settings: settingsOf(delivery),
+    })
+
+    yield* Cloudflare.Queues.Consumer('measuring-consumer', {
+      queueId: measuring.queueId,
+      scriptName: jobs.workerName,
+      deadLetterQueue: deadLetters.queueName,
+      settings: settingsOf(measuringDelivery),
     })
 
     // Without a consumer, a dead letter would expire unseen.
