@@ -17,14 +17,9 @@ Race Week of 0193a5d0-0000-7000-8000-000000000001, A running on 2027-06-06, seen
     after recover-after
 Race Week of 0193a5d0-0000-7000-8000-000000000002, B cycling on 2027-08-15, seen from 2027-08-08, 7 days to go, about 432 min
   Pacing minimum, finishing: about 7:12:00
-    hour 1: at most 160 W 135 bpm Z1
-    hour 2: at most 174 W 140 bpm Z2
-    hour 3: at most 189 W 143 bpm Z2
-    hour 4: at most 189 W 143 bpm Z2
-    hour 5: at most 189 W 143 bpm Z2
-    hour 6: at most 189 W 143 bpm Z2
-    hour 7: at most 189 W 143 bpm Z2
-    hour 8: at most 189 W 143 bpm Z2
+    hours 1-1: at most 189 W 143 bpm Z2
+    hours 2-2: at most 203 W 147 bpm Z2
+    hours 3-8: at most 218 W 150 bpm Z2
   Taper
     Sun 2027-08-08  running  long-run              70' load  54  70' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000002), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1 target=397)]
     Tue 2027-08-10  cycling  threshold-ride        46' load  48  wu 15' endurance 162-218 W 137-150 bpm Z2 | 2x(8' threshold 276-305 W 161-169 bpm Z4 / 5' recovery 131-160 W 118-135 bpm Z1) | cd 10' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000002), opener(goalEvent=0193a5d0-0000-7000-8000-000000000002 days=5), preferred-day(weekday=tuesday), hard-days-apart(days=2), intensity(intensity=threshold zone=4 by=power), intervals-grow(repeats=2 workMinutes=8 progress=0)]
@@ -38,7 +33,7 @@ Race Week of 0193a5d0-0000-7000-8000-000000000002, B cycling on 2027-08-15, seen
     morning breakfast(hoursBefore=3)
     morning drink-before
     morning nothing-new
-    during carbohydrate-during(gramsLow=60 gramsHigh=90 everyMinutes=20)
-    during drink-during(millilitresLow=400 millilitresHigh=800)
+    during carbohydrate-during(gramsLow=60 gramsHigh=90 everyMinutes=20 practisedOnly=1)
+    during drink-during(millilitresLow=400 millilitresHigh=800 toThirst=1)
     during electrolytes
     after recover-after

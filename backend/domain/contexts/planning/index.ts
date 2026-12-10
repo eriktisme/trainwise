@@ -185,11 +185,15 @@ export const workoutOptionsOf = (athlete: AthleteScope) =>
   workoutOptionCases.workoutOptions(proposalPortsFor(athlete))
 
 /**
- * The Race Week of each A or B Goal Event of the current Season Plan, from
- * 7 days before it, as an Update carries them.
+ * What an Update's last page carries from the current Season Plan: the
+ * Workout Options and, when asked for, the Race Weeks, from one load of it.
  */
-export const raceWeeksOf = (athlete: AthleteScope) =>
-  raceWeekCases.raceWeeksNow(proposalPortsFor(athlete))
+export const lastPageOf = (
+  athlete: AthleteScope,
+  wanted: { readonly raceWeeks: boolean }
+) => raceWeekCases.lastPageOf(proposalPortsFor(athlete), wanted)
+
+export { raceWeekNear } from './app/race-weeks'
 
 const thresholdProposalPortsFor = (
   athlete: AthleteScope

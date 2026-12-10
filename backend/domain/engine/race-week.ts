@@ -1,13 +1,16 @@
+import { covers } from './calendar'
 import { byText, type Day, dayNumber } from './days'
 import type {
   EnduranceSport,
   GoalEvent,
   PlanInput,
   Priority,
+  Restriction,
   SportThresholds,
   Target,
 } from './inputs'
 import { BANDS } from './intensity'
+import { withPain } from './pain'
 import type { Range, SeasonPlan, Workout, ZoneLabel } from './plan'
 import { zoneAt } from './targets'
 
@@ -25,18 +28,22 @@ const RACE_WEEK_PRIORITIES: readonly Priority[] = ['A', 'B']
 /** A run's splits, every this many metres, and the finish. */
 const SPLIT_METERS = 5000
 
+/** At most this many splits, so an ultra's are every 10 km or more rather than a list too long to send. */
+const MOST_SPLITS = 40
+
 /** A run built for finishing goes at the middle of the endurance band, the pace of the plan's easy and long runs. */
 const FINISHING = BANDS.endurance
 
-/** The most a ride's steady effort may be, in percent of threshold power, by how long it is likely to take. */
+/** The most a ride's steady effort may be, in percent of threshold power, by how long it is likely to take: the low end of Coggan's race bands, and lower past them. */
 const RIDE_CAPS: readonly {
   readonly upToMinutes: number | null
   readonly share: number
 }[] = [
-  { upToMinutes: 120, share: 80 },
-  { upToMinutes: 240, share: 75 },
-  { upToMinutes: 360, share: 70 },
-  { upToMinutes: null, share: 65 },
+  { upToMinutes: 60, share: 95 },
+  { upToMinutes: 120, share: 90 },
+  { upToMinutes: 240, share: 85 },
+  { upToMinutes: 360, share: 80 },
+  { upToMinutes: null, share: 75 },
 ]
 
 /** Points of threshold power below the cap in a ride's first hours, the first hour first, while the ride has hours after them. */
@@ -48,13 +55,14 @@ const ESTIMATED_SPEED: Readonly<Record<EnduranceSport, number>> = {
   cycling: 25 / 3.6,
 }
 
-/** Carbohydrate during, in grams an hour, by how many minutes the Goal Event is likely to take; none up to the first. */
+/** Carbohydrate during, in grams an hour, by how many minutes the Goal Event is likely to take; none up to the first. Above 60 grams only up to what the gut has practised. */
 const CARBOHYDRATE: readonly {
   readonly fromMinutes: number
   readonly grams: Range
+  readonly practisedOnly: boolean
 }[] = [
-  { fromMinutes: 150, grams: { low: 60, high: 90 } },
-  { fromMinutes: 60, grams: { low: 30, high: 60 } },
+  { fromMinutes: 150, grams: { low: 60, high: 90 }, practisedOnly: true },
+  { fromMinutes: 60, grams: { low: 30, high: 60 }, practisedOnly: false },
 ]
 
 /** Taking carbohydrate every this many minutes, rather than all at once. */
@@ -80,10 +88,11 @@ export interface Split {
   readonly seconds: number
 }
 
-/** The most effort in one hour of a ride, in the Athlete's own numbers, each null when they have no Threshold for it. */
+/** The most effort in a stretch of a ride's hours, in the Athlete's own numbers, each null when they have no Threshold for it. */
 export interface HourCap {
-  /** Counted from 1. */
-  readonly hour: number
+  /** The stretch's first and last hour, counted from 1. */
+  readonly fromHour: number
+  readonly toHour: number
   readonly power: number | null
   readonly heartRate: number | null
   readonly zone: ZoneLabel | null
@@ -112,7 +121,10 @@ export interface RidePacing {
   readonly by: PacingBasis
   /** The time Target, or when built for finishing an estimate from the distance. */
   readonly finishSeconds: number
+  /** The held-back first hours, one each, then one cap for the rest. */
   readonly hours: readonly HourCap[]
+  /** A stretch Target short enough to fall in a harder band than the minimum Target's, so its cap is higher. */
+  readonly beyondMinimumBand: boolean
 }
 
 export type Pacing = RunPacing | RidePacing
@@ -142,6 +154,13 @@ export interface FuellingStep {
   readonly params: Readonly<Record<string, number>>
 }
 
+/** A Pain Report's Restriction that covers the Goal Event's day, so the Athlete confirms they still race before pushing for a Target. */
+export interface RaceToConfirm {
+  readonly pain: string
+  readonly reportedOn: Day
+  readonly restriction: Restriction | null
+}
+
 /** What an A or B Goal Event's Race Week holds, from 7 days before it to the day itself. */
 export interface RaceWeek {
   readonly goalEventId: string
@@ -151,10 +170,12 @@ export interface RaceWeek {
   readonly daysToGo: number
   /** How long the Goal Event is likely to take, which sets the fuelling. */
   readonly expectedMinutes: number
-  /** One for the minimum Target, then one for the stretch Target when there is one. */
+  /** One for the minimum Target, then one for the stretch Target when there is one and no pain covers the day. */
   readonly pacing: readonly Pacing[]
-  /** The approved Season Plan's Workouts from today to the day before the Goal Event, with their reasons. */
+  /** The approved Season Plan's Workouts from today to the day before the Goal Event, with their reasons, and any other Goal Event in those days; never a Recovery phase's. */
   readonly taper: readonly Workout[]
+  /** Set when a Pain Report's Restriction covers the day. */
+  readonly confirm: RaceToConfirm | null
   readonly fuelling: readonly FuellingStep[]
 }
 
@@ -162,11 +183,13 @@ const speedOfTime = (event: GoalEvent, seconds: number) =>
   event.distanceMeters / seconds
 
 // From the finish time itself, so the last split is the finish whatever the rounding.
-const splitsAt = (meters: number, finishSeconds: number): Split[] =>
-  Array.from({ length: Math.ceil(meters / SPLIT_METERS) }, (_, i) => {
-    const at = Math.min((i + 1) * SPLIT_METERS, meters)
+const splitsAt = (meters: number, finishSeconds: number): Split[] => {
+  const every = SPLIT_METERS * Math.ceil(meters / SPLIT_METERS / MOST_SPLITS)
+  return Array.from({ length: Math.ceil(meters / every) }, (_, i) => {
+    const at = Math.min((i + 1) * every, meters)
     return { meters: at, seconds: Math.round((at / meters) * finishSeconds) }
   })
+}
 
 const runPacing = (
   event: GoalEvent,
@@ -241,57 +264,75 @@ const capFor = (minutes: number): number =>
     ) ?? { share: 65 }
   ).share
 
+const finishSecondsOfRide = (event: GoalEvent, target: Target) =>
+  target.kind === 'time'
+    ? target.seconds
+    : Math.round(event.distanceMeters / ESTIMATED_SPEED.cycling)
+
+const capAt = (share: number, thresholds: SportThresholds | undefined) => {
+  const power =
+    thresholds?.thresholdPower == null
+      ? null
+      : Math.round((thresholds.thresholdPower * share) / 100)
+  const heartRate =
+    thresholds?.thresholdHeartRate == null
+      ? null
+      : Math.round(
+          (thresholds.thresholdHeartRate * heartRateShareAt(share)) / 100
+        )
+  const zone =
+    thresholds === undefined
+      ? null
+      : power !== null
+        ? zoneAt(thresholds.powerZones, share, 'power')
+        : heartRate !== null
+          ? zoneAt(thresholds.heartRateZones, heartRate, 'heart-rate')
+          : null
+  return { power, heartRate, zone }
+}
+
 const ridePacing = (
   event: GoalEvent,
   target: Target,
   which: RidePacing['target'],
   thresholds: SportThresholds | undefined
 ): RidePacing => {
-  const finishSeconds =
-    target.kind === 'time'
-      ? target.seconds
-      : Math.round(event.distanceMeters / ESTIMATED_SPEED.cycling)
-  const minutes = finishSeconds / 60
-  const cap = capFor(minutes)
-  const hourCount = Math.max(1, Math.ceil(minutes / 60))
-  const hours = Array.from({ length: hourCount }, (_, i): HourCap => {
-    const share = i < hourCount - 1 ? cap - (HELD_BACK[i] ?? 0) : cap
-    const power =
-      thresholds?.thresholdPower == null
-        ? null
-        : Math.round((thresholds.thresholdPower * share) / 100)
-    const heartRate =
-      thresholds?.thresholdHeartRate == null
-        ? null
-        : Math.round(
-            (thresholds.thresholdHeartRate * heartRateShareAt(share)) / 100
-          )
-    const zone =
-      thresholds === undefined
-        ? null
-        : power !== null
-          ? zoneAt(thresholds.powerZones, share, 'power')
-          : heartRate !== null
-            ? zoneAt(thresholds.heartRateZones, heartRate, 'heart-rate')
-            : null
-    return { hour: i + 1, power, heartRate, zone }
-  })
+  const finishSeconds = finishSecondsOfRide(event, target)
+  const cap = capFor(finishSeconds / 60)
+  const hourCount = Math.max(1, Math.ceil(finishSeconds / 3600))
+  const heldBack = HELD_BACK.slice(0, hourCount - 1)
+  const hours: HourCap[] = [
+    ...heldBack.map((points, i) => ({
+      fromHour: i + 1,
+      toHour: i + 1,
+      ...capAt(cap - points, thresholds),
+    })),
+    {
+      fromHour: heldBack.length + 1,
+      toHour: hourCount,
+      ...capAt(cap, thresholds),
+    },
+  ]
   return {
     sport: 'cycling',
     target: which,
     by: target.kind === 'time' ? 'target-time' : 'finishing',
     finishSeconds,
     hours,
+    beyondMinimumBand:
+      which === 'stretch' &&
+      cap > capFor(finishSecondsOfRide(event, event.minimumTarget) / 60),
   }
 }
 
 const pacingOf = (
   event: GoalEvent,
-  thresholds: SportThresholds | undefined
+  thresholds: SportThresholds | undefined,
+  withStretch: boolean
 ): Pacing[] => {
   const targets: [Target, Pacing['target']][] = [
     [event.minimumTarget, 'minimum'],
-    ...(event.stretchTarget === null
+    ...(event.stretchTarget === null || !withStretch
       ? []
       : [[event.stretchTarget, 'stretch'] as [Target, Pacing['target']]]),
   ]
@@ -338,6 +379,7 @@ const fuellingFor = (minutes: number): FuellingStep[] => {
             gramsLow: carbohydrate.grams.low,
             gramsHigh: carbohydrate.grams.high,
             everyMinutes: CARBOHYDRATE_EVERY_MINUTES,
+            ...(carbohydrate.practisedOnly ? { practisedOnly: 1 } : {}),
           }),
         ]),
     ...(minutes > FLUID_FROM_MINUTES
@@ -345,6 +387,7 @@ const fuellingFor = (minutes: number): FuellingStep[] => {
           step('drink-during', 'during', {
             millilitresLow: FLUID_MILLILITRES.low,
             millilitresHigh: FLUID_MILLILITRES.high,
+            toThirst: 1,
           }),
         ]
       : []),
@@ -357,50 +400,83 @@ const fuellingFor = (minutes: number): FuellingStep[] => {
 
 /**
  * The Race Week of each A or B Goal Event that the approved Season Plan
- * holds, from 7 days before it to the day itself: how to pace it for each
- * Target, the rest of its Taper and a Fuelling Checklist. It needs no
- * Forecast, and reads only the plan and the Athlete's Thresholds.
+ * holds on its day, from 7 days before it to the day itself: how to pace it
+ * for each Target, the rest of its Taper and a Fuelling Checklist. It needs
+ * no Forecast, and reads only the plan, the Goal Events, the Thresholds and
+ * what limits the day. Any Interruption but pain on the day means none, and
+ * pain asks the Athlete to confirm they race, with no stretch pacing.
  */
 export const raceWeeks = (
   input: PlanInput,
   plan: SeasonPlan,
   today: Day
 ): RaceWeek[] => {
-  const workouts = plan.phases
-    .flatMap((phase) => phase.weeks)
-    .flatMap((week) => week.workouts)
-  const planned = new Set(
-    workouts.flatMap((w) => (w.kind === 'goal-event' ? [w.goalEventId] : []))
+  const phases = plan.phases.flatMap((phase) =>
+    phase.weeks.flatMap((week) =>
+      week.workouts.map((workout) => ({ workout, phase: phase.kind }))
+    )
   )
+  // A Goal Event moved since the plan was approved has no Race Week until its new plan is.
+  const plannedOn = new Map(
+    phases.flatMap(({ workout }) =>
+      workout.kind === 'goal-event'
+        ? [[workout.goalEventId, workout.date] as const]
+        : []
+    )
+  )
+  const { interruptions } = withPain(input)
   const now = dayNumber(today)
   return input.goalEvents
     .filter(
       (event) =>
         RACE_WEEK_PRIORITIES.includes(event.priority) &&
-        planned.has(event.id) &&
+        plannedOn.get(event.id) === event.date &&
         dayNumber(event.date) >= now &&
         dayNumber(event.date) - now <= RACE_WEEK_DAYS
     )
     .toSorted((a, b) => byText(a.date, b.date) || byText(a.id, b.id))
-    .map((event) => {
+    .flatMap((event) => {
+      const covering = interruptions
+        .filter((each) => covers(each, dayNumber(event.date)))
+        .toSorted(
+          (a, b) => byText(a.startsOn, b.startsOn) || byText(a.id, b.id)
+        )
+      if (covering.some(({ type }) => type !== 'pain')) return []
+      const pain = covering[0]
+      const confirm =
+        pain === undefined
+          ? null
+          : {
+              pain: pain.id,
+              reportedOn: pain.startsOn,
+              restriction: pain.restriction,
+            }
       const pacing = pacingOf(
         event,
-        input.thresholds.find(({ sport }) => sport === event.sport)
+        input.thresholds.find(({ sport }) => sport === event.sport),
+        confirm === null
       )
       const expectedMinutes = expectedMinutesOf(event, pacing)
-      return {
-        goalEventId: event.id,
-        date: event.date,
-        sport: event.sport,
-        priority: event.priority,
-        daysToGo: dayNumber(event.date) - now,
-        expectedMinutes,
-        pacing,
-        taper: workouts.filter(
-          (w) =>
-            w.kind !== 'goal-event' && w.date >= today && w.date < event.date
-        ),
-        fuelling: fuellingFor(expectedMinutes),
-      }
+      return [
+        {
+          goalEventId: event.id,
+          date: event.date,
+          sport: event.sport,
+          priority: event.priority,
+          daysToGo: dayNumber(event.date) - now,
+          expectedMinutes,
+          pacing,
+          taper: phases
+            .filter(
+              ({ workout, phase }) =>
+                phase !== 'recovery' &&
+                workout.date >= today &&
+                workout.date < event.date
+            )
+            .map(({ workout }) => workout),
+          fuelling: fuellingFor(expectedMinutes),
+          confirm,
+        },
+      ]
     })
 }

@@ -110,9 +110,59 @@ describe('Race Week', () => {
   it('holds a ride’s first hours back, and caps a longer ride lower', () => {
     const watts = (pacing: RidePacing) => pacing.hours.map(({ power }) => power)
 
-    expect(watts(sportive(3 * 3600))).toEqual([163, 175, 188])
-    expect(watts(sportive(5 * 3600))).toEqual([150, 163, 175, 175, 175])
+    expect(watts(sportive(3 * 3600))).toEqual([188, 200, 213])
+    expect(watts(sportive(5 * 3600))).toEqual([175, 188, 200])
     expect(sportive(null).finishSeconds).toBe(14_400)
+  })
+
+  it('asks to confirm a race inside a Pain Report’s Restriction, with no stretch pacing', () => {
+    const [week] = raceWeekOf(
+      { stretchTarget: { kind: 'time', seconds: 6000 } },
+      {
+        painReports: [
+          {
+            id: 'knee',
+            reportedOn: daysBefore(2),
+            area: 'knee',
+            severity: 'moderate',
+            changesMovement: false,
+          },
+        ],
+      }
+    )
+
+    expect(week?.confirm).toEqual({
+      pain: 'knee',
+      reportedOn: daysBefore(2),
+      restriction: 'no-running',
+    })
+    expect(week?.pacing.map(({ target }) => target)).toEqual(['minimum'])
+  })
+
+  it('waits for the approved plan when the race has moved', () => {
+    const planned = input()
+    const moved = input({ goalEvents: [goalEvent({ date: daysBefore(3) })] })
+
+    expect(raceWeeks(moved, planSeason(planned), daysBefore(7))).toEqual([])
+  })
+
+  it('leaves an earlier race’s Recovery out of the Taper, and keeps a C race in it', () => {
+    const planned = input({
+      goalEvents: [
+        goalEvent(),
+        goalEvent({ id: 'ten', date: daysBefore(6), distanceMeters: 10_000 }),
+        goalEvent({ id: 'c', priority: 'C', date: daysBefore(2) }),
+      ],
+    })
+    const plan = planSeason(planned)
+    const recovery = plan.phases
+      .filter(({ kind }) => kind === 'recovery')
+      .flatMap(({ weeks }) => weeks.flatMap(({ workouts }) => workouts))
+    const [week] = raceWeeks(planned, plan, daysBefore(5))
+
+    expect(recovery.some(({ date }) => date >= daysBefore(5))).toBe(true)
+    expect(week?.taper.filter((w) => recovery.includes(w))).toEqual([])
+    expect(week?.taper.map(({ kind }) => kind)).toContain('goal-event')
   })
 
   it('asks for carbohydrate during only past an hour, and more the longer it takes', () => {

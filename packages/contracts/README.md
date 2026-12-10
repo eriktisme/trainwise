@@ -48,7 +48,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   Sending a message again with the same ID gives back the answer kept for it, without asking the model again.
   `CoachTurn` is one message and its settled answer as an Update carries it: its IDs, when it was asked, the question, the answer, the outcome, the tools the Coach called, in order and as open text, and the IDs of the Proposals it drafted.
   The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md).
-- `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left and the Fuelling Checklist, each step a `FuellingStep`, as [Updates](#updates) describes.
+- `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left, the Fuelling Checklist, each step a `FuellingStep`, and a race to `confirm` under pain, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
@@ -139,9 +139,13 @@ It is absent from an older API.
 One answered, or replaced by newer evidence, simply stops arriving, and a `measure` or a `confidence` is any short word, so a new one never stops an older phone's Update.
 It is absent from an older API.
 
-`raceWeeks` come whole on an Update's last page too, one for each A or B Goal Event from 7 days before it to the day itself, at most 10, so one whose Goal Event has passed simply stops arriving; a page without them leaves what the phone has.
-A `Pacing` has one shape for a run and a ride, a run's pace and splits or a ride's most effort for each hour, with the other part empty, and its Sport, Target and basis, each fuelling step's code and when it comes, are any short word, so a new one never stops an older phone's Update.
-The phone words each step and keeps its own ticks; the rules and their sources are in [the engine's README](../../backend/domain/engine/README.md#race-week).
+`raceWeeks` come whole on an Update's last page too, one for each A or B Goal Event from 7 days before it to the day itself, the soonest `MOST_RACE_WEEKS`, 10, so one whose Goal Event has passed simply stops arriving; a page without them leaves what the phone has.
+A `Pacing` has one shape for a run and a ride, a run's pace and splits or a ride's most effort for each stretch of hours, with the other part empty, and its Sport, Target and basis, each fuelling step's code and when it comes, are any short word, so a new one never stops an older phone's Update.
+A `zone` comes with its `zoneKind`, `pace`, `power` or `heart-rate`, the Athlete's Zones it counts in.
+The phone counts the days to go from `date`, since it shows a Race Week on later days with no signal, and `daysToGo` is only what they were when the Update was made.
+`confirm`, set when a Pain Report's Restriction covers the day, asks the Athlete whether they still race before the phone shows any pacing, and there is then no stretch pacing.
+The phone words each fuelling step and keeps its own ticks: carbohydrate with `practisedOnly` reads as up to what the Athlete has practised in training, and drinking with `toThirst` as to thirst.
+It is general endurance guidance, never medical or dietary advice, and the phone says so; the rules and their sources are in [the engine's README](../../backend/domain/engine/README.md#race-week).
 It is absent from an older API.
 
 `painReports` come whole on every page too, a `PainReport` each, the payload with the Athlete's own day: those of the last four weeks, which reach every earlier report the pain rule can carry on or count as lasting a week.

@@ -14,6 +14,6 @@ Race Week of 0193a5d0-0000-7000-8000-000000000003, A running on 2027-04-18, seen
     morning drink-before
     morning nothing-new
     during carbohydrate-during(gramsLow=30 gramsHigh=60 everyMinutes=20)
-    during drink-during(millilitresLow=400 millilitresHigh=800)
+    during drink-during(millilitresLow=400 millilitresHigh=800 toThirst=1)
     during electrolytes
     after recover-after
