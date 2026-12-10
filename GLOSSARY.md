@@ -217,8 +217,12 @@ How hard the **Athlete** says an **Activity** felt, from 1, very easy, to 10, th
 On screen it is asked as "How hard did it feel?".
 _Avoid_: RPE, rating, difficulty, feel
 
+**Wellness**:
+What the **Athlete**'s body says each day about how they recovered, as their watch or another device records it: how long and how well they slept, their resting heart rate and their heart-rate variability, each kept with the **Provider** it came from.
+_Avoid_: recovery data, health data, biometrics, wellness log
+
 **Readiness**:
-The judgement of how ready the **Athlete** is to train today, and only today, combining **Form**, **Check-ins** and wellness data such as sleep and heart-rate variability.
+The judgement of how ready the **Athlete** is to train today, and only today, combining **Form**, **Check-ins** and **Wellness**.
 How a **Goal Event** will likely go is its **Forecast**, not its **Readiness**.
 _Avoid_: form, recovery score
 

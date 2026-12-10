@@ -57,6 +57,7 @@ import {
 } from './activities'
 import { askForDeliveries, deliverWorkoutsMessage } from './workouts'
 import { askForHevyReads, deliverHevyRead } from './hevy'
+import { askForWellnessCatchUps, deliverSyncWellness } from './wellness'
 
 export { IntervalsBudget } from './intervals-budget'
 
@@ -97,8 +98,8 @@ const intervalsBudget = (env: JobsEnv): RequestBudget => {
   }
 }
 
-// The same budget's background lane, for measuring, which nobody waits on.
-const measuringBudget = (env: JobsEnv): BackgroundBudget => {
+// The same budget's background lane, for measuring and wellness history, which nobody waits on.
+const backgroundBudget = (env: JobsEnv): BackgroundBudget => {
   const budget = env.INTERVALS_BUDGET.getByName('intervals')
   return {
     reserve: (longestWaitMs) => budget.reserveBackground(longestWaitMs),
@@ -218,7 +219,14 @@ const deliveriesOf = (
     deliverMeasureActivities(
       connection,
       importSettings(env),
-      measuringBudget(env),
+      backgroundBudget(env),
+      message
+    ),
+  'sync wellness': (connection, message) =>
+    deliverSyncWellness(
+      connection,
+      importSettings(env),
+      { waitedOn: intervalsBudget(env), background: backgroundBudget(env) },
       message
     ),
   'workout missed': (connection, message) =>
@@ -373,8 +381,10 @@ const deadLetters = async (
   })
 }
 
-const isMeasuring = (message: QueuedMessage) =>
-  message.type === 'measure activities'
+// Waits on the background lane, which could hold a consumer for seconds, so it never shares one with work an Athlete waits on.
+const isBackground = (message: QueuedMessage) =>
+  message.type === 'measure activities' ||
+  (message.type === 'sync wellness' && message.payload.background === true)
 
 const relay = async (env: JobsEnv, by: string): Promise<number> => {
   const relayed = await withConnection(env, (connection) =>
@@ -387,9 +397,9 @@ const relay = async (env: JobsEnv, by: string): Promise<number> => {
           ? { delaySeconds: Number(env.SEASON_PLAN_DRAFT_DELAY_SECONDS) }
           : {}),
       }))
-      // A queue of its own, so a message an Athlete waits on never queues behind measuring.
-      const measuring = sent.filter(({ body }) => isMeasuring(body))
-      const waitedOn = sent.filter(({ body }) => !isMeasuring(body))
+      // A queue of its own, so a message an Athlete waits on never queues behind measuring or wellness history.
+      const measuring = sent.filter(({ body }) => isBackground(body))
+      const waitedOn = sent.filter(({ body }) => !isBackground(body))
       if (waitedOn.length > 0) await env.MESSAGES.sendBatch(waitedOn)
       if (measuring.length > 0) await env.MEASURING.sendBatch(measuring)
     })
@@ -480,7 +490,15 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
     const recorded = await withConnection(this.env, (connection) =>
       receiveIntervalsWebhook(connection, events)
     )
-    log({ service: SERVICE, event: 'webhook received', count: recorded })
+    log({
+      service: SERVICE,
+      event: 'webhook received',
+      count: recorded,
+      // Capped, since the type is whatever Intervals.icu sent.
+      eventTypes: [...new Set(events.map(({ type }) => type))]
+        .join(',')
+        .slice(0, 200),
+    })
     if (recorded > 0)
       this.ctx.waitUntil(
         relay(this.env, 'on webhook').catch((error: unknown) => {
@@ -572,6 +590,12 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForCatchUps(connection, day))
     )
     log({ service: SERVICE, event: 'catch-ups asked for', count: caughtUp })
+    const wellness = await step.do('ask for every catch-up of wellness', () =>
+      withConnection(this.env, (connection) =>
+        askForWellnessCatchUps(connection, day)
+      )
+    )
+    log({ service: SERVICE, event: 'wellness asked for', count: wellness })
     const deliveries = await step.do('ask for every Delivery of Workouts', () =>
       withConnection(this.env, (connection) =>
         askForDeliveries(connection, day)
@@ -587,7 +611,7 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
     )
     log({ service: SERVICE, event: 'matching asked for', count: matching })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp + deliveries + hevyReads + matching > 0)
+    if (asked + caughtUp + wellness + deliveries + hevyReads + matching > 0)
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )

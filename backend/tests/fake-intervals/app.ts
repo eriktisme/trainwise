@@ -4,6 +4,7 @@ import { html } from 'hono/html'
 import { addFakeActivities } from './activities'
 import { addFakeCalendar } from './calendar'
 import { addSportSettings } from './sport-settings'
+import { addFakeWellness } from './wellness'
 
 // Keeps codes and tokens in memory, so nothing local or in a test ever reaches Intervals.icu.
 export const FAKE_CLIENT = {
@@ -213,6 +214,8 @@ export const fakeIntervals = () => {
   })
 
   addFakeActivities(app, (token) => tokens.get(token))
+
+  addFakeWellness(app, (token) => tokens.get(token))
 
   addFakeCalendar(app, (token) => {
     const athleteId = tokens.get(token)

@@ -80,6 +80,7 @@ export type WebhookWork =
   | { readonly type: 'sync activity'; readonly activityId: string }
   | { readonly type: 'sync thresholds' }
   | { readonly type: 'check intervals access' }
+  | { readonly type: 'sync wellness' }
 
 /** The work an event asks for, or undefined for one TrainWise does not follow. */
 export const workOf = (event: WebhookEvent): WebhookWork | undefined => {
@@ -92,6 +93,9 @@ export const workOf = (event: WebhookEvent): WebhookWork | undefined => {
     return { type: 'sync thresholds' }
   if (event.type === 'APP_SCOPE_CHANGED')
     return { type: 'check intervals access' }
+  // The Manage App page offers a wellness type ("... HRV etc. updated"), but no Intervals.icu document names it, so this name is assumed
+  // until the jobs Worker's "webhook received" log shows the real one. It reads the recent days again, so what it carries does not matter.
+  if (event.type === 'WELLNESS_UPDATED') return { type: 'sync wellness' }
   return undefined
 }
 

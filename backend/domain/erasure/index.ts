@@ -17,6 +17,7 @@ import {
 } from '@/domain/contexts/providers'
 import { syncEraser } from '@/domain/contexts/sync'
 import { trainingEraser } from '@/domain/contexts/training'
+import { wellnessEraser } from '@/domain/contexts/wellness'
 import type { JobsConnection } from '@/domain/db/connection'
 import type { Eraser } from '@/domain/db/eraser'
 import { outboxEraser } from '@/domain/outbox'
@@ -38,6 +39,7 @@ export const ERASERS: readonly Eraser[] = [
   coachingEraser,
   planningEraser,
   trainingEraser,
+  wellnessEraser,
   syncEraser,
   outboxEraser,
   athletesEraser,
