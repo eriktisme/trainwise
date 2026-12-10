@@ -24,6 +24,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
 - `src/notifications`, the Notifications that tell the Athlete something waits, such as a Proposal, described under [Notifications](#notifications).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
+- `src/coach`, the Coach tab and its Conversations, described under [The Coach](#the-coach).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
@@ -328,6 +329,10 @@ A tab appears in the Stage of the build plan whose work fills it, so the bar nev
 | Plan      | Stage 2      |
 | Coach     | Stage 3      |
 
+The Coach waits for its evaluation, #120, before Stage 3 turns it on for everyone.
+Until then a development build can show it with Show the Coach tab on `trainwise://changes`, a switch kept in the phone's `dev_settings` table, which `isTabOn` reads only when `__DEV__` is true, so a release build never shows it.
+A Conversation's screen is closed by the same rule.
+
 The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing the `TabBar` from `src/ui` in place of their own.
 Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.
 Each tab sits inside `Tabs.Protected`, so one its Stage has not turned on is closed to links as well as hidden.
@@ -554,6 +559,31 @@ Answering "it hurt" to [the question after an Activity](#the-question-after-an-a
   Once an Update brings no Proposal for it, it says none came and to keep to the advice whatever the plan shows, never that nothing needs to change, since the phone cannot tell nothing to ease from a plan that could not be changed; with no plan, it says the next plan keeps to it.
 
 `maestro/pain.yaml` reports pain from Home and reads the answer.
+
+## The Coach
+
+The Coach tab is where the Athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, from option A of the Coach tab design canvas, waiting first with a new Conversation per question.
+It lists, in order:
+
+1. **Waiting for you**: Proposals and new Thresholds not yet answered, and Activities of the last 14 days that matched nothing, each opening its own screen.
+2. **Ask about**: Why today's workout?, on a day with one, How was my week?, Change a workout, and Something hurts, which opens the pain sheet rather than a message, so it works with no signal.
+3. **Earlier**: every Conversation, newest first, named by its first message.
+
+The composer sits below them, in reach of the thumb, and Send fills only once there is something to send, so a Proposal's Approve stays the one filled button.
+Asking anything starts a new Conversation, `trainwise://conversation/<id>`, above the tabs.
+
+- **Answering.** `askCoach` in `src/coach/ask.ts` keeps the message in `coach_turns` before anything is sent, so its Conversation shows it, and Thinking, at once.
+  It sends it to `POST /v1/coach/messages` with Expo's fetch, which streams where React Native's own does not, and writes each event into the same row as it arrives, through `turnAfter` in `src/coach/turn.ts`, so the screen follows the answer from the phone's database.
+  Each tool the Coach uses shows as a line in words while it works, such as Reading your week, and folds into one line once it has answered.
+  One message is answered at a time in a Conversation; when an earlier request is still answering it, the app asks again every 3 seconds.
+- **A Proposal.** One the Coach drafts shows in the Conversation as the same card as on Home, approved the same way, once the Update the app runs after the answer brings it.
+- **Settled turns** come with each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and replace the phone's own copy by ID, so past Conversations open with no signal and on a reinstalled phone.
+- **No signal.** While the last Update found no signal, the composer says the Coach needs a connection, and nothing is kept as if sent.
+  A message whose answer was cut off says so, with Try again, which sends the same message ID, so the model is never asked twice.
+- **This month's limit.** After an answer saying the Spend Cap was reached, the composer says the day the Coach answers again, from `pausedUntil`, and never what it costs.
+- **Why today's workout?** With no signal or past the limit, it opens today's Workout, whose Why this workout reads the reasons the plan recorded.
+
+`maestro/coach.yaml` turns the tab on, reads what waits, asks a topic and a follow-up, finds the Conversation under Earlier and opens Something hurts.
 
 ## Fitness and Fatigue
 
