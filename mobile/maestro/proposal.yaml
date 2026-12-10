@@ -4,6 +4,7 @@ appId: dev.trainwise.app
 ---
 # Leaves the Athlete on Home with an approved Season Plan.
 - runFlow: plan.yaml
+- runFlow: subflows/no-proposal-waiting.yaml
 - runFlow: subflows/propose-a-change.yaml
 - takeScreenshot: proposal-home-${THEME || 'default'}
 - assertVisible:
@@ -44,5 +45,6 @@ appId: dev.trainwise.app
       id: proposal-approved
     timeout: 30000
 - assertNotVisible: A change was not saved
-- assertVisible:
-    id: week-glance
+- scrollUntilVisible:
+    element:
+      id: week-glance

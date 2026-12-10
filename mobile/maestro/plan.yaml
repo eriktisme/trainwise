@@ -77,8 +77,10 @@ appId: dev.trainwise.app
     visible:
       id: home-today|home-rest|home-before
     timeout: 10000
-- assertVisible:
-    id: week-glance
+# A Proposal or a question waiting above Today can push it below the fold.
+- scrollUntilVisible:
+    element:
+      id: week-glance
 # Today's Workout opens its own screen, which leads back to Home.
 - runFlow:
     when:
@@ -94,5 +96,6 @@ appId: dev.trainwise.app
             id: workout-summary
           timeout: 10000
       - tapOn: Back to Home
-      - assertVisible:
-          id: week-glance
+      - scrollUntilVisible:
+          element:
+            id: week-glance
