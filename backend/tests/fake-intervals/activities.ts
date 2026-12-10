@@ -186,6 +186,8 @@ export const addFakeActivities = (
   const listed: Listed[] = []
   // Every Activity asked for by ID, in order, whether or not the token worked.
   const fetched: string[] = []
+  // Every run whose streams were asked for, so a test sees measuring under way.
+  const streamed: string[] = []
 
   app.get('/api/v1/athlete/:id/activities', async (c) => {
     const token = /^Bearer (\S+)$/.exec(
@@ -289,6 +291,7 @@ export const addFakeActivities = (
     const token = /^Bearer (\S+)$/.exec(
       c.req.header('Authorization') ?? ''
     )?.[1]
+    streamed.push(c.req.param('id'))
     if (token === undefined || !isLive(token))
       return c.json({ error: 'unauthorized' }, 401)
     history ??= fakeHistory(DEFAULT_HISTORY)
@@ -428,6 +431,6 @@ export const addFakeActivities = (
     return c.json({ paceMs })
   })
   app.get('/_fake/activities/requests', (c) =>
-    c.json({ listed, held, fetched })
+    c.json({ listed, held, fetched, streamed })
   )
 }

@@ -347,13 +347,19 @@ describe('the nightly catch-up', () => {
 })
 
 describe('measuring Activities', () => {
+  const waiting = fakeHistory(400).flatMap((listed) => {
+    const activity = activityFromIntervals(listed)
+    return activity === undefined
+      ? []
+      : [{ ...activity, day: activity.startedOn ?? '' }]
+  })
+  const backgroundBudget = (roomInMs: number) => ({
+    reserve: async () => Date.now(),
+    pauseUntil: async () => {},
+    roomInMs: async () => roomInMs,
+  })
+
   it('measures the newest waiting with one list, one set of power curves and a run at a time, and says more wait', async () => {
-    const waiting = fakeHistory(400).flatMap((listed) => {
-      const activity = activityFromIntervals(listed)
-      return activity === undefined
-        ? []
-        : [{ ...activity, day: activity.startedOn ?? '' }]
-    })
     const paths: string[] = []
     const measured: MeasuredActivity[] = []
     const counted: typeof fetch = (input, init) => {
@@ -363,6 +369,7 @@ describe('measuring Activities', () => {
 
     const measuring = await measureActivities({
       ...(await portsFor()),
+      budget: backgroundBudget(0),
       intervals: {
         ...httpIntervalsActivities(INTERVALS_URL, counted),
         ...httpIntervalsMeasures(INTERVALS_URL, counted),
@@ -401,5 +408,31 @@ describe('measuring Activities', () => {
     expect(of('running', (each) => each.elevationGainMeters)).toContainEqual(
       expect.any(Number)
     )
+  })
+
+  it("asks Intervals.icu nothing until the day's share has room for a whole message", async () => {
+    let sent = 0
+    const counted: typeof fetch = (input, init) => {
+      sent += 1
+      return fetcher(input, init)
+    }
+    const measured: MeasuredActivity[] = []
+
+    const measuring = await measureActivities({
+      ...(await portsFor()),
+      budget: backgroundBudget(90_000),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, counted),
+        ...httpIntervalsMeasures(INTERVALS_URL, counted),
+      },
+      toMeasure: async (limit) => waiting.slice(0, limit),
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    expect(measuring).toMatchObject({ outcome: 'unavailable' })
+    expect(sent).toBe(0)
+    expect(measured).toEqual([])
   })
 })

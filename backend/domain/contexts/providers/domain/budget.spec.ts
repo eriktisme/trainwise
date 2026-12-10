@@ -9,6 +9,7 @@ import {
   QUARTER_HOUR_MS,
   type RequestLimits,
   reserve,
+  backgroundRoomAt,
   reserveBackground,
   reserveWithin,
   retryAfterMs,
@@ -128,6 +129,10 @@ describe('the background lane', () => {
     }
 
     expect(mostInAnyWindow(times, DAY_MS)).toBe(BACKGROUND.perDay)
+    // Five are counted, so room for two more waits for the first three to be a day old.
+    expect(
+      backgroundRoomAt(state, NOW + QUARTER_HOUR_MS * 4, 2, BACKGROUND)
+    ).toBe(NOW + QUARTER_HOUR_MS * 3 + DAY_MS)
     expect(times[4]).toBeGreaterThanOrEqual(NOW + DAY_MS)
     expect(reserve(state, NOW + QUARTER_HOUR_MS * 4, LIMITS).at).toBe(
       NOW + QUARTER_HOUR_MS * 4

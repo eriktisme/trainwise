@@ -5,7 +5,7 @@ import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
-import { asOwner, waitForRows } from '@/tests/jobs'
+import { asOwner, PATIENCE_MS, waitForRows } from '@/tests/jobs'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -14,8 +14,8 @@ let athletes: ReturnType<typeof importing>
 
 // Three pages of 500, with more runs of the last year than measuring gets through while the tests run.
 const HISTORY = 1037
-// Timing on a busy machine wobbles by less than this; waiting behind measuring cost seconds.
-const SLACK_MS = 500
+// Timing on a busy machine wobbles by less than this, while waiting behind measuring cost several times as long.
+const noSlowerThan = (aloneMs: number) => aloneMs * 1.5 + 300
 
 let measured: string
 let syncedAlone: number
@@ -53,6 +53,19 @@ const syncTookMs = async (activityId: string, athleteId: string) => {
   return performance.now() - sentAt
 }
 
+// Measuring the imported history is under way once the fake is asked for one of its runs' streams.
+const measuringStarted = async () => {
+  const deadline = performance.now() + PATIENCE_MS
+  for (;;) {
+    const { streamed } = (await athletes.fake(
+      '/_fake/activities/requests'
+    )) as { streamed: string[] }
+    if (streamed.some((id) => !id.startsWith('i99'))) return
+    if (performance.now() > deadline) throw new Error('Nothing was measured.')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+}
+
 // One Athlete's run synced while nothing is measured, then another's long history imported, which measuring then works through.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
@@ -64,17 +77,14 @@ beforeAll(async () => {
   await athletes.fake('/_fake/history', { count: 0 })
   const first = await athletes.connectAs('user_synced_first')
   await athletes.importEnded(first)
-  syncedAlone = await syncTookMs('i990001', first.athleteId)
+  // The first sync starts the Workers' code paths, so only the second is timed.
+  await syncTookMs('i990001', first.athleteId)
+  syncedAlone = await syncTookMs('i990003', first.athleteId)
   await athletes.fake('/_fake/history', { count: HISTORY })
   const connection = await athletes.connectAs('user_measured')
   await athletes.importEnded(connection)
   measured = connection.athleteId
-  // Measuring has started once its first message is on the queue.
-  await waitForRows(
-    ownerUrl,
-    `select 1 from outbox.messages where athlete_id = '${measured}' and type = 'measure activities' and relayed_at is not null`,
-    (rows) => rows.length > 0
-  )
+  await measuringStarted()
 })
 
 describe('measuring in the background', () => {
@@ -85,7 +95,7 @@ describe('measuring in the background', () => {
     await athletes.importEnded(connection)
 
     expect(await importTookMs('user_imports_meanwhile')).toBeLessThanOrEqual(
-      alone + SLACK_MS
+      noSlowerThan(alone)
     )
     expect(await measuredOf(measured)).toBeLessThan(HISTORY)
   })
@@ -93,7 +103,7 @@ describe('measuring in the background', () => {
   it('never holds back a new run a webhook names, even for the Athlete being measured', async () => {
     const meanwhile = await syncTookMs('i990002', measured)
 
-    expect(meanwhile).toBeLessThanOrEqual(syncedAlone + SLACK_MS)
+    expect(meanwhile).toBeLessThanOrEqual(noSlowerThan(syncedAlone))
     expect(await measuredOf(measured)).toBeLessThan(HISTORY)
   })
 })

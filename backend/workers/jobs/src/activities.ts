@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/cloudflare'
 import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
   askForMeasuring,
+  type BackgroundBudget,
   athletesConnectedToIntervals,
   catchUpIntervalsActivities,
   type ImportSettings,
@@ -155,7 +156,7 @@ export const deliverCatchUp = async (
 export const deliverMeasureActivities = async (
   connection: JobsConnection,
   settings: ImportSettings,
-  budget: RequestBudget,
+  budget: BackgroundBudget,
   message: QueuedMessage
 ): Promise<Delivered> => {
   if (await hasLaterAbout(connection, message))

@@ -70,7 +70,10 @@ import {
   httpIntervalsActivities,
   httpIntervalsMeasures,
 } from './adapters/intervals-activities'
-import { measureActivities } from './app/measure-activities'
+import {
+  type BackgroundBudget,
+  measureActivities,
+} from './app/measure-activities'
 import {
   failIfStalled,
   forgetImport,
@@ -104,7 +107,10 @@ export type {
   SyncingActivities,
   WebhookCheck,
 } from './app/sync-activities'
-export type { MeasuringActivities } from './app/measure-activities'
+export type {
+  BackgroundBudget,
+  MeasuringActivities,
+} from './app/measure-activities'
 export type { DeliveringWorkouts } from './app/deliver-workouts'
 export type {
   Delivery,
@@ -133,6 +139,7 @@ export {
   INTERVALS_LIMITS,
   pause as pauseBudget,
   reserve as reserveRequest,
+  backgroundRoomAt,
   reserveBackground as reserveBackgroundRequest,
   reserveWithin as reserveRequestWithin,
 } from './domain/budget'
@@ -472,10 +479,11 @@ export const measureIntervalsActivities = async (
   connection: JobsConnection,
   athleteId: string,
   settings: ImportSettings,
-  budget: RequestBudget
+  budget: BackgroundBudget
 ) =>
   measureActivities({
     ...(await askingPorts(connection, athleteId, settings, budget)),
+    budget,
     intervals: {
       ...httpIntervalsActivities(settings.intervalsUrl),
       ...httpIntervalsMeasures(settings.intervalsUrl),

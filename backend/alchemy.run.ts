@@ -221,6 +221,9 @@ export default Alchemy.Stack(
       maxWaitTimeMs: consumer.max_batch_timeout * 1000,
       maxRetries: consumer.max_retries,
       retryDelay: consumer.retry_delay,
+      ...('max_concurrency' in consumer
+        ? { maxConcurrency: consumer.max_concurrency }
+        : {}),
     })
 
     yield* Cloudflare.Queues.Consumer('messages-consumer', {
@@ -230,6 +233,7 @@ export default Alchemy.Stack(
       settings: settingsOf(delivery),
     })
 
+    // One at a time, so a backlog never books the background lane further ahead than a message waits.
     yield* Cloudflare.Queues.Consumer('measuring-consumer', {
       queueId: measuring.queueId,
       scriptName: jobs.workerName,
