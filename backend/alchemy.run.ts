@@ -251,18 +251,21 @@ export default Alchemy.Stack(
      * the Anthropic key is a Provider Key the gateway keeps in Secrets Store,
      * added by hand in the dashboard, so the Worker never holds it.
      * Logging is off, since prompts and answers hold what Athletes wrote.
-     * The gateway names the account's store, which adding that key attached:
+     * The gateway names the account's Secrets Store, which adding that key attached:
      * left out, a deploy tries to detach it, and Cloudflare refuses while the key is there.
      */
-    const secretsStore = Cloudflare.SecretsStore.Store.lookup({
-      name: 'default_secrets_store',
-    })
+    const secretsStoreId = yield* Config.String(
+      'CLOUDFLARE_SECRETS_STORE_ID'
+    ).pipe(
+      // Empty until step 12 of first_deploy.md adds the key, which attaches the store.
+      Config.withDefault('')
+    )
     const coachGateway = yield* Cloudflare.AI.Gateway('coach-gateway', {
       id: 'trainwise-coach',
       authentication: true,
       collectLogs: false,
       cacheTtl: null,
-      storeId: secretsStore.storeId,
+      storeId: secretsStoreId,
     })
 
     const api = yield* Cloudflare.Worker('api', {

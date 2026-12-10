@@ -194,6 +194,7 @@ gh secret set CLERK_SECRET_KEY --env production
 gh secret set AI_GATEWAY_TOKEN --env production
 
 gh variable set CLOUDFLARE_ACCOUNT_ID --env production
+gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
 gh variable set CLERK_ISSUER --env production
 gh variable set INTERVALS_CLIENT_ID --env production
 gh variable set CLERK_JWT_KEY --env production < /path/to/clerk-jwt.pem
