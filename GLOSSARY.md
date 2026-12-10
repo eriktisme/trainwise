@@ -218,7 +218,7 @@ On screen it is asked as "How hard did it feel?".
 _Avoid_: RPE, rating, difficulty, feel
 
 **Wellness**:
-What the **Athlete**'s body says each day about how they recovered, measured rather than told: how long and how well they slept, their resting heart rate and their heart-rate variability, each kept with the **Provider** it came from.
+What the **Athlete**'s body says each day about how they recovered, as their watch or another device records it: how long and how well they slept, their resting heart rate and their heart-rate variability, each kept with the **Provider** it came from.
 _Avoid_: recovery data, health data, biometrics, wellness log
 
 **Readiness**:
