@@ -135,6 +135,8 @@ export const COMMAND_APPLIES = {
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
   reportPain,
+  // The phone keeps no Check-in until its screen is built (#176).
+  recordCheckIn: () => undefined,
   approveThresholdProposal: applyApproveThresholdProposal,
   declineThresholdProposal: applyDeclineThresholdProposal,
 } satisfies Applies

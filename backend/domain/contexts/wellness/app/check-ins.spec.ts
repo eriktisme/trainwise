@@ -13,11 +13,11 @@ const DAY = '2027-03-01'
 
 const memoryCheckIns = (kept: StoredCheckIn[] = []): CheckInStore => ({
   on: async (day) => kept.find((each) => each.day === day),
-  decide: async ({ engineVersion: _, ...decided }) => {
-    const found = kept.find((each) => each.day === decided.day)
+  decide: async ({ day, questions, doubts, answers }) => {
+    const found = kept.find((each) => each.day === day)
     if (found !== undefined) return found
-    kept.push(decided)
-    return decided
+    kept.push({ day, questions, doubts, answers })
+    return { day, questions, doubts, answers }
   },
   answer: async (day, answers) => {
     const at = kept.findIndex((each) => each.day === day)
