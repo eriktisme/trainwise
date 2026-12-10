@@ -193,9 +193,9 @@ describe('seeding the Synthetic Athletes', () => {
     const now = await goalEventsOf(Object.values(users))
     const fresh = now.filter(({ id }) => !passed.some((old) => old.id === id))
     expect(now.length).toBe(passed.length * 2)
-    expect(fresh.map(({ name }) => name).toSorted()).toEqual(
-      passed.map(({ name }) => name).toSorted()
-    )
+    const names = (rows: typeof now) =>
+      rows.map(({ name }) => String(name)).toSorted((a, b) => (a < b ? -1 : 1))
+    expect(names(fresh)).toEqual(names(passed))
     for (const { date } of fresh)
       expect(date >= later(230).toISOString().slice(0, 10)).toBe(true)
     for (const plan of await plansOf(Object.values(users)))
