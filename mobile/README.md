@@ -450,9 +450,7 @@ The Update brings it on the Activity as `question`, which the phone keeps in the
 - **It hurt.** "It hurt" opens Something hurts, below, tied to the Activity, so pain is asked the same way everywhere, and its Tell TrainWise sends the Pain Report inside the answer, which TrainWise passes on to the pain rule even once the question has closed.
 - **Your view.** Once answered, the Activity shows the answer in a Your view box, apart from what the watch measured, with Change your answer while the question is open.
 - **Closed.** An answer made with no signal that reached TrainWise after the question closed is refused; the Activity says so calmly, with OK, rather than Home listing it as a change not saved, since nothing else changes.
-- **Notifications.** When an Update brings a new question while the app is in the background, the phone tells it as a local notification, "One question about Tuesday's run", which opens Home, where it waits on top.
-  There is no remote push without an Apple Developer team, so `expo-background-task` lets iOS wake the app now and then, at most every 15 minutes and when iOS judges best, to send and update, from `src/update/background-task.ts`.
-  The phone asks whether it may notify right after the Athlete's first answer, when what a notification is for is plain.
+- **Notifications.** None yet: a question arriving away from the app will be told by the notifications Proposals get in #127, once both are in.
 
 `maestro/activity-question.yaml` syncs a run cut short on a day with a planned run, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the run.
 
