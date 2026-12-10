@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SeasonPlan, Step, Targets } from '@/domain/engine'
+import {
+  moved,
+  type Reason,
+  type SeasonPlan,
+  type Step,
+  type Targets,
+} from '@/domain/engine'
 
 import { daysDecidedBy, plannedDaysOf, workoutIdOf } from './workouts'
 
@@ -101,17 +107,49 @@ describe("a Season Plan's Workouts, as matching reads them", () => {
     ])
   })
 
-  it('say which day one the Athlete moved came from, so an Activity there still finds it', () => {
-    const moved: SeasonPlan = JSON.parse(
-      JSON.stringify(plan).replace(
-        '"reasons":[]}',
-        '"reasons":[{"code":"moved","params":{"from":"2027-01-04"}}]}'
-      )
-    )
+  describe('say which day one moved came from, so an Activity there still finds it', () => {
+    const tuesdayAfter = (...moves: Reason[]) => {
+      const again: SeasonPlan = {
+        ...plan,
+        phases: plan.phases.map((phase) => ({
+          ...phase,
+          weeks: phase.weeks.map((week) => ({
+            ...week,
+            workouts: week.workouts.map((w) =>
+              w.date === '2027-01-05'
+                ? moves.reduce((each, by) => moved(each, w.date, by), w)
+                : w
+            ),
+          })),
+        })),
+      }
+      return plannedDaysOf(ATHLETE, again, '2027-01-05', '2027-01-05')[0]
+        ?.workouts[0]
+    }
 
-    const [tuesday] = plannedDaysOf(ATHLETE, moved, '2027-01-05', '2027-01-05')
+    it('the newest move only, after one moved by hand is swapped off its day for Readiness', () => {
+      expect(
+        tuesdayAfter(
+          { code: 'moved', params: { from: '2027-01-03' } },
+          {
+            code: 'swapped-for-readiness',
+            params: { from: '2027-01-04', with: '2027-01-04/0' },
+          }
+        )
+      ).toMatchObject({
+        movedFrom: '2027-01-04',
+        swappedWith: workoutIdOf(ATHLETE, '2027-01-04/0'),
+      })
+    })
 
-    expect(tuesday?.workouts[0]?.movedFrom).toBe('2027-01-04')
+    it('never for the easy one brought onto today in a swap, which names no partner', () => {
+      expect(
+        tuesdayAfter({
+          code: 'swapped-for-readiness',
+          params: { from: '2027-01-07' },
+        })
+      ).toMatchObject({ movedFrom: null, swappedWith: null })
+    })
   })
 
   it('cover every day of the plan asked for, a rest day with no Workouts', () => {

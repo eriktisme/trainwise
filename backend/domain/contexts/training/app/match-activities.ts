@@ -145,7 +145,14 @@ export const matchActivities = async (
     // The days read only for Workouts moved off them are marked by the run that covers them.
     if (day.date > ended || day.date < from) continue
     for (const workout of free)
-      if (workout.date === day.date && !done.has(workout.id))
+      if (
+        workout.date === day.date &&
+        !done.has(workout.id) &&
+        // The one brought onto the day for Readiness, when the session swapped off it was done there instead.
+        !free.some(
+          (other) => other.swappedWith === workout.id && done.has(other.id)
+        )
+      )
         missed.push({
           workoutId: workout.id,
           date: workout.date,

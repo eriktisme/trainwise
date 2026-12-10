@@ -16,6 +16,7 @@ import {
   draftSeasonPlan,
 } from '@/domain/contexts/planning'
 import { recordActivities } from '@/domain/contexts/training'
+import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { localClerk } from '@/tests/clerk'
 import { asOwner, waitForRows } from '@/tests/jobs'
@@ -142,6 +143,20 @@ export const daysFrom = (day: string, days: number): string =>
     .toISOString()
     .slice(0, 10)
 
+const WEEKDAYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+] as const
+
+// The weekday this many days after `day`.
+const weekdayOf = (day: string, later: number) =>
+  WEEKDAYS[(new Date(`${day}T00:00:00Z`).getUTCDay() + later) % 7] ?? 'monday'
+
 /**
  * An approved Season Plan starting on `day` whose only training day is
  * that weekday, after four weeks of running, so `day` holds its long run.
@@ -154,18 +169,7 @@ export const longRunOn = async (
     hoursPerWeek: 6,
     preferredDays: [
       {
-        day:
-          (
-            [
-              'sunday',
-              'monday',
-              'tuesday',
-              'wednesday',
-              'thursday',
-              'friday',
-              'saturday',
-            ] as const
-          )[new Date(`${day}T00:00:00Z`).getUTCDay()] ?? 'monday',
+        day: weekdayOf(day, 0),
         times: ['morning', 'evening'],
       },
     ],
@@ -192,6 +196,61 @@ export const longRunOn = async (
     { ...halfMarathon(), date: daysFrom(day, 120) },
     { id: uuidv7(), createdAt: new Date() }
   )
+  await draftSeasonPlan(athlete, { id: plan, startsOn: day })
+  await approveSeasonPlan(athlete, { id: plan })
+}
+
+/**
+ * An approved Season Plan from `day`, with four weeks of running and `day`
+ * and every second day after it to train on, so `day` holds a hard or long
+ * run, and three weeks of steady mornings before one with a resting heart
+ * rate far above usual, which Readiness says to go easier on.
+ */
+export const goEasierOn = async (
+  athlete: AthleteScope,
+  day: string
+): Promise<void> => {
+  await setAvailability(athlete, {
+    hoursPerWeek: 6,
+    preferredDays: [0, 2, 4].map((later) => ({
+      day: weekdayOf(day, later),
+      times: ['morning' as const],
+    })),
+    doubleDays: [],
+    gymAccess: false,
+  })
+  await addGoalEvent(athlete, halfMarathon(), {
+    id: uuidv7(),
+    createdAt: new Date(),
+  })
+  await recordActivities(
+    athlete,
+    Array.from({ length: 14 }, (_, i) => ({
+      id: uuidv7(),
+      sport: 'running' as const,
+      name: 'Run',
+      startedAt: new Date(`${daysFrom(day, -2 * (i + 1))}T07:00:00Z`),
+      durationSeconds: 3600,
+      distanceMeters: 11_000,
+      averageHeartRate: 145,
+      averagePower: null,
+      trainingLoad: 85,
+    }))
+  )
+  await recordWellnessFrom(
+    athlete,
+    { provider: 'intervals', account: 'i100001' },
+    { window: { oldest: daysFrom(day, -21), newest: day }, at: new Date() },
+    Array.from({ length: 22 }, (_, i) => ({
+      day: daysFrom(day, i - 21),
+      measures: {
+        'sleep duration': 26_000 + (i % 4) * 600,
+        'resting heart rate': i === 21 ? 62 : 48 + (i % 3),
+        'hrv rmssd': 60 + (i % 5),
+      },
+    }))
+  )
+  const plan = uuidv7()
   await draftSeasonPlan(athlete, { id: plan, startsOn: day })
   await approveSeasonPlan(athlete, { id: plan })
 }

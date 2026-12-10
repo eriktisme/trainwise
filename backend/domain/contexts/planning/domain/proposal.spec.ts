@@ -91,4 +91,59 @@ describe('changes to a Season Plan', () => {
       )
     ).toBe('outside the plan')
   })
+
+  it('reach today while nothing today is done, only to make it easier', () => {
+    const hard = workoutAt(plan, '2027-01-05/0')
+    if (hard.kind !== 'hard') throw new Error('Not a hard run.')
+    const tuesday = { date: '2027-01-05', done: false }
+    const shorter = [
+      {
+        before: '2027-01-05/0',
+        after: { ...hard, minutes: hard.minutes - 10 },
+      },
+    ]
+    const longer = [
+      {
+        before: '2027-01-05/0',
+        after: { ...hard, minutes: hard.minutes + 10 },
+      },
+    ]
+
+    expect(
+      workoutAt(applied(plan, shorter, tuesday), '2027-01-05/0')
+    ).toMatchObject({
+      minutes: hard.minutes - 10,
+    })
+    expect(applyChanges(plan, shorter, { ...tuesday, done: true })).toBe(
+      'day begun'
+    )
+    expect(applyChanges(plan, longer, tuesday)).toBe('day begun')
+    // Shorter in place, yet of another kind than easy.
+    expect(
+      applyChanges(
+        plan,
+        [
+          {
+            before: '2027-01-05/0',
+            after: { ...hard, kind: 'long', minutes: hard.minutes - 10 },
+          },
+        ],
+        tuesday
+      )
+    ).toBe('day begun')
+    // Lighter in all, yet a hard session takes its place.
+    expect(
+      applyChanges(
+        plan,
+        [
+          { before: '2027-01-05/0', after: { ...hard, date: '2027-01-08' } },
+          { before: null, after: { ...hard, minutes: hard.minutes - 10 } },
+        ],
+        tuesday
+      )
+    ).toBe('day begun')
+    expect(
+      applyChanges(plan, shorter, { date: '2027-01-06', done: false })
+    ).toBe('day begun')
+  })
 })

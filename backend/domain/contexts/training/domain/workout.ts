@@ -25,6 +25,8 @@ export interface PlannedWorkout {
   readonly date: string
   /** The day the Athlete moved it off, through a Workout Option, or null; an Activity there may still be it, done before the move reached TrainWise. */
   readonly movedFrom: string | null
+  /** The Workout swapped onto `movedFrom` in its place for Readiness, or null; an Activity there is whichever of the two it is closer to, and the other is then not missed. */
+  readonly swappedWith: string | null
   readonly sport: Sport
   /** Null for a Goal Event, which the Athlete races rather than follows. */
   readonly seconds: number | null

@@ -70,6 +70,7 @@ import {
   forecastsOf,
   goalEventsOf,
   lastPageOf,
+  offerEasierDay,
   proposalsOf,
   raceWeekNear,
   recentPainReportsOf,
@@ -488,6 +489,8 @@ v1.get('/updates', updatesBudget, async (c) => {
               : 'night-arrived',
         })
       : null
+    // Before the Proposals are read, so an easier day offered or withdrawn now goes in this Update.
+    if (ready !== null) await offerEasierDay(scope, ready.stored.readiness)
     return {
       readiness: ready,
       timeZone: keptZone,

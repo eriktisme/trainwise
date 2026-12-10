@@ -69,6 +69,7 @@ It runs whenever something may have moved it:
 The first two also decide today's Check-in, as [Check-ins](#check-ins) describes; the Coach never does.
 
 The Update carries today's Readiness and the Wellness of the 7 days up to it, taken from what Readiness read, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+Right after the Update's last page and a night's arrival work it out, [`planning`](../planning/README.md#easier-days) offers an easier day from it when it says to go easier, or withdraws one once it recovers.
 
 ## Check-ins
 

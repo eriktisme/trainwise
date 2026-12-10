@@ -27,11 +27,13 @@ const planNotice = (row: ProposalRow): Notice => {
   const codes = row.reasons.map(({ code }) => code)
   const why = codes.some((code) => PAIN_CODES.has(code))
     ? 'For the pain you reported. '
-    : codes.includes('missed-workout')
-      ? 'For a missed workout. '
-      : codes.some((code) => OPTION_CODES.has(code))
-        ? 'For the change you chose. '
-        : ''
+    : codes.includes('readiness')
+      ? "An easier day, for today's Readiness. "
+      : codes.includes('missed-workout')
+        ? 'For a missed workout. '
+        : codes.some((code) => OPTION_CODES.has(code))
+          ? 'For the change you chose. '
+          : ''
   return {
     id: row.id,
     title: 'A change to your plan',

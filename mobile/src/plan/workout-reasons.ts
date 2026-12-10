@@ -128,6 +128,10 @@ export const longDayOf = (date: string, today: string): string =>
 export const minutesOf = (minutes: number): string =>
   keepTogether(formatDuration(minutes * 60))
 
+// The morning's Readiness in its own words, for a change TrainWise offered from it rather than one the Athlete chose.
+const forReadiness = (params: Params) =>
+  `since your Readiness said ${text(params, 'judgement') === 'easy-only' ? 'easy only' : 'go easier'}`
+
 const PRIORITY_WORDS: Readonly<Record<Priority, string>> = {
   A: 'an A',
   B: 'a B',
@@ -289,6 +293,11 @@ export const workoutReasonLines = (
       'day',
       (p) => `Swapped here from ${longDay(text(p, 'from'))}, as you chose.`,
     ],
+    'swapped-for-readiness': [
+      'day',
+      (p) =>
+        `Swapped here from ${longDay(text(p, 'from'))}, ${forReadiness(p)}.`,
+    ],
     rescheduled: [
       'day',
       (p) =>
@@ -371,6 +380,15 @@ export const workoutReasonLines = (
       (p) => `Shortened from ${minutesOf(count(p, 'from'))}.`,
     ],
     eased: ['effort', () => 'Eased to a lighter version, as you chose.'],
+    'eased-for-readiness': [
+      'effort',
+      (p) => `Eased to a lighter version, ${forReadiness(p)}.`,
+    ],
+    'shortened-for-readiness': [
+      'effort',
+      (p) =>
+        `Shortened from ${minutesOf(count(p, 'from'))}, ${forReadiness(p)}.`,
+    ],
     'makes-room': [
       'effort',
       (p) =>

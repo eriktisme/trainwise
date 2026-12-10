@@ -1,11 +1,12 @@
 import { v5 as uuidv5 } from 'uuid'
 
-import type {
-  PlanInput,
-  Reason,
-  SeasonPlan,
-  Week,
-  Workout,
+import {
+  keepsTodayNoHarder,
+  type PlanInput,
+  type Reason,
+  type SeasonPlan,
+  type Week,
+  type Workout,
 } from '@/domain/engine'
 
 import {
@@ -82,7 +83,9 @@ export interface Changed {
 
 /**
  * The plan with the changes made, on days after `today` to its last, and
- * today's Workouts moved to a later day while nothing today is done: each
+ * on today too while nothing today is done, as long as the engine's
+ * `keepsTodayNoHarder` holds, such as today's Workout moved to a later day
+ * or eased in place: each
  * Workout a change names taken out, one changed on its own day put back in
  * its place, each other new one put into its Week after that day's others,
  * and each Week's Training Load and minutes moved by what it lost and gained.
@@ -106,7 +109,6 @@ export const applyChanges = (
   const removed = new Set<Workout>()
   const inPlace = new Map<Workout, Workout>()
   const added: Workout[] = []
-  const leavingToday = new Set<Workout>()
   const keys: (string | null)[] = []
   const used = new Set(keyed.map((k) => k.key))
   // After the highest place its day used, so a new Workout never takes a freed one.
@@ -123,12 +125,6 @@ export const applyChanges = (
     if (change.before !== null && (from === undefined || removed.has(from)))
       return 'unknown workout'
     if (from !== undefined) removed.add(from)
-    if (
-      from?.date === today.date &&
-      change.after !== null &&
-      change.after.date > today.date
-    )
-      leavingToday.add(from)
     if (change.after === null) keys.push(null)
     else if (from !== undefined && change.after.date === from.date) {
       inPlace.set(from, withKey(change.after, change.before ?? undefined))
@@ -141,11 +137,22 @@ export const applyChanges = (
   }
   const { from, until } = daysCovered(plan)
   const weeks = plan.phases.flatMap((phase) => phase.weeks)
-  // Today's Workout may already be done and matched, so today counts as begun, but for one moving on before it is.
-  const days = [...removed, ...added]
-    .filter((w) => today.done || !leavingToday.has(w))
-    .map((w) => w.date)
-  if (days.some((day) => day <= today.date)) return 'day begun'
+  // Today's Workout may already be done and matched, so today counts as begun once something today is.
+  const begun = (day: string) =>
+    day < today.date || (day === today.date && today.done)
+  if ([...removed, ...added].some((w) => begun(w.date))) return 'day begun'
+  // A day nothing is done on yet may only get easier, by the engine's own rule.
+  if (
+    !keepsTodayNoHarder(
+      plan,
+      changes.map(({ before, after }) => ({
+        from: before === null ? null : (byKey.get(before) ?? null),
+        to: after,
+      })),
+      today.date
+    )
+  )
+    return 'day begun'
   if (
     added.some(
       (w) =>
@@ -248,3 +255,19 @@ const DRAFT_NAMESPACE = '0b7d9e44-6a1f-4c3b-8e25-93f1d6a0c7e8'
 /** The ID of the Draft approving a Proposal makes when the inputs moved on since the plan it changed. */
 export const redraftIdOf = (proposalId: string): string =>
   uuidv5(proposalId, DRAFT_NAMESPACE)
+
+// Fixed, so an Athlete's day, Version and judgement always name the same easier day.
+const EASIER_DAY_NAMESPACE = '8e4b2f61-3c7a-4d95-b1e0-5a9c6d2f7e13'
+
+/** The ID of the Proposal easing an Athlete's day for Readiness, against one Version, under one judgement, after as many drafted that day. */
+export const easierDayIdOf = (
+  athleteId: string,
+  day: string,
+  versionId: string,
+  judgement: string,
+  drafted: number
+): string =>
+  uuidv5(
+    `${athleteId}:${day}:${versionId}:${judgement}:${drafted}`,
+    EASIER_DAY_NAMESPACE
+  )

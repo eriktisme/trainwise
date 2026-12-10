@@ -57,7 +57,11 @@ export const pair = (
   const candidates = activities.flatMap((activity) =>
     workouts.flatMap((workout) => {
       const distance = distanceBetween(activity, workout)
-      return distance === null ? [] : [{ activity, workout, distance }]
+      // A session swapped off the day for Readiness weighs the same there as the one brought in its place, so the closer one is what was done.
+      const even = activity.day !== workout.date && workout.swappedWith !== null
+      return distance === null
+        ? []
+        : [{ activity, workout, distance: distance - (even ? MOVED_AWAY : 0) }]
     })
   )
   candidates.sort(

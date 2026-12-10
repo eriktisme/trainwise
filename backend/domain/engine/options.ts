@@ -84,10 +84,18 @@ const without = (
 const round5 = (minutes: number): number => Math.round(minutes / 5) * 5
 
 /** The Workout on another day, without the reasons for its old one. */
+// Its day's reasons, and where it came from, which a later move replaces so only the newest says which day it may have been done on.
+const LEFT_BEHIND: ReadonlySet<ReasonCode> = new Set([
+  ...DAY_CODES,
+  'moved',
+  'swapped',
+  'swapped-for-readiness',
+])
+
 export const moved = (workout: Workout, date: Day, by: Reason): Workout => ({
   ...workout,
   date,
-  reasons: [...without(workout.reasons, DAY_CODES), by],
+  reasons: [...without(workout.reasons, LEFT_BEHIND), by],
 })
 
 const shortenedSteady = (
@@ -139,12 +147,15 @@ const EASY_TEMPLATE: Readonly<Record<EnduranceSport, TemplateName>> = {
   cycling: 'endurance-ride',
 }
 
-// A hard session as an easy one of the same Sport, no longer than an easy session may be.
+// A hard session as an easy one of the same Sport, never longer than it was nor than an easy session may be.
 const easedHard = (input: PlanInput, workout: EnduranceWorkout): Workout => {
   const { sport } = workout
-  const minutes = Math.max(
-    EASY_LEAST_MINUTES,
-    Math.min(round5(workout.minutes), EASY_MOST_MINUTES[sport])
+  const minutes = Math.min(
+    workout.minutes,
+    Math.max(
+      EASY_LEAST_MINUTES,
+      Math.min(Math.floor(workout.minutes / 5) * 5, EASY_MOST_MINUTES[sport])
+    )
   )
   const targets = targetsFor(
     sport,
@@ -187,7 +198,8 @@ const FULL_STRENGTH: readonly TemplateName[] = [
   'bodyweight-power',
 ]
 
-const eased = (input: PlanInput, workout: Workout): Workout | null => {
+/** A hard session as an easy one, or full strength as the shorter Template; null for any other. */
+export const eased = (input: PlanInput, workout: Workout): Workout | null => {
   if (workout.kind === 'hard') return easedHard(input, workout)
   if (workout.kind !== 'strength' || !FULL_STRENGTH.includes(workout.template))
     return null
@@ -296,7 +308,7 @@ const optionsIn = (
         reason: by,
       }
     }),
-    // A swap or a change in place would land on today, which may be begun.
+    // Today's own options only move it later; only an easier day for Readiness changes today in place, through easierDay.
     ...week.workouts
       .filter(
         (other) =>

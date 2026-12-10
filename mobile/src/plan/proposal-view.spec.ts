@@ -151,6 +151,32 @@ describe('a Proposal in words', () => {
       },
       { code: 'pain-lengthened', params: { pain: 'earlier' } },
       { code: 'see-a-professional', params: {} },
+      { code: 'readiness', params: { judgement: 'easy-only' } },
+      { code: 'off', params: { part: 'sleep', position: 'below' } },
+      { code: 'far-off', params: { part: 'form', position: 'below' } },
+      { code: 'held-off', params: { part: 'hrv', days: 3 } },
+      { code: 'felt-worse', params: { part: 'sleep' } },
+      { code: 'rest-if-unwell', params: {} },
+      {
+        code: 'easier-day',
+        params: {
+          change: 'eased',
+          sport: 'running',
+          kind: 'hard',
+          minutes: 45,
+        },
+      },
+      {
+        code: 'easier-day',
+        params: {
+          change: 'trimmed',
+          sport: 'running',
+          kind: 'long',
+          date: '2026-12-13',
+          from: 90,
+          minutes: 75,
+        },
+      },
     ]
 
     const views = sent.map((reason) =>
@@ -164,6 +190,42 @@ describe('a Proposal in words', () => {
     }
     // Each Resolution says something of its own.
     expect(new Set(views.slice(4, 8).map(({ gist }) => gist)).size).toBe(4)
+  })
+
+  it('leads an easier day with Readiness, says plainly where the long session goes, skips a change it has no words for, and names no illness', () => {
+    const view = proposalView(
+      proposal({
+        reasons: [
+          { code: 'readiness', params: { judgement: 'go-easier' } },
+          {
+            code: 'far-off',
+            params: { part: 'resting-heart-rate', position: 'above' },
+          },
+          { code: 'rest-if-unwell', params: {} },
+          {
+            code: 'easier-day',
+            params: {
+              change: 'swapped',
+              sport: 'cycling',
+              kind: 'long',
+              to: '2026-12-13',
+              withSport: 'running',
+              withKind: 'easy',
+            },
+          },
+          { code: 'easier-day', params: { change: 'from-a-later-build' } },
+        ],
+      }),
+      current,
+      facts
+    )
+
+    const swap = view.why.at(-1) ?? ''
+    expect(view.why).toHaveLength(4)
+    expect(view.gist).toContain('go easier')
+    for (const said of ['long ride', 'Sunday', 'easy run'])
+      expect(swap).toContain(said)
+    expect(view.why.join(' ')).not.toMatch(/illness|sick|virus|infection/i)
   })
 
   it('says a skipped Missed Workout as the Week does, and two that read the same once', () => {

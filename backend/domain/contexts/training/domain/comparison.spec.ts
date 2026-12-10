@@ -25,6 +25,7 @@ const thresholdRun: PlannedWorkout = {
   id: 'w-threshold',
   date: '2027-01-05',
   movedFrom: null,
+  swappedWith: null,
   sport: 'running',
   seconds: 47 * 60,
   trainingLoad: 60,
