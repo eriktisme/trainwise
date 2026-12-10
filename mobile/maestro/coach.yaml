@@ -42,7 +42,7 @@ appId: dev.trainwise.app
     notVisible:
       id: coach-working
     timeout: 30000
-- assertVisible: And next week?
+- assertVisible: 'You: And next week\?'
 - tapOn: Back to Coach
 - extendedWaitUntil:
     visible:

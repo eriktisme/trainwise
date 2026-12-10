@@ -38,6 +38,11 @@ appId: dev.trainwise.app
       - evalScript: ${output.type = 'Ride'}
 - tapOn:
     id: tab-home
+# Home keeps where it was scrolled, so start from its top.
+- scrollUntilVisible:
+    element:
+      id: last-updated
+    direction: UP
 - scrollUntilVisible:
     element:
       id: home-today-detail
