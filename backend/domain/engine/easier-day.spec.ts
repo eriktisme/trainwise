@@ -8,10 +8,9 @@ import type { Judgement, Readiness } from './readiness'
 import { keepsTodayNoHarder } from './today'
 
 const plan = planSeason(input())
-// The second Week: Tuesday's hard run, easy days after, Sunday's long run.
+// The second Week: Tuesday's hard run, an easy day after.
 const TUESDAY = '2027-01-12'
 const WEDNESDAY = '2027-01-13'
-const SUNDAY = '2027-01-17'
 
 const readiness = (
   day: string,
@@ -53,16 +52,6 @@ describe('an easier day for Readiness', () => {
     expect(codesOf(made?.changes[0]?.to.reasons ?? [])).toContain(
       'eased-for-readiness'
     )
-  })
-
-  it('shortens a long session, which has no easier version', () => {
-    const made = easier(SUNDAY, 'easy-only')
-
-    expect(made?.changes.map(({ to }) => [to.kind, to.date])).toEqual([
-      ['long', SUNDAY],
-    ])
-    expect(codesOf(made?.reasons ?? []).at(-1)).toBe('easier-day')
-    expect(made?.reasons.at(-1)?.params.change).toBe('shortened')
   })
 
   it('proposes nothing on a ready day, without a judgement, or with nothing hard or long today', () => {

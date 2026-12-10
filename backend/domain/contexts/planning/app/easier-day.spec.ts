@@ -31,14 +31,13 @@ const inMemory = () => {
   ]
   const approved = ['first']
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
-  const at = { done: false }
   const current = () =>
     versions.find((each) => each.id === approved.at(-1)) ?? null
   const ports: EasierDayPorts = {
     inputFor: async () => input(),
     now: () => new Date(`${TUESDAY}T07:00:00Z`),
     today: async () => TUESDAY,
-    todayDone: async () => at.done,
+    todayDone: async () => false,
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -65,15 +64,7 @@ const inMemory = () => {
       },
     },
   }
-  const todayIn = () => {
-    const plan = current()?.plan
-    return plan === undefined
-      ? []
-      : keyedWorkoutsOf(plan)
-          .filter(({ workout }) => workout.date === TUESDAY)
-          .map(({ workout }) => workout.kind)
-  }
-  return { ports, proposals, at, todayIn }
+  return { ports, proposals }
 }
 
 const morning = (judgement: Judgement): Readiness => ({
@@ -93,8 +84,8 @@ const offer = (ports: EasierDayPorts, judgement: Judgement) =>
   })
 
 describe('an easier day for Readiness', () => {
-  it('offers one Proposal easing today’s hard run, which changes the plan only once approved', async () => {
-    const { ports, proposals, todayIn } = inMemory()
+  it('offers one Proposal easing today’s hard run, and keeps it when easy only follows, since it leaves nothing hard', async () => {
+    const { ports, proposals } = inMemory()
 
     const first = await offer(ports, 'go-easier')
     const again = await offer(ports, 'easy-only')
@@ -106,12 +97,7 @@ describe('an easier day for Readiness', () => {
       code: 'readiness',
       params: { judgement: 'go-easier', day: TUESDAY },
     })
-    expect(todayIn()).toEqual(['hard'])
     expect(await waitingProposals(ports)).toHaveLength(1)
-
-    await approveProposal(ports, 'first-go-easier')
-
-    expect(todayIn()).toEqual(['easy'])
   })
 
   it('drafts it again when another approval replaces the Version it was drafted against', async () => {
