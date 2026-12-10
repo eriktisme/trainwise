@@ -21,6 +21,21 @@ import {
   describeTrend,
   trendChartLabel,
 } from '@/condition/describe'
+import { describeForecast } from '@/forecast/describe'
+import {
+  FAR_MARATHON,
+  HALF_MARATHON,
+  NOTHING_TO_GO_ON,
+  RIDE_NO_POWER,
+  THIN_TEN_K,
+} from '@/forecast/fixtures'
+import {
+  ForecastHistory,
+  ForecastReasons,
+  ForecastSummary,
+  ForecastTargets,
+  RaceForecastCard,
+} from '@/forecast/forecast-view'
 import { phase, workout } from '@/plan/fixtures'
 import { weeksOf } from '@/plan/week'
 import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
@@ -393,6 +408,14 @@ function ReadinessSamples() {
     </>
   )
 }
+
+const GALLERY_FORECASTS = [
+  { title: 'A run, fairly sure', forecast: HALF_MARATHON, sport: 'running' },
+  { title: 'A ride with no power', forecast: RIDE_NO_POWER, sport: 'cycling' },
+  { title: 'Far away', forecast: FAR_MARATHON, sport: 'running' },
+  { title: 'Thin data', forecast: THIN_TEN_K, sport: 'running' },
+  { title: 'Nothing to go on', forecast: NOTHING_TO_GO_ON, sport: 'running' },
+] as const
 
 function Section({
   title,
@@ -778,8 +801,9 @@ export default function Gallery() {
                 value="Today"
               />
               <ListRow
-                title="Event readiness"
-                detail="Half marathon: likely 1:52, range 1:48 to 1:58"
+                title="City half marathon"
+                detail="14 March 2027 · Run 21.1 km · Fairly sure"
+                value="1:46 to 1:58"
                 onPress={nothing}
               />
               <ListRow
@@ -1132,6 +1156,33 @@ export default function Gallery() {
               sports={['running', 'cycling', 'strength']}
             />
             {SAMPLE_WEEK === undefined ? null : <WeekBar week={SAMPLE_WEEK} />}
+          </Section>
+
+          <Section title="Forecast">
+            {GALLERY_FORECASTS.map(({ title, forecast, sport }) => {
+              const described = describeForecast(forecast)
+              return (
+                <View key={title} className="gap-4 pb-4">
+                  <Text variant="label">{title}</Text>
+                  <ForecastSummary described={described} sport={sport} />
+                  <ForecastTargets targets={described.targets} />
+                  <ForecastReasons
+                    title="Holding it back"
+                    items={described.reasons.gaps}
+                  />
+                </View>
+              )
+            })}
+            <ForecastHistory
+              forecast={HALF_MARATHON}
+              described={describeForecast(HALF_MARATHON)}
+              sport="running"
+            />
+            <RaceForecastCard
+              forecast={HALF_MARATHON}
+              described={describeForecast(HALF_MARATHON)}
+              onOpen={nothing}
+            />
           </Section>
 
           <Text testID="gallery-end" variant="caption" className="pt-4">

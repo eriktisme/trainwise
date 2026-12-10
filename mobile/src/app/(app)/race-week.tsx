@@ -11,6 +11,9 @@ import {
   updateState,
 } from '@/db/schema'
 import { formatLongDay, keepTogether } from '@/format/format'
+import { describeForecast } from '@/forecast/describe'
+import { RaceForecastCard } from '@/forecast/forecast-view'
+import { FORECAST_TABLES, readForecasts } from '@/forecast/rows'
 import { readGoalEvents } from '@/goal-events/rows'
 import { AREA_NAMES } from '@/pain/advice'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
@@ -85,6 +88,7 @@ export default function RaceWeekScreen() {
   const sent = useLiveQuery(readSentPain, SENT_PAIN_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  const forecasts = useLiveQuery(readForecasts, FORECAST_TABLES)
 
   const week = weeks.find(
     (each) =>
@@ -212,6 +216,23 @@ export default function RaceWeekScreen() {
         onOpenGoalEvent={openGoalEvent}
       />
     )
+  const forecast = forecasts.find(
+    ({ goalEventId }) => goalEventId === week.goalEventId
+  )
+  // Under pain the screen asks first and never nudges towards a faster time, so the Forecast waits with the pacing.
+  const forecastCard =
+    gate !== 'show' || forecast === undefined ? null : (
+      <RaceForecastCard
+        forecast={forecast}
+        described={describeForecast(forecast)}
+        onOpen={() =>
+          router.push({
+            pathname: '/forecast',
+            params: { id: week.goalEventId, from: 'Race week' },
+          })
+        }
+      />
+    )
   const checklist = (
     <RaceFuelling
       fuelling={fuelling}
@@ -242,6 +263,7 @@ export default function RaceWeekScreen() {
       </View>
       {/* Race order all week; on the day the taper is done, so pacing and the morning's steps lead. */}
       <View className="gap-8 pt-2">
+        {forecastCard}
         {pacing}
         {raceDay ? null : <RaceTaper rows={taper} />}
         {checklist}
