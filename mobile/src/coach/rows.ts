@@ -1,0 +1,90 @@
+import type { CoachTurn } from '@repo/contracts'
+import { and, asc, desc, eq, isNull } from 'drizzle-orm'
+
+import * as schema from '@/db/schema'
+import type { PhoneDatabase } from '@/update/update'
+
+import type { TurnRow } from './turn'
+
+export const COACH_TABLES = [schema.coachTurns]
+
+/** Adds or replaces each settled turn an Update brought, by its ID, over the phone's own copy. */
+export const storeCoachTurns = (
+  tx: PhoneDatabase,
+  turns: readonly CoachTurn[]
+): void => {
+  for (const turn of turns) {
+    const row = {
+      conversationId: turn.conversationId,
+      askedAt: new Date(turn.askedAt),
+      question: turn.question,
+      answer: turn.answer,
+      outcome: turn.outcome,
+      tools: turn.tools,
+      proposalIds: turn.proposalIds,
+    }
+    tx.insert(schema.coachTurns)
+      .values({ id: turn.id, ...row })
+      .onConflictDoUpdate({ target: schema.coachTurns.id, set: row })
+      .run()
+  }
+}
+
+/**
+ * Keeps a message as sent, or starts it over when sent again. A resent
+ * message keeps the tools and Proposals already kept for it, since the API
+ * replays a settled turn's answer without them.
+ */
+export const startTurn = (
+  db: PhoneDatabase,
+  turn: Pick<TurnRow, 'id' | 'conversationId' | 'question' | 'askedAt'>
+): TurnRow => {
+  const restart = { answer: '', outcome: null, resumesOn: null }
+  return db
+    .insert(schema.coachTurns)
+    .values({ ...turn, ...restart, tools: [], proposalIds: [] })
+    .onConflictDoUpdate({ target: schema.coachTurns.id, set: restart })
+    .returning()
+    .get()
+}
+
+/** Writes what has arrived of a turn's answer, unless it has settled meanwhile, such as from an Update. */
+export const writeTurn = (db: PhoneDatabase, turn: TurnRow): void => {
+  const { id, answer, outcome, tools, proposalIds, resumesOn } = turn
+  db.update(schema.coachTurns)
+    .set({ answer, outcome, tools, proposalIds, resumesOn })
+    .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
+    .run()
+}
+
+/** A Conversation's turns, oldest first. */
+export const readConversation = (
+  db: PhoneDatabase,
+  conversationId: string
+): TurnRow[] =>
+  db
+    .select()
+    .from(schema.coachTurns)
+    .where(eq(schema.coachTurns.conversationId, conversationId))
+    .orderBy(asc(schema.coachTurns.askedAt), asc(schema.coachTurns.id))
+    .all()
+
+/** Every message's Conversation, text and time, for the list of Conversations. */
+export const readMessages = (db: PhoneDatabase) =>
+  db
+    .select({
+      conversationId: schema.coachTurns.conversationId,
+      question: schema.coachTurns.question,
+      askedAt: schema.coachTurns.askedAt,
+    })
+    .from(schema.coachTurns)
+    .all()
+
+/** The Athlete's newest message to the Coach, which says whether this month's limit was reached. */
+export const readNewestTurn = (db: PhoneDatabase): TurnRow | undefined =>
+  db
+    .select()
+    .from(schema.coachTurns)
+    .orderBy(desc(schema.coachTurns.askedAt))
+    .limit(1)
+    .get()

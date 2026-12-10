@@ -21,7 +21,17 @@ export const TAB_ROUTES: Readonly<Record<Tab, string>> = {
 
 export const TABS = Object.keys(TAB_ROUTES) as readonly Tab[]
 
-export const isTabOn = (tab: Tab): boolean => TAB_STAGES[tab] <= STAGE
+/**
+ * Whether a tab shows: once its Stage is reached, or, for the Coach, in a
+ * development build whose switch on the Try a change screen turned it on, so
+ * it can be tried before the Coach's evaluation passes and its Stage turns
+ * it on for everyone.
+ */
+export const isTabOn = (
+  tab: Tab,
+  { development = false, coachSwitch = false } = {}
+): boolean =>
+  TAB_STAGES[tab] <= STAGE || (tab === 'coach' && development && coachSwitch)
 
 export const tabOf = (route: string): Tab =>
   TABS.find((tab) => TAB_ROUTES[tab] === route) ?? 'home'

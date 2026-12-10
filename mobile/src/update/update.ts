@@ -15,6 +15,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
+import { storeCoachTurns } from '@/coach/rows'
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
@@ -320,6 +321,8 @@ export const storePage = (
     if (page.workoutOptions !== undefined)
       replaceWorkoutOptions(tx, page.workoutOptions, now)
     if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
+    // Absent from an API older than them, which leaves what the phone has.
+    if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(
@@ -368,9 +371,16 @@ export const runUpdate = async ({
     writeUpdateState(db, { failure: failure.reason })
     return failure
   }
+  let restarted = false
   for (;;) {
     const cursor = readUpdateState(db)?.cursor ?? null
     const result = await fetchPage(cursor, heldSeasonPlansOf(db))
+    // A cursor the API cannot read, such as one from a build it rolled back, starts over from the beginning, once.
+    if (!result.ok && result.status === 400 && cursor !== null && !restarted) {
+      restarted = true
+      writeUpdateState(db, { cursor: null })
+      continue
+    }
     if (!result.ok) return fail(result)
     // A page that promises more without moving on would have the phone ask forever.
     if (result.data.hasMore && result.data.cursor === cursor)

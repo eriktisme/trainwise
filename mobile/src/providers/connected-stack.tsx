@@ -4,6 +4,7 @@ import { useCSSVariable } from 'uniwind'
 
 import { useAvailability } from '@/availability/availability-form'
 import { useChosenSports } from '@/sports/sports-form'
+import { useCoachTabOn } from '@/tabs/dev-settings'
 import { useFirstUpdate } from '@/update/first-update'
 
 import { useIntervals } from './intervals'
@@ -16,6 +17,7 @@ export function ConnectedStack() {
   const firstUpdate = useFirstUpdate()
   const availability = useAvailability()
   const chosenSports = useChosenSports()
+  const coachOn = useCoachTabOn()
   if (state.status === 'checking')
     return <View className="flex-1 bg-background" />
   const mustConnect = state.status === 'not connected' && state.required
@@ -54,6 +56,10 @@ export function ConnectedStack() {
               <Stack.Screen name="workout/[id]" />
               <Stack.Screen name="proposal/[id]" />
               <Stack.Screen name="threshold-proposal/[id]" />
+              {/* Only once the Coach tab is on, so no link reaches a Conversation before it. */}
+              <Stack.Protected guard={coachOn}>
+                <Stack.Screen name="conversation/[id]" />
+              </Stack.Protected>
               <Stack.Screen
                 name="threshold-approved/[id]"
                 options={{

@@ -1,0 +1,63 @@
+# An Athlete with a Season Plan sees what waits for them on the Coach tab, asks a topic, follows the answer as it streams, and finds the Conversation again under Earlier.
+# The Coach tab is off until its Stage, so the development build's switch on /changes turns it on, and off again at the end, so tabs.yaml still sees Stage 2.
+# The local API answers through the fake Claude, so no model is called.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete on Home with an approved Season Plan.
+- runFlow: plan.yaml
+- runFlow: subflows/propose-a-change.yaml
+- runFlow: subflows/coach-switch.yaml
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: coach-waiting
+    timeout: 15000
+- assertVisible: A change to your plan
+- takeScreenshot: coach-start-${THEME || 'default'}
+- tapOn:
+    id: topic-week
+- extendedWaitUntil:
+    visible:
+      id: conversation
+    timeout: 10000
+- assertVisible: How was my week?
+- extendedWaitUntil:
+    visible:
+      id: coach-answer
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+- takeScreenshot: coach-conversation-${THEME || 'default'}
+# A follow-up joins the same Conversation.
+- tapOn:
+    id: coach-composer
+- inputText: And next week?
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+- assertVisible: And next week?
+- tapOn: Back to Coach
+- extendedWaitUntil:
+    visible:
+      id: conversation-row
+    timeout: 10000
+- assertVisible: 2 messages
+# Something hurts opens the pain sheet, never a message.
+- tapOn:
+    id: topic-pain
+- extendedWaitUntil:
+    visible: Where does it hurt?
+    timeout: 10000
+- swipe:
+    direction: DOWN
+- tapOn:
+    id: tab-home
+- runFlow: subflows/coach-switch.yaml
+- assertNotVisible:
+    id: tab-coach

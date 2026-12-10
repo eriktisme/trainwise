@@ -1,6 +1,7 @@
 import type {
   ActivityMatch,
   ActivityQuestion,
+  CoachOutcome,
   ChosenSport,
   HeartRatePace,
   GoalEventSport,
@@ -37,6 +38,21 @@ import {
   sqliteTable,
   text,
 } from 'drizzle-orm/sqlite-core'
+
+/**
+ * How a turn with the Coach ended, as the phone keeps it: a `CoachOutcome`,
+ * or why the phone has no answer, each of which Try again can mend.
+ */
+export type CoachTurnOutcome =
+  | CoachOutcome
+  /** The phone lost the answer, such as with no signal, or the app closed while it streamed. */
+  | 'dropped'
+  /** An earlier request still answers it, longer than the phone waits. */
+  | 'still answering'
+  /** The API asked the phone to slow down. */
+  | 'rate limited'
+  /** The API no longer accepts the person's session. */
+  | 'signed out'
 
 const activityColumns = () => ({
   id: text('id').primaryKey(),
@@ -496,3 +512,43 @@ export const toldNotices = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.kind, table.id] })]
 )
+
+/**
+ * Each message to the Coach and its answer: settled ones as TrainWise sent
+ * them, and the one being answered as it streams in, so a Conversation opens
+ * with no signal. Only the phone and Updates write it, and an Update's copy
+ * replaces the phone's by ID; no Command changes it.
+ */
+export const coachTurns = sqliteTable(
+  'coach_turns',
+  {
+    /** The message's ID, made on the phone. */
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id').notNull(),
+    askedAt: integer('asked_at', { mode: 'timestamp_ms' }).notNull(),
+    question: text('question').notNull(),
+    answer: text('answer').notNull().default(''),
+    /**
+     * How it ended, a `CoachTurnOutcome`; null while it is being answered,
+     * or once the app closed part-way, which the screens show as dropped.
+     */
+    outcome: text('outcome').$type<CoachTurnOutcome>(),
+    /** The tools the Coach called, in order, as TrainWise names them. */
+    tools: text('tools', { mode: 'json' }).$type<string[]>().notNull(),
+    proposalIds: text('proposal_ids', { mode: 'json' })
+      .$type<string[]>()
+      .notNull(),
+    /** For `over cap`, the day the Coach answers again, YYYY-MM-DD; only the stream says it. */
+    resumesOn: text('resumes_on'),
+  },
+  (table) => [
+    index('coach_turns_conversation').on(table.conversationId, table.askedAt),
+  ]
+)
+
+/** Settings a development build may change, one row; a release build never reads it. */
+export const devSettings = sqliteTable('dev_settings', {
+  id: integer('id').primaryKey(),
+  /** Shows the Coach tab before its Stage turns it on. */
+  coachTab: integer('coach_tab', { mode: 'boolean' }).notNull(),
+})

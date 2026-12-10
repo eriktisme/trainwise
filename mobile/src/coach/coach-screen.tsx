@@ -1,0 +1,58 @@
+import { type ReactNode, useRef } from 'react'
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  type ScrollViewInstance,
+  View,
+} from 'react-native'
+
+/**
+ * The Coach's screens: content that scrolls, and the composer below it in
+ * reach of the thumb, which rides up with the keyboard. A Conversation keeps
+ * its newest message in view as the answer grows.
+ */
+export function CoachScreen({
+  children,
+  footer,
+  followEnd = false,
+  aboveTabs = false,
+  testID,
+}: {
+  readonly children: ReactNode
+  readonly footer: ReactNode
+  /** Scrolls to the end whenever the content grows, as a Conversation does. */
+  readonly followEnd?: boolean
+  /** Sits above the tab bar, which keeps clear of the home indicator itself. */
+  readonly aboveTabs?: boolean
+  readonly testID?: string
+}) {
+  const scroll = useRef<ScrollViewInstance | null>(null)
+  return (
+    <View testID={testID} className="flex-1 bg-background pt-safe">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1"
+      >
+        <ScrollView
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onContentSizeChange={
+            followEnd
+              ? () => scroll.current?.scrollToEnd({ animated: false })
+              : undefined
+          }
+          contentContainerClassName="gap-4 px-4 pt-2 pb-6"
+        >
+          {children}
+        </ScrollView>
+        <View
+          className={`border-t border-sheet-border bg-sheet px-4 pt-3 ${aboveTabs ? 'pb-3' : 'pb-safe-or-3'}`}
+        >
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
+    </View>
+  )
+}

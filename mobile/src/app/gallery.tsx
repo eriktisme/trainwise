@@ -51,6 +51,7 @@ import { Icon } from '@/ui/icon'
 import { StepProgress } from '@/ui/step-progress'
 import { Stepper } from '@/ui/stepper'
 import { SwitchRow } from '@/ui/switch-row'
+import { Chip } from '@/ui/chip'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -610,6 +611,14 @@ export default function Gallery() {
               onPress={nothing}
               variant="destructive"
             />
+          </Section>
+
+          <Section title="Chips">
+            <View className="flex-row flex-wrap gap-2">
+              <Chip label="Why today’s workout?" onPress={nothing} />
+              <Chip label="How was my week?" onPress={nothing} />
+              <Chip label="Change a workout" onPress={nothing} disabled />
+            </View>
           </Section>
 
           <Section title="Card">

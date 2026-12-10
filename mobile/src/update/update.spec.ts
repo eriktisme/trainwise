@@ -10,6 +10,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
+import { readConversation, startTurn } from '@/coach/rows'
 import * as schema from '@/db/schema'
 
 import { describeLastUpdated } from './last-updated'
@@ -257,6 +258,20 @@ describe('runUpdate', () => {
     expect(
       describeLastUpdated(updateState(db), new Date(Date.now() + 1000))
     ).not.toMatch(/could not|offline/i)
+  })
+
+  it('starts over from the beginning when the API cannot read its cursor', async () => {
+    const db = openDatabase()
+    const { fetchPage, cursors } = api(
+      { ok: true, data: page('c1', {}) },
+      { ok: false, reason: 'rejected', status: 400 },
+      { ok: true, data: page('c2', {}) }
+    )
+
+    await runUpdate({ db, fetchPage })
+
+    expect(await runUpdate({ db, fetchPage })).toEqual({ ok: true })
+    expect(cursors).toEqual([null, 'c1', null])
   })
 
   it('stops when a page promises more without moving on', async () => {
@@ -609,6 +624,37 @@ describe('a phone upgraded to the app that asks which Sports to train', () => {
     expect(updatedAt(db)).toEqual(now())
     expect(db.select().from(schema.chosenSports).all()).toEqual([
       { id: 1, sports: ['cycling'] },
+    ])
+  })
+})
+
+describe('Conversations with the Coach on the phone', () => {
+  it('keeps each settled turn a page brings, replacing the copy the phone streamed by its ID', async () => {
+    const asked = {
+      id: '0193a1b2-0000-7000-8000-0000000000a1',
+      conversationId: '0193a1b2-0000-7000-8000-0000000000c1',
+      question: 'Can Thursday’s run move?',
+      askedAt: new Date('2026-12-07T08:00:00Z'),
+    }
+    const db = openDatabase()
+    startTurn(db, asked)
+    const settled = {
+      ...asked,
+      askedAt: asked.askedAt.toISOString(),
+      answer: 'Friday works.',
+      outcome: 'answered' as const,
+      tools: ['propose_workout_option'],
+      proposalIds: ['0193a1b2-0000-7000-8000-0000000000b1'],
+    }
+    const { fetchPage } = api({
+      ok: true,
+      data: { ...page('p1c1', {}), coachTurns: [settled] },
+    })
+
+    await runUpdate({ db, fetchPage, now })
+
+    expect(readConversation(db, asked.conversationId)).toEqual([
+      { ...settled, askedAt: asked.askedAt, resumesOn: null },
     ])
   })
 })

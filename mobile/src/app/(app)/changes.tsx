@@ -3,9 +3,11 @@ import { View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
+import { setCoachSwitch, useCoachSwitch } from '@/tabs/dev-settings'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
+import { SwitchRow } from '@/ui/switch-row'
 import { Text } from '@/ui/text'
 
 /*
@@ -16,6 +18,7 @@ import { Text } from '@/ui/text'
  */
 export default function TryAChange() {
   const db = useDatabase()
+  const coachTab = useCoachSwitch()
   const save = (outcome: 'accept' | 'refuse') =>
     saveChange(db, { name: 'noop', payload: { outcome } })
 
@@ -46,6 +49,13 @@ export default function TryAChange() {
         }}
       />
       <ChangesNotice />
+      <SwitchRow
+        testID="coach-switch"
+        label="Show the Coach tab"
+        detail="Before its Stage turns it on for everyone, once the Coach's evaluation passes."
+        value={coachTab}
+        onChange={(on) => setCoachSwitch(db, on)}
+      />
     </Screen>
   )
 }
