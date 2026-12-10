@@ -362,8 +362,8 @@ A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)`
 ## Goal Events
 
 An Athlete adds the events they train for, says how much each matters, and the time they would be happy with, as [`GLOSSARY.md`](../GLOSSARY.md) names Goal Events, Priority and Target.
-Home is where they are reached, since the Plan tab's boards have no list of them: its Goal events section lists the next three still ahead, soonest first, each opening its own, and its link opens `goal-events`, the list, soonest first.
-The list opens `goal-event`, the form that adds one, or with `?id=` changes or removes it.
+Home is where they are reached, since the Plan tab's boards have no list of them: its Goal events section lists the next three still ahead, soonest first, each opening its [Forecast](#forecasts), and its link opens `goal-events`, the list, soonest first, where each row shows its range on the day and opens its Forecast too.
+The list's Add a goal event opens `goal-event`, the form that adds one, and the Forecast's Change goal event opens it with `?id=` to change or remove it, one tap further, as the owner chose; removing it from there lands back on the list, since its Forecast goes with it.
 
 The form checks what TrainWise would refuse before it saves, in `src/goal-events/form.ts`: a name, a day that has not passed, a distance up to 2,000 km, times in hours and minutes with the stretch one faster than the one the Athlete would be happy with, and no more than 100 Goal Events.
 A blank first time means simply finishing.
@@ -378,6 +378,23 @@ Every Update page brings all of the Athlete's Goal Events, and the phone replace
 Changes still waiting in the outbox are replayed on top, as for any change, and a page from an older API without Goal Events leaves them alone.
 The day is a calendar date with no time, kept as `YYYY-MM-DD`, so it reads the same in any time zone.
 The form's date picker is `@react-native-community/datetimepicker`, a native module, so a build from before it needs `pnpm ios` again.
+
+## Forecasts
+
+For each Goal Event still ahead, the Athlete sees how it will likely go today and on its day, always as a range with how sure TrainWise is, never one time as if it were certain, as [`GLOSSARY.md`](../GLOSSARY.md) names a Forecast; the engine works it out as its [README](../backend/domain/engine/README.md#forecasting-a-goal-event) describes.
+The Forecast screen, `src/app/(app)/forecast.tsx`, is option A of the [Forecast canvas](https://claude.ai/artifact/NkTczS4hbCrm8Riokakzrh), which replaced the A-Readiness board, since Readiness means today only.
+It is opened from the Goal Events list, Home's Goal events, Analytics' Forecasts and Race week.
+
+- **The range on the day** is the biggest thing on the screen, with how sure in a word and three bars, then Today and On the day on one time axis, faster to the left, with each Target marked across both, `ForecastRange` in `src/ui`, which VoiceOver reads as every range and Target in words.
+- **The words** come from `src/forecast/describe.ts`: "likely between", "most likely about", never "you will", and each reason from its code, skipping a code or outlook this build has no words for; a confidence word it does not know counts as "Not sure yet".
+  The screen ends by saying a forecast is never a promise.
+- **Then** the Targets in words, what would help most, what holds it back, what it rests on, and how the range on the day moved, a band chart with a table behind a tap.
+- **No range.** With nothing to go on the engine sends none, and the screen says so rather than guess; a Goal Event added on the phone says no forecast yet until a later Update brings one; a passed one says it has passed.
+- **Offline** it shows the last Forecast it had, and when that was worked out for an earlier day it says which.
+
+Every Update's last page carries every Forecast, `forecasts`, and the phone replaces `forecasts` with them, so a removed or passed Goal Event's Forecast goes; a page without the field leaves them alone.
+
+`maestro/forecast.yaml` walks it signed in as `rising`, and `maestro/goal-events.yaml` opens a new Goal Event's, which has none yet.
 
 ## The Season Plan
 
@@ -602,7 +619,7 @@ It reads only the phone, so it opens with no signal.
   The answer is kept on the phone in `race_answers`, by Goal Event and Pain Report with the Restriction it was given under, so a new report or a stricter Restriction asks again, and a Restriction word this build does not know counts as the strictest; it is not a Command.
 - **The Fuelling Checklist** is worded by `fuellingChecklist` in `src/race-week/fuelling.ts`, which skips a step it has no words for, and says it is general guidance, not medical or dietary advice.
   Its ticks are kept in `fuelling_ticks` on the phone only, since they matter for one week and are not training data, and both ticks and answers are forgotten by the first Update after the Goal Event's day, not when a Race Week drops out for a while, such as for a moved Goal Event waiting for approval.
-- **The forecast** stays off the screen until the app receives one.
+- **The Forecast** on the day sits in a card above the pacing, with how sure it is and the Targets in one line, opening the whole [Forecast](#forecasts); under pain it waits with the pacing, so nothing nudges the Athlete towards a faster time before they say they still race.
 
 `maestro/race-week.yaml` walks it signed in as `rising`, whose 10 km is always within the week, and reports severe knee pain first, so the question always shows.
 
