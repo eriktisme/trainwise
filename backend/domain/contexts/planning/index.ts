@@ -231,10 +231,17 @@ export const offerEasierDay = (
   athlete: AthleteScope,
   readiness: Readiness
 ): Promise<EasierDayOffered> =>
-  easierDayCases.offerEasierDay(proposalPortsFor(athlete), {
-    id: easierDayIdOf(athlete.athleteId, readiness.day),
-    readiness,
-  })
+  easierDayCases.offerEasierDay(
+    {
+      ...proposalPortsFor(athlete),
+      proposals: postgresAthletesProposals(athlete),
+    },
+    {
+      readiness,
+      idOf: (versionId, judgement) =>
+        easierDayIdOf(athlete.athleteId, readiness.day, versionId, judgement),
+    }
+  )
 
 /**
  * The Workout Options of each Workout from today, while nothing today is

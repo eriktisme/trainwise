@@ -122,6 +122,10 @@ export interface MissedWorkoutPorts extends ProposalPorts {
   readonly workoutIdOf: (key: string) => string
 }
 
+export interface EasierDayPorts extends ProposalPorts {
+  readonly proposals: MissedWorkoutPorts['proposals']
+}
+
 export interface PainPorts extends ProposalPorts {
   readonly painReports: AthletesPainReports
 }

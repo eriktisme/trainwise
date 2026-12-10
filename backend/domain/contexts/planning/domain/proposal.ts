@@ -1,11 +1,12 @@
 import { v5 as uuidv5 } from 'uuid'
 
-import type {
-  PlanInput,
-  Reason,
-  SeasonPlan,
-  Week,
-  Workout,
+import {
+  keepsTodayNoHarder,
+  type PlanInput,
+  type Reason,
+  type SeasonPlan,
+  type Week,
+  type Workout,
 } from '@/domain/engine'
 
 import {
@@ -82,8 +83,9 @@ export interface Changed {
 
 /**
  * The plan with the changes made, on days after `today` to its last, and
- * on today too while nothing today is done, as long as today gets no
- * harder, such as today's Workout moved to a later day or eased: each
+ * on today too while nothing today is done, as long as the engine's
+ * `keepsTodayNoHarder` holds, such as today's Workout moved to a later day
+ * or eased in place: each
  * Workout a change names taken out, one changed on its own day put back in
  * its place, each other new one put into its Week after that day's others,
  * and each Week's Training Load and minutes moved by what it lost and gained.
@@ -139,6 +141,18 @@ export const applyChanges = (
   const begun = (day: string) =>
     day < today.date || (day === today.date && today.done)
   if ([...removed, ...added].some((w) => begun(w.date))) return 'day begun'
+  // A day nothing is done on yet may only get easier, by the engine's own rule.
+  if (
+    !keepsTodayNoHarder(
+      plan,
+      changes.map(({ before, after }) => ({
+        from: before === null ? null : (byKey.get(before) ?? null),
+        to: after,
+      })),
+      today.date
+    )
+  )
+    return 'day begun'
   if (
     added.some(
       (w) =>
@@ -187,21 +201,6 @@ export const applyChanges = (
       }),
     })),
   }
-  // A day nothing is done on yet may only get easier, so a change never adds to a day the Athlete may have begun.
-  const onToday = (of: SeasonPlan, size: (w: Workout) => number) =>
-    sum(
-      of.phases
-        .flatMap((phase) => phase.weeks)
-        .flatMap((week) => week.workouts)
-        .filter((w) => w.date === today.date),
-      size
-    )
-  if (
-    touched.has(today.date) &&
-    (onToday(changed, loadOf) > onToday(plan, loadOf) ||
-      onToday(changed, minutesOf) > onToday(plan, minutesOf))
-  )
-    return 'day begun'
   return { plan: changed, keys }
 }
 
@@ -257,9 +256,14 @@ const DRAFT_NAMESPACE = '0b7d9e44-6a1f-4c3b-8e25-93f1d6a0c7e8'
 export const redraftIdOf = (proposalId: string): string =>
   uuidv5(proposalId, DRAFT_NAMESPACE)
 
-// Fixed, so an Athlete's day always names the same easier day.
+// Fixed, so an Athlete's day, Version and judgement always name the same easier day.
 const EASIER_DAY_NAMESPACE = '8e4b2f61-3c7a-4d95-b1e0-5a9c6d2f7e13'
 
-/** The ID of the Proposal easing an Athlete's day for Readiness, so a day gets at most one. */
-export const easierDayIdOf = (athleteId: string, day: string): string =>
-  uuidv5(`${athleteId}:${day}`, EASIER_DAY_NAMESPACE)
+/** The ID of the Proposal easing an Athlete's day for Readiness, against one Version and under one judgement. */
+export const easierDayIdOf = (
+  athleteId: string,
+  day: string,
+  versionId: string,
+  judgement: string
+): string =>
+  uuidv5(`${athleteId}:${day}:${versionId}:${judgement}`, EASIER_DAY_NAMESPACE)

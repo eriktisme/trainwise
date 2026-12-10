@@ -106,8 +106,11 @@ const stepsOf = (workout: Workout): PlannedStep[] => {
   ]
 }
 
+// Moved by hand, or swapped off today for Readiness, both of which may have been done before the change synced.
 const movedFromOf = (workout: Workout): string | null => {
-  const from = workout.reasons.find(({ code }) => code === 'moved')?.params.from
+  const from = workout.reasons.find(
+    ({ code }) => code === 'moved' || code === 'swapped-for-readiness'
+  )?.params.from
   return typeof from === 'string' ? from : null
 }
 

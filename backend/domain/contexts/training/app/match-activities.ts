@@ -6,6 +6,7 @@ import {
   dayWhere,
   lastDayEnded,
   pair,
+  swapPartnerOf,
 } from '../domain/matching'
 import { expiresOn, reasonsToAsk } from '../domain/question'
 import type { WorkoutsPlanned } from '../domain/workout'
@@ -145,7 +146,12 @@ export const matchActivities = async (
     // The days read only for Workouts moved off them are marked by the run that covers them.
     if (day.date > ended || day.date < from) continue
     for (const workout of free)
-      if (workout.date === day.date && !done.has(workout.id))
+      if (
+        workout.date === day.date &&
+        !done.has(workout.id) &&
+        // The session swapped off the day was done in its place.
+        !done.has(swapPartnerOf(workout, free)?.id ?? '')
+      )
         missed.push({
           workoutId: workout.id,
           date: workout.date,

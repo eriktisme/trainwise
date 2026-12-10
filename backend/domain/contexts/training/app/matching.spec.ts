@@ -295,6 +295,31 @@ describe('matching Activities to Workouts', () => {
     })
   })
 
+  it('files a session done before a swap for Readiness synced as the session swapped away, so it is not planned again and the one swapped in is not missed', async () => {
+    const THURSDAY = '2027-01-07'
+    const athlete = inMemory(
+      [
+        {
+          date: MONDAY,
+          workouts: [easyRun('w-easy-in', MONDAY, 60, THURSDAY)],
+        },
+        {
+          date: THURSDAY,
+          workouts: [easyRun('w-hard-out', THURSDAY, 45, MONDAY)],
+        },
+      ],
+      [run('a-before-the-swap', MONDAY)]
+    )
+
+    await athlete.match()
+
+    expect(athlete.matchOf('a-before-the-swap')).toMatchObject({
+      status: 'matched',
+      workoutId: 'w-hard-out',
+    })
+    expect([...athlete.missed.keys()]).toEqual([])
+  })
+
   it('never overwrites what the Athlete answered', async () => {
     const athlete = inMemory(
       [{ date: MONDAY, workouts: [easyRun('w-monday', MONDAY)] }],
