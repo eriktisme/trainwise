@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
+import { checkInFor } from './check-in'
 import { formBetween } from './condition'
 import { dayNumber, dayOf } from './days'
-import type { ReadinessInput, WellnessMeasure, WellnessReading } from './inputs'
+import type {
+  CheckInInput,
+  ReadinessInput,
+  WellnessMeasure,
+  WellnessReading,
+} from './inputs'
 import { judgeReadiness } from './readiness'
 
 const TODAY = '2027-03-01'
@@ -257,5 +263,83 @@ describe('judging Readiness', () => {
       quality: 'today',
       position: 'below',
     })
+  })
+})
+
+// A hard Workout today, with no Interruption or pain, unless the test says otherwise.
+const today = (
+  readiness: ReadinessInput,
+  day: Partial<Omit<CheckInInput, 'readiness'>> = {}
+): CheckInInput => ({
+  readiness,
+  workouts: [{ kind: 'hard' }],
+  interruptions: [],
+  painReports: [],
+  ...day,
+})
+
+describe('asking a Check-in', () => {
+  const hrvOff = athlete({ today: { 'hrv rmssd': 58 } })
+
+  it('asks only about the part in doubt on a hard day one answer could ease', () => {
+    expect(checkInFor(today(hrvOff))?.questions).toEqual([
+      'perceived-readiness',
+    ])
+    expect(
+      judgeReadiness({
+        ...hrvOff,
+        checkIn: [{ question: 'perceived-readiness', answer: 'worse' }],
+      }).judgement
+    ).toBe('go-easier')
+  })
+
+  it('asks nothing when every part is clear, or when no answer could move the word', () => {
+    expect(checkInFor(today(athlete()))).toBeNull()
+    expect(
+      checkInFor(today(athlete({ today: { 'sleep duration': null } })))
+    ).toBeNull()
+    expect(
+      checkInFor(today(athlete({ today: { 'resting heart rate': 56 } })))
+    ).toBeNull()
+  })
+
+  it('asks nothing on a rest or easy day, a Goal Event’s day, or under a Restriction', () => {
+    expect(checkInFor(today(hrvOff, { workouts: [] }))).toBeNull()
+    expect(
+      checkInFor(today(hrvOff, { workouts: [{ kind: 'easy' }] }))
+    ).toBeNull()
+    expect(
+      checkInFor(
+        today(hrvOff, { workouts: [{ kind: 'long' }, { kind: 'goal-event' }] })
+      )
+    ).toBeNull()
+    expect(
+      checkInFor(
+        today(hrvOff, {
+          painReports: [
+            {
+              id: 'pain',
+              reportedOn: before(1),
+              area: 'knee',
+              severity: 'mild',
+              changesMovement: false,
+            },
+          ],
+        })
+      )
+    ).toBeNull()
+  })
+
+  it('never lets feeling better lift what was measured', () => {
+    const easier = athlete({
+      today: { 'resting heart rate': 53, 'hrv rmssd': 58 },
+    })
+
+    expect(
+      judgeReadiness({
+        ...easier,
+        checkIn: [{ question: 'perceived-readiness', answer: 'better' }],
+      }).judgement
+    ).toBe('go-easier')
   })
 })

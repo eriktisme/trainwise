@@ -460,7 +460,7 @@ Its input is today, the Athlete's Wellness of today and the 42 days before, each
 The [`wellness`](../contexts/wellness/README.md#readiness) context stores each Readiness with the engine version and its input, so its golden file is part of the fingerprint, as for a plan.
 
 - **The parts.** Last night's sleep, this morning's resting heart rate and HRV, and Form as the Athlete woke, which is Form at the end of yesterday.
-  A Check-in's answers will join them as parts of their own (#174).
+  Each answer to today's [Check-in](#asking-a-check-in) joins them as a part of its own, named for its question, with the answer and no value.
 - **One source a part.** A part's values all come from one Provider and one measure, so HRV's RMSSD and SDNN, or Intervals.icu and the phone's own health data, are never mixed in one range.
   It reads the source with the newest plausible value; on the same day, the one with a Usual Range, then the one with the most history, then RMSSD over SDNN, and the Provider's name only last, so the choice never depends on the input's order.
   A Provider can itself merge devices, as Intervals.icu does when an Athlete wears two, and Readiness cannot tell them apart.
@@ -472,14 +472,36 @@ The [`wellness`](../contexts/wellness/README.md#readiness) context stores each R
   A long night, a high HRV or a low resting heart rate never counts against the Athlete.
   It is far off when it sits beyond the range's edge by more than half the range's width.
 - **Held.** A resting heart rate or HRV off on each of the last 3 days, today included and against today's Usual Range, is held.
+- **Feeling worse.** A Check-in answer worse than usual, or soreness that hurts, counts as one part off, with `felt-worse`; it is never far off or held, so how the Athlete feels confirms what was measured and never decides alone.
+  An answer as usual or better counts for nothing, so feeling fine never lifts what was measured, and answers never make a judgement when there is too little to judge.
 - **The judgement.** `easy-only` with a held part, three parts off, or two far off; `go-easier` with two parts off, or a resting heart rate, HRV or Form far off; `ready` otherwise, since one sign alone, which one day in ten brings by chance, is not enough.
   One far-short night alone stays `ready`, by the owner's choice: sleep goes easier only with a second part off.
   A held part adds `rest-if-unwell`, which the app words as easing off and taking time off if the Athlete feels unwell; Readiness never names an illness or diagnoses anything, as section 7 of the [product brief](../../../PRODUCT.md) asks.
 - **Too little to judge.** Without one Wellness part measured today against its Usual Range, there is no judgement at all: `judgement` is null with `too-little-to-judge`, never a guess, and a missing part never reads as a bad one.
 
-Each reason is a code with its numbers, which the app words: `off` and `far-off` with the `part` and its `position`, `held-off` with the `part` and `days`, `rest-if-unwell` and `too-little-to-judge`.
+Each reason is a code with its numbers, which the app words: `off` and `far-off` with the `part` and its `position`, `held-off` with the `part` and `days`, `felt-worse` with the `part`, `rest-if-unwell` and `too-little-to-judge`.
 Readiness only ever eases: it changes no plan itself, and the Proposal that eases a day from it (#177) is checked against every rule a change must keep, so it can never override the engine's safety rules.
 Every number here is a documented default, chosen conservatively, and lives in `readiness.ts` rather than `rules.ts`, since it changes no plan.
+
+## Asking a Check-in
+
+Most mornings what was measured says enough, so TrainWise asks the Athlete nothing.
+`checkInFor(input)` decides whether today is a day an answer about how they feel could change what they do, and if so which questions to ask, from energy, soreness, motivation and perceived readiness, as section 7 of the [product brief](../../../PRODUCT.md) lists them.
+Its input is what today's Readiness is judged from, today's Workouts of the approved Season Plan, the Interruptions and the recent Pain Reports.
+
+- **A day it matters.** Only with a hard or long Workout today, since an easy one is easy whatever the answer.
+  Never on a rest day, on a Goal Event's day, which the Athlete has trained toward and races whatever the morning says, or under any Restriction, from an Interruption or from pain, since that already keeps today easy.
+- **Readiness unclear.** Only while Readiness is judged and is `ready` or `go-easier`: with too little to judge an answer judges nothing, and `easy-only` cannot ease further.
+- **The parts in doubt.** A part is in doubt when it is off, or not measured today against a Usual Range.
+  Each question speaks to some parts: energy to sleep, soreness and motivation to Form, the load the Athlete carries, and perceived readiness to resting heart rate and HRV.
+  Only the questions about a part in doubt are asked.
+- **Could change today.** It asks only when answering every one of those questions worse would move today's word, from `ready` to `go-easier` or from `go-easier` to `easy-only`, so a day with one part missing and nothing off, or one far off that already decided, asks nothing.
+  The word is what changes today's Workout, through the Proposal that eases a day from Readiness (#177), and soreness that hurts reaches the pain rule whatever the word.
+- **Once a day.** The engine decides for one day; the [`wellness`](../contexts/wellness/README.md#check-ins) context keeps each decision, so it is made once a day.
+
+Its answer is null, or the questions with the doubts behind them, each a part and `off` or `missing`.
+Its questions never name an illness or ask about one: each asks how the Athlete feels against how they usually do.
+`golden/plans/check-ins.txt` lists the mornings each Synthetic Athlete would be asked, as [Golden scenarios](#golden-scenarios) describes.
 
 ## Explaining itself
 
@@ -614,6 +636,11 @@ The fingerprint covers it like a plan, since a stored answer names the engine ve
 `two-event` goes easier and then easy only, with `rest-if-unwell`, in the days around its two weeks off ill; `novice` is judged without HRV, which its device never records; and every Synthetic Athlete is ready on most mornings, going easier on a few, such as a resting heart rate and HRV both off the morning after a hard day.
 The fingerprint covers it like a plan, since a stored Readiness names the engine version it was worked out under.
 
+`golden/check-ins.ts` renders into `golden/plans/check-ins.txt` the mornings of the same 24 Weeks each Synthetic Athlete would be asked a Check-in, with the sessions they did that day as its Workouts, the doubts and the questions, and how many mornings it asked of those with a hard or long Workout, so a change in how often it asks is seen in review.
+`freeze-readiness.ts` froze the kind of each session beside the Wellness, from its name, so an easy run the roster runs a little hard is still easy.
+It asks on few mornings: 23 of 161 for `two-event`, about one a week, down to 4 for `novice`, which has few hard or long days.
+The fingerprint covers it too.
+
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
 A change that alters any decision fails the spec until it is approved:
 
@@ -653,7 +680,7 @@ All of them are unit tests, with no database.
 - `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
 - `race-week.spec.ts` tests Race Week, through `raceWeeks`, and `golden/race-week.spec.ts` renders each Synthetic Athlete's.
 - `forecast.spec.ts` tests forecasting a Goal Event, through `forecastGoalEvent`.
-- `readiness.spec.ts` tests Readiness, through `judgeReadiness` and `formBetween`.
+- `readiness.spec.ts` tests Readiness, through `judgeReadiness` and `formBetween`, and asking a Check-in, through `checkInFor`.
 - `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, and `golden/missed.ts` the time-crunched Athlete's Missed Workouts into `golden/plans/missed.txt`, all of which the fingerprint covers too.
 
 ## What it leaves out
@@ -691,6 +718,7 @@ All of them are unit tests, with no database.
 | `forecast.ts`    | Forecasting a Goal Event as a range, and its numbers                    |
 | `condition.ts`   | Fitness, Fatigue and Form, as the app works them out                    |
 | `readiness.ts`   | Judging today's Readiness against the Usual Range, and its numbers      |
+| `check-in.ts`    | Whether to ask a Check-in today, and which questions                    |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources

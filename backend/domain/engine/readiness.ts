@@ -1,5 +1,10 @@
 import { byText, type Day, dayNumber, dayOf } from './days'
-import type { ReadinessInput, WellnessMeasure } from './inputs'
+import type {
+  CheckInAnswer,
+  CheckInQuestion,
+  ReadinessInput,
+  WellnessMeasure,
+} from './inputs'
 
 /*
  * Judges how ready the Athlete is to train today, from each part set against
@@ -20,7 +25,20 @@ export const EARLIER_DAYS = 7
 /** How many days in a row a resting heart rate or HRV off its usual range counts as held. */
 export const HELD_DAYS = 3
 
-export type ReadinessPartName = 'sleep' | 'resting-heart-rate' | 'hrv' | 'form'
+export type ReadinessPartName =
+  | 'sleep'
+  | 'resting-heart-rate'
+  | 'hrv'
+  | 'form'
+  | CheckInQuestion
+
+/** The order a Check-in's questions are asked and shown in. */
+export const CHECK_IN_QUESTIONS: readonly CheckInQuestion[] = [
+  'energy',
+  'soreness',
+  'motivation',
+  'perceived-readiness',
+]
 
 interface PartRule {
   readonly part: ReadinessPartName
@@ -103,6 +121,8 @@ export interface ReadinessPart {
   readonly history: number
   /** How many more days of values a usual range needs; 0 once there is one. */
   readonly moreDays: number
+  /** The Athlete's own answer, for a Check-in's part only. */
+  readonly answer?: CheckInAnswer
 }
 
 export type ReadinessCode =
@@ -116,6 +136,8 @@ export type ReadinessCode =
   | 'rest-if-unwell'
   /** No Wellness measured today against a usual range, so nothing is judged. */
   | 'too-little-to-judge'
+  /** The Athlete answered a Check-in's question worse than usual, or that it hurts. */
+  | 'felt-worse'
 
 export interface ReadinessReason {
   readonly code: ReadinessCode
@@ -299,6 +321,44 @@ const sourceOf = (
     : { measure: chosen.measure, provider: chosen.provider }
 }
 
+// What feels worse counts as one part off, never far or held: it confirms what was measured, and never stands alone as far off.
+const answersOf = (input: ReadinessInput, today: number): Judged[] =>
+  CHECK_IN_QUESTIONS.flatMap((question) => {
+    const answered = input.checkIn?.find((each) => each.question === question)
+    if (answered === undefined) return []
+    const off = answered.answer === 'worse' || answered.answer === 'it-hurts'
+    return [
+      {
+        part: {
+          part: question,
+          measure: null,
+          provider: null,
+          value: null,
+          on: dayOf(today),
+          usualRange: null,
+          position: null,
+          quality: 'today',
+          history: 0,
+          moreDays: 0,
+          answer: answered.answer,
+        },
+        reasons: off
+          ? [{ code: 'felt-worse', params: { part: question } }]
+          : [],
+        off,
+        far: false,
+        held: false,
+        rule: {
+          part: question,
+          worse: 'below',
+          floor: 0,
+          holds: false,
+          farAlone: false,
+        },
+      },
+    ]
+  })
+
 /** How ready the Athlete is to train today, part by part, against their own usual range. */
 export const judgeReadiness = (input: ReadinessInput): Readiness => {
   const today = dayNumber(input.today)
@@ -329,7 +389,7 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     })),
     today
   )
-  const all = [...wellness, form]
+  const all = [...wellness, form, ...answersOf(input, today)]
   const parts = all.map(({ part }) => part)
   if (!wellness.some(({ part }) => part.quality === 'today'))
     return {
