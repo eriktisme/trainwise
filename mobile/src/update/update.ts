@@ -15,6 +15,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
+import { storeCoachTurns } from '@/coach/rows'
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
@@ -320,6 +321,8 @@ export const storePage = (
     if (page.workoutOptions !== undefined)
       replaceWorkoutOptions(tx, page.workoutOptions, now)
     if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
+    // Absent from an API older than them, which leaves what the phone has.
+    if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

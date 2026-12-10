@@ -10,6 +10,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
+import { readConversation, startTurn } from '@/coach/rows'
 import * as schema from '@/db/schema'
 
 import { describeLastUpdated } from './last-updated'
@@ -609,6 +610,69 @@ describe('a phone upgraded to the app that asks which Sports to train', () => {
     expect(updatedAt(db)).toEqual(now())
     expect(db.select().from(schema.chosenSports).all()).toEqual([
       { id: 1, sports: ['cycling'] },
+    ])
+  })
+})
+
+describe('Conversations with the Coach on the phone', () => {
+  it('keeps each settled turn a page brings, replacing the copy the phone streamed by its ID', async () => {
+    const db = openDatabase()
+    const conversationId = '0193a1b2-0000-7000-8000-0000000000c1'
+    const asked = {
+      id: '0193a1b2-0000-7000-8000-0000000000a1',
+      conversationId,
+      question: 'Can Thursday’s run move?',
+      askedAt: new Date('2026-12-07T08:00:00Z'),
+    }
+    startTurn(db, asked)
+    const settled = {
+      id: asked.id,
+      conversationId,
+      askedAt: asked.askedAt.toISOString(),
+      question: asked.question,
+      answer: 'Friday works.',
+      outcome: 'answered' as const,
+      tools: ['workout_options', 'propose_workout_option'],
+      proposalIds: ['0193a1b2-0000-7000-8000-0000000000b1'],
+    }
+    const earlier = {
+      ...settled,
+      id: '0193a1b2-0000-7000-8000-0000000000a0',
+      askedAt: '2026-12-06T08:00:00.000Z',
+      question: 'Why is Thursday hard?',
+      answer: 'It is your one hard run.',
+      tools: [],
+      proposalIds: [],
+    }
+    const { fetchPage } = api({
+      ok: true,
+      data: { ...page('p1c2', {}), coachTurns: [earlier, settled] },
+    })
+
+    await runUpdate({ db, fetchPage, now })
+
+    expect(
+      readConversation(db, conversationId).map(
+        ({ question, answer, outcome, proposalIds }) => ({
+          question,
+          answer,
+          outcome,
+          proposalIds,
+        })
+      )
+    ).toEqual([
+      {
+        question: 'Why is Thursday hard?',
+        answer: 'It is your one hard run.',
+        outcome: 'answered',
+        proposalIds: [],
+      },
+      {
+        question: 'Can Thursday’s run move?',
+        answer: 'Friday works.',
+        outcome: 'answered',
+        proposalIds: ['0193a1b2-0000-7000-8000-0000000000b1'],
+      },
     ])
   })
 })

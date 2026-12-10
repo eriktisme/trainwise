@@ -1,0 +1,201 @@
+import { router } from 'expo-router'
+import { ActivityIndicator, View } from 'react-native'
+import Animated from 'react-native-reanimated'
+
+import { ProposalCard, useProposalAnswers, useProposalViews } from '@/plan/proposal-card'
+import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
+import { fadeIn, useReduceMotion } from '@/ui/motion'
+import { LoadingState } from '@/ui/states'
+import { Text } from '@/ui/text'
+
+import type { Database } from '@/db/database'
+import { useLiveQuery } from '@/db/live-query'
+import { updateState } from '@/db/schema'
+import { formatLongDay } from '@/format/format'
+
+import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
+
+const readUpdatedAt = (db: Database) =>
+  db.select().from(updateState).get()?.updatedAt ?? null
+
+const UPDATE_TABLES = [updateState]
+
+function Question({ text }: { readonly text: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`You: ${text}`}
+      className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-surface px-3.5 py-2.5"
+    >
+      <Text>{text}</Text>
+    </View>
+  )
+}
+
+/** The answer in short paragraphs, as the Coach writes it. */
+function Answer({ text }: { readonly text: string }) {
+  const paragraphs = text.split(/\n\s*\n/).filter((each) => each.trim() !== '')
+  return (
+    <View testID="coach-answer" className="gap-3">
+      {paragraphs.map((paragraph, at) => (
+        <Text key={at}>{paragraph.trim()}</Text>
+      ))}
+    </View>
+  )
+}
+
+/** What the Coach is doing while it answers: Thinking at once, then each tool in words. */
+function Working({ tools }: { readonly tools: readonly string[] }) {
+  const still = useReduceMotion()
+  const steps = stepsOf(tools)
+  const shown = steps.length === 0 ? [{ words: 'Thinking', current: true }] : steps
+  return (
+    <View
+      testID="coach-working"
+      accessibilityLiveRegion="polite"
+      className="gap-1.5"
+    >
+      {shown.map(({ words, current }) => (
+        <View key={words} className="min-h-5 flex-row items-center gap-2">
+          {current ? (
+            <ActivityIndicator
+              size="small"
+              animating={!still}
+              hidesWhenStopped={false}
+              colorClassName="accent-accent"
+            />
+          ) : (
+            <Icon name="check" className="size-4" colorClassName="accent-muted" />
+          )}
+          <Text variant="caption" tone={current ? 'foreground' : 'muted'}>
+            {current ? `${words}…` : words}
+          </Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** A Proposal the Coach drafted: the same card as on Home, approved the same way. */
+function Drafted({ turn }: { readonly turn: TurnRow }) {
+  const proposals = useProposalViews()
+  const { approve, decline } = useProposalAnswers()
+  const updatedAt = useLiveQuery(readUpdatedAt, UPDATE_TABLES)
+  return turn.proposalIds.map((id) => {
+    const proposal = proposals.find((each) => each.id === id)
+    if (proposal !== undefined)
+      return (
+        <ProposalCard
+          key={id}
+          proposal={proposal}
+          onOpen={() => router.push(`/proposal/${id}?from=Coach`)}
+          onApprove={() => approve(id)}
+          onDecline={() => decline(id)}
+        />
+      )
+    // Not on the phone after an Update that finished since: answered or withdrawn.
+    const arriving =
+      turn.outcome === null || updatedAt === null || updatedAt < turn.askedAt
+    return arriving ? (
+      <LoadingState key={id} label="Bringing in the change for you to approve" />
+    ) : (
+      <Text key={id} variant="caption">
+        This change is no longer waiting for you. Your plan shows what you
+        approved.
+      </Text>
+    )
+  })
+}
+
+/** How a turn ended when the Coach did not answer, with a way to ask again where that can help. */
+function Ending({
+  turn,
+  onRetry,
+}: {
+  readonly turn: TurnRow
+  readonly onRetry: () => unknown
+}) {
+  if (turn.outcome === 'declined')
+    return (
+      <Text variant="caption" tone="foreground">
+        The Coach could not answer that. Try asking another way.
+      </Text>
+    )
+  if (turn.outcome === 'over cap')
+    return (
+      <View
+        testID="coach-over-cap"
+        accessible
+        className="flex-row items-start gap-2.5 rounded-xl bg-surface p-3"
+      >
+        <View className="pt-0.5">
+          <Icon name="clock" className="size-5" colorClassName="accent-foreground" />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text className="text-md font-medium">
+            The Coach has reached this month’s limit
+          </Text>
+          <Text variant="caption" tone="foreground">
+            {`It answers again on ${formatLongDay(new Date(`${resumesOnOf(turn)}T00:00:00`))}. Your plan, changes waiting and Something hurts work as usual.`}
+          </Text>
+        </View>
+      </View>
+    )
+  if (turn.outcome === 'failed' || turn.outcome === 'dropped')
+    return (
+      <View testID="coach-dropped" className="gap-2 rounded-xl bg-surface p-3">
+        <View className="flex-row items-start gap-2">
+          <View className="pt-0.5">
+            <Icon
+              name={turn.outcome === 'dropped' ? 'offline' : 'caution'}
+              className="size-4.5"
+              colorClassName="accent-foreground"
+            />
+          </View>
+          <Text className="flex-1 text-md font-medium">
+            {turn.outcome === 'dropped'
+              ? 'The connection dropped before the Coach finished.'
+              : 'Something went wrong before the Coach finished.'}
+          </Text>
+        </View>
+        <View className="self-start">
+          <Button variant="outline" label="Try again" onPress={onRetry} />
+        </View>
+      </View>
+    )
+  return null
+}
+
+/** One message to the Coach and its answer, as it streams in and once settled. */
+export function TurnView({
+  turn,
+  onRetry,
+}: {
+  readonly turn: TurnRow
+  /** Sends the same message again; TrainWise never asks the model twice for it. */
+  readonly onRetry: () => unknown
+}) {
+  const still = useReduceMotion()
+  const answering = turn.outcome === null
+  const brief = toolsInBrief(turn.tools)
+  return (
+    <Animated.View style={fadeIn(still)} className="gap-3">
+      <Question text={turn.question} />
+      {answering ? <Working tools={turn.tools} /> : null}
+      {!answering && brief !== undefined ? (
+        <View className="flex-row items-start gap-1.5">
+          <View className="pt-0.5">
+            <Icon name="check" className="size-4" colorClassName="accent-muted" />
+          </View>
+          <Text variant="caption" className="flex-1">
+            {brief}
+          </Text>
+        </View>
+      ) : null}
+      {turn.answer === '' ? null : <Answer text={turn.answer} />}
+      <Drafted turn={turn} />
+      <Ending turn={turn} onRetry={onRetry} />
+    </Animated.View>
+  )
+}

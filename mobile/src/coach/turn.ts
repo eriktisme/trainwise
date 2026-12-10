@@ -1,0 +1,137 @@
+import { type CoachEvent, CoachTool } from '@repo/contracts'
+
+import type { coachTurns } from '@/db/schema'
+
+export type TurnRow = typeof coachTurns.$inferSelect
+
+/** A turn after one more event of its stream; `answering` changes nothing, since the phone asks again. */
+export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
+  if (event.type === 'text')
+    return { ...turn, answer: turn.answer + event.text }
+  if (event.type === 'tool')
+    return { ...turn, tools: [...turn.tools, event.name] }
+  if (event.type === 'proposal')
+    return turn.proposalIds.includes(event.proposalId)
+      ? turn
+      : { ...turn, proposalIds: [...turn.proposalIds, event.proposalId] }
+  if (event.type === 'done' && event.outcome !== 'answering')
+    return { ...turn, outcome: event.outcome, resumesOn: event.resumesOn ?? null }
+  return turn
+}
+
+const TOOL_WORDS: Readonly<
+  Record<CoachTool, { readonly now: string; readonly done: string }>
+> = {
+  week: { now: 'Reading your week', done: 'Read your week' },
+  workout: { now: 'Reading the workout', done: 'Read the workout' },
+  activities: {
+    now: 'Looking at your activities',
+    done: 'Looked at your activities',
+  },
+  condition: {
+    now: 'Checking your Fitness and Fatigue',
+    done: 'Checked your Fitness and Fatigue',
+  },
+  waiting_proposals: {
+    now: 'Checking changes waiting for you',
+    done: 'Checked changes waiting for you',
+  },
+  workout_options: {
+    now: 'Checking ways to change the workout',
+    done: 'Checked ways to change the workout',
+  },
+  propose_workout_option: {
+    now: 'Drafting a change for you to approve',
+    done: 'Drafted a change for you to approve',
+  },
+  report_pain: { now: 'Reporting your pain', done: 'Reported your pain' },
+}
+
+/** The tools this build can name, in order, with a run of the same one said once. */
+const namedTools = (tools: readonly string[]): CoachTool[] =>
+  tools.flatMap((name, at) => {
+    const tool = CoachTool.safeParse(name)
+    return tool.success && tools[at - 1] !== name ? [tool.data] : []
+  })
+
+export interface Step {
+  readonly words: string
+  /** The one the Coach is on now, while it answers. */
+  readonly current: boolean
+}
+
+/** What the Coach did while it answers, each tool a line, the last one still going. */
+export const stepsOf = (tools: readonly string[]): Step[] => {
+  const named = namedTools(tools)
+  return named.map((tool, at) =>
+    at === named.length - 1
+      ? { words: TOOL_WORDS[tool].now, current: true }
+      : { words: TOOL_WORDS[tool].done, current: false }
+  )
+}
+
+/** What the Coach did, once it has answered, as one line, such as "Read your week · Read the workout". */
+export const toolsInBrief = (tools: readonly string[]): string | undefined => {
+  const named = namedTools(tools)
+  return named.length === 0
+    ? undefined
+    : named.map((tool) => TOOL_WORDS[tool].done).join(' · ')
+}
+
+/** The day the Coach answers again after a turn over this month's limit, YYYY-MM-DD: the first of the next month in UTC, as TrainWise counts it. */
+export const resumesOnOf = (
+  turn: Pick<TurnRow, 'askedAt' | 'resumesOn'>
+): string =>
+  turn.resumesOn ??
+  new Date(
+    Date.UTC(turn.askedAt.getUTCFullYear(), turn.askedAt.getUTCMonth() + 1, 1)
+  )
+    .toISOString()
+    .slice(0, 10)
+
+/**
+ * The day the Coach answers again, YYYY-MM-DD, while the Athlete's newest
+ * answer said this month's limit was reached, or undefined when it may answer
+ * on `today`, YYYY-MM-DD. TrainWise resets the limit at midnight in UTC, so
+ * near midnight the phone may be an hour early or late; asking then is only
+ * told the day again.
+ */
+export const pausedUntil = (
+  newest: Pick<TurnRow, 'outcome' | 'askedAt' | 'resumesOn'> | undefined,
+  today: string
+): string | undefined => {
+  if (newest?.outcome !== 'over cap') return undefined
+  const resumes = resumesOnOf(newest)
+  return today < resumes ? resumes : undefined
+}
+
+export interface ConversationSummary {
+  readonly conversationId: string
+  /** Its first message. */
+  readonly title: string
+  /** When its last message was sent. */
+  readonly lastAskedAt: Date
+  readonly messages: number
+}
+
+/** Each Conversation, newest first, named by its first message. */
+export const conversationsOf = (
+  turns: readonly Pick<TurnRow, 'conversationId' | 'question' | 'askedAt'>[]
+): ConversationSummary[] => {
+  const byId = new Map<string, ConversationSummary>()
+  const oldestFirst = turns.toSorted(
+    (a, b) => a.askedAt.getTime() - b.askedAt.getTime()
+  )
+  for (const turn of oldestFirst) {
+    const seen = byId.get(turn.conversationId)
+    byId.set(turn.conversationId, {
+      conversationId: turn.conversationId,
+      title: seen?.title ?? turn.question,
+      lastAskedAt: turn.askedAt,
+      messages: (seen?.messages ?? 0) + 1,
+    })
+  }
+  return [...byId.values()].toSorted(
+    (a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime()
+  )
+}

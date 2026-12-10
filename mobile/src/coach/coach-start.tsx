@@ -1,0 +1,152 @@
+import { router } from 'expo-router'
+import { View } from 'react-native'
+
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { activities } from '@/db/schema'
+import { formatDay } from '@/format/format'
+import { useToday } from '@/format/today'
+import { useHomePlan } from '@/home/today-plan'
+import { dayOf } from '@/plan/days'
+import type { Database } from '@/db/database'
+import { LastUpdatedLine } from '@/update/last-updated-line'
+import { Chip } from '@/ui/chip'
+import { ListRow } from '@/ui/list-row'
+import { Text } from '@/ui/text'
+
+import { startConversation } from './ask'
+import { CoachScreen } from './coach-screen'
+import { Composer } from './composer'
+import { COACH_TABLES, readMessages } from './rows'
+import { useCoachStatus } from './status'
+import { conversationsOf } from './turn'
+import { WaitingForYou } from './waiting'
+
+const readTrained = (db: Database) =>
+  db
+    .select({
+      id: activities.id,
+      startedAt: activities.startedAt,
+      durationSeconds: activities.durationSeconds,
+      workoutId: activities.workoutId,
+    })
+    .from(activities)
+    .all()
+
+const TRAINED_TABLES = [activities]
+
+const WHY_TODAY = 'Why is today’s workout planned the way it is?'
+
+/** Today's first Workout, for Why today's workout?, or undefined on a day without one. */
+const useTodayWorkout = () => {
+  const trained = useLiveQuery(readTrained, TRAINED_TABLES)
+  const plan = useHomePlan(dayOf(useToday()), trained)
+  if (plan.day?.kind !== 'training') return undefined
+  return plan.day.workouts.find((workout) => !workout.isGoalEvent)
+}
+
+/**
+ * The Coach tab: what waits for the Athlete, topics to ask about, and their
+ * earlier Conversations, with the composer below. Asking anything opens a
+ * new Conversation. With no signal or past this month's limit, Why today's
+ * workout? opens the Workout and the reasons the plan recorded for it.
+ */
+export function CoachStart() {
+  const db = useDatabase()
+  const status = useCoachStatus()
+  const today = useToday()
+  const workout = useTodayWorkout()
+  const conversations = conversationsOf(useLiveQuery(readMessages, COACH_TABLES))
+  const ready = status.kind === 'ready'
+
+  const ask = (question: string) => {
+    const { conversationId } = startConversation(db, question)
+    router.push(`/conversation/${conversationId}`)
+  }
+  const whyToday = () => {
+    if (workout === undefined) return
+    if (ready) ask(WHY_TODAY)
+    else if (workout.opens !== undefined)
+      router.push({
+        pathname: '/workout/[id]',
+        params: { id: workout.opens, from: 'Coach' },
+      })
+  }
+
+  return (
+    <CoachScreen
+      testID="coach"
+      aboveTabs
+      footer={<Composer status={status} onSend={ask} />}
+    >
+      <View className="pt-3">
+        <LastUpdatedLine />
+        <Text variant="title">Coach</Text>
+      </View>
+      <WaitingForYou />
+      <View className="gap-2">
+        <Text variant="heading">Ask about</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {workout === undefined ? null : (
+            <Chip
+              testID="topic-why-today"
+              label="Why today’s workout?"
+              onPress={whyToday}
+            />
+          )}
+          <Chip
+            testID="topic-week"
+            label="How was my week?"
+            disabled={!ready}
+            onPress={() => ask('How was my week?')}
+          />
+          <Chip
+            testID="topic-change"
+            label="Change a workout"
+            disabled={!ready}
+            onPress={() => ask('I’d like to change a workout.')}
+          />
+          <Chip
+            testID="topic-pain"
+            label="Something hurts"
+            onPress={() => router.push('/pain?from=Coach')}
+          />
+        </View>
+        {!ready && workout !== undefined ? (
+          <Text variant="caption">
+            Why today’s workout? shows the reasons your plan recorded for it
+            until the Coach can answer again.
+          </Text>
+        ) : null}
+      </View>
+      {conversations.length === 0 ? (
+        <Text variant="caption">
+          Ask the Coach about your plan, your training or what to change. It
+          explains and suggests, and your plan changes only when you approve.
+        </Text>
+      ) : (
+        <View className="gap-1">
+          <Text variant="heading">Earlier</Text>
+          <View>
+            {conversations.map((conversation, at) => (
+              <ListRow
+                key={conversation.conversationId}
+                testID="conversation-row"
+                title={conversation.title}
+                detail={`${formatDay(conversation.lastAskedAt, today)} · ${
+                  conversation.messages === 1
+                    ? '1 message'
+                    : `${conversation.messages} messages`
+                }`}
+                onPress={() =>
+                  router.push(`/conversation/${conversation.conversationId}`)
+                }
+                last={at === conversations.length - 1}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+    </CoachScreen>
+  )
+}

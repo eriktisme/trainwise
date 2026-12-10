@@ -1,6 +1,7 @@
 import { getClerkInstance } from '@clerk/expo'
 import { TIME_ZONE_HEADER } from '@repo/contracts'
 import Constants from 'expo-constants'
+import { fetch as streamingFetch } from 'expo/fetch'
 import type { z } from 'zod'
 
 import { failureOf } from './status'
@@ -85,4 +86,54 @@ export const callApi = async <T>(
   return parsed.success
     ? { ok: true, data: parsed.data }
     : { ok: false, reason: 'failed' }
+}
+
+/*
+ * Sends a request as the signed-in person and hands each piece of the answer
+ * to `onText` as it arrives, for an answer streamed as server-sent events.
+ * React Native's own fetch waits for the whole body, so this uses Expo's.
+ * It settles once the stream ends; a stream cut off part-way counts as offline.
+ */
+export const streamApi = async (
+  path: string,
+  body: unknown,
+  onText: (text: string) => void
+): Promise<{ readonly ok: true } | Extract<ApiResult<never>, { ok: false }>> => {
+  if (typeof API_URL !== 'string')
+    return { ok: false, reason: 'not configured' }
+  let token: string | null | undefined
+  try {
+    token = await getClerkInstance().session?.getToken()
+  } catch {
+    return { ok: false, reason: 'offline' }
+  }
+  if (token == null) return { ok: false, reason: 'signed out' }
+  try {
+    const response = await streamingFetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        [TIME_ZONE_HEADER]: phoneTimeZone(),
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(body),
+    })
+    if (!response.ok || response.body === null)
+      return {
+        ok: false,
+        reason: failureOf(response.status),
+        status: response.status,
+      }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      onText(decoder.decode(value, { stream: true }))
+    }
+    return { ok: true }
+  } catch {
+    return { ok: false, reason: 'offline' }
+  }
 }
