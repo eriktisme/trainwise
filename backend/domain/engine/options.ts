@@ -139,12 +139,18 @@ const EASY_TEMPLATE: Readonly<Record<EnduranceSport, TemplateName>> = {
   cycling: 'endurance-ride',
 }
 
-// A hard session as an easy one of the same Sport, no longer than an easy session may be.
+// A hard session as an easy one of the same Sport, never longer than it was nor than an easy session may be.
 const easedHard = (input: PlanInput, workout: EnduranceWorkout): Workout => {
   const { sport } = workout
-  const minutes = Math.max(
-    EASY_LEAST_MINUTES,
-    Math.min(round5(workout.minutes), EASY_MOST_MINUTES[sport])
+  const minutes = Math.min(
+    workout.minutes,
+    Math.max(
+      EASY_LEAST_MINUTES,
+      Math.min(
+        Math.floor(workout.minutes / 5) * 5,
+        EASY_MOST_MINUTES[sport]
+      )
+    )
   )
   const targets = targetsFor(
     sport,
@@ -297,7 +303,7 @@ const optionsIn = (
         reason: by,
       }
     }),
-    // A swap or a change in place would land on today, which may be begun.
+    // Today's own options only move it later; only an easier day for Readiness changes today in place, through easierDay.
     ...week.workouts
       .filter(
         (other) =>

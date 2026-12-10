@@ -1,5 +1,7 @@
 import { buildBackGradually } from './build-back'
+import { dayRule } from './calendar'
 import { changeChecker } from './check'
+import { dayNumber } from './days'
 import type { PlanInput } from './inputs'
 import {
   eased,
@@ -8,6 +10,7 @@ import {
   shortened,
   withChanges,
 } from './options'
+import { withPain } from './pain'
 import {
   type Reason,
   type ReasonCode,
@@ -15,46 +18,74 @@ import {
   type SeasonPlan,
   type Workout,
 } from './plan'
-import type { Readiness } from './readiness'
+import type { Judgement, Readiness } from './readiness'
+import { keepsTodayNoHarder } from './today'
 
 /** Today made easier for Readiness: the changes, the trims that build back after them, and why. */
 export interface EasierDay {
   readonly changes: readonly OptionChange[]
   readonly buildsBack: readonly OptionChange[]
-  /** `readiness` with its judgement, Readiness's own reasons, then an `easier-day` for each Workout of today it changes. */
+  /** `readiness` with its judgement and day, Readiness's own reasons, then an `easier-day` for each Workout it changes and each long session building back trims. */
   readonly reasons: readonly Reason[]
 }
 
-// The option codes a changed Workout carries, marked so the app never says the Athlete chose it.
-const OPTION_CODES: ReadonlySet<ReasonCode> = new Set([
-  'eased',
-  'shortened',
-  'swapped',
-])
+// A Workout Option's own reason, as one TrainWise offered for Readiness rather than one the Athlete chose.
+const FOR_READINESS: Partial<Record<ReasonCode, ReasonCode>> = {
+  eased: 'eased-for-readiness',
+  shortened: 'shortened-for-readiness',
+  swapped: 'swapped-for-readiness',
+}
 
-const forReadiness = (from: Workout, to: Workout): Workout => ({
+const forReadiness = (
+  from: Workout,
+  to: Workout,
+  judgement: Judgement
+): Workout => ({
   ...to,
-  reasons: to.reasons.map((each) =>
-    from.reasons.includes(each) || !OPTION_CODES.has(each.code)
+  reasons: to.reasons.map((each) => {
+    const code = FOR_READINESS[each.code]
+    return from.reasons.includes(each) || code === undefined
       ? each
-      : { ...each, params: { ...each.params, for: 'readiness' } }
-  ),
+      : reason(code, { ...each.params, judgement })
+  }),
 })
 
 const minutesOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.minutes)
 
-interface Candidate {
-  readonly changes: readonly OptionChange[]
-  readonly reason: Reason
+// Whether a hard or long session may go on that day at all, as filling a Week places one, which checkChange does not judge.
+const placesOn = (input: PlanInput, plan: SeasonPlan) => {
+  const withRestrictions = withPain(input)
+  const calendar = {
+    startsOn: dayNumber(plan.startsOn),
+    availability: input.availability,
+    interruptions: withRestrictions.interruptions,
+    goalEvents: input.goalEvents.filter(({ date }) => date >= plan.startsOn),
+    sports: [],
+    strength: false,
+  }
+  return (workout: Workout, date: string) => {
+    if (workout.kind === 'goal-event' || workout.kind === 'strength')
+      return false
+    const rule = dayRule(
+      { ...calendar, sports: [workout.sport] },
+      dayNumber(date)
+    )
+    return (
+      rule.slots > 0 &&
+      rule.sports.includes(workout.sport) &&
+      (workout.kind === 'long' ? rule.long : rule.hard)
+    )
+  }
 }
 
 /**
  * Today's hard and long Workouts made easier when Readiness says to go
- * easier or easy only, each by the first of these that breaks no rule:
- * made easier, shortened, or swapped with the nearest later easy Workout
- * of its Week. Under easy only, a hard session shortened stays hard, so it
+ * easier or easy only, each by the first of these that breaks no rule and
+ * leaves today no harder: made easier, shortened, or as a last resort
+ * swapped with the nearest later easy Workout of its Week on a day that
+ * may hold it. Under easy only, a hard session shortened stays hard, so it
  * is never offered. Null on a ready day, with nothing hard or long today,
- * or when no way breaks no rule; Readiness never adds load.
+ * or when no way fits; Readiness never adds load.
  */
 export const easierDay = (
   input: PlanInput,
@@ -64,38 +95,40 @@ export const easierDay = (
   const { judgement, day: today } = readiness
   if (judgement !== 'go-easier' && judgement !== 'easy-only') return null
   if (today < plan.startsOn) return null
+  const check = changeChecker(input, plan)
+  // The trims building back needs, or null when the changes break a rule.
+  const fits = (changes: readonly OptionChange[]) => {
+    if (!keepsTodayNoHarder(plan, changes, today)) return null
+    const buildsBack = buildBackGradually(input, plan, withChanges(plan, changes))
+    const whole = withChanges(plan, [...changes, ...buildsBack])
+    return check(whole).length === 0 ? buildsBack : null
+  }
   const week = plan.phases
     .flatMap((phase) => phase.weeks)
     .find((each) => each.workouts.some(({ date }) => date === today))
   if (week === undefined) return null
-  const check = changeChecker(input, plan)
-  const made = (changes: readonly OptionChange[]) => {
-    const after = withChanges(plan, changes)
-    const buildsBack = buildBackGradually(input, plan, after)
-    const whole =
-      buildsBack.length === 0
-        ? after
-        : withChanges(plan, [...changes, ...buildsBack])
-    return check(whole).length === 0 ? buildsBack : null
-  }
-  const chosen: Candidate[] = []
-  let buildsBack: readonly OptionChange[] = []
+  const heavy = week.workouts.filter(
+    (w) => w.date === today && (w.kind === 'hard' || w.kind === 'long')
+  )
+  const mayGo = placesOn(input, plan)
   const used = new Set<Workout>()
-  for (const workout of week.workouts) {
-    if (
-      workout.date !== today ||
-      (workout.kind !== 'hard' && workout.kind !== 'long')
-    )
-      continue
+  const chosen: { change: readonly OptionChange[]; reason: Reason }[] = []
+  let buildsBack: readonly OptionChange[] = []
+  for (const workout of heavy) {
     const said = { sport: workout.sport, kind: workout.kind }
     const easier = eased(input, workout)
     const shorter = shortened(workout)
-    const candidates: Candidate[] = [
+    const candidates = [
       ...(easier === null
         ? []
         : [
             {
-              changes: [{ from: workout, to: forReadiness(workout, easier) }],
+              change: [
+                {
+                  from: workout,
+                  to: forReadiness(workout, easier, judgement),
+                },
+              ],
               reason: reason('easier-day', {
                 change: 'eased',
                 ...said,
@@ -108,11 +141,16 @@ export const easierDay = (
         ? []
         : [
             {
-              changes: [{ from: workout, to: forReadiness(workout, shorter) }],
+              change: [
+                {
+                  from: workout,
+                  to: forReadiness(workout, shorter, judgement),
+                },
+              ],
               reason: reason('easier-day', {
                 change: 'shortened',
                 ...said,
-                from: workout.minutes,
+                from: minutesOf(workout),
                 minutes: minutesOf(shorter),
               }),
             },
@@ -120,22 +158,27 @@ export const easierDay = (
       ...week.workouts
         .filter(
           (other) =>
-            other.kind === 'easy' && other.date > today && !used.has(other)
+            other.kind === 'easy' &&
+            other.date > today &&
+            !used.has(other) &&
+            mayGo(workout, other.date)
         )
         .map((other) => ({
-          changes: [
+          change: [
             {
               from: workout,
               to: forReadiness(
                 workout,
-                moved(workout, other.date, reason('swapped', { from: today }))
+                moved(workout, other.date, reason('swapped', { from: today })),
+                judgement
               ),
             },
             {
               from: other,
               to: forReadiness(
                 other,
-                moved(other, today, reason('swapped', { from: other.date }))
+                moved(other, today, reason('swapped', { from: other.date })),
+                judgement
               ),
             },
           ],
@@ -149,26 +192,41 @@ export const easierDay = (
         })),
     ]
     for (const candidate of candidates) {
-      const changes = [
-        ...chosen.flatMap((each) => each.changes),
-        ...candidate.changes,
-      ]
-      const trims = made(changes)
+      const trims = fits([
+        ...chosen.flatMap((each) => each.change),
+        ...candidate.change,
+      ])
       if (trims === null) continue
       chosen.push(candidate)
       buildsBack = trims
-      for (const { from } of candidate.changes) used.add(from)
+      for (const { from } of candidate.change) used.add(from)
       break
     }
   }
   if (chosen.length === 0) return null
+  // A long session building back shortens is said too, so none is cut silently.
+  const trimmedLong = buildsBack.flatMap(({ from, to }) =>
+    from.kind === 'long'
+      ? [
+          reason('easier-day', {
+            change: 'trimmed',
+            sport: from.sport,
+            kind: from.kind,
+            date: from.date,
+            from: minutesOf(from),
+            minutes: minutesOf(to),
+          }),
+        ]
+      : []
+  )
   return {
-    changes: chosen.flatMap((each) => each.changes),
+    changes: chosen.flatMap((each) => each.change),
     buildsBack,
     reasons: [
-      reason('readiness', { judgement }),
+      reason('readiness', { judgement, day: today }),
       ...readiness.reasons.map(({ code, params }) => reason(code, params)),
       ...chosen.map((each) => each.reason),
+      ...trimmedLong,
     ],
   }
 }

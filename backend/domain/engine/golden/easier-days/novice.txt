@@ -1,6 +1,6 @@
 2027-01-22 go-easier: no Proposal, nothing hard or long
-2027-01-31 go-easier: [readiness(judgement=go-easier), off(part=resting-heart-rate position=above), off(part=form position=below), easier-day(change=shortened sport=running kind=long from=55 minutes=35)]
+2027-01-31 go-easier: [readiness(judgement=go-easier day=2027-01-31), off(part=resting-heart-rate position=above), off(part=form position=below), easier-day(change=shortened sport=running kind=long from=55 minutes=35)]
   - Sun 2027-01-31  running  long-run              55' load  42  55' endurance 6:37-7:22/km 143-157 bpm Z2  [purpose(phase=build weekKind=recovery week=1 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000003), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.65 target=108)]
-  + Sun 2027-01-31  running  long-run              35' load  27  35' endurance 6:37-7:22/km 143-157 bpm Z2  [purpose(phase=build weekKind=recovery week=1 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000003), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), shortened(from=55 for=readiness)]
-2027-05-16 go-easier: no Proposal, nothing hard or long
-2027-05-23 go-easier: no Proposal, nothing hard or long
+  + Sun 2027-01-31  running  long-run              35' load  27  35' endurance 6:37-7:22/km 143-157 bpm Z2  [purpose(phase=build weekKind=recovery week=1 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000003), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), shortened-for-readiness(from=55 judgement=go-easier)]
+2027-05-16 go-easier: outside the plan
+2027-05-23 go-easier: outside the plan

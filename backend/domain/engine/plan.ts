@@ -98,6 +98,10 @@ export type ReasonCode =
   | 'readiness'
   | ReadinessCode
   | 'easier-day'
+  // A Workout: eased or shortened for Readiness, which the Athlete never chose themselves
+  | 'eased-for-readiness'
+  | 'shortened-for-readiness'
+  | 'swapped-for-readiness'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 
