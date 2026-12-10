@@ -97,3 +97,31 @@ describe('Drafts the phone asks for', () => {
     )
   })
 })
+
+describe('a Draft the phone sends again', () => {
+  // More than twice the budget, so a window ending mid-test cannot hide a spend.
+  it('is answered from the ledger every time, without spending the budget', async () => {
+    const drafts = wrangler.ratelimits.find(
+      ({ name }) => name === 'DRAFTS_LIMIT'
+    )?.simple
+    if (drafts === undefined) throw new Error('DRAFTS_LIMIT has no budget.')
+    const userId = `user_resender_${run}`
+    await sendCommands(environment, clerk, userId, [
+      command('setAvailability', AVAILABILITY),
+    ])
+    const draft = command('draftSeasonPlan', {
+      id: uuidv7(),
+      startsOn: today(),
+    })
+
+    const answers: string[] = []
+    for (let send = 0; send <= 2 * drafts.limit; send++)
+      for (const { status } of await sendCommands(environment, clerk, userId, [
+        draft,
+      ]))
+        answers.push(status)
+
+    expect(answers).toEqual(answers.map(() => 'accepted'))
+    expect(answers).toHaveLength(2 * drafts.limit + 1)
+  })
+})

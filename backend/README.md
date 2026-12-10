@@ -587,6 +587,8 @@ The app asks for a Draft only when the Athlete taps for one, and never while one
 
 An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the binding does not say when its window ends.
 `DRAFTS_LIMIT` counts Commands, not requests, so a Draft past it is refused on its own as `too many drafts`, with a sentence the app shows, and the rest of its batch is handled as usual.
+It is not kept in the ledger, so a Draft refused after the app retried a failed send can still be accepted when sent again, and a Command sent again is answered from the ledger without spending the budget.
+A limiter outage is reported to Sentry once per request, however many Drafts the batch holds.
 Another athlete is unaffected, which `tests/scenarios/budgets.integration.spec.ts` proves against Miniflare's own rate limiter.
 If the limiter itself fails, the request goes through and the error is logged and reported to Sentry, so an outage of rate limiting never takes a route down.
 Cloudflare counts each budget per location and only roughly, so a budget is a guard against runaway use, not an exact quota.

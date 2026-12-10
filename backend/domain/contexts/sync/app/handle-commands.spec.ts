@@ -6,6 +6,7 @@ import {
   type CommandHandlers,
   type CommandOutcome,
   refused,
+  refusedForNow,
 } from '../domain/command'
 import { handleCommands } from './handle-commands'
 import type { InTransaction } from './ports'
@@ -160,6 +161,27 @@ describe('handleCommands', () => {
     })
     expect(statuses(answers)).toEqual(['refused', 'accepted'])
     expect(withoutNoop.answers[0]).toMatchObject({ reason: 'unknown command' })
+  })
+
+  it('keeps no refusal for now, so the same Command sent again can still be accepted', async () => {
+    const commands = store()
+    const busy = command('1', 'accept')
+    let budgetLeft = false
+    const budgeted: CommandHandlers<Writes> = {
+      noop: async (writes, payload, facts) =>
+        budgetLeft
+          ? (handlers.noop?.(writes, payload, facts) ?? ACCEPTED)
+          : refusedForNow('too busy', 'Try again in a minute.'),
+    }
+
+    const first = await send(commands, [busy, command('2', 'accept')], budgeted)
+    budgetLeft = true
+    const again = await send(commands, [busy], budgeted)
+
+    expect(statuses(first.answers)).toEqual(['refused', 'refused'])
+    expect(first.answers[0]).not.toHaveProperty('remembered')
+    expect(again.answers).toEqual([{ id: busy.id, status: 'accepted' }])
+    expect(commands.committed).toEqual([busy.id])
   })
 
   it('refuses a payload that does not fit its Command', async () => {

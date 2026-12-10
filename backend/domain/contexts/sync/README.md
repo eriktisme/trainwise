@@ -27,6 +27,7 @@ The context is named for keeping the phone and TrainWise in step, the direction 
    It holds only while IDs never leave their owner: shared links or a coach's view would show IDs to someone else, and then this answer needs rethinking.
    Only a taken primary key is `already exists`; another unique value taken, a malformed value or a broken check becomes `cannot be saved`, with one generic sentence and never the database's own words, since sending it again cannot help.
 5. It writes the answer to the ledger, and commits the ledger entry and the context's change together.
+   A refusal made with `refusedForNow`, such as `too many drafts` once the Athlete's budget of Drafts is spent, is the one exception: it rolls the claim back with the transaction, as `unknown command` is never claimed, so the same Command sent again later can still be accepted, and the batch carries on.
 
 A Command that throws for any other reason, such as a lost connection, rolls back alone and stops the batch: the API answers the Commands before it and leaves the rest unanswered.
 The phone sends those again later, in the same order, so a later change never lands before an earlier one.
