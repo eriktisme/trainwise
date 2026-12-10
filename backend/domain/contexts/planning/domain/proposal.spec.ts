@@ -94,7 +94,7 @@ describe('changes to a Season Plan', () => {
 
   it('reach today while nothing today is done, only to make it easier', () => {
     const hard = workoutAt(plan, '2027-01-05/0')
-    if (hard.kind === 'goal-event') throw new Error('Not a hard run.')
+    if (hard.kind !== 'hard') throw new Error('Not a hard run.')
     const tuesday = { date: '2027-01-05', done: false }
     const shorter = [
       {
@@ -118,6 +118,19 @@ describe('changes to a Season Plan', () => {
       'day begun'
     )
     expect(applyChanges(plan, longer, tuesday)).toBe('day begun')
+    // Shorter in place, yet of another kind than easy.
+    expect(
+      applyChanges(
+        plan,
+        [
+          {
+            before: '2027-01-05/0',
+            after: { ...hard, kind: 'long', minutes: hard.minutes - 10 },
+          },
+        ],
+        tuesday
+      )
+    ).toBe('day begun')
     // Lighter in all, yet a hard session takes its place.
     expect(
       applyChanges(

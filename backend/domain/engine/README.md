@@ -512,9 +512,10 @@ The planning context offers it as a Proposal, as [`planning`](../contexts/planni
 - **Each hard or long Workout of today** is changed by the first of these that keeps today no harder, builds back gradually and breaks no rule `checkChange` knows: made easier, as a [Workout Option](#changing-a-workout-by-hand) eases it but never longer than it was, shortened as one shortens it, or, as a last resort, swapped with the nearest later easy Workout of its Week on a day whose Availability and rules may hold that session, so it still happens later.
   A long session has no easier version, so it is shortened.
   Under `easy-only`, a hard session shortened stays hard, so that way is skipped.
-- **Today no harder.** `keepsTodayNoHarder(plan, changes, today)` is the one rule both this and the planning context's `applyChanges` keep: today's Workouts may only leave for a later day, or be replaced in place by the same session no heavier and no longer; only an easy Workout may arrive; and today's Training Load and minutes never grow.
+- **Today no harder.** `keepsTodayNoHarder(plan, changes, today)` is the one rule both this and the planning context's `applyChanges` keep: today's Workouts may only leave for a later day, or be replaced in place by the same session, of its own kind or made easy, no heavier and no longer; only an easy Workout may arrive; and today's Training Load and minutes never grow.
 - **Its reasons** are `readiness` with the `judgement` and the `day`, Readiness's own reasons as they are, and an `easier-day` for each Workout it changes: `change`, `eased`, `shortened` or `swapped`, the Workout's `sport` and `kind`, and its `minutes` after, with `from` for one shortened, and `to`, `withSport` and `withKind` for the day and Workout it swaps with; then a `trimmed` one, with the `date`, `from` and `minutes`, for each later long session building back shortens.
-  The changed Workouts carry `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the `judgement`, in place of the Option's own code.
+  The changed Workouts carry `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the `judgement`, in place of the Option's own code; a Workout moved again keeps only its newest move.
+- **Its swaps** name both Workouts of each, the one moved off today and the easy one brought onto it, so the planning context can store which one the other replaced.
 
 Like a Workout Option it is not part of a Version, so it needs no new engine version; a Proposal stores its changes whole.
 

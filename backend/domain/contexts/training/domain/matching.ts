@@ -44,18 +44,6 @@ export const distanceBetween = (
   return Math.abs(Math.log(ratio)) + shape + away
 }
 
-/** The Workout that swapped days with this one, each moved off the other's day, when both are among `workouts`. */
-export const swapPartnerOf = (
-  workout: PlannedWorkout,
-  workouts: readonly PlannedWorkout[]
-): PlannedWorkout | undefined =>
-  workout.movedFrom === null
-    ? undefined
-    : workouts.find(
-        (other) =>
-          other.date === workout.movedFrom && other.movedFrom === workout.date
-      )
-
 /**
  * Pairs Activities with the Workouts they carried out, each at most once,
  * closest pairs first, so two runs on a day with two planned runs each
@@ -69,10 +57,8 @@ export const pair = (
   const candidates = activities.flatMap((activity) =>
     workouts.flatMap((workout) => {
       const distance = distanceBetween(activity, workout)
-      // A session swapped off the day weighs the same as the one swapped onto it, so the closer one is what was done.
-      const even =
-        activity.day !== workout.date &&
-        swapPartnerOf(workout, workouts) !== undefined
+      // A session swapped off the day for Readiness weighs the same there as the one brought in its place, so the closer one is what was done.
+      const even = activity.day !== workout.date && workout.swappedWith !== null
       return distance === null
         ? []
         : [{ activity, workout, distance: distance - (even ? MOVED_AWAY : 0) }]

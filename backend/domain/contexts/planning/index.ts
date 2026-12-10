@@ -243,12 +243,13 @@ export const offerEasierDay = async (
         },
         {
           readiness,
-          idOf: (versionId, judgement) =>
+          idOf: (versionId, judgement, drafted) =>
             easierDayIdOf(
               athlete.athleteId,
               readiness.day,
               versionId,
-              judgement
+              judgement,
+              drafted
             ),
         }
       )

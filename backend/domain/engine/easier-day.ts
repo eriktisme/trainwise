@@ -25,6 +25,11 @@ import { keepsTodayNoHarder } from './today'
 export interface EasierDay {
   readonly changes: readonly OptionChange[]
   readonly buildsBack: readonly OptionChange[]
+  /** Each swap, as the plan has its two Workouts: the one moved off today, and the easy one brought onto it. */
+  readonly swaps: readonly {
+    readonly off: Workout
+    readonly onto: Workout
+  }[]
   /** `readiness` with its judgement and day, Readiness's own reasons, then an `easier-day` for each Workout it changes and each long session building back trims. */
   readonly reasons: readonly Reason[]
 }
@@ -116,7 +121,11 @@ export const easierDay = (
   )
   const mayGo = placesOn(input, plan)
   const used = new Set<Workout>()
-  const chosen: { change: readonly OptionChange[]; reason: Reason }[] = []
+  const chosen: {
+    change: readonly OptionChange[]
+    reason: Reason
+    swap?: { off: Workout; onto: Workout }
+  }[] = []
   let buildsBack: readonly OptionChange[] = []
   for (const workout of heavy) {
     const said = { sport: workout.sport, kind: workout.kind }
@@ -168,6 +177,7 @@ export const easierDay = (
             mayGo(workout, other.date)
         )
         .map((other) => ({
+          swap: { off: workout, onto: other },
           change: [
             {
               from: workout,
@@ -226,6 +236,7 @@ export const easierDay = (
   return {
     changes: chosen.flatMap((each) => each.change),
     buildsBack,
+    swaps: chosen.flatMap(({ swap }) => (swap === undefined ? [] : [swap])),
     reasons: [
       reason('readiness', { judgement, day: today }),
       ...readiness.reasons.map(({ code, params }) => reason(code, params)),

@@ -84,10 +84,18 @@ const without = (
 const round5 = (minutes: number): number => Math.round(minutes / 5) * 5
 
 /** The Workout on another day, without the reasons for its old one. */
+// Its day's reasons, and where it came from, which a later move replaces so only the newest says which day it may have been done on.
+const LEFT_BEHIND: ReadonlySet<ReasonCode> = new Set([
+  ...DAY_CODES,
+  'moved',
+  'swapped',
+  'swapped-for-readiness',
+])
+
 export const moved = (workout: Workout, date: Day, by: Reason): Workout => ({
   ...workout,
   date,
-  reasons: [...without(workout.reasons, DAY_CODES), by],
+  reasons: [...without(workout.reasons, LEFT_BEHIND), by],
 })
 
 const shortenedSteady = (

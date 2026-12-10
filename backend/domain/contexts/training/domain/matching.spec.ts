@@ -9,6 +9,7 @@ const workout = (id: string, minutes: number): PlannedWorkout => ({
   id,
   date: DAY,
   movedFrom: null,
+  swappedWith: null,
   sport: 'running',
   seconds: minutes * 60,
   trainingLoad: minutes,

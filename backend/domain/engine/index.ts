@@ -10,6 +10,7 @@ export { BANDS, type Intensity, loadOf, STRENGTH_FACTOR } from './intensity'
 export {
   type OptionChange,
   type OptionKind,
+  moved,
   optionsFor,
   optionsMaker,
   type WorkoutOption,

@@ -81,7 +81,7 @@ const morning = (judgement: Judgement): Readiness => ({
 const offer = (ports: EasierDayPorts, judgement: Judgement) =>
   offerEasierDay(ports, {
     readiness: morning(judgement),
-    idOf: (version, said) => `${version}-${said}`,
+    idOf: (version, said, drafted) => `${version}-${said}-${drafted}`,
   })
 
 describe('an easier day for Readiness', () => {
@@ -111,13 +111,13 @@ describe('an easier day for Readiness', () => {
 
     expect(again.proposal).toEqual({ status: 'drafted' })
     expect(proposals.map(({ id, answer }) => [id, answer])).toEqual([
-      ['first-go-easier', 'withdrawn'],
+      ['first-go-easier-0', 'withdrawn'],
       ['other', 'approved'],
       [expect.not.stringContaining('first'), null],
     ])
   })
 
-  it('drafts it once more when easy only follows go easier and today would still hold a hard Workout, and withdraws it once ready', async () => {
+  it('drafts it once more when easy only follows go easier and today would still hold a hard Workout, withdraws it once ready, and drafts it again when low once more', async () => {
     const { ports, proposals } = inMemory()
     const hard = keyedWorkoutsOf(planSeason(input())).find(
       ({ workout }) => workout.date === TUESDAY
@@ -141,6 +141,7 @@ describe('an easier day for Readiness', () => {
     const worse = await offer(ports, 'easy-only')
     const again = await offer(ports, 'easy-only')
     const ready = await offer(ports, 'ready')
+    const low = await offer(ports, 'easy-only')
 
     expect([worse.withdrawn, worse.proposal]).toEqual([
       1,
@@ -148,9 +149,11 @@ describe('an easier day for Readiness', () => {
     ])
     expect(again.proposal).toEqual({ status: 'already offered' })
     expect(ready.withdrawn).toBe(1)
+    expect(low.proposal).toEqual({ status: 'drafted' })
     expect(proposals.map(({ answer }) => answer)).toEqual([
       'withdrawn',
       'withdrawn',
+      null,
     ])
   })
 

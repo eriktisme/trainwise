@@ -197,10 +197,12 @@ On a morning when the Athlete's [Readiness](../wellness/README.md#readiness) say
   Each changed Workout carries `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the judgement, codes a build from before them leaves out rather than saying the Athlete chose it.
   None names an illness.
 - **Today only, while nothing today is done.** It changes today, the [exception](#proposals) that lets a change reach today while no Activity has been matched to a Workout of today and today gets no harder.
-- **A swapped session done before it synced.** A Workout swapped off today keeps today as the day it came from, as a moved one does, so an Activity there still [matches it](../training/README.md), and the easy one swapped in is not called missed.
-- **Drafted again when things change.** Its ID comes from the Athlete, the day, the Version it is drafted against and the judgement.
+- **A swapped session done before it synced.** The Workout swapped off today keeps today as the day it came from, as a moved one does, and its `swapped-for-readiness` names the key of the easy one brought onto today as `with`, so an Activity today [matches](../training/README.md#matching-activities-to-workouts) whichever of the two it is closer to, and the easy one is not called missed once the other was done there.
+  Only that one counts: the easy one brought onto today names no partner and keeps no day it came from, and a later move replaces any earlier one, so only the newest says where it came from.
+- **Drafted again when things change.** Its ID comes from the Athlete, the day, the Version it is drafted against, the judgement and how many were drafted that day before it.
   A waiting one drafted against a Version another approval has since replaced is withdrawn and drafted again.
   When Readiness goes from go easier to easy only while the waiting one still leaves a hard Workout today, it is withdrawn and drafted once more.
+  A low morning again after a ready one drafts a new one.
   Once the Athlete approves or declines one, none is drafted again that day.
 - **Withdrawn.** A waiting one is answered `withdrawn` once Readiness recovers, once an Activity is matched to a Workout of today, or once its day has passed, the next time Readiness is worked out; approving one after an Activity was matched is refused as `proposal moved on`, or `proposal too late` before it is withdrawn.
 - **Never in the way.** Most mornings are ready with nothing waiting, and return before taking the Season Plan's lock.

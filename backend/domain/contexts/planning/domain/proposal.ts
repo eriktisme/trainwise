@@ -259,11 +259,15 @@ export const redraftIdOf = (proposalId: string): string =>
 // Fixed, so an Athlete's day, Version and judgement always name the same easier day.
 const EASIER_DAY_NAMESPACE = '8e4b2f61-3c7a-4d95-b1e0-5a9c6d2f7e13'
 
-/** The ID of the Proposal easing an Athlete's day for Readiness, against one Version and under one judgement. */
+/** The ID of the Proposal easing an Athlete's day for Readiness, against one Version, under one judgement, after as many drafted that day. */
 export const easierDayIdOf = (
   athleteId: string,
   day: string,
   versionId: string,
-  judgement: string
+  judgement: string,
+  drafted: number
 ): string =>
-  uuidv5(`${athleteId}:${day}:${versionId}:${judgement}`, EASIER_DAY_NAMESPACE)
+  uuidv5(
+    `${athleteId}:${day}:${versionId}:${judgement}:${drafted}`,
+    EASIER_DAY_NAMESPACE
+  )

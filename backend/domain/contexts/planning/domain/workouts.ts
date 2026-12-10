@@ -106,26 +106,37 @@ const stepsOf = (workout: Workout): PlannedStep[] => {
   ]
 }
 
-// Moved by hand, or swapped off today for Readiness, both of which may have been done before the change synced.
-const movedFromOf = (workout: Workout): string | null => {
-  const from = workout.reasons.find(
-    ({ code }) => code === 'moved' || code === 'swapped-for-readiness'
-  )?.params.from
-  return typeof from === 'string' ? from : null
+// Moved by hand, or swapped off today for Readiness, which names the Workout brought in its place; either may have been done before the change synced.
+const movedOf = (
+  workout: Workout
+): { readonly from: string | null; readonly with: string | null } => {
+  const move = workout.reasons.find(
+    ({ code, params }) =>
+      code === 'moved' ||
+      (code === 'swapped-for-readiness' && typeof params.with === 'string')
+  )?.params
+  return {
+    from: typeof move?.from === 'string' ? move.from : null,
+    with: typeof move?.with === 'string' ? move.with : null,
+  }
 }
 
 const plannedOf = (
   athleteId: string,
   { key, workout }: KeyedWorkout
-): PlannedWorkout => ({
-  id: workoutIdOf(athleteId, key),
-  date: workout.date,
-  movedFrom: movedFromOf(workout),
-  sport: workout.sport,
-  seconds: workout.kind === 'goal-event' ? null : workout.minutes * 60,
-  trainingLoad: workout.kind === 'goal-event' ? null : workout.trainingLoad,
-  steps: stepsOf(workout),
-})
+): PlannedWorkout => {
+  const move = movedOf(workout)
+  return {
+    id: workoutIdOf(athleteId, key),
+    date: workout.date,
+    movedFrom: move.from,
+    swappedWith: move.with === null ? null : workoutIdOf(athleteId, move.with),
+    sport: workout.sport,
+    seconds: workout.kind === 'goal-event' ? null : workout.minutes * 60,
+    trainingLoad: workout.kind === 'goal-event' ? null : workout.trainingLoad,
+    steps: stepsOf(workout),
+  }
+}
 
 /** The first and last day a Season Plan covers. */
 export const daysCovered = (

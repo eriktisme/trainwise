@@ -29,11 +29,13 @@ const easyRun = (
   id: string,
   date: string,
   minutes = 45,
-  movedFrom: string | null = null
+  movedFrom: string | null = null,
+  swappedWith: string | null = null
 ): PlannedWorkout => ({
   id,
   date,
   movedFrom,
+  swappedWith,
   sport: 'running',
   seconds: minutes * 60,
   trainingLoad: 40,
@@ -295,29 +297,61 @@ describe('matching Activities to Workouts', () => {
     })
   })
 
-  it('files a session done before a swap for Readiness synced as the session swapped away, so it is not planned again and the one swapped in is not missed', async () => {
+  describe('after a swap for Readiness, today’s long run moved to Thursday and Thursday’s easy run brought to today', () => {
     const THURSDAY = '2027-01-07'
-    const athlete = inMemory(
-      [
-        {
-          date: MONDAY,
-          workouts: [easyRun('w-easy-in', MONDAY, 60, THURSDAY)],
-        },
-        {
-          date: THURSDAY,
-          workouts: [easyRun('w-hard-out', THURSDAY, 45, MONDAY)],
-        },
-      ],
-      [run('a-before-the-swap', MONDAY)]
-    )
+    const LATER = new Date('2027-01-08T12:00:00Z')
+    const swapped = (activities: StoredActivityToMatch[]) =>
+      inMemory(
+        [
+          { date: MONDAY, workouts: [easyRun('w-easy-in', MONDAY, 45)] },
+          {
+            date: THURSDAY,
+            workouts: [
+              easyRun('w-long-out', THURSDAY, 90, MONDAY, 'w-easy-in'),
+            ],
+          },
+        ],
+        activities
+      )
 
-    await athlete.match()
+    it('files the long run done before the swap synced as the long run, and the easy run brought in its place is not missed', async () => {
+      const athlete = swapped([run('a-long', MONDAY, 90)])
 
-    expect(athlete.matchOf('a-before-the-swap')).toMatchObject({
-      status: 'matched',
-      workoutId: 'w-hard-out',
+      await athlete.match(LATER, 'UTC')
+
+      expect(athlete.matchOf('a-long')).toMatchObject({
+        workoutId: 'w-long-out',
+      })
+      expect([...athlete.missed.keys()]).toEqual([])
     })
-    expect([...athlete.missed.keys()]).toEqual([])
+
+    it('calls the long run missed when only the easy run was done today', async () => {
+      const athlete = swapped([run('a-easy', MONDAY, 45)])
+
+      await athlete.match(LATER, 'UTC')
+
+      expect(athlete.matchOf('a-easy')).toMatchObject({
+        workoutId: 'w-easy-in',
+      })
+      expect([...athlete.missed.keys()]).toEqual(['w-long-out'])
+    })
+
+    it('files an easy run on Thursday as nothing it was swapped with, and keeps the easy run done today', async () => {
+      const athlete = swapped([
+        run('a-easy', MONDAY, 45),
+        run('a-thursday', THURSDAY, 45),
+      ])
+
+      await athlete.match(LATER, 'UTC')
+
+      expect(athlete.matchOf('a-easy')).toMatchObject({
+        workoutId: 'w-easy-in',
+      })
+      expect(athlete.matchOf('a-thursday')).not.toMatchObject({
+        workoutId: 'w-easy-in',
+      })
+      expect([...athlete.missed.keys()]).not.toContain('w-easy-in')
+    })
   })
 
   it('never overwrites what the Athlete answered', async () => {

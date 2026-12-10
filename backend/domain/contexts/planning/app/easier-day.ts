@@ -52,10 +52,10 @@ const leavesHard = (plan: SeasonPlan, proposal: Proposal, today: string) => {
 /**
  * Offers an easier version of today as a Proposal when today's Readiness
  * says to go easier or easy only and today holds a hard or long Workout,
- * while no Activity has been matched to a Workout of today. `idOf` names it
- * by the Version it is drafted against and the judgement, so another kind of
+ * while no Activity has been matched to a Workout of today. Another
  * approval, or going from go easier to easy only while it still leaves a
- * hard Workout today, drafts it again; once the Athlete approves or declines
+ * hard Workout today, withdraws it and drafts it again, as does a low
+ * morning again after a ready one; once the Athlete approves or declines
  * one, none is drafted again that day. A waiting one is withdrawn once
  * Readiness recovers, something today is done, or its day has passed.
  * `readiness` is worked out afresh by the caller, never read as stored.
@@ -67,7 +67,11 @@ export const offerEasierDay = async (
     idOf,
   }: {
     readonly readiness: Readiness
-    readonly idOf: (versionId: string, judgement: Judgement) => string
+    readonly idOf: (
+      versionId: string,
+      judgement: Judgement,
+      drafted: number
+    ) => string
   }
 ): Promise<EasierDayOffered> => {
   const notOffered = (withdrawn: number): EasierDayOffered => ({
@@ -94,13 +98,13 @@ export const offerEasierDay = async (
     isLow(judgement) &&
     readiness.day === today.date &&
     !today.done
-  const id = offered ? idOf(current.id, judgement) : null
+  // A waiting one holds while it eases today under the same judgement, or still leaves nothing hard once easy only follows go easier.
   const keeps = (proposal: Proposal) => {
     const was = readinessOf(proposal)
     return (
       offered &&
       was?.day === today.date &&
-      (proposal.id === id ||
+      (was.judgement === judgement ||
         (was.judgement === 'go-easier' &&
           judgement === 'easy-only' &&
           !leavesHard(current.plan, proposal, today.date)))
@@ -109,6 +113,8 @@ export const offerEasierDay = async (
   const todays = (
     await ports.proposals.draftedSince(daysBefore(today.date, 1))
   ).filter((proposal) => readinessOf(proposal)?.day === today.date)
+  // Numbered by those already drafted today, so one drafted again never takes an earlier one's ID.
+  const id = offered ? idOf(current.id, judgement, todays.length) : null
   const waiting = (await ports.proposals.waiting(current.id)).filter(
     isEasierDay
   )
@@ -130,8 +136,6 @@ export const offerEasierDay = async (
     todays.some(({ answer }) => answer === 'approved' || answer === 'declined')
   )
     return { withdrawn, proposal: { status: 'already answered' } }
-  if (todays.some((proposal) => proposal.id === id))
-    return { withdrawn, proposal: { status: 'already offered' } }
   // Turned off, it stops drafting, never the withdrawing of what no longer holds.
   if (!(await ports.preparesProposals()))
     return { withdrawn, proposal: { status: 'not preparing' } }
@@ -147,13 +151,30 @@ export const offerEasierDay = async (
   const keyOf = new Map<Workout, string>(
     keyedWorkoutsOf(current.plan).map(({ key, workout }) => [workout, key])
   )
+  // The session swapped off today names the one brought onto it, so matching knows which of the two an Activity today was.
+  const partnerOf = new Map(
+    made.swaps.map(({ off, onto }) => [off, keyOf.get(onto)])
+  )
+  const naming = (from: Workout, to: Workout): Workout => {
+    const partner = partnerOf.get(from)
+    return partner === undefined
+      ? to
+      : {
+          ...to,
+          reasons: to.reasons.map((each) =>
+            each.code === 'swapped-for-readiness'
+              ? { ...each, params: { ...each.params, with: partner } }
+              : each
+          ),
+        }
+  }
   return {
     withdrawn,
     proposal: await draftProposal(ports, {
       id,
       changes: [...made.changes, ...made.buildsBack].map(({ from, to }) => ({
         before: keyOf.get(from) ?? null,
-        after: to,
+        after: naming(from, to),
       })),
       reasons: made.reasons,
     }),

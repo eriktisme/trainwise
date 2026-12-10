@@ -12,11 +12,12 @@ const sizeOf = (w: Workout) =>
     ? { load: 0, minutes: 0 }
     : { load: w.trainingLoad, minutes: w.minutes }
 
-// The same session in place, never heavier nor longer.
+// The same session in place, of its own kind or made easy, never heavier nor longer.
 const noHeavier = (from: Workout, to: Workout) =>
   from.kind !== 'goal-event' &&
   to.kind !== 'goal-event' &&
   to.sport === from.sport &&
+  (to.kind === from.kind || to.kind === 'easy') &&
   to.date === from.date &&
   to.trainingLoad <= from.trainingLoad &&
   to.minutes <= from.minutes
