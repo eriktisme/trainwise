@@ -18,7 +18,12 @@ const TUESDAY = 'id-2027-01-12/0'
 const WEDNESDAY = 'id-2027-01-13/0'
 
 const inMemory = (missed: string[]) => {
-  const at = { version: 'first', today: '2027-01-14', draftFails: false }
+  const at = {
+    version: 'first',
+    today: '2027-01-14',
+    draftFails: false,
+    prepares: true,
+  }
   let reads = 0
   const first: SeasonPlanVersion = {
     id: 'first',
@@ -67,6 +72,7 @@ const inMemory = (missed: string[]) => {
       noted.set(workoutId, reasons)
     },
     workoutIdOf: (key) => `id-${key}`,
+    preparesProposals: async () => at.prepares,
   }
   return { ports, stored, missed, at, noted }
 }
@@ -91,6 +97,42 @@ describe('Missed Workouts', () => {
     expect(stored[0]?.changes.map(({ before }) => before)).toEqual([
       '2027-01-15/0',
     ])
+  })
+
+  it('draft nothing while the Athlete turned off preparing Proposals', async () => {
+    const { ports, stored, at, noted } = inMemory([TUESDAY, WEDNESDAY])
+    at.prepares = false
+
+    const off = await answerOpenMissedWorkouts(ports, { id: 'a' })
+
+    expect(off.map(({ proposal }) => proposal.status)).toEqual([
+      'not preparing',
+    ])
+    expect(stored).toHaveLength(0)
+    expect(noted.size).toBe(0)
+  })
+
+  it('withdraw a stale Proposal while the Athlete turned off preparing Proposals', async () => {
+    const { ports, stored, missed, at } = inMemory([TUESDAY, WEDNESDAY])
+    await answerMissedWorkouts(ports, { id: 'a', day: '2027-01-12' })
+    at.prepares = false
+    missed.splice(0, 1)
+
+    const result = await answerMissedWorkouts(ports, {
+      id: 'b',
+      day: '2027-01-12',
+    })
+
+    expect(result).toEqual({
+      withdrawn: 1,
+      proposal: { status: 'not preparing' },
+    })
+    expect(stored.map(({ id, answer }) => [id, answer])).toEqual([
+      ['a', 'withdrawn'],
+    ])
+    expect(await approveProposal(ports, 'a')).toMatchObject({
+      status: 'refused',
+    })
   })
 
   it('draft one Proposal for the same event twice, and withdraw it once a Workout it answers is no longer missed', async () => {

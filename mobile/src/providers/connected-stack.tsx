@@ -50,6 +50,7 @@ export function ConnectedStack() {
               <Stack.Screen name="goal-event" />
               <Stack.Screen name="availability" />
               <Stack.Screen name="sports" />
+              <Stack.Screen name="coach-settings" />
               <Stack.Screen name="time-off/index" />
               <Stack.Screen name="time-off/add" />
               <Stack.Screen name="time-off/[id]" />

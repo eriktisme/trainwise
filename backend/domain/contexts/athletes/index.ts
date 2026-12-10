@@ -33,6 +33,7 @@ import {
   postgresAthleteProfiles,
   postgresAthletesAvailability,
   postgresAthletesChosenSports,
+  postgresAthletesCoachSettings,
   postgresAthletesInterruptions,
   postgresAthletesTimeZone,
   postgresUsersAthlete,
@@ -42,6 +43,7 @@ import {
   athletes,
   availabilities,
   chosenSports,
+  coachSettings,
   erasedUsers,
   interruptions,
   sportThresholds,
@@ -78,6 +80,11 @@ export { AccountErased }
 export { athleteOfUser, currentAthlete } from './queries/athlete'
 export { availabilityOf } from './queries/availability'
 export { chosenSportsOf } from './queries/chosen-sports'
+export {
+  coachSettingsOf,
+  proposalsOffAtOf,
+  storedCoachSettingsOf,
+} from './queries/coach-settings'
 export { interruptionsOf } from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
 export type {
@@ -161,6 +168,7 @@ export const keepTimeZone = (
 export const athletesCommands = athletesCommandsWith<AthleteScope>({
   availability: postgresAthletesAvailability,
   chosenSports: postgresAthletesChosenSports,
+  coachSettings: postgresAthletesCoachSettings,
   interruptions: postgresAthletesInterruptions,
 })
 
@@ -168,6 +176,7 @@ const profileRows = eraserOf(
   interruptions,
   availabilities,
   chosenSports,
+  coachSettings,
   sportThresholds,
   athleteProfiles
 )

@@ -8,6 +8,7 @@ import { forgetClosedAnswers } from '@/activities/question'
 import { NOTIFIER } from '@/notifications/notifier'
 import { tellOfProposals } from '@/notifications/proposals'
 import { tellOfQuestions } from '@/notifications/questions'
+import { scheduleReminders } from '@/notifications/reminder'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 
@@ -80,10 +81,12 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
     retryLater(db)
   followImport(db, updated)
   // Awaited, so a background sync the system wakes the app for posts before it ends; a failure here never fails the Update.
-  if (updated.ok)
+  // Closed meanwhile, such as on signing out, it tells nothing and schedules nothing again.
+  if (updated.ok && followed.has(db))
     await Promise.all([
       tellOfProposals(db, NOTIFIER, new Date()),
       tellOfQuestions(db, NOTIFIER, new Date()),
+      scheduleReminders(db, NOTIFIER, new Date()),
     ]).catch((error: unknown) => Sentry.captureException(error))
   return updated
 }
@@ -116,6 +119,8 @@ export const updateInBackground = (db: Database): void => {
     if (state === 'active') void updateNow(db)
   })
   onClose(db, () => {
+    // Signed out or erased, nothing scheduled for the person may still come.
+    NOTIFIER.silence().catch((error: unknown) => Sentry.captureException(error))
     subscription.remove()
     followed.delete(db)
     clearTimeout(following.get(db))

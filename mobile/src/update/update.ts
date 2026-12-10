@@ -2,6 +2,7 @@ import type {
   Activity,
   Availability,
   ChosenSports,
+  CoachSettings,
   ImportProgress,
   Interruption,
   PainReport,
@@ -124,6 +125,22 @@ const replaceChosenSports = (
   const held = tx.select().from(schema.confirmedChosenSports).all()
   if (sameRows(held, rows)) return
   for (const table of [schema.confirmedChosenSports, schema.chosenSports]) {
+    clearTable(tx, table)
+    for (const row of rows) tx.insert(table).values(row).run()
+  }
+}
+
+const COACH_SETTINGS_ID = 1
+
+// Whole on every page, as the Chosen Sports are.
+const replaceCoachSettings = (
+  tx: PhoneDatabase,
+  settings: CoachSettings | null
+): void => {
+  const rows = settings === null ? [] : [{ id: COACH_SETTINGS_ID, ...settings }]
+  const held = tx.select().from(schema.confirmedCoachSettings).all()
+  if (sameRows(held, rows)) return
+  for (const table of [schema.confirmedCoachSettings, schema.coachSettings]) {
     clearTable(tx, table)
     for (const row of rows) tx.insert(table).values(row).run()
   }
@@ -311,6 +328,8 @@ export const storePage = (
       replaceAvailability(tx, page.availability)
     if (page.chosenSports !== undefined)
       replaceChosenSports(tx, page.chosenSports)
+    if (page.coachSettings !== undefined)
+      replaceCoachSettings(tx, page.coachSettings)
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)
     if (page.seasonPlans !== undefined) replaceSeasonPlans(tx, page.seasonPlans)

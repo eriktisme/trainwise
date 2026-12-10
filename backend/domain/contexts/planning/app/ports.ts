@@ -93,6 +93,8 @@ export interface AthletesPainReports {
 }
 
 export interface MissedWorkoutPorts extends ProposalPorts {
+  /** False once the Athlete turned off preparing Proposals in their Coach Settings. */
+  readonly preparesProposals: () => Promise<boolean>
   readonly proposals: AthletesProposals & {
     /** Those drafted on the day or after it, with their answers. */
     readonly draftedSince: (
@@ -142,4 +144,6 @@ export interface ThresholdProposalPorts {
   readonly currentPlan: () => Promise<SeasonPlan | null>
   readonly today: () => Promise<string>
   readonly idOf: (likely: LikelyThreshold) => string
+  /** The Athlete's day they turned off preparing Proposals in their Coach Settings, or null while it prepares them. */
+  readonly proposalsOffSince: () => Promise<string | null>
 }

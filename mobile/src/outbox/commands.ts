@@ -3,10 +3,12 @@ import type {
   ChooseSports,
   Interruption,
   ReportPain,
+  SetCoachSettings,
 } from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
+import { readCoachSettings } from '@/notifications/coach-settings'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
 import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
@@ -45,6 +47,23 @@ const chooseSports = (tx: PhoneDatabase, { sports }: ChooseSports) => {
   tx.insert(schema.chosenSports)
     .values(row)
     .onConflictDoUpdate({ target: schema.chosenSports.id, set: row })
+    .run()
+}
+
+const COACH_SETTINGS_ID = 1
+
+// Only what it names changes, as TrainWise merges them.
+const setCoachSettings = (tx: PhoneDatabase, changes: SetCoachSettings) => {
+  const row = {
+    ...readCoachSettings(tx),
+    ...Object.fromEntries(
+      Object.entries(changes).filter(([, value]) => value !== undefined)
+    ),
+    id: COACH_SETTINGS_ID,
+  }
+  tx.insert(schema.coachSettings)
+    .values(row)
+    .onConflictDoUpdate({ target: schema.coachSettings.id, set: row })
     .run()
 }
 
@@ -92,6 +111,7 @@ export const COMMAND_APPLIES = {
   removeGoalEvent: applyRemove,
   setAvailability,
   chooseSports,
+  setCoachSettings,
   // A repeated add leaves the stored one as it is, as TrainWise does.
   addInterruption: (tx, interruption) => {
     if (!valid(interruption)) return

@@ -1,7 +1,9 @@
 import {
+  coachSettingsOf,
   currentAthlete,
   interruptionsOf,
   type MirroredThresholds,
+  proposalsOffAtOf,
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
@@ -229,6 +231,9 @@ export const lastPageOf = (
 
 export { raceWeekNear } from './app/race-weeks'
 
+const preparesProposals = async (athlete: AthleteScope) =>
+  (await coachSettingsOf(athlete)).prepareProposals
+
 const thresholdProposalPortsFor = (
   athlete: AthleteScope
 ): ThresholdProposalPorts => {
@@ -240,6 +245,10 @@ const thresholdProposalPortsFor = (
     currentPlan: async () => (await ports.seasonPlans.current())?.plan ?? null,
     today: ports.today,
     idOf: (likely) => thresholdProposalIdOf(athlete.athleteId, likely),
+    proposalsOffSince: async () => {
+      const at = await proposalsOffAtOf(athlete)
+      return at === null ? null : todayFor(at, await timeZoneOf(athlete))
+    },
   }
 }
 
@@ -335,6 +344,7 @@ export const checkInDayOf = async (
  */
 const missedWorkoutPortsFor = (athlete: AthleteScope) => ({
   ...proposalPortsFor(athlete),
+  preparesProposals: () => preparesProposals(athlete),
   proposals: postgresAthletesProposals(athlete),
   missedWorkouts: async (from: string, until: string) =>
     (await missedWorkoutsOf(athlete, from)).filter(({ date }) => date <= until),

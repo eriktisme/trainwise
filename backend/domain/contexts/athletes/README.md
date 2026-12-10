@@ -87,6 +87,21 @@ Setup asks for them, pre-filled from what the Athlete trained lately, and the ap
   The app asks an Athlete without a choice once, so this lasts only until their next setup screen.
 - **Stored** in `athletes.chosen_sports`, one row per Athlete; the API may read, add and change its own Athlete's, and no other role reads it but the erasure, which deletes it with the rest.
 
+## Coach Settings
+
+The Athlete decides how the Coach reaches them and what it does unasked, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines Coach Settings and section 5.3 of the [product brief](../../../../PRODUCT.md) asks.
+The app sends only those the Athlete changed with `setCoachSettings`, and every Update carries them back whole, so a second phone follows.
+
+- **What they hold.** Whether Proposals, questions after an Activity and a daily reminder notify, the reminder's time, quiet hours from one time to another, and two things the Coach may do alone: look at Activities and prepare Proposals.
+  Times are `HH:MM` on the phone's own clock, since the phone schedules and holds its own Notifications; the table checks their shape, as the contract does.
+- **Defaults.** Until the Athlete changes one there is no row, the Update carries null, and both sides use `DEFAULT_COACH_SETTINGS` from the contracts: everything TrainWise did before, quiet hours from 22:00 to 07:00, and no reminder.
+- **What the backend follows.** `coachSettingsOf` answers them, or the defaults, and `proposalsOffAtOf` when preparing Proposals was turned off; both read the row `FOR SHARE`, so a change waits for what the Coach does under the settings it read.
+  With looking at Activities off, [matching](../training/README.md#activity-questions) asks no new question; with preparing Proposals off, new evidence brings no Proposal for [Missed Workouts](../planning/README.md#missed-workouts) or a [Threshold](../planning/README.md#threshold-proposals), while one already offered stays.
+  Turning it back on records an `answer missed workouts` message in the same transaction, so the Missed Workouts left meanwhile are answered.
+  Matching and measuring always run, since the plan and Analytics read them, and whatever the Athlete asks for, such as reporting pain or changing a Workout, always works.
+- **Merged per field.** The row is locked, and only the fields the Command names and that differ are written, so two phones that changed different ones offline both keep theirs, and the same change sent again writes nothing; nothing in them can be refused beyond the contract's shape.
+- **Jobs read them as the Athlete**, through `asRealAthlete`, so `trainwise_jobs` has no grant on the table.
+
 ## Time zone
 
 A Workout the Athlete did not do is marked missed early on their own next morning, and the Workouts on their Intervals.icu calendar follow their own days, so TrainWise keeps the Athlete's time zone.

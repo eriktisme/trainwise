@@ -1,4 +1,4 @@
-import type { Activity } from '@repo/contracts'
+import { type Activity, DEFAULT_COACH_SETTINGS } from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
@@ -22,24 +22,33 @@ const run: Activity = {
 }
 
 let pages = 0
-const update = (db: PhoneDatabase, activity: Activity) =>
+const update = (
+  db: PhoneDatabase,
+  activity: Activity,
+  coachSettings = DEFAULT_COACH_SETTINGS
+) =>
   runUpdate({
     db,
     fetchPage: async () => ({
       ok: true,
       data: {
         activities: { changed: [activity], removed: [] },
+        coachSettings,
         cursor: `cursor-${(pages += 1)}`,
         hasMore: false,
       },
     }),
   })
 
-it('notifies once of a question that waits, opening its Activity, and takes it away once answered on any phone', async () => {
+const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
   migrate(db, {
     migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
   })
+  return db
+}
+
+const phone = () => {
   const posted: Notice[] = []
   const dismissed: string[] = []
   const notifier = {
@@ -53,8 +62,17 @@ it('notifies once of a question that waits, opening its Activity, and takes it a
     dismiss: async (notificationId: string) => {
       dismissed.push(notificationId)
     },
+    remind: async () => {},
+    silence: async () => {},
   }
-  const now = new Date('2026-12-11T08:00:00Z')
+  return { posted, dismissed, notifier }
+}
+
+const now = new Date('2026-12-11T08:00:00Z')
+
+it('notifies once of a question that waits, opening its Activity, and takes it away once answered on any phone', async () => {
+  const db = openDatabase()
+  const { posted, dismissed, notifier } = phone()
 
   await update(db, run)
   await tellOfQuestions(db, notifier, now)
@@ -69,4 +87,16 @@ it('notifies once of a question that waits, opening its Activity, and takes it a
   await tellOfQuestions(db, notifier, now)
   expect(dismissed).toEqual([`notification-${RUN}`])
   expect(posted).toHaveLength(1)
+})
+
+it('counts a question that waits while the Athlete turned questions off as told, so turning them on never brings it', async () => {
+  const db = openDatabase()
+  const { posted, notifier } = phone()
+  await update(db, run, { ...DEFAULT_COACH_SETTINGS, notifyQuestions: false })
+  await tellOfQuestions(db, notifier, now)
+
+  await update(db, run)
+  await tellOfQuestions(db, notifier, now)
+
+  expect(posted).toEqual([])
 })

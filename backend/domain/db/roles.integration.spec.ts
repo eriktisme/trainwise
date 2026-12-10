@@ -371,7 +371,7 @@ describe('the API', () => {
 
   // An update that could set athlete_id or id would move a row to another Athlete.
   // An Interruption may be removed, since the Update sends them whole; Availability never is.
-  it('can read, add and change Availability, Chosen Sports and Interruptions, and remove an Interruption, but never move one', async () => {
+  it('can read, add and change Availability, Chosen Sports, Coach Settings and Interruptions, and remove an Interruption, but never move one', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
     )
@@ -381,6 +381,7 @@ describe('the API', () => {
         [
           'athletes.availabilities',
           'athletes.chosen_sports',
+          'athletes.coach_settings',
           'athletes.interruptions',
         ].includes(table)
       )
@@ -414,6 +415,22 @@ describe('the API', () => {
         table: 'athletes.chosen_sports',
         privilege: 'UPDATE',
         columns: 'sports',
+      },
+      {
+        table: 'athletes.coach_settings',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.coach_settings',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.coach_settings',
+        privilege: 'UPDATE',
+        columns:
+          'daily_reminder, look_at_activities, notify_proposals, notify_questions, prepare_proposals, proposals_off_at, quiet_from, quiet_hours, quiet_until, reminder_at',
       },
       {
         table: 'athletes.interruptions',
@@ -744,6 +761,16 @@ describe('the erasure', () => {
       },
       {
         table: 'athletes.chosen_sports',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.coach_settings',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.coach_settings',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

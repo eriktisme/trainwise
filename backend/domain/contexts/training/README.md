@@ -121,6 +121,7 @@ When one departs from its Workout in a way only the Athlete can explain, it asks
   Going faster or stronger than planned asks nothing, since the answer would change no decision, and neither does a race, which has no planned time, an Unmatched Activity, which waits for its own answer, or one on a day no plan covers.
 - **Once.** An Activity is asked about at most once, kept by a primary key on the Athlete and the Activity, however often matching runs.
   An unanswered question about an Activity that no longer departs, as once its intervals arrive on target or it no longer matches a Workout, is withdrawn, and kept, so it is not asked again.
+- **Only while the Coach may look.** With looking at Activities turned off in the Athlete's [Coach Settings](../athletes/README.md#coach-settings), matching asks no new question, and still withdraws one about an Activity that no longer departs.
 - **Expiring.** A question waits until the third day after the Activity's own day, and is asked only while it could still wait, so an Import of old training asks nothing.
   After that day an unanswered one is no longer shown, rather than piling up.
 - **Answers.** The `answerActivityQuestion` Command answers from a closed list: on purpose, too tired, felt harder than it should, or it hurt, and the Athlete may change it while the question waits.

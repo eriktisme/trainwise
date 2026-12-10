@@ -1,3 +1,5 @@
+import type { CoachSettings } from '@repo/contracts'
+
 import type { Athlete } from '../domain/athlete'
 import type { Availability } from '../domain/availability'
 import type { ChosenSport } from '../domain/chosen-sports'
@@ -27,6 +29,15 @@ export interface AthletesChosenSports {
   /** Undefined until the Athlete first chooses. */
   readonly read: () => Promise<readonly ChosenSport[] | undefined>
   readonly set: (sports: readonly ChosenSport[]) => Promise<void>
+}
+
+export interface AthletesCoachSettings {
+  /** Undefined until the Athlete first changes one; locks the row until the transaction ends. */
+  readonly read: () => Promise<CoachSettings | undefined>
+  /** Writes only the fields given, over what is stored or else the defaults. */
+  readonly change: (changes: Partial<CoachSettings>) => Promise<void>
+  /** Asks, in the same transaction, for the Missed Workouts left while it prepared none to be answered. */
+  readonly answerMissedWorkouts: () => Promise<void>
 }
 
 export interface AthletesInterruptions {

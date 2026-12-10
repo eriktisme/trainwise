@@ -14,7 +14,7 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 
 /**
  * The account menu, a sheet over Home that the avatar opens: the Athlete's
- * profile, what and when they train, their time off, their Intervals.icu
+ * profile, what and when they train, their time off, the Coach, their Intervals.icu
  * and Hevy connections, signing out, and deleting the account.
  */
 export default function AccountSheet() {
@@ -65,6 +65,12 @@ export default function AccountSheet() {
           testID="open-time-off"
           title="Time off"
           onPress={() => router.replace('/time-off')}
+        />
+        <ListRow
+          testID="open-coach-settings"
+          title="Coach"
+          detail="Notifications and what it does alone"
+          onPress={() => router.replace('/coach-settings')}
         />
         <ListRow
           testID="open-intervals"

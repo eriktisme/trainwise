@@ -10,6 +10,7 @@ import {
 } from '@/thresholds/proposals'
 import type { PhoneDatabase } from '@/update/update'
 
+import { heldUntil, notifies, readCoachSettings } from './coach-settings'
 import { type Notice, type Notifier, tell } from './notice'
 
 const ANSWER = 'Open it to approve or decline.'
@@ -61,14 +62,25 @@ const waitingNotices = (db: PhoneDatabase, now: Date): Notice[] => [
     .flatMap((row) => thresholdNotice(row, now) ?? []),
 ]
 
-/** Tells the Athlete of each Proposal of either kind that arrived with an Update, once, as `tell` describes. */
+/** Tells the Athlete of each Proposal of either kind that arrived with an Update, once, as `tell` describes and their Coach Settings allow. */
 export const tellOfProposals = (
   db: PhoneDatabase,
   notifier: Notifier,
   now: Date
-): Promise<void> =>
-  // Coach settings (#124) will choose here which kinds of Proposal notify; until then, every kind does.
-  tell(db, notifier, 'proposal', waitingNotices(db, now), [
-    ...readProposals(db).map(({ id }) => id),
-    ...readThresholdProposals(db).map(({ id }) => id),
-  ])
+): Promise<void> => {
+  const settings = readCoachSettings(db)
+  return tell(
+    db,
+    notifier,
+    'proposal',
+    waitingNotices(db, now),
+    [
+      ...readProposals(db).map(({ id }) => id),
+      ...readThresholdProposals(db).map(({ id }) => id),
+    ],
+    {
+      notify: notifies(settings).proposal,
+      heldUntil: heldUntil(settings, now),
+    }
+  )
+}

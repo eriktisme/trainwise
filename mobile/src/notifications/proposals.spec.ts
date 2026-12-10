@@ -1,4 +1,9 @@
-import type { Proposal, ThresholdProposal } from '@repo/contracts'
+import {
+  type CoachSettings,
+  DEFAULT_COACH_SETTINGS,
+  type Proposal,
+  type ThresholdProposal,
+} from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
@@ -48,7 +53,8 @@ let pages = 0
 const update = (
   db: PhoneDatabase,
   proposals: Proposal[],
-  thresholdProposals: ThresholdProposal[] = []
+  thresholdProposals: ThresholdProposal[] = [],
+  coachSettings: CoachSettings | null = null
 ) =>
   runUpdate({
     db,
@@ -58,6 +64,7 @@ const update = (
         activities: { changed: [], removed: [] },
         proposals,
         thresholdProposals,
+        coachSettings,
         cursor: `cursor-${(pages += 1)}`,
         hasMore: false,
       },
@@ -67,6 +74,7 @@ const update = (
 // A phone whose place and permission the spec sets, which records what it was asked to do.
 const phone = (place: AppPlace, permission: Permission) => {
   const posted: Notice[] = []
+  const held: (Date | null)[] = []
   const dismissed: string[] = []
   const state = { place, permission, asked: 0 }
   const notifier = {
@@ -75,15 +83,18 @@ const phone = (place: AppPlace, permission: Permission) => {
     ask: () => {
       state.asked += 1
     },
-    post: async (notice: Notice) => {
+    post: async (notice: Notice, at: Date | null) => {
       posted.push(notice)
+      held.push(at)
       return `notification-${notice.id}`
     },
     dismiss: async (notificationId: string) => {
       dismissed.push(notificationId)
     },
+    remind: async () => {},
+    silence: async () => {},
   }
-  return { state, posted, dismissed, notifier }
+  return { state, posted, held, dismissed, notifier }
 }
 
 const urls = (notices: readonly Notice[]) => notices.map(({ url }) => url)
@@ -171,5 +182,32 @@ describe('telling the Athlete of a Proposal', () => {
     await update(db, [])
     await tellOfProposals(db, notifier, NOW)
     expect(dismissed).toEqual(['notification-p-1'])
+  })
+
+  it('never notifies while the Athlete turned Proposals off', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    const off = { ...DEFAULT_COACH_SETTINGS, notifyProposals: false }
+    await update(db, [plan('p-1')], [], off)
+
+    await tellOfProposals(db, notifier, NOW)
+
+    expect(posted).toEqual([])
+  })
+
+  it('schedules a Proposal that arrives in quiet hours for when they end, once', async () => {
+    const db = openDatabase()
+    const { posted, held, notifier } = phone('background', 'granted')
+    await update(db, [plan('p-1')], [], {
+      ...DEFAULT_COACH_SETTINGS,
+      quietFrom: '22:00',
+      quietUntil: '07:00',
+    })
+
+    await tellOfProposals(db, notifier, new Date(2026, 11, 9, 23, 30))
+    await tellOfProposals(db, notifier, new Date(2026, 11, 10, 7, 5))
+
+    expect(urls(posted)).toEqual(['/proposal/p-1'])
+    expect(held).toEqual([new Date(2026, 11, 10, 7, 0)])
   })
 })

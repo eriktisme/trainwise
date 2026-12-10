@@ -20,6 +20,7 @@ export interface MissedWorkoutsAnswered {
           | 'nothing missed'
           | 'already offered'
           | 'skipped'
+          | 'not preparing'
       }
 }
 
@@ -63,7 +64,10 @@ const notBegun = (proposal: Proposal, today: string) =>
  * withdrawn once its replacement is drafted, or when nothing is left to
  * propose, so a rejected redraft never leaves the Week without one. A
  * Proposal always changes the plan, so when every Resolution is a skip,
- * each Missed Workout quietly gets `skipped` instead.
+ * each Missed Workout quietly gets `skipped` instead. With preparing
+ * Proposals turned off it drafts nothing and notes no skip, but still
+ * withdraws a waiting Proposal that no longer offers, and the Missed
+ * Workouts wait in the plan as they are.
  */
 export const answerMissedWorkouts = async (
   ports: MissedWorkoutPorts,
@@ -124,6 +128,12 @@ export const answerMissedWorkouts = async (
     return {
       withdrawn: await withdraw(),
       proposal: { status: 'nothing missed' },
+    }
+  // Turned off, it stops drafting, never the withdrawing of what no longer holds.
+  if (!(await ports.preparesProposals()))
+    return {
+      withdrawn: await withdraw(),
+      proposal: { status: 'not preparing' },
     }
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null)

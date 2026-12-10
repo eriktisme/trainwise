@@ -6,6 +6,7 @@ import { formatWeekday } from '@/format/format'
 import { dayOf } from '@/plan/days'
 import type { PhoneDatabase } from '@/update/update'
 
+import { heldUntil, notifies, readCoachSettings } from './coach-settings'
 import { type Notice, type Notifier, tell } from './notice'
 
 /**
@@ -13,7 +14,7 @@ import { type Notice, type Notifier, tell } from './notice'
  * once, as `tell` describes. Tapping it opens that Activity, so an older
  * Notification opens its own question rather than Home's newest. One
  * answered on any phone, or past its last day, no longer waits, so its
- * Notification goes.
+ * Notification goes. The Athlete's Coach Settings say whether it notifies.
  */
 export const tellOfQuestions = (
   db: PhoneDatabase,
@@ -36,12 +37,16 @@ export const tellOfQuestions = (
           }
         : []
     )
-  // Coach settings (#124) will choose here whether questions notify; until then, they do.
+  const settings = readCoachSettings(db)
   return tell(
     db,
     notifier,
     'question',
     waiting,
-    waiting.map(({ id }) => id)
+    waiting.map(({ id }) => id),
+    {
+      notify: notifies(settings).question,
+      heldUntil: heldUntil(settings, now),
+    }
   )
 }

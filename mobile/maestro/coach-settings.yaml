@@ -1,0 +1,95 @@
+# The Athlete opens the Coach's settings from the account menu, turns off preparing Proposals, sees their Notifications go off and still, turns on the daily reminder, and finds both kept.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: account-menu
+    timeout: 15000
+- tapOn:
+    id: open-coach-settings
+- extendedWaitUntil:
+    visible:
+      id: notify-proposals
+    timeout: 15000
+- takeScreenshot: coach-settings-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: prepare-proposals
+# Another run may have changed them, so each tap makes sure rather than toggles.
+- runFlow:
+    when:
+      visible:
+        id: prepare-proposals
+        checked: true
+    commands:
+      - tapOn:
+          id: prepare-proposals
+- scrollUntilVisible:
+    element:
+      id: notify-proposals
+    direction: UP
+- assertVisible:
+    id: notify-proposals
+    text: '.*Off while the Coach prepares no Proposals.*'
+    enabled: false
+- runFlow:
+    when:
+      visible:
+        id: daily-reminder
+        checked: false
+    commands:
+      - tapOn:
+          id: daily-reminder
+# The phone asks once whether TrainWise may notify.
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn:
+          text: Allow
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: reminder-at
+    timeout: 5000
+- takeScreenshot: coach-settings-changed-${THEME || 'default'}
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: DOWN
+- tapOn: Back to Home
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+    timeout: 15000
+- tapOn:
+    id: account
+- tapOn:
+    id: open-coach-settings
+- extendedWaitUntil:
+    visible:
+      id: reminder-at
+    timeout: 15000
+- assertVisible:
+    id: notify-proposals
+    text: '.*Off while the Coach prepares no Proposals.*'
+    enabled: false
+# Put back as a new Athlete has them, so the other flows see the Coach prepare.
+- scrollUntilVisible:
+    element:
+      id: prepare-proposals
+- tapOn:
+    id: prepare-proposals
+# Scrolled down, the back link sits under the status bar until the list is back at its top.
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: DOWN
+- tapOn:
+    id: daily-reminder
+- tapOn: Back to Home

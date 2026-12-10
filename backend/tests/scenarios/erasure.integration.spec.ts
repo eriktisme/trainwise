@@ -4,6 +4,7 @@ import {
   CommandAnswers,
   type CommandName,
   type CommandPayload,
+  DEFAULT_COACH_SETTINGS,
   ErasedAccount,
 } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
@@ -76,6 +77,10 @@ const everythingOf = async (userId: string, connection: Connection) => {
               gymAccess: false,
             }),
             command('chooseSports', { sports: ['running', 'strength'] }),
+            command('setCoachSettings', {
+              ...DEFAULT_COACH_SETTINGS,
+              dailyReminder: true,
+            }),
             command('addInterruption', {
               id: uuidv7(),
               type: 'surgery',
@@ -100,6 +105,7 @@ const everythingOf = async (userId: string, connection: Connection) => {
     ).json()
   ).answers
   expect(answers.map(({ status }) => status)).toEqual([
+    'accepted',
     'accepted',
     'accepted',
     'accepted',

@@ -9,6 +9,8 @@ interface SwitchRowProps {
   readonly detail?: string
   readonly value: boolean
   readonly onChange: (value: boolean) => void
+  /** Shows the switch dimmed and unchangeable, with `detail` saying why. */
+  readonly disabled?: boolean
   readonly testID?: string
 }
 
@@ -18,6 +20,7 @@ export function SwitchRow({
   detail,
   value,
   onChange,
+  disabled = false,
   testID,
 }: SwitchRowProps) {
   const accent = useCSSVariable('--color-accent')
@@ -27,12 +30,15 @@ export function SwitchRow({
       testID={testID}
       accessibilityRole="switch"
       accessibilityLabel={detail === undefined ? label : `${label}, ${detail}`}
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
       onPress={() => onChange(!value)}
       className="min-h-11 flex-row items-center gap-3 py-2 active:opacity-70"
     >
       <View className="flex-1 gap-0.5">
-        <Text className="font-medium">{label}</Text>
+        <Text className="font-medium" tone={disabled ? 'muted' : undefined}>
+          {label}
+        </Text>
         {detail === undefined ? null : <Text variant="caption">{detail}</Text>}
       </View>
       <View
@@ -41,6 +47,7 @@ export function SwitchRow({
       >
         <Switch
           value={value}
+          disabled={disabled}
           onValueChange={onChange}
           trackColor={{ true: String(accent), false: String(border) }}
         />
