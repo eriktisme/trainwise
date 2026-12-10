@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { AppState, Platform } from 'react-native'
 
-import type { AppPlace, Notifier, Permission } from './proposals'
+import type { AppPlace, Notifier, Permission } from './notice'
 
 // Android shows each channel by name in the app's notification settings.
 const CHANNEL = 'proposals'

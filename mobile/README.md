@@ -22,7 +22,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
-- `src/notifications`, the Notification that tells the Athlete a Proposal waits, described under [Notifications](#notifications).
+- `src/notifications`, the Notifications that tell the Athlete something waits, such as a Proposal, described under [Notifications](#notifications).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -607,7 +607,8 @@ A Notification here is local: the app posts it itself after an Update, because r
   On iOS the system decides when, from how the phone is used, its battery and its signal, often overnight, and not at all when Background App Refresh is off or Low Power Mode is on.
   So a Notification can come hours after TrainWise drafted the Proposal, and opening the app is still the surest way to see one.
   On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
-- **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` records every waiting Proposal of either kind, a change to the plan or a new Threshold, in `told_proposals`, and posts a Notification only for the ones new to that table.
+- **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` records them in `told_notices` under the kind `proposal`, posting a Notification only for the ones new to that table.
+  Another kind of Notification adds its own kind there, its words and the screen it opens, and calls `tell` the same way; the permission, the background task and the tap are shared.
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
   Coach settings will choose there which kinds notify; until then, every kind does.
 - **Asking.** The phone asks whether TrainWise may notify only with the app in front and a Proposal waiting, so the question comes when it means something, never at sign-in.

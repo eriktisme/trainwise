@@ -6,12 +6,8 @@ import { describe, expect, it } from 'vitest'
 
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import {
-  type AppPlace,
-  type Permission,
-  type ProposalNotice,
-  tellOfProposals,
-} from './proposals'
+import type { AppPlace, Notice, Permission } from './notice'
+import { tellOfProposals } from './proposals'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -69,7 +65,7 @@ const update = (
 
 // A phone whose place and permission the spec sets, which records what it was asked to do.
 const phone = (place: AppPlace, permission: Permission) => {
-  const posted: ProposalNotice[] = []
+  const posted: Notice[] = []
   const state = { place, permission, asked: 0 }
   const notifier = {
     place: () => state.place,
@@ -77,7 +73,7 @@ const phone = (place: AppPlace, permission: Permission) => {
     ask: async () => {
       state.asked += 1
     },
-    post: async (notice: ProposalNotice) => {
+    post: async (notice: Notice) => {
       posted.push(notice)
     },
   }

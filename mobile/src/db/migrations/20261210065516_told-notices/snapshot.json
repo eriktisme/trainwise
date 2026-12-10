@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "73a3cc60-6fe7-4ffc-b9ed-cc7ff9b21447",
+  "id": "4d1bb196-2c5e-42f5-a94f-8cf6db0ebe30",
   "prevIds": [
     "d211f56d-f24a-433b-83af-19cd2993ff2e"
   ],
@@ -107,7 +107,7 @@
       "entityType": "tables"
     },
     {
-      "name": "told_proposals",
+      "name": "told_notices",
       "entityType": "tables"
     },
     {
@@ -2033,10 +2033,20 @@
       "entityType": "columns"
     },
     {
-      "table": "told_proposals",
-      "name": "proposal_id",
+      "table": "told_notices",
+      "name": "kind",
       "type": "text",
-      "notNull": false,
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "told_notices",
+      "name": "id",
+      "type": "text",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -2189,6 +2199,16 @@
       "where": null,
       "origin": "manual",
       "entityType": "indexes"
+    },
+    {
+      "table": "told_notices",
+      "name": "told_notices_pk",
+      "columns": [
+        "kind",
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
     },
     {
       "table": "activities",
@@ -2409,15 +2429,6 @@
     {
       "table": "threshold_reminders",
       "name": "threshold_reminders_pk",
-      "columns": [
-        "proposal_id"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
-      "table": "told_proposals",
-      "name": "told_proposals_pk",
       "columns": [
         "proposal_id"
       ],
