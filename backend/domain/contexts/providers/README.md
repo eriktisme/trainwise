@@ -123,7 +123,7 @@ One Athlete's Import takes about a request per 500 Activities, so the daily figu
 - **Last in line.** A background request is given a time only after every request already reserved for the work an Athlete waits on, and that work never counts a background request when it spaces its own, so measuring never pushes an Import's page later.
 - **Its own pace.** The background lane sends at most 2 a second, on top of the 5, so the two together stay well under Intervals.icu's 10.
 - **A share of the day.** It takes at most 1,000 of the 4,000 in any rolling 24 hours, so at least 3,000 stay for the work an Athlete waits on, whatever measuring has left to do.
-  Once the share is spent, measuring waits in the queue until enough of it is a day old, then carries on where it stopped.
+  A measuring message writes only once all its requests are answered, so it starts only when the share has room for all 12 of them; otherwise it waits in the queue until enough of the share is a day old, then carries on where it stopped.
 
 Both lanes count in the same quarter-hour and day windows, so together they never pass the limits above.
 
@@ -273,6 +273,7 @@ So once an Activity is stored, a `measure activities` message works them out fro
 
 A message asks for at most 10 runs' streams, so at most 12 requests, each through the background lane of `IntervalsBudget`, as [the request budget](#the-request-budget) describes, and asks for another message while more wait.
 Its messages travel on a queue of their own, `measuring`, so a Sync or a new Import never waits in the queue behind a message that is measuring.
+That queue hands over one batch at a time, with `max_concurrency` at 1, since the background lane sends only 2 a second, and several consumers at once would book it further ahead than a message waits.
 The `.json` suffix is our reading of the document, which names `{ext}` and says only that `.csv` gives CSV.
 
 - **When.** An Import asks for it once its last page is in, and measuring waits while an Import runs, so the two never share the budget; a Sync of Activities that stored something asks too.
