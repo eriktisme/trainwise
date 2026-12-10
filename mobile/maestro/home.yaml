@@ -34,9 +34,14 @@ appId: dev.trainwise.app
     visible:
       id: activity-facts
     timeout: 15000
-- assertVisible: 'Time, .*'
-- assertVisible: 'Load, .*'
-- assertVisible: What it means
+# A filed Activity shows what was measured; one no Workout stands for asks what it was first, under a one-line summary.
+- runFlow:
+    when:
+      notVisible: What was it\?
+    commands:
+      - assertVisible: 'Time, .*'
+      - assertVisible: 'Load, .*'
+      - assertVisible: What it means
 - tapOn: Back to Home
 # So does any Activity in the list under it.
 - scrollUntilVisible:
