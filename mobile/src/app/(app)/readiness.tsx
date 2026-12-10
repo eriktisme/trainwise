@@ -8,6 +8,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
+import { shownToday } from '@/readiness/describe'
 import { ReadinessDetail } from '@/readiness/readiness-view'
 import {
   READINESS_TABLES,
@@ -70,7 +71,7 @@ export default function ReadinessScreen() {
         readiness={readiness}
         wellness={wellness}
         conditions={conditionOf(training, today)}
-        today={dayOf(today)}
+        today={shownToday(readiness.day, dayOf(today))}
       />
     </Screen>
   )

@@ -341,6 +341,7 @@ const READINESS_ATHLETES: readonly { name: SampleName; label: string }[] = [
   { name: 'novice', label: 'Novice' },
   { name: 'first-weeks', label: 'First weeks' },
   { name: 'no-wellness', label: 'No wellness' },
+  { name: 'checked-in', label: 'Checked in' },
 ]
 const READINESS_WELLNESS = sampleWellness(weekOf(READINESS_TODAY))
 

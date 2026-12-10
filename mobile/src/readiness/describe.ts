@@ -6,7 +6,6 @@ import {
   formatHeartRate,
   formatRecentDay,
   formatTime,
-  formatWeekday,
 } from '@/format/format'
 import { dateOf } from '@/plan/days'
 
@@ -20,7 +19,13 @@ export type Judgement = 'ready' | 'go-easier' | 'easy-only'
 
 export type PartName = 'sleep' | 'resting-heart-rate' | 'hrv' | 'form'
 
-export type Quality = 'today' | 'earlier' | 'missing' | 'short-history'
+/** `other` is a quality a later engine sends that this phone has no words for; it is never counted. */
+export type Quality =
+  | 'today'
+  | 'earlier'
+  | 'missing'
+  | 'short-history'
+  | 'other'
 
 type Position = 'within' | 'above' | 'below'
 
@@ -32,13 +37,6 @@ const PARTS: readonly PartName[] = [
   'resting-heart-rate',
   'hrv',
   'form',
-]
-
-const QUALITIES: readonly string[] = [
-  'today',
-  'earlier',
-  'missing',
-  'short-history',
 ]
 
 export const JUDGEMENT_WORDS: Readonly<Record<Judgement, string>> = {
@@ -69,6 +67,101 @@ const SIDES: Readonly<
   hrv: { below: 'lower', above: 'higher', against: 'below' },
   form: { below: 'more tired', above: 'fresher', against: 'below' },
 }
+
+export type Question =
+  | 'energy'
+  | 'soreness'
+  | 'motivation'
+  | 'perceived-readiness'
+
+// In the order the engine asks them; a question a later engine adds is skipped until the phone has words for it.
+const QUESTIONS: readonly Question[] = [
+  'energy',
+  'soreness',
+  'motivation',
+  'perceived-readiness',
+]
+
+const QUESTION_NAMES: Readonly<Record<Question, string>> = {
+  energy: 'Energy',
+  soreness: 'Soreness',
+  motivation: 'Motivation',
+  'perceived-readiness': 'How ready you feel',
+}
+
+// The Athlete's own answer in their words, never as something measured.
+const SAID: Readonly<Record<Question, Readonly<Record<string, string>>>> = {
+  energy: {
+    worse: 'You said your energy is lower than usual',
+    usual: 'You said your energy is as usual',
+    better: 'You said your energy is higher than usual',
+  },
+  soreness: {
+    worse: 'You said you are more sore than usual',
+    'it-hurts': 'You said something hurts',
+    usual: 'You said you are as sore as usual',
+    better: 'You said you are less sore than usual',
+  },
+  motivation: {
+    worse: 'You said you feel less motivated than usual',
+    usual: 'You said you feel as motivated as usual',
+    better: 'You said you feel more motivated than usual',
+  },
+  'perceived-readiness': {
+    worse: 'You said you feel worse than usual',
+    usual: 'You said you feel as you usually do',
+    better: 'You said you feel better than usual',
+  },
+}
+
+const BRIEF: Readonly<Record<string, string>> = {
+  worse: 'you said worse',
+  'it-hurts': 'you said it hurts',
+  usual: 'you said usual',
+  better: 'you said better',
+}
+
+const FELT_WORSE: ReadonlySet<string> = new Set(['worse', 'it-hurts'])
+
+export interface AnswerView {
+  readonly question: Question
+  readonly name: string
+  /** "You said your energy is lower than usual", as the Athlete answered. */
+  readonly said: string
+  /** Home's word for it, such as "you said worse". */
+  readonly brief: string
+  /** Whether it counted against today, which it does only beside a part measured off. */
+  readonly counted: boolean
+}
+
+const isQuestion = (part: string): part is Question =>
+  (QUESTIONS as readonly string[]).includes(part)
+
+/** The Athlete's Check-in answers among the parts, in the order asked, each in their own words. */
+export const answerViews = (
+  parts: readonly ReadinessPart[],
+  reasons: readonly {
+    readonly code: string
+    readonly params: Readonly<Record<string, string | number>>
+  }[]
+): AnswerView[] =>
+  QUESTIONS.flatMap((question) => {
+    const answer = parts.find((each) => each.part === question)?.answer
+    const said = answer === undefined ? undefined : SAID[question][answer]
+    if (answer === undefined || said === undefined) return []
+    return [
+      {
+        question,
+        name: QUESTION_NAMES[question],
+        said,
+        brief: BRIEF[answer] ?? 'you said usual',
+        counted: reasons.some(
+          ({ code, params }) =>
+            code === 'felt-worse' && params.part === question
+        ),
+      },
+    ]
+  })
 
 export const UNWELL =
   'If you feel unwell, ease off and take time off until you feel better.'
@@ -117,9 +210,9 @@ export interface PartView {
   readonly usual?: string
   /** "Higher than usual", "Within your usual range", or why it is not counted. */
   readonly words: string
-  /** The one word Home's grid shows, such as "higher", "usual", "Tuesday" or "9 more days". */
+  /** Home's word for it, such as "higher, counts", "usual", "Tuesday" or "9 more days". */
   readonly brief: string
-  /** Whether the part counts against today: measured today, off on its less-recovered side. */
+  /** Whether the part counts against today: judged, measured today, off on its less-recovered side. */
   readonly against: boolean
   /** The arrow beside a position, or undefined when it sits within its range or is not counted. */
   readonly arrow?: 'up' | 'down'
@@ -129,33 +222,55 @@ export interface PartView {
   readonly label: string
 }
 
-const sourceOf = (part: ReadinessPart, name: PartName, today: string) => {
+/** "today" and "yesterday" in a sentence, and a weekday or a date as it is. */
+export const recentDay = (day: string, today: string): string => {
+  const said = formatRecentDay(dateOf(day), dateOf(today))
+  return said === 'Today' || said === 'Yesterday' ? said.toLowerCase() : said
+}
+
+/** "this morning", "yesterday morning" or "Monday morning": the morning Readiness was judged. */
+export const morningOf = (day: string, today: string): string =>
+  day === today ? 'this morning' : `${recentDay(day, today)} morning`
+
+/** The day the phone shows Readiness against: today, or Readiness's own day when the phone's clock is behind it. */
+export const shownToday = (day: string, today: string): string =>
+  day > today ? day : today
+
+const sourceOf = (
+  part: ReadinessPart,
+  name: PartName,
+  day: string,
+  today: string
+) => {
   if (name === 'form')
     return 'Worked out by TrainWise from your Activities, as you woke'
   const from = `From ${providerName(part.provider ?? '')}`
   if (part.quality === 'earlier' && part.on !== null)
-    return `${from}, ${formatRecentDay(dateOf(part.on), dateOf(today)).toLowerCase()}`
+    return `${from}, ${recentDay(part.on, today)}`
+  if (day !== today) return `${from}, for ${morningOf(day, today)}`
   return `${from}, ${name === 'sleep' ? 'last night' : 'this morning'}`
 }
 
 const partView = (
   part: ReadinessPart,
   name: PartName,
-  today: string
+  { day, today, judged }: { day: string; today: string; judged: boolean }
 ): PartView => {
   const title = NAMES[name]
-  const quality = part.quality as Quality
-  if (part.value === null || quality === 'missing') {
+  const quality = part.quality
+  if (quality === 'missing' || part.value === null) {
     const words =
-      name === 'hrv'
-        ? 'No HRV in the last week. Not every watch measures it, so Readiness works from the other parts.'
-        : name === 'form'
-          ? 'No Activities yet to work Form out from.'
-          : `No ${title.toLowerCase()} in the last week.`
+      quality !== 'missing'
+        ? `Not counted ${morningOf(day, today)}.`
+        : name === 'hrv'
+          ? 'No HRV in the last week. Not every watch measures it, so Readiness works from the other parts.'
+          : name === 'form'
+            ? 'No Activities yet to work Form out from.'
+            : `No ${title.toLowerCase()} in the last week.`
     return {
       part: name,
       name: title,
-      quality: 'missing',
+      quality: quality === 'missing' ? 'missing' : 'other',
       words,
       brief: 'none',
       against: false,
@@ -164,29 +279,20 @@ const partView = (
     }
   }
   const value = formatPartValue(name, part.value)
-  const source = sourceOf(part, name, today)
-  if (quality === 'short-history' || part.usualRange === null) {
-    const days =
-      part.moreDays === 1 ? '1 more day' : `${part.moreDays} more days`
-    const words = `Your usual range needs ${days} of values, so it is not counted yet.`
-    return {
-      part: name,
-      name: title,
-      quality: 'short-history',
-      value,
-      words,
-      brief: days,
-      against: false,
-      source,
-      label: `${title} ${value}. ${words}`,
-    }
-  }
-  const { low, high } = part.usualRange
-  const usual = `Usual ${formatUsualRange(name, low, high)}`
-  const bar = { low, high, value: part.value }
+  const source = sourceOf(part, name, day, today)
+  const range = part.usualRange
+  const usual =
+    range === null
+      ? undefined
+      : `Usual ${formatUsualRange(name, range.low, range.high)}`
+  const bar =
+    range === null
+      ? undefined
+      : { low: range.low, high: range.high, value: part.value }
+  // Before the history check, so an earlier value always keeps its day.
   if (quality === 'earlier' && part.on !== null) {
-    const day = formatWeekday(dateOf(part.on))
-    const words = `From ${day}. Only this morning’s values count.`
+    const on = recentDay(part.on, today)
+    const words = `From ${on}. Only ${morningOf(day, today)}’s values count.`
     return {
       part: name,
       name: title,
@@ -195,10 +301,41 @@ const partView = (
       bar,
       usual,
       words,
-      brief: day,
+      brief: on,
       against: false,
       source,
-      label: `${title} ${value}, from ${day}, not counted today. ${usual}.`,
+      label:
+        `${title} ${value}, from ${on}, not counted. ${usual ?? ''}`.trim(),
+    }
+  }
+  if (quality === 'short-history' || range === null) {
+    const days =
+      part.moreDays === 1 ? '1 more day' : `${part.moreDays} more days`
+    const words = `Your usual range needs ${days} of values, so it is not counted yet.`
+    return {
+      part: name,
+      name: title,
+      quality: quality === 'short-history' ? 'short-history' : 'other',
+      value,
+      words,
+      brief: days,
+      against: false,
+      source,
+      label: `${title} ${value}. ${words}`,
+    }
+  }
+  if (quality !== 'today') {
+    const words = `Not counted ${morningOf(day, today)}.`
+    return {
+      part: name,
+      name: title,
+      quality: 'other',
+      value,
+      words,
+      brief: 'not counted',
+      against: false,
+      source,
+      label: `${title} ${value}. ${words}`,
     }
   }
   const position = (part.position ?? 'within') as Position
@@ -208,6 +345,8 @@ const partView = (
     word === undefined
       ? 'Within your usual range'
       : `${word[0]?.toUpperCase()}${word.slice(1)} than usual`
+  // With no judgement nothing counts, so a part off still reads as neutral.
+  const against = judged && position === side.against
   return {
     part: name,
     name: title,
@@ -216,12 +355,12 @@ const partView = (
     bar,
     usual,
     words,
-    brief: word ?? 'usual',
-    against: position === side.against,
+    brief: against ? `${word}, counts` : (word ?? 'usual'),
+    against,
     arrow:
       position === 'within' ? undefined : position === 'above' ? 'up' : 'down',
     source,
-    label: `${title} ${value}, ${words.toLowerCase()}. ${usual}.`,
+    label: `${title} ${value}, ${words.toLowerCase()}${against ? ', counts against the day' : ''}. ${usual}`,
   }
 }
 
@@ -231,13 +370,11 @@ const isPart = (part: string): part is PartName =>
 /** Every part the phone knows, in the screen's order. */
 export const partViews = (
   parts: readonly ReadinessPart[],
-  today: string
+  context: { day: string; today: string; judged: boolean }
 ): PartView[] =>
   PARTS.flatMap((name) => {
     const part = parts.find((each) => each.part === name)
-    return part === undefined || !QUALITIES.includes(part.quality)
-      ? []
-      : [partView(part, name, today)]
+    return part === undefined ? [] : [partView(part, name, context)]
   })
 
 interface Reason {
@@ -257,7 +394,16 @@ const sideWord = (part: PartName, position: unknown) =>
       : SIDES[part].against
   ]
 
-/** Each reason in a sentence; a held part's sentence takes in how far off it is today. */
+const KNOWN_REASONS: ReadonlySet<string> = new Set([
+  'off',
+  'far-off',
+  'held-off',
+  'felt-worse',
+  'rest-if-unwell',
+  'too-little-to-judge',
+])
+
+/** Each measured reason in a sentence; a held part's sentence takes in how far off it is today. */
 export const reasonLines = (reasons: readonly Reason[]): string[] => {
   const held = new Map<PartName, number>()
   const far = new Set<PartName>()
@@ -272,20 +418,22 @@ export const reasonLines = (reasons: readonly Reason[]): string[] => {
     const part = String(params.part)
     if (!isPart(part)) continue
     const verb = part === 'sleep' ? 'was' : 'is'
-    const side = sideWord(part, params.position)
     // Held and far off only ever on the side that counts against today.
     const against = SIDES[part].against
+    const edge = `well ${against} its usual range`
     if (code === 'held-off')
       lines.push(
-        `${subject(part)} has been ${SIDES[part][against]} than usual for ${held.get(part) ?? 3} days${far.has(part) ? `, well ${against} it today` : ''}.`
+        `${subject(part)} has been ${SIDES[part][against]} than usual for ${held.get(part) ?? 3} days${far.has(part) ? `, and is ${edge} today` : ''}.`
       )
     else if (held.has(part)) continue
     else if (code === 'far-off')
       lines.push(
-        `${subject(part)} ${verb} well ${params.position === 'above' ? 'above' : params.position === 'below' ? 'below' : against} its usual range.`
+        `${subject(part)} ${verb} well ${params.position === 'above' || params.position === 'below' ? params.position : against} its usual range.`
       )
     else if (code === 'off')
-      lines.push(`${subject(part)} ${verb} ${side} than usual.`)
+      lines.push(
+        `${subject(part)} ${verb} ${sideWord(part, params.position)} than usual.`
+      )
   }
   return lines
 }
@@ -300,17 +448,22 @@ export type ReadinessView =
       /** Set when a part is held off: easing off and time off, never an illness. */
       readonly unwell?: string
       readonly parts: readonly PartView[]
+      readonly answers: readonly AnswerView[]
     }
   | {
       /** No sleep, resting heart rate or HRV at all, so the Athlete needs a source. */
       readonly kind: 'needs-wellness'
       readonly parts: readonly PartView[]
+      readonly answers: readonly AnswerView[]
     }
   | {
       readonly kind: 'too-little'
       /** How many more days the soonest Usual Range needs, when one is on its way. */
       readonly moreDays?: number
+      /** The Wellness parts the watch sends, in words, such as "sleep and resting heart rate". */
+      readonly sends: string
       readonly parts: readonly PartView[]
+      readonly answers: readonly AnswerView[]
     }
 
 const WELLNESS_PARTS: readonly PartName[] = [
@@ -319,21 +472,56 @@ const WELLNESS_PARTS: readonly PartName[] = [
   'hrv',
 ]
 
-/** What the Readiness on the phone says, part by part, on `today`, the phone's YYYY-MM-DD. */
+const listed = (names: readonly string[]): string =>
+  names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+
+/**
+ * What the Readiness on the phone says, part by part. `today` is the phone's
+ * YYYY-MM-DD, or Readiness's own day when that is later, as `shownToday` gives.
+ */
 export const describeReadiness = (
   readiness: {
+    readonly day: string
     readonly judgement: string | null
     readonly reasons: readonly Reason[]
     readonly parts: readonly ReadinessPart[]
   },
   today: string
 ): ReadinessView => {
-  const parts = partViews(readiness.parts, today)
-  const { judgement } = readiness
-  if (judgement !== null && JUDGEMENTS.includes(judgement)) {
+  const { judgement, day } = readiness
+  const judged = judgement !== null && JUDGEMENTS.includes(judgement)
+  const parts = partViews(readiness.parts, { day, today, judged })
+  const answers = answerViews(readiness.parts, readiness.reasons)
+  if (judged) {
     const known = judgement as Judgement
-    const reasons = reasonLines(readiness.reasons)
+    const felt = answers.filter(({ counted }) => counted)
+    // How the Athlete feels counts once, however many answers say so, and only beside a part measured off.
+    const feltLine =
+      felt.length === 0
+        ? []
+        : [
+            `${felt.map(({ said }, index) => (index === 0 ? said : said.replace(/^You said /, ''))).join(', and ')}, which counts once, beside what was measured.`,
+          ]
+    const unknown =
+      known !== 'ready' &&
+      readiness.reasons.some(({ code }) => !KNOWN_REASONS.has(code))
+        ? ['Another sign counted too, which a newer version of the app shows.']
+        : []
+    const reasons = [...reasonLines(readiness.reasons), ...feltLine, ...unknown]
     const anyAgainst = parts.some((part) => part.against)
+    const worseAlone =
+      felt.length === 0 &&
+      readiness.parts.some(
+        ({ part, answer }) =>
+          isQuestion(part) && answer !== undefined && FELT_WORSE.has(answer)
+      )
+    const aloneLine = worseAlone
+      ? [
+          'How you said you feel counts only beside something measured off, so it does not change the day on its own.',
+        ]
+      : []
     return {
       kind: 'judged',
       judgement: known,
@@ -343,17 +531,25 @@ export const describeReadiness = (
         known !== 'ready'
           ? reasons
           : anyAgainst
-            ? [...reasons, 'One sign alone does not change the day.']
-            : ['Nothing measured this morning counts against today.'],
+            ? [
+                ...reasons,
+                'One sign alone does not change the day.',
+                ...aloneLine,
+              ]
+            : [
+                `Nothing measured ${morningOf(day, today)} counts against the day.`,
+                ...aloneLine,
+              ],
       unwell: readiness.reasons.some(({ code }) => code === 'rest-if-unwell')
         ? UNWELL
         : undefined,
       parts,
+      answers,
     }
   }
   const wellness = parts.filter(({ part }) => WELLNESS_PARTS.includes(part))
   if (wellness.every(({ quality }) => quality === 'missing'))
-    return { kind: 'needs-wellness', parts }
+    return { kind: 'needs-wellness', parts, answers }
   const waits = readiness.parts
     .filter(
       ({ part, quality }) =>
@@ -363,31 +559,40 @@ export const describeReadiness = (
   return {
     kind: 'too-little',
     moreDays: waits.length === 0 ? undefined : Math.min(...waits),
+    sends: listed(
+      wellness
+        .filter(({ quality }) => quality !== 'missing')
+        .map(({ part, name }) => (part === 'hrv' ? name : name.toLowerCase()))
+    ),
     parts,
+    answers,
   }
 }
 
 /** "this morning" for today's Readiness, else the day it is from, such as "yesterday" or "Monday". */
 export const readinessDay = (day: string, today: string): string =>
-  day === today
-    ? 'this morning'
-    : formatRecentDay(dateOf(day), dateOf(today)).toLowerCase()
+  day === today ? 'this morning' : recentDay(day, today)
 
-/** "Worked out at 06:40 this morning", or "on Monday" for an earlier day's. */
+/** "Worked out at 06:40 this morning", "… yesterday", or "… on Monday" for an earlier day's. */
 export const workedOutLine = (
   workedOutAt: Date,
   day: string,
   today: string
 ): string => {
   const when = readinessDay(day, today)
-  return `Worked out at ${formatTime(workedOutAt)} ${day === today || when === 'yesterday' ? when : `on ${when[0]?.toUpperCase()}${when.slice(1)}`}`
+  const said = day === today || when === 'yesterday' ? when : `on ${when}`
+  return `Worked out at ${formatTime(workedOutAt)} ${said}`
 }
 
-/** The screen's three groups, so it is plain which parts made the judgement. */
-export const groupParts = (parts: readonly PartView[]) => ({
+/**
+ * The screen's groups, so it is plain which parts made the judgement; with
+ * no judgement, nothing counted, so the measured parts stand together.
+ */
+export const groupParts = (parts: readonly PartView[], judged: boolean) => ({
   against: parts.filter(({ against }) => against),
-  usual: parts.filter(
-    ({ quality, against }) => quality === 'today' && !against
-  ),
+  usual: judged
+    ? parts.filter(({ quality, against }) => quality === 'today' && !against)
+    : [],
+  measured: judged ? [] : parts.filter(({ quality }) => quality === 'today'),
   notCounted: parts.filter(({ quality }) => quality !== 'today'),
 })

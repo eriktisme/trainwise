@@ -10,8 +10,10 @@ import { RangeBar } from '@/ui/range-bar'
 import { Text } from '@/ui/text'
 
 import {
+  type AnswerView,
   describeReadiness,
   groupParts,
+  morningOf,
   type PartView,
   readinessDay,
   workedOutLine,
@@ -56,7 +58,7 @@ function PartWeek({
           summary={
             part.usual === undefined
               ? 'Each morning’s value, as it arrived.'
-              : `Each morning’s value against today’s usual range, ${part.usual.slice(6)}.`
+              : 'Each morning’s value, against the usual range it was judged with.'
           }
           chart={
             <WeekChart days={days} low={part.bar?.low} high={part.bar?.high} />
@@ -143,6 +145,36 @@ function Part({
   )
 }
 
+/** The Athlete's own Check-in answers, in their words, never as a measurement. */
+function Answers({ answers }: { readonly answers: readonly AnswerView[] }) {
+  if (answers.length === 0) return null
+  return (
+    <View testID="readiness-answers" className="gap-3">
+      <Text variant="heading">What you said</Text>
+      {answers.map(({ question, name, said, counted }) => (
+        <View
+          key={question}
+          accessible
+          accessibilityLabel={`${name}: ${said}${counted ? ', which counts against the day' : ''}`}
+          className="gap-0.5 border-t border-border pt-3"
+        >
+          <NativeText className="font-sans text-lg font-semibold text-foreground">
+            {name}
+          </NativeText>
+          <Text>{`${said}.`}</Text>
+          <NativeText
+            className={`font-sans text-sm ${counted ? 'font-semibold text-caution' : 'text-muted'}`}
+          >
+            {counted
+              ? 'Counts once, beside what was measured'
+              : 'Counts only beside something measured off'}
+          </NativeText>
+        </View>
+      ))}
+    </View>
+  )
+}
+
 function Group({
   title,
   parts,
@@ -186,8 +218,9 @@ export function ReadinessDetail({
   readonly today: string
 }) {
   const view = describeReadiness(readiness, today)
-  const earlier = readiness.day !== today
-  const groups = groupParts(view.parts)
+  const earlier = readiness.day < today
+  const morning = morningOf(readiness.day, today)
+  const groups = groupParts(view.parts, view.kind === 'judged')
   const weeks = (part: PartView): readonly WeekDay[] => {
     if (part.part === 'form') return formWeek(conditions, readiness.day, today)
     const source = readiness.parts.find(
@@ -273,6 +306,12 @@ export function ReadinessDetail({
         parts={groups.usual}
         weeks={weeks}
       />
+      <Group
+        title={`Measured ${morning}`}
+        parts={groups.measured}
+        weeks={weeks}
+      />
+      <Answers answers={view.answers} />
       <Group
         title={earlier ? 'Not counted' : 'Not counted today'}
         parts={groups.notCounted}

@@ -84,7 +84,7 @@ export function WeekChart({
             fill={colors.muted}
             textAnchor="middle"
           >
-            {day.label.slice(0, 3)}
+            {day.short}
           </SvgText>
         ))}
         {days.map((day, index) =>

@@ -56,6 +56,7 @@ export type SampleName =
   | 'novice'
   | 'first-weeks'
   | 'no-wellness'
+  | 'checked-in'
 
 /** Each made-up Athlete's Readiness on `day`, and on `earlier` for a value from an earlier day. */
 export const sampleReadiness = (
@@ -165,6 +166,33 @@ export const sampleReadiness = (
         value: -7.7,
         on: day,
         moreDays: 11,
+      }),
+    ],
+  },
+  'checked-in': {
+    day,
+    workedOutAt: at(day, '07:12'),
+    judgement: 'go-easier',
+    reasons: [
+      { code: 'off', params: { part: 'sleep', position: 'below' } },
+      { code: 'felt-worse', params: { part: 'energy' } },
+    ],
+    parts: [
+      today('sleep', day, 5.6 * HOUR, 6.2 * HOUR, 8.2 * HOUR, 'below'),
+      today('resting-heart-rate', day, 47, 44, 49, 'within'),
+      today('hrv', day, 68, 63, 76.8, 'within'),
+      today('form', day, -20, -29.1, -17.9, 'within'),
+      part('energy', {
+        quality: 'today',
+        provider: null,
+        on: day,
+        answer: 'worse',
+      }),
+      part('motivation', {
+        quality: 'today',
+        provider: null,
+        on: day,
+        answer: 'usual',
       }),
     ],
   },

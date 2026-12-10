@@ -9,9 +9,10 @@ import { Text } from '@/ui/text'
 
 import {
   describeReadiness,
-  type PartView,
+  morningOf,
   readinessDay,
   type ReadinessView,
+  shownToday,
 } from './describe'
 import { READINESS_TABLES, readReadiness, type ReadinessRow } from './rows'
 
@@ -20,13 +21,27 @@ export function HomeReadiness({ today }: { readonly today: Date }) {
   const on = useReadinessOn()
   const readiness = useLiveQuery(readReadiness, READINESS_TABLES)
   if (!on || readiness === undefined) return null
-  return <ReadinessCard readiness={readiness} today={dayOf(today)} />
+  return (
+    <ReadinessCard
+      readiness={readiness}
+      today={shownToday(readiness.day, dayOf(today))}
+    />
+  )
 }
 
 const capitalised = (text: string) =>
   `${text[0]?.toUpperCase() ?? ''}${text.slice(1)}`
 
-function PartBrief({ part }: { readonly part: PartView }) {
+function PartBrief({
+  part,
+}: {
+  readonly part: {
+    readonly name: string
+    readonly brief: string
+    readonly against?: boolean
+    readonly arrow?: 'up' | 'down'
+  }
+}) {
   const tone = part.against ? 'text-caution font-semibold' : 'text-muted'
   return (
     <View className="min-w-28 flex-1">
@@ -49,7 +64,7 @@ function PartBrief({ part }: { readonly part: PartView }) {
   )
 }
 
-const lead = (view: ReadinessView, earlier: boolean) => {
+const lead = (view: ReadinessView, earlier: boolean, morning: string) => {
   if (view.kind === 'needs-wellness')
     return {
       title: 'Readiness needs your sleep, resting heart rate or HRV',
@@ -60,8 +75,8 @@ const lead = (view: ReadinessView, earlier: boolean) => {
       title: 'Too little to judge yet',
       body:
         view.moreDays === undefined
-          ? 'Nothing was measured this morning against your usual range, so today is not judged.'
-          : `Your watch sends sleep, resting heart rate and HRV. TrainWise needs ${view.moreDays === 1 ? '1 more day' : `${view.moreDays} more days`} of them to know what is usual for you.`,
+          ? `Nothing was measured ${morning} against your usual range, so the day is not judged.`
+          : `Your watch sends ${view.sends}. TrainWise needs ${view.moreDays === 1 ? '1 more day' : `${view.moreDays} more days`} of them to know what is usual for you.`,
     }
   return {
     title: view.word,
@@ -84,9 +99,9 @@ export function ReadinessCard({
   readonly today: string
 }) {
   const view = describeReadiness(readiness, today)
-  const earlier = readiness.day !== today
+  const earlier = readiness.day < today
   const day = readinessDay(readiness.day, today)
-  const { title, body } = lead(view, earlier)
+  const { title, body } = lead(view, earlier, morningOf(readiness.day, today))
   const heading =
     view.kind === 'judged' && earlier
       ? `${capitalised(day)}: ${title.toLowerCase()}`
@@ -99,16 +114,32 @@ export function ReadinessCard({
       : view.kind === 'judged'
         ? 'Why'
         : 'What it has so far'
-  const parts =
+  const briefs =
     view.kind === 'judged' && !earlier
-      ? view.parts.map((part) => `${part.name}, ${part.brief}`).join('. ')
-      : ''
+      ? [
+          ...view.parts,
+          ...view.answers.map(({ name, brief, counted }) => ({
+            name,
+            brief: counted ? `${brief}, counts` : brief,
+            against: counted,
+            arrow: undefined,
+          })),
+        ]
+      : []
+  const parts = briefs
+    .map(({ name, brief, against }) =>
+      against
+        ? `${name}, ${brief.replace(', counts', '')}, counts against the day`
+        : `${name}, ${brief}`
+    )
+    .join('. ')
   return (
     <Pressable
       testID="home-readiness"
       accessibilityRole="button"
       accessibilityLabel={[`Readiness, ${day}`, heading, body, parts]
         .filter(Boolean)
+        .map((line) => line.replace(/\.$/, ''))
         .join('. ')}
       accessibilityHint={
         needs
@@ -149,8 +180,8 @@ export function ReadinessCard({
       </View>
       {view.kind === 'judged' && !earlier ? (
         <View className="flex-row flex-wrap gap-x-3 gap-y-2">
-          {view.parts.map((part) => (
-            <PartBrief key={part.part} part={part} />
+          {briefs.map((part) => (
+            <PartBrief key={part.name} part={part} />
           ))}
         </View>
       ) : null}
