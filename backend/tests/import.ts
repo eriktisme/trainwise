@@ -173,7 +173,7 @@ export const importHarness = async ({ retries = 3 } = {}) => {
             }
           },
         },
-        record: async (activities) => {
+        record: async (_account, activities) => {
           if (failing.record !== undefined) throw failing.record(activities)
           let added = 0
           for (const activity of activities)

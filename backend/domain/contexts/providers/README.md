@@ -38,7 +38,8 @@ sequenceDiagram
 - **Retries.** Intervals.icu takes each code once, so a retried `PUT` whose first answer was lost finds the Connection the first one made and answers connected again.
 - **Connecting again** replaces the Connection, as Intervals.icu replaces its token on each new approval.
   Connecting to another Intervals.icu account removes every Activity the old one sent, in the same transaction, so the phone's next Update removes them too, and the new account's Import brings its own.
-  Disconnecting first forgets which account it was, so connecting another account after that keeps the old Activities for now.
+  Each Activity keeps which account sent it, so this holds when the Athlete disconnected in between too, while connecting the same account again keeps them.
+  An Activity stored before it kept its account is marked as the Connection's when that Connection is disconnected or replaced, the last moment TrainWise knows which account it was.
 
 ## Importing history
 
@@ -298,7 +299,7 @@ sequenceDiagram
   Its key is its day and its Goal Event, such as `2026-12-09/race-{id}`, so a race never shifts the places of that day's runs and rides, and a changed Priority or name updates it in place.
 - **The format.** Each Workout becomes an event in Intervals.icu's `EventEx` shape, from its [OpenAPI document](https://intervals.icu/api/v1/docs): category `WORKOUT`, `start_date_local` at the start of its day, type `Run` or `Ride`, its name, `moving_time`, and its steps as `description`, in the text syntax of Intervals.icu's [Workout Builder Syntax Quick Guide](https://forum.intervals.icu/t/workout-builder-syntax-quick-guide/123701), which Intervals.icu turns into the steps the watch shows.
   A ride's targets are watts, such as `- Work 8m 238-263w`, a run's a pace per kilometre, such as `- Work 8m 4:05/km-4:18/km Pace`, and where TrainWise knows neither, the heart-rate Zone, such as `Z4 HR`, since the guide documents no target in beats per minute; a step with no target at all is sent by time alone.
-  Repeats are a `Main set 3x` block.
+  Repeats are a block such as `Main set 3x`, which Intervals.icu repeats whole, recovery included, so a set of 4 with a recovery is a `Main set 3x` block of work and recovery followed by the last work step alone, and the watch shows 3 recoveries, only between the work, as the plan's minutes count them.
 - **Once each.** Each event carries an `external_id` made from the Athlete and the Workout's [key](../planning/README.md), `keyedWorkoutsOf`, its day and its place among that day's runs and rides, such as `trainwise:{athlete}:2026-12-09/0`.
   `createMultipleEvents` with `upsert=true` updates the event this OAuth app made with the same `external_id` rather than adding one, so sending again after a lost answer, a retry or a reconnect never makes a duplicate.
   One Intervals.icu account may be connected to several Athletes, so the Athlete's ID keeps each one's events apart.
@@ -337,7 +338,7 @@ Its public API is described by its [OpenAPI document](https://developers.hevy.co
 - **Connecting.** Hevy has no OAuth: the Athlete copies an API key from Hevy's settings and pastes it into the app, which sends it with `PUT /v1/providers/hevy`.
   The API checks it with `GET /v1/user/info` before it stores anything, seals it as it [seals a token](#sealing-tokens), and keeps the account's ID as `provider_athlete_id`.
   A key Hevy refuses answers 409 `refused`, and Hevy not answering 502 `unavailable`; the key never reaches a log line or a refusal, which `no-token-leaks.spec.ts` proves.
-  Connecting a different Hevy account removes the Activities and routine IDs of the one before.
+  Connecting a different Hevy account removes the Activities and routine IDs of the one before; its Activities go even when the Athlete disconnected in between, as with [Intervals.icu](#connecting).
 - **What is sent.** The next two strength Workouts of the approved Season Plan, from the same first day as [Sending Workouts to the watch](#sending-workouts-to-the-watch), each as a routine in a folder named `TrainWise`.
   Two, because a free Hevy account holds 4 routines in all, and the Athlete may keep their own.
   Each routine is named by its day and template, such as `Tue 15 Dec · Strength maintenance`, and each exercise carries its Hevy exercise template, sets with reps or seconds, rest, and the planned kilograms, or a note to pick a weight that leaves a number of reps in reserve.

@@ -8,6 +8,7 @@ import {
 
 import type { localClerk } from '@/tests/clerk'
 import { approveAt } from '@/tests/intervals'
+import { PATIENCE_MS } from '@/tests/jobs'
 
 type Clerk = Awaited<ReturnType<typeof localClerk>>
 
@@ -83,7 +84,7 @@ export const importing = (environment: TestEnvironment, clerk: Clerk) => {
   /** Waits for the Import's Workflow to end, a positive signal before asserting what it did not do. */
   const importEnded = async (
     connection: { athleteId: string; connectedAt: Date },
-    timeoutMs = 5000
+    timeoutMs = PATIENCE_MS
   ): Promise<string> => {
     const deadline = performance.now() + timeoutMs
     for (;;) {
@@ -100,7 +101,7 @@ export const importing = (environment: TestEnvironment, clerk: Clerk) => {
   }
 
   /** Waits until the fake holds a request for a page, so the Import is part-way. */
-  const pageHeld = async (timeoutMs = 5000): Promise<void> => {
+  const pageHeld = async (timeoutMs = PATIENCE_MS): Promise<void> => {
     const deadline = performance.now() + timeoutMs
     while ((await fake('/_fake/activities/requests')).held !== 1) {
       if (performance.now() > deadline) throw new Error('No page was held.')

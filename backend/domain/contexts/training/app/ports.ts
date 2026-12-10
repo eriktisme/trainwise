@@ -1,4 +1,5 @@
 import type {
+  ActivitySource,
   ActivityToMeasure,
   MeasuredActivity,
   NewActivity,
@@ -13,7 +14,7 @@ export interface AthletesActivities {
   readonly record: (activities: readonly NewActivity[]) => Promise<number>
   /** Adds an Activity from a Provider, or replaces the one stored under its ID there, and answers how many were new or changed. */
   readonly recordFrom: (
-    provider: string,
+    source: ActivitySource,
     activities: readonly ProviderActivity[],
     options?: {
       /** Skips one removed at a place in the Update after this, so a fetch begun before the removal never brings it back. */
@@ -25,8 +26,10 @@ export interface AthletesActivities {
     provider: string,
     providerActivityIds: readonly string[]
   ) => Promise<number>
-  /** Removes every Activity from the Provider, and answers how many there were. */
-  readonly removeEveryOneFrom: (provider: string) => Promise<number>
+  /** Removes the Provider's Activities from any other account, and answers how many there were; one whose account is unknown stays. */
+  readonly removeOtherAccounts: (source: ActivitySource) => Promise<number>
+  /** Marks the Provider's Activities stored before their account was kept as this account's. */
+  readonly claimUnknown: (source: ActivitySource) => Promise<void>
   /** The last place in the Athlete's Update handed out so far. */
   readonly position: () => Promise<number>
   /** Numbers rows written without a place, such as by a Worker on older code. */

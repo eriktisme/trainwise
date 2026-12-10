@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
+import { PATIENCE_MS } from '@/tests/jobs'
+
 /*
  * A stand-in for Sentry: a server on loopback that keeps every error event a
  * Worker sends, so a test reads what would have left for Sentry without
@@ -62,7 +64,7 @@ export const localSentry = async (): Promise<LocalSentry> => {
   const { port } = server.address() as AddressInfo
   return {
     dsn: `http://localonly@127.0.0.1:${port}/1`,
-    nextEvent: (timeoutMs = 5000) => {
+    nextEvent: (timeoutMs = PATIENCE_MS) => {
       const first = received.shift()
       if (first !== undefined) return Promise.resolve(first)
       return new Promise((resolve, reject) => {

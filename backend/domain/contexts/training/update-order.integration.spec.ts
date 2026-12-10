@@ -19,7 +19,7 @@ import {
 import { migratedDatabase } from '@/tests/database'
 import { waitForRows } from '@/tests/jobs'
 
-const PROVIDER = 'intervals.icu'
+const PROVIDER = { provider: 'intervals.icu', account: 'i100001' }
 
 let environment: TestEnvironment
 let ownerUrl: string
@@ -131,7 +131,7 @@ describe("an Athlete's Update", () => {
       ])
     )
     await asAthlete((athlete) =>
-      removeActivitiesFrom(athlete, PROVIDER, ['i2'])
+      removeActivitiesFrom(athlete, PROVIDER.provider, ['i2'])
     )
     const next = await readAfter(user, held.position)
 
@@ -150,7 +150,7 @@ describe("an Athlete's Update", () => {
     )
     const fetchBegan = await asAthlete(updatePositionOf)
     await asAthlete((athlete) =>
-      removeActivitiesFrom(athlete, PROVIDER, ['i1'])
+      removeActivitiesFrom(athlete, PROVIDER.provider, ['i1'])
     )
 
     const late = await asAthlete((athlete) =>

@@ -1,0 +1,1 @@
+ALTER TABLE "training"."activities" ADD COLUMN "provider_account" text;

@@ -35,6 +35,31 @@ const workout = (
   reasons: [],
 })
 
+// Expands the text the way Intervals.icu's Workout Builder does: a line ending in `Nx` repeats the steps under it until an empty line.
+const asTheWatchShows = (text: string) => {
+  const steps: { cue: string; minutes: number }[] = []
+  let block: { times: number; steps: typeof steps } | null = null
+  const close = () => {
+    if (block !== null)
+      for (let i = 0; i < block.times; i += 1) steps.push(...block.steps)
+    block = null
+  }
+  for (const line of text.split('\n')) {
+    const times = /(\d+)x$/.exec(line)?.[1]
+    const parsed = /^- (\w+) (\d+)m/.exec(line)
+    if (times !== undefined) {
+      close()
+      block = { times: Number(times), steps: [] }
+    } else if (parsed !== null) {
+      const each = { cue: parsed[1] ?? '', minutes: Number(parsed[2]) }
+      if (block === null) steps.push(each)
+      else block.steps.push(each)
+    } else close()
+  }
+  close()
+  return steps
+}
+
 // The steps the watch shows come from this text, in Intervals.icu's Workout Builder syntax.
 describe("a Workout's steps for Intervals.icu", () => {
   it('give a ride its watts and repeats as a block', () => {
@@ -44,14 +69,41 @@ describe("a Workout's steps for Intervals.icu", () => {
       [
         '- Warmup 15m 238-263w',
         '',
-        'Main set 3x',
+        'Main set 2x',
         '- Work 8m 238-263w',
         '- Recovery 2m 238-263w',
         '',
+        '- Work 8m 238-263w',
         '- Cooldown 10m 238-263w',
       ].join('\n')
     )
   })
+
+  // Intervals.icu repeats every step of a block, so a set of N carries N-1 recoveries only if the last work step stands alone.
+  it.each([2, 3, 4])(
+    'give a set of %i repeats a recovery only between its work steps, adding up to the planned minutes',
+    (repeats) => {
+      const steps = asTheWatchShows(
+        workoutText({
+          ...workout('cycling', {}),
+          main: {
+            repeats,
+            work: step('work', 8, {}),
+            recovery: step('recovery', 2, {}),
+          },
+        })
+      )
+
+      expect(steps.filter((each) => each.cue === 'Work')).toHaveLength(repeats)
+      expect(steps.filter((each) => each.cue === 'Recovery')).toHaveLength(
+        repeats - 1
+      )
+      expect(steps.at(-2)?.cue).toBe('Work')
+      expect(steps.reduce((sum, each) => sum + each.minutes, 0)).toBe(
+        15 + 10 + repeats * 8 + (repeats - 1) * 2
+      )
+    }
+  )
 
   it('give a run its pace per kilometre, and a heart-rate Zone where no pace is known', () => {
     const paced = workoutText(

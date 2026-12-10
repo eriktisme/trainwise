@@ -25,6 +25,8 @@ export interface HistoryShape {
   readonly travel?: { readonly from: number; readonly to: number }
   /** Lists the two newest the wrong way round, which Intervals.icu never should. */
   readonly unordered?: boolean
+  /** The newest one's number in its ID, so another account's history has IDs of its own, as Intervals.icu's are unique. */
+  readonly newestId?: number
 }
 
 const isStrava = (index: number, shape: HistoryShape) =>
@@ -57,7 +59,7 @@ export const fakeHistory = (
       index >= shape.travel.from &&
       index < shape.travel.to
     const local = localTime(start, travelling ? -6 : 1)
-    const id = `i${900000 - index}`
+    const id = `i${(shape.newestId ?? 900000) - index}`
     if (isStrava(index, shape))
       return {
         local,
