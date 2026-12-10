@@ -2,12 +2,15 @@ import {
   boolean,
   date,
   doublePrecision,
+  jsonb,
   pgSchema,
   primaryKey,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+
+import type { Readiness, ReadinessInput } from '@/domain/engine'
 
 import { MEASURES } from '../domain/wellness'
 
@@ -65,6 +68,33 @@ export const fetches = wellnessSchema
       primaryKey({
         name: 'fetches_pkey',
         columns: [table.athleteId, table.provider],
+      }),
+    ]
+  )
+  .enableRLS()
+
+/**
+ * The Athlete's Readiness of each day, as the Training Engine judged it last,
+ * with the engine version and the input it read, so a judgement can always be
+ * explained and worked out again.
+ */
+export const readiness = wellnessSchema
+  .table(
+    'readiness',
+    {
+      // No foreign key: the Athlete belongs to another context's schema.
+      athleteId: uuid('athlete_id').notNull(),
+      // The Athlete's local date it is for.
+      day: date('day').notNull(),
+      engineVersion: text('engine_version').notNull(),
+      engineInput: jsonb('engine_input').$type<ReadinessInput>().notNull(),
+      readiness: jsonb('readiness').$type<Readiness>().notNull(),
+      workedOutAt: timestamp('worked_out_at', { withTimezone: true }).notNull(),
+    },
+    (table) => [
+      primaryKey({
+        name: 'readiness_pkey',
+        columns: [table.athleteId, table.day],
       }),
     ]
   )

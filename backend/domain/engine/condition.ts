@@ -67,12 +67,14 @@ export const conditionOn = (
   loads: readonly LoadedDay[],
   today: Day
 ): Condition | null => {
-  const each = conditionsUntil(loads, today)
-  return each.length === 0
-    ? loads.length === 0
-      ? null
-      : { fitness: 0, fatigue: 0, form: 0 }
-    : each[each.length - 1].condition
+  if (loads.length === 0) return null
+  return (
+    conditionsUntil(loads, today).at(-1)?.condition ?? {
+      fitness: 0,
+      fatigue: 0,
+      form: 0,
+    }
+  )
 }
 
 /** Form at the end of each day from `from` to `to`, both included, oldest first; a day before the first Activity has none. */

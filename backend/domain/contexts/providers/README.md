@@ -313,6 +313,7 @@ Readiness needs each morning's sleep, resting heart rate and heart-rate variabil
   The Import's history asks through the [background lane](#the-request-budget), since nobody waits on it, and goes to the `measuring` queue, so its wait for the lane never holds a new run back.
   A webhook, the morning read and the nightly run ask through the lane an Athlete waits on, since Readiness reads what they bring.
   The message's `background` says which.
+- **Readiness.** A write that changed what is stored works out today's Readiness again in the same transaction, through [`wellness`](../wellness/README.md#readiness), so it is current the moment the night arrives.
 
 ### A lost Connection
 

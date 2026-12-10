@@ -18,6 +18,7 @@ import {
   updatePositionOf,
 } from '@/domain/contexts/training'
 import {
+  readinessToday,
   recordWellnessFrom,
   removeWellnessOfOtherAccounts,
   hasMeasure,
@@ -707,6 +708,9 @@ export const syncIntervalsWellness = async (
             fetch,
             wellness
           )
+          // Readiness is stored as soon as the night moves it, so what reads it later finds today's.
+          if (recorded.outcome === 'stored' && recorded.changed > 0)
+            await readinessToday(athlete, new Date())
           if (
             recorded.outcome === 'stored' &&
             history !== undefined &&

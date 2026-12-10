@@ -23,6 +23,7 @@ import {
   activitiesStartedBetween,
   activitiesWithMatchesBetween,
 } from '@/domain/contexts/training'
+import { readinessToday } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { Workout } from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
@@ -199,7 +200,7 @@ export const coachTools = (
   betaZodTool({
     name: 'condition',
     description:
-      'The athlete’s Fitness, Fatigue and Form at the end of today, worked out from the Training Load of their Activities.',
+      'The athlete’s Fitness, Fatigue and Form at the end of today, worked out from the Training Load of their Activities, and today’s Readiness as the Training Engine judged it: ready, go-easier or easy-only, or null with too little to judge, its reasons, and each part, such as sleep, resting heart rate, HRV and Form as they woke, against their usual range, with its Provider and how far it can be trusted. Readiness never names an illness.',
     inputSchema: z.object({}),
     run: async () =>
       json(
@@ -212,7 +213,12 @@ export const coachTools = (
             new Date(`${addDays(today, -CONDITION_DAYS)}T00:00:00Z`),
             new Date(`${addDays(today, 2)}T00:00:00Z`)
           )
-          return { today, condition: conditionAt(recorded, now, zone) }
+          const { readiness } = await readinessToday(athlete, now)
+          return {
+            today,
+            condition: conditionAt(recorded, now, zone),
+            readiness,
+          }
         })
       ),
   }),

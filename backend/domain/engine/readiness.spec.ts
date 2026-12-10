@@ -39,7 +39,7 @@ const history = (
     reading(
       i + 1,
       measure,
-      USUAL[measure][0] + USUAL[measure][1] * WAVE[i % WAVE.length],
+      USUAL[measure][0] + USUAL[measure][1] * (WAVE[i % WAVE.length] ?? 0),
       provider
     )
   )
@@ -75,7 +75,7 @@ const athlete = ({
     { day: before(1), form: formToday },
     ...Array.from({ length: 42 }, (_, i) => ({
       day: before(i + 2),
-      form: 5 * WAVE[i % WAVE.length],
+      form: 5 * (WAVE[i % WAVE.length] ?? 0),
     })),
   ],
 })

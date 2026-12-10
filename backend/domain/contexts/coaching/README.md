@@ -45,7 +45,7 @@ A fault in a tool is logged and reported, and the model hears only that it could
 | `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.         |
 | `workout`                | One Workout in full, with its reasons.                                                                              |
 | `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match.  |
-| `condition`              | Fitness, Fatigue and Form at the end of today, by the days of the Athlete's time zone, as the app works them out.   |
+| `condition`              | Fitness, Fatigue and Form at the end of today, by the days of the Athlete's time zone, as the app works them out, and today's Readiness with each part. |
 | `forecast`               | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.        |
 | `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                 |
 | `workout_options`        | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.      |

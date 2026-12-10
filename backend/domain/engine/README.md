@@ -451,6 +451,32 @@ It plans nothing and stores nothing; the planning context stores each Forecast w
 Every number here is a documented default, our choice within what the sources give, or unsourced where it says so, and lives in `forecast.ts` rather than `rules.ts`, since it changes no plan.
 A course's elevation, the weather and the gain a taper itself brings are left out; a ride's Forecast names the unknown course as a gap instead.
 
+## Readiness
+
+Each morning an Athlete wants to know whether today is a day to push or to ease off, and why.
+`judgeReadiness(input)` works out that Readiness, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, for today only: one of three words, `ready`, `go-easier` or `easy-only`, never a score, with the reasons and every part that led to it.
+How a Goal Event will likely go is its [Forecast](#forecasting-a-goal-event), a separate thing.
+Its input is today, the Athlete's Wellness of today and the 42 days before, each value with its Provider and whether it is plausible, and Form at the end of each of the 43 days before today, from `formBetween` in `condition.ts`, which works out Fitness, Fatigue and Form as the app does.
+The [`wellness`](../contexts/wellness/README.md#readiness) context stores each Readiness with the engine version and its input, so its golden file is part of the fingerprint, as for a plan.
+
+- **The parts.** Last night's sleep, this morning's resting heart rate and HRV, and Form as the Athlete woke, which is Form at the end of yesterday.
+  A Check-in's answers will join them as parts of their own (#174).
+- **One source a part.** A part's values all come from one Provider and one measure, those of its newest plausible value, so two devices, or HRV's RMSSD and SDNN, are never mixed in one range; RMSSD is preferred on the same day.
+  A value no body produces, `plausible` false, is left out.
+- **The Usual Range.** The middle 80% of the part's values of the 42 days before today, from the 10th to the 90th percentile, shown once at least 14 of those days have a value.
+- **How far it can be trusted.** Each part says `today` when measured today against a Usual Range; `short-history` when measured today with too few days for one, with how many more it needs; `earlier` when its newest value is from one of the 7 days before, which is shown with its day but never judged; and `missing` when there is none.
+- **Off.** A part measured today is off when it sits outside its Usual Range on the side that means less recovered: less sleep, a higher resting heart rate, a lower HRV or a lower Form.
+  A long night, a high HRV or a low resting heart rate never counts against the Athlete.
+  It is far off when it sits beyond the range's edge by more than half the range's width, where the width counts as at least 30 minutes of sleep, 3 beats a minute, 5 ms of HRV or 5 of Form, so a very steady part never makes every change look far.
+- **Held.** A resting heart rate or HRV off on each of the last 3 days, today included and against today's Usual Range, is held.
+- **The judgement.** `easy-only` with a held part, three parts off, or two far off; `go-easier` with two parts off or one far off; `ready` otherwise, since one sign alone, which one day in ten brings by chance, is not enough.
+  A held part adds `rest-if-unwell`, which the app words as easing off and taking time off if the Athlete feels unwell; Readiness never names an illness or diagnoses anything, as section 7 of the [product brief](../../../PRODUCT.md) asks.
+- **Too little to judge.** Without one Wellness part measured today against its Usual Range, there is no judgement at all: `judgement` is null with `too-little-to-judge`, never a guess, and a missing part never reads as a bad one.
+
+Each reason is a code with its numbers, which the app words: `off` and `far-off` with the `part` and its `position`, `held-off` with the `part` and `days`, `rest-if-unwell` and `too-little-to-judge`.
+Readiness only ever eases: it changes no plan itself, and the Proposal that eases a day from it (#177) is checked against every rule a change must keep, so it can never override the engine's safety rules.
+Every number here is a documented default, chosen conservatively, and lives in `readiness.ts` rather than `rules.ts`, since it changes no plan.
+
 ## Explaining itself
 
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
@@ -553,6 +579,8 @@ They stand until the owner revisits them, and any change goes through the [golde
 | Ride pacing                                  | At most 95% of threshold power up to 1 hour, 90% up to 2, 85% up to 4, 80% up to 6 and 75% beyond, by each Target's time; the first hour 10 points lower and the second 5; heart rate in step through the bands                 | Coggan and Allen's intensity factors for races, about 0.95 to 1.05 up to an hour and 0.85 to 0.95 for two to four hours; beyond four hours our choice |
 | Estimated speeds                             | 25 km/h for a ride and 2.5 m/s for a run, only where no time Target or threshold pace says                                                                                                                                      | Our choice                                                                                                                                            |
 | Carbohydrate                                 | Carbohydrate-rich meals for 2 days before past 90 minutes; breakfast 3 hours before; 30 to 60 g an hour during past 60 minutes, and 60 to 90 past 150 up to what has been practised, every 20 minutes                           | Thomas, Erdman and Burke (2016); Jeukendrup (2014)                                                                                                    |
+| Readiness's Usual Range                      | The middle 80% of the 42 days before today, shown from 14 days of values; a value up to 7 days old shown as from an earlier day, never judged                                                                                   | The owner's recommended default in #170; 42 days, as Fitness counts                                                                                   |
+| Readiness's judgement                        | Off outside the Usual Range on the worse side, far off past half its width; go easier with two off or one far off, easy only with three off, two far off, or a resting heart rate or HRV off 3 days in a row                    | Our conservative choice; Plews and others (2013) on reading HRV against the Athlete's own rolling baseline                                            |
 | Fluid and electrolytes                       | Drinking with breakfast; 400 to 800 ml an hour during past 60 minutes, to thirst; electrolytes past 120 minutes                                                                                                                 | Sawka and others (2007)                                                                                                                               |
 
 ## Golden scenarios
@@ -577,6 +605,10 @@ The fingerprint covers it like a plan.
 `golden/thresholds.ts` renders the likely Thresholds of two Synthetic Athletes into `golden/plans/thresholds.txt`, from the last six weeks of their seasons frozen in `golden/inputs/thresholds.json`.
 `rising` gets 8% faster and stronger over its season while its Thresholds stay as set, so both its Thresholds move; `one-good-day` is the steady two-event Athlete with one ride far above the rest, which moves nothing.
 The fingerprint covers it like a plan, since a stored answer names the engine version it was worked out under.
+
+`golden/readiness.ts` renders the Readiness of five made-up bodies on each day of 14 Weeks into `golden/plans/readiness.txt`, every value from a fixed formula: `rested` is ready once it has a Usual Range; `hard-block` goes easier and then easy only at the end of a heavy block in Weeks 7 and 8, and ready again after; `illness` is easy only, with `rest-if-unwell`, while its resting heart rate stays high; `no-hrv` names HRV as missing, never as low; and `new-device` says how many more days it needs, and shows a night with no sleep as from an earlier day.
+They stand in until the Synthetic Athletes have Wellness of their own (#169).
+The fingerprint covers it like a plan, since a stored Readiness names the engine version it was worked out under.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
 A change that alters any decision fails the spec until it is approved:
@@ -617,6 +649,7 @@ All of them are unit tests, with no database.
 - `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
 - `race-week.spec.ts` tests Race Week, through `raceWeeks`, and `golden/race-week.spec.ts` renders each Synthetic Athlete's.
 - `forecast.spec.ts` tests forecasting a Goal Event, through `forecastGoalEvent`.
+- `readiness.spec.ts` tests Readiness, through `judgeReadiness` and `formBetween`.
 - `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, and `golden/missed.ts` the time-crunched Athlete's Missed Workouts into `golden/plans/missed.txt`, all of which the fingerprint covers too.
 
 ## What it leaves out
@@ -652,6 +685,8 @@ All of them are unit tests, with no database.
 | `thresholds.ts`  | Spotting a Threshold that moved, and its numbers                        |
 | `race-week.ts`   | Race Week: pacing, the rest of the Taper and fuelling, and its numbers  |
 | `forecast.ts`    | Forecasting a Goal Event as a range, and its numbers                    |
+| `condition.ts`   | Fitness, Fatigue and Form, as the app works them out                    |
+| `readiness.ts`   | Judging today's Readiness against the Usual Range, and its numbers      |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources
@@ -672,6 +707,7 @@ All of them are unit tests, with no database.
 - Mujika and Padilla (2003), "Scientific bases for precompetition tapering strategies", _Medicine and Science in Sports and Exercise_.
 - Nielsen and others (2014), "Excessive progression in weekly running distance and risk of running-related injuries", _Journal of Orthopaedic and Sports Physical Therapy_.
 - Pfitzinger and Douglas, _Advanced Marathoning_.
+- Plews, Laursen, Stanley, Kilding and Buchheit (2013), "Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring", _Sports Medicine_.
 - Riegel (1981), "Athletic records and human endurance", _American Scientist_.
 - Rønnestad and Mujika (2014), "Optimizing strength training for running and cycling endurance performance: a review", _Scandinavian Journal of Medicine and Science in Sports_.
 - Saunders and others (2006), "Short-term plyometric training improves running economy in highly trained middle and long distance runners", _Journal of Strength and Conditioning Research_.

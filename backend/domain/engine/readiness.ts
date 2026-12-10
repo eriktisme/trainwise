@@ -131,7 +131,8 @@ const quantile = (sorted: readonly number[], share: number): number => {
   const at = share * (sorted.length - 1)
   const below = Math.floor(at)
   const above = Math.min(below + 1, sorted.length - 1)
-  return sorted[below] + (sorted[above] - sorted[below]) * (at - below)
+  const low = sorted[below] ?? 0
+  return low + ((sorted[above] ?? low) - low) * (at - below)
 }
 
 const positionOf = (value: number, range: UsualRange) =>

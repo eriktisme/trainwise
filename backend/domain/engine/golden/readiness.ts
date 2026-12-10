@@ -32,7 +32,7 @@ const wobble = (day: number, salt: number) => {
 const WEEK_LOAD = [60, 0, 90, 45, 0, 130, 55]
 const hardBlock = (day: number) => day >= 42 && day < 56
 const loadOn = (day: number, heavy: boolean) =>
-  WEEK_LOAD[((day % 7) + 7) % 7] * (heavy && hardBlock(day) ? 1.35 : 1)
+  (WEEK_LOAD[((day % 7) + 7) % 7] ?? 0) * (heavy && hardBlock(day) ? 1.35 : 1)
 
 interface Body {
   readonly measures: readonly WellnessMeasure[]
