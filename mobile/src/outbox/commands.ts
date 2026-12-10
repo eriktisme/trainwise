@@ -132,6 +132,8 @@ export const COMMAND_APPLIES = {
   declineProposal: applyDeclineProposal,
   // Only TrainWise drafts, so the Proposal arrives with an Update.
   draftTestProposal: () => undefined,
+  // Only TrainWise plans, so the moved Workout arrives with an Update.
+  planTestWorkoutToday: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
   reportPain,

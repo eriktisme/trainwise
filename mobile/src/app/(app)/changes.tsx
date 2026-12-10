@@ -14,7 +14,8 @@ import { Text } from '@/ui/text'
  * Saves a change that does nothing, so the outbox can be tried before any
  * screen makes real changes. Development builds only, like the gallery:
  * `src/providers/connected-stack.tsx` guards it with `__DEV__`, and only the
- * local API accepts the noop and draftTestProposal Commands.
+ * local API accepts the noop, draftTestProposal and planTestWorkoutToday
+ * Commands.
  */
 export default function TryAChange() {
   const db = useDatabase()
@@ -45,6 +46,18 @@ export default function TryAChange() {
             payload: { id: newId() },
           })
           // An Update sends first, then brings the Proposal TrainWise drafted.
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="plan-test-workout-today"
+        label="Plan a run or ride today"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'planTestWorkoutToday',
+            payload: { id: newId() },
+          })
           return updateNow(db)
         }}
       />
