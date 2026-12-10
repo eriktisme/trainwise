@@ -3,23 +3,15 @@ import { UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { keepTimeZone, signIn } from '@/domain/contexts/athletes'
 import {
-  keepTimeZone,
-  setAvailability,
-  signIn,
-} from '@/domain/contexts/athletes'
-import {
-  addGoalEvent,
-  approveSeasonPlan,
   currentSeasonPlanOf,
-  draftSeasonPlan,
   keyedWorkoutsOf,
   todayOf,
   workoutIdOf,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
 import { matchActivities, recordActivities } from '@/domain/contexts/training'
-import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import { connect, type Connection } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
@@ -27,21 +19,11 @@ import { asOwner } from '@/tests/jobs'
 import {
   command,
   currentVersionOf,
-  halfMarathon,
+  goEasierOn,
   sendCommands,
 } from '@/tests/season-plans'
 
 const clerk = await localClerk()
-const DAY_MS = 86_400_000
-const WEEKDAYS = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const
 let environment: TestEnvironment
 let ownerUrl: string
 let worker: Connection
@@ -60,70 +42,13 @@ afterAll(async () => {
   await worker.close()
 })
 
-const dayAfter = (day: string, days: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
-
-/**
- * A made-up Athlete in UTC with four weeks of running, today and every
- * second day after it to train on, so today holds a hard or long run, and
- * three weeks of steady mornings before one with a resting heart rate far
- * above their usual, which Readiness says to go easier on. Answers today
- * and its Workout's ID.
- */
+// Today, eased for Readiness, and its hard or long Workout's ID and minutes.
 const goEasierMorning = (userId: string) =>
   worker.asUser(userId, async (user) => {
     const athlete = await signIn(user)
     await keepTimeZone(athlete, 'UTC')
     const today = await todayOf(athlete)
-    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
-    await setAvailability(athlete, {
-      hoursPerWeek: 6,
-      preferredDays: [0, 2, 4].map((later) => ({
-        day: WEEKDAYS[(weekday + later) % 7] ?? 'sunday',
-        times: ['morning' as const],
-      })),
-      doubleDays: [],
-      gymAccess: false,
-    })
-    await addGoalEvent(athlete, halfMarathon(), {
-      id: uuidv7(),
-      createdAt: new Date(),
-    })
-    await recordActivities(
-      athlete,
-      Array.from({ length: 14 }, (_, i) => ({
-        id: uuidv7(),
-        sport: 'running' as const,
-        name: 'Run',
-        startedAt: new Date(`${dayAfter(today, -2 * (i + 1))}T07:00:00Z`),
-        durationSeconds: 3600,
-        distanceMeters: 11_000,
-        averageHeartRate: 145,
-        averagePower: null,
-        trainingLoad: 85,
-      }))
-    )
-    await recordWellnessFrom(
-      athlete,
-      { provider: 'intervals', account: 'i100001' },
-      {
-        window: { oldest: dayAfter(today, -21), newest: today },
-        at: new Date(),
-      },
-      Array.from({ length: 22 }, (_, i) => ({
-        day: dayAfter(today, i - 21),
-        measures: {
-          'sleep duration': 26_000 + (i % 4) * 600,
-          'resting heart rate': i === 21 ? 62 : 48 + (i % 3),
-          'hrv rmssd': 60 + (i % 5),
-        },
-      }))
-    )
-    const plan = uuidv7()
-    await draftSeasonPlan(athlete, { id: plan, startsOn: today })
-    await approveSeasonPlan(athlete, { id: plan })
+    await goEasierOn(athlete, today)
     const current = await currentSeasonPlanOf(athlete)
     if (current === null) throw new Error('No Season Plan was approved.')
     const hardOrLong = keyedWorkoutsOf(current.plan).find(

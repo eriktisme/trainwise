@@ -22,7 +22,7 @@ import type {
   SeasonPlan,
 } from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
-import { log } from '@/domain/platform/log'
+import { errorIdentity, log } from '@/domain/platform/log'
 import {
   forecasts,
   goalEvents,
@@ -225,23 +225,42 @@ export const draftProposal = (
  * Offers an easier version of today as a Proposal when today's Readiness,
  * worked out afresh, says to go easier, and withdraws a waiting one once it
  * no longer holds. The Update's last page and a night arriving both call it,
- * right after working Readiness out.
+ * right after working Readiness out. It runs in a savepoint and only logs a
+ * failure, so it never fails the Update or the sync that called it.
  */
-export const offerEasierDay = (
+export const offerEasierDay = async (
   athlete: AthleteScope,
   readiness: Readiness
-): Promise<EasierDayOffered> =>
-  easierDayCases.offerEasierDay(
-    {
-      ...proposalPortsFor(athlete),
-      proposals: postgresAthletesProposals(athlete),
-    },
-    {
-      readiness,
-      idOf: (versionId, judgement) =>
-        easierDayIdOf(athlete.athleteId, readiness.day, versionId, judgement),
-    }
-  )
+): Promise<EasierDayOffered | null> => {
+  try {
+    return await athlete.tx.transaction((tx) => {
+      const inner = { ...athlete, tx }
+      return easierDayCases.offerEasierDay(
+        {
+          ...proposalPortsFor(inner),
+          proposals: postgresAthletesProposals(inner),
+        },
+        {
+          readiness,
+          idOf: (versionId, judgement) =>
+            easierDayIdOf(
+              athlete.athleteId,
+              readiness.day,
+              versionId,
+              judgement
+            ),
+        }
+      )
+    })
+  } catch (error) {
+    log({
+      service: 'api',
+      event: 'easier day not offered',
+      reason: errorIdentity(error),
+    })
+    return null
+  }
+}
 
 /**
  * The Workout Options of each Workout from today, while nothing today is
