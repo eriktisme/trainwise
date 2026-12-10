@@ -2,6 +2,7 @@ import {
   linkSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -54,14 +55,35 @@ const tryTake = (): boolean => {
   }
 }
 
+/*
+ * A run that died left it behind. Moved aside first, so of two runs that both
+ * found it stale only one clears it, and one that finds a live holder there,
+ * who took it since, puts it back.
+ */
+const clearStale = () => {
+  const aside = `${LOCK}.${process.pid}.stale`
+  try {
+    renameSync(LOCK, aside)
+  } catch {
+    return
+  }
+  try {
+    const { pid } = JSON.parse(readFileSync(aside, 'utf8')) as { pid: number }
+    if (isRunning(pid)) linkSync(aside, LOCK)
+  } catch {
+    // Unreadable, or someone took it meanwhile: either way it is not put back.
+  } finally {
+    rmSync(aside, { force: true })
+  }
+}
+
 const holdCheckout = async (): Promise<void> => {
   mkdirSync(dirname(LOCK), { recursive: true })
   let told = false
   while (!tryTake()) {
     const holder = holderOf()
-    // A run that died left it behind.
     if (holder === undefined) {
-      rmSync(LOCK, { force: true })
+      clearStale()
       continue
     }
     if (!told)
