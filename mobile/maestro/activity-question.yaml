@@ -76,7 +76,8 @@ appId: dev.trainwise.app
 # One tap saves it, and the card folds to what was said.
 - tapOn:
     id: question-too-tired
-- assertVisible: 'Saved: too tired.'
+# The saved answer reads as one element, labelled without the sentence's full stop.
+- assertVisible: 'Saved: too tired'
 - takeScreenshot: question-home-answered-${THEME || 'default'}
 # Changed to "it hurt", it asks where with Something hurts, tied to this run.
 - tapOn:
@@ -114,12 +115,16 @@ appId: dev.trainwise.app
       id: pain-done
 - tapOn:
     id: pain-done
-- assertVisible: 'Saved: it hurt.'
+- assertVisible: 'Saved: it hurt'
 # On the session, the answer is Your view, apart from what was measured, and can be changed there too.
+# The pain may bring a Proposal above the question, so find today's card from the top of Home.
+- scrollUntilVisible:
+    element:
+      id: last-updated
+    direction: UP
 - scrollUntilVisible:
     element:
       id: home-today-activity
-    direction: UP
 - tapOn:
     id: home-today-activity
 - extendedWaitUntil:
