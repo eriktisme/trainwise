@@ -1,4 +1,5 @@
 import type { Availability } from '@/domain/contexts/athletes'
+import type { GoalEvent } from '@/domain/contexts/planning'
 import type { Sport } from '@/domain/contexts/training'
 
 import { between, type Random } from './random'
@@ -23,6 +24,11 @@ export interface Body {
   readonly restingHeartRate: number
 }
 
+/** A Goal Event of the roster, held a number of days after the day seeding starts. */
+export interface SyntheticGoalEvent extends Omit<GoalEvent, 'id' | 'date'> {
+  readonly inDays: number
+}
+
 export interface SyntheticAthlete {
   readonly key: 'two-event' | 'novice' | 'time-crunched' | 'rising'
   readonly description: string
@@ -32,6 +38,8 @@ export interface SyntheticAthlete {
   readonly gain?: number
   /** When they can train, as the golden scenarios in domain/engine give it, so their Season Plan can be drafted. */
   readonly availability: Availability
+  /** Held as many days after the day seeding starts as in their golden scenario, except `rising`, which has none there. */
+  readonly goalEvents: readonly SyntheticGoalEvent[]
   readonly weekOf: (week: number, weeks: number, random: Random) => Session[]
 }
 
@@ -44,7 +52,7 @@ const share = (hours: number, part: number): number =>
 const twoEvent: SyntheticAthlete = {
   key: 'two-event',
   description:
-    'An early-summer 10 km race and a late-summer 180 km sportive about 10 weeks apart, on 6 to 9 hours a week, with two weeks off ill',
+    'A 10 km race and a 180 km sportive about 10 weeks apart, on 6 to 9 hours a week, with two weeks off ill',
   body: {
     thresholdPaceSecondsPerKm: 255,
     thresholdPowerWatts: 290,
@@ -65,6 +73,27 @@ const twoEvent: SyntheticAthlete = {
     doubleDays: ['wednesday'],
     gymAccess: true,
   },
+  goalEvents: [
+    {
+      name: '10 km race',
+      inDays: 153,
+      sport: 'running',
+      distanceMeters: 10_000,
+      priority: 'A',
+      minimumTarget: { kind: 'time', seconds: 2700 },
+      stretchTarget: { kind: 'time', seconds: 2580 },
+    },
+    // Months away, for a forecast as wide as it gets.
+    {
+      name: '180 km sportive',
+      inDays: 223,
+      sport: 'cycling',
+      distanceMeters: 180_000,
+      priority: 'B',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    },
+  ],
   weekOf: (week, weeks) => {
     const illness = weeks - 12
     if (week === illness || week === illness + 1) return []
@@ -148,6 +177,17 @@ const novice: SyntheticAthlete = {
     doubleDays: [],
     gymAccess: false,
   },
+  goalEvents: [
+    {
+      name: 'First half marathon',
+      inDays: 104,
+      sport: 'running',
+      distanceMeters: 21_097,
+      priority: 'A',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: { kind: 'time', seconds: 7800 },
+    },
+  ],
   weekOf: (week, weeks) => {
     const hours = clamp(3.2 + 0.6 * (week / Math.max(1, weeks - 1)), 3.2, 3.8)
     return [
@@ -190,7 +230,7 @@ const novice: SyntheticAthlete = {
 const timeCrunched: SyntheticAthlete = {
   key: 'time-crunched',
   description:
-    'Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions',
+    'Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions, towards a 10 km and a 100 km sportive',
   body: {
     thresholdPaceSecondsPerKm: 300,
     thresholdPowerWatts: 240,
@@ -210,6 +250,26 @@ const timeCrunched: SyntheticAthlete = {
     doubleDays: ['saturday'],
     gymAccess: true,
   },
+  goalEvents: [
+    {
+      name: 'Local 10 km',
+      inDays: 69,
+      sport: 'running',
+      distanceMeters: 10_000,
+      priority: 'C',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    },
+    {
+      name: '100 km sportive',
+      inDays: 139,
+      sport: 'cycling',
+      distanceMeters: 100_000,
+      priority: 'B',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    },
+  ],
   weekOf: (_week, _weeks, random) => {
     const hours = between(random, 3, 9)
     const sessions: Session[] = [
@@ -262,7 +322,7 @@ const timeCrunched: SyntheticAthlete = {
 const rising: SyntheticAthlete = {
   key: 'rising',
   description:
-    'A runner and rider getting 8% faster and stronger over the season, with a threshold run and a hard ride each week',
+    'A runner and rider getting 8% faster and stronger over the season, with a threshold run and a hard ride each week, racing a 10 km within the week and a half marathon in 12 weeks',
   body: {
     thresholdPaceSecondsPerKm: 270,
     thresholdPowerWatts: 260,
@@ -282,6 +342,27 @@ const rising: SyntheticAthlete = {
     doubleDays: [],
     gymAccess: false,
   },
+  goalEvents: [
+    // Within the week, so there is always a race week to build and test.
+    {
+      name: 'Club 10 km',
+      inDays: 5,
+      sport: 'running',
+      distanceMeters: 10_000,
+      priority: 'B',
+      minimumTarget: { kind: 'time', seconds: 2640 },
+      stretchTarget: { kind: 'time', seconds: 2520 },
+    },
+    {
+      name: 'Half marathon',
+      inDays: 84,
+      sport: 'running',
+      distanceMeters: 21_097,
+      priority: 'A',
+      minimumTarget: { kind: 'time', seconds: 6000 },
+      stretchTarget: { kind: 'time', seconds: 5640 },
+    },
+  ],
   weekOf: () => [
     {
       day: 1,

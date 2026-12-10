@@ -7,9 +7,12 @@ import {
   setAvailability,
 } from '@/domain/contexts/athletes'
 import {
+  addGoalEvent,
   approveSeasonPlan,
   currentSeasonPlanOf,
   draftSeasonPlan,
+  type GoalEvent,
+  goalEventsOf,
 } from '@/domain/contexts/planning'
 import { type NewActivity, recordActivities } from '@/domain/contexts/training'
 import {
@@ -19,6 +22,7 @@ import {
   type JobsConnection,
 } from '@/domain/db/connection'
 
+import { seededRandom } from './random'
 import { ROSTER, type SyntheticAthlete } from './roster'
 import { simulateSeason } from './season'
 import { syntheticThresholds } from './thresholds'
@@ -73,21 +77,73 @@ export const seasonFor = (
     weeks: SEASON_WEEKS,
   })
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const dayOf = (moment: Date): string => moment.toISOString().slice(0, 10)
+
 /*
- * Gives a Synthetic Athlete their Availability and an approved Season Plan
- * from the first day after their season, once. The jobs Worker never drafts
- * for a Synthetic Athlete, so seeding is the one way they get a plan.
+ * The roster's Goal Events, dated from `today`. Each ID comes from the User,
+ * the roster entry, the name and the date, never from the day seeding runs,
+ * so a Goal Event keeps its ID however often seeding runs again.
+ */
+export const goalEventsFor = (
+  athlete: SyntheticAthlete,
+  userId: string,
+  today: string
+): GoalEvent[] =>
+  athlete.goalEvents.map(({ inDays, ...event }) => {
+    const held = Date.parse(`${today}T00:00:00Z`) + inDays * DAY_MS
+    const date = dayOf(new Date(held))
+    const random = seededRandom(
+      `${userId}:${athlete.key}:${event.name}:${date}`
+    )
+    return {
+      ...event,
+      id: uuidv7({
+        msecs: held,
+        random: Uint8Array.from({ length: 16 }, () =>
+          Math.floor(random() * 256)
+        ),
+      }),
+      date,
+    }
+  })
+
+/*
+ * Gives a Synthetic Athlete their Availability, again each roster Goal Event
+ * with none of its name ahead of `today`, and an approved Season Plan built
+ * towards them. A Goal Event still ahead never moves. The jobs Worker never drafts for a
+ * Synthetic Athlete, so seeding is the one way they get a plan.
  */
 export const draftSyntheticSeason = async (
   athlete: AthleteScope,
   synthetic: SyntheticAthlete,
-  startsOn: string
+  userId: string,
+  today: string
 ): Promise<void> => {
   if ((await availabilityOf(athlete)) === undefined)
     await setAvailability(athlete, synthetic.availability)
-  if ((await currentSeasonPlanOf(athlete)) !== null) return
+  const ahead = new Set(
+    (await goalEventsOf(athlete))
+      .filter(({ date }) => date >= today)
+      .map(({ name }) => name)
+  )
+  const due = goalEventsFor(synthetic, userId, today).filter(
+    ({ name }) => !ahead.has(name)
+  )
+  for (const event of due) {
+    const answer = await addGoalEvent(athlete, event, {
+      id: event.id,
+      createdAt: new Date(`${today}T12:00:00Z`),
+    })
+    if (answer.status === 'refused')
+      throw new Error(
+        `The ${synthetic.key} Goal Event ${event.name} was refused: ${answer.reason}.`
+      )
+  }
+  if (due.length === 0 && (await currentSeasonPlanOf(athlete)) !== null) return
   const id = uuidv7()
-  const drafted = await draftSeasonPlan(athlete, { id, startsOn })
+  const drafted = await draftSeasonPlan(athlete, { id, startsOn: today })
   const approved = await approveSeasonPlan(athlete, { id })
   if (drafted.status !== 'accepted' || approved.status !== 'accepted')
     throw new Error(`The ${synthetic.key} Season Plan was not drafted.`)
@@ -136,12 +192,12 @@ export const seedSyntheticAthletes = async (
           options.endsOn
         )
       )
+      // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead.
+      const today = dayOf(
+        new Date(Math.max(options.endsOn.getTime(), Date.now()))
+      )
       await connections.worker.asUser(userId, (user) =>
-        draftSyntheticSeason(
-          user.forAthlete(athleteId),
-          athlete,
-          options.endsOn.toISOString().slice(0, 10)
-        )
+        draftSyntheticSeason(user.forAthlete(athleteId), athlete, userId, today)
       )
     }
     outcomes[athlete.key] = seeded.outcome
