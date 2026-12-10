@@ -813,6 +813,16 @@ describe('the erasure', () => {
         columns: 'athlete_id, id',
       },
       {
+        table: 'planning.forecasts',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.forecasts',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'planning.goal_events',
         privilege: 'DELETE',
         columns: 'every column',

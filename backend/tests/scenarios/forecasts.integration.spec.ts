@@ -25,9 +25,9 @@ let athletes: ReturnType<typeof importing>
 let athleteId: string
 const goalEventId = uuidv7()
 
-const forecastOn = (day: string) =>
-  `select forecast->>'kind' as kind from planning.forecasts
-   where goal_event_id = '${goalEventId}' and day = '${day}'`
+// One a day, kept in place as it is worked out again, with the Activities it rests on.
+const STORED = `select jsonb_array_length(engine_input->'activities') as activities, forecast
+  from planning.forecasts where goal_event_id = '${goalEventId}'`
 
 // A connected Athlete with no Activities yet, and a 10 km eight weeks away.
 beforeAll(async () => {
@@ -53,10 +53,10 @@ beforeAll(async () => {
 })
 
 describe("a Goal Event's Forecast", () => {
-  it('is worked out once a new Activity is matched, and the next Update brings it as a range', async () => {
-    // Nothing to forecast from yet, so the Goal Event's Forecast says so rather than guessing.
-    await waitForRows(ownerUrl, forecastOn(today()), (rows) =>
-      rows.some(({ kind }) => kind === 'none')
+  it('is worked out again once a new Activity is matched, and the next Update brings it', async () => {
+    // Worked out once the Goal Event was added, from the Thresholds alone.
+    await waitForRows(ownerUrl, STORED, (rows) =>
+      rows.some(({ activities }) => activities === 0)
     )
 
     await athletes.fake('/_fake/activities/upload', {
@@ -75,19 +75,25 @@ describe("a Goal Event's Forecast", () => {
         },
       ],
     })
-    await waitForRows(ownerUrl, forecastOn(today()), (rows) =>
-      rows.some(({ kind }) => kind === 'range')
+    const [stored] = await waitForRows(ownerUrl, STORED, (rows) =>
+      rows.some(({ activities }) => activities === 1)
     )
     const { forecasts } = await athletes.updateOf(USER)
 
     expect(forecasts).toMatchObject([
-      { goalEventId, day: today(), history: [{ day: today() }] },
+      {
+        goalEventId,
+        confidence: stored?.forecast.confidence,
+        today: stored?.forecast.today,
+        onTheDay: stored?.forecast.onTheDay,
+        gaps: stored?.forecast.gaps,
+      },
     ])
     const [forecast] = forecasts ?? []
-    expect(forecast?.today?.likelySeconds).toBeGreaterThan(0)
-    expect(forecast?.onTheDay?.slowestSeconds).toBeGreaterThan(
-      forecast?.onTheDay?.fastestSeconds ?? Infinity
+    expect(forecast?.today?.slowestSeconds).toBeGreaterThan(
+      forecast?.today?.fastestSeconds ?? Infinity
     )
+    expect(forecast?.history.map(({ day }) => day)).toEqual([forecast?.day])
   })
 
   it('is asked for every night for each real Athlete with a Goal Event ahead', async () => {
