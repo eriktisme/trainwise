@@ -451,7 +451,7 @@ That the queues, the consumers, the Workflows, the `IntervalsBudget` Durable Obj
 
 dev-env runs the jobs Worker as its own service beside the API, in the same `backend` target, so the API's `JOBS` binding reaches it through the environment's own Wrangler registry.
 Its queues, Workflows, Durable Object and Cron Triggers live in its one Miniflare process, and it reaches the same Intervals.icu as the API, the fake one unless `INTERVALS=real`.
-Only here, where `ENVIRONMENT` is `local`, `POST /v1/noop` records a message that does nothing, which tries the whole way from a request to a handler; anywhere else it answers 404.
+Only here, where `dev-env.ts` sets `ENVIRONMENT` to `local` over the `production` both `wrangler.json` files hold, so a direct `wrangler deploy` never turns them on, `POST /v1/noop` records a message that does nothing, which tries the whole way from a request to a handler; anywhere else it answers 404.
 Likewise the jobs Worker answers `GET /imports/<athlete ID>/<connected at, in milliseconds>` with the state of that Import's Workflow, which a test waits on before it asserts what the Import did not do.
 Nothing fires a Cron Trigger on its own locally; ask for one by its expression on the jobs Worker's address from `pnpm env:info --json`:
 

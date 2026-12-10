@@ -171,6 +171,8 @@ export default defineManifest({
       sources: ['workers/jobs'],
       readinessPath: '/health',
       bindings: async ({ addressOf, settings }) => ({
+        // wrangler.json says production, so only a Worker started here turns on what is local-only.
+        ENVIRONMENT: 'local',
         DATABASE_URL: localJobsUrl(await addressOf('backend', 'postgres')),
         ...(settings.sentryDsn === undefined
           ? {}
@@ -188,6 +190,8 @@ export default defineManifest({
       sources: ['workers/api'],
       readinessPath: '/health',
       bindings: async ({ addressOf, settings }) => ({
+        // wrangler.json says production, so a direct wrangler deploy never turns on the local-only Commands.
+        ENVIRONMENT: 'local',
         DATABASE_URL: localWorkerUrl(await addressOf('backend', 'postgres')),
         ...(settings.sentryDsn === undefined
           ? {}
