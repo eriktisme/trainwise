@@ -525,7 +525,7 @@ const easyRun = {
   detail: 'Run · 40 min · Z2',
 }
 
-// A Proposal of each kind the Training Engine drafts: a Missed Workout, pain, and a Workout Option.
+// A Proposal of each kind the Training Engine drafts: a Missed Workout, pain, a Workout Option, and an easier day for Readiness.
 const SAMPLE_PROPOSALS: readonly ProposalView[] = [
   sampleProposal(
     'sample-missed',
@@ -628,6 +628,49 @@ const SAMPLE_PROPOSALS: readonly ProposalView[] = [
           [
             { code: 'moved', params: { from: '2026-12-10' } },
             { code: 'shortened', params: { from: 60 } },
+          ],
+          'running'
+        ),
+      },
+    ]
+  ),
+  sampleProposal(
+    'sample-readiness',
+    [
+      { code: 'readiness', params: { judgement: 'go-easier' } },
+      {
+        code: 'far-off',
+        params: { part: 'resting-heart-rate', position: 'above' },
+      },
+      { code: 'off', params: { part: 'hrv', position: 'below' } },
+      {
+        code: 'easier-day',
+        params: {
+          change: 'eased',
+          sport: 'running',
+          kind: 'hard',
+          minutes: 45,
+        },
+      },
+    ],
+    [
+      {
+        key: 'wed',
+        date: '2026-12-09',
+        day: 'Today',
+        longDay: 'Today',
+        before: {
+          sport: 'running',
+          title: 'Tempo run',
+          detail: 'Run · 45 min · Z3',
+        },
+        after: easyRun,
+        why: changeWhy(
+          [
+            {
+              code: 'eased',
+              params: { from: 'tempo-run', for: 'readiness' },
+            },
           ],
           'running'
         ),

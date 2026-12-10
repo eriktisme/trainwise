@@ -124,9 +124,42 @@ const LIMIT_WORDS: Readonly<Record<Restriction, string>> = {
 const SEE_A_PROFESSIONAL =
   'Stop training, and see a doctor or physiotherapist before you start again.'
 
+// Each part of Readiness, how it reads when off its usual range, and far off it; never what it might mean.
+const PART_WORDS: Readonly<
+  Record<string, { readonly name: string; readonly off: string }>
+> = {
+  sleep: { name: 'sleep', off: 'shorter' },
+  'resting-heart-rate': { name: 'resting heart rate', off: 'higher' },
+  hrv: { name: 'HRV', off: 'lower' },
+  form: { name: 'Form', off: 'lower' },
+}
+const partOf = (params: Params) =>
+  PART_WORDS[text(params, 'part')] ?? { name: 'one measure', off: 'further' }
+
+const JUDGEMENT_WORDS: Readonly<Record<string, string>> = {
+  'go-easier': 'go easier',
+  'easy-only': 'easy only',
+}
+
+// A Workout an easier day changes, by its kind and Sport, such as "hard run".
+const workoutOf = (params: Params, sport = 'sport', kind = 'kind') =>
+  KIND_WORDS[text(params, sport)]?.[text(params, kind)] ?? 'workout'
+
+const easierDay = (p: Params, today: string): string => {
+  const was = `today's ${workoutOf(p)}`
+  switch (text(p, 'change')) {
+    case 'eased':
+      return `So ${was} becomes an ${easyOf(p)} of ${minutesOf(Number(p.minutes ?? 0))}.`
+    case 'shortened':
+      return `So ${was} is shortened from ${minutesOf(Number(p.from ?? 0))} to ${minutesOf(Number(p.minutes ?? 0))}.`
+    default:
+      return `So ${was} moves to ${longDayOf(text(p, 'to'), today)}, and that day's ${workoutOf(p, 'withSport', 'withKind')} comes to today.`
+  }
+}
+
 /*
  * Words for the reason codes a Proposal carries, keyed by code: why it was
- * drafted, from a Workout Option, a Missed Workout or a Pain Report.
+ * drafted, from a Workout Option, a Missed Workout, a Pain Report or Readiness.
  */
 const WORDS: Readonly<
   Record<string, (params: Params, facts: TradeOffFacts) => string>
@@ -167,6 +200,16 @@ const WORDS: Readonly<
   'pain-lengthened': () =>
     'Your earlier pain report asked for longer, so that limit still applies.',
   'see-a-professional': () => SEE_A_PROFESSIONAL,
+  readiness: (p) =>
+    `Your Readiness today says ${JUDGEMENT_WORDS[text(p, 'judgement')] ?? 'go easier'}.`,
+  off: (p) => `Your ${partOf(p).name} is ${partOf(p).off} than usual for you.`,
+  'far-off': (p) =>
+    `Your ${partOf(p).name} is well ${partOf(p).off} than usual for you.`,
+  'held-off': (p) =>
+    `Your ${partOf(p).name} has been ${partOf(p).off} than usual for ${Number(p.days ?? 0)} days in a row.`,
+  'rest-if-unwell': () =>
+    'Keep today easy, and take time off if you feel unwell.',
+  'easier-day': (p, { today }) => easierDay(p, today),
 }
 
 /** Why a Proposal is made, one sentence a reason, in the engine's order, each said once; a code this build has no words for is left out. */
