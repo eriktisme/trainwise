@@ -142,11 +142,12 @@ describe('choosing a Workout Option', () => {
     )
     if (tomorrow === undefined || option === undefined)
       throw new Error('Tomorrow has no option offered.')
-    // Midnight passes between checking the option and drafting its Proposal.
+    // Midnight passes between checking the option and drafting its Proposal, and the new day's Workout is done.
     const days = [TODAY, '2027-01-05']
     const turning = {
       ...ports,
       today: async () => days.shift() ?? '2027-01-05',
+      todayDone: async () => true,
     }
 
     const answer = await chooseWorkoutOption(

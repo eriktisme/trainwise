@@ -5,7 +5,7 @@ import {
   type Thresholds,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
-import { currentSeasonPlanOf } from '@/domain/contexts/planning'
+import { currentSeasonPlanOf, offerEasierDay } from '@/domain/contexts/planning'
 import {
   activitiesToMeasure,
   numberWaitingActivities,
@@ -709,11 +709,13 @@ export const syncIntervalsWellness = async (
             wellness
           )
           // Readiness is stored as soon as the night moves it, so what reads it later finds today's.
-          if (recorded.outcome === 'stored' && recorded.changed > 0)
-            await readinessToday(athlete, {
+          if (recorded.outcome === 'stored' && recorded.changed > 0) {
+            const { stored } = await readinessToday(athlete, {
               now: new Date(),
               deciding: 'night-arrived',
             })
+            await offerEasierDay(athlete, stored.readiness)
+          }
           if (
             recorded.outcome === 'stored' &&
             history !== undefined &&

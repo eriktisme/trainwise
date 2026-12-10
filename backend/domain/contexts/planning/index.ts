@@ -15,7 +15,12 @@ import {
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
-import type { CheckInInput, Reason, SeasonPlan } from '@/domain/engine'
+import type {
+  CheckInInput,
+  Readiness,
+  Reason,
+  SeasonPlan,
+} from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import {
@@ -35,6 +40,8 @@ import type {
   SeasonPlanPorts,
   ThresholdProposalPorts,
 } from './app/ports'
+import * as easierDayCases from './app/easier-day'
+import type { EasierDayOffered } from './app/easier-day'
 import * as forecastCases from './app/forecasts'
 import * as useCases from './app/goal-events'
 import * as missedCases from './app/missed-workouts'
@@ -65,7 +72,7 @@ import {
 import type { PainArea, PainSeverity } from './domain/pain'
 import { forecastsOf as storedForecastsOf } from './queries/forecasts'
 import { engineWorkoutsOn } from './queries/workouts'
-import type { WorkoutChange } from './domain/proposal'
+import { easierDayIdOf, type WorkoutChange } from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
 import {
@@ -90,6 +97,7 @@ export type {
 } from './domain/season-plan'
 export type { ProposalDrafted } from './app/proposals'
 export type { MissedWorkoutsAnswered } from './app/missed-workouts'
+export type { EasierDayOffered } from './app/easier-day'
 export type { PainEased } from './app/pain'
 export type { PainArea, PainSeverity } from './domain/pain'
 export { proposalIdOf as painProposalIdOf } from './domain/pain'
@@ -212,6 +220,21 @@ export const draftProposal = (
   }
 ): Promise<ProposalDrafted> =>
   proposalCases.draftProposal(proposalPortsFor(athlete), draft)
+
+/**
+ * Offers an easier version of today as a Proposal when today's Readiness,
+ * worked out afresh, says to go easier, and withdraws a waiting one once it
+ * no longer holds. The Update's last page and a night arriving both call it,
+ * right after working Readiness out.
+ */
+export const offerEasierDay = (
+  athlete: AthleteScope,
+  readiness: Readiness
+): Promise<EasierDayOffered> =>
+  easierDayCases.offerEasierDay(proposalPortsFor(athlete), {
+    id: easierDayIdOf(athlete.athleteId, readiness.day),
+    readiness,
+  })
 
 /**
  * The Workout Options of each Workout from today, while nothing today is
