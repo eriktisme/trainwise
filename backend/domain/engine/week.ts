@@ -384,9 +384,24 @@ const spreadOrder = (
   return order
 }
 
+/** A Week whose long sessions turned out too short is filled again without them, so an empty long day keeps no other session away. */
 export const fillWeek = (request: WeekRequest): FilledWeek => {
+  let noLong = new Set<EnduranceSport>()
+  for (;;) {
+    // A long session dropped in pass 1 stays dropped on purpose, even if the refill would give it room, so the loop always ends.
+    const { droppedLong, ...week } = fillWithout(request, noLong)
+    if (droppedLong.length === 0) return week
+    noLong = new Set([...noLong, ...droppedLong])
+  }
+}
+
+const fillWithout = (
+  request: WeekRequest,
+  noLong: ReadonlySet<EnduranceSport>
+): FilledWeek & { readonly droppedLong: readonly EnduranceSport[] } => {
   const { days, shares, anchorSport } = request
   const reasons: Reason[] = []
+  const droppedLong: EnduranceSport[] = []
   const sports = (Object.keys(shares) as EnduranceSport[]).filter(
     (sport) =>
       (shares[sport] ?? 0) > 0 &&
@@ -410,8 +425,9 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
       (a, b) => Number(b === anchorSport) - Number(a === anchorSport)
     )) {
       if (
-        sport !== anchorSport &&
-        estimate * shareOf(sport) < OTHER_LONG_FROM_MINUTES
+        noLong.has(sport) ||
+        (sport !== anchorSport &&
+          estimate * shareOf(sport) < OTHER_LONG_FROM_MINUTES)
       )
         continue
       const day = LONG_PREFERENCE[sport].find((i) => {
@@ -671,7 +687,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
           ],
         })
         easy -= minutes
-      } else usedSlots[longDay] = (usedSlots[longDay] ?? 0) - 1
+      } else droppedLong.push(sport)
     }
     easyBySport[sport] = easy
   }
@@ -809,6 +825,7 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
     trainingLoad: now.load,
     minutes: now.minutes,
     reasons,
+    droppedLong,
   }
 }
 

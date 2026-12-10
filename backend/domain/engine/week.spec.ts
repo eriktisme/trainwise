@@ -10,6 +10,7 @@ import {
   weeksOf,
 } from './examples'
 import { SCENARIOS } from './golden/scenarios'
+import type { PlanInput } from './inputs'
 import { planSeason } from './plan-season'
 import { hardDaysOf } from './week'
 
@@ -101,6 +102,21 @@ describe('filling a Week', () => {
     expect(strengthDays(['tuesday']).some((day) => day.onHardDay)).toBe(true)
     for (const day of strengthDays([]))
       expect(day).toEqual({ onHardDay: false, beforeKeyDay: false })
+  })
+
+  it('holds no day for a long session too short to plan, so it keeps no strength away', () => {
+    const plan = planSeason(SCENARIOS['two-event'] as PlanInput)
+    const noRoom = weeksOf(plan).filter(
+      (week) =>
+        codesOf(week.reasons).includes('strength-no-room') &&
+        week.workouts.some((w) => w.kind === 'hard')
+    )
+
+    expect(noRoom.length).toBeGreaterThan(0)
+    for (const week of noRoom)
+      expect(
+        week.workouts.filter((w) => w.kind === 'long').map((w) => w.sport)
+      ).toEqual(['cycling', 'running'])
   })
 
   it('puts the opener before the Goal Event in its Week, and none after it', () => {

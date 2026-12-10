@@ -220,21 +220,21 @@ describe('choosing a Workout Option', () => {
     const crunched = SCENARIOS['time-crunched'] as PlanInput
     const { ports, proposals } = inMemory(crunched, '2027-01-10')
     const offered = await workoutOptions(ports)
-    const monday = offered.find(({ key }) => key.startsWith('2027-01-11'))
-    const ease = monday?.options.find(({ kind }) => kind === 'ease')
-    if (monday === undefined || ease === undefined)
-      throw new Error('Monday has no easier option.')
+    const saturday = offered.find(({ key }) => key.startsWith('2027-01-16'))
+    const ease = saturday?.options.find(({ kind }) => kind === 'ease')
+    if (saturday === undefined || ease === undefined)
+      throw new Error('Saturday has no easier option.')
 
     const answer = await chooseWorkoutOption(
       ports,
       idOf,
-      choiceOf(monday.key, ease)
+      choiceOf(saturday.key, ease)
     )
 
     expect(ease.violations).toEqual([])
     expect(answer).toEqual({ status: 'accepted' })
     const [chosen, trimmed] = proposals[0]?.changes ?? []
-    expect(chosen?.before).toBe(monday.key)
+    expect(chosen?.before).toBe(saturday.key)
     expect((trimmed?.after?.date ?? '') > '2027-01-17').toBe(true)
     expect(trimmed?.after?.reasons.map(({ code }) => code)).toContain(
       'builds-back'
