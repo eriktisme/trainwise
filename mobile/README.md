@@ -452,7 +452,8 @@ The Update brings it on the Activity as `question`, which the phone keeps in the
 - **Closed.** An answer made with no signal that reached TrainWise after the question closed is refused; the Activity says so calmly, with OK, rather than Home listing it as a change not saved, since nothing else changes.
 - **Notifications.** None yet: a question arriving away from the app will be told by the notifications Proposals get in #127, once both are in.
 
-`maestro/activity-question.yaml` syncs a run cut short on a day with a planned run, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the run.
+`maestro/activity-question.yaml` syncs a session cut short on a day with a planned run or ride, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the session; on a day without one it fails, since nothing would be asked.
+The `activity-questions` migration starts the Update over, so Activities already on the phone arrive again with their question.
 
 Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu" or "From Hevy", from `activitySource` in `src/activities/detail.ts`.
 The first Update after the `activity-measures` migration fetches every Activity again, since the ones already on the phone came without their climb, source, measures and effort.

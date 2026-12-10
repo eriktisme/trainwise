@@ -10,7 +10,7 @@ import { readOutbox, saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
 import type { Comparison } from './compare'
-import { gapOf, newestWaiting } from './question'
+import { forgetClosedAnswers, gapOf, newestWaiting } from './question'
 
 const RUN = '0193a1b2-0000-7000-8000-000000000002'
 const PAIN = '0193a1b2-0000-7000-8000-000000000003'
@@ -162,5 +162,10 @@ describe('answering it', () => {
 
     expect(answerShown(db)).toBeNull()
     expect(readOutbox(db).refused).toEqual([])
+    const refusedLeft = () => db.select().from(schema.outbox).all().length
+    forgetClosedAnswers(db, asked.expiresOn)
+    expect(refusedLeft()).toBe(1)
+    forgetClosedAnswers(db, '2026-12-14')
+    expect(refusedLeft()).toBe(0)
   })
 })

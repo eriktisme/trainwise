@@ -1,9 +1,10 @@
-import type {
-  ActivityQuestion,
-  QuestionAnswer,
-  QuestionReason,
+import {
+  type ActivityQuestion,
+  type QuestionAnswer,
+  type QuestionReason,
+  QuestionRefusal,
 } from '@repo/contracts'
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
 import { formatDuration, formatWeekday } from '@/format/format'
@@ -121,5 +122,42 @@ export const setAnswer = (
   tx.update(schema.activities)
     .set({ question: { ...row.question, answer } })
     .where(eq(schema.activities.id, activityId))
+    .run()
+}
+
+/**
+ * Forgets answers refused because the question had closed once the question
+ * can no longer be answered or is gone, so a notice the Athlete never opened
+ * the Activity to read does not stay in the outbox for good.
+ */
+export const forgetClosedAnswers = (db: PhoneDatabase, today: string): void => {
+  const refused = db
+    .select({ id: schema.outbox.id, payload: schema.outbox.payload })
+    .from(schema.outbox)
+    .where(
+      and(
+        eq(schema.outbox.status, 'refused'),
+        eq(schema.outbox.name, 'answerActivityQuestion'),
+        eq(schema.outbox.reason, QuestionRefusal.enum['question not waiting'])
+      )
+    )
+    .all()
+  const gone = refused.filter(({ payload }) => {
+    const { activityId } = payload as { readonly activityId: string }
+    const question = db
+      .select({ question: schema.activities.question })
+      .from(schema.activities)
+      .where(eq(schema.activities.id, activityId))
+      .get()?.question
+    return !isOpen(question ?? null, today)
+  })
+  if (gone.length === 0) return
+  db.delete(schema.outbox)
+    .where(
+      inArray(
+        schema.outbox.id,
+        gone.map(({ id }) => id)
+      )
+    )
     .run()
 }
