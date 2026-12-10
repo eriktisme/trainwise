@@ -102,7 +102,7 @@ Then the Week is filled, in this order:
    The Sport of the Anchor gets one wherever a day allows it, but not in its Goal Event's Week or in Recovery; the other Sport gets one once it has 150 minutes in the Week.
    A long run takes 30% of the Week's running, or 40% below 5 hours of running, since a runner on little time needs a larger share to reach the distance (Daniels' _Running Formula_ keeps it near 25 to 30% for higher mileage; beginner half-marathon plans let it reach 40% and more).
    It grows to at most 90 minutes for a 10 km, 120 for a half marathon and 180 for a marathon, and a long ride to 210, or 330 for a ride of 150 km or more; in the other Sport, to 75 minutes running or 150 riding.
-   A long session that would come out shorter than 50 minutes running or 90 riding is left out, and the Week is filled again without a day held for it, so a day that holds no long session keeps no hard session or strength away from the day before it.
+   A long session that would come out shorter than 50 minutes running or 90 riding, rounded to 5 minutes as it is shown, is left out, and the Week is filled again without a day held for it, so a day that holds no long session keeps no hard session or strength away from the day before it.
 2. **Hard sessions**, counted across running and cycling together: 1 in Base, 2 in Build, Peak and the Taper Weeks before the Goal Event's own, 1 opener in that Week, 1 in a recovery Week or a B Goal Event's Week, and none in Recovery.
    Below 4 hours a Week it is never more than 1.
    With both Sports, the first goes to the Anchor's Sport and the second to the other.

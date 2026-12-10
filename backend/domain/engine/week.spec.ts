@@ -141,6 +141,21 @@ describe('filling a Week', () => {
       ).toBe(true)
   })
 
+  it('plans a long session that shows as its least minutes, rather than dropping one a minute short of them', () => {
+    const scenario = SCENARIOS['two-event'] as PlanInput
+    const plan = planSeason({
+      ...scenario,
+      availability: { ...scenario.availability, hoursPerWeek: 5 },
+    })
+    const week = weeksOf(plan).find(({ startsOn }) => startsOn === '2027-04-05')
+
+    expect(
+      week?.workouts.flatMap((w) =>
+        w.kind === 'long' ? [[w.sport, w.minutes]] : []
+      )
+    ).toContainEqual(['running', 50])
+  })
+
   it('puts the opener before the Goal Event in its Week, and none after it', () => {
     const eventWeek = (date: string) => {
       const plan = planSeason(

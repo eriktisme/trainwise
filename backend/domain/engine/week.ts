@@ -681,7 +681,7 @@ const fillWithout = (
           )
         )
       )
-      if (minutes >= LONG_LEAST_MINUTES[sport]) {
+      if (round5(minutes) >= LONG_LEAST_MINUTES[sport]) {
         drafts.push({
           day: longDay,
           kind: 'long',
