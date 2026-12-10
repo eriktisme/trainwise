@@ -12,9 +12,12 @@ appId: dev.trainwise.app
     id: open-coach-settings
 - extendedWaitUntil:
     visible:
-      id: prepare-proposals
+      id: notify-proposals
     timeout: 15000
 - takeScreenshot: coach-settings-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: prepare-proposals
 # Another run may have changed them, so each tap makes sure rather than toggles.
 - runFlow:
     when:
@@ -45,12 +48,19 @@ appId: dev.trainwise.app
     when:
       visible: Allow
     commands:
-      - tapOn: Allow
+      - tapOn:
+          text: Allow
+          optional: true
 - extendedWaitUntil:
     visible:
       id: reminder-at
     timeout: 5000
 - takeScreenshot: coach-settings-changed-${THEME || 'default'}
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: DOWN
 - tapOn: Back to Home
 - extendedWaitUntil:
     visible:
