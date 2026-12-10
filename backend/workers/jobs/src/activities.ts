@@ -12,6 +12,7 @@ import {
   type RequestBudget,
   syncIntervalsActivity,
   type SyncingActivities,
+  type WebhookCheck,
 } from '@/domain/contexts/providers'
 import type { JobsConnection } from '@/domain/db/connection'
 import {
@@ -95,6 +96,31 @@ class IntervalsWebhooksSilent extends Error {
   }
 }
 
+const reportSilentWebhooks = (
+  message: QueuedMessage,
+  webhooks: WebhookCheck
+): void => {
+  if ('unchecked' in webhooks) {
+    log({
+      service: 'jobs',
+      event: 'missed webhooks not checked',
+      messageId: message.id,
+      reason: webhooks.unchecked,
+    })
+    return
+  }
+  if (webhooks.missed === 0) return
+  log({
+    service: 'jobs',
+    event: 'activities missed by webhooks',
+    messageId: message.id,
+    count: webhooks.missed,
+  })
+  Sentry.captureException(new IntervalsWebhooksSilent(), {
+    contexts: { [ROUTE_CONTEXT]: { pattern: 'nightly catch-up' } },
+  })
+}
+
 /*
  * The nightly pass for one Athlete, which fetches whatever a webhook missed,
  * then asks for anything not yet measured, which is how Activities stored
@@ -116,21 +142,8 @@ export const deliverCatchUp = async (
     await askForMeasuringAfter(connection, message)
   const delivered = await handledAfter(connection, message, syncing)
   // Once per catch-up, so a second delivery reports nothing new.
-  if (
-    syncing.outcome === 'synced' &&
-    syncing.missedByWebhooks > 0 &&
-    delivered.delivered === 'handled'
-  ) {
-    log({
-      service: 'jobs',
-      event: 'activities missed by webhooks',
-      messageId: message.id,
-      count: syncing.missedByWebhooks,
-    })
-    Sentry.captureException(new IntervalsWebhooksSilent(), {
-      contexts: { [ROUTE_CONTEXT]: { pattern: 'nightly catch-up' } },
-    })
-  }
+  if (syncing.outcome === 'synced' && delivered.delivered === 'handled')
+    reportSilentWebhooks(message, syncing.webhooks)
   return delivered
 }
 

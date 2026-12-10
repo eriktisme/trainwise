@@ -30,10 +30,8 @@ const ListedActivity = z.object({
     .string()
     .nullish()
     .transform((v) => v ?? undefined),
-  created: z
-    .string()
-    .nullish()
-    .transform((v) => v ?? undefined),
+  // Only the check for missed webhooks reads it, so an odd value blinds that check and fails nothing else.
+  created: z.string().optional().catch(undefined),
   source: z.string().optional(),
   _note: z.string().optional(),
 })

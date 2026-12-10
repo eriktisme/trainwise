@@ -99,7 +99,11 @@ export type { DeliveringToHevy } from './app/deliver-hevy'
 export type { SyncingHevy } from './app/sync-hevy'
 export type { Disconnecting, Revocation } from './app/disconnect'
 export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
-export type { CatchingUp, SyncingActivities } from './app/sync-activities'
+export type {
+  CatchingUp,
+  SyncingActivities,
+  WebhookCheck,
+} from './app/sync-activities'
 export type { MeasuringActivities } from './app/measure-activities'
 export type { DeliveringWorkouts } from './app/deliver-workouts'
 export type {

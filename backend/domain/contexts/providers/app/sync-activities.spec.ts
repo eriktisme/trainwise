@@ -252,14 +252,19 @@ describe('the nightly catch-up', () => {
   })
 
   describe('counting Activities a webhook should have announced', () => {
-    const missedSince = async (lastWebhook: Date | null) => {
+    const missedSince = async (
+      lastWebhook: Date | null,
+      connectedHoursAgo = 48
+    ) => {
       if (connection !== undefined)
-        connection = { ...connection, connectedAt: hoursAgo(48) }
+        connection = { ...connection, connectedAt: hoursAgo(connectedHoursAgo) }
       const syncing = await catchUpActivities({
         ...(await portsFor()),
         lastActivityWebhookAt: async () => lastWebhook,
       })
-      return syncing.outcome === 'synced' ? syncing.missedByWebhooks : -1
+      return syncing.outcome === 'synced' && 'missed' in syncing.webhooks
+        ? syncing.webhooks.missed
+        : -1
     }
     const upload = (id: string, created: Date, more: object = {}) =>
       fake('/_fake/activities/upload', {
@@ -277,9 +282,7 @@ describe('the nightly catch-up', () => {
       expect(await missedSince(hoursAgo(30))).toBe(2)
     })
 
-    it('counts nothing for an Athlete who did not train, or one whose webhooks came', async () => {
-      expect(await missedSince(hoursAgo(30))).toBe(0)
-
+    it('counts nothing a webhook came after', async () => {
       await upload('i803', hoursAgo(20))
 
       expect(await missedSince(hoursAgo(19))).toBe(0)
@@ -295,6 +298,37 @@ describe('the nightly catch-up', () => {
       await upload('i805', hoursAgo(60))
 
       expect(await missedSince(null)).toBe(0)
+    })
+
+    it('counts nothing from before a quiet spell, once the outbox forgot the last webhook', async () => {
+      await upload('i807', hoursAgo(14.5 * 24))
+
+      expect(await missedSince(null, 30 * 24)).toBe(0)
+    })
+
+    it('still stores an Activity whose created time comes in a shape it does not know', async () => {
+      await upload('i809', hoursAgo(5))
+      await fake('/_fake/activities/i809/change', { created: 1_700_000_000 })
+
+      expect(await missedSince(hoursAgo(30))).toBe(0)
+      expect(stored.has('i809')).toBe(true)
+    })
+
+    it('leaves the pass synced when the last webhook cannot be read', async () => {
+      await upload('i808', hoursAgo(5))
+
+      const syncing = await catchUpActivities({
+        ...(await portsFor()),
+        lastActivityWebhookAt: async () => {
+          throw new Error('database down')
+        },
+      })
+
+      expect(syncing).toEqual({
+        outcome: 'synced',
+        webhooks: { unchecked: 'Error' },
+      })
+      expect(stored.has('i808')).toBe(true)
     })
   })
 

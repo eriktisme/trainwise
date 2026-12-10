@@ -242,9 +242,12 @@ It does not look for deletions: a missed `ACTIVITY_DELETED` leaves the Activity 
 
 The catch-up hides a webhook outage from the Athlete only partly: a ride arrives up to a day late, and nothing in TrainWise fails, so nothing reports it.
 So the catch-up also counts the Activities it listed that a webhook should already have announced, through `missedByWebhooks`: those Intervals.icu got, by their `created` time, after the last webhook about any Athlete's Activity and after the Connection was made, and more than 3 hours before the catch-up, so a webhook Intervals.icu is still retrying does not count.
-The last webhook is the newest `sync activity` message the outbox keeps, since only a webhook records one, and the outbox keeps them for 14 days.
+The last webhook is the newest `sync activity` message the outbox keeps, since only a webhook records one.
+It looks back 2 days at most, well inside the 14 days the outbox keeps those messages, so a last webhook forgotten after a quiet spell never makes an old Activity look missed; each night only needs to judge what arrived since the night before.
+Since the last webhook is anyone's, this notices webhooks stopping for the whole app, such as a changed Webhook URL; one Athlete's missed webhook goes unnoticed while others still arrive.
 An Athlete who did not train has nothing new to count, and an Activity from Strava never counts, since Intervals.icu sends no webhook for one.
 
+The check never fails the catch-up: if the last webhook cannot be read, the jobs Worker logs `missed webhooks not checked` and the Activities are still stored, and a `created` in a shape TrainWise does not know only leaves that Activity out of the count.
 When the count is above zero, the jobs Worker logs `activities missed by webhooks` with the count, and reports an `IntervalsWebhooksSilent` error to Sentry, from the route `nightly catch-up`, once per Athlete and night.
 Sentry gathers every report into one issue, whose alert reaches a person by email, as [`first_deploy.md`](../../../first_deploy.md#8-sentry-optional) describes.
 An Activity uploaded long after it was recorded, such as from a watch that synced days later, is judged by when Intervals.icu got it, so it counts only if its own webhook never came.

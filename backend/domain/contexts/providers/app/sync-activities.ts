@@ -1,4 +1,5 @@
 import type { ProviderActivity } from '@/domain/contexts/training'
+import { errorIdentity } from '@/domain/platform/log'
 
 import {
   activityFromIntervals,
@@ -82,15 +83,52 @@ export interface CatchUpPorts extends SyncActivitiesPorts {
   readonly lastActivityWebhookAt: () => Promise<Date | null>
 }
 
-/** What became of the nightly pass, with how many Activities came without the webhook Intervals.icu should have sent. */
+/**
+ * How many Activities came without the webhook Intervals.icu should have
+ * sent, or why that went unchecked, which never fails the pass itself.
+ */
+export type WebhookCheck =
+  | { readonly missed: number }
+  | { readonly unchecked: string }
+
+/** What became of the nightly pass. */
 export type CatchingUp =
-  | { readonly outcome: 'synced'; readonly missedByWebhooks: number }
+  | { readonly outcome: 'synced'; readonly webhooks: WebhookCheck }
   | Exclude<SyncingActivities, { readonly outcome: 'synced' }>
 
 /** How far back the nightly pass looks, in days: past any webhook Intervals.icu gave up retrying. */
 export const CATCH_UP_DAYS = 14
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/*
+ * How far back the check for missed webhooks looks, at most: well inside the
+ * 14 days the outbox keeps a webhook's message, so a last webhook forgotten
+ * after a quiet spell never makes an old Activity look missed. Each night
+ * only needs to judge what arrived since the night before.
+ */
+const WEBHOOK_CHECK_DAYS = 2
+
+const webhookCheck = async (
+  ports: CatchUpPorts,
+  listed: readonly IntervalsActivity[],
+  connectedAt: Date
+): Promise<WebhookCheck> => {
+  let lastWebhook: Date | null
+  try {
+    lastWebhook = await ports.lastActivityWebhookAt()
+  } catch (error) {
+    return { unchecked: errorIdentity(error) }
+  }
+  const now = ports.now()
+  // Intervals.icu sends no webhook for what it had before the Connection.
+  const since = Math.max(
+    lastWebhook?.getTime() ?? 0,
+    connectedAt.getTime(),
+    now - WEBHOOK_CHECK_DAYS * DAY_MS
+  )
+  return { missed: missedByWebhooks(listed, new Date(since), now) }
+}
 
 /*
  * The nightly pass: stores every Activity of the last CATCH_UP_DAYS that a
@@ -127,16 +165,12 @@ export const catchUpActivities = async (
     ...sorted(asked.value),
     notRemovedAfter,
   })
-  const lastWebhook = await ports.lastActivityWebhookAt()
-  // Intervals.icu sends no webhook for what it had before the Connection.
-  const since = new Date(
-    Math.max(
-      lastWebhook?.getTime() ?? 0,
-      asked.connection.connectedAt.getTime()
-    )
-  )
   return {
     outcome: 'synced',
-    missedByWebhooks: missedByWebhooks(asked.value, since, ports.now()),
+    webhooks: await webhookCheck(
+      ports,
+      asked.value,
+      asked.connection.connectedAt
+    ),
   }
 }
