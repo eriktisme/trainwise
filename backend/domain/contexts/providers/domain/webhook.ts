@@ -93,7 +93,8 @@ export const workOf = (event: WebhookEvent): WebhookWork | undefined => {
     return { type: 'sync thresholds' }
   if (event.type === 'APP_SCOPE_CHANGED')
     return { type: 'check intervals access' }
-  // Not sent yet: only a feature request on the Intervals.icu forum (topic 132953). Mapped anyway, since it costs nothing; it reads the recent days again, so what it carries will not matter.
+  // The Manage App page offers a wellness type ("... HRV etc. updated"), but no Intervals.icu document names it, so this name is assumed
+  // until the jobs Worker's "webhook received" log shows the real one. It reads the recent days again, so what it carries does not matter.
   if (event.type === 'WELLNESS_UPDATED') return { type: 'sync wellness' }
   return undefined
 }

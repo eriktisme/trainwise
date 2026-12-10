@@ -105,7 +105,7 @@ describe("an Athlete's wellness from Intervals.icu", () => {
     await athletes.fake('/_fake/wellness/hold', {})
     await athletes.fake('/_fake/webhooks/send', {
       to: `${environment.services.api?.url}/providers/intervals/webhook`,
-      authorization: LOCAL_WEBHOOK_SECRET,
+      secret: LOCAL_WEBHOOK_SECRET,
       events: [{ type: 'WELLNESS_UPDATED' }],
     })
     const deadline = Date.now() + PATIENCE_MS

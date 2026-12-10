@@ -490,7 +490,15 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
     const recorded = await withConnection(this.env, (connection) =>
       receiveIntervalsWebhook(connection, events)
     )
-    log({ service: SERVICE, event: 'webhook received', count: recorded })
+    log({
+      service: SERVICE,
+      event: 'webhook received',
+      count: recorded,
+      // Capped, since the type is whatever Intervals.icu sent.
+      eventTypes: [...new Set(events.map(({ type }) => type))]
+        .join(',')
+        .slice(0, 200),
+    })
     if (recorded > 0)
       this.ctx.waitUntil(
         relay(this.env, 'on webhook').catch((error: unknown) => {

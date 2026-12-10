@@ -217,7 +217,7 @@ sequenceDiagram
 - **Once each.** A message's ID is made from the Athlete, the event's type, its Activity and its `timestamp`, so Intervals.icu sending the same event again records nothing new, while a later change to the same Activity, with its own time, does.
   An event without a `timestamp` gets its ID from every field it came with instead.
 - **What each event does.**
-  `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_ANALYZED` and `ACTIVITY_DELETED` record `sync activity`, `SPORT_SETTINGS_UPDATED` records `sync thresholds`, as [Thresholds and Zones](#thresholds-and-zones) describes, `WELLNESS_UPDATED`, which Intervals.icu does not send yet, records `sync wellness`, as [Wellness](#wellness) describes, and `APP_SCOPE_CHANGED` records `check intervals access`, as [A lost Connection](#a-lost-connection) describes.
+  `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_ANALYZED` and `ACTIVITY_DELETED` record `sync activity`, `SPORT_SETTINGS_UPDATED` records `sync thresholds`, as [Thresholds and Zones](#thresholds-and-zones) describes, `WELLNESS_UPDATED`, a name assumed until one is seen, records `sync wellness`, as [Wellness](#wellness) describes, and `APP_SCOPE_CHANGED` records `check intervals access`, as [A lost Connection](#a-lost-connection) describes.
   Any other type is answered and ignored.
 - **At the edge.** The path is served without a session, and left out of the edge's rate limit by IP, since Intervals.icu may send many webhooks from one address, as [At the edge](../../../README.md#at-the-edge) describes.
 - **Checking the settings.** When webhooks stop arriving, as [Noticing silent webhooks](#noticing-silent-webhooks) reports, open your Intervals.icu settings, find TrainWise under your apps, and open Manage App.
@@ -298,16 +298,18 @@ Readiness needs each morning's sleep, resting heart rate and heart-rate variabil
 - **Newest fetch wins.** Each write holds the Athlete's watermark of the newest fetch stored, `wellness.fetches`, `FOR UPDATE`, and a fetch sent before the one already stored writes nothing and asks again, so two reads that cross never leave the older answer in place.
 - **When.** A `sync wellness` message carries its window as `oldest/newest`:
   - the Import asks for ten years once its last page is in, one message a year, so no one answer is large;
-  - the phone asking for an Update asks for the last 3 days, at most once an hour and only until today's sleep is in, since that is how a morning's night arrives before the Athlete looks at today;
+  - `WELLNESS_UPDATED` asks for the last 14 days, as soon as a watch syncs a night;
+  - the phone asking for an Update asks for the last 3 days, at most once an hour and only until today's sleep is in, so a lost webhook still leaves the morning's night in before the Athlete looks at today;
   - the [nightly run](../../../README.md#the-nightly-run) asks for the last 14 days, so a morning the phone never asked about, or a day corrected by hand, is caught by the next night.
     A later message for the same window covers every earlier one still waiting, so a burst costs one request.
-- **`WELLNESS_UPDATED`.** Intervals.icu does not send it yet: it is a [feature request on the forum](https://forum.intervals.icu/t/132953) the developer is thinking about, and it is in neither the [API Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090) nor the OpenAPI document.
-  TrainWise maps it to a read of the last 14 days anyway, since that costs nothing, so the day it ships it only needs ticking on the app's management page; until then the Update's morning read is how a night arrives.
+- **`WELLNESS_UPDATED`.** Intervals.icu's Manage App page offers a webhook type for wellness, described as "... HRV etc. updated", though neither the [API Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090) nor the OpenAPI document names it, so `WELLNESS_UPDATED` is TrainWise's assumption until a real one is seen.
+  The jobs Worker's `webhook received` log line lists each webhook's event types, so the first one shows its name, and `workOf` changes to match if it is called something else.
+  The morning read on the Update stays as the fallback, since a webhook can be lost.
 - **Acting for the Athlete.** It runs as [a Sync of Activities](#syncing-activities) does, through `askIntervals` and `IntervalsBudget` with no transaction open, and writes in a short transaction as the Athlete that holds the Connection and writes only if it is still the one the request was sent for.
   A 401 marks the Connection [lost](#a-lost-connection), a 403, for a token not granted `WELLNESS:READ`, stores nothing and keeps the Connection, and a 429, a 5xx or no answer throws `RetryLater`.
-- **The budget.** Each message is one request: at most one an hour an Athlete while the morning's sleep is missing, and one a night.
+- **The budget.** Each message is one request: besides webhooks, at most one an hour an Athlete while the morning's sleep is missing, and one a night.
   The Import's history asks through the [background lane](#the-request-budget), since nobody waits on it, and goes to the `measuring` queue, so its wait for the lane never holds a new run back.
-  The morning read, the nightly run and a webhook ask through the lane an Athlete waits on, since Readiness reads what they bring.
+  A webhook, the morning read and the nightly run ask through the lane an Athlete waits on, since Readiness reads what they bring.
   The message's `background` says which.
 
 ### A lost Connection
