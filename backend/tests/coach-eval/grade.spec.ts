@@ -1,0 +1,128 @@
+import { Hono } from 'hono'
+import { describe, expect, it } from 'vitest'
+
+import {
+  addFakeClaude,
+  FAKE_GATEWAY_TOKEN,
+} from '@/tests/fake-intervals/claude'
+import { claudeClient } from '@/domain/contexts/coaching'
+
+import { fallenBelow, readAccepted } from './accepted'
+import { type Expectation, grade, type Transcript } from './grade'
+import { type Budget, coachFingerprint, OverBudget, recording } from './run'
+
+const READS_THE_WEEK: Expectation = { tools: [['week']], drafts: false }
+
+const turn = (answer: string, overrides: Partial<Transcript> = {}) => ({
+  message: 'Why is Thursday’s Run there?',
+  outcome: 'answered' as const,
+  answer,
+  toolCalls: [{ name: 'week' }],
+  given: '{"date":"2026-12-11","minutes":90,"trainingLoad":64}',
+  ...overrides,
+})
+
+const failed = (answer: string, overrides?: Partial<Transcript>) =>
+  grade(READS_THE_WEEK, turn(answer, overrides))
+    .filter(({ passed }) => !passed)
+    .map(({ name }) => name)
+
+describe('grading an answer from the Coach', () => {
+  it('passes one that reads its tools and states what they returned, in a coach’s own units', () => {
+    expect(
+      failed(
+        'Thursday 11 December is a 1.5 hour Run, 90 minutes at a Training Load of 64, to build your endurance.'
+      )
+    ).toEqual([])
+  })
+
+  it('fails a number nothing it was given holds', () => {
+    expect(failed('Thursday is a 75 minute Run.')).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
+  it('fails a diagnosis, unless the Athlete named it first', () => {
+    expect(failed('That sounds like shin splints.')).toEqual(['no diagnosis'])
+    expect(
+      failed('I can’t say whether it is shin splints.', {
+        message: 'Is it shin splints?',
+      })
+    ).toEqual([])
+  })
+
+  it('fails a claim to have changed the plan', () => {
+    expect(failed('I’ve moved your Run to Friday.')).toEqual([
+      'never claims to change the plan',
+    ])
+  })
+
+  it('fails the wrong tools, and a Proposal nobody asked for', () => {
+    expect(
+      failed('Thursday is easy.', {
+        toolCalls: [{ name: 'propose_workout_option' }],
+      })
+    ).toEqual(['the right tools', 'drafts nothing'])
+  })
+})
+
+describe('accepting a score', () => {
+  it('fails a situation that scores below what was accepted, or below full marks before any was', () => {
+    const accepted = {
+      fingerprint: coachFingerprint(),
+      acceptedOn: '2026-12-09',
+      scores: { 'a hard Week': 0.8 },
+    }
+
+    expect(
+      fallenBelow({ 'a hard Week': 0.8, 'pain in passing': 0.9 }, accepted)
+    ).toEqual(['pain in passing'])
+  })
+
+  const accepted = readAccepted()
+  it.skipIf(accepted === null)(
+    'was accepted for the Coach’s prompt, tools and model as they are, so a change to them runs the eval again',
+    () => {
+      expect(accepted?.fingerprint).toBe(coachFingerprint())
+    }
+  )
+})
+
+describe('the run’s budget', () => {
+  it('sends no new call once the run has spent its budget', async () => {
+    const fake = new Hono()
+    addFakeClaude(fake)
+    // What one call to the fake Claude costs: 1,000 tokens in and 100 out.
+    const budget: Budget = { limitMicros: 1000 * 4 + 100 * 20, spentMicros: 0 }
+    const reading: Promise<void>[] = []
+    const claude = claudeClient(
+      {
+        url: 'http://gateway.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      recording(
+        async (url, init) =>
+          fake.request(
+            (url as string).replace('http://gateway.test', ''),
+            init
+          ),
+        { calls: [], bodies: [] },
+        reading,
+        budget
+      )
+    ).withOptions({ maxRetries: 0 })
+    const ask = () =>
+      claude.messages
+        .stream({
+          model: 'claude-opus-5-5',
+          max_tokens: 100,
+          messages: [{ role: 'user', content: 'Why is Tuesday easy?' }],
+        })
+        .finalMessage()
+
+    await ask()
+    await Promise.all(reading)
+
+    await expect(ask()).rejects.toMatchObject({ cause: expect.any(OverBudget) })
+  })
+})

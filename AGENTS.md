@@ -24,6 +24,7 @@ The default branch is `master`.
 | Wipe the backend's local data                 | `pnpm env:reset backend`               |
 | Run the app on the iOS simulator              | `pnpm --filter mobile ios`             |
 | The app's Maestro flows, simulator running    | `pnpm --filter mobile e2e`             |
+| Score the Coach, against the fake Claude      | `pnpm --filter backend coach:eval`     |
 
 Use these rather than composing your own shell.
 
