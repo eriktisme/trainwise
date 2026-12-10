@@ -14,7 +14,8 @@ import {
   type GoalEvent,
   goalEventsOf,
 } from '@/domain/contexts/planning'
-import { type NewActivity, recordActivities } from '@/domain/contexts/training'
+import { recordActivities } from '@/domain/contexts/training'
+import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import {
   actForUser,
   type AthleteScope,
@@ -24,7 +25,7 @@ import {
 
 import { seededRandom } from './random'
 import { ROSTER, type SyntheticAthlete } from './roster'
-import { simulateSeason } from './season'
+import { type Season, simulateSeason } from './season'
 import { syntheticThresholds } from './thresholds'
 
 type Key = SyntheticAthlete['key']
@@ -70,7 +71,7 @@ export const seasonFor = (
   athlete: SyntheticAthlete,
   userId: string,
   { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
-): NewActivity[] =>
+): Season =>
   simulateSeason(athlete, {
     seed: `${seed}:${userId}`,
     endsOn,
@@ -170,11 +171,24 @@ export const seedSyntheticAthletes = async (
     const seeded = await connections.worker.asUser(userId, async (user) => {
       const added = await addSyntheticAthlete(user)
       if (added.outcome === 'added') {
-        const season = seasonFor(athlete, userId, options)
-        const recorded = await recordActivities(added.bound, season)
-        if (recorded !== season.length)
+        const { activities, wellness } = seasonFor(athlete, userId, options)
+        const recorded = await recordActivities(added.bound, activities)
+        if (recorded !== activities.length)
           throw new Error(
-            `Only ${recorded} of the ${athlete.key} season's ${season.length} Activities were new; their IDs are already taken.`
+            `Only ${recorded} of the ${athlete.key} season's ${activities.length} Activities were new; their IDs are already taken.`
+          )
+        const first = wellness[0]
+        const last = wellness.at(-1)
+        if (first !== undefined && last !== undefined)
+          await recordWellnessFrom(
+            added.bound,
+            // Not Intervals.icu, so it is never taken for a connected Athlete's.
+            { provider: 'synthetic', account: athlete.key },
+            {
+              window: { oldest: first.day, newest: last.day },
+              at: options.endsOn,
+            },
+            wellness
           )
       }
       return added.outcome === 'real athlete'

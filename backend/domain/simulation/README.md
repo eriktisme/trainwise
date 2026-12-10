@@ -3,7 +3,7 @@
 Made-up athletes with a realistic season of training, so every screen can be built and tested without anyone's real data.
 
 A Synthetic Athlete is an Athlete flagged as made up from the moment it is made, and never shown as a real one.
-Each comes from the roster with a body (a threshold pace, power and heart rate, and a maximum and resting heart rate) and a weekly pattern of sessions, and `simulateSeason` turns that into a season of Activities.
+Each comes from the roster with a body (a threshold pace, power and heart rate, a maximum and resting heart rate, a usual HRV and night's sleep) and a weekly pattern of sessions, and `simulateSeason` turns that into a season of Activities and the Wellness of each morning.
 `syntheticThresholds` turns the body into the Thresholds and Zones of their Athlete Profile, with Intervals.icu's default seven Zones, so their profile reads like a connected Athlete's.
 It is the first part of the simulation laboratory the [product brief](../../../PRODUCT.md) describes in section 15; fast-forwarding seasons against the Training Engine comes later.
 
@@ -32,6 +32,32 @@ That tests software and coaching decisions, not physiology, as the brief says.
 An athlete with a `gain` gets faster and stronger week by week, by that share by the season's end, while their Thresholds stay as set from the body they started with.
 So `rising`'s recent Activities show Thresholds past their own, and TrainWise [proposes the new ones](../engine/README.md#spotting-a-moved-threshold).
 
+## Wellness
+
+Each morning of the season, from its first Monday until `endsOn`, has the night's sleep, the resting heart rate and the HRV as RMSSD, in the shape a Provider sends them, so Readiness can be built and tested without anyone's real data.
+A morning belongs to the day it is, in UTC, and the season's last one is in once it is 7:00 UTC.
+
+They move with the training before them:
+
+- a block harder than the athlete's Fitness, with Fatigue above it, raises resting heart rate by up to a few beats and lowers HRV and sleep, and an easier week lets both come back;
+- a day harder than usual does the same, a little, for the next morning only;
+- rest helps less than a hard block hurts, so time off ill never reads as fresh;
+- an illness raises resting heart rate by up to 8 beats and lowers HRV by about a third, building over the three days before the time off and fading over the two weeks after.
+
+Apart from training, sleep is longer on Saturday and Sunday mornings and a little shorter on Monday's, about 1 night in 16 is short by 1.5 to 3 hours, and every value has some day-to-day noise.
+On some nights the watch is not worn, so there is no sleep or HRV that morning, though there is a resting heart rate.
+
+| Key             | What their wellness shows                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `two-event`     | The illness: resting heart rate up about 6 beats and HRV down about a quarter in the week around it, back to usual a fortnight later, then dipping again as training builds back from nothing |
+| `novice`        | No HRV ever, since their watch records none; a gentle build, so only the mornings after runs dip, most after the long run                                                                     |
+| `time-crunched` | The widest swings, following hours that change every week: a hard week after easy ones leaves resting heart rate 2 to 3 beats up and HRV down a sixth; the most nights not worn, 1 in 12      |
+| `rising`        | The same week every week, so only the mornings after the hard sessions and the long ride dip                                                                                                  |
+
+The tables in `wellness/` show each athlete's season week by week, and `wellness.spec.ts` fails when they move.
+The numbers only need to move the right way by roughly the right amount: this tests coaching decisions, not physiology.
+Wellness draws from a random source of its own, so a change to it never moves an Activity.
+
 ## In the local environment
 
 `pnpm env:start backend` gives the local database the whole roster, each with 24 weeks ending at the moment of the first start.
@@ -48,9 +74,10 @@ SYNTHETIC_ATHLETE_USERS=two-event=user_2abc,novice=user_2def
 A User who already has a real Athlete, because they signed in before, stays real, and the start fails and says so: name another User, or reset.
 The User is part of the seed, so a test account named after a first start gets a season of its own rather than the IDs the made-up User already holds.
 If any Activity of a new Synthetic Athlete's season is not recorded, because its ID is taken, the seeding fails rather than leave a part season.
+Their Wellness is written with the Activities, once, under the Provider `synthetic` and the roster key as the account, so it is never taken for Intervals.icu's; a Synthetic Athlete seeded before Wellness existed gets none until `pnpm env:reset backend`.
 Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_id` is refused.
 
-`seedSyntheticAthletes` writes through the athletes and training contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
+`seedSyntheticAthletes` writes through the athletes, training and wellness contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
 It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
 
 On every start, a Synthetic Athlete gets each Goal Event of their roster entry that has none of its name on or after the start's day, with its Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command, and then a new approved Season Plan built towards them.

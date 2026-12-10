@@ -8,6 +8,7 @@ import {
   thresholdsOf,
 } from '@/domain/contexts/athletes'
 import { activitiesOf, recordActivities } from '@/domain/contexts/training'
+import { wellnessOf } from '@/domain/contexts/wellness'
 import {
   connect,
   type Connection,
@@ -52,29 +53,47 @@ const seed = (users = syntheticUsers('two-event=user_test_account')) =>
   })
 
 describe('seeding the Synthetic Athletes', () => {
-  it('gives a test account a Synthetic Athlete with a full season, and changes nothing the second time', async () => {
-    const first = await seed()
-    const second = await seed()
-
-    const { athlete, activities } = await connection.asUser(
-      'user_test_account',
-      async (user) => {
+  it('gives a test account a Synthetic Athlete with a full season of Activities and wellness, and changes nothing the second time', async () => {
+    const season = seasonFor(TWO_EVENT, 'user_test_account', {
+      seed: SEED,
+      endsOn: ENDS_ON,
+    })
+    const read = () =>
+      connection.asUser('user_test_account', async (user) => {
         const scope = await signIn(user)
         return {
           athlete: await currentAthlete(scope),
           activities: await activitiesOf(scope),
+          wellness: await wellnessOf(scope, {
+            from: season.wellness[0]?.day ?? '',
+            to: season.wellness.at(-1)?.day ?? '',
+          }),
         }
-      }
-    )
+      })
+
+    const first = await seed()
+    const once = await read()
+    const second = await seed()
+
+    const { athlete, activities, wellness } = await read()
     expect(first['two-event']).toBe('added')
     expect(second['two-event']).toBe('already synthetic')
     expect(athlete.synthetic).toBe(true)
     expect(activities.map((activity) => activity.id)).toEqual(
-      seasonFor(TWO_EVENT, 'user_test_account', {
-        seed: SEED,
-        endsOn: ENDS_ON,
-      }).map((activity) => activity.id)
+      season.activities.map((activity) => activity.id)
     )
+    expect(wellness).toEqual(once.wellness)
+    expect(
+      wellness.map(({ day, values }) => ({
+        day,
+        measures: Object.fromEntries(
+          values.map(({ measure, value }) => [measure, value])
+        ),
+      }))
+    ).toEqual(season.wellness)
+    expect(
+      new Set(wellness.flatMap(({ values }) => values.map((v) => v.provider)))
+    ).toEqual(new Set(['synthetic']))
   })
 
   it('gives each Synthetic Athlete Thresholds and Zones for running and cycling', async () => {
@@ -243,7 +262,7 @@ describe('seeding the Synthetic Athletes', () => {
       seasonFor(syntheticAthlete('time-crunched'), 'user_named_later', {
         seed: SEED,
         endsOn: ENDS_ON,
-      }).map((activity) => activity.id)
+      }).activities.map((activity) => activity.id)
     )
   })
 
@@ -295,6 +314,7 @@ describe('a query across athletes', () => {
         await recordActivities(
           athlete,
           simulateSeason(TWO_EVENT, { seed: 'real', endsOn: ENDS_ON, weeks: 1 })
+            .activities
         )
         return athlete.athleteId
       }

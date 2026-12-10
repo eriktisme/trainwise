@@ -36,7 +36,7 @@ const frozen = Object.fromEntries(
     if (first === undefined)
       throw new Error(`${athlete.key} has no Goal Event.`)
     const endsOn = new Date(`${first.date}T00:00:00Z`)
-    const season = simulateSeason(athlete, {
+    const { activities: season } = simulateSeason(athlete, {
       seed: 'golden-forecast',
       endsOn,
       weeks: WEEKS,
