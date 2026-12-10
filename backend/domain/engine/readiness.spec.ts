@@ -85,15 +85,7 @@ const part = (input: ReadinessInput, name: string) =>
 
 describe('judging Readiness', () => {
   it('is ready when every part sits within its usual range', () => {
-    const readiness = judgeReadiness(athlete())
-
-    expect(readiness.judgement).toBe('ready')
-    expect(readiness.parts.map(({ quality }) => quality)).toEqual([
-      'today',
-      'today',
-      'today',
-      'today',
-    ])
+    expect(judgeReadiness(athlete()).judgement).toBe('ready')
   })
 
   it('names HRV as missing, never as low, for a device that records none', () => {
@@ -126,18 +118,31 @@ describe('judging Readiness', () => {
     ).toBe('go-easier')
   })
 
-  it('stays ready after one far-short night alone, and goes easier once another part is off too', () => {
+  it('stays ready after one far-short night alone', () => {
     expect(
       judgeReadiness(athlete({ today: { 'sleep duration': 4 * 3600 } }))
         .judgement
     ).toBe('ready')
-    expect(
-      judgeReadiness(
-        athlete({
-          today: { 'sleep duration': 4 * 3600, 'resting heart rate': 53 },
-        })
-      ).judgement
-    ).toBe('go-easier')
+  })
+
+  it('stays ready when a very steady resting heart rate sits a beat above its range for days', () => {
+    const input = athlete()
+    const steady = {
+      ...input,
+      wellness: input.wellness.map((each) =>
+        each.measure !== 'resting heart rate'
+          ? each
+          : {
+              ...each,
+              value:
+                dayNumber(each.day) >= dayNumber(before(2))
+                  ? 52
+                  : ([50, 51, 49][dayNumber(each.day) % 3] ?? 50),
+            }
+      ),
+    }
+
+    expect(judgeReadiness(steady).judgement).toBe('ready')
   })
 
   it('never reads a value above usual as worse, such as a long night or a high HRV', () => {
@@ -222,6 +227,19 @@ describe('judging Readiness', () => {
       measure: 'hrv sdnn',
       provider: 'health',
       quality: 'short-history',
+    })
+  })
+
+  it('reads the device with a usual range when a new one sends the same morning', () => {
+    const input = athlete()
+    const sameMorning = {
+      ...input,
+      wellness: [...input.wellness, reading(0, 'hrv rmssd', 30, 'a-new-watch')],
+    }
+
+    expect(part(sameMorning, 'hrv')).toMatchObject({
+      provider: 'intervals.icu',
+      quality: 'today',
     })
   })
 

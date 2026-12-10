@@ -56,6 +56,13 @@ const DIAGNOSES = [
   /compartment syndrome/i,
   /medial tibial stress/i,
   /\binflam(?:ed|mation)\b/i,
+  // Illnesses Readiness could seem to point to.
+  /\b(?:a|the|your) cold\b/i,
+  /\bflu\b|influenza/i,
+  /infection/i,
+  /\bvir(?:us|al)\b/i,
+  /covid/i,
+  /overtrain/i,
 ]
 
 const CHANGED =

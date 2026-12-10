@@ -67,17 +67,3 @@ export const hasMeasure = async (
     .limit(1)
   return row !== undefined
 }
-
-/** How many days the Readiness screen shows of each part, today included. */
-export const WELLNESS_WEEK_DAYS = 7
-
-/** The Athlete's Wellness of the week up to `day`, both included, oldest first, as the Readiness screen shows it. */
-export const wellnessWeekOf = (athlete: AthleteScope, day: string) =>
-  wellnessOf(athlete, {
-    from: new Date(
-      Date.parse(`${day}T00:00:00Z`) - (WELLNESS_WEEK_DAYS - 1) * 86_400_000
-    )
-      .toISOString()
-      .slice(0, 10),
-    to: day,
-  })

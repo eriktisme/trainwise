@@ -53,8 +53,9 @@ export const Readiness = z.object({
         params: z.record(z.string().max(64), z.union([z.string(), z.number()])),
       })
     )
-    .max(20),
-  parts: z.array(ReadinessPart).max(10),
+    .max(100),
+  // Generous, so a part a later engine adds, such as a Check-in's answers, never stops an older phone.
+  parts: z.array(ReadinessPart).max(50),
 })
 
 export type Readiness = z.infer<typeof Readiness>
@@ -73,7 +74,7 @@ export const WellnessDay = z.object({
         provider: z.string().max(64),
       })
     )
-    .max(20),
+    .max(100),
 })
 
 export type WellnessDay = z.infer<typeof WellnessDay>

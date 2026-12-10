@@ -75,7 +75,8 @@ import {
   thresholdProposalsOf,
 } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
-import { readinessToday, wellnessWeekOf } from '@/domain/contexts/wellness'
+import { readinessToday } from '@/domain/contexts/wellness'
+import { knownTimeZone } from '@/domain/platform/time-zone'
 import {
   activityChangesAfter,
   missedWorkoutsOf,
@@ -469,15 +470,18 @@ v1.get('/updates', updatesBudget, async (c) => {
         })
       : null
     // Worked out again on the last page, after the zone is kept, so an Activity or night that arrived since counts.
-    const ready = last ? await readinessToday(scope, new Date()) : null
+    const ready = last
+      ? await readinessToday(scope, {
+          now: new Date(),
+          // The zone just kept, which saves reading it again.
+          timeZone:
+            keptZone === 'not sent' || keptZone === 'refused'
+              ? undefined
+              : knownTimeZone(c.req.header(TIME_ZONE_HEADER) ?? ''),
+        })
+      : null
     return {
-      readiness:
-        ready === null
-          ? null
-          : {
-              stored: ready,
-              week: await wellnessWeekOf(scope, ready.day),
-            },
+      readiness: ready,
       timeZone: keptZone,
       athleteId: scope.athleteId,
       stored: page,

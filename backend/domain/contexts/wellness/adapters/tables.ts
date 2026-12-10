@@ -88,6 +88,8 @@ export const readiness = wellnessSchema
       day: date('day').notNull(),
       engineVersion: text('engine_version').notNull(),
       engineInput: jsonb('engine_input').$type<ReadinessInput>().notNull(),
+      // SHA-256 of the input's JSON, so a read compares it without loading the input.
+      engineInputHash: text('engine_input_hash').notNull(),
       readiness: jsonb('readiness').$type<Readiness>().notNull(),
       workedOutAt: timestamp('worked_out_at', { withTimezone: true }).notNull(),
     },

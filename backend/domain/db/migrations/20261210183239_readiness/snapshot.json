@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "885aadf8-ad85-4343-9f33-be6e62baac90",
+  "id": "bd61ebb8-25ba-4533-9f4c-ec343c928bab",
   "prevIds": [
     "86125015-2c2d-4810-9689-0d4d35b3bb67"
   ],
@@ -92,6 +92,22 @@
         "table": "readiness",
         "name": "engine_input",
         "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "readiness",
+        "name": "engine_input_hash",
+        "type": "text",
         "typeSchema": null,
         "notNull": true,
         "dimensions": 0,

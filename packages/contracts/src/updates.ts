@@ -121,7 +121,7 @@ export const UpdatePage = z.object({
    * whole on an Update's last page, a day with none left out; absent from
    * other pages and from an older API.
    */
-  wellness: z.array(WellnessDay).max(7).optional(),
+  wellness: z.array(WellnessDay).max(31).optional(),
   /**
    * The Pain Reports of the last four weeks, whole on every page, so the
    * phone says what to do about new pain with the stricter rule of any

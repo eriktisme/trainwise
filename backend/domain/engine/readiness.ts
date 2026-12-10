@@ -26,7 +26,7 @@ interface PartRule {
   readonly part: ReadinessPartName
   /** Which side of the usual range means less recovered. */
   readonly worse: 'below' | 'above'
-  /** The narrowest usual range that counts, so a steady value never makes every change look far. */
+  /** The narrowest usual range, so a steady part never reads a change of a whole beat or a few minutes as off. */
   readonly floor: number
   /** Whether a departure held for several days counts on its own. */
   readonly holds: boolean
@@ -50,7 +50,7 @@ const WELLNESS_PARTS: readonly (PartRule & {
     part: 'resting-heart-rate',
     measures: ['resting heart rate'],
     worse: 'above',
-    floor: 3,
+    floor: 4,
     holds: true,
     farAlone: true,
   },
@@ -155,8 +155,22 @@ const offBy = (value: number, range: UsualRange, rule: PartRule) => {
   return by > 0 ? by : null
 }
 
-const isFar = (by: number, range: UsualRange, rule: PartRule) =>
-  by > Math.max(range.high - range.low, rule.floor) / 2
+// The range is already at least `floor` wide, so far off is past half of it.
+const isFar = (by: number, range: UsualRange) =>
+  by > (range.high - range.low) / 2
+
+// The middle 80%, widened around its middle to at least `floor`, so a very steady part never reads a small change as off.
+const usualRangeOf = (
+  history: readonly number[],
+  rule: PartRule
+): UsualRange | null => {
+  if (history.length < LEAST_USUAL_DAYS) return null
+  const low = quantile(history, LOW_SHARE)
+  const high = quantile(history, HIGH_SHARE)
+  const middle = (low + high) / 2
+  const half = Math.max(high - low, rule.floor) / 2
+  return { low: round(middle - half), high: round(middle + half) }
+}
 
 interface Judged {
   readonly part: ReadinessPart
@@ -179,13 +193,7 @@ const judgePart = (
     .filter(({ day }) => day < today && day >= today - USUAL_RANGE_DAYS)
     .map(({ value }) => value)
     .toSorted((a, b) => a - b)
-  const usualRange =
-    history.length >= LEAST_USUAL_DAYS
-      ? {
-          low: round(quantile(history, LOW_SHARE)),
-          high: round(quantile(history, HIGH_SHARE)),
-        }
-      : null
+  const usualRange = usualRangeOf(history, rule)
   const latest = values
     .filter(({ day }) => day <= today && day >= today - EARLIER_DAYS)
     .toSorted((a, b) => b.day - a.day)[0]
@@ -215,7 +223,7 @@ const judgePart = (
   if (quality !== 'today' || usualRange === null || latest === undefined)
     return { part, reasons: [], off: false, far: false, held: false, rule }
   const by = offBy(latest.value, usualRange, rule)
-  const far = by !== null && isFar(by, usualRange, rule)
+  const far = by !== null && isFar(by, usualRange)
   // Each of the last few days off, against today's usual range, with no day missing.
   const held =
     rule.holds &&
@@ -241,20 +249,55 @@ const judgePart = (
   return { part, reasons, off: by !== null, far, held, rule }
 }
 
-/** The Provider and measure of the part's newest plausible value, so two devices are never mixed in one usual range. */
+/**
+ * The Provider and measure a part reads, so its values come from one source:
+ * the one with the newest plausible value; on the same day the one with a
+ * Usual Range, then the most history, then the preferred measure, and the
+ * Provider's name last, only so the choice never depends on the input's order.
+ */
 const sourceOf = (
   readings: ReadinessInput['wellness'],
-  measures: readonly WellnessMeasure[]
-) =>
-  readings
-    .filter(({ measure }) => measures.includes(measure))
-    .toSorted(
-      (a, b) =>
-        dayNumber(b.day) - dayNumber(a.day) ||
-        measures.indexOf(a.measure) - measures.indexOf(b.measure) ||
-        byText(a.provider, b.provider)
-    )
-    .map(({ measure, provider }) => ({ measure, provider }))[0] ?? null
+  measures: readonly WellnessMeasure[],
+  today: number
+) => {
+  const sources = new Map<
+    string,
+    {
+      measure: WellnessMeasure
+      provider: string
+      newest: number
+      history: number
+    }
+  >()
+  for (const { day, measure, provider } of readings) {
+    if (!measures.includes(measure)) continue
+    const key = `${provider}\n${measure}`
+    const n = dayNumber(day)
+    const source = sources.get(key) ?? {
+      measure,
+      provider,
+      newest: n,
+      history: 0,
+    }
+    sources.set(key, {
+      ...source,
+      newest: Math.max(source.newest, n),
+      history: source.history + (n < today ? 1 : 0),
+    })
+  }
+  const ranged = (history: number) => (history >= LEAST_USUAL_DAYS ? 1 : 0)
+  const [chosen] = [...sources.values()].toSorted(
+    (a, b) =>
+      b.newest - a.newest ||
+      ranged(b.history) - ranged(a.history) ||
+      b.history - a.history ||
+      measures.indexOf(a.measure) - measures.indexOf(b.measure) ||
+      byText(a.provider, b.provider)
+  )
+  return chosen === undefined
+    ? null
+    : { measure: chosen.measure, provider: chosen.provider }
+}
 
 /** How ready the Athlete is to train today, part by part, against their own usual range. */
 export const judgeReadiness = (input: ReadinessInput): Readiness => {
@@ -264,7 +307,7 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     return plausible && n <= today && n >= today - USUAL_RANGE_DAYS
   })
   const wellness = WELLNESS_PARTS.map((rule) => {
-    const source = sourceOf(inWindow, rule.measures)
+    const source = sourceOf(inWindow, rule.measures, today)
     const values =
       source === null
         ? []

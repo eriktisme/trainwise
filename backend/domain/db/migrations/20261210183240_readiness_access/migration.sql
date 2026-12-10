@@ -1,7 +1,7 @@
 -- wellness/README.md: the Athlete's request or a job acting for them works out the day's Readiness again and replaces it; it never moves one to another Athlete or day.
 GRANT SELECT, INSERT ON wellness.readiness TO trainwise_api;
 --> statement-breakpoint
-GRANT UPDATE (engine_version, engine_input, readiness, worked_out_at) ON wellness.readiness TO trainwise_api;
+GRANT UPDATE (engine_version, engine_input, engine_input_hash, readiness, worked_out_at) ON wellness.readiness TO trainwise_api;
 --> statement-breakpoint
 CREATE POLICY readiness_select ON wellness.readiness FOR SELECT TO trainwise_api
   USING (athlete_id = (SELECT athletes.current_athlete_id()));

@@ -20,15 +20,18 @@ import {
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import {
-  activitiesStartedBetween,
   activitiesWithMatchesBetween,
+  trainingLoadsBetween,
 } from '@/domain/contexts/training'
-import { readinessToday } from '@/domain/contexts/wellness'
+import {
+  readinessLoadsWindow,
+  readinessToday,
+} from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { Workout } from '@/domain/engine'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
-import { CONDITION_DAYS, conditionAt } from '../domain/condition'
+import { conditionAt } from '../domain/condition'
 import type { AsAthlete } from './postgres'
 
 const DAY_MS = 86_400_000
@@ -206,18 +209,24 @@ export const coachTools = (
       json(
         await asAthlete(async (athlete) => {
           const now = new Date()
-          const zone = await zoneOf(athlete)
-          const today = dayIn(now, zone)
-          const recorded = await activitiesStartedBetween(
+          const kept = (await timeZoneOf(athlete)) ?? null
+          const zone = kept ?? 'UTC'
+          // One read for both, Readiness's window being the longer.
+          const window = readinessLoadsWindow(todayFor(now, kept))
+          const loads = await trainingLoadsBetween(
             athlete,
-            new Date(`${addDays(today, -CONDITION_DAYS)}T00:00:00Z`),
-            new Date(`${addDays(today, 2)}T00:00:00Z`)
+            window.from,
+            window.until
           )
-          const { readiness } = await readinessToday(athlete, now)
+          const { stored } = await readinessToday(athlete, {
+            now,
+            timeZone: kept,
+            loads,
+          })
           return {
-            today,
-            condition: conditionAt(recorded, now, zone),
-            readiness,
+            today: dayIn(now, zone),
+            condition: conditionAt(loads, now, zone),
+            readiness: stored.readiness,
           }
         })
       ),

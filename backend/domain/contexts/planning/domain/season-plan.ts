@@ -1,6 +1,5 @@
 import type { PlanInput, SeasonPlan } from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
-import { dayIn } from '@/domain/platform/time-zone'
 
 import { furthestDate } from './goal-event'
 
@@ -139,11 +138,7 @@ export const daysBefore = (day: string, days: number): string =>
     .toISOString()
     .slice(0, 10)
 
-/** The Athlete's today in their time zone, or with none, the day it is furthest east, so no change reaches a day begun anywhere. */
-export const todayFor = (now: Date, timeZone: string | null): string =>
-  timeZone === null
-    ? new Date(now.getTime() + AHEAD_MS).toISOString().slice(0, 10)
-    : dayIn(now, timeZone)
+export { todayFor } from '@/domain/platform/time-zone'
 
 /**
  * The input without a Goal Event the API would refuse now as too far ahead,

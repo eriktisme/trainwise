@@ -710,7 +710,7 @@ export const syncIntervalsWellness = async (
           )
           // Readiness is stored as soon as the night moves it, so what reads it later finds today's.
           if (recorded.outcome === 'stored' && recorded.changed > 0)
-            await readinessToday(athlete, new Date())
+            await readinessToday(athlete, { now: new Date() })
           if (
             recorded.outcome === 'stored' &&
             history !== undefined &&
