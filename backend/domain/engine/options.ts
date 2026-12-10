@@ -146,10 +146,7 @@ const easedHard = (input: PlanInput, workout: EnduranceWorkout): Workout => {
     workout.minutes,
     Math.max(
       EASY_LEAST_MINUTES,
-      Math.min(
-        Math.floor(workout.minutes / 5) * 5,
-        EASY_MOST_MINUTES[sport]
-      )
+      Math.min(Math.floor(workout.minutes / 5) * 5, EASY_MOST_MINUTES[sport])
     )
   )
   const targets = targetsFor(

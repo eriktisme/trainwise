@@ -11,8 +11,7 @@ import { readinessSeasons } from './readiness'
 import { SCENARIOS } from './scenarios'
 import { keepsTodayNoHarder } from '../today'
 
-const mondayOf = (day: string) =>
-  dayNumber(day) - weekdayIndex(dayNumber(day))
+const mondayOf = (day: string) => dayNumber(day) - weekdayIndex(dayNumber(day))
 
 /*
  * The Proposals each Synthetic Athlete's season would get from Readiness:

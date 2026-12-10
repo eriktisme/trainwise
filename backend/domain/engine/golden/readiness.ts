@@ -110,7 +110,10 @@ export const readinessSeasons = (): readonly (readonly [
 ])[] =>
   Object.entries(FROZEN_SEASONS).map(
     ([key, season]) =>
-      [key, readinessInputsOf(season).map((input) => judgeReadiness(input))] as const
+      [
+        key,
+        readinessInputsOf(season).map((input) => judgeReadiness(input)),
+      ] as const
   )
 
 /** Each Synthetic Athlete's Readiness through their season, as text, for the golden file. */

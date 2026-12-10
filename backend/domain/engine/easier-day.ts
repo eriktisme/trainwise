@@ -99,7 +99,11 @@ export const easierDay = (
   // The trims building back needs, or null when the changes break a rule.
   const fits = (changes: readonly OptionChange[]) => {
     if (!keepsTodayNoHarder(plan, changes, today)) return null
-    const buildsBack = buildBackGradually(input, plan, withChanges(plan, changes))
+    const buildsBack = buildBackGradually(
+      input,
+      plan,
+      withChanges(plan, changes)
+    )
     const whole = withChanges(plan, [...changes, ...buildsBack])
     return check(whole).length === 0 ? buildsBack : null
   }

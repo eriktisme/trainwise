@@ -96,8 +96,7 @@ describe('an easier day for Readiness', () => {
               [...untouched, ...today.map(({ to }) => to)].some(
                 ({ kind }) => kind === 'hard'
               )
-            return hardLeft ||
-              !keepsTodayNoHarder(season, made.changes, date)
+            return hardLeft || !keepsTodayNoHarder(season, made.changes, date)
               ? [`${key} ${date} ${judgement}`]
               : []
           })

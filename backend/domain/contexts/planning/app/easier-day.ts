@@ -126,9 +126,7 @@ export const offerEasierDay = async (
   if (waiting.some(keeps))
     return { withdrawn, proposal: { status: 'already offered' } }
   if (
-    todays.some(
-      ({ answer }) => answer === 'approved' || answer === 'declined'
-    )
+    todays.some(({ answer }) => answer === 'approved' || answer === 'declined')
   )
     return { withdrawn, proposal: { status: 'already answered' } }
   if (todays.some((proposal) => proposal.id === id))

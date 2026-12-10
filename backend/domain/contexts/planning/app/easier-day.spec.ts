@@ -8,7 +8,12 @@ import type { SeasonPlanVersion } from '../domain/season-plan'
 import { keyedWorkoutsOf } from '../domain/workouts'
 import { offerEasierDay } from './easier-day'
 import type { EasierDayPorts } from './ports'
-import { approveProposal, draftProposal, draftTestProposal, waitingProposals } from './proposals'
+import {
+  approveProposal,
+  draftProposal,
+  draftTestProposal,
+  waitingProposals,
+} from './proposals'
 
 // The plan's first Tuesday, with its hard run.
 const TUESDAY = '2027-01-05'
@@ -150,7 +155,10 @@ describe('an easier day for Readiness', () => {
     const again = await offer(ports, 'easy-only')
     const ready = await offer(ports, 'ready')
 
-    expect([worse.withdrawn, worse.proposal]).toEqual([1, { status: 'drafted' }])
+    expect([worse.withdrawn, worse.proposal]).toEqual([
+      1,
+      { status: 'drafted' },
+    ])
     expect(again.proposal).toEqual({ status: 'already offered' })
     expect(ready.withdrawn).toBe(1)
     expect(proposals.map(({ answer }) => answer)).toEqual([
