@@ -118,6 +118,17 @@ describe('changes to a Season Plan', () => {
       'day begun'
     )
     expect(applyChanges(plan, longer, tuesday)).toBe('day begun')
+    // Lighter in all, yet a hard session takes its place.
+    expect(
+      applyChanges(
+        plan,
+        [
+          { before: '2027-01-05/0', after: { ...hard, date: '2027-01-08' } },
+          { before: null, after: { ...hard, minutes: hard.minutes - 10 } },
+        ],
+        tuesday
+      )
+    ).toBe('day begun')
     expect(
       applyChanges(plan, shorter, { date: '2027-01-06', done: false })
     ).toBe('day begun')
