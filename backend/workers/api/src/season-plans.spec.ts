@@ -280,6 +280,17 @@ describe('the Season Plan an Update carries', () => {
       code: 'goal-event-sport-added',
       params: expect.objectContaining({ sport: 'cycling' }),
     })
+    // Without a gym, strength comes as bodyweight rather than as a trade-off.
+    expect(
+      draft?.phases.some((phase) =>
+        phase.weeks.some((week) =>
+          week.workouts.some((workout) => workout.sport === 'strength')
+        )
+      )
+    ).toBe(true)
+    expect(draft?.tradeOffs?.map(({ code }) => code)).not.toContain(
+      'strength-needs-gym'
+    )
   })
 
   it('names each Workout by the ID an Activity matched to it carries', () => {

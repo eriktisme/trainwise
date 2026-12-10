@@ -80,7 +80,7 @@ export const tradeOffLines = (
     'goal-event-sport-added': (p) =>
       `Your plan trains ${SPORT_WORDS[text(p, 'sport')] ?? text(p, 'sport')} too, for ${event(p)}.`,
     'strength-needs-gym': () =>
-      'No strength sessions yet: each one needs a gym. Turn on the gym in When you can train to add them.',
+      'No strength sessions in this plan. Draft your next plan to add bodyweight strength, which needs no gym.',
     'goal-event-in-the-past': (p) =>
       `${event(p)} has passed, so your plan leaves it out.`,
     'goal-event-during-interruption': (p) =>

@@ -30,11 +30,11 @@ describe('what a Draft gave up, in words', () => {
     ).toEqual(['Your plan trains cycling too, for Gran Fondo on 14 June.'])
   })
 
-  it('says strength needs a gym, and where to turn it on', () => {
+  it('says a next plan adds bodyweight strength, for a plan drafted before it came', () => {
     expect(
       tradeOffLines([{ code: 'strength-needs-gym', params: {} }], facts)
     ).toEqual([
-      'No strength sessions yet: each one needs a gym. Turn on the gym in When you can train to add them.',
+      'No strength sessions in this plan. Draft your next plan to add bodyweight strength, which needs no gym.',
     ])
   })
 

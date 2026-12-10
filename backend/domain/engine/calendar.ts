@@ -178,7 +178,12 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     slots = 0
     allowed = []
   }
-  if (allowed.length === 0 && !(strength && input.strength)) slots = 0
+  // A gym keeps the slot as it did before 1.9.0, so an Athlete with one who chose no strength plans as before.
+  if (
+    allowed.length === 0 &&
+    !(strength && (input.strength || availability.gymAccess))
+  )
+    slots = 0
 
   return {
     n,
