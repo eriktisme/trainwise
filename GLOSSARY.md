@@ -225,6 +225,7 @@ _Avoid_: recovery data, health data, biometrics, wellness log
 **Readiness**:
 The judgement of how ready the **Athlete** is to train today, and only today, combining **Form**, **Check-ins** and **Wellness**, each set against its **Usual Range**.
 It is one of three words, ready, go easier or easy only, never a score, and says when there is too little to judge rather than guessing.
+When it says go easier or easy only on a day with a hard or long **Workout**, TrainWise offers an easier version of that day as a **Proposal**.
 How a **Goal Event** will likely go is its **Forecast**, not its **Readiness**.
 _Avoid_: form, recovery score, readiness score
 
