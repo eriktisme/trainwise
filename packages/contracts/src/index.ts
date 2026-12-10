@@ -25,6 +25,12 @@ export {
   CoachTurn,
 } from './coach'
 export {
+  ClockTime,
+  CoachSettings,
+  DEFAULT_COACH_SETTINGS,
+  SetCoachSettings,
+} from './coach-settings'
+export {
   Forecast,
   ForecastReason,
   ForecastWeek,

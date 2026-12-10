@@ -1,3 +1,4 @@
+import { coachSettingsOf } from '@/domain/contexts/athletes'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import {
@@ -147,6 +148,7 @@ export const matchActivities = (
       workoutsPlanned,
       now: () => new Date(),
       timeZone,
+      asks: async () => (await coachSettingsOf(athlete)).lookAtActivities,
     },
     stored
   )

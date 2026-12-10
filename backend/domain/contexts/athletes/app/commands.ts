@@ -10,6 +10,7 @@ import type { ChosenSportsRefusal } from '../domain/chosen-sports'
 import type { InterruptionRefusal } from '../domain/interruption'
 import { setAvailability } from './availability'
 import { chooseSports } from './chosen-sports'
+import { setCoachSettings } from './coach-settings'
 import {
   addInterruption,
   changeInterruption,
@@ -20,6 +21,7 @@ import type { Outcome } from './outcome'
 import type {
   AthletesAvailability,
   AthletesChosenSports,
+  AthletesCoachSettings,
   AthletesInterruptions,
 } from './ports'
 
@@ -57,6 +59,7 @@ const answer = (outcome: Outcome<Refusal>): CommandOutcome =>
 export interface AthletesCommandPorts<Scope> {
   readonly availability: (athlete: Scope) => AthletesAvailability
   readonly chosenSports: (athlete: Scope) => AthletesChosenSports
+  readonly coachSettings: (athlete: Scope) => AthletesCoachSettings
   readonly interruptions: (athlete: Scope) => AthletesInterruptions
 }
 
@@ -68,6 +71,10 @@ export const athletesCommandsWith = <Scope>(
       answer(await setAvailability(ports.availability(athlete), payload)),
     chooseSports: async (athlete, { sports }) =>
       answer(await chooseSports(ports.chosenSports(athlete), sports)),
+    setCoachSettings: async (athlete, payload) => {
+      await setCoachSettings(ports.coachSettings(athlete), payload)
+      return ACCEPTED
+    },
     addInterruption: async (athlete, payload) =>
       answer(
         await addInterruption(ports.interruptions(athlete), {

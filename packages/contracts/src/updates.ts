@@ -7,6 +7,7 @@ import { CheckIn } from './check-ins'
 import { ChosenSports } from './chosen-sports'
 import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
+import { CoachSettings } from './coach-settings'
 import { ImportProgress } from './imports'
 import { Interruption } from './interruptions'
 import { MissedWorkout } from './matches'
@@ -59,6 +60,12 @@ export const UpdatePage = z.object({
    * small record; null until they first choose, and absent from an older API.
    */
   chosenSports: ChosenSports.nullable().optional(),
+  /**
+   * The Athlete's Coach Settings, whole on every page, since they are one
+   * small record; null until they first change one, when the phone uses
+   * `DEFAULT_COACH_SETTINGS`, and absent from an older API.
+   */
+  coachSettings: CoachSettings.nullable().optional(),
   /**
    * Every Interruption, ended or not, whole on every page, since an Athlete
    * has few, so one they removed stops arriving; absent from an older API.

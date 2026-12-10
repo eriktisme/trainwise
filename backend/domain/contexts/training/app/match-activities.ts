@@ -23,6 +23,8 @@ export interface MatchPorts {
   readonly now: () => Date
   /** The Athlete's IANA zone, or null while their phone has sent none. */
   readonly timeZone: string | null
+  /** False once the Athlete turned off looking at their Activities in their Coach Settings. */
+  readonly asks: () => Promise<boolean>
 }
 
 /** How far back every run looks, as the nightly catch-up of Activities does, so a late Activity still finds its Workout. */
@@ -43,13 +45,15 @@ export interface Matched {
  * Asks about each Activity matched to a Workout it departed from, while a
  * question about it may still wait, and withdraws an unanswered one about an
  * Activity that no longer departs, as once its intervals arrive on target.
- * An Activity is asked about once at most, so it never gets a second.
+ * An Activity is asked about once at most, so it never gets a second. With
+ * looking at Activities turned off it asks nothing new, and still withdraws.
  */
 const askAbout = async (
   questions: AthletesQuestions,
   next: ReadonlyMap<string, Match>,
   days: ReadonlyMap<string, string>,
-  today: string
+  today: string,
+  asks: boolean
 ): Promise<number> => {
   const toAsk: QuestionToAsk[] = []
   const settled: string[] = []
@@ -58,7 +62,7 @@ const askAbout = async (
     const reasons =
       match.status === 'matched' ? reasonsToAsk(match.comparison) : []
     if (reasons.length === 0 || day === undefined) settled.push(activityId)
-    else if (expiresOn(day) >= today)
+    else if (asks && expiresOn(day) >= today)
       toAsk.push({ activityId, reasons, expiresOn: expiresOn(day) })
   }
   await questions.withdraw(settled)
@@ -153,7 +157,8 @@ export const matchActivities = async (
     ports.questions,
     next,
     new Map(activities.map((activity) => [activity.id, activity.day])),
-    dayWhere(now, ports.timeZone)
+    dayWhere(now, ports.timeZone),
+    await ports.asks()
   )
   if (from <= ended)
     await ports.matches.markMissed(from, until < ended ? until : ended, missed)

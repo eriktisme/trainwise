@@ -22,7 +22,7 @@ const ride = (on: string): MeasuredActivity => ({
 
 const athlete = (days: readonly string[], today: string) => {
   const answers: ThresholdAnswer[] = []
-  const state = { days: [...days], today }
+  const state = { days: [...days], today, prepares: true }
   const ports: ThresholdProposalPorts = {
     answers: {
       all: async () => answers,
@@ -44,9 +44,24 @@ const athlete = (days: readonly string[], today: string) => {
     currentPlan: async () => null,
     today: async () => state.today,
     idOf: (likely) => thresholdProposalIdOf('athlete', likely),
+    preparesProposals: async () => state.prepares,
   }
   return { ports, state }
 }
+
+describe('offering Threshold Proposals', () => {
+  it('offers none while the Athlete turned off preparing Proposals', async () => {
+    const { ports, state } = athlete(
+      ['2027-02-10', '2027-02-17', '2027-02-24'],
+      '2027-03-01'
+    )
+    const offered = await thresholdProposals(ports)
+    state.prepares = false
+
+    expect(offered).toHaveLength(1)
+    expect(await thresholdProposals(ports)).toEqual([])
+  })
+})
 
 describe('answering a Threshold Proposal', () => {
   it('is accepted while the training still shows the move, after its oldest evidence aged out', async () => {

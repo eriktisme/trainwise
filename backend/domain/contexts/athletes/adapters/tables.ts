@@ -99,6 +99,33 @@ export const chosenSports = athletesSchema
   })
   .enableRLS()
 
+// One row per Athlete, written whole by setCoachSettings; times are HH:MM on the phone's clock.
+export const coachSettings = athletesSchema
+  .table(
+    'coach_settings',
+    {
+      athleteId: uuid('athlete_id')
+        .primaryKey()
+        .references(() => athletes.id),
+      notifyProposals: boolean('notify_proposals').notNull(),
+      notifyQuestions: boolean('notify_questions').notNull(),
+      dailyReminder: boolean('daily_reminder').notNull(),
+      reminderAt: text('reminder_at').notNull(),
+      quietHours: boolean('quiet_hours').notNull(),
+      quietFrom: text('quiet_from').notNull(),
+      quietUntil: text('quiet_until').notNull(),
+      lookAtActivities: boolean('look_at_activities').notNull(),
+      prepareProposals: boolean('prepare_proposals').notNull(),
+    },
+    (table) => [
+      check(
+        'coach_settings_clock_times',
+        sql`${table.reminderAt} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${table.quietFrom} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${table.quietUntil} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`
+      ),
+    ]
+  )
+  .enableRLS()
+
 export const interruptionType = athletesSchema.enum(
   'interruption_type',
   INTERRUPTION_TYPES

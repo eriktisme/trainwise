@@ -246,6 +246,11 @@ _Avoid_: assistant, chatbot, AI
 One thread of messages between the **Athlete** and the **Coach**, each message kept with the **Coach**'s answer and the tools it used to answer, until the **Athlete** erases their account.
 _Avoid_: chat, thread, session
 
+**Coach Settings**:
+What the **Athlete** chose about how the **Coach** reaches them and what it may do unasked: which **Notifications** they get and when, the daily reminder, quiet hours, and whether it looks at their **Activities** and prepares **Proposals** on its own.
+Changing the **Season Plan**, sending **Workouts** and changing **Goal Events** always wait for the **Athlete**, so none of them is a setting.
+_Avoid_: preferences, autonomy, permissions
+
 **Spend Cap**:
 The most TrainWise spends on the **Coach**'s calls to the model for one **Athlete** in a calendar month; past it, the **Coach** says so instead of answering, until the next month.
 _Avoid_: quota, budget, credits

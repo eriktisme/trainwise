@@ -33,10 +33,15 @@ const waiting = async (ports: ThresholdProposalPorts): Promise<Waiting> => {
   return { proposals, input }
 }
 
-/** The Threshold Proposals the Athlete may answer: each moved Threshold not answered since its newest evidence. */
+/**
+ * The Threshold Proposals the Athlete may answer: each moved Threshold not
+ * answered since its newest evidence, and none while they turned off
+ * preparing Proposals. Answering one already shown still works.
+ */
 export const thresholdProposals = async (
   ports: ThresholdProposalPorts
-): Promise<readonly ThresholdProposal[]> => (await waiting(ports)).proposals
+): Promise<readonly ThresholdProposal[]> =>
+  (await ports.preparesProposals()) ? (await waiting(ports)).proposals : []
 
 /*
  * Records the Athlete's answer and changes no Threshold: TrainWise only

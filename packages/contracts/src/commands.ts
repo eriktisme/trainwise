@@ -6,6 +6,7 @@ import { RecordCheckIn } from './check-ins'
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
 import { SetAvailability } from './availability'
 import { ChooseSports } from './chosen-sports'
+import { SetCoachSettings } from './coach-settings'
 import {
   AddInterruption,
   ChangeInterruption,
@@ -56,6 +57,7 @@ export const COMMAND_PAYLOADS = {
   recordCheckIn: RecordCheckIn,
   approveThresholdProposal: ApproveThresholdProposal,
   declineThresholdProposal: DeclineThresholdProposal,
+  setCoachSettings: SetCoachSettings,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

@@ -162,13 +162,14 @@ const inMemory = (
   const workoutsPlanned = async (from: string, until: string) =>
     days.filter((day) => day.date >= from && day.date <= until)
   return {
-    match: (at = NOW, timeZone: string | null = null) =>
+    match: (at = NOW, timeZone: string | null = null, asks = true) =>
       matchActivities({
         matches,
         questions,
         workoutsPlanned,
         now: () => at,
         timeZone,
+        asks: async () => asks,
       }),
     explain: (explanation: Parameters<typeof explainActivity>[1]) =>
       explainActivity({ matches, workoutsPlanned }, explanation),
@@ -472,6 +473,15 @@ describe('asking about an Activity', () => {
       expiresOn: '2027-01-07',
       answer: null,
     })
+  })
+
+  it('asks nothing while the Athlete turned off looking at their Activities, and asks once they turn it back on', async () => {
+    const athlete = inMemory(plannedOn(MONDAY), [run('a-short', MONDAY, 30)])
+
+    const off = await athlete.match(NOW, null, false)
+    const on = await athlete.match()
+
+    expect([off.asked, on.asked]).toEqual([0, 1])
   })
 
   it('asks about a run well under its pace, or with a heart rate well above its band for the pace held', async () => {
