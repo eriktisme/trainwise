@@ -187,7 +187,8 @@ const FULL_STRENGTH: readonly TemplateName[] = [
   'bodyweight-power',
 ]
 
-const eased = (input: PlanInput, workout: Workout): Workout | null => {
+/** A hard session as an easy one, or full strength as the shorter Template; null for any other. */
+export const eased = (input: PlanInput, workout: Workout): Workout | null => {
   if (workout.kind === 'hard') return easedHard(input, workout)
   if (workout.kind !== 'strength' || !FULL_STRENGTH.includes(workout.template))
     return null

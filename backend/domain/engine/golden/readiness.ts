@@ -103,12 +103,18 @@ export const readinessInputsOf = ({
   })
 }
 
-// A Synthetic Athlete's Readiness on every morning of their season, as their own wellness and Training Load set it.
-const syntheticSeason = (season: FrozenSeason): string[] =>
-  readinessInputsOf(season).map((input) => renderDay(judgeReadiness(input)))
+/** Each Synthetic Athlete's Readiness on every morning of their season, as their own wellness and Training Load set it, by their key. */
+export const readinessSeasons = (): readonly (readonly [
+  string,
+  Readiness[],
+])[] =>
+  Object.entries(FROZEN_SEASONS).map(
+    ([key, season]) =>
+      [key, readinessInputsOf(season).map((input) => judgeReadiness(input))] as const
+  )
 
 /** Each Synthetic Athlete's Readiness through their season, as text, for the golden file. */
 export const renderReadinessSeasons = (): string =>
-  Object.entries(FROZEN_SEASONS)
-    .map(([key, season]) => [key, ...syntheticSeason(season)].join('\n'))
+  readinessSeasons()
+    .map(([key, season]) => [key, ...season.map(renderDay)].join('\n'))
     .join('\n\n') + '\n'

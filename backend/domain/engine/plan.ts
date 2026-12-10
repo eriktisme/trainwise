@@ -1,6 +1,7 @@
 import type { Day } from './days'
 import type { EnduranceSport } from './inputs'
 import type { Intensity } from './intensity'
+import type { ReadinessCode } from './readiness'
 import type { TemplateName } from './templates'
 
 /** Why the engine decided something, as a stable code and its numbers, so Stage 2 can word it for the Athlete. */
@@ -93,6 +94,10 @@ export type ReasonCode =
   | 'rescheduled'
   | 'makes-room'
   | 'skipped'
+  // Readiness: a Proposal easing today, with Readiness's own reasons, and what it changes
+  | 'readiness'
+  | ReadinessCode
+  | 'easier-day'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 
