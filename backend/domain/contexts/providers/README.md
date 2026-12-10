@@ -119,7 +119,7 @@ A Workflow's own timer, not a held request, does the waiting, so a waiting Impor
 When Intervals.icu still answers 429, the Import waits as long as its `Retry-After` says, a minute when it says nothing, and tells the budget, which holds every other Import back as long.
 One Athlete's Import takes about a request per 500 Activities, so the daily figure allows hundreds of Imports a day.
 
-[Measuring](#measuring-activities), and [wellness](#wellness) the Import's history and the nightly run ask for, ask through a lane of their own, the background lane, since nobody waits on them, while an Athlete waits on an Import, a Sync or a Delivery:
+[Measuring](#measuring-activities), and the Import's history of [wellness](#wellness), ask through a lane of their own, the background lane, since nobody waits on them, while an Athlete waits on an Import, a Sync or a Delivery:
 
 - **Last in line.** A background request is given a time only after every request already reserved for the work an Athlete waits on, and that work never counts a background request when it spaces its own, so measuring never pushes an Import's page later.
 - **Its own pace.** The background lane sends at most 2 a second, on top of the 5, so the two together stay well under Intervals.icu's 10.
@@ -217,7 +217,7 @@ sequenceDiagram
 - **Once each.** A message's ID is made from the Athlete, the event's type, its Activity and its `timestamp`, so Intervals.icu sending the same event again records nothing new, while a later change to the same Activity, with its own time, does.
   An event without a `timestamp` gets its ID from every field it came with instead.
 - **What each event does.**
-  `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_ANALYZED` and `ACTIVITY_DELETED` record `sync activity`, `SPORT_SETTINGS_UPDATED` records `sync thresholds`, as [Thresholds and Zones](#thresholds-and-zones) describes, `WELLNESS_UPDATED` records `sync wellness`, as [Wellness](#wellness) describes, and `APP_SCOPE_CHANGED` records `check intervals access`, as [A lost Connection](#a-lost-connection) describes.
+  `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_ANALYZED` and `ACTIVITY_DELETED` record `sync activity`, `SPORT_SETTINGS_UPDATED` records `sync thresholds`, as [Thresholds and Zones](#thresholds-and-zones) describes, `WELLNESS_UPDATED`, which Intervals.icu does not send yet, records `sync wellness`, as [Wellness](#wellness) describes, and `APP_SCOPE_CHANGED` records `check intervals access`, as [A lost Connection](#a-lost-connection) describes.
   Any other type is answered and ignored.
 - **At the edge.** The path is served without a session, and left out of the edge's rate limit by IP, since Intervals.icu may send many webhooks from one address, as [At the edge](../../../README.md#at-the-edge) describes.
 - **Checking the settings.** When webhooks stop arriving, as [Noticing silent webhooks](#noticing-silent-webhooks) reports, open your Intervals.icu settings, find TrainWise under your apps, and open Manage App.
@@ -289,21 +289,26 @@ The `.json` suffix is our reading of the document, which names `{ext}` and says 
 
 Readiness needs each morning's sleep, resting heart rate and heart-rate variability, so TrainWise copies them from Intervals.icu, which holds what the Athlete's watch sent it, into [`wellness`](../wellness/README.md).
 
-- **The request.** `GET /api/v1/athlete/{id}/wellness.json`, Intervals.icu's `listWellnessRecords` in its [OpenAPI document](https://intervals.icu/api/v1/docs), answers one record per local day from `oldest` on, with no limit and no pages, so any number of days is one request.
+- **The request.** `GET /api/v1/athlete/{id}/wellness.json`, Intervals.icu's `listWellnessRecords` in its [OpenAPI document](https://intervals.icu/api/v1/docs), answers one record per local day from `oldest` to `newest`, with no limit and no pages.
   It asks only for the six fields TrainWise reads with `fields`, which also leaves out every empty one: `sleepSecs`, `sleepScore`, `sleepQuality`, `restingHR`, `hrv`, which is RMSSD, and `hrvSDNN`.
   Its subjective fields, such as soreness, fatigue, stress and mood, are not read, since the Check-in asks for those only when they matter.
 - **The day.** A record's `id` is the Athlete's local date, and Intervals.icu files a night's sleep under the morning it ended, which is the day [`wellness`](../wellness/README.md) keeps it under.
-- **Replacing.** Whatever the window, what is stored from Intervals.icu for those days is made to match what it answered: a corrected value replaces the old one, one it no longer holds is removed, and a repeat changes nothing.
-- **When.** A `sync wellness` message carries how many days back to read: the Import asks for ten years once its last page is in, and `WELLNESS_UPDATED` and the [nightly run](../../../README.md#the-nightly-run) each ask for the last 14, so a webhook that never came is caught the next night.
-  A later message for as many days covers every earlier one still waiting, so a burst of webhooks as a watch syncs sleep, then heart rate, costs one request, while a webhook's 14 days never cover the Import's history.
-- **`WELLNESS_UPDATED`.** The forum's [API Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090) does not list it, though a forum user reported receiving one; whatever it carries, it only makes TrainWise read the last 14 days, so its body does not matter, and if it never comes the nightly run still brings each morning in by the next night.
-  The app's management page must have it ticked for Intervals.icu to send it.
+- **The window.** Every request names both `oldest` and `newest`, and what is stored from Intervals.icu for those days, and only those, is made to match what it answered: a corrected value replaces the old one, one it no longer holds is removed, and a repeat changes nothing.
+  A day outside the window is never touched, whatever came back.
+- **Newest fetch wins.** Each write holds the Athlete's watermark of the newest fetch stored, `wellness.fetches`, `FOR UPDATE`, and a fetch sent before the one already stored writes nothing and asks again, so two reads that cross never leave the older answer in place.
+- **When.** A `sync wellness` message carries its window as `oldest/newest`:
+  - the Import asks for ten years once its last page is in, one message a year, so no one answer is large;
+  - the phone asking for an Update asks for the last 3 days, at most once an hour and only until today's sleep is in, since that is how a morning's night arrives before the Athlete looks at today;
+  - the [nightly run](../../../README.md#the-nightly-run) asks for the last 14 days, so a morning the phone never asked about, or a day corrected by hand, is caught by the next night.
+    A later message for the same window covers every earlier one still waiting, so a burst costs one request.
+- **`WELLNESS_UPDATED`.** Intervals.icu does not send it yet: it is a [feature request on the forum](https://forum.intervals.icu/t/132953) the developer is thinking about, and it is in neither the [API Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090) nor the OpenAPI document.
+  TrainWise maps it to a read of the last 14 days anyway, since that costs nothing, so the day it ships it only needs ticking on the app's management page; until then the Update's morning read is how a night arrives.
 - **Acting for the Athlete.** It runs as [a Sync of Activities](#syncing-activities) does, through `askIntervals` and `IntervalsBudget` with no transaction open, and writes in a short transaction as the Athlete that holds the Connection and writes only if it is still the one the request was sent for.
   A 401 marks the Connection [lost](#a-lost-connection), a 403, for a token not granted `WELLNESS:READ`, stores nothing and keeps the Connection, and a 429, a 5xx or no answer throws `RetryLater`.
-- **The budget.** Each message is one request, at most one an Athlete a night besides webhooks.
-  The Import's history and the nightly run's ask through the [background lane](#the-request-budget), since nobody waits on them; a webhook's new morning asks through the lane an Athlete waits on, since Readiness reads it that morning.
-  The message's `background` says which, and a background one goes to the `measuring` queue, so its wait for the lane never holds a new run back.
-  A nightly message can still cover a webhook's waiting one, and then fetches through the background lane; the nightly run is at 03:30 UTC, before most mornings' sleep arrives, so that is rare.
+- **The budget.** Each message is one request: at most one an hour an Athlete while the morning's sleep is missing, and one a night.
+  The Import's history asks through the [background lane](#the-request-budget), since nobody waits on it, and goes to the `measuring` queue, so its wait for the lane never holds a new run back.
+  The morning read, the nightly run and a webhook ask through the lane an Athlete waits on, since Readiness reads what they bring.
+  The message's `background` says which.
 
 ### A lost Connection
 
@@ -423,7 +428,7 @@ The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all five, each with i
 
 `index.ts` exports `startConnectingIntervals`, `finishConnectingIntervals`, `disconnectIntervals`, `intervalsConnectionOf`, which answers the Connection without its token, and `appReturnUrl`, for the return.
 For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
-For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`; for wellness, `syncIntervalsWellness`, `askForWellness` and `RECENT_WELLNESS_DAYS`.
+For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`; for wellness, `syncIntervalsWellness`, `askForMorningWellness`, which the API's Update calls, `askForNightlyWellness` and `wellnessWindowOf`, which reads a message's window.
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
 For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf` with its `WorkoutDelivery` type, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
 For Hevy it exports `connectHevy`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`.
@@ -436,7 +441,7 @@ Nothing here ever calls the real Intervals.icu.
 A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, fails the next revocations through `/_fake/revocations/fail`, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
 The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
 It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the secret the test gives in its body, as Intervals.icu would.
-It also lists wellness, 60 made-up days by default with no HRV every fifth night, which `POST /_fake/wellness` sets to another number of days and `POST /_fake/wellness/{day}` changes, as a watch syncing a night or an Athlete correcting a day would.
+It also lists wellness, 60 made-up days by default with no HRV every fifth night, which `POST /_fake/wellness` sets to another number of days and `POST /_fake/wellness/{day}` changes, as a watch syncing a night or an Athlete correcting a day would; `/_fake/wellness/hold` holds the next list until `/_fake/wellness/release`, and `/_fake/wellness/mark` gives one account's every day a resting heart rate of its own, so a test can tell which account a stored value came from.
 It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
 It also keeps a calendar, with the bulk event endpoints in Intervals.icu's shape, which answers 403 to a token granted no `CALENDAR:WRITE`; `GET /_fake/events` lists every event on it, and `/_fake/events/fail` fails the next writes, before they are applied or, with `applied`, after, as a lost answer would.
 The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.

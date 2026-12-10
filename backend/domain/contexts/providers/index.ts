@@ -20,7 +20,10 @@ import {
 import {
   recordWellnessFrom,
   removeWellnessOfOtherAccounts,
+  type WellnessWindow,
+  wellnessOf,
 } from '@/domain/contexts/wellness'
+import { dayIn } from '@/domain/platform/time-zone'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { lastRecordedOf, messageIdFor, recordMessage } from '@/domain/outbox'
 import { eraserOf } from '@/domain/db/eraser'
@@ -93,9 +96,12 @@ import {
 } from './app/sync-activities'
 import { checkAccess, syncThresholds } from './app/sync-thresholds'
 import {
+  historyWindows,
+  MORNING_WELLNESS_DAYS,
   RECENT_WELLNESS_DAYS,
+  recentWindow,
   syncWellness,
-  WELLNESS_HISTORY_DAYS,
+  windowKey,
 } from './app/sync-wellness'
 import { httpIntervalsWellness } from './adapters/intervals-wellness'
 import { workoutDeliveriesTo } from './queries/deliveries'
@@ -122,7 +128,7 @@ export type {
   MeasuringActivities,
 } from './app/measure-activities'
 export type { SyncingWellness } from './app/sync-wellness'
-export { RECENT_WELLNESS_DAYS } from './app/sync-wellness'
+export { windowOf as wellnessWindowOf } from './app/sync-wellness'
 export type { DeliveringWorkouts } from './app/deliver-workouts'
 export type {
   Delivery,
@@ -184,20 +190,27 @@ export const askForMeasuring = async (
 }
 
 /**
- * A message's payload asking for the Athlete's wellness of the last `days`
- * days, through the request budget's background lane when nobody waits on it.
+ * A message's payload asking for the Athlete's wellness of the days of
+ * `window`, as `oldest/newest`, through the request budget's background lane
+ * when nobody waits on it.
  */
 export type WellnessAsked = {
-  readonly days: number
+  readonly window: string
   readonly background: boolean
 }
 
+/** The last 14 days, on the lane an Athlete waits on, since Readiness reads them. */
+const recentWellness = (now: Date): WellnessAsked => ({
+  window: windowKey(recentWindow(now.getTime(), RECENT_WELLNESS_DAYS)),
+  background: false,
+})
+
 /*
  * Asks for the Athlete's wellness to be brought in from Intervals.icu, once
- * this transaction commits. A later message for as many days covers every
+ * this transaction commits. A later message for the same days covers every
  * earlier one still waiting, so a burst costs one request.
  */
-export const askForWellness = async (
+const askForWellness = async (
   athlete: AthleteScope,
   payload: WellnessAsked,
   /** From messageIdFor, when asking again must record nothing new. */
@@ -208,6 +221,48 @@ export const askForWellness = async (
     payload,
     ...(id === undefined ? {} : { id }),
   })
+}
+
+/** The nightly pass for one Athlete's wellness, once per `day`, so a missed morning read is caught. */
+export const askForNightlyWellness = (
+  athlete: AthleteScope,
+  now: Date,
+  day: string
+) =>
+  askForWellness(
+    athlete,
+    recentWellness(now),
+    messageIdFor(`catch-up-wellness:${athlete.athleteId}:${day}`)
+  )
+
+/** How often an Update may ask for the morning's wellness: the phone asks for one far more often. */
+export const MORNING_WELLNESS_EVERY_MS = 60 * 60 * 1000
+
+/**
+ * Asks for the last few days of the Athlete's wellness, as the phone asking
+ * for an Update does, at most once per MORNING_WELLNESS_EVERY_MS and only
+ * until today's sleep is in, since Intervals.icu sends no webhook when a
+ * watch syncs a night. Nothing is asked without a working Connection.
+ */
+export const askForMorningWellness = async (
+  athlete: AthleteScope,
+  now: Date
+): Promise<void> => {
+  const connection = await connectionOf(athlete, INTERVALS)
+  if (connection === undefined || connection.lostAt !== null) return
+  // Without a zone from the phone, UTC, so the day asked about is one a night can already have ended in.
+  const today = dayIn(now, (await timeZoneOf(athlete)) ?? 'UTC')
+  const [stored] = await wellnessOf(athlete, { from: today, to: today })
+  if (stored?.values.some(({ measure }) => measure === 'sleep duration')) return
+  const hour = Math.floor(now.getTime() / MORNING_WELLNESS_EVERY_MS)
+  await askForWellness(
+    athlete,
+    {
+      window: windowKey(recentWindow(now.getTime(), MORNING_WELLNESS_DAYS)),
+      background: false,
+    },
+    messageIdFor(`morning-wellness:${athlete.athleteId}:${hour}`)
+  )
 }
 
 const sourceOf = (connection: {
@@ -397,13 +452,15 @@ const measuredOnceDone = (
     await imports.advance(progress)
     if (progress.finishedAt === null) return
     await askForMeasuring(athlete)
-    await askForWellness(
-      athlete,
-      { days: WELLNESS_HISTORY_DAYS, background: true },
-      messageIdFor(
-        `wellness-history:${athlete.athleteId}:${connectedAt.toISOString()}`
+    // A year a message, on the background lane, since nobody waits on history.
+    for (const [year, window] of historyWindows(Date.now()).entries())
+      await askForWellness(
+        athlete,
+        { window: windowKey(window), background: true },
+        messageIdFor(
+          `wellness-history:${athlete.athleteId}:${connectedAt.toISOString()}:${year}`
+        )
       )
-    )
   },
 })
 
@@ -578,14 +635,14 @@ export const catchUpIntervalsActivities = async (
   })
 
 /**
- * Brings a real Athlete's wellness of the last `days` days in from
+ * Brings a real Athlete's wellness of the days of `window` in from
  * Intervals.icu, in one request through the budget, and stores it through
  * `wellness` as their own token reads it.
  */
 export const syncIntervalsWellness = async (
   connection: JobsConnection,
   athleteId: string,
-  days: number,
+  window: WellnessWindow,
   settings: ImportSettings,
   budget: RequestBudget
 ) =>
@@ -593,16 +650,16 @@ export const syncIntervalsWellness = async (
     {
       ...(await askingPorts(connection, athleteId, settings, budget)),
       intervals: httpIntervalsWellness(settings.intervalsUrl),
-      write: async (connectedAt, from, wellness) => {
-        await asRealAthlete(connection, athleteId, async (athlete) => {
+      write: async (connectedAt, fetch, wellness) =>
+        (await asRealAthlete(connection, athleteId, async (athlete) => {
           // Held, so a disconnect waits, and a Connection replaced since the fetch gets nothing from the old account.
           const held = await holdConnection(athlete, INTERVALS)
-          if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
-          await recordWellnessFrom(athlete, sourceOf(held), from, wellness)
-        })
-      },
+          if (held?.connectedAt.getTime() !== connectedAt.getTime())
+            return { outcome: 'replaced' as const }
+          return recordWellnessFrom(athlete, sourceOf(held), fetch, wellness)
+        })) ?? { outcome: 'replaced' },
     },
-    days
+    window
   )
 
 /**
@@ -652,10 +709,7 @@ export const receiveIntervalsWebhook = async (
               work.type === 'sync activity'
                 ? { activityId: work.activityId }
                 : work.type === 'sync wellness'
-                  ? ({
-                      days: RECENT_WELLNESS_DAYS,
-                      background: false,
-                    } satisfies WellnessAsked)
+                  ? recentWellness(new Date())
                   : {},
             id: messageIdFor(webhookMessageName(athleteId, event)),
           }

@@ -28,17 +28,20 @@ Each value is a row of `wellness.measures`: the Athlete, the Provider and the At
 
 ## Storing it
 
-`recordWellnessFrom` takes what a Provider holds for every day from a date on, and makes what is stored from that Provider match it, in one statement however many days:
+`recordWellnessFrom` takes what a Provider answered for a window of days, `oldest` to `newest`, both included, and makes what is stored from that Provider for those days match it, in one statement however many days:
 
 - a value not yet stored is added;
 - a value the Provider corrected replaces the stored one;
-- a value the Provider no longer holds for a day in that range is removed;
+- a value the Provider no longer holds for a day in the window is removed, and a day outside it is never touched;
 - a value unchanged is left as it was, `changed_at` included, so a repeat changes nothing and answers 0.
 
 It answers how many values changed, so a later reader, such as Readiness, can tell whether anything moved.
+
+Two reads of the same days can cross, so the later one to commit is not always the newer.
+`wellness.fetches` keeps, per Athlete and Provider, when the newest fetch stored was sent; each write takes that row `FOR UPDATE` first, and one sent before it answers `stale` and stores nothing, so the caller asks again rather than leave an older answer over a newer one.
 `removeWellnessOfOtherAccounts` removes what another account at the same Provider sent, once the Athlete connects a different one, as [`providers`](../providers/README.md#connecting) does with Activities.
 
-[`providers`](../providers/README.md#wellness) brings it in from Intervals.icu: once with the Import, then each time Intervals.icu says it changed and every night.
+[`providers`](../providers/README.md#wellness) brings it in from Intervals.icu: once with the Import, then each morning when the phone asks for an Update, until the night is in, and every night.
 
 ## Reading it
 
@@ -46,11 +49,11 @@ It answers how many values changed, so a later reader, such as Readiness, can te
 
 ## Keeping it the Athlete's own
 
-`wellness.measures` carries `athlete_id`, with the API's role holding `SELECT`, `INSERT`, `DELETE` and `UPDATE` of the value's own columns, each through a policy on `athletes.current_athlete_id()`, as [the backend README](../../../README.md#the-pattern-a-new-context-copies) shows.
+`wellness.measures` and `wellness.fetches` carry `athlete_id`, with the API's role holding `SELECT`, `INSERT`, and `UPDATE` of the value's own columns, and `DELETE` of a measure, each through a policy on `athletes.current_athlete_id()`, as [the backend README](../../../README.md#the-pattern-a-new-context-copies) shows.
 No query looks across Athletes, so `trainwise_jobs` holds nothing here.
 `wellness.integration.spec.ts` shows another Athlete reading none of it and changing none of it, through queries that forget to filter.
 `wellnessEraser` deletes it when the Athlete erases their account, as [erasing an account](../../erasure/README.md) describes.
 
 ## Entry points
 
-`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource` and `Measure`.
+`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording` and `Measure`.

@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "83aa2429-2fa3-4e53-afc6-2c55bf9ac20a",
+  "id": "cbb1db28-5e1e-454f-9576-3bdd5adea85c",
   "prevIds": [
     "16bb2b5f-e8cf-427d-8a97-4b82968b4166"
   ],
@@ -41,6 +41,25 @@
       "statementTarget": [
         "table",
         "wellness",
+        "fetches"
+      ],
+      "writes": [
+        "s|tbl|wellness.fetches",
+        "n|tbl|wellness.fetches",
+        "e|tbl|wellness.fetches",
+        "n|rel|wellness.fetches",
+        "n|type|wellness.fetches",
+        "n|rel|wellness.fetches_pkey"
+      ],
+      "reads": [
+        "n|sch|wellness"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "wellness",
         "measures"
       ],
       "writes": [
@@ -69,6 +88,15 @@
       "op": "create",
       "row": {
         "schema": "wellness",
+        "name": "fetches",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
         "name": "measures",
         "isRlsEnabled": true,
         "entityType": "tables"
@@ -88,6 +116,54 @@
           "hrv sdnn"
         ],
         "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "fetches",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "fetches",
+        "name": "provider",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "fetches",
+        "name": "fetched_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
       }
     },
     {
@@ -232,6 +308,20 @@
         "generated": null,
         "identity": null,
         "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "fetches",
+        "name": "fetches_pkey",
+        "columns": [
+          "athlete_id",
+          "provider"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
       }
     },
     {

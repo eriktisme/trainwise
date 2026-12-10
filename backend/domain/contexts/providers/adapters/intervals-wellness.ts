@@ -33,7 +33,12 @@ export const httpIntervalsWellness = (
   if (url === '')
     throw new Error('Intervals.icu is not configured for this Worker.')
   return {
-    listWellness: async ({ accessToken, providerAthleteId, oldest }) => {
+    listWellness: async ({
+      accessToken,
+      providerAthleteId,
+      oldest,
+      newest,
+    }) => {
       // `.json` is our reading of the document, which names `{ext}` and says only that `.csv` gives CSV.
       const at = new URL(
         `/api/v1/athlete/${encodeURIComponent(providerAthleteId)}/wellness.json`,
@@ -41,6 +46,7 @@ export const httpIntervalsWellness = (
       )
       at.search = new URLSearchParams({
         oldest,
+        newest,
         fields: INTERVALS_WELLNESS_FIELDS.join(','),
       }).toString()
       let response: Response

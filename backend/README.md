@@ -332,7 +332,7 @@ It carries the Athlete's ID, a type and a payload of IDs and plain values, never
 ### Relaying it to the queue
 
 The jobs Worker sends every message not yet relayed to the `messages` queue, oldest first, 100 at a time, and marks them relayed in the transaction that locked them with `FOR UPDATE SKIP LOCKED`.
-A `measure activities` message, and a `sync wellness` message for the [background lane](domain/contexts/providers/README.md#the-request-budget), goes to a queue of its own, `measuring`, since a queue hands its messages to one consumer a batch at a time, and a message an Athlete waits on, such as a new run, would otherwise wait behind seconds of measuring.
+A `measure activities` message, and a `sync wellness` message of the Import's history, which takes the [background lane](domain/contexts/providers/README.md#the-request-budget), goes to a queue of its own, `measuring`, since a queue hands its messages to one consumer a batch at a time, and a message an Athlete waits on, such as a new run, would otherwise wait behind seconds of measuring.
 A `season plan inputs changed` message is sent with a delay, so a burst of changes settles before it drafts.
 A crash after sending and before the commit sends those messages again on the next run, which the next step makes harmless.
 
@@ -393,7 +393,7 @@ Its fourth step keeps Thresholds current: it records a `sync thresholds` message
 It finds them in one query as `trainwise_jobs`, which leaves Synthetic Athletes out, and records each message as its Athlete through `asRealAthlete`, since only an Athlete may add their own; that is a short transaction per Athlete rather than a batch, so every job acts for an Athlete the one same way.
 Each message's ID is made from the Athlete and the night's date, so a retried step records nothing new.
 Its fifth step does the same for the [nightly catch-up](domain/contexts/providers/README.md#the-nightly-catch-up) of Activities, with a `catch up activities` message each.
-Its sixth does it for [wellness](domain/contexts/providers/README.md#wellness), with a `sync wellness` message each for the last 14 days.
+Its sixth does it for [wellness](domain/contexts/providers/README.md#wellness), with a `sync wellness` message each for the last 14 days, on the lane an Athlete waits on, since Readiness reads them; the phone's Update asks for each morning's before then.
 Its seventh does it for [sending Workouts](domain/contexts/providers/README.md#sending-workouts-to-the-watch), with a `deliver workouts` message each for every real Athlete connected to Intervals.icu or Hevy, so the seven days sent move on with the date.
 Its eighth does it for [reading Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy), with a `sync hevy workouts` message each for every real Athlete connected to Hevy.
 Its ninth does it for [matching](domain/contexts/training/README.md#matching-activities-to-workouts), with a `match activities` message each, so a Workout whose day ended with no Activity is marked missed, and the last relays them all.

@@ -21,6 +21,19 @@ let connection: Connection
 const as = <T>(userId: string, work: (athlete: AthleteScope) => Promise<T>) =>
   connection.asUser(userId, async (user) => work(await signIn(user)))
 
+// Each write a second after the last, as fetches sent one after another are.
+let clock = Date.parse('2027-01-13T07:00:00Z')
+const fetched = (oldest: string, newest: string, at = (clock += 1000)) => ({
+  window: { oldest, newest },
+  at: new Date(at),
+})
+
+const stored = async (user: string) =>
+  (await as(user, (athlete) => wellnessOf(athlete, WEEK))).map(
+    ({ day, values }) =>
+      `${day}: ${values.map((v) => `${v.measure} ${v.value}`).join(', ')}`
+  )
+
 const night = (day: string, restingHR = 47): ProviderWellnessDay => ({
   day,
   measures: {
@@ -46,14 +59,24 @@ describe("an Athlete's Wellness", () => {
     const user = 'user_wellness_repeats'
     const first = [night('2027-01-11'), night('2027-01-12')]
     await as(user, (athlete) =>
-      recordWellnessFrom(athlete, SOURCE, '2027-01-11', first)
+      recordWellnessFrom(
+        athlete,
+        SOURCE,
+        fetched('2027-01-11', '2027-01-12'),
+        first
+      )
     )
 
     const repeated = await as(user, (athlete) =>
-      recordWellnessFrom(athlete, SOURCE, '2027-01-11', first)
+      recordWellnessFrom(
+        athlete,
+        SOURCE,
+        fetched('2027-01-11', '2027-01-12'),
+        first
+      )
     )
     const corrected = await as(user, (athlete) =>
-      recordWellnessFrom(athlete, SOURCE, '2027-01-11', [
+      recordWellnessFrom(athlete, SOURCE, fetched('2027-01-11', '2027-01-12'), [
         night('2027-01-11', 4),
         { day: '2027-01-12', measures: { 'sleep duration': 26_100 } },
       ])
@@ -62,8 +85,8 @@ describe("an Athlete's Wellness", () => {
       wellnessOf(athlete, WEEK)
     )
 
-    expect(repeated).toBe(0)
-    expect(corrected).toBe(3)
+    expect(repeated).toEqual({ outcome: 'stored', changed: 0 })
+    expect(corrected).toEqual({ outcome: 'stored', changed: 3 })
     // Kept as sent, but marked, since no resting heart rate is 4.
     expect(eleventh?.values).toContainEqual({
       measure: 'resting heart rate',
@@ -77,9 +100,61 @@ describe("an Athlete's Wellness", () => {
     ])
   })
 
+  it('never touches a day outside the window the Provider answered for', async () => {
+    const user = 'user_wellness_window'
+    await as(user, (athlete) =>
+      recordWellnessFrom(athlete, SOURCE, fetched('2027-01-10', '2027-01-14'), [
+        night('2027-01-10'),
+        night('2027-01-12'),
+        night('2027-01-14'),
+      ])
+    )
+
+    // Intervals.icu answers nothing for the 12th now; the days either side were not asked about.
+    await as(user, (athlete) =>
+      recordWellnessFrom(
+        athlete,
+        SOURCE,
+        fetched('2027-01-11', '2027-01-13'),
+        []
+      )
+    )
+
+    expect(await stored(user)).toEqual([
+      '2027-01-10: sleep duration 26100, resting heart rate 47, hrv rmssd 61.5',
+      '2027-01-14: sleep duration 26100, resting heart rate 47, hrv rmssd 61.5',
+    ])
+  })
+
+  it('never lets a fetch sent earlier overwrite or remove what a later one stored', async () => {
+    const user = 'user_wellness_late'
+    const sent = clock
+    await as(user, (athlete) =>
+      recordWellnessFrom(athlete, SOURCE, fetched('2027-01-12', '2027-01-12'), [
+        night('2027-01-12', 52),
+      ])
+    )
+
+    const late = await as(user, (athlete) =>
+      recordWellnessFrom(
+        athlete,
+        SOURCE,
+        fetched('2027-01-12', '2027-01-12', sent - 60_000),
+        []
+      )
+    )
+
+    expect(late).toEqual({ outcome: 'stale' })
+    expect(await stored(user)).toEqual([
+      '2027-01-12: sleep duration 26100, resting heart rate 52, hrv rmssd 61.5',
+    ])
+  })
+
   it("is only the Athlete's own: another reads none of it, and cannot change, remove or add to it", async () => {
     await as('user_wellness_first', (athlete) =>
-      recordWellnessFrom(athlete, SOURCE, '2027-01-12', [night('2027-01-12')])
+      recordWellnessFrom(athlete, SOURCE, fetched('2027-01-12', '2027-01-12'), [
+        night('2027-01-12'),
+      ])
     )
     const firstId = await as('user_wellness_first', async (a) => a.athleteId)
 

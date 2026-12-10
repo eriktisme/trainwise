@@ -93,7 +93,7 @@ export const workOf = (event: WebhookEvent): WebhookWork | undefined => {
     return { type: 'sync thresholds' }
   if (event.type === 'APP_SCOPE_CHANGED')
     return { type: 'check intervals access' }
-  // Not in Intervals.icu's API cookbook, but seen sent; it reads the recent days again, so what it carries does not matter.
+  // Not sent yet: only a feature request on the Intervals.icu forum (topic 132953). Mapped anyway, since it costs nothing; it reads the recent days again, so what it carries will not matter.
   if (event.type === 'WELLNESS_UPDATED') return { type: 'sync wellness' }
   return undefined
 }

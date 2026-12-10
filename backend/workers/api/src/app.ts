@@ -44,6 +44,7 @@ import {
 import {
   appReturnUrl,
   askForHevyWorkouts,
+  askForMorningWellness,
   type Clearing,
   type Connection,
   connectHevy,
@@ -436,6 +437,8 @@ v1.get('/updates', updatesBudget, async (c) => {
       scope,
       c.req.header(TIME_ZONE_HEADER)
     )
+    // Intervals.icu sends no webhook when a watch syncs a night, so the phone asking is when this morning's is looked for.
+    await askForMorningWellness(scope, new Date())
     const page = await activityChangesAfter(
       scope,
       after.position,

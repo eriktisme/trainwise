@@ -1,13 +1,16 @@
 import { eraserOf } from '@/domain/db/eraser'
 
-import { measures } from './adapters/tables'
+import { fetches, measures } from './adapters/tables'
 
 export type {
   Measure,
   ProviderWellnessDay,
+  Recording,
   WellnessDay,
+  WellnessFetch,
   WellnessSource,
   WellnessValue,
+  WellnessWindow,
 } from './domain/wellness'
 export { MEASURE_RULES, MEASURES } from './domain/wellness'
 export {
@@ -17,4 +20,4 @@ export {
 export { wellnessOf } from './queries/wellness'
 
 /** Deletes every day of Wellness of an Athlete whose account is erased. */
-export const wellnessEraser = eraserOf(measures)
+export const wellnessEraser = eraserOf(measures, fetches)

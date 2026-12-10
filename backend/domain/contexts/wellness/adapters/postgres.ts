@@ -8,9 +8,12 @@ import {
   MEASURES,
   type Measure,
   type ProviderWellnessDay,
+  type Recording,
+  type WellnessFetch,
   type WellnessSource,
+  type WellnessWindow,
 } from '../domain/wellness'
-import { measures } from './tables'
+import { fetches, measures } from './tables'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -22,9 +25,12 @@ interface Row {
   readonly plausible: boolean
 }
 
-const rowsOf = (from: string, days: readonly ProviderWellnessDay[]): Row[] =>
+const rowsOf = (
+  { oldest, newest }: WellnessWindow,
+  days: readonly ProviderWellnessDay[]
+): Row[] =>
   days.flatMap(({ day, measures: values }) =>
-    DAY.test(day) && day >= from
+    DAY.test(day) && day >= oldest && day <= newest
       ? MEASURES.flatMap((measure) => {
           const value = values[measure]
           return value === undefined || !Number.isFinite(value)
@@ -43,20 +49,49 @@ const rowsOf = (from: string, days: readonly ProviderWellnessDay[]): Row[] =>
   )
 
 /**
- * Makes what is stored from `source` for every day from `from` on what the
- * Provider holds: each value added, or replaced once corrected, and each one
- * the Provider no longer has removed. A value unchanged keeps its row as it
- * was, so a repeat changes nothing. One statement whatever the number of
- * days, since an Import's history can hold thousands. Answers how many
- * values changed.
+ * Makes what is stored from `source` for the days of `window` what the
+ * Provider answered for them: each value added, or replaced once corrected,
+ * and each one the Provider no longer has removed. A day outside the window
+ * is never touched. A value unchanged keeps its row as it was, so a repeat
+ * changes nothing. One statement whatever the number of days.
+ *
+ * It first holds the Athlete's watermark for the Provider FOR UPDATE, and
+ * answers `stale`, writing nothing, when a fetch sent after this one was
+ * stored already, so the caller asks again.
  */
 export const recordWellnessFrom = async (
   { tx, athleteId }: AthleteScope,
   source: WellnessSource,
-  from: string,
+  fetch: WellnessFetch,
   days: readonly ProviderWellnessDay[]
-): Promise<number> => {
-  const rows = JSON.stringify(rowsOf(from, days))
+): Promise<Recording> => {
+  await tx
+    .insert(fetches)
+    .values({ athleteId, provider: source.provider, fetchedAt: fetch.at })
+    .onConflictDoNothing()
+  const [held] = await tx
+    .select({ fetchedAt: fetches.fetchedAt })
+    .from(fetches)
+    .where(
+      and(
+        eq(fetches.athleteId, athleteId),
+        eq(fetches.provider, source.provider)
+      )
+    )
+    .for('update')
+  if (held !== undefined && held.fetchedAt > fetch.at)
+    return { outcome: 'stale' }
+  await tx
+    .update(fetches)
+    .set({ fetchedAt: fetch.at })
+    .where(
+      and(
+        eq(fetches.athleteId, athleteId),
+        eq(fetches.provider, source.provider)
+      )
+    )
+  const { oldest, newest } = fetch.window
+  const rows = JSON.stringify(rowsOf(fetch.window, days))
   const changed = await tx.execute<{ changed: number }>(sql`
     with incoming as (
       select * from jsonb_to_recordset(${rows}::jsonb)
@@ -75,7 +110,8 @@ export const recordWellnessFrom = async (
       delete from ${measures} stored
       where stored.athlete_id = ${athleteId}
         and stored.provider = ${source.provider}
-        and stored.day >= ${from}::date
+        and stored.day >= ${oldest}::date
+        and stored.day <= ${newest}::date
         and not exists (
           select 1 from incoming
           where incoming.day = stored.day and incoming.measure = stored.measure
@@ -84,7 +120,7 @@ export const recordWellnessFrom = async (
     )
     select ((select count(*) from upserted) + (select count(*) from removed))::int as changed
   `)
-  return changed.rows[0]?.changed ?? 0
+  return { outcome: 'stored', changed: changed.rows[0]?.changed ?? 0 }
 }
 
 /** Removes what another account at the same Provider sent, once the Athlete connects a different one. */

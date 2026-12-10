@@ -46,3 +46,26 @@ export const measures = wellnessSchema
     ]
   )
   .enableRLS()
+
+/**
+ * When the newest fetch from a Provider that was stored was sent, per
+ * Athlete. Each write holds it FOR UPDATE, so an older fetch committing late
+ * never overwrites or removes what a newer one stored.
+ */
+export const fetches = wellnessSchema
+  .table(
+    'fetches',
+    {
+      // No foreign key: the Athlete belongs to another context's schema.
+      athleteId: uuid('athlete_id').notNull(),
+      provider: text('provider').notNull(),
+      fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull(),
+    },
+    (table) => [
+      primaryKey({
+        name: 'fetches_pkey',
+        columns: [table.athleteId, table.provider],
+      }),
+    ]
+  )
+  .enableRLS()

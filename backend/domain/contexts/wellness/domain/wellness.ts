@@ -63,6 +63,23 @@ export interface WellnessSource {
   readonly account: string
 }
 
+/** The days a Provider was asked about, both included, as the Athlete's local dates. */
+export interface WellnessWindow {
+  readonly oldest: string
+  readonly newest: string
+}
+
+/** One answer from a Provider: the days it was asked about, and when the request was sent. */
+export interface WellnessFetch {
+  readonly window: WellnessWindow
+  readonly at: Date
+}
+
+/** What storing came to; `stale` stored nothing, since a fetch sent later was stored first. */
+export type Recording =
+  | { readonly outcome: 'stored'; readonly changed: number }
+  | { readonly outcome: 'stale' }
+
 /** One measure of one day, as TrainWise keeps it. */
 export interface WellnessValue {
   readonly measure: Measure
