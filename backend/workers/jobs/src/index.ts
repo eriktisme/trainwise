@@ -57,6 +57,7 @@ import {
 } from './activities'
 import { askForDeliveries, deliverWorkoutsMessage } from './workouts'
 import { askForHevyReads, deliverHevyRead } from './hevy'
+import { askForWellnessCatchUps, deliverSyncWellness } from './wellness'
 
 export { IntervalsBudget } from './intervals-budget'
 
@@ -219,6 +220,13 @@ const deliveriesOf = (
       connection,
       importSettings(env),
       measuringBudget(env),
+      message
+    ),
+  'sync wellness': (connection, message) =>
+    deliverSyncWellness(
+      connection,
+      importSettings(env),
+      intervalsBudget(env),
       message
     ),
   'workout missed': (connection, message) =>
@@ -572,6 +580,12 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForCatchUps(connection, day))
     )
     log({ service: SERVICE, event: 'catch-ups asked for', count: caughtUp })
+    const wellness = await step.do('ask for every catch-up of wellness', () =>
+      withConnection(this.env, (connection) =>
+        askForWellnessCatchUps(connection, day)
+      )
+    )
+    log({ service: SERVICE, event: 'wellness asked for', count: wellness })
     const deliveries = await step.do('ask for every Delivery of Workouts', () =>
       withConnection(this.env, (connection) =>
         askForDeliveries(connection, day)
@@ -587,7 +601,7 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
     )
     log({ service: SERVICE, event: 'matching asked for', count: matching })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp + deliveries + hevyReads + matching > 0)
+    if (asked + caughtUp + wellness + deliveries + hevyReads + matching > 0)
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )

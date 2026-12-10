@@ -80,6 +80,7 @@ export type WebhookWork =
   | { readonly type: 'sync activity'; readonly activityId: string }
   | { readonly type: 'sync thresholds' }
   | { readonly type: 'check intervals access' }
+  | { readonly type: 'sync wellness' }
 
 /** The work an event asks for, or undefined for one TrainWise does not follow. */
 export const workOf = (event: WebhookEvent): WebhookWork | undefined => {
@@ -92,6 +93,8 @@ export const workOf = (event: WebhookEvent): WebhookWork | undefined => {
     return { type: 'sync thresholds' }
   if (event.type === 'APP_SCOPE_CHANGED')
     return { type: 'check intervals access' }
+  // Not in Intervals.icu's API cookbook, but seen sent; it reads the recent days again, so what it carries does not matter.
+  if (event.type === 'WELLNESS_UPDATED') return { type: 'sync wellness' }
   return undefined
 }
 

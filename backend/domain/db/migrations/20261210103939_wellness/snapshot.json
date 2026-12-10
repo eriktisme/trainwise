@@ -1,0 +1,254 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "83aa2429-2fa3-4e53-afc6-2c55bf9ac20a",
+  "prevIds": [
+    "16bb2b5f-e8cf-427d-8a97-4b82968b4166"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "wellness"
+      ],
+      "writes": [
+        "s|sch|wellness",
+        "n|sch|wellness",
+        "e|sch|wellness"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "wellness",
+        "measure"
+      ],
+      "writes": [
+        "s|enum|wellness.measure",
+        "n|enum|wellness.measure",
+        "e|enum|wellness.measure",
+        "n|type|wellness.measure"
+      ],
+      "reads": [
+        "n|sch|wellness"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "wellness",
+        "measures"
+      ],
+      "writes": [
+        "s|tbl|wellness.measures",
+        "n|tbl|wellness.measures",
+        "e|tbl|wellness.measures",
+        "n|rel|wellness.measures",
+        "n|type|wellness.measures",
+        "n|rel|wellness.measures_pkey"
+      ],
+      "reads": [
+        "n|sch|wellness",
+        "n|enum|wellness.measure"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "wellness",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "name": "measures",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "name": "measure",
+        "values": [
+          "sleep duration",
+          "sleep score",
+          "sleep quality",
+          "resting heart rate",
+          "hrv rmssd",
+          "hrv sdnn"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "provider",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "account",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "measure",
+        "type": "measure",
+        "typeSchema": "wellness",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "value",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "unit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "plausible",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "changed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "wellness",
+        "table": "measures",
+        "name": "measures_pkey",
+        "columns": [
+          "athlete_id",
+          "provider",
+          "day",
+          "measure"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

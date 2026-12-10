@@ -17,6 +17,10 @@ import {
   removeActivitiesOfOtherAccounts,
   updatePositionOf,
 } from '@/domain/contexts/training'
+import {
+  recordWellnessFrom,
+  removeWellnessOfOtherAccounts,
+} from '@/domain/contexts/wellness'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { lastRecordedOf, messageIdFor, recordMessage } from '@/domain/outbox'
 import { eraserOf } from '@/domain/db/eraser'
@@ -88,6 +92,12 @@ import {
   syncActivity,
 } from './app/sync-activities'
 import { checkAccess, syncThresholds } from './app/sync-thresholds'
+import {
+  RECENT_WELLNESS_DAYS,
+  syncWellness,
+  WELLNESS_HISTORY_DAYS,
+} from './app/sync-wellness'
+import { httpIntervalsWellness } from './adapters/intervals-wellness'
 import { workoutDeliveriesTo } from './queries/deliveries'
 import { type WebhookEvent, webhookMessageName, workOf } from './domain/webhook'
 import { athletesHoldingIntervalsAccounts } from './queries/connected'
@@ -111,6 +121,8 @@ export type {
   BackgroundBudget,
   MeasuringActivities,
 } from './app/measure-activities'
+export type { SyncingWellness } from './app/sync-wellness'
+export { RECENT_WELLNESS_DAYS } from './app/sync-wellness'
 export type { DeliveringWorkouts } from './app/deliver-workouts'
 export type {
   Delivery,
@@ -171,6 +183,29 @@ export const askForMeasuring = async (
   })
 }
 
+/** A message's payload asking for the Athlete's wellness of the last `days` days. */
+export type WellnessAsked = { readonly days: number }
+
+/*
+ * Asks for the Athlete's wellness of the last `days` days to be brought in
+ * from Intervals.icu, once this transaction commits. A later message for as
+ * many days covers every earlier one still waiting, so a burst costs one
+ * request.
+ */
+export const askForWellness = async (
+  athlete: AthleteScope,
+  days: number,
+  /** From messageIdFor, when asking again must record nothing new. */
+  id?: string
+): Promise<void> => {
+  const payload: WellnessAsked = { days }
+  await recordMessage(athlete, {
+    type: 'sync wellness',
+    payload,
+    ...(id === undefined ? {} : { id }),
+  })
+}
+
 const sourceOf = (connection: {
   readonly provider: string
   readonly providerAthleteId: string
@@ -185,6 +220,7 @@ const removeOtherAccountsActivities = async (
   if (replaced !== undefined)
     await claimActivitiesOfUnknownAccount(athlete, sourceOf(replaced))
   await removeActivitiesOfOtherAccounts(athlete, sourceOf(connection))
+  await removeWellnessOfOtherAccounts(athlete, sourceOf(connection))
 }
 
 /** A message's payload when an Athlete connects Intervals.icu, which starts the Import. */
@@ -326,7 +362,8 @@ export const importIntervalsHistory = async (
                 ),
               imports: measuredOnceDone(
                 athlete,
-                postgresAthletesImports(athlete, INTERVALS)
+                postgresAthletesImports(athlete, INTERVALS),
+                run.connectedAt
               ),
               record: (account, activities) =>
                 recordActivitiesFrom(
@@ -342,15 +379,27 @@ export const importIntervalsHistory = async (
     run.connectedAt
   )
 
-// Measured once the last page is in rather than page by page, so measuring never shares the budget with the Import.
+/*
+ * Measured, and wellness brought in, once the last page is in rather than page
+ * by page, so neither shares the budget with the Import's Activities.
+ */
 const measuredOnceDone = (
   athlete: AthleteScope,
-  imports: ReturnType<typeof postgresAthletesImports>
+  imports: ReturnType<typeof postgresAthletesImports>,
+  connectedAt: Date
 ): ReturnType<typeof postgresAthletesImports> => ({
   ...imports,
   advance: async (progress) => {
     await imports.advance(progress)
-    if (progress.finishedAt !== null) await askForMeasuring(athlete)
+    if (progress.finishedAt === null) return
+    await askForMeasuring(athlete)
+    await askForWellness(
+      athlete,
+      WELLNESS_HISTORY_DAYS,
+      messageIdFor(
+        `wellness-history:${athlete.athleteId}:${connectedAt.toISOString()}`
+      )
+    )
   },
 })
 
@@ -525,6 +574,34 @@ export const catchUpIntervalsActivities = async (
   })
 
 /**
+ * Brings a real Athlete's wellness of the last `days` days in from
+ * Intervals.icu, in one request through the budget, and stores it through
+ * `wellness` as their own token reads it.
+ */
+export const syncIntervalsWellness = async (
+  connection: JobsConnection,
+  athleteId: string,
+  days: number,
+  settings: ImportSettings,
+  budget: RequestBudget
+) =>
+  syncWellness(
+    {
+      ...(await askingPorts(connection, athleteId, settings, budget)),
+      intervals: httpIntervalsWellness(settings.intervalsUrl),
+      write: async (connectedAt, from, wellness) => {
+        await asRealAthlete(connection, athleteId, async (athlete) => {
+          // Held, so a disconnect waits, and a Connection replaced since the fetch gets nothing from the old account.
+          const held = await holdConnection(athlete, INTERVALS)
+          if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
+          await recordWellnessFrom(athlete, sourceOf(held), from, wellness)
+        })
+      },
+    },
+    days
+  )
+
+/**
  * Checks a real Athlete's Connection still works, as Intervals.icu's
  * APP_SCOPE_CHANGED webhook asks, with one budgeted read of their account;
  * only a refusal marks it lost.
@@ -570,7 +647,9 @@ export const receiveIntervalsWebhook = async (
             payload:
               work.type === 'sync activity'
                 ? { activityId: work.activityId }
-                : {},
+                : work.type === 'sync wellness'
+                  ? ({ days: RECENT_WELLNESS_DAYS } satisfies WellnessAsked)
+                  : {},
             id: messageIdFor(webhookMessageName(athleteId, event)),
           }
         )

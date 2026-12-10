@@ -82,9 +82,12 @@ describe('what each event asks for', () => {
     )
   })
 
-  it('syncs Thresholds when sport settings change, and checks the Connection when access changes', () => {
+  it('syncs Thresholds when sport settings change, wellness when it changes, and checks the Connection when access changes', () => {
     expect(workOf(event('SPORT_SETTINGS_UPDATED', null))).toEqual({
       type: 'sync thresholds',
+    })
+    expect(workOf(event('WELLNESS_UPDATED', null))).toEqual({
+      type: 'sync wellness',
     })
     expect(workOf(event('APP_SCOPE_CHANGED', null))).toEqual({
       type: 'check intervals access',
