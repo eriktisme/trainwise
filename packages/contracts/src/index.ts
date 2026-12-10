@@ -10,10 +10,12 @@ export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
 export {
   AskCoach,
   COACH_MESSAGE_LIMIT,
+  COACH_TURNS_PER_PAGE,
   CoachEnding,
   CoachEvent,
   CoachOutcome,
   CoachTool,
+  CoachTurn,
 } from './coach'
 export { ImportProgress } from './imports'
 export {

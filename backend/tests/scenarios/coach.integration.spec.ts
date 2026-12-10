@@ -48,15 +48,30 @@ const withSeasonPlan = (userId: string) =>
     await approveSeasonPlan(athlete, { id: plan })
   })
 
-const updateOf = async (userId: string) => {
-  const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
-    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+// As the phone asks, which keeps Coach turns; `coachTurns: false` asks as a phone from before them.
+const updateOf = async (
+  userId: string,
+  cursor?: string,
+  { coachTurns = true } = {}
+) => {
+  const query = new URLSearchParams({
+    ...(cursor === undefined ? {} : { cursor }),
+    ...(coachTurns ? { coachTurns: '1' } : {}),
   })
+  const response = await fetch(
+    `${environment.services.api?.url}/v1/updates?${query.toString()}`,
+    {
+      headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+    }
+  )
   return UpdatePage.parse(await response.json())
 }
 
-const ask = (userId: string, text: string, ids?: { id?: string }) =>
-  askCoach(environment, clerk, userId, text, ids)
+const ask = (
+  userId: string,
+  text: string,
+  ids?: { id?: string; conversationId?: string }
+) => askCoach(environment, clerk, userId, text, ids)
 
 const offeredOption = async (userId: string) => {
   const { workoutOptions = [] } = await updateOf(userId)
@@ -145,5 +160,42 @@ describe('the Coach', () => {
       drafted: false,
       reason: 'option not offered',
     })
+  })
+
+  it('brings each settled turn to the phone once, in the order it settled, with the Proposal it drafted', async () => {
+    await withSeasonPlan('user_coach_history')
+    const option = await offeredOption('user_coach_history')
+    const conversationId = uuidv7()
+    const first = uuidv7()
+    const second = uuidv7()
+    await ask('user_coach_history', 'What is my long run for?', {
+      id: first,
+      conversationId,
+    })
+    const drafting = await ask(
+      'user_coach_history',
+      calling({ name: 'propose_workout_option', input: option }),
+      { id: second, conversationId }
+    )
+
+    const before = await updateOf('user_coach_history', undefined, {
+      coachTurns: false,
+    })
+    const page = await updateOf('user_coach_history', before.cursor)
+    const next = await updateOf('user_coach_history', page.cursor)
+
+    const drafted = drafting.events.find((event) => event.type === 'proposal')
+    expect(page.coachTurns).toMatchObject([
+      { id: first, conversationId, outcome: 'answered', proposalIds: [] },
+      {
+        id: second,
+        conversationId,
+        outcome: 'answered',
+        tools: ['propose_workout_option'],
+        proposalIds: [drafted?.type === 'proposal' ? drafted.proposalId : ''],
+      },
+    ])
+    expect(before.coachTurns).toBeUndefined()
+    expect(next.coachTurns).toEqual([])
   })
 })

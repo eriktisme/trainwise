@@ -1,17 +1,27 @@
+import type { SettledPosition } from '@/domain/contexts/coaching'
 import type { StoredPosition } from '@/domain/contexts/training'
 
 const START = 'start'
-const PLACE = /^p([1-9]\d{0,14})$/
+// The Activities' place, then the Coach turns', which an API before them left out.
+const PLACE = /^(?:start|p([1-9]\d{0,14}))(?:c([1-9]\d{0,14}))?$/
 // What an API older than the Update's numbering handed out: the storing time and an ID.
 const STORED_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** Where an Update's next page starts: after these Activity changes and these settled Coach turns. */
+export interface UpdatePlace {
+  readonly position: StoredPosition | null
+  readonly coach: SettledPosition | null
+}
+
+const FROM_START: UpdatePlace = { position: null, coach: null }
+
 /** The opaque cursor an Update page carries: where the phone's next page starts. */
-export const encodeCursor = (position: StoredPosition | null): string =>
-  position === null ? START : `p${position}`
+export const encodeCursor = ({ position, coach }: UpdatePlace): string =>
+  `${position === null ? START : `p${position}`}${coach === null ? '' : `c${coach}`}`
 
 export type DecodedCursor =
-  | { readonly ok: true; readonly position: StoredPosition | null }
+  | ({ readonly ok: true } & UpdatePlace)
   | { readonly ok: false }
 
 const isOlderCursor = (cursor: string): boolean => {
@@ -38,10 +48,14 @@ const isOlderCursor = (cursor: string): boolean => {
  * did not make is refused.
  */
 export const decodeCursor = (cursor: string | undefined): DecodedCursor => {
-  if (cursor === undefined || cursor === START)
-    return { ok: true, position: null }
-  const place = PLACE.exec(cursor)?.[1]
-  if (place !== undefined) return { ok: true, position: Number(place) }
-  if (isOlderCursor(cursor)) return { ok: true, position: null }
+  if (cursor === undefined) return { ok: true, ...FROM_START }
+  const place = PLACE.exec(cursor)
+  if (place !== null)
+    return {
+      ok: true,
+      position: place[1] === undefined ? null : Number(place[1]),
+      coach: place[2] === undefined ? null : Number(place[2]),
+    }
+  if (isOlderCursor(cursor)) return { ok: true, ...FROM_START }
   return { ok: false }
 }

@@ -1,6 +1,7 @@
 import {
   AskCoach,
   Athlete,
+  COACH_TURNS_PER_PAGE,
   CoachEnding,
   CoachEvent,
   COMMAND_PAYLOADS,
@@ -37,6 +38,7 @@ import {
 import {
   askCoach,
   claudeClient,
+  coachTurnsSettledAfter,
   SpendNearCap,
 } from '@/domain/contexts/coaching'
 import {
@@ -372,6 +374,8 @@ const keepSentTimeZone = async (
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
   if (!after.ok) return c.json({ error: 'invalid cursor' }, 400)
+  // Only a phone that keeps Coach turns asks for them; any other keeps its place among them, so it gets them all once it does.
+  const wantsCoachTurns = c.req.query('coachTurns') === '1'
   const {
     stored,
     imported,
@@ -387,6 +391,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     painReports,
     workoutOptions,
     thresholdProposals,
+    coachTurns,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -409,6 +414,9 @@ v1.get('/updates', updatesBudget, async (c) => {
       stored: page,
       imported: await intervalsImportOf(scope),
       thresholds: held,
+      coachTurns: wantsCoachTurns
+        ? await coachTurnsSettledAfter(scope, after.coach, COACH_TURNS_PER_PAGE)
+        : null,
       goalEvents: await goalEventsOf(scope),
       availability: await availabilityOf(scope),
       chosenSports: await chosenSportsOf(scope),
@@ -522,8 +530,12 @@ v1.get('/updates', updatesBudget, async (c) => {
               athleteId
             ),
           }),
-      cursor: encodeCursor(stored.position),
-      hasMore: stored.hasMore,
+      ...(coachTurns === null ? {} : { coachTurns: coachTurns.turns }),
+      cursor: encodeCursor({
+        position: stored.position,
+        coach: coachTurns === null ? after.coach : coachTurns.position,
+      }),
+      hasMore: stored.hasMore || (coachTurns?.hasMore ?? false),
       import: progressOf(imported),
     })
   )

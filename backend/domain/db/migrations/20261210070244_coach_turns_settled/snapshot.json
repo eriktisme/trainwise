@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9fce89c1-aa4a-4eff-94d0-035a2a4cb3df",
+  "prevIds": [
+    "67f4b72a-62df-4dc3-9e42-b75515244f88",
+    "ebe5e13f-8b27-4c83-9eee-5e08987ff8dd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "coaching",
+        "turns",
+        "settled_seq"
+      ],
+      "writes": [
+        "s|col|coaching.turns.settled_seq",
+        "n|col|coaching.turns.settled_seq",
+        "e|col|coaching.turns.settled_seq"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "coaching",
+        "turns",
+        "turns_athlete_settled"
+      ],
+      "writes": [
+        "s|idx|coaching.turns_athlete_settled",
+        "n|idx|coaching.turns_athlete_settled",
+        "e|idx|coaching.turns_athlete_settled",
+        "n|rel|coaching.turns_athlete_settled"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching",
+        "n|col|coaching.turns.athlete_id",
+        "n|col|coaching.turns.settled_seq"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "settled_seq",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "turns_athlete_settled",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "settled_seq",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

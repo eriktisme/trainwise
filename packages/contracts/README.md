@@ -46,6 +46,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/coach.ts`: `AskCoach`, one message to the Coach, which `POST /v1/coach/messages` takes, with its ID and its Conversation's, both made on the phone, its text, up to `COACH_MESSAGE_LIMIT` characters.
   The answer streams back as server-sent events, each a `CoachEvent`: `working` at once, `text` as the answer grows, `tool` naming the `CoachTool` the Coach is using, `proposal` with the ID of a Proposal it drafted, which the next Update brings, and last `done` with its `CoachEnding`: the turn's `CoachOutcome`, with the day the Spend Cap resets for `over cap`, or `answering` while an earlier request is still answering the same message, which the app sends again shortly.
   Sending a message again with the same ID gives back the answer kept for it, without asking the model again.
+  `CoachTurn` is one message and its settled answer as an Update carries it: its IDs, when it was asked, the question, the answer, the outcome, the tools the Coach called, in order and as open text, and the IDs of the Proposals it drafted.
   The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md).
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
@@ -83,6 +84,11 @@ If that limit ever needs to rise much past 100, Goal Events should move to the c
 Every request from the app names the phone's IANA time zone, such as `Europe/Amsterdam`, in its `Time-Zone` header, `TIME_ZONE_HEADER`, read from the system each time, so a phone that travelled names its new zone with its next request.
 The API keeps it from each Update, as the Athlete's time zone, which [`athletes`](../../backend/domain/contexts/athletes/README.md#time-zone) describes; a zone it does not know is ignored, and the last good one stays.
 A header rather than a Command, since only the latest zone matters: a Command queued on an offline phone could arrive after a newer zone and undo it, and the header needs nothing stored on the phone.
+
+Conversations with the Coach follow the cursor too: a phone that keeps them asks with `?coachTurns=1`, and a page then carries up to 50 of the Athlete's turns settled after it, `coachTurns`, in the order they settled, and the phone adds or replaces each by its ID.
+A turn still being answered is not sent until it settles, and `hasMore` stays true while more settled turns wait, so a phone with a long history pages through it as it does through Activities.
+A phone that does not ask gets no `coachTurns`, and its cursor keeps whatever place among them it held, so a phone updated later still gets every turn it never stored.
+A phone holding a cursor from before the turns gets every one from its next page, since its cursor names no place among them; a page from an older API has no `coachTurns`, and the phone keeps what it has.
 
 The cursor is opaque to the app, which stores it with the page's records in one transaction.
 A phone that loses signal halfway carries on from the last page it stored, so the API must answer a repeated cursor with the same changes or later ones, never fewer.

@@ -4,6 +4,7 @@ import { Activity } from './activities'
 import { GoalEvent } from './goal-events'
 import { Availability } from './availability'
 import { ChosenSports } from './chosen-sports'
+import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { ImportProgress } from './imports'
 import { Interruption } from './interruptions'
 import { MissedWorkout } from './matches'
@@ -98,6 +99,12 @@ export const UpdatePage = z.object({
    * earlier one still running, with no signal; absent from an older API.
    */
   painReports: z.array(PainReport).max(100).optional(),
+  /**
+   * The Athlete's turns with the Coach settled after the cursor, in the order
+   * they settled, so the phone adds or replaces each by its ID; absent from
+   * an older API.
+   */
+  coachTurns: z.array(CoachTurn).max(COACH_TURNS_PER_PAGE).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

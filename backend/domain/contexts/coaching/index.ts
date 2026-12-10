@@ -13,6 +13,11 @@ import { coachTools } from './adapters/tools'
 export type { AsAthlete } from './adapters/postgres'
 export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
+export {
+  coachTurnsSettledAfter,
+  type SettledPosition,
+  type SettledTurns,
+} from './queries/turns'
 
 /** Where the Coach reaches Claude: Cloudflare AI Gateway's Anthropic endpoint deployed, a fake one locally. */
 export interface ClaudeSettings {

@@ -64,12 +64,23 @@ A call that breaks off part-way is billed for what it used, so it counts the inp
 Thinking whose text is not shown streams nothing to measure, so such a call can still count slightly less than Anthropic bills.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
 
+## On the phone
+
+Past Conversations open on the phone with no signal, and on a second or reinstalled phone too, so each Update carries the Athlete's turns, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+`coachTurnsSettledAfter`, in `queries/turns.ts`, answers up to 50 settled turns after a place, each with its question, answer, outcome, the tools it called in order, and the Proposals they drafted, read out of each tool's answer by `turnForPhone` in `domain/turn.ts`.
+Never the messages the model reads, its thinking or what a tool returned, which stay on the server.
+
+A turn is numbered from 1 per Athlete as it settles, in `settled_seq`, and the Update's cursor carries the last number the phone was given.
+Settling takes a transaction-scoped advisory lock per Athlete before it numbers, so the numbers follow the order the turns commit in: an Update that has seen number n has seen every number before it, and a turn that commits later always gets a higher one.
+A turn still being answered has no number, so it arrives once it settles, however long it took.
+The migration that added the numbering numbered every turn settled before it in the order they were asked; a turn the API before it settled during that deploy has none, and never reaches a phone.
+
 ## What is kept
 
 `coaching.turns` keeps each message, its answer, its outcome, the messages it adds to the Conversation and every tool call, as the Athlete's own data.
 None of it reaches the logs or Sentry: a log line names only the outcome, and an error only its type.
 Erasing the account deletes every turn, through `coachingEraser`.
-A request may start a turn, take over one whose request died, and set what it answered and spent, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
+A request may start a turn, take over one whose request died, and set what it answered and spent and its place among the settled turns, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
 
 ## Scoring the Coach
 

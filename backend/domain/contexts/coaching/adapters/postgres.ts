@@ -89,6 +89,10 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
     }),
   finish: (id, answered) =>
     asAthlete(async ({ tx, athleteId }) => {
+      // One turn of an Athlete settles at a time, so the numbers follow the order they commit in and an Update never passes one still committing.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`coaching.turns ${athleteId}`}, 0))`
+      )
       await tx
         .update(turns)
         .set({
@@ -96,6 +100,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           outcome: answered.outcome,
           messages: [...answered.messages],
           toolCalls: [...answered.toolCalls],
+          settledSeq: sql`(select coalesce(max(settled.settled_seq), 0) + 1 from coaching.turns as settled where settled.athlete_id = ${athleteId})`,
         })
         .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
     }),
