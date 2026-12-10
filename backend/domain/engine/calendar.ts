@@ -57,6 +57,8 @@ export interface CalendarInput {
   readonly interruptions: readonly Interruption[]
   readonly goalEvents: readonly GoalEvent[]
   readonly sports: readonly EnduranceSport[]
+  /** Whether the plan holds strength at all. */
+  readonly strength: boolean
 }
 
 export const dayRule = (input: CalendarInput, n: number): DayRule => {
@@ -68,7 +70,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
   let allowed: readonly EnduranceSport[] = sports
   let hard = true
   let long = true
-  // Gym access decides whether a Week has strength at all; a day only rules it out.
+  // The plan decides whether a Week has strength at all; a day only rules it out.
   let strength = true
   let mostMinutes: number | null = null
   let interrupted = false
@@ -176,7 +178,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     slots = 0
     allowed = []
   }
-  if (allowed.length === 0 && !(strength && availability.gymAccess)) slots = 0
+  if (allowed.length === 0 && !(strength && input.strength)) slots = 0
 
   return {
     n,

@@ -16,6 +16,7 @@ export type ReasonCode =
   | 'no-goal-event'
   | 'no-sport-known'
   | 'goal-event-sport-added'
+  // Only in a Version before 1.9.0, which planned no strength without a gym.
   | 'strength-needs-gym'
   | 'anchored-on-lower-priority'
   | 'a-events-compete'

@@ -46,8 +46,9 @@ The Athlete says which Sports they want to train, their Chosen Sports, as [`GLOS
 
 - **Running and cycling** are planned when chosen, whether or not the Athlete trained them before; a Sport with no history starts from its share of the same Training Load, so adding one splits the load rather than adding to it.
 - **A Goal Event ahead in a Sport left out** brings that Sport back for the plan, since the plan trains towards every Goal Event, and the plan names it as `goal-event-sport-added`, with the Goal Event and the Sport.
-- **Strength** is planned when chosen and the Athlete can get to a gym.
-  Every strength Workout uses weights for now, so strength chosen without a gym plans none, and the plan says so as `strength-needs-gym`, until bodyweight sessions come (#102).
+- **Strength** is planned when chosen, with or without a gym.
+  Gym access only says what equipment it can use: with a gym, the weighted Templates; without one, the bodyweight ones, as [Workout Templates](#workout-templates) lists them.
+  Before 1.9.0 strength chosen without a gym planned none, and the plan said so as `strength-needs-gym`; Versions stored then keep that trade-off.
 - **An Athlete who never chose**, whose input has no `sports`, is planned as before 1.4.0: every endurance Sport with a Goal Event ahead or an Activity before the plan, and strength whenever they can get to a gym.
   So every stored Version's input still gives the same plan.
 
@@ -117,6 +118,7 @@ Then the Week is filled, in this order:
    The approved number of hard sessions comes first: the last ones are shortened, a repeat or a minute of work at a time, until they fit (`hard-shortened`).
    Only when even a template's shortest form does not fit does a session go, the last first (`hard-share-capped`).
 5. **Strength**, when [planned](#which-sports): once a Week, 45 minutes in Base and Build loading Weeks, 30 minutes otherwise, and none in an Anchor's Goal Event Week or Recovery.
+   With a gym it is `strength-endurance` in those loading Weeks and `strength-maintenance` otherwise; without one, `bodyweight-strength` in Base, `bodyweight-power` in Build and `bodyweight-maintenance` otherwise.
    It goes on a hard day that has room for two sessions, which keeps hard days hard, or else on an easy day that is not the day before a hard or long session or a Goal Event, so it does not spoil the sessions that matter (Rønnestad and Mujika, 2014).
    Without such a day the Week has none (`strength-no-room`).
 6. **Easy sessions** on the remaining preferred days, spread as far from the busy days as they go, then on the second half of double days.
@@ -212,21 +214,24 @@ A Week whose Missed Workouts are all skipped gets no Proposal; planning gives ea
 Every Workout comes from a Workout Template in `templates.ts`, a proven structure whose repeats, durations and targets the engine sets.
 A hard session grows through its Phase, from the fewest repeats in the first Week to the most in the last; recovery and taper Weeks use the fewest.
 
-| Template               | Structure                                                                           | Basis                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `easy-run`             | Steady endurance running                                                            | The easy volume of a polarised week (Seiler and Kjerland, 2006)                        |
-| `long-run`             | Steady endurance running, grown towards the Goal Event                              | Daniels, _Running Formula_; Pfitzinger and Douglas, _Advanced Marathoning_             |
-| `tempo-run`            | 15 min warm-up, 20 to 35 min tempo, 10 min cool-down                                | Pyramidal base work (Kenneally and others, 2018)                                       |
-| `threshold-run`        | 3 to 5 x 6 to 8 min at threshold, 2 min jog                                         | Daniels' cruise intervals, at most 10% of the week's running                           |
-| `vo2max-run`           | 4 to 6 x 3 min at VO2max, 3 min jog                                                 | Daniels' interval pace, at most 8% of the week's running                               |
-| `race-pace-run`        | 2 to 3 x 10 to 15 min at tempo, for a half marathon or longer                       | Specific endurance in the last weeks (Pfitzinger and Douglas)                          |
-| `endurance-ride`       | Steady endurance riding                                                             | The easy volume of a polarised week                                                    |
-| `long-ride`            | Steady endurance riding, grown towards the Goal Event                               | Endurance for long events (Coggan and Allen, _Training and Racing with a Power Meter_) |
-| `sweet-spot-ride`      | 2 to 3 x 12 to 20 min at 88 to 94% of threshold power, 5 min easy                   | Base work for time-limited riders (Coggan and Allen)                                   |
-| `threshold-ride`       | 2 to 3 x 8 to 15 min at threshold, 5 min easy                                       | The brief's own example, 3 x 15 min; Coggan and Allen                                  |
-| `vo2max-ride`          | 4 to 5 x 4 min at VO2max, 4 min easy                                                | Short intervals for shorter events (Stöggl and Sperlich, 2014)                         |
-| `strength-endurance`   | 45 min: squat, Romanian deadlift, split squat, calf raise, plank, 3 sets of 6 to 12 | Heavy strength for running and cycling economy (Rønnestad and Mujika, 2014)            |
-| `strength-maintenance` | 30 min: squat and Romanian deadlift 2 x 5, calf raise 2 x 12, plank 2 x 40 s        | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                   |
+| Template                 | Structure                                                                                                                                                       | Basis                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `easy-run`               | Steady endurance running                                                                                                                                        | The easy volume of a polarised week (Seiler and Kjerland, 2006)                                              |
+| `long-run`               | Steady endurance running, grown towards the Goal Event                                                                                                          | Daniels, _Running Formula_; Pfitzinger and Douglas, _Advanced Marathoning_                                   |
+| `tempo-run`              | 15 min warm-up, 20 to 35 min tempo, 10 min cool-down                                                                                                            | Pyramidal base work (Kenneally and others, 2018)                                                             |
+| `threshold-run`          | 3 to 5 x 6 to 8 min at threshold, 2 min jog                                                                                                                     | Daniels' cruise intervals, at most 10% of the week's running                                                 |
+| `vo2max-run`             | 4 to 6 x 3 min at VO2max, 3 min jog                                                                                                                             | Daniels' interval pace, at most 8% of the week's running                                                     |
+| `race-pace-run`          | 2 to 3 x 10 to 15 min at tempo, for a half marathon or longer                                                                                                   | Specific endurance in the last weeks (Pfitzinger and Douglas)                                                |
+| `endurance-ride`         | Steady endurance riding                                                                                                                                         | The easy volume of a polarised week                                                                          |
+| `long-ride`              | Steady endurance riding, grown towards the Goal Event                                                                                                           | Endurance for long events (Coggan and Allen, _Training and Racing with a Power Meter_)                       |
+| `sweet-spot-ride`        | 2 to 3 x 12 to 20 min at 88 to 94% of threshold power, 5 min easy                                                                                               | Base work for time-limited riders (Coggan and Allen)                                                         |
+| `threshold-ride`         | 2 to 3 x 8 to 15 min at threshold, 5 min easy                                                                                                                   | The brief's own example, 3 x 15 min; Coggan and Allen                                                        |
+| `vo2max-ride`            | 4 to 5 x 4 min at VO2max, 4 min easy                                                                                                                            | Short intervals for shorter events (Stöggl and Sperlich, 2014)                                               |
+| `strength-endurance`     | 45 min: squat, Romanian deadlift, split squat, calf raise, plank, 3 sets of 6 to 12                                                                             | Heavy strength for running and cycling economy (Rønnestad and Mujika, 2014)                                  |
+| `strength-maintenance`   | 30 min: squat and Romanian deadlift 2 x 5, calf raise 2 x 12, plank 2 x 40 s                                                                                    | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                                         |
+| `bodyweight-strength`    | 45 min, without a gym: Bulgarian split squat, single-leg glute bridge, push-up, single-leg calf raise, plank, side plank, 2 to 3 sets of 10 to 15 or 30 to 40 s | Single-leg work, so body weight alone loads each leg enough; see [Bodyweight strength](#bodyweight-strength) |
+| `bodyweight-power`       | 45 min, without a gym: Bulgarian split squat, jump squat, single-leg hip thrust, push-up, single-leg calf raise, side plank, 2 to 3 sets of 8 to 20 or 40 s     | Harder variations and jumps for Build (Spurrs and others, 2003; Saunders and others, 2006)                   |
+| `bodyweight-maintenance` | 30 min, without a gym: Bulgarian split squat 2 x 10, single-leg glute bridge 2 x 12, single-leg calf raise 2 x 15, plank 2 x 40 s                               | Keeping strength through Peak and Taper, as `strength-maintenance` does                                      |
 
 Every hard session starts with 15 minutes easy and ends with 10.
 Training Load is hours times the share of the Threshold squared times 100, the scale Intervals.icu uses, so a planned Week compares with recorded ones.
@@ -250,6 +255,29 @@ Hevy's API spec, at `https://developers.hevy.com/openapi.json`, gives no list of
 - All five are in two exports of `GET /v1/exercise_templates` that people published, [`johnson4601/AI_Fitness`](https://github.com/johnson4601/AI_Fitness) and [`SleepyPlaytapus/hevy-custom-routines`](https://github.com/SleepyPlaytapus/hevy-custom-routines), with these titles; the first also gives each one's type, `weight_reps` for all but the plank, which is `duration`.
 - `20C1A3CB` and `6DA40660` are only in those two exports, not in Hevy's own list, so the first call with a real key should check them.
 
+### Bodyweight strength
+
+An Athlete who chose strength but has no gym gets bodyweight Workouts, so they still get the economy and durability that strength brings rather than none.
+Strength training cut sports injuries to about a third in the meta-analysis by Lauersen, Bertelsen and Andersen (2014).
+Light loads lifted close to failure build about as much muscle as heavy ones, though less maximal strength (Schoenfeld and others, 2017), so every leg exercise is done on one leg at a time, which by our reasoning about doubles the load each leg carries, and the reps are high enough to come near failure.
+Base builds the foundation; Build swaps in harder variations and a jump, since plyometric training improved running economy in trained runners (Spurrs and others, 2003; Saunders and others, 2006); recovery Weeks, Peak and Taper keep it with fewer sets.
+The exact sets, reps and rests are our choice within that.
+None of these Exercises takes a weight, so none has one, and checking a change refuses only weights without a gym.
+
+| Key                       | Name                    | `bodyweight-strength` | `bodyweight-power`    | Rest | Hevy exercise                  | Hevy ID    |
+| ------------------------- | ----------------------- | --------------------- | --------------------- | ---- | ------------------------------ | ---------- |
+| `bulgarian-split-squat`   | Bulgarian split squat   | 3 x 10 on each leg    | 3 x 12 on each leg    | 90 s | Bulgarian Split Squat          | `B5D3A742` |
+| `single-leg-glute-bridge` | Single-leg glute bridge | 3 x 12 on each leg    |                       | 60 s | Single Leg Glute Bridge        | `CBC0D834` |
+| `single-leg-hip-thrust`   | Single-leg hip thrust   |                       | 3 x 12 on each leg    | 60 s | Single Leg Hip Thrust          | `487B3755` |
+| `jump-squat`              | Jump squat              |                       | 3 x 8                 | 90 s | Jump Squat                     | `70D4EBBF` |
+| `push-up`                 | Push-up                 | 3 x 10                | 3 x 12                | 90 s | Push Up                        | `392887AA` |
+| `single-leg-calf-raise`   | Single-leg calf raise   | 3 x 15 on each leg    | 3 x 20 on each leg    | 60 s | Single Leg Standing Calf Raise | `238BA231` |
+| `plank`                   | Plank                   | 3 x 40 s              |                       | 60 s | Plank                          | `C6C9B8A0` |
+| `side-plank`              | Side plank              | 2 x 30 s on each side | 2 x 40 s on each side | 60 s | Side Plank                     | `E3EDA509` |
+
+All eight are in both exports above with these titles; `392887AA` and `C6C9B8A0` are in Hevy's own list too.
+Hevy logs the Bulgarian split squat as `weight_reps`, with a dumbbell, and the rest as `reps_only` or, for the planks, `duration`; with no weight sent, the Athlete logs the split squat at body weight.
+
 The weight comes from the Athlete's strength history.
 The history should hold the Athlete's recent sets; which ones, and how far back, is the caller's choice, since the engine reads no clock.
 From each set of 1 to 10 reps of an Exercise, the engine estimates the most the Athlete could lift once, with Epley's formula, the weight times one plus the reps over 30, and takes the best estimate.
@@ -261,7 +289,7 @@ The cap means that 100 kg for 10, which Epley's formula puts at 105 kg for 6, pl
 A set with no weight or a negative one, or no reps, sets nothing.
 Without history for an Exercise, it plans no number but a cue: a weight that leaves two reps in reserve, the reps-in-reserve scale Helms and others (2016) describe for setting load by feel.
 Inventing a weight the Athlete never lifted could be far too heavy, so the engine never does.
-An Exercise without weight, the plank, has none.
+An Exercise without weight, the plank and every bodyweight one, has none.
 
 A plan an engine before 1.3.0 made holds each strength Workout's exercises as text, such as `back squat 3x6`, and Versions stored then still do, so the type admits both and `exercisesOf` answers the structured ones or null.
 
@@ -286,7 +314,7 @@ A change to part of the plan, a Proposal, as [`planning`](../contexts/planning/R
 - `hard-days-together`, a hard session the day after another hard session or a long one, or next to a Goal Event, as [Filling a Week](#filling-a-week) keeps them apart;
 - `interruption`, a Workout or Goal Event in an Interruption that stops training, and `restriction`, one its Restriction does not allow, as [Interruptions and Restrictions](#interruptions-and-restrictions) sets out;
 - `easy-restart`, a hard session in the easy days after time off, or a long or strength one after an illness, injury or surgery;
-- `rest-day`, a Workout on a day the Athlete does not train, `too-many-on-day`, a second Workout on a day that is not one of their double days or that an Interruption covers, and `no-gym`, a strength Workout without gym access, as [Filling a Week](#filling-a-week) keeps them.
+- `rest-day`, a Workout on a day the Athlete does not train, `too-many-on-day`, a second Workout on a day that is not one of their double days or that an Interruption covers, and `no-gym`, a strength Workout with weights without gym access, as [Filling a Week](#filling-a-week) keeps them.
 
 It judges only what the change breaks, counting each Workout that breaks a rule, so a second one breaking it on a day that already did counts, while a Version an older engine made, which may break a rule this engine keeps, never blocks every change to it.
 A Week already over its load limit or hours still may not grow: a change that raises its Training Load or minutes breaks that rule again.
@@ -439,7 +467,7 @@ Each one's engine inputs were made from its roster entry, its body as Thresholds
 Frozen, so a change to the simulator never changes a golden plan; only a change to the engine does.
 `golden/scenarios.ts` names each scenario and says what it tests.
 `two-a-events` adds the two-event Athlete aiming at a marathon and a 200 km ride eleven days apart, both A, to keep that trade-off in view.
-`chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength waits for a gym.
+`chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength is bodyweight.
 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
 A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the fingerprint, since no Version holds options.
@@ -493,7 +521,7 @@ All of them are unit tests, with no database.
 - Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
-- Choosing Exercises for the Athlete or their equipment: every strength Workout of a template has the same Exercises, and the weight grows only as the history does.
+- Choosing Exercises for the Athlete beyond gym or no gym: every strength Workout of a template has the same Exercises, the weight grows only as the history does, and a bodyweight Exercise grows only from one Phase to the next.
 
 ## Layout
 
@@ -531,11 +559,15 @@ All of them are unit tests, with no database.
 - Gabbett (2016), "The training-injury prevention paradox: should athletes be training smarter and harder?", _British Journal of Sports Medicine_.
 - Helms, Cronin, Storey and Zourdos (2016), "Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training", _Strength and Conditioning Journal_.
 - Kenneally, Casado and Santos-Concejero (2018), "The effect of periodization and training intensity distribution on middle- and long-distance running performance: a systematic review", _International Journal of Sports Physiology and Performance_.
+- Lauersen, Bertelsen and Andersen (2014), "The effectiveness of exercise interventions to prevent sports injuries: a systematic review and meta-analysis of randomised controlled trials", _British Journal of Sports Medicine_.
 - Mujika and Padilla (2003), "Scientific bases for precompetition tapering strategies", _Medicine and Science in Sports and Exercise_.
 - Nielsen and others (2014), "Excessive progression in weekly running distance and risk of running-related injuries", _Journal of Orthopaedic and Sports Physical Therapy_.
 - Pfitzinger and Douglas, _Advanced Marathoning_.
 - Rønnestad and Mujika (2014), "Optimizing strength training for running and cycling endurance performance: a review", _Scandinavian Journal of Medicine and Science in Sports_.
+- Saunders and others (2006), "Short-term plyometric training improves running economy in highly trained middle and long distance runners", _Journal of Strength and Conditioning Research_.
+- Schoenfeld, Grgic, Ogborn and Krieger (2017), "Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis", _Journal of Strength and Conditioning Research_.
 - Seiler and Kjerland (2006), "Quantifying training intensity distribution in elite endurance athletes: is there evidence for an 'optimal' distribution?", _Scandinavian Journal of Medicine and Science in Sports_.
+- Spurrs, Murphy and Watsford (2003), "The effect of plyometric training on distance running performance", _European Journal of Applied Physiology_.
 - Stöggl and Sperlich (2014), "Polarized training has greater impact on key endurance variables than threshold, high intensity, or high volume training", _Frontiers in Physiology_.
 
 The sources set the shape: the split of easy and hard, the taper, the load limit, the place of strength.

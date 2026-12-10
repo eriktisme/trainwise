@@ -22,6 +22,6 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
   'time-crunched': timeCrunched as PlanInput,
   // The two-event athlete aiming at a marathon and a 200 km ride eleven days later, both A.
   'two-a-events': twoAEvents as PlanInput,
-  // The two-event athlete choosing running and strength with no gym: the sportive brings cycling back, and strength waits for a gym.
+  // The two-event athlete choosing running and strength with no gym: the sportive brings cycling back, and strength is bodyweight.
   'chosen-sports': chosenSports as PlanInput,
 }

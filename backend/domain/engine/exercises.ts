@@ -5,7 +5,7 @@ export interface CatalogueExercise {
   readonly name: string
   /** Hevy's built-in exercise template, as `exercise_template_id`. */
   readonly hevyTemplateId: string
-  /** Whether it is done with a weight; a plank is not. */
+  /** Whether it is done with a weight, which takes a gym; a plank and every bodyweight exercise are not. */
   readonly weighted: boolean
 }
 
@@ -38,6 +38,37 @@ export const EXERCISES = {
     weighted: true,
   },
   plank: { name: 'Plank', hevyTemplateId: 'C6C9B8A0', weighted: false },
+  'bulgarian-split-squat': {
+    name: 'Bulgarian split squat',
+    hevyTemplateId: 'B5D3A742',
+    weighted: false,
+  },
+  'single-leg-glute-bridge': {
+    name: 'Single-leg glute bridge',
+    hevyTemplateId: 'CBC0D834',
+    weighted: false,
+  },
+  'single-leg-hip-thrust': {
+    name: 'Single-leg hip thrust',
+    hevyTemplateId: '487B3755',
+    weighted: false,
+  },
+  'jump-squat': {
+    name: 'Jump squat',
+    hevyTemplateId: '70D4EBBF',
+    weighted: false,
+  },
+  'push-up': { name: 'Push-up', hevyTemplateId: '392887AA', weighted: false },
+  'single-leg-calf-raise': {
+    name: 'Single-leg calf raise',
+    hevyTemplateId: '238BA231',
+    weighted: false,
+  },
+  'side-plank': {
+    name: 'Side plank',
+    hevyTemplateId: 'E3EDA509',
+    weighted: false,
+  },
 } as const satisfies Record<string, CatalogueExercise>
 
 export type ExerciseKey = keyof typeof EXERCISES

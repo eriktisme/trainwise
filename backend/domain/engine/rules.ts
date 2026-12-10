@@ -125,14 +125,21 @@ export const hardSessionsWanted = (
   return hoursPerWeek < FEW_HOURS ? 1 : 2
 }
 
+/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build. */
 export const strengthFor = (
   phase: PhaseKind,
-  kind: WeekKind
+  kind: WeekKind,
+  gymAccess: boolean
 ): TemplateName | null => {
   if (kind === 'event' || kind === 'after-event') return null
-  if ((phase === 'base' || phase === 'build') && kind === 'loading')
-    return 'strength-endurance'
-  return 'strength-maintenance'
+  const loading = kind === 'loading'
+  if (gymAccess)
+    return loading && (phase === 'base' || phase === 'build')
+      ? 'strength-endurance'
+      : 'strength-maintenance'
+  if (loading && phase === 'base') return 'bodyweight-strength'
+  if (loading && phase === 'build') return 'bodyweight-power'
+  return 'bodyweight-maintenance'
 }
 
 const HARD: Readonly<

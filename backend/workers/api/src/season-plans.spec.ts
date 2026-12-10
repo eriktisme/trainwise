@@ -271,7 +271,10 @@ describe('the Season Plan an Update carries', () => {
     )
 
     expect(draft?.tradeOffs?.map(({ code }) => code)).toEqual(
-      expect.arrayContaining(['goal-event-sport-added', 'strength-needs-gym'])
+      expect.arrayContaining([
+        'goal-event-sport-added',
+        'anchored-on-lower-priority',
+      ])
     )
     expect(draft?.tradeOffs).toContainEqual({
       code: 'goal-event-sport-added',

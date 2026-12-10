@@ -76,7 +76,7 @@ describe('checking a change to a Season Plan', () => {
     })
   })
 
-  it('refuses a Workout on a rest day, a second on a day that is not a double day, and strength without a gym', () => {
+  it('refuses a Workout on a rest day, a second on a day that is not a double day, and weights without a gym', () => {
     const gym = input({
       availability: { ...input().availability, gymAccess: true },
     })
@@ -118,6 +118,25 @@ describe('checking a change to a Season Plan', () => {
       code: 'no-gym',
       date: hard.date,
     })
+  })
+
+  it('lets bodyweight strength through without a gym', () => {
+    const chosen = input({ sports: ['running', 'cycling', 'strength'] })
+    const withStrength = planSeason(chosen)
+    const withoutStrength: SeasonPlan = {
+      ...withStrength,
+      phases: withStrength.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) => ({
+          ...week,
+          workouts: week.workouts.filter((w) => w.kind !== 'strength'),
+        })),
+      })),
+    }
+
+    expect(
+      checkChange(chosen, withoutStrength, withStrength).map((v) => v.code)
+    ).not.toContain('no-gym')
   })
 
   it('refuses a Week made heavier than its load limit, or heavier still when it was already over', () => {

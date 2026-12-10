@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { codesOf, goalEvent, history, input, trainingOf } from './examples'
+import { goalEvent, history, input, trainingOf } from './examples'
+import { exercisesOf } from './exercises'
 import type { PlanInput } from './inputs'
 import { planSeason } from './plan-season'
 
@@ -55,24 +56,30 @@ describe('the Chosen Sports', () => {
     })
   })
 
-  it('plans strength only when chosen and the Athlete can get to a gym', () => {
+  it('plans strength only when chosen', () => {
     expect(
-      sportsPlanned({ ...withGym(true), sports: ['running', 'strength'] })
+      sportsPlanned({ ...withGym(false), sports: ['running', 'strength'] })
     ).toContain('strength')
     expect(
       sportsPlanned({ ...withGym(true), sports: ['running'] })
     ).not.toContain('strength')
   })
 
-  it('plans no strength without a gym, and says why', () => {
-    const plan = planSeason(
-      input({ ...withGym(false), sports: ['running', 'strength'] })
-    )
+  it('plans strength with weights at a gym and with bodyweight alone without one', () => {
+    const exercisesWith = (gymAccess: boolean) =>
+      trainingOf(
+        planSeason(
+          input({ ...withGym(gymAccess), sports: ['running', 'strength'] })
+        )
+      ).flatMap((workout) =>
+        workout.kind === 'strength' ? (exercisesOf(workout) ?? []) : []
+      )
 
-    expect(
-      trainingOf(plan).some((workout) => workout.sport === 'strength')
-    ).toBe(false)
-    expect(codesOf(plan.tradeOffs)).toContain('strength-needs-gym')
+    expect(exercisesWith(true).some((each) => each.weight !== null)).toBe(true)
+    expect(exercisesWith(false).length).toBeGreaterThan(0)
+    expect(exercisesWith(false).every((each) => each.weight === null)).toBe(
+      true
+    )
   })
 
   it('works the Sports out as before for an Athlete who never chose', () => {

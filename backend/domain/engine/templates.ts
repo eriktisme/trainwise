@@ -80,12 +80,13 @@ const hold = (
   exercise: ExerciseKey,
   sets: number,
   seconds: number,
-  restSeconds: number
+  restSeconds: number,
+  eachSide = false
 ): ExercisePrescription => ({
   exercise,
   sets,
   set: { reps: null, seconds },
-  eachSide: false,
+  eachSide,
   restSeconds,
 })
 
@@ -171,6 +172,55 @@ export const TEMPLATES = {
         reps('back-squat', 2, 5, 180),
         reps('romanian-deadlift', 2, 5, 180),
         reps('calf-raise', 2, 12, 60),
+        hold('plank', 2, 40, 60),
+      ],
+    },
+  },
+  'bodyweight-strength': {
+    name: 'bodyweight-strength',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 45,
+      exercises: [
+        reps('bulgarian-split-squat', 3, 10, 90, true),
+        reps('single-leg-glute-bridge', 3, 12, 60, true),
+        reps('push-up', 3, 10, 90),
+        reps('single-leg-calf-raise', 3, 15, 60, true),
+        hold('plank', 3, 40, 60),
+        hold('side-plank', 2, 30, 60, true),
+      ],
+    },
+  },
+  'bodyweight-power': {
+    name: 'bodyweight-power',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 45,
+      exercises: [
+        reps('bulgarian-split-squat', 3, 12, 90, true),
+        reps('jump-squat', 3, 8, 90),
+        reps('single-leg-hip-thrust', 3, 12, 60, true),
+        reps('push-up', 3, 12, 90),
+        reps('single-leg-calf-raise', 3, 20, 60, true),
+        hold('side-plank', 2, 40, 60, true),
+      ],
+    },
+  },
+  'bodyweight-maintenance': {
+    name: 'bodyweight-maintenance',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 30,
+      exercises: [
+        reps('bulgarian-split-squat', 2, 10, 90, true),
+        reps('single-leg-glute-bridge', 2, 12, 60, true),
+        reps('single-leg-calf-raise', 2, 15, 60, true),
         hold('plank', 2, 40, 60),
       ],
     },
