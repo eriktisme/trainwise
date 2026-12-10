@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
+import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
 import type { AppPlace, Notice, Permission } from './notice'
@@ -66,18 +67,50 @@ const update = (
 // A phone whose place and permission the spec sets, which records what it was asked to do.
 const phone = (place: AppPlace, permission: Permission) => {
   const posted: Notice[] = []
+  const dismissed: string[] = []
   const state = { place, permission, asked: 0 }
   const notifier = {
     place: () => state.place,
     permission: async () => state.permission,
-    ask: async () => {
+    ask: () => {
       state.asked += 1
     },
     post: async (notice: Notice) => {
       posted.push(notice)
+      return `notification-${notice.id}`
+    },
+    dismiss: async (notificationId: string) => {
+      dismissed.push(notificationId)
     },
   }
-  return { state, posted, notifier }
+  return { state, posted, dismissed, notifier }
+}
+
+const urls = (notices: readonly Notice[]) => notices.map(({ url }) => url)
+
+// Declines the Proposal on the phone, then has TrainWise refuse it, which puts it back as waiting.
+const declineRefused = async (db: PhoneDatabase, id: string) => {
+  saveCommand(db, {
+    id: '0193a1b2-0000-7000-8000-200000000001',
+    name: 'declineProposal',
+    payload: { id },
+    createdAt: NOW,
+  })
+  return () =>
+    sendWaiting({
+      db,
+      post: async (commands) => ({
+        ok: true,
+        data: {
+          answers: commands.map((command) => ({
+            id: command.id,
+            status: 'refused' as const,
+            reason: 'proposal moved on',
+            message: 'No.',
+          })),
+        },
+      }),
+    })
 }
 
 describe('telling the Athlete of a Proposal', () => {
@@ -87,14 +120,11 @@ describe('telling the Athlete of a Proposal', () => {
     await update(db, [plan('p-1')], [threshold('t-1')])
     await tellOfProposals(db, notifier, NOW)
     await tellOfProposals(db, notifier, NOW)
-    expect(posted.map(({ url }) => url)).toEqual([
-      '/proposal/p-1',
-      '/threshold-proposal/t-1',
-    ])
+    expect(urls(posted)).toEqual(['/proposal/p-1', '/threshold-proposal/t-1'])
 
     await update(db, [plan('p-1'), plan('p-2')], [threshold('t-1')])
     await tellOfProposals(db, notifier, NOW)
-    expect(posted.map(({ url }) => url).slice(2)).toEqual(['/proposal/p-2'])
+    expect(urls(posted).slice(2)).toEqual(['/proposal/p-2'])
   })
 
   it('asks for permission in front only once a Proposal waits, and never notifies of one the Athlete saw arrive', async () => {
@@ -114,12 +144,32 @@ describe('telling the Athlete of a Proposal', () => {
     expect(posted).toEqual([])
   })
 
-  it('neither posts nor asks with the app closed and no permission', async () => {
+  it('notifies of a Proposal that arrived before permission once it is given', async () => {
     const db = openDatabase()
-    const { state, posted, notifier } = phone('background', 'denied')
+    const { state, posted, notifier } = phone('background', 'undetermined')
     await update(db, [plan('p-1')])
     await tellOfProposals(db, notifier, NOW)
     expect(posted).toEqual([])
-    expect(state.asked).toBe(0)
+
+    state.permission = 'granted'
+    await tellOfProposals(db, notifier, NOW)
+    expect(urls(posted)).toEqual(['/proposal/p-1'])
+  })
+
+  it('never notifies again of an answer TrainWise refused, and takes a Notification away once its Proposal is gone', async () => {
+    const db = openDatabase()
+    const { posted, dismissed, notifier } = phone('background', 'granted')
+    await update(db, [plan('p-1')])
+    await tellOfProposals(db, notifier, NOW)
+    const refuse = await declineRefused(db, 'p-1')
+    await tellOfProposals(db, notifier, NOW)
+    await refuse()
+    await tellOfProposals(db, notifier, NOW)
+    expect(urls(posted)).toEqual(['/proposal/p-1'])
+    expect(dismissed).toEqual([])
+
+    await update(db, [])
+    await tellOfProposals(db, notifier, NOW)
+    expect(dismissed).toEqual(['notification-p-1'])
   })
 })

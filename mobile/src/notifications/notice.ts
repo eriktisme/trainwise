@@ -1,4 +1,4 @@
-import { and, eq, notInArray } from 'drizzle-orm'
+import { and, eq, inArray, notInArray } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
@@ -26,63 +26,94 @@ export type Permission = 'granted' | 'undetermined' | 'denied'
 export interface Notifier {
   readonly place: () => AppPlace
   readonly permission: () => Promise<Permission>
-  readonly ask: () => Promise<unknown>
-  readonly post: (notice: Notice) => Promise<unknown>
+  /** Asks at most once on this phone, and answers before the person does. */
+  readonly ask: () => void
+  /** Posts it, and answers with the Notification's own identifier. */
+  readonly post: (notice: Notice) => Promise<string>
+  readonly dismiss: (notificationId: string) => Promise<unknown>
 }
 
-// Records what waits and was not told of yet as told, forgetting what no longer waits.
-const takeFresh = (
+const { toldNotices: told } = schema
+
+// Forgets what the phone no longer holds at all, and answers the Notifications posted for it.
+const forgetGone = (
+  db: PhoneDatabase,
+  kind: NoticeKind,
+  held: readonly string[]
+): string[] =>
+  db.transaction((tx) => {
+    const gone = and(eq(told.kind, kind), notInArray(told.id, [...held]))
+    const posted = tx
+      .select({ notificationId: told.notificationId })
+      .from(told)
+      .where(gone)
+      .all()
+      .flatMap(({ notificationId }) => notificationId ?? [])
+    tx.delete(told).where(gone).run()
+    return posted
+  })
+
+const freshOf = (
   db: PhoneDatabase,
   kind: NoticeKind,
   waiting: readonly Notice[]
-): Notice[] =>
-  db.transaction((tx) => {
-    const { toldNotices: told } = schema
-    tx.delete(told)
+): Notice[] => {
+  const known = new Set(
+    db
+      .select({ id: told.id })
+      .from(told)
       .where(
         and(
           eq(told.kind, kind),
-          notInArray(
+          inArray(
             told.id,
             waiting.map(({ id }) => id)
           )
         )
       )
-      .run()
-    const known = new Set(
-      tx
-        .select({ id: told.id })
-        .from(told)
-        .where(eq(told.kind, kind))
-        .all()
-        .map(({ id }) => id)
-    )
-    const fresh = waiting.filter(({ id }) => !known.has(id))
-    for (const { id } of fresh) tx.insert(told).values({ kind, id }).run()
-    return fresh
-  })
+      .all()
+      .map(({ id }) => id)
+  )
+  return waiting.filter(({ id }) => !known.has(id))
+}
+
+const record = (
+  db: PhoneDatabase,
+  kind: NoticeKind,
+  id: string,
+  notificationId: string | null
+) => db.insert(told).values({ kind, id, notificationId }).run()
 
 /**
- * Tells the Athlete of each thing of one kind waiting for them, once. With
- * the app closed, a Notification opens it; with the app in front, it already
- * shows, and the first time something waits the phone asks whether
- * TrainWise may notify. Without that permission nothing is posted, and
- * what waits still shows in the app.
+ * Tells the Athlete of each thing of one kind waiting for them, once.
+ * `waiting` is what waits for them; `held` names everything of the kind the
+ * phone still holds, answered or not, so an answer that is refused never
+ * tells again. With the app closed, a Notification opens it; with the app in
+ * front, it already shows, and the first time something waits the phone asks
+ * whether TrainWise may notify. Until then, or without that permission,
+ * nothing is posted and nothing counts as told, so it can still notify once
+ * permission is given; what waits still shows in the app.
  */
 export const tell = async (
   db: PhoneDatabase,
   notifier: Notifier,
   kind: NoticeKind,
-  waiting: readonly Notice[]
+  waiting: readonly Notice[],
+  held: readonly string[]
 ): Promise<void> => {
-  const fresh = takeFresh(db, kind, waiting)
+  for (const notificationId of forgetGone(db, kind, held))
+    await notifier.dismiss(notificationId)
   const place = notifier.place()
   if (place === 'front') {
+    for (const { id } of freshOf(db, kind, waiting)) record(db, kind, id, null)
+    // Not awaited, so the Update, and a pull to refresh, end while the question is still up.
     if (waiting.length > 0 && (await notifier.permission()) === 'undetermined')
-      await notifier.ask()
+      notifier.ask()
     return
   }
-  if (place !== 'background' || fresh.length === 0) return
-  if ((await notifier.permission()) !== 'granted') return
-  for (const notice of fresh) await notifier.post(notice)
+  if (place !== 'background') return
+  const fresh = freshOf(db, kind, waiting)
+  if (fresh.length === 0 || (await notifier.permission()) !== 'granted') return
+  for (const notice of fresh)
+    record(db, kind, notice.id, await notifier.post(notice))
 }

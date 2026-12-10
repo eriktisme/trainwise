@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "4d1bb196-2c5e-42f5-a94f-8cf6db0ebe30",
+  "id": "d2bbef62-fbb6-414c-ab88-63b0744f6734",
   "prevIds": [
     "d211f56d-f24a-433b-83af-19cd2993ff2e"
   ],
@@ -2047,6 +2047,16 @@
       "name": "id",
       "type": "text",
       "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "told_notices",
+      "name": "notification_id",
+      "type": "text",
+      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,

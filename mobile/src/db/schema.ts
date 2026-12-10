@@ -488,6 +488,8 @@ export const toldNotices = sqliteTable(
   {
     kind: text('kind').$type<NoticeKind>().notNull(),
     id: text('id').notNull(),
+    /** The Notification posted for it, so it is taken away once what it told of is gone; null when the app was open. */
+    notificationId: text('notification_id'),
   },
   (table) => [primaryKey({ columns: [table.kind, table.id] })]
 )

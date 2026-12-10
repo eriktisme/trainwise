@@ -1,5 +1,7 @@
 import * as Notifications from 'expo-notifications'
+import Storage from 'expo-sqlite/kv-store'
 import { router } from 'expo-router'
+import * as Sentry from '@sentry/react-native'
 import { AppState, Platform } from 'react-native'
 
 import type { AppPlace, Notifier, Permission } from './notice'
@@ -22,14 +24,19 @@ const placeOf = (state: string | null | undefined): AppPlace =>
       ? 'background'
       : 'between'
 
+// Outside every person's own file, since the phone, not the person, gives the permission.
+const ASKED = 'asked to notify'
+
+// Android lets an app ask again after a first no; TrainWise asks once, on every phone.
 const permissionOf = ({
   granted,
   canAskAgain,
 }: Notifications.NotificationPermissionsStatus): Permission =>
-  granted ? 'granted' : canAskAgain ? 'undetermined' : 'denied'
-
-// Answered while one is being asked, so two Updates close together ask once.
-let asking: Promise<unknown> | undefined
+  granted
+    ? 'granted'
+    : canAskAgain && Storage.getItemSync(ASKED) === null
+      ? 'undetermined'
+      : 'denied'
 
 // A quiet Notification: no sound and no badge, so it is never asked for.
 export const NOTIFIER: Notifier = {
@@ -37,16 +44,16 @@ export const NOTIFIER: Notifier = {
   permission: async () =>
     permissionOf(await Notifications.getPermissionsAsync()),
   ask: () => {
-    asking ??= ready()
+    // Marked before asking, so two Updates close together ask once.
+    if (Storage.getItemSync(ASKED) !== null) return
+    Storage.setItemSync(ASKED, new Date().toISOString())
+    ready()
       .then(() =>
         Notifications.requestPermissionsAsync({
           ios: { allowAlert: true, allowBadge: false, allowSound: false },
         })
       )
-      .finally(() => {
-        asking = undefined
-      })
-    return asking
+      .catch((error: unknown) => Sentry.captureException(error))
   },
   post: async ({ title, body, url }) => {
     await ready()
@@ -55,6 +62,8 @@ export const NOTIFIER: Notifier = {
       trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
     })
   },
+  dismiss: (notificationId) =>
+    Notifications.dismissNotificationAsync(notificationId),
 }
 
 // One that arrives while the app is in front shows as it would with the app closed, quietly.

@@ -1,4 +1,8 @@
-import { type ProposalRow, readWaitingProposals } from '@/plan/proposals'
+import {
+  type ProposalRow,
+  readProposals,
+  readWaitingProposals,
+} from '@/plan/proposals'
 import { thresholdProposalView } from '@/thresholds/proposal-view'
 import {
   readThresholdProposals,
@@ -64,4 +68,7 @@ export const tellOfProposals = (
   now: Date
 ): Promise<void> =>
   // Coach settings (#124) will choose here which kinds of Proposal notify; until then, every kind does.
-  tell(db, notifier, 'proposal', waitingNotices(db, now))
+  tell(db, notifier, 'proposal', waitingNotices(db, now), [
+    ...readProposals(db).map(({ id }) => id),
+    ...readThresholdProposals(db).map(({ id }) => id),
+  ])

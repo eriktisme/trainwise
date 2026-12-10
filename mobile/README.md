@@ -607,12 +607,15 @@ A Notification here is local: the app posts it itself after an Update, because r
   On iOS the system decides when, from how the phone is used, its battery and its signal, often overnight, and not at all when Background App Refresh is off or Low Power Mode is on.
   So a Notification can come hours after TrainWise drafted the Proposal, and opening the app is still the surest way to see one.
   On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
-- **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` records them in `told_notices` under the kind `proposal`, posting a Notification only for the ones new to that table.
+- **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` posts a Notification for each one not yet in `told_notices`, then records it there under the kind `proposal`, with the Notification's identifier.
   Another kind of Notification adds its own kind there, its words and the screen it opens, and calls `tell` the same way; the permission, the background task and the tap are shared.
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
+  One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
+  A record goes only once the Proposal leaves the phone, not when it is answered, so an answer TrainWise refuses never notifies again; its Notification, if one still shows, goes with it, so it never opens an empty screen.
   Coach settings will choose there which kinds notify; until then, every kind does.
 - **Asking.** The phone asks whether TrainWise may notify only with the app in front and a Proposal waiting, so the question comes when it means something, never at sign-in.
-  It asks for alerts only, with no sound and no badge.
+  It asks for alerts only, with no sound and no badge, and without waiting for the answer, so an Update or a pull to refresh never waits on it.
+  It asks once on each phone, remembered in `expo-sqlite/kv-store` outside any person's file, since Android would otherwise let it ask again after a no.
   Saying no changes nothing else: no Notification is posted, and the Proposal still waits on Home and the Plan tab.
 - **Words.** A change to the plan reads "A change to your plan", with what it answers, such as the pain the Athlete reported or a missed workout; a new Threshold reads as its card does, such as "A new threshold power", with the value before and after.
 - **Opening.** Each Notification carries its Proposal's screen, `/proposal/<id>` or `/threshold-proposal/<id>`, and `openTappedNotifications` in `src/notifications/notifier.ts` opens it over Home, whether the tap started the app or found it running.
