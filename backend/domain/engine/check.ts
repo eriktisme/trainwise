@@ -1,6 +1,7 @@
 import { type Day, dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
 import type { Interruption, PlanInput } from './inputs'
-import type { SeasonPlan, Week, Workout } from './plan'
+import { exercisesOf } from './exercises'
+import type { SeasonPlan, StrengthWorkout, Week, Workout } from './plan'
 import { racesThrough, withPain } from './pain'
 import { ceilingAfter, historyLoads } from './plan-season'
 import {
@@ -74,7 +75,11 @@ const hardDayViolations = (workouts: readonly Workout[]): Violation[] => {
     .map((n) => ({ code: 'hard-days-together', date: dayOf(n) }))
 }
 
-// Training only on the days the Athlete trains, twice only on their double days, and strength only with a gym.
+// One an engine before 1.3.0 planned holds its exercises as text, and every one of those lifted weights.
+const needsGym = (workout: StrengthWorkout): boolean =>
+  exercisesOf(workout)?.some((each) => each.weight !== null) ?? true
+
+// Training only on the days the Athlete trains, twice only on their double days, and weights only with a gym.
 const availabilityViolations = (
   input: PlanInput,
   workouts: readonly Workout[]
@@ -88,7 +93,7 @@ const availabilityViolations = (
     const weekday = WEEKDAYS[weekdayIndex(dayNumber(date))]
     if (!preferredDays.some(({ day }) => day === weekday))
       found.push({ code: 'rest-day', date })
-    if (workout.kind === 'strength' && !gymAccess)
+    if (workout.kind === 'strength' && !gymAccess && needsGym(workout))
       found.push({ code: 'no-gym', date })
     const count = (perDay.get(date) ?? 0) + 1
     perDay.set(date, count)

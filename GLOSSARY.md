@@ -131,7 +131,7 @@ A session the **Athlete** is meant to do on a given day, with its structure and 
 _Avoid_: planned workout, session, training
 
 **Exercise**:
-One movement of a strength **Workout**, such as a back squat or a plank, with its sets, the reps or time of each, the rest between them and the weight to lift.
+One movement of a strength **Workout**, such as a back squat or a plank, with its sets, the reps or time of each, the rest between them and the weight to lift, if it takes one.
 _Avoid_: movement, lift, drill
 
 **Activity**:

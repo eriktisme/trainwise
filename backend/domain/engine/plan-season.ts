@@ -78,15 +78,11 @@ const sportsOf = (
   )
 }
 
-/** Whether strength is planned: when chosen, or for an Athlete who never chose, whenever they can get to a gym. */
-const plansStrength = (input: PlanInput, tradeOffs: Reason[]): boolean => {
-  if (input.sports === undefined) return input.availability.gymAccess
-  if (!input.sports.includes('strength')) return false
-  // Every strength Workout uses weights for now (#102), so without a gym there is none to plan.
-  if (!input.availability.gymAccess)
-    tradeOffs.push(reason('strength-needs-gym'))
-  return input.availability.gymAccess
-}
+/** Whether strength is planned: when chosen, with or without a gym, or for an Athlete who never chose, whenever they can get to a gym. */
+const plansStrength = (input: PlanInput): boolean =>
+  input.sports === undefined
+    ? input.availability.gymAccess
+    : input.sports.includes('strength')
 
 const busiestSport = (
   input: PlanInput,
@@ -214,7 +210,7 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
 
   const sports = sportsOf(input, startDay, ahead, tradeOffs)
   if (sports.length === 0) tradeOffs.push(reason('no-sport-known'))
-  const strength = plansStrength(input, tradeOffs)
+  const strength = plansStrength(input)
   const timeline = timelineOf(startDay, ahead, busiestSport(input, sports))
   tradeOffs.push(...timeline.tradeOffs)
 
@@ -224,6 +220,7 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
     interruptions,
     goalEvents: ahead,
     sports,
+    strength,
   }
   const hours = input.availability.hoursPerWeek
   const preferredCount = input.availability.preferredDays.length
@@ -339,7 +336,9 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
       anchor: frame.anchor,
       longSessions: kind !== 'event' && kind !== 'after-event',
       hardTemplates: hardTemplatesFor(frame, anchorSport, sports, wanted),
-      strength: strength ? strengthFor(frame.phase, kind) : null,
+      strength: strength
+        ? strengthFor(frame.phase, kind, input.availability.gymAccess)
+        : null,
       progress: frame.progress,
       target,
       ceiling: room,

@@ -179,14 +179,24 @@ const easedHard = (input: PlanInput, workout: EnduranceWorkout): Workout => {
   }
 }
 
+// Each 45-minute strength Template eases to the 30-minute one with the same equipment.
+const SHORTER_STRENGTH: Partial<
+  Record<TemplateName, 'strength-maintenance' | 'bodyweight-maintenance'>
+> = {
+  'strength-endurance': 'strength-maintenance',
+  'bodyweight-strength': 'bodyweight-maintenance',
+  'bodyweight-power': 'bodyweight-maintenance',
+}
+
 const eased = (input: PlanInput, workout: Workout): Workout | null => {
   if (workout.kind === 'hard') return easedHard(input, workout)
-  if (workout.kind !== 'strength' || workout.template !== 'strength-endurance')
-    return null
-  const { shape } = TEMPLATES['strength-maintenance']
+  if (workout.kind !== 'strength') return null
+  const shorter = SHORTER_STRENGTH[workout.template]
+  if (shorter === undefined) return null
+  const { shape } = TEMPLATES[shorter]
   return {
     ...workout,
-    template: 'strength-maintenance',
+    template: shorter,
     minutes: shape.minutes,
     trainingLoad: Math.round(loadOf(shape.minutes, STRENGTH_FACTOR)),
     exercises: exercisesFor(shape.exercises, input.strengthHistory ?? []),
