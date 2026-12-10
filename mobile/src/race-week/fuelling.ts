@@ -35,8 +35,7 @@ const WORDS: Readonly<Record<string, (params: Params) => string | undefined>> =
           : `Drink to thirst, usually ${usual}, and never force more down`
       return usual === undefined ? undefined : `About ${usual} to drink`
     },
-    electrolytes: () =>
-      'Take salt with your drinks, from a sports drink or tablets',
+    electrolytes: () => 'Choose a sports drink or tablets with electrolytes',
     'recover-after': () => 'Eat and drink within the hour after you finish',
   }
 

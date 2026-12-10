@@ -115,6 +115,7 @@ export {
   PainReport,
   PainSeverity,
   ReportPain,
+  strictness,
 } from './pain'
 export {
   ActivityQuestion,

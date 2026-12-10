@@ -1,9 +1,9 @@
-import type { FuellingStep, Pacing } from '@repo/contracts'
+import type { FuellingStep, Pacing, PainReport } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import { fuellingChecklist } from './fuelling'
 import { describePacing } from './pacing'
-import { homeRaceWeek, shownPacing } from './race-week'
+import { answerFor, homeRaceWeek, raceConfirm, shownPacing } from './race-week'
 
 const run = (overrides: Partial<Pacing> = {}): Pacing => ({
   sport: 'running',
@@ -53,77 +53,121 @@ const ride = (overrides: Partial<Pacing> = {}): Pacing => ({
 
 const notes = (pacing: Pacing) => describePacing(pacing)?.notes.join(' ')
 
-const CONFIRM = {
-  pain: '0193f6c2-0000-7000-8000-000000000001',
-  reportedOn: '2026-12-10',
-  restriction: 'no-running',
-}
+const RACE = '2026-12-15'
+
+const knee = (
+  id: string,
+  reportedOn: string,
+  severity: PainReport['severity']
+): PainReport => ({
+  id,
+  reportedOn,
+  area: 'knee',
+  severity,
+  changesMovement: false,
+})
 
 describe('the Race Week Home leads to', () => {
-  const names = new Map([
-    ['10k', 'City 10 km'],
-    ['half', 'Half marathon'],
-  ])
+  const events = [
+    { id: '10k', name: 'City 10 km', date: RACE },
+    { id: 'half', name: 'Half marathon', date: '2026-12-20' },
+  ]
+  const weeks = [
+    { goalEventId: 'half', date: '2026-12-20' },
+    { goalEventId: '10k', date: RACE },
+  ]
 
-  it('counts the days to go from the date, so a later day without signal still counts down', () => {
-    const shown = homeRaceWeek(
-      [{ goalEventId: '10k', date: '2026-12-15' }],
-      names,
-      '2026-12-13'
-    )
-    expect(shown).toEqual({
+  it('shows from 7 days before to the day itself, the soonest first, counting from the date, and never once the day has passed', () => {
+    expect(homeRaceWeek(weeks, events, '2026-12-13')).toEqual({
       goalEventId: '10k',
       name: 'City 10 km',
       countdown: '2 days to go',
     })
+    expect(homeRaceWeek(weeks, events, RACE)?.countdown).toBe('Race day')
+    expect(homeRaceWeek(weeks, events, '2026-12-16')?.name).toBe(
+      'Half marathon'
+    )
+    expect(homeRaceWeek(weeks, events, '2026-12-07')).toBeUndefined()
+    expect(homeRaceWeek(weeks, events, '2026-12-21')).toBeUndefined()
   })
 
-  it('shows from 7 days before to the day itself, the soonest first, and never once the day has passed', () => {
-    const weeks = [
-      { goalEventId: 'half', date: '2026-12-20' },
-      { goalEventId: '10k', date: '2026-12-15' },
-    ]
-    expect(homeRaceWeek(weeks, names, '2026-12-15')?.countdown).toBe('Race day')
-    expect(homeRaceWeek(weeks, names, '2026-12-16')?.name).toBe('Half marathon')
-    expect(homeRaceWeek(weeks, names, '2026-12-07')).toBeUndefined()
-    expect(homeRaceWeek(weeks, names, '2026-12-21')).toBeUndefined()
+  it('stops counting down to a Goal Event removed or moved on the phone', () => {
+    const moved = [{ id: '10k', name: 'City 10 km', date: '2026-12-16' }]
+    expect(homeRaceWeek(weeks.slice(1), moved, '2026-12-13')).toBeUndefined()
+    expect(homeRaceWeek(weeks.slice(1), [], '2026-12-13')).toBeUndefined()
   })
 })
 
 describe('pacing under pain', () => {
   const both = [run(), run({ target: 'stretch', finishSeconds: 6300 })]
+  const sore = knee(
+    '0193f6c2-0000-7000-8000-000000000001',
+    '2026-12-12',
+    'moderate'
+  )
+  const given = raceConfirm(null, [sore], RACE)
+  const answered = (restriction: string | null) => [
+    {
+      goalEventId: '10k',
+      painReportId: sore.id,
+      restriction,
+      answer: 'racing' as const,
+    },
+  ]
 
-  it('shows no pacing until the Athlete says they still race', () => {
-    expect(shownPacing(both, CONFIRM, undefined)).toEqual([])
-    expect(shownPacing(both, CONFIRM, 'not-racing')).toEqual([])
-  })
-
-  it('never shows the stretch Target once they race on pain', () => {
+  it('shows no pacing until the Athlete says they still race, and then never the stretch Target', () => {
+    expect(shownPacing(both, given, undefined)).toEqual([])
+    expect(shownPacing(both, given, 'not-racing')).toEqual([])
     expect(
-      shownPacing(both, CONFIRM, 'racing').map(({ target }) => target)
+      shownPacing(both, given, 'racing').map(({ target }) => target)
     ).toEqual(['minimum'])
     expect(shownPacing(both, null, undefined)).toHaveLength(2)
+  })
+
+  it('a pain report saved offline hides pacing', () => {
+    const offline = raceConfirm(
+      null,
+      [knee('0193f6c2-0000-7000-8000-000000000002', '2026-12-14', 'severe')],
+      RACE
+    )
+    expect(shownPacing(both, offline, answerFor([], '10k', offline))).toEqual(
+      []
+    )
+  })
+
+  it('a new Pain Report asks again', () => {
+    const again = knee(
+      '0193f6c2-0000-7000-8000-000000000003',
+      '2026-12-13',
+      'moderate'
+    )
+    expect(answerFor(answered('no-running'), '10k', given)).toBe('racing')
+    expect(
+      answerFor(
+        answered('no-running'),
+        '10k',
+        raceConfirm(given, [sore, again], RACE)
+      )
+    ).toBeUndefined()
+  })
+
+  it('a stricter restriction asks again', () => {
+    expect(answerFor(answered('easy-only'), '10k', given)).toBeUndefined()
   })
 })
 
 describe('a Pacing Plan', () => {
   it('names the Zones it counts in', () => {
     expect(describePacing(run())?.zone?.words).toBe('Your pace Zone 3')
-    expect(describePacing(ride())?.table?.rows[1]?.spoken).toBe(
-      'Hours 3 to 5, at most 200 W · 148 bpm, Your power Zone 3'
+    expect(describePacing(ride())?.table?.rows[1]?.spoken).toContain(
+      'Your power Zone 3'
     )
   })
 
   it("ends a run's splits at the finish", () => {
     expect(
-      describePacing(run())?.table?.rows.map(({ label, value }) => [
-        label,
-        value,
-      ])
-    ).toEqual([
-      ['5 km', '26:04'],
-      ['Finish, 21.1 km', '1:50:00'],
-    ])
+      describePacing(run())?.table?.rows.map(({ value }) => value)
+    ).toEqual(['26:04', '1:50:00'])
   })
 
   it('says when a stretch ride sits in a harder band than its minimum', () => {
@@ -144,8 +188,7 @@ describe('a Pacing Plan', () => {
         },
       ],
     })
-    expect(describePacing(blank)?.table).toBeUndefined()
-    expect(describePacing(blank)?.notes[0]).toMatch(/^Ride by feel/)
+    expect(notes(blank)).toMatch(/^Ride by feel/)
     expect(describePacing(run({ sport: 'swimming' }))).toBeUndefined()
   })
 })

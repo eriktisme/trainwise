@@ -1,7 +1,6 @@
 import { router } from 'expo-router'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
 import { readGoalEvents } from '@/goal-events/rows'
@@ -20,15 +19,13 @@ import type { PacingView } from './pacing'
 import { homeRaceWeek, type PacingGate } from './race-week'
 import { RACE_WEEK_TABLES, readRaceWeeks } from './rows'
 
-const readNames = (db: Database) =>
-  new Map(readGoalEvents(db).map(({ id, name }) => [id, name]))
-const NAME_TABLES = [goalEvents]
+const GOAL_EVENT_TABLES = [goalEvents]
 
 /** Home's way in during a Race Week, from 7 days before the Goal Event to the day itself. */
 export function HomeRaceWeek({ today }: { readonly today: string }) {
   const shown = homeRaceWeek(
     useLiveQuery(readRaceWeeks, RACE_WEEK_TABLES),
-    useLiveQuery(readNames, NAME_TABLES),
+    useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES),
     today
   )
   if (shown === undefined) return null
@@ -64,7 +61,10 @@ function PacingTable({ table }: { readonly table: PacingView['table'] }) {
   const stacked = stacks(useWindowDimensions().fontScale)
   if (table === undefined) return null
   return (
-    <View testID="race-pacing-table" accessibilityLabel={table.label}>
+    <View testID="race-pacing-table">
+      <Text variant="label" accessibilityRole="header" className="pb-2">
+        {table.label}
+      </Text>
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -159,6 +159,8 @@ export function RacePacing({
 export function RaceUnderPain({
   gate,
   told,
+  urgent,
+  advice,
   onRacing,
   onNotRacing,
   onOpenGoalEvent,
@@ -166,6 +168,10 @@ export function RaceUnderPain({
   readonly gate: Exclude<PacingGate, 'show'>
   /** What was reported, when and what it limits. */
   readonly told: string
+  /** Said first and plainly, for pain that may need help now. */
+  readonly urgent: string | undefined
+  /** What to do before racing with this pain. */
+  readonly advice: string
   readonly onRacing: () => void
   readonly onNotRacing: () => void
   readonly onOpenGoalEvent: () => void
@@ -184,15 +190,17 @@ export function RaceUnderPain({
           {gate === 'ask' ? 'Are you still racing?' : 'You are not racing'}
         </Text>
       </View>
+      {urgent === undefined ? null : (
+        <Text className="font-semibold">{urgent}</Text>
+      )}
       <Text>{told}</Text>
       {gate === 'ask' ? (
         <>
-          <Text>
-            Racing on pain can turn it into an injury. If it is no better, see a
-            doctor or physiotherapist before you race.
-          </Text>
+          <Text>{advice}</Text>
+          {/* Equal weight, so nothing nudges the Athlete to race through pain. */}
           <Button
             testID="race-still-racing"
+            variant="outline"
             label="I’m still racing"
             onPress={onRacing}
           />

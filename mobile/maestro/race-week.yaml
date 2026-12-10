@@ -1,4 +1,4 @@
-# An Athlete in Race Week opens it from Home, reads the pacing plan and the taper, ticks a fuelling step, and finds the tick still there after closing the app.
+# An Athlete in Race Week reports knee pain, opens the Race Week from Home, is asked whether they still race before any pacing, reads the plan and the taper, ticks a fuelling step, and finds the tick still there after closing the app.
 # Run it signed in as an Athlete with a Goal Event within 7 days, such as the Synthetic Athlete `rising` named in backend/.env.
 appId: dev.trainwise.app
 ---
@@ -9,6 +9,42 @@ appId: dev.trainwise.app
       id: home-race-week
     timeout: 60000
 - takeScreenshot: race-week-home-${THEME || 'default'}
+# Severe pain rules training out for 7 days, so it covers a race within the week; each run reports it anew, so it always asks.
+- scrollUntilVisible:
+    element:
+      id: something-hurts
+- tapOn:
+    id: something-hurts
+- extendedWaitUntil:
+    visible:
+      id: pain-form
+    timeout: 5000
+- tapOn:
+    id: pain-area-knee
+- scrollUntilVisible:
+    element:
+      id: pain-severity-severe
+- tapOn:
+    id: pain-severity-severe
+- scrollUntilVisible:
+    element:
+      id: pain-moves-as-usual
+- tapOn:
+    id: pain-moves-as-usual
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+- scrollUntilVisible:
+    element:
+      id: pain-done
+- tapOn:
+    id: pain-done
+- scrollUntilVisible:
+    element:
+      id: home-race-week
+    direction: UP
 - tapOn:
     id: home-race-week
 - extendedWaitUntil:
@@ -17,17 +53,17 @@ appId: dev.trainwise.app
     timeout: 5000
 - assertVisible:
     id: race-countdown
-- takeScreenshot: race-week-top-${THEME || 'default'}
-# Under pain the question comes before any pacing; answering it shows the minimum Target's plan.
-- runFlow:
-    when:
-      visible:
-        id: race-pain
-    commands:
-      - tapOn:
-          id: race-still-racing
+# The question comes before any pacing, straight from the report on the phone.
+- assertVisible:
+    id: race-pain
+- assertNotVisible:
+    id: race-pacing
+- takeScreenshot: race-week-pain-${THEME || 'default'}
+- tapOn:
+    id: race-still-racing
 - assertVisible:
     id: race-pacing
+- takeScreenshot: race-week-top-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: race-taper

@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "fd27892a-3a65-44fa-b8be-6c4f405bca74",
+  "id": "a97b8618-25db-4560-b42d-c41348a1d884",
   "prevIds": [
     "141fcd10-25ef-405f-a2cc-4ce3a8122bca"
   ],
@@ -1323,6 +1323,16 @@
       "entityType": "columns"
     },
     {
+      "table": "fuelling_ticks",
+      "name": "date",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "goal_events",
       "name": "id",
       "type": "text",
@@ -1825,6 +1835,26 @@
     {
       "table": "race_answers",
       "name": "answer",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "race_answers",
+      "name": "restriction",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "race_answers",
+      "name": "date",
       "type": "text",
       "notNull": true,
       "autoincrement": false,

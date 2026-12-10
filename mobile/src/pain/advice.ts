@@ -59,6 +59,14 @@ export interface PainAdvice {
   readonly today: string
 }
 
+/** Said whenever pain rules training out, here and on the Race Week. */
+export const REST_UNTIL_SEEN =
+  'Rest until a doctor or physiotherapist has looked at it'
+
+/** Said first, plainly, for pain in the chest. */
+export const CHEST_URGENT =
+  'If it came on suddenly, or you feel short of breath, dizzy or faint, call your local emergency number now.'
+
 const LATER =
   'If it still hurts in a week, or it gets worse, see a doctor or physiotherapist.'
 
@@ -99,11 +107,8 @@ export const painAdvice = (
       stop: true,
       told,
       title: 'Stop training, and see a professional',
-      body: `${whyStop(report, easing)} Rest until a doctor or physiotherapist has looked at it, even if your plan still shows a workout.`,
-      urgent:
-        report.area === 'chest'
-          ? 'If it came on suddenly, or you feel short of breath, dizzy or faint, call your local emergency number now.'
-          : undefined,
+      body: `${whyStop(report, easing)} ${REST_UNTIL_SEEN}, even if your plan still shows a workout.`,
+      urgent: report.area === 'chest' ? CHEST_URGENT : undefined,
       today: 'No training today.',
     }
   if (restriction === 'no-running')

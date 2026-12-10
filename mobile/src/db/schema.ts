@@ -580,14 +580,17 @@ export const fuellingTicks = sqliteTable(
   {
     goalEventId: text('goal_event_id').notNull(),
     code: text('code').notNull(),
+    /** The Goal Event's day when ticked; the tick is forgotten once it has passed. */
+    date: text('date').notNull(),
   },
   (table) => [primaryKey({ columns: [table.goalEventId, table.code] })]
 )
 
 /**
  * Whether the Athlete still races a Goal Event that a Pain Report covers,
- * answered on this phone for that Race Week and that report, so a new
- * report asks again. Only the phone writes it; it is not a Command.
+ * answered on this phone for that Race Week, that report and its
+ * Restriction, so a new report or a stricter Restriction asks again. Only the
+ * phone writes it; it is not a Command.
  */
 export const raceAnswers = sqliteTable(
   'race_answers',
@@ -595,6 +598,9 @@ export const raceAnswers = sqliteTable(
     goalEventId: text('goal_event_id').notNull(),
     painReportId: text('pain_report_id').notNull(),
     answer: text('answer').$type<'racing' | 'not-racing'>().notNull(),
+    restriction: text('restriction'),
+    /** The Goal Event's day when answered; the answer is forgotten once it has passed. */
+    date: text('date').notNull(),
   },
   (table) => [primaryKey({ columns: [table.goalEventId, table.painReportId] })]
 )

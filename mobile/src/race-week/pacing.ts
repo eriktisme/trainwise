@@ -110,7 +110,7 @@ const running = (pacing: Pacing): PacingView => {
   const notes =
     secondsPerKm === null && heartRate === null
       ? [
-          'Run by feel: TrainWise has no threshold pace or heart rate for you yet. Start easy enough to talk.',
+          'Run by feel: TrainWise has no threshold pace or heart rate for you yet. Start steady, and hold back in the first part.',
         ]
       : secondsPerKm === null
         ? [
@@ -163,7 +163,7 @@ const cycling = (pacing: Pacing): PacingView => {
   )
   const notes = [
     capped.length === 0
-      ? 'Ride by feel: TrainWise has no threshold power or heart rate for you yet. Keep the first two hours easy enough to talk.'
+      ? 'Ride by feel: TrainWise has no threshold power or heart rate for you yet. Start steady, and hold back in the first hours.'
       : 'Hold the first hours back, then keep under the cap for the rest.',
     ...(pacing.beyondMinimumBand
       ? [

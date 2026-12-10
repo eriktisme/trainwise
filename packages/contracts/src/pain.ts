@@ -80,7 +80,9 @@ const STRICTNESS: readonly Restriction[] = [
   'no-training',
 ]
 
-const strictness = (restriction: Restriction) => STRICTNESS.indexOf(restriction)
+/** How strict a Restriction is, higher for stricter, so the stricter of two wins. */
+export const strictness = (restriction: Restriction) =>
+  STRICTNESS.indexOf(restriction)
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

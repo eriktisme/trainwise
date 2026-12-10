@@ -1,5 +1,5 @@
 import type { RaceWeek } from '@repo/contracts'
-import { and, eq, notInArray } from 'drizzle-orm'
+import { and, eq, lt } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
@@ -11,11 +11,14 @@ export type RaceAnswer = (typeof schema.raceAnswers.$inferSelect)['answer']
 
 /**
  * Replaces the Race Weeks with the last Update page's, which carries every
- * one still running, and forgets the ticks and answers of any that ended.
+ * one still running. Ticks and answers are forgotten only once their day has
+ * passed, since a Race Week can drop out for a while, such as for a moved
+ * Goal Event waiting for approval.
  */
 export const replaceRaceWeeks = (
   tx: PhoneDatabase,
-  given: readonly RaceWeek[]
+  given: readonly RaceWeek[],
+  today: string
 ): void => {
   clearTable(tx, schema.raceWeeks)
   for (const week of given)
@@ -30,9 +33,8 @@ export const replaceRaceWeeks = (
         confirm: week.confirm ?? null,
       })
       .run()
-  const running = given.map(({ goalEventId }) => goalEventId)
   for (const table of [schema.fuellingTicks, schema.raceAnswers])
-    tx.delete(table).where(notInArray(table.goalEventId, running)).run()
+    tx.delete(table).where(lt(table.date, today)).run()
 }
 
 export const RACE_WEEK_TABLES = [schema.raceWeeks]
@@ -46,16 +48,16 @@ export const TICK_TABLES = [schema.fuellingTicks]
 export const readFuellingTicks = (db: PhoneDatabase) =>
   db.select().from(schema.fuellingTicks).all()
 
-/** Ticks a step, or takes its tick away; only this phone keeps it. */
+/** Ticks a step of the Race Week on `date`, or takes its tick away; only this phone keeps it. */
 export const toggleTick = (
   db: PhoneDatabase,
-  goalEventId: string,
+  { goalEventId, date }: Pick<RaceWeek, 'goalEventId' | 'date'>,
   code: string,
   ticked: boolean
 ): void => {
   if (ticked)
     db.insert(schema.fuellingTicks)
-      .values({ goalEventId, code })
+      .values({ goalEventId, code, date })
       .onConflictDoNothing()
       .run()
   else
@@ -71,21 +73,21 @@ export const toggleTick = (
 
 export const ANSWER_TABLES = [schema.raceAnswers]
 
-/** Whether the Athlete still races, by Goal Event and Pain Report, for each they answered. */
+/** Whether the Athlete still races, by Goal Event and Pain Report, with the Restriction they answered under. */
 export const readRaceAnswers = (db: PhoneDatabase) =>
   db.select().from(schema.raceAnswers).all()
 
 export const saveRaceAnswer = (
   db: PhoneDatabase,
-  goalEventId: string,
-  painReportId: string,
+  { goalEventId, date }: Pick<RaceWeek, 'goalEventId' | 'date'>,
+  { pain, restriction }: NonNullable<RaceWeek['confirm']>,
   answer: RaceAnswer
 ): void => {
   db.insert(schema.raceAnswers)
-    .values({ goalEventId, painReportId, answer })
+    .values({ goalEventId, painReportId: pain, answer, restriction, date })
     .onConflictDoUpdate({
       target: [schema.raceAnswers.goalEventId, schema.raceAnswers.painReportId],
-      set: { answer },
+      set: { answer, restriction, date },
     })
     .run()
 }

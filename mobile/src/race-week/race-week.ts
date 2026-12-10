@@ -1,5 +1,13 @@
-import type { RaceWeek } from '@repo/contracts'
+import {
+  type PainArea,
+  painEasings,
+  type PainReport,
+  type RaceWeek,
+  Restriction,
+  strictness,
+} from '@repo/contracts'
 
+import { CHEST_URGENT, REST_UNTIL_SEEN } from '@/pain/advice'
 import { dateOf } from '@/time-off/rules'
 
 import type { RaceAnswer } from './rows'
@@ -35,6 +43,19 @@ export const countdown = (days: number): string => {
   return `${days} days to go`
 }
 
+/**
+ * Whether a Race Week shows today: it runs, and the Goal Event on the phone
+ * is still there on the same day, so one removed or moved offline stops
+ * counting down.
+ */
+export const showsToday = (
+  week: Pick<RaceWeek, 'goalEventId' | 'date'>,
+  events: readonly { readonly id: string; readonly date: string }[],
+  today: string
+): boolean =>
+  runsToday(week.date, today) &&
+  events.some(({ id, date }) => id === week.goalEventId && date === week.date)
+
 export interface HomeRaceWeek {
   readonly goalEventId: string
   readonly name: string
@@ -44,12 +65,16 @@ export interface HomeRaceWeek {
 /** The soonest Race Week running today, as Home leads to it, or undefined outside one. */
 export const homeRaceWeek = (
   weeks: readonly Pick<RaceWeek, 'goalEventId' | 'date'>[],
-  names: ReadonlyMap<string, string>,
+  events: readonly {
+    readonly id: string
+    readonly name: string
+    readonly date: string
+  }[],
   today: string
 ): HomeRaceWeek | undefined => {
   // Hermes has no toSorted, so the soonest is picked rather than sorted.
   const soonest = weeks
-    .filter(({ date }) => runsToday(date, today))
+    .filter((week) => showsToday(week, events, today))
     .reduce<(typeof weeks)[number] | undefined>(
       (best, week) =>
         best === undefined || week.date < best.date ? week : best,
@@ -58,10 +83,71 @@ export const homeRaceWeek = (
   if (soonest === undefined) return undefined
   return {
     goalEventId: soonest.goalEventId,
-    name: names.get(soonest.goalEventId) ?? 'Goal event',
+    name:
+      events.find(({ id }) => id === soonest.goalEventId)?.name ?? 'Goal event',
     countdown: countdown(daysToGo(soonest.date, today)),
   }
 }
+
+export type RaceConfirm = NonNullable<RaceWeek['confirm']>
+
+const rank = (restriction: string | null): number => {
+  const known = Restriction.safeParse(restriction)
+  return known.success ? strictness(known.data) : -1
+}
+
+const asks = (a: RaceConfirm, b: RaceConfirm): boolean =>
+  rank(a.restriction) !== rank(b.restriction)
+    ? rank(a.restriction) > rank(b.restriction)
+    : a.reportedOn !== b.reportedOn
+      ? a.reportedOn > b.reportedOn
+      : a.pain > b.pain
+
+/**
+ * The pain that asks whether the Athlete still races: the Update's, or one
+ * reported on this phone since whose Restriction covers the day, the
+ * strictest and then the newest, as the engine picks. So pain told with no
+ * signal hides pacing at once.
+ */
+export const raceConfirm = (
+  given: RaceConfirm | null,
+  reports: readonly PainReport[],
+  date: string
+): RaceConfirm | null =>
+  painEasings(reports)
+    .filter(({ from, until }) => from <= date && date <= until)
+    .map(({ pain, from, restriction }): RaceConfirm => ({
+      pain,
+      reportedOn: from,
+      restriction,
+    }))
+    .reduce<RaceConfirm | null>(
+      (best, each) => (best === null || asks(each, best) ? each : best),
+      given
+    )
+
+/**
+ * What the Athlete answered for this pain, as long as its Restriction is no
+ * stricter than when they answered, so worse pain asks again.
+ */
+export const answerFor = (
+  answers: readonly {
+    readonly goalEventId: string
+    readonly painReportId: string
+    readonly restriction: string | null
+    readonly answer: RaceAnswer
+  }[],
+  goalEventId: string,
+  confirm: RaceConfirm | null
+): RaceAnswer | undefined =>
+  confirm === null
+    ? undefined
+    : answers.find(
+        (each) =>
+          each.goalEventId === goalEventId &&
+          each.painReportId === confirm.pain &&
+          rank(each.restriction) >= rank(confirm.restriction)
+      )?.answer
 
 /**
  * What the pacing part shows: the plan, the question whether the Athlete
@@ -99,6 +185,25 @@ const RESTRICTION_WORDS: Readonly<Record<string, string>> = {
   'no-running': 'it rules out running',
   'easy-only': 'it keeps training easy',
   'easy-cycling-only': 'it allows only easy cycling',
+}
+
+/**
+ * What to do before racing with pain, in the pain sheet's words: rest until
+ * seen when it rules training out, and for the chest, the emergency line
+ * alone, never a physiotherapist.
+ */
+export const painAdvice = (
+  confirm: RaceConfirm,
+  area: PainArea | undefined
+): { readonly urgent: string | undefined; readonly advice: string } => {
+  const worse = 'Racing with pain may make it worse.'
+  if (area === 'chest') return { urgent: CHEST_URGENT, advice: worse }
+  if (confirm.restriction === 'no-training')
+    return { urgent: undefined, advice: `${worse} ${REST_UNTIL_SEEN}.` }
+  return {
+    urgent: undefined,
+    advice: `${worse} If it is no better, see a doctor or physiotherapist before you race.`,
+  }
 }
 
 /** "You told TrainWise your knee hurts, on Thursday 10 December, and it rules out running." */

@@ -14,11 +14,14 @@ import { findWorkout, workoutSummary } from '@/plan/workout-detail'
 import { fuellingChecklist } from '@/race-week/fuelling'
 import { describePacing } from '@/race-week/pacing'
 import {
+  answerFor,
   countdown,
   daysToGo,
   pacingGate,
+  painAdvice,
   painLine,
-  runsToday,
+  raceConfirm,
+  showsToday,
   shownPacing,
   taperLeft,
 } from '@/race-week/race-week'
@@ -73,7 +76,7 @@ export default function RaceWeekScreen() {
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
 
   const week = weeks.find(
-    (each) => each.goalEventId === id && runsToday(each.date, today)
+    (each) => each.goalEventId === id && showsToday(each, events, today)
   )
   if (week === undefined) {
     const retry = () => void updateNow(db)
@@ -107,15 +110,8 @@ export default function RaceWeekScreen() {
   const event = events.find((each) => each.id === week.goalEventId)
   const days = daysToGo(week.date, today)
   const raceDay = days === 0
-  const { confirm } = week
-  const answer =
-    confirm === null
-      ? undefined
-      : answers.find(
-          (each) =>
-            each.goalEventId === week.goalEventId &&
-            each.painReportId === confirm.pain
-        )?.answer
+  const confirm = raceConfirm(week.confirm, pains, week.date)
+  const answer = answerFor(answers, week.goalEventId, confirm)
   const gate = pacingGate(confirm, answer)
   const views = shownPacing(week.pacing, confirm, answer).flatMap((pacing) => {
     const view = describePacing(pacing)
@@ -133,12 +129,12 @@ export default function RaceWeekScreen() {
     week.taper.flatMap((workoutId) => {
       const found =
         current === undefined ? undefined : findWorkout(current, workoutId)
-      return found === undefined ? [] : [found.workout]
+      return found === undefined ? [] : [{ ...found.workout, id: workoutId }]
     }),
     week.date,
     today
   ).map((workout) => ({
-    id: workout.id ?? `${workout.date}-${workout.kind}`,
+    id: workout.id,
     title: workoutTitle(
       workout,
       workout.goalEventId === null ? undefined : names.get(workout.goalEventId)
@@ -152,7 +148,7 @@ export default function RaceWeekScreen() {
         .join(' · ')
     ),
     onPress: () =>
-      workout.kind === 'goal-event' || workout.id === undefined
+      workout.kind === 'goal-event'
         ? router.push({
             pathname: '/goal-event',
             params: { id: workout.goalEventId ?? '' },
@@ -167,7 +163,7 @@ export default function RaceWeekScreen() {
     router.push({ pathname: '/goal-event', params: { id: week.goalEventId } })
   const answerWith = (given: 'racing' | 'not-racing') => {
     if (confirm === null) return
-    saveRaceAnswer(db, week.goalEventId, confirm.pain, given)
+    saveRaceAnswer(db, week, confirm, given)
     if (given === 'not-racing') openGoalEvent()
   }
   const pain =
@@ -190,6 +186,7 @@ export default function RaceWeekScreen() {
           pain === undefined ? undefined : AREA_NAMES[pain.area].toLowerCase(),
           formatLongDay(dateOf(confirm.reportedOn), dateOf(today))
         )}
+        {...painAdvice(confirm, pain?.area)}
         onRacing={() => answerWith('racing')}
         onNotRacing={() => answerWith('not-racing')}
         onOpenGoalEvent={openGoalEvent}
@@ -198,9 +195,7 @@ export default function RaceWeekScreen() {
   const checklist = (
     <RaceFuelling
       fuelling={fuelling}
-      onToggle={(code, ticked) =>
-        toggleTick(db, week.goalEventId, code, ticked)
-      }
+      onToggle={(code, ticked) => toggleTick(db, week, code, ticked)}
     />
   )
 
