@@ -7,7 +7,7 @@ import { commandHandlersFor } from './commands'
 const ALWAYS = async () => true
 
 describe('the Commands for the tests', () => {
-  it.each(['noop', 'draftTestProposal'])(
+  it.each(['noop', 'draftTestProposal', 'planTestWorkoutToday'])(
     'has %s only in the local environment',
     (name) => {
       expect(commandHandlersFor('local', ALWAYS)).toHaveProperty(name)

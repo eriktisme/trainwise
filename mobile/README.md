@@ -483,7 +483,7 @@ The Update brings it on the Activity as `question`, which the phone keeps in the
   Tapping it opens that Activity rather than Home, since Home shows only the newest question.
   Once the question is answered on any phone, or its last day has passed, the next Update takes the Notification away; one tapped before that finds the answer as Your view, or says calmly that the question has closed.
 
-`maestro/activity-question.yaml` syncs a session cut short on a day with a planned run or ride, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the session; on a day without one it fails, since nothing would be asked.
+`maestro/activity-question.yaml` first moves the next run or ride to today with `planTestWorkoutToday` from `trainwise://changes`, so it passes on any day, then syncs a session cut short against it, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the session.
 The `activity-questions` migration starts the Update over, so Activities already on the phone arrive again with their question.
 
 Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu" or "From Hevy", from `activitySource` in `src/activities/detail.ts`.
@@ -841,7 +841,7 @@ For #23, #24 and every screen after them, once the API has the Command, as [the 
    ```
 
 `newId` makes a UUIDv7 from the phone's secure random source, for any record a Command creates; `saveChange` makes the Command's own ID.
-A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, and asks for a Proposal with `draftTestProposal`, local-only too.
+A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, asks for a Proposal with `draftTestProposal`, and moves the next run or ride to today with `planTestWorkoutToday`, both local-only too.
 
 ### Changing the tables
 

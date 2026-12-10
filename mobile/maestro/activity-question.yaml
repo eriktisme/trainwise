@@ -1,12 +1,24 @@
 # A session is cut short on a day with a planned run or ride, so TrainWise asks why: on Home, the Athlete answers in one tap, changes it to "it hurt",
 # which opens Something hurts for that session, then reads their answer on it as Your view and changes it there.
-# Only a session that departs from its Workout is asked about, so it needs a run or ride planned today, and fails on a day without one.
+# Only a session that departs from its Workout is asked about, so the development build's /changes screen first moves the next run or ride to today, with the local API's planTestWorkoutToday Command.
 # Run it with `pnpm --filter mobile e2e maestro/activity-question.yaml`, which passes the local API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
 ---
 # Signs in, sets when the Athlete can train, and approves a plan.
 - runFlow: plan.yaml
-# The Week marks today's Workout by its Sport; the flow cannot pass on a day without a run or ride.
+- openLink: trainwise://changes
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000
+- tapOn:
+    id: plan-test-workout-today
+- tapOn: Back to Home
+# The Week marks today's Workout by its Sport, once the Update that sent the Command brings it.
 - tapOn:
     id: tab-plan
 - tapOn: Week
@@ -26,6 +38,14 @@ appId: dev.trainwise.app
       - evalScript: ${output.type = 'Ride'}
 - tapOn:
     id: tab-home
+# Home keeps where it was scrolled, so start from its top.
+- scrollUntilVisible:
+    element:
+      id: last-updated
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: home-today-detail
 - copyTextFrom:
     id: home-today-detail
 - runScript:
@@ -56,7 +76,8 @@ appId: dev.trainwise.app
 # One tap saves it, and the card folds to what was said.
 - tapOn:
     id: question-too-tired
-- assertVisible: 'Saved: too tired.'
+# The saved answer reads as one element, labelled without the sentence's full stop.
+- assertVisible: 'Saved: too tired'
 - takeScreenshot: question-home-answered-${THEME || 'default'}
 # Changed to "it hurt", it asks where with Something hurts, tied to this run.
 - tapOn:
@@ -94,12 +115,16 @@ appId: dev.trainwise.app
       id: pain-done
 - tapOn:
     id: pain-done
-- assertVisible: 'Saved: it hurt.'
+- assertVisible: 'Saved: it hurt'
 # On the session, the answer is Your view, apart from what was measured, and can be changed there too.
+# The pain may bring a Proposal above the question, so find today's card from the top of Home.
+- scrollUntilVisible:
+    element:
+      id: last-updated
+    direction: UP
 - scrollUntilVisible:
     element:
       id: home-today-activity
-    direction: UP
 - tapOn:
     id: home-today-activity
 - extendedWaitUntil:

@@ -1,0 +1,19 @@
+# Declines every Proposal still waiting on Home, such as one pain.yaml or coach.yaml left, so the next one is the only card.
+appId: dev.trainwise.app
+---
+# The cards sit at the top of Home.
+- scrollUntilVisible:
+    element:
+      id: last-updated
+    direction: UP
+- repeat:
+    while:
+      visible:
+        id: decline-proposal
+    commands:
+      - tapOn:
+          id: decline-proposal
+      - extendedWaitUntil:
+          notVisible:
+            id: proposal-declined
+          timeout: 30000

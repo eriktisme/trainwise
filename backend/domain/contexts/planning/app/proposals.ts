@@ -182,6 +182,54 @@ export const draftTestProposal = async (
   return { status: 'not drafted', reason: 'no easy workout' }
 }
 
+// The day before `date`, so a change may reach `date` itself.
+const dayBefore = (date: string): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - 864e5).toISOString().slice(0, 10)
+
+const isRunOrRide = ({ workout }: KeyedWorkout): boolean =>
+  workout.kind !== 'goal-event' &&
+  workout.kind !== 'strength' &&
+  (workout.sport === 'running' || workout.sport === 'cycling')
+
+/**
+ * Moves the next run or ride to today and approves the Version that makes,
+ * so the app's flow for the question after an Activity has a session planned
+ * today, whatever the day. It skips the rules and the begun day every
+ * Proposal keeps, which is why only the local API runs it. Sent again, or on
+ * a day that already has one, it changes nothing.
+ */
+export const planTestWorkoutToday = async (
+  ports: ProposalPorts,
+  id: string
+): Promise<'planned' | 'no season plan' | 'no run or ride'> => {
+  const { seasonPlans } = ports
+  await seasonPlans.lock()
+  const versionId = versionIdOf(id)
+  if ((await seasonPlans.find(versionId)) !== null) return 'planned'
+  const current = await seasonPlans.current()
+  if (current === null) return 'no season plan'
+  const today = await ports.today()
+  const keyed = keyedWorkoutsOf(current.plan).filter(isRunOrRide)
+  if (keyed.some(({ workout }) => workout.date === today)) return 'planned'
+  const next = keyed.find(({ workout }) => workout.date > today)
+  if (next === undefined) return 'no run or ride'
+  const changed = applyChanges(
+    current.plan,
+    [{ before: next.key, after: { ...next.workout, date: today } }],
+    { date: dayBefore(today), done: false }
+  )
+  if (typeof changed === 'string') return 'no run or ride'
+  await seasonPlans.add({
+    id: versionId,
+    basedOnId: current.id,
+    engineVersion: current.engineVersion,
+    input: current.input,
+    plan: changed.plan,
+  })
+  await seasonPlans.approve(versionId)
+  return 'planned'
+}
+
 /**
  * Makes the next Version from the one the Proposal was drafted against, with
  * exactly its changes, and approves it. A Proposal drafted against a Version

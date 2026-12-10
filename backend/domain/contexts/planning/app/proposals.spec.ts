@@ -12,6 +12,7 @@ import {
   declineProposal,
   draftProposal,
   draftTestProposal,
+  planTestWorkoutToday,
   waitingProposals,
 } from './proposals'
 
@@ -264,5 +265,25 @@ describe('a Proposal', () => {
       { status: 'drafted' },
     ])
     expect(proposals).toHaveLength(1)
+  })
+
+  it('for the app’s flows, moves the next run or ride to a today without one, once', async () => {
+    const { ports, first, versions, approved } = inMemory()
+    const runsAndRidesToday = () =>
+      keyedWorkoutsOf(
+        versions.find(({ id }) => id === approved.at(-1))?.plan ?? first.plan
+      ).filter(
+        ({ workout }) =>
+          workout.date === '2027-01-04' &&
+          workout.kind !== 'strength' &&
+          workout.kind !== 'goal-event'
+      )
+    expect(runsAndRidesToday()).toEqual([])
+
+    await planTestWorkoutToday(ports, 'today')
+    await planTestWorkoutToday(ports, 'today')
+
+    expect(runsAndRidesToday()).toHaveLength(1)
+    expect(versions).toHaveLength(2)
   })
 })

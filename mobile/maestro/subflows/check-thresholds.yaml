@@ -5,12 +5,16 @@ appId: dev.trainwise.app
     visible:
       id: check-thresholds
     timeout: 15000
-- extendedWaitUntil:
-    visible:
+# Below the fold at the largest text size, so it is scrolled to as it arrives.
+- scrollUntilVisible:
+    element:
       id: threshold-running-pace
     timeout: 30000
 # Each row reads as one element, so it is found by its id; its value is in the walk's screenshots.
 - takeScreenshot: check-thresholds-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: thresholds-look-right
 - tapOn:
     id: thresholds-look-right
 # The third step follows: Run, ticked from the history or by this tap, is enough to go on.
@@ -19,8 +23,8 @@ appId: dev.trainwise.app
       id: setup-sports
     timeout: 15000
 - assertVisible: Step 3 of 4
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: sport-running
     timeout: 30000
 - takeScreenshot: setup-sports-${THEME || 'default'}
@@ -40,6 +44,9 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: sport-running
+- scrollUntilVisible:
+    element:
+      id: save-sports
 - tapOn:
     id: save-sports
 # The fourth step follows: one day is enough to finish, and any saved before are kept.
@@ -48,6 +55,9 @@ appId: dev.trainwise.app
       id: setup-availability
     timeout: 15000
 - assertVisible: Step 4 of 4
+- scrollUntilVisible:
+    element:
+      id: tuesday-evening
 - runFlow:
     when:
       visible:
@@ -56,8 +66,10 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: tuesday-evening
+# At the largest text size the week of slots takes about seven swipes of four seconds each.
 - scrollUntilVisible:
     element:
       id: save-availability
+    timeout: 60000
 - tapOn:
     id: save-availability
