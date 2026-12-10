@@ -21,6 +21,7 @@ import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
+import { replaceRaceWeeks } from '@/race-week/rows'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
@@ -320,6 +321,7 @@ export const storePage = (
       replaceThresholdProposals(tx, page.thresholdProposals)
     if (page.workoutOptions !== undefined)
       replaceWorkoutOptions(tx, page.workoutOptions, now)
+    if (page.raceWeeks !== undefined) replaceRaceWeeks(tx, page.raceWeeks)
     if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
     // Absent from an API older than them, which leaves what the phone has.
     if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)

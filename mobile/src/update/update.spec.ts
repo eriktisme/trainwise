@@ -13,6 +13,8 @@ import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
 import * as schema from '@/db/schema'
 
+import { readRaceWeeks, readTicks, toggleTick } from '@/race-week/rows'
+
 import { describeLastUpdated } from './last-updated'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
 
@@ -388,6 +390,57 @@ describe('what is on the watch and what was missed, on the phone', () => {
     await runUpdate({ db, fetchPage })
 
     expect(db.select().from(schema.missedWorkouts).all()).toHaveLength(1)
+  })
+})
+
+describe('Race Weeks on the phone', () => {
+  const TEN_K = '0193a1b2-0000-7000-8000-0000000000f1'
+  const HALF = '0193a1b2-0000-7000-8000-0000000000f2'
+  const raceWeek = (goalEventId: string, date: string) => ({
+    goalEventId,
+    date,
+    daysToGo: 4,
+    expectedMinutes: 50,
+    pacing: [],
+    taper: [],
+    fuelling: [{ code: 'breakfast', when: 'morning', params: {} }],
+  })
+
+  it('keeps the ticks of a running Race Week through an Update, forgets one that ended, and leaves them when a page says nothing', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      {
+        ok: true,
+        data: {
+          ...page('c1', {}),
+          raceWeeks: [
+            raceWeek(TEN_K, '2026-12-11'),
+            raceWeek(HALF, '2026-12-13'),
+          ],
+        },
+      },
+      { ok: true, data: page('c2', {}) },
+      {
+        ok: true,
+        data: { ...page('c3', {}), raceWeeks: [raceWeek(HALF, '2026-12-13')] },
+      }
+    )
+
+    await runUpdate({ db, fetchPage })
+    toggleTick(db, TEN_K, 'breakfast', true)
+    toggleTick(db, HALF, 'breakfast', true)
+    await runUpdate({ db, fetchPage })
+    expect(readRaceWeeks(db).map(({ goalEventId }) => goalEventId)).toEqual([
+      TEN_K,
+      HALF,
+    ])
+    await runUpdate({ db, fetchPage })
+
+    expect(readRaceWeeks(db).map(({ goalEventId }) => goalEventId)).toEqual([
+      HALF,
+    ])
+    expect(readTicks(db, HALF)).toEqual(['breakfast'])
+    expect(readTicks(db, TEN_K)).toEqual([])
   })
 })
 
