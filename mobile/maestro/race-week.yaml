@@ -3,6 +3,7 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
+# Race week comes first on Home, above anything waiting for an answer.
 - extendedWaitUntil:
     visible:
       id: home-race-week
@@ -48,17 +49,18 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: race-fuel-breakfast
+# iOS reports a checkbox's state in its value, such as "checkbox, checked", not as Maestro's `checked`.
 - runFlow:
     when:
-      notVisible:
+      visible:
         id: race-fuel-breakfast
-        checked: true
+        text: 'checkbox, unchecked'
     commands:
       - tapOn:
           id: race-fuel-breakfast
 - assertVisible:
     id: race-fuel-breakfast
-    checked: true
+    text: 'checkbox, checked'
 - takeScreenshot: race-week-fuelling-${THEME || 'default'}
 - stopApp
 - launchApp
@@ -73,4 +75,4 @@ appId: dev.trainwise.app
       id: race-fuel-breakfast
 - assertVisible:
     id: race-fuel-breakfast
-    checked: true
+    text: 'checkbox, checked'

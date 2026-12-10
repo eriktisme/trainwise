@@ -113,11 +113,12 @@ export default function Home() {
               <LostNotice />
               <ImportNotice />
             </View>
+            {/* In race week the Goal Event comes before anything waiting for an answer. */}
+            <HomeRaceWeek today={day} />
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />
             <HomeQuestion activities={rows} today={today} />
-            <HomeRaceWeek today={day} />
             <TodayPlan plan={plan} today={day} trained={rows} />
             <ListRow
               testID="something-hurts"

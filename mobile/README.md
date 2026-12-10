@@ -566,7 +566,7 @@ Answering "it hurt" to [the question after an Activity](#the-question-after-an-a
 
 ### Race week
 
-In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card above Today that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the [Race Week canvas](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp), which replaced the older RaceWeek board.
+In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card right under its title, above anything waiting for an answer, that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the [Race Week canvas](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp), which replaced the older RaceWeek board.
 It holds, in race order, the Pacing Plan, the Taper's Workouts left, each opening its own screen, and the Fuelling Checklist; on the day itself the Taper is done, so the pacing and the race morning's steps lead.
 It reads only the phone, so it opens with no signal.
 

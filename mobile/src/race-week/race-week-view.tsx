@@ -1,12 +1,11 @@
 import { router } from 'expo-router'
-import { useWindowDimensions, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
 import { readGoalEvents } from '@/goal-events/rows'
 import { Button } from '@/ui/button'
-import { Card } from '@/ui/card'
 import { CheckList } from '@/ui/check-list'
 import { Icon } from '@/ui/icon'
 import { stacks } from '@/ui/layout'
@@ -33,21 +32,30 @@ export function HomeRaceWeek({ today }: { readonly today: string }) {
     today
   )
   if (shown === undefined) return null
+  const lead = `Race week · ${shown.countdown}`
   return (
-    <Card>
-      <ListRow
-        testID="home-race-week"
-        title={shown.name}
-        detail={`Race week · ${shown.countdown}. Your pacing plan, taper and fuelling checklist.`}
-        onPress={() =>
-          router.push({
-            pathname: '/race-week',
-            params: { id: shown.goalEventId },
-          })
-        }
-        last
-      />
-    </Card>
+    <Pressable
+      testID="home-race-week"
+      accessibilityRole="button"
+      accessibilityLabel={`${shown.name}. ${lead}`}
+      accessibilityHint="Opens your pacing plan, taper and fuelling checklist"
+      onPress={() =>
+        router.push({
+          pathname: '/race-week',
+          params: { id: shown.goalEventId },
+        })
+      }
+      className="flex-row items-center gap-3 rounded-2xl border border-border p-4 active:opacity-70"
+    >
+      <View className="flex-1 gap-0.5">
+        <Text variant="caption">{lead}</Text>
+        <Text variant="heading" accessibilityRole="none">
+          {shown.name}
+        </Text>
+        <Text variant="caption">Pacing plan, taper and fuelling checklist</Text>
+      </View>
+      <Icon name="forward" className="size-4.5" colorClassName="accent-muted" />
+    </Pressable>
   )
 }
 
