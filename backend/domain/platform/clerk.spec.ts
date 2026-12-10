@@ -105,7 +105,7 @@ describe('reading a Clerk webhook', () => {
       USER_DELETED
     )
 
-    for (const secret of ['', 'whsec_', 'sk_live_not-a-signing-secret'])
+    for (const secret of ['', 'whsec_', 'whsec_not base64!'])
       expect(await read(signed, secret)).toEqual({ outcome: 'misconfigured' })
   })
 
