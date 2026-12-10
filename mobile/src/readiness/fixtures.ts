@@ -158,7 +158,7 @@ export const sampleReadiness = (
         measure: 'hrv rmssd',
         value: 72,
         on: day,
-        moreDays: 9,
+        moreDays: 12,
       }),
       part('form', {
         quality: 'short-history',

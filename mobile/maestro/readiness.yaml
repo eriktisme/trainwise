@@ -1,0 +1,48 @@
+# An Athlete reads today's Readiness on Home, opens it, reads each part against their usual range, opens a part's last 7 days as a chart and as a table, and goes back.
+# Run it signed in as an Athlete with Wellness, such as a Synthetic Athlete named in backend/.env; any of the card's states will do.
+# Readiness is off until Stage 4, so the development build's switch on /changes turns it on, and off again at the end, so home.yaml still sees Stage 2.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow: subflows/readiness-switch.yaml
+# Above today's Workout, after anything waiting for an answer.
+- scrollUntilVisible:
+    element:
+      id: home-readiness
+    timeout: 60000
+- assertVisible: 'Readiness.*'
+- takeScreenshot: readiness-home-${THEME || 'default'}
+- tapOn:
+    id: home-readiness
+- extendedWaitUntil:
+    visible:
+      id: readiness
+    timeout: 10000
+- assertVisible:
+    id: readiness-word
+- assertVisible: 'Worked out at .*'
+- takeScreenshot: readiness-screen-${THEME || 'default'}
+# A part's week behind its tap, as a chart and then as a table.
+- scrollUntilVisible:
+    element:
+      id: readiness-week-(sleep|resting-heart-rate|hrv|form)
+    timeout: 30000
+- tapOn:
+    id: readiness-week-(sleep|resting-heart-rate|hrv|form)
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: readiness-week-.*-section-toggle
+- tapOn:
+    id: readiness-week-.*-section-toggle
+- assertVisible: Show as a chart
+- takeScreenshot: readiness-week-${THEME || 'default'}
+- scrollUntilVisible:
+    element: Back to Home
+    direction: UP
+- tapOn: Back to Home
+- assertVisible:
+    id: home-readiness
+- runFlow: subflows/readiness-switch.yaml
+- assertNotVisible:
+    id: home-readiness

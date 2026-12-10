@@ -16,6 +16,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/activities`, how an Activity reads on screen, in a list and on its own screen, `trainwise://activity/<id>`.
 - `src/goal-events`, the Athlete's Goal Events on the phone: their applies, the form's checks and what each of its actions does, and how one reads on screen, described under [Goal Events](#goal-events).
 - `src/home`, what Home shows: today in the Season Plan, the week at a glance and the training done, described under [Home](#home).
+- `src/readiness`, today's Readiness on Home and its own screen, part by part against the Usual Range, described under [Readiness](#readiness).
 - `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [What and when you train, and time off](#what-and-when-you-train-and-time-off).
@@ -350,6 +351,9 @@ The Coach waits for its evaluation, #120, before Stage 3 turns it on for everyon
 Until then a development build can show it with Show the Coach tab on `trainwise://changes`, a switch kept in the phone's `dev_settings` table, which `isTabOn` reads only when `__DEV__` is true, so a release build never shows it.
 A Conversation's screen is closed by the same rule.
 
+A piece of a screen that a later Stage fills, rather than a tab, has its Stage in `PIECE_STAGES` beside them, read through `isPieceOn`.
+Readiness on Home turns on in Stage 4; until then a development build shows it with Show Readiness on `trainwise://changes`, kept in `dev_settings` as the Coach's switch is, and the Readiness screen is closed by the same rule.
+
 The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing the `TabBar` from `src/ui` in place of their own.
 Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.
 Each tab sits inside `Tabs.Protected`, so one its Stage has not turned on is closed to links as well as hidden.
@@ -530,12 +534,13 @@ Home is what an Athlete sees first: today's Workout and why it is planned, once 
 Under the title, the date and when the phone last updated, the notices about changes and the Intervals.icu row, it has, in order:
 
 1. **Race week**: in the Race Week of an A or B Goal Event, the card that leads to it, as [Race week](#race-week) describes.
-2. **Today**, from the current Season Plan, as described below.
-3. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
-4. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, and marks each day done, missed, planned or rest.
-5. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
-6. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
-7. **Recent activities**: every Activity, newest first, each opening its own screen.
+2. **Readiness**, today's, once its Stage is on, as [Readiness](#readiness) describes.
+3. **Today**, from the current Season Plan, as described below.
+4. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
+5. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, and marks each day done, missed, planned or rest.
+6. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
+7. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
+8. **Recent activities**: every Activity, newest first, each opening its own screen.
 
 ### Today
 
@@ -546,7 +551,7 @@ A double day shows both, each saying which of the two it is.
 On a Goal Event's day the card is the Goal Event, by name and Priority, and opens it.
 Once an Activity has carried the Workout out, See how it went opens it, with planned against done.
 A day with nothing planned is a rest day, and names the next Workout; a day before the plan starts or after it ends says so instead.
-Readiness and the Coach stay hidden until the Stages that build them.
+The Coach stays hidden until the Stage that builds it.
 
 Before there is a current plan, the slot says what stands in the way, from `homePlanOf`: a first Draft waiting for approval, a Draft being drafted, or no plan yet, each leading to the Plan tab.
 While a newer Draft waits beside the current plan, a line under today's Workout leads there too.
@@ -600,6 +605,31 @@ It reads only the phone, so it opens with no signal.
 - **The forecast** stays off the screen until the app receives one.
 
 `maestro/race-week.yaml` walks it signed in as `rising`, whose 10 km is always within the week, and reports severe knee pain first, so the question always shows.
+
+## Readiness
+
+Each morning the Athlete learns whether today is a day to push or to ease off, and why, as [`GLOSSARY.md`](../GLOSSARY.md) names Readiness: one of three words, ready, go easier or easy only, never a score, and nothing that looks like a medical reading or a grade.
+The Training Engine judges it, as [its README](../backend/domain/engine/README.md#readiness) describes; the phone only words and draws what it said.
+The design is direction A of the Readiness design canvas, the word and then the parts, with option C's Not counted today group on the screen; it replaces the HealthReadiness board.
+
+An Update's last page brings today's Readiness and the Wellness of the 7 days up to it, and the phone replaces both, in `readiness` and `wellness_days`, never merging, so a day the API stops sending is gone.
+Both are read only, so they have no confirmed copy, and every screen reads them from the phone, so they open with no signal and with no wait at cold start.
+`describeReadiness` in `src/readiness/describe.ts` words it all:
+
+- **The judgement** as its word, an icon of its own shape, what to do, and a sentence for each reason; one far-off part held for 3 days says so in one sentence.
+  A held part also says to ease off and take time off if the Athlete feels unwell, and nothing ever names an illness.
+  A ready day with one part off says that one sign alone does not change the day.
+- **Each part**, sleep, resting heart rate, HRV and Form, with its value, its Usual Range and where it sits, in words with an arrow.
+  Only the side that means less recovered counts against today, and only that side takes the caution colour; a long night, a high HRV or fresh Form never does.
+- **What cannot be judged** says why instead of drawing an empty bar: a value from an earlier day, with its day, drawn as a ring and not counted; a part with too short a history, with how many more days its range needs; and a missing part, such as HRV from a watch that does not measure it.
+- **Too little to judge**: with no sleep, resting heart rate or HRV at all, the card says what Readiness needs and leads to Intervals.icu; in the first weeks it says how many more days the soonest Usual Range needs.
+- **An earlier day's Readiness**, such as yesterday's while the phone has no signal, is shown as that day's, in grey, never as today's.
+
+Home's card sits above Today and opens `trainwise://readiness`, which shows the judgement, when it was worked out, and every part in three groups: counting against today, within or better than usual, and not counted today.
+Each part draws the `RangeBar` from `src/ui`: the Usual Range as a band in the `band` token, its edges in `muted` so the band holds its contrast, and the value as a mark, with the value, the range and where it sits read aloud.
+Its last 7 days open behind a tap, as a chart and as a table: a Wellness part from the source Readiness read, so the week matches its range, with a gap for a day with none and a value no body produces shown as left out and never drawn, and Form as the Athlete woke each day, from the Activities on the phone, since the Update sends no Form.
+The gallery shows the range bar and the card and screen for six made-up Athletes from `src/readiness/fixtures.ts`.
+`maestro/readiness.yaml` walks it: turning Readiness on, the card on Home, the screen, a part's week and back.
 
 ## The Coach
 
