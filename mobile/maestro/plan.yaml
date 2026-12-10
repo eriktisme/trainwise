@@ -73,11 +73,11 @@ appId: dev.trainwise.app
 # Home shows today from the plan just approved, and the week at a glance.
 - tapOn:
     id: tab-home
-- extendedWaitUntil:
-    visible:
+# A notice, a Proposal or a question waiting above Today can push it below the fold.
+- scrollUntilVisible:
+    element:
       id: home-today|home-rest|home-before
     timeout: 10000
-# A Proposal or a question waiting above Today can push it below the fold.
 - scrollUntilVisible:
     element:
       id: week-glance
