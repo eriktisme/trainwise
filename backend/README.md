@@ -17,8 +17,11 @@ flowchart LR
   jobs[jobs Worker] -->|Hyperdrive| neon
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queue[[messages queue]]
+  jobs -->|relays measuring| measuring[[measuring queue]]
   queue -->|each message once| jobs
+  measuring -->|each message once| jobs
   queue -.->|after 3 retries| dead[[dead-letters queue]]
+  measuring -.-> dead
   dead --> jobs
   jobs --> nightly[[NightlyRun Workflow]]
   jobs --> import[[HistoryImport Workflow]]
@@ -320,6 +323,7 @@ It carries the Athlete's ID, a type and a payload of IDs and plain values, never
 ### Relaying it to the queue
 
 The jobs Worker sends every message not yet relayed to the `messages` queue, oldest first, 100 at a time, and marks them relayed in the transaction that locked them with `FOR UPDATE SKIP LOCKED`.
+A `measure activities` message goes to a queue of its own, `measuring`, since a queue hands its messages to one consumer a batch at a time, and a message an Athlete waits on, such as a new run, would otherwise wait behind seconds of measuring.
 A `season plan inputs changed` message is sent with a delay, so a burst of changes settles before it drafts.
 A crash after sending and before the commit sends those messages again on the next run, which the next step makes harmless.
 
@@ -361,7 +365,7 @@ Any other failure, such as a bug or a message type no handler knows, is retried 
 Either way, the jobs Worker, which consumes the `dead-letters` queue too, sets the message's `dead_at` in Postgres and reports a `MessageDeadLettered` error to Sentry, named by the message's type and never by its IDs, through the same scrubbing as the API's errors.
 A dead message stays in `outbox.messages` until someone has looked at it; clearing its `relayed_at` and `dead_at` sends it again.
 
-Both queues hand a batch over at once, with `max_batch_timeout` at 0; every retry names its own delay, and `retry_delay`, 60 seconds, covers any that does not.
+Every queue hands a batch over at once, with `max_batch_timeout` at 0; every retry names its own delay, and `retry_delay`, 60 seconds, covers any that does not.
 
 ### The nightly run
 
