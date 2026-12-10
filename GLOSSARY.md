@@ -50,6 +50,11 @@ The practical steps for eating and drinking before, during and after a **Goal Ev
 It is general endurance guidance, never weighing, calorie counting or dietary advice.
 _Avoid_: nutrition plan, meal plan, diet
 
+**Forecast**:
+What the **Athlete** could likely do at a **Goal Event**, today and on its day if the **Season Plan** goes as planned, always as a range with how sure TrainWise is, what it rests on and what would most help.
+It is never a single number or a promise, and it says how likely each **Target** is.
+_Avoid_: prediction, projection, event readiness, race estimate
+
 ## Planning
 
 **Season Plan**:
@@ -213,7 +218,8 @@ On screen it is asked as "How hard did it feel?".
 _Avoid_: RPE, rating, difficulty, feel
 
 **Readiness**:
-The judgement of how ready the **Athlete** is to train today, combining **Form**, **Check-ins** and wellness data such as sleep and heart-rate variability.
+The judgement of how ready the **Athlete** is to train today, and only today, combining **Form**, **Check-ins** and wellness data such as sleep and heart-rate variability.
+How a **Goal Event** will likely go is its **Forecast**, not its **Readiness**.
 _Avoid_: form, recovery score
 
 ## Coaching

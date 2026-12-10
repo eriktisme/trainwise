@@ -25,6 +25,18 @@ export {
   type PainEasing,
   painEasings,
 } from './pain'
+export {
+  type Forecast,
+  type ForecastCode,
+  type ForecastConfidence,
+  type ForecastReason,
+  forecastGoalEvent,
+  type NoForecast,
+  type RangeForecast,
+  type ResultRange,
+  type TargetForecast,
+  type TargetOutlook,
+} from './forecast'
 export { planSeason } from './plan-season'
 export {
   type FuellingCode,
