@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -16,17 +17,19 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import type {
+  Forecast,
   PlanInput,
   Reason,
   SeasonPlan,
   ThresholdsInput,
 } from '@/domain/engine'
 
+import type { StoredForecastInput } from '../domain/forecast'
 import { GOAL_EVENT_SPORTS, PRIORITIES } from '../domain/goal-event'
 import { PAIN_AREAS, PAIN_SEVERITIES } from '../domain/pain'
 import type { WorkoutChange } from '../domain/proposal'
 
-// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access, pain_reports_access and threshold_proposal_answers_access migrations, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access, pain_reports_access, threshold_proposal_answers_access and forecasts_access migrations, which drizzle-kit cannot write.
 export const planningSchema = pgSchema('planning')
 
 export const goalEventSport = planningSchema.enum(
@@ -257,6 +260,44 @@ export const thresholdProposalAnswers = planningSchema
         table.athleteId,
         table.sport,
         table.measure
+      ),
+    ]
+  )
+  .enableRLS()
+
+/*
+ * Each Goal Event's Forecast, one a day, the last worked out that day, so
+ * its history over the season stays. Each keeps the engine version and the
+ * input it was worked out from, its Season Plan named by the Version, which
+ * never changes, so it can be replayed.
+ */
+export const forecasts = planningSchema
+  .table(
+    'forecasts',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      // No foreign key, so deleting a Goal Event deletes its Forecasts in the open, under the same grants.
+      goalEventId: uuid('goal_event_id').notNull(),
+      // The Monday of the week it stands for; the week's last worked out replaces the one before.
+      weekOf: date('week_of', { mode: 'string' }).notNull(),
+      // The Athlete's own day it was worked out for.
+      day: date('day', { mode: 'string' }).notNull(),
+      engineVersion: text('engine_version').notNull(),
+      engineInput: jsonb('engine_input').$type<StoredForecastInput>().notNull(),
+      // Null when no Season Plan was approved.
+      seasonPlanVersionId: uuid('season_plan_version_id'),
+      forecast: jsonb('forecast').$type<Forecast>().notNull(),
+      workedOutAt: timestamp('worked_out_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      primaryKey({
+        columns: [table.athleteId, table.goalEventId, table.weekOf],
+      }),
+      check(
+        'forecasts_day_in_week',
+        sql`date_trunc('week', ${table.day}::timestamp)::date = ${table.weekOf}`
       ),
     ]
   )

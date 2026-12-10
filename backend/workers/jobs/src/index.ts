@@ -45,6 +45,11 @@ import {
   askForDailyMatching,
   deliverMatchActivities,
 } from './matching'
+import {
+  askForDailyForecasts,
+  askForForecasts,
+  deliverUpdateForecasts,
+} from './forecasts'
 import { deliverMissedWorkout } from './missed-workouts'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
@@ -235,6 +240,8 @@ const deliveriesOf = (
     deliverMissedWorkout(connection, message),
   'answer missed workouts': (connection, message) =>
     deliverMissedWorkout(connection, message),
+  'update forecasts': (connection, message) =>
+    deliverUpdateForecasts(connection, message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload
@@ -329,27 +336,36 @@ const deliver = async (
     })
 }
 
-const matchingFailed = (error: unknown) => {
+// Each daily ask logs and reports its own failures, so one never hides the other.
+const dailyAskFailed = (what: 'matching' | 'forecasts') => (error: unknown) => {
   log({
     service: SERVICE,
-    event: 'daily matching not asked',
+    event: `daily ${what} not asked`,
     reason: errorIdentity(error),
   })
   Sentry.captureException(error, {
-    contexts: { [ROUTE_CONTEXT]: { pattern: 'hourly matching' } },
+    contexts: { [ROUTE_CONTEXT]: { pattern: `hourly ${what}` } },
   })
 }
 
-// Last and on its own, so a failure here never holds back the hourly relay, and one Athlete's never another's.
-const askForDailyMatchingAlone = async (env: JobsEnv, at: Date) => {
+// Last and each on its own, so a failure here never holds back the hourly relay, the other ask, or one Athlete another's.
+const askDailyAlone = async (
+  env: JobsEnv,
+  what: 'matching' | 'forecasts',
+  ask: (
+    connection: JobsConnection,
+    failed: (error: unknown) => void
+  ) => Promise<number>
+) => {
+  const failed = dailyAskFailed(what)
   try {
     const asked = await withConnection(env, (connection) =>
-      askForDailyMatching(connection, at, matchingFailed)
+      ask(connection, failed)
     )
-    log({ service: SERVICE, event: 'matching asked for', count: asked })
-    if (asked > 0) await relay(env, 'hourly matching')
+    log({ service: SERVICE, event: `${what} asked for`, count: asked })
+    if (asked > 0) await relay(env, `hourly ${what}`)
   } catch (error) {
-    matchingFailed(error)
+    failed(error)
   }
 }
 
@@ -441,7 +457,14 @@ const handler = {
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
       log({ service: SERVICE, event: 'stalled imports failed', count: failed })
-      await askForDailyMatchingAlone(env, new Date(controller.scheduledTime))
+      const at = new Date(controller.scheduledTime)
+      await askDailyAlone(env, 'matching', (connection, matchingFailed) =>
+        askForDailyMatching(connection, at, matchingFailed)
+      )
+      // After matching, which asks for the Forecasts of an Athlete with a plan.
+      await askDailyAlone(env, 'forecasts', (connection, forecastsFailed) =>
+        askForDailyForecasts(connection, at, forecastsFailed)
+      )
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.
@@ -610,8 +633,21 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForMatching(connection, day))
     )
     log({ service: SERVICE, event: 'matching asked for', count: matching })
+    const forecasts = await step.do('ask for every Forecast', () =>
+      withConnection(this.env, (connection) => askForForecasts(connection, day))
+    )
+    log({ service: SERVICE, event: 'forecasts asked for', count: forecasts })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp + wellness + deliveries + hevyReads + matching > 0)
+    if (
+      asked +
+        caughtUp +
+        wellness +
+        deliveries +
+        hevyReads +
+        matching +
+        forecasts >
+      0
+    )
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )

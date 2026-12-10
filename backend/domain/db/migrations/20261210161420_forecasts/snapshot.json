@@ -1,0 +1,210 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "00becee8-6a2a-4d97-b6f4-267d4fd793fd",
+  "prevIds": [
+    "fc2eaaad-b79a-4e9b-8d01-0ea48513410e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "planning",
+        "forecasts"
+      ],
+      "writes": [
+        "s|tbl|planning.forecasts",
+        "n|tbl|planning.forecasts",
+        "e|tbl|planning.forecasts",
+        "n|rel|planning.forecasts",
+        "n|type|planning.forecasts",
+        "n|rel|planning.forecasts_pkey"
+      ],
+      "reads": [
+        "n|sch|planning"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "name": "forecasts",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "goal_event_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "week_of",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "engine_version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "engine_input",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "season_plan_version_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "forecast",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "worked_out_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "forecasts_pkey",
+        "columns": [
+          "athlete_id",
+          "goal_event_id",
+          "week_of"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "forecasts_day_in_week",
+        "value": "date_trunc('week', \"day\"::timestamp)::date = \"week_of\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

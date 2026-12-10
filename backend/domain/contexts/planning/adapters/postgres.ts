@@ -4,7 +4,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 
 import type { AthletesGoalEvents } from '../app/ports'
 import { toDetails, toGoalEvent } from './rows'
-import { goalEvents } from './tables'
+import { forecasts, goalEvents } from './tables'
 
 // Filters by Athlete even though row-level security would too, so either alone holds.
 export const postgresAthletesGoalEvents = ({
@@ -38,8 +38,14 @@ export const postgresAthletesGoalEvents = ({
     change: async (event) => {
       await tx.update(goalEvents).set(toDetails(event)).where(theirs(event.id))
     },
+    // The Goal Event first, which waits for Forecasts being worked out, so none they keep stays behind.
     remove: async (id) => {
       await tx.delete(goalEvents).where(theirs(id))
+      await tx
+        .delete(forecasts)
+        .where(
+          and(eq(forecasts.athleteId, athleteId), eq(forecasts.goalEventId, id))
+        )
     },
   }
 }

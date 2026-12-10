@@ -4,6 +4,7 @@ import { Activity } from './activities'
 import { GoalEvent } from './goal-events'
 import { Availability } from './availability'
 import { ChosenSports } from './chosen-sports'
+import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { ImportProgress } from './imports'
 import { Interruption } from './interruptions'
@@ -101,6 +102,13 @@ export const UpdatePage = z.object({
    * what the phone has.
    */
   raceWeeks: z.array(RaceWeek).max(MOST_RACE_WEEKS).optional(),
+  /**
+   * The latest Forecast of each Goal Event not yet past, with its weekly
+   * history, soonest first, whole on an Update's last page, so one past or
+   * deleted simply stops arriving; absent from other pages and from an older
+   * API, which leave what the phone has.
+   */
+  forecasts: z.array(Forecast).max(100).optional(),
   /**
    * The Pain Reports of the last four weeks, whole on every page, so the
    * phone says what to do about new pain with the stricter rule of any

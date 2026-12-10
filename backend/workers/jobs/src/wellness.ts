@@ -37,7 +37,7 @@ export const deliverSyncWellness = async (
   const window = wellnessWindowOf(message.payload.window)
   if (window === undefined)
     throw new Error('A sync wellness message names no days.')
-  if (await hasLaterAbout(connection, message, 'window'))
+  if (await hasLaterAbout(connection, message, { key: 'window' }))
     return {
       delivered: await handleOnce(connection, message, async () => {}),
       outcome: 'covered by a later message',

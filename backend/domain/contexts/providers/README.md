@@ -235,6 +235,7 @@ It never brings back an Activity a webhook handled meanwhile removed: it notes t
 
 A watch upload sets off a burst of webhooks about one Activity, uploaded, analysed and updated, and each would cost a request from the budget all Athletes share.
 So a `sync activity` message with a later one about the same Activity, still to be handled or already handled, does nothing: the later one asks Intervals.icu after every event before it, and the last of a burst asks once.
+That holds even for one handled already, since this one's event reached Intervals.icu before this message was recorded, unlike a message recorded with a change of TrainWise's own, which a later message covers only while it still waits.
 
 It runs as `sync thresholds` does: it reads the token as the Athlete through `asRealAthlete` in a short transaction, reserves a time with `IntervalsBudget`, asks Intervals.icu with no transaction open, and writes in a second short transaction as the Athlete.
 That transaction holds the Connection with `FOR SHARE` and writes only if it is still the one the request was sent for, so a reconnect to another account in between changes nothing.
@@ -284,6 +285,7 @@ The `.json` suffix is our reading of the document, which names `{ext}` and says 
 - **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
   That is about 320 requests, a third of the background lane's daily share, so a few Athletes connecting on the same day are measured within it, and more carry on the next day.
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
+- **After.** A pass that changed what the phone shows asks for the Athlete's [Forecasts](../planning/README.md#forecasts) again in the same transaction, since they read a run's heart rate and a ride's power.
 
 ### Wellness
 

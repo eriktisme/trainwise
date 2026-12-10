@@ -40,7 +40,7 @@ export interface AthletesActivities {
     provider: string,
     limit: number
   ) => Promise<ActivityToMeasure[]>
-  /** Stores what measuring found, marks each measured, and answers how many the phone is sent again. */
+  /** Stores what measuring found, marks each measured, asks for the Forecasts again when any changed, and answers how many the phone is sent again. */
   readonly recordMeasures: (
     provider: string,
     measured: readonly MeasuredActivity[]

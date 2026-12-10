@@ -49,6 +49,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `CoachTurn` is one message and its settled answer as an Update carries it: its IDs, when it was asked, the question, the answer, the outcome, the tools the Coach called, in order and as open text, and the IDs of the Proposals it drafted.
   The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md).
 - `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left, the Fuelling Checklist, each step a `FuellingStep`, and a race to `confirm` under pain, as [Updates](#updates) describes.
+- `src/forecasts.ts`: `Forecast`, a Goal Event's Forecast as an Update carries it: today and on the day, each a `ResultRange`, how sure TrainWise is, how likely each Target is, what it rests on, holds it back and would most help, each a `ForecastReason`, and its weekly history, each a `ForecastWeek`, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
@@ -147,6 +148,14 @@ The phone counts the days to go from `date`, since it shows a Race Week on later
 `confirm`, set when a Pain Report's Restriction covers the day, asks the Athlete whether they still race before the phone shows any pacing, and there is then no stretch pacing.
 The phone words each fuelling step and keeps its own ticks: carbohydrate with `practisedOnly` reads as up to what the Athlete has practised in training, and drinking with `toThirst` as to thirst.
 It is general endurance guidance, never medical or dietary advice, and the phone says so; the rules and their sources are in [the engine's README](../../backend/domain/engine/README.md#race-week).
+It is absent from an older API.
+
+`forecasts` come whole on an Update's last page too, one `Forecast` for each Goal Event not yet past, soonest first, so one past or deleted simply stops arriving; a page without them leaves what the phone has.
+A `Forecast` is never one number: `today` and `onTheDay` are each a `ResultRange`, the likely time with the fastest and slowest it may be, or both null when there is nothing to forecast from or the Goal Event is beyond what TrainWise can forecast, which `gaps` then says.
+It carries the day it was worked out for, its `confidence`, how likely each Target is, and its `factors`, `gaps` and `improvements`, each a `ForecastReason`, a code and its numbers the phone words, and skips when it has no words for one.
+`history` is how it stood at the end of each week, a `ForecastWeek`, oldest first and ending with the week of `day`, the last `MOST_FORECAST_WEEKS`, 104, at most.
+Its confidence, outlooks and codes are any short word, so a new one never stops an older phone's Update.
+The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#forecasts), and how each is worked out in [the engine's README](../../backend/domain/engine/README.md#forecasting-a-goal-event).
 It is absent from an older API.
 
 `painReports` come whole on every page too, a `PainReport` each, the payload with the Athlete's own day: those of the last four weeks, which reach every earlier report the pain rule can carry on or count as lasting a week.

@@ -13,6 +13,7 @@ import {
   draftSeasonPlan,
   type GoalEvent,
   goalEventsOf,
+  updateForecasts,
 } from '@/domain/contexts/planning'
 import { activitiesOf, recordActivities } from '@/domain/contexts/training'
 import {
@@ -260,9 +261,12 @@ export const seedSyntheticAthletes = async (
       const today = dayOf(
         new Date(Math.max(options.endsOn.getTime(), Date.now()))
       )
-      await connections.worker.asUser(userId, (user) =>
-        draftSyntheticSeason(user.forAthlete(athleteId), athlete, userId, today)
-      )
+      await connections.worker.asUser(userId, async (user) => {
+        const scope = user.forAthlete(athleteId)
+        await draftSyntheticSeason(scope, athlete, userId, today)
+        // The jobs Worker never works one out for a Synthetic Athlete, so seeding gives them a season's history.
+        await updateForecasts(scope, { weeksBefore: SEASON_WEEKS - 1 })
+      })
     }
     outcomes[athlete.key] = seeded.outcome
   }

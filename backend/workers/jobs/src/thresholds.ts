@@ -23,8 +23,9 @@ import { RetryLater } from './retry'
 /*
  * Copies the Athlete's Thresholds, acting for them only through
  * asRealAthlete, then marks the message handled. A change announces itself,
- * so the Season Plan is drafted again. Copying twice writes the
- * same rows, so a second delivery that gets this far does no harm.
+ * so the Season Plan is drafted again and the Forecasts worked out again.
+ * Copying twice writes the same rows, so a second delivery that gets this
+ * far does no harm.
  */
 export const deliverSyncThresholds = async (
   connection: JobsConnection,
@@ -44,11 +45,16 @@ export const deliverSyncThresholds = async (
     async (thresholds) => {
       await asRealAthlete(connection, athleteId, async (athlete) => {
         // Before mirroring, which leaves the transaction as trainwise_mirror, which cannot add a message.
-        if (!sameThresholds(await thresholdsOf(athlete), thresholds))
+        if (!sameThresholds(await thresholdsOf(athlete), thresholds)) {
           await recordMessage(athlete, {
             type: 'season plan inputs changed',
             payload: {},
           })
+          await recordMessage(athlete, {
+            type: 'update forecasts',
+            payload: {},
+          })
+        }
         await mirrorThresholds(athlete, thresholds, new Date())
       })
     }

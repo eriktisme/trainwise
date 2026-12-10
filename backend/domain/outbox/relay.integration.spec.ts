@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { connect, type Connection } from '@/domain/db/connection'
 import { localJobsUrl } from '@/domain/db/migrate-local'
 import {
+  handleOnce,
+  hasLaterAbout,
   lastRecordedOf,
   type QueuedMessage,
   relayWaiting,
@@ -75,5 +77,30 @@ describe('the last message of a type', () => {
       )
 
     expect(await lastRecordedOf(first, 'sync activity')).toEqual(newest)
+  })
+})
+
+describe('a later message of the same type', () => {
+  // One handled already may have read before the earlier one's change committed.
+  it('covers an earlier one only while it still waits', async () => {
+    const athleteId = uuidv7()
+    const [own, later] = [uuidv7(), uuidv7()].map((id): QueuedMessage => ({
+      id,
+      type: 'noop',
+      athleteId,
+      payload: {},
+    }))
+    if (own === undefined || later === undefined) throw new Error('Two ids.')
+    for (const { id } of [own, later])
+      await asOwner(
+        ownerUrl,
+        `insert into outbox.messages (id, athlete_id, type, payload, relayed_at) values ($1, $2, 'noop', '{}', now())`,
+        [id, athleteId]
+      )
+
+    const waiting = await hasLaterAbout(first, own)
+    await handleOnce(first, later, async () => {})
+
+    expect([waiting, await hasLaterAbout(first, own)]).toEqual([true, false])
   })
 })

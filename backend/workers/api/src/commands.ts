@@ -18,21 +18,28 @@ import {
   syncCommands,
 } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
-import { recordMessage } from '@/domain/outbox'
+import { type MessageType, recordMessage } from '@/domain/outbox'
 
-const announcingPlanInputs =
+const announcing =
+  (types: readonly MessageType[]) =>
   <N extends CommandName>(
     handle: CommandHandler<N, AthleteScope>
   ): CommandHandler<N, AthleteScope> =>
   async (athlete, payload, command) => {
     const outcome = await handle(athlete, payload, command)
     if (outcome.status === 'accepted')
-      await recordMessage(athlete, {
-        type: 'season plan inputs changed',
-        payload: {},
-      })
+      for (const type of types)
+        await recordMessage(athlete, { type, payload: {} })
     return outcome
   }
+
+const announcingPlanInputs = announcing(['season plan inputs changed'])
+
+// A changed date, distance or Target changes the Goal Event's Forecast too; deleting one deletes its Forecasts with it.
+const announcingGoalEvent = announcing([
+  'season plan inputs changed',
+  'update forecasts',
+])
 
 const HANDLERS = {
   ...syncCommands,
@@ -62,12 +69,13 @@ const HANDLERS = {
  * Every Command's handler, from the context that owns it; a Command in the
  * contract without one fails type-check. Those that change what the Training
  * Engine plans from announce it in their own transaction, and the jobs
- * Worker drafts the Season Plan again once the Athlete's changes settle.
+ * Worker drafts the Season Plan again once the Athlete's changes settle,
+ * and works out the Forecasts again after a Goal Event is added or changed.
  */
 const COMMAND_HANDLERS = {
   ...HANDLERS,
-  addGoalEvent: announcingPlanInputs(HANDLERS.addGoalEvent),
-  changeGoalEvent: announcingPlanInputs(HANDLERS.changeGoalEvent),
+  addGoalEvent: announcingGoalEvent(HANDLERS.addGoalEvent),
+  changeGoalEvent: announcingGoalEvent(HANDLERS.changeGoalEvent),
   removeGoalEvent: announcingPlanInputs(HANDLERS.removeGoalEvent),
   setAvailability: announcingPlanInputs(HANDLERS.setAvailability),
   chooseSports: announcingPlanInputs(HANDLERS.chooseSports),

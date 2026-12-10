@@ -33,8 +33,10 @@ const isDay = (value: unknown): value is string =>
  * message names and the last weeks, and marks the Workouts missed whose day
  * has ended without one. The matching and the record that the message was
  * handled commit in one transaction, the Athlete's, so a message delivered
- * twice matches once; matching again would change nothing anyway. It acts
- * for the Athlete only through asRealAthlete, never for a Synthetic one.
+ * twice matches once; matching again would change nothing anyway. In the
+ * same transaction it asks for the Athlete's Forecasts to be worked out
+ * again. It acts for the Athlete only through asRealAthlete, never for a
+ * Synthetic one.
  */
 export const deliverMatchActivities = async (
   connection: JobsConnection,
@@ -55,6 +57,8 @@ export const deliverMatchActivities = async (
         await timeZoneOf(athlete),
         stored
       )
+      // Matching follows every new Activity and every approved Version, each of which moves a Forecast.
+      await recordMessage(athlete, { type: 'update forecasts', payload: {} })
       if (!(await recordHandledIn(athlete, message.id)))
         throw new AlreadyHandled()
       return `${matched.changed} changed, ${matched.missed} missed`

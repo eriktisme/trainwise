@@ -65,6 +65,7 @@ import {
   webhookEventsOf,
 } from '@/domain/contexts/providers'
 import {
+  forecastsOf,
   goalEventsOf,
   lastPageOf,
   proposalsOf,
@@ -101,6 +102,7 @@ import { commandHandlersFor } from './commands'
 import { proposalsForPhone, seasonPlansForPhone } from './season-plans'
 import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
+import { forecastsForPhone } from './forecasts'
 import { raceWeeksForPhone } from './race-weeks'
 import { workoutOptionsForPhone } from './workout-options'
 
@@ -425,6 +427,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     painReports,
     workoutOptions,
     raceWeeks,
+    forecasts,
     thresholdProposals,
     coachTurns,
     athleteId,
@@ -485,6 +488,8 @@ v1.get('/updates', updatesBudget, async (c) => {
       painReports: await recentPainReportsOf(scope),
       workoutOptions: worked?.workoutOptions ?? null,
       raceWeeks: worked?.raceWeeks ?? null,
+      // Only the last page, as for Race Weeks, so an Import's quick Updates stay small.
+      forecasts: last ? await forecastsOf(scope) : null,
       // Evidence still arrives while an Import runs, so only the last page carries them.
       thresholdProposals: page.hasMore
         ? null
@@ -578,6 +583,9 @@ v1.get('/updates', updatesBudget, async (c) => {
       ...(raceWeeks === null
         ? {}
         : { raceWeeks: raceWeeksForPhone(raceWeeks, athleteId) }),
+      ...(forecasts === null
+        ? {}
+        : { forecasts: forecastsForPhone(forecasts) }),
       ...(thresholdProposals === null
         ? {}
         : {

@@ -26,6 +26,8 @@ export {
   painEasings,
 } from './pain'
 export {
+  EFFORT_WINDOW_DAYS,
+  FITNESS_HISTORY_DAYS,
   type Forecast,
   type ForecastCode,
   type ForecastConfidence,

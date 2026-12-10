@@ -81,6 +81,7 @@ Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_
 
 `seedSyntheticAthletes` writes through the athletes, training and wellness contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
 It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
+On every start it also works out each Goal Event's [Forecast](../contexts/planning/README.md#forecasts), today and on the same weekday of each of the 23 weeks before, since no job does for a Synthetic Athlete, so a screen has a season of history to draw.
 
 On every start, a Synthetic Athlete gets each Goal Event of their roster entry that has none of its name on or after the start's day, with its Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command, and then a new approved Season Plan built towards them.
 So a fresh database gets them all, one seeded before they existed gets them too, and a Goal Event that has passed comes back on its own, such as `rising`'s 10 km, so there is always a race within the week; a Goal Event still ahead never moves.

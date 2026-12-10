@@ -24,6 +24,7 @@ export const CoachTool = z.enum([
   'workout',
   'activities',
   'condition',
+  'forecast',
   'waiting_proposals',
   'workout_options',
   'propose_workout_option',

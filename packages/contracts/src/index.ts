@@ -17,6 +17,13 @@ export {
   CoachTool,
   CoachTurn,
 } from './coach'
+export {
+  Forecast,
+  ForecastReason,
+  ForecastWeek,
+  MOST_FORECAST_WEEKS,
+  ResultRange,
+} from './forecasts'
 export { ImportProgress } from './imports'
 export {
   Command,

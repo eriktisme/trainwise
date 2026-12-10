@@ -5,6 +5,7 @@ It also keeps every Version of their Season Plan, so the plan changes only when 
 A change to part of the plan, such as moving one Workout, waits for their approval as a Proposal, as [Proposals](#proposals) describes.
 When the Athlete reports pain, it keeps the Pain Report and offers a Proposal that eases the coming days, as [Pain](#pain) describes.
 When their recent Activities show a Threshold has likely moved, it proposes the new one, as [Threshold Proposals](#threshold-proposals) describes.
+It keeps each Goal Event's Forecast current and its history over the season, as [Forecasts](#forecasts) describes.
 
 A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
 The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, through [the `sync` context](../sync/README.md), which accepts it or refuses it with a reason; the payloads are in [`@repo/contracts`](../../../../packages/contracts/README.md#goal-events).
@@ -196,6 +197,32 @@ When the Athlete misses a Workout, TrainWise offers to skip it, replace it or re
 - **Withdrawn.** Any other waiting Proposal about the Week, such as one with a Workout no longer missed, one against an earlier Version, or one changing a day that has begun, is answered `withdrawn`, but only once its replacement is drafted or nothing is left to propose, so a rejected redraft never leaves the Week without one.
   The phone no longer gets a withdrawn Proposal in an Update; approving one is refused as `proposal moved on`, and declining one changes nothing.
 
+## Forecasts
+
+Each Goal Event's Forecast, how it will likely go today and on its day, which the [Training Engine](../../engine/README.md#forecasting-a-goal-event) works out, is kept current so the phone shows it with no signal and the Coach explains it from the same numbers.
+
+- **Worked out off the request.** `updateForecasts` works out the Forecast of each Goal Event not yet past on the Athlete's today, from their Thresholds, their Activities of the last 252 days, the approved Season Plan and how closely they followed it, and keeps it as that week's.
+  The jobs Worker runs it for an `update forecasts` message, as the Athlete through `asRealAthlete`, recording the message handled in the same transaction.
+  Matching records one after every run, so a new Activity, a removed one and an approved Version, which matching always follows, each move it; so does measuring once it finds something new, since an easy run is told from a hard one, and a ride's power read, only then; so do a Goal Event added or changed and a Sync that finds the Thresholds changed.
+  The hourly run asks for one where the Athlete's day reached 04:00, as for matching, so a new day's is there by their morning, and the nightly run for every real Athlete with a Goal Event from two days before on, so it moves with the days to go even with no time zone.
+  Both ask only for an Athlete with no approved Season Plan, since they ask for matching for the others first, and matching asks for the Forecasts.
+  A message with a later one for the same Athlete still waiting does nothing, so a burst of Activities, an Import or a night's asks work them out once.
+  Working it out is a few reads and the engine, so it never runs on an Update or a Command.
+- **How closely the plan was followed.** The Workouts the approved Season Plan held in the four weeks before today, a Goal Event's race left out, as [`workoutsPlannedBetween`](#where-things-are) decides them day by day, and how many of them an Activity carried out or stood in for, through the training context's `workoutsDoneBetween`; none due leaves it out.
+- **One a week.** Working it out again in the same Monday-to-Sunday week replaces that week's, so the history keeps the last of each week and a Goal Event keeps one row for each week it was forecast, never one for each day.
+  Today is the Athlete's own, in the time zone their phone last sent, as for [Proposals](#proposals), and an Activity counts on the day it started there; with no time zone, on its UTC date, which a today furthest east never falls behind.
+  A Threshold set after the day, as seeding a past week finds, is left out of that day's.
+- **Replayable.** Each keeps the engine version and the input it was worked out from, field by field, with its Season Plan named by the Version, which never changes, so `forecastGoalEvent` gives the same Forecast again.
+  Only the Activities the engine counts are copied, and only those of the last 42 days keep what measuring found, the only ones whose measures it reads, so the input stays small and still gives the same Forecast.
+  Each week's row copies its own input, tens of kilobytes for a year of Activities; one input shared by the Athlete's Goal Events would save a row's worth only for an Athlete with several, at the cost of a second table to keep, grant and erase.
+- **Past or deleted.** A Goal Event whose day has passed keeps no Forecast: the next run deletes them.
+  Deleting a Goal Event deletes its Forecasts in the same transaction, and a run working them out holds the Goal Events until it commits, so one deleted meanwhile leaves none behind.
+- **In the Update.** `forecastsOf` answers each Goal Event's latest Forecast and how it stood at the end of each of the last 104 weeks, read without the inputs.
+  The API sends them on an Update's real last page only, as it does Race Weeks, each checked against the contract first.
+- **For the Coach.** Its `forecast` tool reads the same, with only how sure it was and the range on the day for each of the last 12 weeks, so it quotes the stored range rather than working one out, as [`coaching`](../coaching/README.md#tools) describes.
+- **Synthetic Athletes.** No job acts for one, so [seeding](../../simulation/README.md#in-the-local-environment) works theirs out on each start, today and on the same weekday of each of the 23 weeks before, from the season as stored then, so a screen has a history to draw.
+  A Goal Event one adds from the phone gets its Forecast at the next seeding.
+
 ## Sending a Command twice
 
 The app makes a Goal Event's ID, a UUIDv7, on the phone, so every Command names it, and one that arrives twice changes nothing the second time, even before the ledger answers it.
@@ -222,6 +249,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 - **Threshold Proposals.** `thresholdProposals` and `answerThresholdProposal`, in `app/threshold-proposals.ts`, with the ID, what an answer covers and the Workouts a Threshold sets in `domain/threshold-proposal.ts`.
 - **Missed Workouts.** `answerMissedWorkouts` and `answerOpenMissedWorkouts`, in `app/missed-workouts.ts`, which read them through the training context's `missedWorkoutsOf` and note a quiet skip through its `noteMissedWorkout`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
+- **Forecasts.** `updateForecasts`, in `app/forecasts.ts`, with the engine's input made in `domain/forecast.ts`, what it reads in `adapters/forecasts-postgres.ts`, and `forecastsOf`, the latest and the weekly history, in `queries/forecasts.ts`.
 - **Workouts.** `workoutsPlannedBetween` answers the days between two dates that an approved Season Plan covers, each with its Workouts, for [matching](../training/README.md#matching-activities-to-workouts) in the `training` context.
   The Version approved last decides every day from its first on, and no day after its last; a day before it keeps the Version that decided it then, so approving a Draft, which starts today, leaves the days before it as they were planned.
   The Training Engine names no Workout, so `keyedWorkoutsOf` gives each a key, its day and its place among that day's runs and rides, such as `2026-12-09/0`, a race by its Goal Event, `2026-12-09/race-{id}`, and strength by its place among that day's strength sessions, `2026-12-09/strength-0`.
@@ -231,13 +259,19 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 - **Tables.** `planning.goal_events`, in the context's own `planning` schema, under [row-level security](../../../README.md#row-level-security).
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API may read, add, change and delete a Goal Event, but never change its ID, Athlete or creation time.
-  No query across athletes reads Goal Events yet, so `trainwise_jobs` holds nothing on the table.
+  The nightly run's query across athletes reads, as `trainwise_jobs`, only a Goal Event's Athlete and date, to ask for [Forecasts](#forecasts).
 - **Season Plan tables.** `planning.season_plan_versions`, one row per Version, and `planning.season_plan_approvals`, one row per approval, keyed by the Version.
   The API may only read and add rows to either, never change or delete one, so a Version stays as it was made.
   An approval's foreign key names the Version and its Athlete together, since a foreign key check reads past row-level security.
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
   Erasing an account deletes the Athlete's rows from both as `trainwise_erasure`, approvals first because of that foreign key.
   `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
+- **Forecast table.** `planning.forecasts`, one row per Goal Event per week, keyed by the Athlete, the Goal Event and the week's Monday, with the day it was worked out for, the engine version, the input, the Version it read and the Forecast; a check keeps the day in its week.
+  The API may read, add and delete one, and replace a week's Forecast, its day, input and Version, but never change its Athlete, Goal Event or week.
+  Its Goal Event is a plain ID with no foreign key, so deleting one deletes its Forecasts in the open, under the same grants.
+  `trainwise_jobs` reads nothing of it.
+  Erasing an account deletes the Athlete's rows as `trainwise_erasure`.
+  Its input copies Thresholds and each Activity's day, duration, distance, Training Load and recent measures, so it holds personal data like a Version's.
 - **Pain Report table.** `planning.pain_reports`, one row per Pain Report; the API may only read and add one, never change or delete it, and no job reads it across athletes.
   Erasing an account deletes them as `trainwise_erasure`.
 - **Proposal tables.** `planning.proposals`, one row per Proposal, and `planning.proposal_answers`, one row per approval, decline or withdrawal, with the Version an approval made.
@@ -245,5 +279,5 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   Erasing an account deletes answers, then Proposals, before the Versions they name; `engine_input` copies the same personal data as a Version's.
 - **Threshold Proposal answer table.** `planning.threshold_proposal_answers`, one row per answer, with the Threshold, the values, the day of its newest evidence, the engine version and the input it was worked out from, so the decision can be replayed; the API may only read and add one, and no job reads it across athletes.
   Erasing an account deletes them as `trainwise_erasure`; `engine_input` copies the Thresholds and Zones and what measuring found in the Activities.
-- **Entry points.** `index.ts` exports `planningCommands`, its Command handlers, `reportPain`, `answerMissedWorkouts`, `answerOpenMissedWorkouts`, `draftProposal`, `proposalsOf`, `recentPainReportsOf`, the last four weeks of Pain Reports that Updates carry to the phone, `thresholdProposalsOf`, `workoutOptionsOf`, `lastPageOf` and `raceWeekNear`, `redraftSeasonPlan` for the jobs Worker, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Pain Report, Season Plan Version, Proposal, approval and answer to a Threshold Proposal of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
+- **Entry points.** `index.ts` exports `planningCommands`, its Command handlers, `reportPain`, `answerMissedWorkouts`, `answerOpenMissedWorkouts`, `draftProposal`, `proposalsOf`, `recentPainReportsOf`, the last four weeks of Pain Reports that Updates carry to the phone, `thresholdProposalsOf`, `workoutOptionsOf`, `lastPageOf` and `raceWeekNear`, `redraftSeasonPlan` and `updateForecasts` for the jobs Worker, `forecastsOf`, `athletesWithGoalEventsFrom`, `goalEventsOf`, `currentSeasonPlanOf`, `seasonPlansOf`, the current Season Plan with when it was approved and the newest Draft, which Updates carry to the phone, `workoutsPlannedBetween`, `workoutIdOf`, the `GoalEvent` and `SeasonPlanVersion` types, and `planningEraser`, which deletes every Goal Event, Forecast, Pain Report, Season Plan Version, Proposal, approval and answer to a Threshold Proposal of an Athlete whose account is erased, as [erasing an account](../../erasure/README.md) describes.
 - **Tests.** `app/season-plans.spec.ts` covers drafting, drafting again and every refusal with an in-memory adapter, and `app/proposals.spec.ts` the same for Proposals, `app/workout-options.spec.ts` the Workout Options and choosing one, `app/pain.spec.ts` Pain Reports, `app/threshold-proposals.spec.ts` answering a Threshold Proposal and asking again, `app/missed-workouts.spec.ts` Missed Workouts, and `domain/proposal.spec.ts` the keys and days changes keep; `row-level-security.integration.spec.ts` covers the tables and `season-plans.integration.spec.ts` their order; `tests/scenarios/proposals.integration.spec.ts` approving, refusing and reading a Proposal through the API; `tests/scenarios/workout-options.integration.spec.ts` reading and choosing a Workout Option; `tests/scenarios/race-week.integration.spec.ts` a Race Week reaching the phone; `tests/scenarios/pain.integration.spec.ts` reporting pain; `tests/scenarios/threshold-proposals.integration.spec.ts` proposing, approving and declining a Threshold for the rising and steady Synthetic Athletes; `tests/scenarios/missed-workouts.integration.spec.ts` withdrawing a Proposal once its Workout is no longer missed; `tests/scenarios/season-plan-*.integration.spec.ts` cover the Commands, replaying a stored Version, setting up a first Season Plan, a Draft after time off changes, the delay, delivering a message twice or after a later one died, and Synthetic Athletes, with their helpers in `tests/season-plans.ts`.

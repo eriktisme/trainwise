@@ -6,11 +6,13 @@ import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { askCoach, calling } from '@/tests/coach'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 import { inDays } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 const USERS = syntheticUsers(undefined)
 let environment: TestEnvironment
+let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
@@ -18,6 +20,7 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
   const worker = await connect(database.workerUrl)
   const jobs = await connect(database.jobsUrl, { login: 'jobs' })
   try {
@@ -48,6 +51,48 @@ describe('the Coach, for each Synthetic Athlete', () => {
       expect(workouts.length).toBeGreaterThan(0)
       for (const workout of workouts)
         expect(workout.reasons.length).toBeGreaterThan(0)
+    }
+  )
+
+  it.each(Object.entries(USERS))(
+    'reads the stored range and how sure it is of each Goal Event ahead, for %s',
+    async (_key, userId) => {
+      const { answer } = await askCoach(
+        environment,
+        clerk,
+        userId,
+        calling({ name: 'forecast', input: {} })
+      )
+      const stored = await asOwner(
+        ownerUrl,
+        `select distinct on (f.goal_event_id) f.goal_event_id as id, f.forecast
+         from planning.forecasts f join athletes.athletes a on a.id = f.athlete_id
+         where a.user_id = $1 order by f.goal_event_id, f.day desc`,
+        [userId]
+      )
+
+      const read = (
+        JSON.parse(answer) as {
+          goalEvent: { id: string }
+          confidence: string
+          today?: unknown
+          onTheDay?: unknown
+        }[]
+      ).map(({ goalEvent, confidence, today, onTheDay }) => ({
+        id: goalEvent.id,
+        confidence,
+        today,
+        onTheDay,
+      }))
+      expect(stored.length).toBeGreaterThan(0)
+      expect(read.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual(
+        stored.map(({ id, forecast }) => ({
+          id,
+          confidence: forecast.confidence,
+          today: forecast.today,
+          onTheDay: forecast.onTheDay,
+        }))
+      )
     }
   )
 })

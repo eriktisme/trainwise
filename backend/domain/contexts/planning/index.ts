@@ -16,6 +16,7 @@ import type { Reason, SeasonPlan } from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import {
+  forecasts,
   goalEvents,
   painReports,
   proposalAnswers,
@@ -31,6 +32,7 @@ import type {
   SeasonPlanPorts,
   ThresholdProposalPorts,
 } from './app/ports'
+import * as forecastCases from './app/forecasts'
 import * as useCases from './app/goal-events'
 import * as missedCases from './app/missed-workouts'
 import type { MissedWorkoutsAnswered } from './app/missed-workouts'
@@ -43,6 +45,11 @@ import * as thresholdProposalCases from './app/threshold-proposals'
 import * as raceWeekCases from './app/race-weeks'
 import * as workoutOptionCases from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
+import {
+  forecastSourcesOf,
+  heldGoalEventsOf,
+  postgresAthletesForecasts,
+} from './adapters/forecasts-postgres'
 import { planInputOf } from './adapters/plan-input'
 import { postgresAthletesPainReports } from './adapters/pain-postgres'
 import { postgresAthletesGoalEvents } from './adapters/postgres'
@@ -53,6 +60,7 @@ import {
   thresholdsInputOf,
 } from './adapters/threshold-proposals-postgres'
 import type { PainArea, PainSeverity } from './domain/pain'
+import { forecastsOf as storedForecastsOf } from './queries/forecasts'
 import type { WorkoutChange } from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
@@ -82,7 +90,8 @@ export type { PainEased } from './app/pain'
 export type { PainArea, PainSeverity } from './domain/pain'
 export { proposalIdOf as painProposalIdOf } from './domain/pain'
 export type { Proposal, WorkoutChange } from './domain/proposal'
-export { goalEventsOf } from './queries/goal-events'
+export { athletesWithGoalEventsFrom, goalEventsOf } from './queries/goal-events'
+export type { ForecastWeek, GoalEventForecast } from './queries/forecasts'
 
 /** The Athlete's today, in the time zone their phone last sent. */
 export const todayOf = async (athlete: AthleteScope): Promise<string> =>
@@ -106,6 +115,29 @@ export {
   plannedDaysOf,
   workoutIdOf,
 } from './domain/workouts'
+
+/**
+ * Works out each Goal Event's Forecast today and keeps it as today's, and
+ * deletes those of any Goal Event past; given `weeksBefore`, also on the
+ * same weekday of as many weeks before, as seeding does for a history.
+ */
+export const updateForecasts = (
+  athlete: AthleteScope,
+  options?: { readonly weeksBefore?: number }
+): Promise<number> =>
+  forecastCases.updateForecasts(
+    {
+      forecasts: postgresAthletesForecasts(athlete),
+      goalEvents: () => heldGoalEventsOf(athlete),
+      today: () => todayOf(athlete),
+      sourcesFor: forecastSourcesOf(athlete),
+    },
+    options
+  )
+
+/** Each Goal Event's latest stored Forecast and its weekly history, soonest Goal Event first, as the Update and the Coach read them. */
+export const forecastsOf = async (athlete: AthleteScope) =>
+  storedForecastsOf(athlete, await todayOf(athlete))
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),
@@ -360,8 +392,9 @@ export const {
   chooseWorkoutOption,
 } = planningCommands
 
-/** Deletes every Goal Event, Pain Report, Season Plan, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
+/** Deletes every Goal Event and its Forecasts, Pain Report, Season Plan, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
 export const planningEraser = eraserOf(
+  forecasts,
   goalEvents,
   painReports,
   thresholdProposalAnswers,
