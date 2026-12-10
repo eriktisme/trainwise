@@ -512,12 +512,13 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
 Home is what an Athlete sees first: today's Workout and why it is planned, once there is a Season Plan, from boards Main and A-HomeLarge on the design canvas, and the training they have done, from board A-HomePhase1.
 Under the title, the date and when the phone last updated, the notices about changes and the Intervals.icu row, it has, in order:
 
-1. **Today**, from the current Season Plan, as described below.
-2. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
-3. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, and marks each day done, missed, planned or rest.
-4. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
-5. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
-6. **Recent activities**: every Activity, newest first, each opening its own screen.
+1. **Race week**: in the Race Week of an A or B Goal Event, the card that leads to it, as [Race week](#race-week) describes.
+2. **Today**, from the current Season Plan, as described below.
+3. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
+4. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, and marks each day done, missed, planned or rest.
+5. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
+6. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
+7. **Recent activities**: every Activity, newest first, each opening its own screen.
 
 ### Today
 
@@ -562,6 +563,24 @@ Answering "it hurt" to [the question after an Activity](#the-question-after-an-a
   Once an Update brings no Proposal for it, it says none came and to keep to the advice whatever the plan shows, never that nothing needs to change, since the phone cannot tell nothing to ease from a plan that could not be changed; with no plan, it says the next plan keeps to it.
 
 `maestro/pain.yaml` reports pain from Home and reads the answer.
+
+### Race week
+
+In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card above Today that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the [Race Week canvas](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp), which replaced the older RaceWeek board.
+It holds, in race order, the Pacing Plan, the Taper's Workouts left, each opening its own screen, and the Fuelling Checklist; on the day itself the Taper is done, so the pacing and the race morning's steps lead.
+It reads only the phone, so it opens with no signal.
+
+- **The days to go** are counted on the phone from the Goal Event's date, by `daysToGo` in `src/race-week/race-week.ts`, not taken from the Update, and a Race Week whose day has passed is hidden before the next Update drops it.
+- **The Pacing Plan** shows one Target at a time, minimum or stretch, chosen in the route's `target` so it needs no state; `describePacing` in `src/race-week/pacing.ts` words a run's steady pace, finish and splits, a ride's most effort each hour, and the Zone each sits in with the kind of Zone it counts in.
+  The splits are rows VoiceOver reads one at a time, in order.
+- **Pain on the day** asks whether the Athlete still races before any pacing shows, and then shows the minimum Target only.
+  "Not racing this time" opens the Goal Event to change or remove it.
+  The answer is kept on the phone in `race_answers`, by Goal Event and Pain Report, so a new report asks again; it is not a Command.
+- **The Fuelling Checklist** is worded by `fuellingChecklist` in `src/race-week/fuelling.ts`, which skips a step it has no words for, and says it is general guidance, not medical or dietary advice.
+  Its ticks are kept in `fuelling_ticks` on the phone only, since they matter for one week and are not training data, and an Update that no longer carries a Race Week forgets its ticks and answers.
+- **The forecast** stays off the screen until the app receives one.
+
+`maestro/race-week.yaml` walks it signed in as `rising`, whose 10 km is always within the week.
 
 ## The Coach
 

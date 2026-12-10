@@ -1,0 +1,76 @@
+# An Athlete in Race Week opens it from Home, reads the pacing plan and the taper, ticks a fuelling step, and finds the tick still there after closing the app.
+# Run it signed in as an Athlete with a Goal Event within 7 days, such as the Synthetic Athlete `rising` named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-race-week
+    timeout: 60000
+- takeScreenshot: race-week-home-${THEME || 'default'}
+- tapOn:
+    id: home-race-week
+- extendedWaitUntil:
+    visible:
+      id: race-week
+    timeout: 5000
+- assertVisible:
+    id: race-countdown
+- takeScreenshot: race-week-top-${THEME || 'default'}
+# Under pain the question comes before any pacing; answering it shows the minimum Target's plan.
+- runFlow:
+    when:
+      visible:
+        id: race-pain
+    commands:
+      - tapOn:
+          id: race-still-racing
+- assertVisible:
+    id: race-pacing
+- scrollUntilVisible:
+    element:
+      id: race-taper
+- takeScreenshot: race-week-taper-${THEME || 'default'}
+# The Taper's Workouts open their own screen, and come back.
+- runFlow:
+    when:
+      visible:
+        id: race-taper-workout
+    commands:
+      - tapOn:
+          id: race-taper-workout
+          index: 0
+      - extendedWaitUntil:
+          visible: Back to Race week
+          timeout: 5000
+      - tapOn: Back to Race week
+# A tick is kept on the phone, so it survives closing the app.
+- scrollUntilVisible:
+    element:
+      id: race-fuel-breakfast
+- runFlow:
+    when:
+      notVisible:
+        id: race-fuel-breakfast
+        checked: true
+    commands:
+      - tapOn:
+          id: race-fuel-breakfast
+- assertVisible:
+    id: race-fuel-breakfast
+    checked: true
+- takeScreenshot: race-week-fuelling-${THEME || 'default'}
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-race-week
+    timeout: 30000
+- tapOn:
+    id: home-race-week
+- scrollUntilVisible:
+    element:
+      id: race-fuel-breakfast
+- assertVisible:
+    id: race-fuel-breakfast
+    checked: true
