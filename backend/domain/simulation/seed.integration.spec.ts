@@ -177,6 +177,34 @@ describe('seeding the Synthetic Athletes', () => {
     )
   })
 
+  it('gives a Synthetic Athlete a Goal Event again once it alone has passed, and leaves the rest where they are', async () => {
+    const users = syntheticUsers(
+      'two-event=user_one_passed_1,novice=user_one_passed_2,time-crunched=user_one_passed_3,rising=user_one_passed_4'
+    )
+    await seed(users)
+    const before = await goalEventsOf(Object.values(users))
+
+    // After rising's 10 km, 5 days out, and before every other Goal Event.
+    await seedSyntheticAthletes({ worker: connection, jobs }, users, {
+      seed: SEED,
+      endsOn: later(10),
+    })
+
+    const after = await goalEventsOf(Object.values(users))
+    const fresh = after.filter(({ id }) => !before.some((old) => old.id === id))
+    expect(after).toEqual(expect.arrayContaining(before))
+    expect(fresh).toEqual([
+      {
+        user_id: 'user_one_passed_4',
+        id: expect.any(String),
+        name: 'Club 10 km',
+        date: later(15).toISOString().slice(0, 10),
+      },
+    ])
+    const [rising] = await plansOf(['user_one_passed_4'])
+    expect(rising).toMatchObject({ versions: 2, approved: 2 })
+  })
+
   it('gives a Synthetic Athlete whose Goal Events have all passed new ones, and a Season Plan built towards them', async () => {
     const users = syntheticUsers(
       'two-event=user_passed_1,novice=user_passed_2,time-crunched=user_passed_3,rising=user_passed_4'

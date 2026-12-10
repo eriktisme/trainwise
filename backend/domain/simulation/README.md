@@ -18,7 +18,7 @@ It is the first part of the simulation laboratory the [product brief](../../../P
 
 Their numbers and Goal Events are invented.
 Each Goal Event is held a set number of days after the day seeding starts, the same number as in the Athlete's [golden scenario](../engine/README.md#golden-scenarios), so the two stay alike.
-`rising`, which has no golden plan, holds the two that screens need most: one 5 days after the start that seeds them, for race week, and another 12 weeks away; the two-event sportive, about seven months away, is the far one.
+`rising`, which has no golden plan, holds the two that screens need most: one 5 days after the start that seeds them, given again whenever it has passed, for race week, and another 12 weeks away; the two-event sportive, about seven months away, is the far one.
 
 ## A season
 
@@ -53,8 +53,8 @@ Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_
 `seedSyntheticAthletes` writes through the athletes and training contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
 It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
 
-On every start, a Synthetic Athlete with no Goal Event on or after the start's day gets the Goal Events of their roster entry, with their Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command, and a new approved Season Plan built towards them.
-So a fresh database gets them, and so does one seeded before they existed or whose Goal Events have all passed; a Goal Event still ahead never moves.
+On every start, a Synthetic Athlete gets each Goal Event of their roster entry that has none of its name on or after the start's day, with its Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command, and then a new approved Season Plan built towards them.
+So a fresh database gets them all, one seeded before they existed gets them too, and a Goal Event that has passed comes back on its own, such as `rising`'s 10 km, so there is always a race within the week; a Goal Event still ahead never moves.
 Each is dated from the start's day, in UTC, or from today when a spec seeds a season that ended earlier, so one is always ahead.
 Its ID comes from the User, the roster entry, its name and its date, never from the day seeding runs, so seeding again never adds a second copy.
 

@@ -110,9 +110,9 @@ export const goalEventsFor = (
   })
 
 /*
- * Gives a Synthetic Athlete their Availability, their Goal Events whenever
- * none is ahead of `today`, and an approved Season Plan built towards them.
- * A Goal Event still ahead never moves. The jobs Worker never drafts for a
+ * Gives a Synthetic Athlete their Availability, again each roster Goal Event
+ * with none of its name ahead of `today`, and an approved Season Plan built
+ * towards them. A Goal Event still ahead never moves. The jobs Worker never drafts for a
  * Synthetic Athlete, so seeding is the one way they get a plan.
  */
 export const draftSyntheticSeason = async (
@@ -123,19 +123,25 @@ export const draftSyntheticSeason = async (
 ): Promise<void> => {
   if ((await availabilityOf(athlete)) === undefined)
     await setAvailability(athlete, synthetic.availability)
-  const ahead = (await goalEventsOf(athlete)).some(({ date }) => date >= today)
-  if (!ahead)
-    for (const event of goalEventsFor(synthetic, userId, today)) {
-      const answer = await addGoalEvent(athlete, event, {
-        id: event.id,
-        createdAt: new Date(`${today}T12:00:00Z`),
-      })
-      if (answer.status === 'refused')
-        throw new Error(
-          `The ${synthetic.key} Goal Event ${event.name} was refused: ${answer.reason}.`
-        )
-    }
-  if (ahead && (await currentSeasonPlanOf(athlete)) !== null) return
+  const ahead = new Set(
+    (await goalEventsOf(athlete))
+      .filter(({ date }) => date >= today)
+      .map(({ name }) => name)
+  )
+  const due = goalEventsFor(synthetic, userId, today).filter(
+    ({ name }) => !ahead.has(name)
+  )
+  for (const event of due) {
+    const answer = await addGoalEvent(athlete, event, {
+      id: event.id,
+      createdAt: new Date(`${today}T12:00:00Z`),
+    })
+    if (answer.status === 'refused')
+      throw new Error(
+        `The ${synthetic.key} Goal Event ${event.name} was refused: ${answer.reason}.`
+      )
+  }
+  if (due.length === 0 && (await currentSeasonPlanOf(athlete)) !== null) return
   const id = uuidv7()
   const drafted = await draftSeasonPlan(athlete, { id, startsOn: today })
   const approved = await approveSeasonPlan(athlete, { id })
