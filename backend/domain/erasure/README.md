@@ -57,15 +57,16 @@ A User can also be deleted outside the app, in Clerk's dashboard or through its 
 Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/clerk`, which `workers/api/src/edge.ts` serves without a session.
 
 1. **The signature.** `clerkWebhookOf` checks the webhook's Svix signature with `CLERK_WEBHOOK_SIGNING_SECRET`, and refuses with 401 one that does not match, has none, or was signed more than five minutes from now, so a captured webhook cannot be sent again later.
-   With no secret set, every webhook is refused, and any other event answers 200 and does nothing.
-2. **The rows.** The API then takes the same steps 1 to 3 as `DELETE /v1/me`, for the User the event names: it finds their Athlete without making one, revokes the token and deletes every row in the jobs Worker, and remembers the User in `athletes.erased_users`.
-   It skips step 4, since Clerk has already deleted the User.
-3. **The answer.** Svix sends a webhook again, over about a day, until it answers 2xx.
-   So while Intervals.icu is unavailable, or rows are left, the API answers 503 and the next delivery finishes it.
-   A User with no Athlete, one already erased through Delete my account, or the same webhook delivered twice answers 200 and changes nothing.
-   A Synthetic Athlete's User answers 200 and keeps the Athlete, as `DELETE /v1/me` refuses to erase one.
+   A missing secret, or one not shaped as Clerk's `whsec_` secrets are, answers 500, logs `webhook failed` and reports `ClerkWebhookSecretMalformed` to Sentry, so it is not mistaken for a bad signature; Svix keeps trying until it is fixed.
+   Any other event answers 200 and does nothing.
+2. **The ask.** In one transaction, the API finds the User's Athlete, without making one, and records an `erase account` message for it, named after the Athlete, so a second delivery records nothing new, and answers 200.
+   A User with no Athlete, such as one already erased through Delete my account, answers 200 and logs `erasure skipped`.
+   A Synthetic Athlete's User answers 200 and records nothing, as `DELETE /v1/me` refuses to erase one.
+3. **The erasure.** The jobs Worker takes steps 2 and 3 above for that Athlete, and skips step 4, since Clerk has already deleted the User.
+   While Intervals.icu is unavailable it throws `RetryLater`, so the queue tries again for about a day, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
+   If Intervals.icu stays unavailable longer than that, the message is set aside as dead and reported to Sentry as `MessageDeadLettered`, `erase account`, and clearing its `relayed_at` and `dead_at` sends it again.
 
-If every delivery fails, Clerk's dashboard lists the message as failed under Webhooks, and replaying it there erases the Athlete.
+The webhook does not wait for the erasure, since Svix gives up on an endpoint that keeps failing, and a message in the outbox is retried and reported by TrainWise itself.
 
 ## What is guaranteed
 

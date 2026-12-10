@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { LOCAL_CLERK_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { signedClerkWebhook } from '@/tests/clerk'
@@ -41,6 +41,10 @@ describe('deleting a User at Clerk', () => {
 })
 
 describe('reading a Clerk webhook', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   const USER_DELETED = {
     type: 'user.deleted',
     data: { object: 'user', id: 'user_gone', deleted: true },
@@ -91,7 +95,18 @@ describe('reading a Clerk webhook', () => {
 
     for (const request of [other, changed, unsigned, stale])
       expect(await read(request)).toEqual({ outcome: 'refused' })
-    expect(await read(signed, '')).toEqual({ outcome: 'refused' })
+  })
+
+  it('tells a missing or malformed secret apart from a bad signature', async () => {
+    // Clerk's own fallback reads this, so a missing secret must not quietly use it.
+    vi.stubEnv('CLERK_WEBHOOK_SIGNING_SECRET', LOCAL_CLERK_WEBHOOK_SECRET)
+    const signed = await signedClerkWebhook(
+      LOCAL_CLERK_WEBHOOK_SECRET,
+      USER_DELETED
+    )
+
+    for (const secret of ['', 'whsec_', 'sk_live_not-a-signing-secret'])
+      expect(await read(signed, secret)).toEqual({ outcome: 'misconfigured' })
   })
 
   it('ignores any other event', async () => {

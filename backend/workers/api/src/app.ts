@@ -81,9 +81,10 @@ import {
   type Connection as DatabaseConnection,
 } from '@/domain/db/connection'
 import type { Erasure } from '@/domain/erasure'
-import { recordMessage } from '@/domain/outbox'
+import { messageIdFor, recordMessage } from '@/domain/outbox'
 import {
   ClerkRefused,
+  ClerkWebhookSecretMalformed,
   clerkWebhookOf,
   deleteClerkUser,
 } from '@/domain/platform/clerk'
@@ -132,9 +133,7 @@ const databaseUrlOf = (env: ApiEnv): string => {
 
 export const app = new Hono<{ Bindings: ApiEnv }>()
 
-type Api = { Bindings: ApiEnv }
-
-type V1 = Api & { Variables: { session: Session } }
+type V1 = { Bindings: ApiEnv; Variables: { session: Session } }
 
 /*
  * Everything under /v1 belongs to a signed-in person. A request without a
@@ -219,7 +218,7 @@ const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 const coachBudget = withinBudget('COACH_LIMIT')
 
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
-const nudgeRelay = <E extends Api>(c: Context<E>): void => {
+const nudgeRelay = <E extends { Bindings: ApiEnv }>(c: Context<E>): void => {
   c.executionCtx.waitUntil(
     c.env.JOBS.relay().then(
       () => {},
@@ -238,8 +237,8 @@ const nudgeRelay = <E extends Api>(c: Context<E>): void => {
   )
 }
 
-const withConnection = async <T, E extends Api>(
-  c: Context<E>,
+const withConnection = async <T>(
+  c: Context<V1>,
   work: (connection: DatabaseConnection) => Promise<T>
 ): Promise<T> => {
   const connection = await connect(databaseUrlOf(c.env), {
@@ -279,7 +278,7 @@ v1.get('/me', async (c) => {
   )
 })
 
-const unavailable = <E extends Api>(c: Context<E>, retryAfterSeconds: number) =>
+const unavailable = (c: Context<V1>, retryAfterSeconds: number) =>
   c.json(ErasureRefusal.parse({ error: 'unavailable' }), 503, {
     'Retry-After': String(retryAfterSeconds),
   })
@@ -287,57 +286,36 @@ const unavailable = <E extends Api>(c: Context<E>, retryAfterSeconds: number) =>
 // Clerk gave no Retry-After, so the Athlete is asked to try again after a minute.
 const CLERK_RETRY_AFTER_SECONDS = 60
 
-type RowsErasure =
-  | { readonly outcome: 'erased' | 'synthetic athlete' }
-  | { readonly outcome: 'unavailable'; readonly retryAfterSeconds: number }
-
-/*
- * Revokes the User's tokens and deletes every row of theirs in the jobs
- * Worker. It never makes an Athlete, so a User with none, or one already
- * erased, counts as erased, and a retry after the rows are gone goes on.
- */
-const eraseRowsOf = async <E extends Api>(
-  c: Context<E>,
-  userId: string
-): Promise<RowsErasure> => {
-  const athleteNow = () =>
-    withConnection(c, (connection) => connection.asUser(userId, athleteOfUser))
-  const athlete = await athleteNow()
-  if (athlete?.synthetic === true) return { outcome: 'synthetic athlete' }
-  if (athlete === undefined) return { outcome: 'erased' }
-  const erasure = await c.env.ERASURE.erase(athlete.id, userId)
-  if (erasure.outcome === 'unavailable') {
-    log({
-      service: SERVICE,
-      event: 'erasure delayed',
-      reason: 'intervals unavailable',
-    })
-    return erasure
-  }
-  // Deleting the User at Clerk cannot be undone, so it waits until nothing of theirs is left here.
-  if ((await athleteNow()) !== undefined) {
-    log({ service: SERVICE, event: 'erasure delayed', reason: 'rows left' })
-    return {
-      outcome: 'unavailable',
-      retryAfterSeconds: CLERK_RETRY_AFTER_SECONDS,
-    }
-  }
-  return { outcome: 'erased' }
-}
-
 /*
  * Erases the signed-in person's account, as domain/erasure/README.md
  * describes: the token is revoked and every row deleted in the jobs Worker,
  * then the User is deleted at Clerk. Each step done twice changes nothing,
- * so after any failure the same request finishes it.
+ * so after any failure the same request finishes it. It never makes an
+ * Athlete, so a retry after the rows are gone goes straight to Clerk.
  */
 v1.delete('/me', intervalsBudget, async (c) => {
   const userId = c.var.session.userId
-  const rows = await eraseRowsOf(c, userId)
-  if (rows.outcome === 'synthetic athlete')
+  const athleteNow = () =>
+    withConnection(c, (connection) => connection.asUser(userId, athleteOfUser))
+  const athlete = await athleteNow()
+  if (athlete?.synthetic === true)
     return c.json(ErasureRefusal.parse({ error: 'synthetic athlete' }), 403)
-  if (rows.outcome === 'unavailable')
-    return unavailable(c, rows.retryAfterSeconds)
+  if (athlete !== undefined) {
+    const erasure = await c.env.ERASURE.erase(athlete.id, userId)
+    if (erasure.outcome === 'unavailable') {
+      log({
+        service: SERVICE,
+        event: 'erasure delayed',
+        reason: 'intervals unavailable',
+      })
+      return unavailable(c, erasure.retryAfterSeconds)
+    }
+    // Deleting the User at Clerk cannot be undone, so it waits until nothing of theirs is left here.
+    if ((await athleteNow()) !== undefined) {
+      log({ service: SERVICE, event: 'erasure delayed', reason: 'rows left' })
+      return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
+    }
+  }
   const clerk = await deleteClerkUser(
     { apiUrl: c.env.CLERK_API_URL, secretKey: c.env.CLERK_SECRET_KEY },
     userId
@@ -854,30 +832,70 @@ app.post('/providers/intervals/webhook', async (c) => {
 })
 
 /*
+ * Asks the jobs Worker to erase the account of a User deleted at Clerk, in
+ * one transaction with finding their Athlete. The message is named after the
+ * Athlete, so asking twice records it once.
+ */
+const askToErase = async (
+  c: Context<{ Bindings: ApiEnv }>,
+  userId: string
+): Promise<'asked' | 'nothing to erase' | 'synthetic athlete'> => {
+  const connection = await connect(databaseUrlOf(c.env), {
+    relay: () => nudgeRelay(c),
+  })
+  try {
+    return await connection.asUser(userId, async (user) => {
+      const athlete = await athleteOfUser(user)
+      if (athlete === undefined) return 'nothing to erase'
+      if (athlete.synthetic) return 'synthetic athlete'
+      await recordMessage(user.forAthlete(athlete.id), {
+        type: 'erase account',
+        payload: { userId },
+        id: messageIdFor(`erase-account:${athlete.id}`),
+      })
+      return 'asked'
+    })
+  } finally {
+    await connection.close()
+  }
+}
+
+/*
  * Clerk's webhooks, through Svix: a User deleted outside the app, such as in
- * Clerk's dashboard, is erased as Delete my account erases one, without the
- * last step, since Clerk has already deleted them. Any answer but 2xx makes
- * Svix send it again later, so a 503 is the retry, and a User with no Athlete
- * left answers 200, so a second delivery changes nothing.
+ * Clerk's dashboard, is erased as Delete my account erases one, without
+ * deleting them at Clerk, which already has. The jobs Worker erases them from
+ * the outbox, retrying while Intervals.icu is unavailable, so the webhook
+ * answers once that is asked for, and a second delivery changes nothing.
  */
 app.post('/webhooks/clerk', async (c) => {
   const webhook = await clerkWebhookOf(
     c.req.raw,
     c.env.CLERK_WEBHOOK_SIGNING_SECRET
   )
+  if (webhook.outcome === 'misconfigured') {
+    // Every webhook fails until someone sets the right secret, so it is reported, and Svix keeps trying.
+    log({
+      service: SERVICE,
+      event: 'webhook failed',
+      reason: 'secret malformed',
+    })
+    Sentry.captureException(new ClerkWebhookSecretMalformed(), {
+      contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+    })
+    return c.json({ error: 'internal' }, 500)
+  }
   if (webhook.outcome === 'refused') {
     log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
     return c.json({ error: 'unauthorized' }, 401)
   }
   if (webhook.outcome === 'ignored') return c.json({ received: true })
-  const rows = await eraseRowsOf(c, webhook.userId)
-  if (rows.outcome === 'unavailable')
-    return unavailable(c, rows.retryAfterSeconds)
+  const asked = await askToErase(c, webhook.userId)
   // A Synthetic Athlete is seeded for demos, so it is kept, as Delete my account keeps it.
-  if (rows.outcome === 'synthetic athlete')
-    log({ service: SERVICE, event: 'erasure skipped', reason: rows.outcome })
-  else
-    log({ service: SERVICE, event: 'account erased', reason: 'clerk deleted' })
+  log({
+    service: SERVICE,
+    event: asked === 'asked' ? 'erasure asked' : 'erasure skipped',
+    reason: asked === 'asked' ? 'clerk deleted' : asked,
+  })
   return c.json({ received: true })
 })
 

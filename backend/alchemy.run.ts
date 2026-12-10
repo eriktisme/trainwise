@@ -213,6 +213,8 @@ export default Alchemy.Stack(
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
+        // The longest a retry waits, which is the queue's own 12 hours; locally 2 seconds, for the tests.
+        RETRY_DELAY_CAP_SECONDS: '43200',
       },
     })
 

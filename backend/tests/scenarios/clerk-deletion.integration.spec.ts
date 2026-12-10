@@ -1,15 +1,18 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { addSyntheticAthlete } from '@/domain/contexts/athletes'
+import { connect } from '@/domain/db/connection'
 import { localClerk, signedClerkWebhook } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { LOCAL_CLERK_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
-import { asOwner, leaseFreed } from '@/tests/jobs'
+import { asOwner, leaseFreed, waitForRows } from '@/tests/jobs'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
+let workerUrl: string
 let athletes: ReturnType<typeof importing>
 
 beforeAll(async () => {
@@ -17,7 +20,7 @@ beforeAll(async () => {
     without: [],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
-  ;({ ownerUrl } = await migratedDatabase(environment))
+  ;({ ownerUrl, workerUrl } = await migratedDatabase(environment))
   athletes = importing(environment, clerk)
   await athletes.fake('/_fake/history', { count: 3 })
 })
@@ -39,11 +42,12 @@ const athleteOf = (userId: string) =>
     userId,
   ])
 
-const connectionOf = (athleteId: string) =>
-  asOwner(
+// The jobs Worker erases from the outbox, so the erasure is done once the User is remembered.
+const erased = (userId: string) =>
+  waitForRows(
     ownerUrl,
-    'select provider from providers.connections where athlete_id = $1',
-    [athleteId]
+    `select user_id from athletes.erased_users where user_id = '${userId}'`,
+    (rows) => rows.length === 1
   )
 
 // Connecting starts a run sending Workouts, and erasing while it holds the lease is put off for the lease's length.
@@ -54,42 +58,67 @@ const connected = async (userId: string) => {
   return connection
 }
 
+const tokens = async () =>
+  (await athletes.fake('/_fake/tokens')) as {
+    issued: string[]
+    revoked: string[]
+  }
+
 describe('a User deleted at Clerk', () => {
   it('is erased and remembered, is not deleted at Clerk again, and the same delivery again changes nothing', async () => {
-    const connection = await connected('user_deleted_at_clerk')
+    await connected('user_deleted_at_clerk')
     const signed = await userDeleted('user_deleted_at_clerk')
 
     const first = await deliver(signed)
+    await erased('user_deleted_at_clerk')
     const again = await deliver(signed)
 
     expect(first.status).toBe(200)
     expect(again.status).toBe(200)
     expect(await athleteOf('user_deleted_at_clerk')).toEqual([])
-    expect(await connectionOf(connection.athleteId)).toEqual([])
-    expect(
-      await asOwner(
-        ownerUrl,
-        'select user_id from athletes.erased_users where user_id = $1',
-        ['user_deleted_at_clerk']
-      )
-    ).toHaveLength(1)
     expect(await athletes.fake('/_fake/clerk/deleted')).toEqual({
       deleted: [],
     })
   })
 
-  it('is kept while Intervals.icu cannot revoke the token, so Svix sends it again', async () => {
-    const connection = await connected('user_deleted_while_down')
+  it('is erased once Intervals.icu answers again, with no second delivery', async () => {
+    await connected('user_deleted_while_down')
+    const issued = (await tokens()).issued.at(-1)
     await athletes.fake('/_fake/revocations/fail', { status: 503, times: 1 })
 
-    const first = await deliver(await userDeleted('user_deleted_while_down'))
-    const kept = await connectionOf(connection.athleteId)
-    const retried = await deliver(await userDeleted('user_deleted_while_down'))
+    const response = await deliver(await userDeleted('user_deleted_while_down'))
+    await erased('user_deleted_while_down')
 
-    expect(first.status).toBe(503)
-    expect(kept).toEqual([{ provider: 'intervals.icu' }])
-    expect(retried.status).toBe(200)
+    expect(response.status).toBe(200)
+    // The failure was met before the token was revoked.
+    expect(
+      await athletes.fake('/_fake/revocations/fail', { status: 503, times: 0 })
+    ).toEqual({ failing: 0 })
+    expect((await tokens()).revoked).toContain(issued)
     expect(await athleteOf('user_deleted_while_down')).toEqual([])
+  })
+
+  it('keeps a Synthetic Athlete, and answers so Svix stops sending', async () => {
+    const worker = await connect(workerUrl)
+    try {
+      await worker.asUser('user_synthetic_at_clerk', addSyntheticAthlete)
+    } finally {
+      await worker.close()
+    }
+
+    const response = await deliver(await userDeleted('user_synthetic_at_clerk'))
+
+    expect(response.status).toBe(200)
+    expect(await athleteOf('user_synthetic_at_clerk')).toHaveLength(1)
+    // Recorded before the answer, so none now means the jobs Worker is never asked.
+    expect(
+      await asOwner(
+        ownerUrl,
+        `select m.id from outbox.messages m join athletes.athletes a on a.id = m.athlete_id
+         where a.user_id = $1 and m.type = 'erase account'`,
+        ['user_synthetic_at_clerk']
+      )
+    ).toEqual([])
   })
 
   it('refuses a webhook whose signature does not match, and erases nothing', async () => {

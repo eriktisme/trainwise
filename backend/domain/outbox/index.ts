@@ -38,6 +38,7 @@ export const MESSAGE_TYPES = [
   'workout missed',
   'workout no longer missed',
   'answer missed workouts',
+  'erase account',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]

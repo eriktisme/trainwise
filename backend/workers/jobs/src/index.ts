@@ -225,6 +225,21 @@ const deliveriesOf = (
     deliverMissedWorkout(connection, message),
   'answer missed workouts': (connection, message) =>
     deliverMissedWorkout(connection, message),
+  // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
+  'erase account': async (connection, message) => {
+    const { userId } = message.payload
+    if (typeof userId !== 'string')
+      throw new MessageFailed('InvalidPayload', message.type)
+    const erasure = await eraseAthlete(
+      connection,
+      { athleteId: message.athleteId, userId },
+      importSettings(env),
+      intervalsBudget(env)
+    )
+    if (erasure.outcome === 'unavailable')
+      throw new RetryLater('IntervalsUnavailable', erasure.retryAfterSeconds)
+    return { delivered: 'handled', outcome: erasure.outcome }
+  },
 })
 
 const deliveryOf = (env: JobsEnv, type: string): Delivery | undefined => {
@@ -276,7 +291,12 @@ const deliver = async (
           })
           const next = afterFailure(error, message.attempts)
           if (next.then === 'retry')
-            message.retry({ delaySeconds: next.delaySeconds })
+            message.retry({
+              delaySeconds: Math.min(
+                next.delaySeconds,
+                Number(env.RETRY_DELAY_CAP_SECONDS)
+              ),
+            })
           else {
             await setAside(connection, message.body)
             message.ack()

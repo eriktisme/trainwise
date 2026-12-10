@@ -67,7 +67,8 @@
     "INTERVALS_URL": "",
     "HEVY_URL": "",
     "PROVIDER_TOKEN_KEY": "",
-    "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2"
+    "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2",
+    "RETRY_DELAY_CAP_SECONDS": "2"
   },
   "durable_objects": {
     "bindings": [
