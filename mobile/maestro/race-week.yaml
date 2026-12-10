@@ -64,10 +64,11 @@ appId: dev.trainwise.app
 - takeScreenshot: race-week-fuelling-${THEME || 'default'}
 - stopApp
 - launchApp
+# A development build loads its bundle again on a cold start, which can take a while.
 - extendedWaitUntil:
     visible:
       id: home-race-week
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: home-race-week
 - scrollUntilVisible:

@@ -7,8 +7,7 @@ const WORDS: Readonly<Record<string, (params: Params) => string | undefined>> =
   {
     'carbohydrate-days-before': ({ days = 2 }) =>
       `Eat more carbohydrate than usual for the ${days} days before`,
-    'meal-evening-before': () =>
-      'A familiar dinner, rich in carbohydrate, the evening before',
+    'meal-evening-before': () => 'A familiar dinner, rich in carbohydrate',
     breakfast: ({ hoursBefore = 3 }) =>
       `Breakfast about ${hoursBefore} hours before the start`,
     'drink-before': () => 'Drink with breakfast, then sip until the start',

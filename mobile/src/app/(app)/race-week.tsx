@@ -5,7 +5,7 @@ import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents, painReports, updateState } from '@/db/schema'
-import { formatLongDay } from '@/format/format'
+import { formatLongDay, keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { AREA_NAMES } from '@/pain/advice'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
@@ -143,12 +143,14 @@ export default function RaceWeekScreen() {
       workout,
       workout.goalEventId === null ? undefined : names.get(workout.goalEventId)
     ),
-    detail: [
-      formatLongDay(dateOf(workout.date), dateOf(today)),
-      workoutSummary(workout),
-    ]
-      .filter((part) => part !== '')
-      .join(' · '),
+    detail: keepTogether(
+      [
+        formatLongDay(dateOf(workout.date), dateOf(today)),
+        workoutSummary(workout),
+      ]
+        .filter((part) => part !== '')
+        .join(' · ')
+    ),
     onPress: () =>
       workout.kind === 'goal-event' || workout.id === undefined
         ? router.push({
