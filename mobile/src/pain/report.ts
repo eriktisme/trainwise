@@ -91,6 +91,16 @@ const namesPain = (payload: unknown, painId: string) =>
   'id' in payload &&
   payload.id === painId
 
+// "It hurt" carries its Pain Report, so it is sent as the answer to an Activity's question.
+const carriesPain = (name: string, payload: unknown, painId: string) =>
+  name === 'reportPain'
+    ? namesPain(payload, painId)
+    : name === 'answerActivityQuestion' &&
+      typeof payload === 'object' &&
+      payload !== null &&
+      'pain' in payload &&
+      namesPain(payload.pain, painId)
+
 /**
  * The Proposal names the Pain Report in its `pain-eased` reason. Once the
  * report has left the outbox, an Update has brought TrainWise's answer, so
@@ -111,8 +121,8 @@ export const comingDaysOf = ({
   )
   if (proposal !== undefined)
     return { state: 'arrived', proposalId: proposal.id }
-  const sending = outbox.find(
-    ({ name, payload }) => name === 'reportPain' && namesPain(payload, painId)
+  const sending = outbox.find(({ name, payload }) =>
+    carriesPain(name, payload, painId)
   )
   if (sending === undefined)
     return { state: hasPlan ? 'nothing to change' : 'no plan' }

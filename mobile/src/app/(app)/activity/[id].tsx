@@ -14,6 +14,7 @@ import {
   activitySource,
 } from '@/activities/detail'
 import { EffortForm } from '@/activities/effort-form'
+import { QuestionOnActivity } from '@/activities/question-card'
 import { ComparisonHeadline, StepByStep } from '@/activities/planned-vs-done'
 import {
   answeredAs,
@@ -200,6 +201,7 @@ export default function ActivityScreen() {
       {comparison === null ? null : (
         <ComparisonHeadline comparison={comparison} sport={activity.sport} />
       )}
+      {asking ? null : <QuestionOnActivity activity={activity} today={today} />}
       {match?.status === 'replaced' && comparison === null && !asking ? (
         <Text testID="comparison-pending" variant="caption">
           How it compared with the workout arrives with the next update.

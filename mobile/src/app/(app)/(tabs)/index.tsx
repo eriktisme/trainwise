@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, View } from 'react-native'
 
 import { AccountAvatar } from '@/account/account-avatar'
 import { describeActivity } from '@/activities/describe'
+import { HomeQuestion } from '@/activities/question-card'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -114,6 +115,7 @@ export default function Home() {
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />
+            <HomeQuestion activities={rows} today={today} />
             <TodayPlan plan={plan} today={day} trained={rows} />
             <ListRow
               testID="something-hurts"

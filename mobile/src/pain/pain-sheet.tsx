@@ -56,7 +56,14 @@ type PainEdit =
  * as closed choices, then what to do, at once and with no signal, and the
  * Proposal that eases the coming days once it arrives.
  */
-export function PainSheet({ from }: { readonly from: string }) {
+export function PainSheet({
+  from,
+  about,
+}: {
+  readonly from: string
+  /** The Activity whose question was answered "it hurt", which this report answers. */
+  readonly about?: { readonly id: string; readonly words: string }
+}) {
   const db = useDatabase()
   const [draft, edit] = useActionState(
     (current: PainDraft, change: PainEdit): PainDraft => {
@@ -67,7 +74,19 @@ export function PainSheet({ from }: { readonly from: string }) {
       if (reported === undefined) return { ...current, tried: true }
       const payload = { id: newId(), ...reported }
       const earlier = readPainReports(db)
-      saveChange(db, { name: 'reportPain', payload })
+      saveChange(
+        db,
+        about === undefined
+          ? { name: 'reportPain', payload }
+          : {
+              name: 'answerActivityQuestion',
+              payload: {
+                activityId: about.id,
+                answer: 'it-hurt',
+                pain: payload,
+              },
+            }
+      )
       const sent = { ...payload, reportedOn: dayOf(new Date()) }
       // Reporting pain is not a refusal, so it is the saved-form tap, never the warning.
       saved()
@@ -90,6 +109,11 @@ export function PainSheet({ from }: { readonly from: string }) {
   return (
     <View testID="pain-form" className="gap-6">
       <View className="gap-1">
+        {about === undefined ? null : (
+          <Text variant="caption" tone="foreground">
+            {about.words}
+          </Text>
+        )}
         <Text variant="title" accessibilityRole="header">
           Something hurts
         </Text>

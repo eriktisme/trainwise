@@ -4,9 +4,12 @@ import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
+import { forgetClosedAnswers } from '@/activities/question'
 import { NOTIFIER } from '@/notifications/notifier'
 import { tellOfProposals } from '@/notifications/proposals'
+import { tellOfQuestions } from '@/notifications/questions'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
+import { dayOf } from '@/plan/days'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
@@ -61,6 +64,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
         UpdatePage
       ),
   })
+  if (updated.ok) forgetClosedAnswers(db, dayOf(new Date()))
   if (sent.ok && updated.ok) caughtUp(db)
   // A failed send has already asked for a retry; a failed Update after a send that worked asks here.
   else if (
@@ -72,9 +76,10 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   followImport(db, updated)
   // Awaited, so a background sync the system wakes the app for posts before it ends; a failure here never fails the Update.
   if (updated.ok)
-    await tellOfProposals(db, NOTIFIER, new Date()).catch((error: unknown) =>
-      Sentry.captureException(error)
-    )
+    await Promise.all([
+      tellOfProposals(db, NOTIFIER, new Date()),
+      tellOfQuestions(db, NOTIFIER, new Date()),
+    ]).catch((error: unknown) => Sentry.captureException(error))
   return updated
 }
 

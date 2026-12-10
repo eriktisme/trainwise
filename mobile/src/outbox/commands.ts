@@ -1,10 +1,16 @@
-import type { Availability, ChooseSports, Interruption } from '@repo/contracts'
+import type {
+  Availability,
+  ChooseSports,
+  Interruption,
+  ReportPain,
+} from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
 import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
+import { setAnswer } from '@/activities/question'
 import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
 import { dayOf } from '@/plan/days'
 import { applyApprove } from '@/plan/rows'
@@ -63,6 +69,15 @@ const replaceInterruption = (tx: PhoneDatabase, interruption: Interruption) =>
     .where(eq(schema.interruptions.id, interruption.id))
     .run()
 
+// Kept for the advice on later pain; only the Training Engine eases it, so its Proposal arrives with an Update.
+// Dated when applied, as TrainWise dates it when it arrives, so a replay the next day can move it a day until confirmed.
+const reportPain = (tx: PhoneDatabase, report: ReportPain) => {
+  tx.insert(schema.painReports)
+    .values({ ...report, reportedOn: dayOf(new Date()) })
+    .onConflictDoNothing()
+    .run()
+}
+
 /**
  * What each Command does to the phone's own tables, next to its name in
  * `@repo/contracts`. Type-check fails while a Command has none, as the API's
@@ -108,22 +123,18 @@ export const COMMAND_APPLIES = {
   approveSeasonPlan: applyApprove,
   explainActivity: applyExplain,
   rateEffort: applyRateEffort,
-  // Nothing on the phone shows a question yet, so its answer arrives with an Update.
-  answerActivityQuestion: () => undefined,
+  // "It hurt" carries a Pain Report, kept as `reportPain` keeps one.
+  answerActivityQuestion: (tx, answered) => {
+    if (answered.answer === 'it-hurt') reportPain(tx, answered.pain)
+    setAnswer(tx, answered.activityId, answered.answer)
+  },
   approveProposal: applyApproveProposal,
   declineProposal: applyDeclineProposal,
   // Only TrainWise drafts, so the Proposal arrives with an Update.
   draftTestProposal: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
-  // Kept for the advice on later pain; only the Training Engine eases it, so its Proposal arrives with an Update.
-  // Dated when applied, as TrainWise dates it when it arrives, so a replay the next day can move it a day until confirmed.
-  reportPain: (tx, report) => {
-    tx.insert(schema.painReports)
-      .values({ ...report, reportedOn: dayOf(new Date()) })
-      .onConflictDoNothing()
-      .run()
-  },
+  reportPain,
   approveThresholdProposal: applyApproveThresholdProposal,
   declineThresholdProposal: applyDeclineThresholdProposal,
 } satisfies Applies

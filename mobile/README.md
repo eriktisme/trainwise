@@ -435,7 +435,27 @@ The answer saves `explainActivity`, whose apply in `src/activities/answer.ts` sh
 
 Every Activity's screen asks "How hard did it feel?", once and optionally, as five choices from 2, easy, to 10, the hardest they could, on TrainWise's 1 to 10 of Perceived Effort.
 A tap saves `rateEffort`, whose apply in `src/activities/effort.ts` shows it at once and with no signal, and confirms in place with a check and a light haptic; tapping the chosen one again takes it back.
-The question after an Activity reuses the same Command, so an Activity has one effort however it was asked.
+The question after an Activity, below, leaves effort to this one, so an Activity has one effort however it was asked.
+
+### The question after an Activity
+
+When an Activity departed from its Workout in a way only the Athlete can explain, TrainWise asks one short question about it, as the [training context](../backend/domain/contexts/training/README.md#activity-questions) describes, from option B of the Activity Question design canvas with option A's Your view.
+The Update brings it on the Activity as `question`, which the phone keeps in the `question` column of `activities`.
+
+- **Asking.** A card names the measured gap in plain words, such as "It ended at 32 of 45 minutes. Why?", from `gapOf` in `src/activities/question.ts`, with the run's day and its last day to answer, and four answers: on purpose, too tired, it hurt, or felt harder than it should.
+  There is no fifth, open answer, since what the Athlete says may be health data.
+  One tap saves `answerActivityQuestion`, whose apply shows it at once and with no signal, with the saved-form tap and Saved for VoiceOver.
+- **Where.** Home shows the newest question still waiting, above Today, and folds it to what was said once answered there, with Change; the Activity shows it under its headline.
+  A question waits until its last day, three days after the Activity, then is no longer shown unanswered.
+- **It hurt.** "It hurt" opens Something hurts, below, tied to the Activity, so pain is asked the same way everywhere, and its Tell TrainWise sends the Pain Report inside the answer, which TrainWise passes on to the pain rule even once the question has closed.
+- **Your view.** Once answered, the Activity shows the answer in a Your view box, apart from what the watch measured, with Change your answer while the question is open.
+- **Closed.** An answer made with no signal that reached TrainWise after the question closed is refused; the Activity says so calmly, with OK, rather than Home listing it as a change not saved, since nothing else changes.
+- **Notifications.** A question that arrives while the app is closed gets one quiet Notification, as [Notifications](#notifications) describes, named after the session, such as "Tuesday's Easy run", with the gap and "Why? Answer in one tap."
+  Tapping it opens that Activity rather than Home, since Home shows only the newest question.
+  Once the question is answered on any phone, or its last day has passed, the next Update takes the Notification away; one tapped before that finds the answer as Your view, or says calmly that the question has closed.
+
+`maestro/activity-question.yaml` syncs a session cut short on a day with a planned run or ride, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the session; on a day without one it fails, since nothing would be asked.
+The `activity-questions` migration starts the Update over, so Activities already on the phone arrive again with their question.
 
 Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu" or "From Hevy", from `activitySource` in `src/activities/detail.ts`.
 The first Update after the `activity-measures` migration fetches every Activity again, since the ones already on the phone came without their climb, source, measures and effort.
@@ -520,6 +540,7 @@ Once the phone holds Activities, the screen shows them, whatever the signal.
 
 When something hurts, the Athlete says so in a few taps, and TrainWise eases the coming days rather than letting them train through it, as section 7 of [`PRODUCT.md`](../PRODUCT.md) asks under Medical boundaries.
 Something hurts sits under Today on Home, and at the end of today's and later Workouts of the current plan; both open `trainwise://pain`, a sheet, from option A of the Report pain design canvas.
+Answering "it hurt" to [the question after an Activity](#the-question-after-an-activity) opens it too, saying which Activity, and then sends the report as that answer.
 
 - **Asking.** Where it hurts, how much and whether it changes how they move, each a closed choice with nothing chosen for them, then Tell TrainWise; a missing answer says so beside its question.
   It asks where, never what it is, and saves `reportPain` as any change is saved, playing the saved-form tap, never the warning one, since reporting pain is not a refusal.
@@ -608,7 +629,8 @@ A Notification here is local: the app posts it itself after an Update, because r
   So a Notification can come hours after TrainWise drafted the Proposal, and opening the app is still the surest way to see one.
   On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
 - **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` posts a Notification for each one not yet in `told_notices`, then records it there under the kind `proposal`, with the Notification's identifier.
-  Another kind of Notification adds its own kind there, its words and the screen it opens, and calls `tell` the same way; the permission, the background task and the tap are shared.
+  `tellOfQuestions` in `src/notifications/questions.ts` does the same for each question about an Activity, under the kind `question`, as [The question after an Activity](#the-question-after-an-activity) describes; another kind adds its own kind, its words and the screen it opens the same way, and shares the permission, the background task and the tap.
+  A question counts as held only while it waits, so one answered or past its last day loses its record and its Notification.
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
   One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
   A record goes only once the Proposal leaves the phone, not when it is answered, so an answer TrainWise refuses never notifies again; its Notification, if one still shows, goes with it, so it never opens an empty screen.

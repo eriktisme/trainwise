@@ -5,8 +5,20 @@ import {
   type CommandAnswers,
   type CommandName,
   type CommandPayload,
+  QuestionRefusal,
 } from '@repo/contracts'
-import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm'
 
 import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
@@ -184,6 +196,9 @@ export const discardStuck = (
   })
 }
 
+/** Why TrainWise refuses an answer to a question that had closed, which the Activity says calmly, rather than Home as an error. */
+export const QUESTION_CLOSED = QuestionRefusal.enum['question not waiting']
+
 /**
  * What `ChangesNotice` shows: how many Commands wait to send, the first one if
  * it is stuck, and each refused one until the Athlete dismisses it.
@@ -208,7 +223,16 @@ export const readOutbox = (db: PhoneDatabase) => {
     refused: db
       .select({ id: schema.outbox.id, message: schema.outbox.message })
       .from(schema.outbox)
-      .where(eq(schema.outbox.status, 'refused'))
+      .where(
+        and(
+          eq(schema.outbox.status, 'refused'),
+          or(
+            ne(schema.outbox.name, 'answerActivityQuestion'),
+            isNull(schema.outbox.reason),
+            ne(schema.outbox.reason, QUESTION_CLOSED)
+          )
+        )
+      )
       .orderBy(asc(schema.outbox.position))
       .all(),
   }

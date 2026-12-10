@@ -1,5 +1,6 @@
 import type {
   ActivityMatch,
+  ActivityQuestion,
   ChosenSport,
   HeartRatePace,
   GoalEventSport,
@@ -62,6 +63,8 @@ const activityColumns = () => ({
   >(),
   /** How hard the Athlete said it felt, 1 to 10. */
   effort: integer('effort'),
+  /** The question TrainWise asks about how it departed from its Workout, with the Athlete's answer; null when it asks none. */
+  question: text('question', { mode: 'json' }).$type<ActivityQuestion>(),
 })
 
 /**

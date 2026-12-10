@@ -26,6 +26,7 @@ import m0022 from './20261209182456_threshold-proposals/migration.sql';
 import m0023 from './20261209192908_workout-options/migration.sql';
 import m0024 from './20261209193751_pain-reports/migration.sql';
 import m0025 from './20261210065516_told-notices/migration.sql';
+import m0026 from './20261210133620_activity-questions/migration.sql';
 
   export default {
     migrations: {
@@ -54,7 +55,8 @@ import m0025 from './20261210065516_told-notices/migration.sql';
 "20261209182456_threshold-proposals": m0022,
 "20261209192908_workout-options": m0023,
 "20261209193751_pain-reports": m0024,
-"20261210065516_told-notices": m0025
+"20261210065516_told-notices": m0025,
+"20261210133620_activity-questions": m0026
 }
   }
   

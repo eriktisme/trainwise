@@ -4,7 +4,7 @@ import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
 /** What a Notification tells of, kept apart so each kind counts its own as told. */
-export type NoticeKind = 'proposal'
+export type NoticeKind = 'proposal' | 'question'
 
 /** One Notification, and the screen tapping it opens. */
 export interface Notice {

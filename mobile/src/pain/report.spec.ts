@@ -56,6 +56,18 @@ describe('the coming days after reporting pain', () => {
     })
   })
 
+  it('waits too for pain sent as the answer "it hurt" to a question about an Activity', () => {
+    const answered = {
+      name: 'answerActivityQuestion',
+      payload: { activityId: 'run', answer: 'it-hurt', pain: { id: PAIN } },
+      status: 'waiting' as const,
+    }
+
+    expect(comingDaysOf(facts({ outbox: [answered] }))).toEqual({
+      state: 'waiting',
+    })
+  })
+
   it('stops waiting once the Update that should bring it fails', () => {
     expect(comingDaysOf(facts({ failure: 'failed' }))).toEqual({
       state: 'failed',
