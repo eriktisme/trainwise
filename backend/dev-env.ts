@@ -11,6 +11,7 @@ import {
   setLocalWorkerPassword,
 } from './domain/db/migrate-local'
 import {
+  LOCAL_CLERK_WEBHOOK_SECRET,
   LOCAL_WEBHOOK_SECRET,
   localClaudeBindings,
   localClerkBindings,
@@ -193,6 +194,7 @@ export default defineManifest({
           : { SENTRY_DSN: settings.sentryDsn }),
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
         INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
+        CLERK_WEBHOOK_SIGNING_SECRET: LOCAL_CLERK_WEBHOOK_SECRET,
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await hevyBindings(settings, addressOf)),

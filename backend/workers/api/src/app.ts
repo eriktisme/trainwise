@@ -81,8 +81,13 @@ import {
   type Connection as DatabaseConnection,
 } from '@/domain/db/connection'
 import type { Erasure } from '@/domain/erasure'
-import { recordMessage } from '@/domain/outbox'
-import { ClerkRefused, deleteClerkUser } from '@/domain/platform/clerk'
+import { messageIdFor, recordMessage } from '@/domain/outbox'
+import {
+  ClerkRefused,
+  ClerkWebhookSecretMalformed,
+  clerkWebhookOf,
+  deleteClerkUser,
+} from '@/domain/platform/clerk'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import { isSharedSecret } from '@/domain/platform/secret'
@@ -213,7 +218,7 @@ const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 const coachBudget = withinBudget('COACH_LIMIT')
 
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
-const nudgeRelay = (c: Context<V1>): void => {
+const nudgeRelay = <E extends { Bindings: ApiEnv }>(c: Context<E>): void => {
   c.executionCtx.waitUntil(
     c.env.JOBS.relay().then(
       () => {},
@@ -823,6 +828,74 @@ app.post('/providers/intervals/webhook', async (c) => {
   for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
     await c.env.WEBHOOKS.receive(events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
   // A body, since Intervals.icu has sent an empty 204 again as if it failed.
+  return c.json({ received: true })
+})
+
+/*
+ * Asks the jobs Worker to erase the account of a User deleted at Clerk, in
+ * one transaction with finding their Athlete. The message is named after the
+ * Athlete, so asking twice records it once.
+ */
+const askToErase = async (
+  c: Context<{ Bindings: ApiEnv }>,
+  userId: string
+): Promise<'asked' | 'nothing to erase' | 'synthetic athlete'> => {
+  const connection = await connect(databaseUrlOf(c.env), {
+    relay: () => nudgeRelay(c),
+  })
+  try {
+    return await connection.asUser(userId, async (user) => {
+      const athlete = await athleteOfUser(user)
+      if (athlete === undefined) return 'nothing to erase'
+      if (athlete.synthetic) return 'synthetic athlete'
+      await recordMessage(user.forAthlete(athlete.id), {
+        type: 'erase account',
+        payload: { userId },
+        id: messageIdFor(`erase-account:${athlete.id}`),
+      })
+      return 'asked'
+    })
+  } finally {
+    await connection.close()
+  }
+}
+
+/*
+ * Clerk's webhooks, through Svix: a User deleted outside the app, such as in
+ * Clerk's dashboard, is erased as Delete my account erases one, without
+ * deleting them at Clerk, which already has. The jobs Worker erases them from
+ * the outbox, retrying while Intervals.icu is unavailable, so the webhook
+ * answers once that is asked for, and a second delivery changes nothing.
+ */
+app.post('/webhooks/clerk', async (c) => {
+  const webhook = await clerkWebhookOf(
+    c.req.raw,
+    c.env.CLERK_WEBHOOK_SIGNING_SECRET
+  )
+  if (webhook.outcome === 'misconfigured') {
+    // Every webhook fails until someone sets the right secret, so it is reported, and Svix keeps trying.
+    log({
+      service: SERVICE,
+      event: 'webhook failed',
+      reason: 'secret malformed',
+    })
+    Sentry.captureException(new ClerkWebhookSecretMalformed(), {
+      contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+    })
+    return c.json({ error: 'internal' }, 500)
+  }
+  if (webhook.outcome === 'refused') {
+    log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
+    return c.json({ error: 'unauthorized' }, 401)
+  }
+  if (webhook.outcome === 'ignored') return c.json({ received: true })
+  const asked = await askToErase(c, webhook.userId)
+  // A Synthetic Athlete is seeded for demos, so it is kept, as Delete my account keeps it.
+  log({
+    service: SERVICE,
+    event: asked === 'asked' ? 'erasure asked' : 'erasure skipped',
+    reason: asked === 'asked' ? 'clerk deleted' : asked,
+  })
   return c.json({ received: true })
 })
 

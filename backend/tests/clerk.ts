@@ -36,3 +36,38 @@ export const localClerk = async (
 
   return { issuer, jwtKey, sessionToken }
 }
+
+/*
+ * Signs a webhook as Svix signs Clerk's: an HMAC-SHA256, keyed with the
+ * secret after its whsec_ prefix, of the message's ID, timestamp and body.
+ */
+export const signedClerkWebhook = async (
+  secret: string,
+  event: { readonly type: string; readonly data: Record<string, unknown> },
+  sentAt = new Date()
+): Promise<{ headers: Record<string, string>; body: string }> => {
+  const id = `msg_${crypto.randomUUID()}`
+  const timestamp = String(Math.floor(sentAt.getTime() / 1000))
+  const body = JSON.stringify({ object: 'event', ...event })
+  const key = await crypto.subtle.importKey(
+    'raw',
+    Buffer.from(secret.replace(/^whsec_/, ''), 'base64'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  )
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(`${id}.${timestamp}.${body}`)
+  )
+  return {
+    headers: {
+      'Content-Type': 'application/json',
+      'svix-id': id,
+      'svix-timestamp': timestamp,
+      'svix-signature': `v1,${Buffer.from(signature).toString('base64')}`,
+    },
+    body,
+  }
+}

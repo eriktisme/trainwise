@@ -1,3 +1,5 @@
+import { verifyWebhook } from '@clerk/backend/webhooks'
+
 export interface ClerkSettings {
   /** https://api.clerk.com deployed; a fake one in every test and, by default, locally. */
   readonly apiUrl: string
@@ -54,4 +56,45 @@ export const deleteClerkUser = async (
   if (response.status === 429 || response.status >= 500)
     return { outcome: 'unavailable', retryAfterSeconds: retryAfterOf(response) }
   return { outcome: 'refused', status: response.status }
+}
+
+export type ClerkWebhook =
+  | { readonly outcome: 'refused' }
+  /** No signing secret, or one not shaped as Clerk's, so no webhook can be checked until someone fixes it. */
+  | { readonly outcome: 'misconfigured' }
+  /** Signed, but about something TrainWise does not act on. */
+  | { readonly outcome: 'ignored' }
+  | { readonly outcome: 'user deleted'; readonly userId: string }
+
+/** Carries no part of the secret, so a report of it shows nothing worth keeping. */
+export class ClerkWebhookSecretMalformed extends Error {
+  constructor() {
+    super('The Clerk webhook signing secret is missing or malformed.')
+    this.name = 'ClerkWebhookSecretMalformed'
+  }
+}
+
+// Clerk's signing secrets are whsec_ and then base64, which Svix decodes into the HMAC key.
+const SIGNING_SECRET =
+  /^whsec_(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
+
+/**
+ * Reads a webhook Clerk sends through Svix. One whose signature does not match
+ * the signing secret, or that was signed more than five minutes from now, is
+ * refused, so a captured request cannot be sent again later. A missing or
+ * malformed secret is told apart, since it refuses every webhook until fixed.
+ */
+export const clerkWebhookOf = async (
+  request: Request,
+  signingSecret: string
+): Promise<ClerkWebhook> => {
+  if (signingSecret === 'whsec_' || !SIGNING_SECRET.test(signingSecret))
+    return { outcome: 'misconfigured' }
+  const event = await verifyWebhook(request, { signingSecret }).catch(
+    () => undefined
+  )
+  if (event === undefined) return { outcome: 'refused' }
+  if (event.type !== 'user.deleted' || event.data.id === undefined)
+    return { outcome: 'ignored' }
+  return { outcome: 'user deleted', userId: event.data.id }
 }

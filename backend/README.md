@@ -46,12 +46,13 @@ flowchart LR
   `DELETE /v1/me` erases their account, as [erasing an account](domain/erasure/README.md) describes.
   `GET /v1/updates` keeps the phone's time zone from its `Time-Zone` header and answers one page of an Update, the Activities changed or removed and, when the phone asks with `?coachTurns=1`, the Coach turns settled since its cursor, every Goal Event, and the Athlete's Availability and Interruptions whole, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
   `POST /providers/intervals/webhook` takes Intervals.icu's webhooks, as [`providers`](domain/contexts/providers/README.md#webhooks) describes.
+  `POST /webhooks/clerk` takes Clerk's `user.deleted` webhook and erases that User's account, as [a User deleted at Clerk](domain/erasure/README.md#a-user-deleted-at-clerk) describes.
   `POST /v1/coach/messages` sends a message to the Coach and streams its answer back, as [the Coach](#the-coach) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
 - `domain/outbox`, the outbox every context records its messages in, and how the jobs Worker relays and handles them.
-- `domain/erasure`, erasing an Athlete's account on their request, `DELETE /v1/me`, with every context's eraser, described in [its README](domain/erasure/README.md).
+- `domain/erasure`, erasing an Athlete's account on their request, `DELETE /v1/me`, or when their User is deleted at Clerk, with every context's eraser, described in [its README](domain/erasure/README.md).
 - `domain/db`, the connection a Worker opens per request, the committed migrations, which make the roles and policies row-level security needs, and the local Worker login.
 - `domain/simulation`, the Synthetic Athletes and their simulated seasons, described in [its README](domain/simulation/README.md).
 - `domain/engine`, the Training Engine: a pure library, outside the contexts, that builds a Season Plan from Goal Events, Availability, Interruptions, Zones and recent Training Load, described in [its README](domain/engine/README.md).
@@ -95,6 +96,14 @@ CLERK_SECRET_KEY=sk_live_...   # API keys, Secret keys; a secret, never committe
 
 Locally, and in every test, that call reaches a fake Clerk, which the fake Intervals.icu's Worker also serves, with a key of its own, so erasing an account locally never deletes a User from a real Clerk instance, even when `backend/.env` holds a deploy's secret key.
 To delete Users from the Clerk instance in `backend/.env`, add `CLERK=real` and `CLERK_SECRET_KEY` there and restart the backend.
+
+Clerk tells the API when a User is deleted anywhere else, such as in its dashboard, with a webhook Svix signs, and the API checks the signature with the endpoint's signing secret:
+
+```bash
+CLERK_WEBHOOK_SIGNING_SECRET=whsec_...   # Webhooks, the endpoint, Signing Secret; a secret, never committed
+```
+
+Locally and in tests it is a fixed local value, `LOCAL_CLERK_WEBHOOK_SECRET` in `tests/fake-intervals/local.ts`, and `signedClerkWebhook` in `tests/clerk.ts` signs a webhook with it as Svix would.
 
 ## Intervals.icu
 
@@ -312,7 +321,7 @@ User, tags, extra data, the log entry, the fingerprint, request headers, the bod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-It handles fourteen kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, `deliver workouts`, which sends the approved Workouts of the next seven days to the Athlete's Intervals.icu calendar, and their next strength sessions to Hevy, as [Sending Workouts to the watch](domain/contexts/providers/README.md#sending-workouts-to-the-watch) describes, `sync hevy workouts`, which reads the workouts the Athlete finished in Hevy, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, `match activities`, which matches the Athlete's Activities to their Workouts, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, `measure activities`, which works out what a list of Activities never carries, as [Measuring Activities](domain/contexts/providers/README.md#measuring-activities) describes, `workout missed` and `workout no longer missed`, which answer the Missed Workouts of that Workout's Week with a Proposal, `answer missed workouts`, which answers every Week with open Missed Workouts again after any approval, as [`planning`](domain/contexts/planning/README.md#missed-workouts) describes, and `noop`, which does nothing and exists for the tests.
+It handles fifteen kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, `deliver workouts`, which sends the approved Workouts of the next seven days to the Athlete's Intervals.icu calendar, and their next strength sessions to Hevy, as [Sending Workouts to the watch](domain/contexts/providers/README.md#sending-workouts-to-the-watch) describes, `sync hevy workouts`, which reads the workouts the Athlete finished in Hevy, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, `match activities`, which matches the Athlete's Activities to their Workouts, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, `measure activities`, which works out what a list of Activities never carries, as [Measuring Activities](domain/contexts/providers/README.md#measuring-activities) describes, `workout missed` and `workout no longer missed`, which answer the Missed Workouts of that Workout's Week with a Proposal, `answer missed workouts`, which answers every Week with open Missed Workouts again after any approval, as [`planning`](domain/contexts/planning/README.md#missed-workouts) describes, `erase account`, which erases the account of a User deleted at Clerk, as [erasing an account](domain/erasure/README.md#a-user-deleted-at-clerk) describes, and `noop`, which does nothing and exists for the tests.
 
 ### The outbox
 
@@ -366,6 +375,7 @@ Either way, the jobs Worker, which consumes the `dead-letters` queue too, sets t
 A dead message stays in `outbox.messages` until someone has looked at it; clearing its `relayed_at` and `dead_at` sends it again.
 
 Every queue hands a batch over at once, with `max_batch_timeout` at 0; every retry names its own delay, and `retry_delay`, 60 seconds, covers any that does not.
+`RETRY_DELAY_CAP_SECONDS` caps that delay: deployed it is the queue's own 12 hours, and locally 2 seconds, so a test sees a retry finish within its time budget.
 
 ### The nightly run
 
@@ -553,12 +563,12 @@ So Cloudflare's edge turns most of that away before it reaches the Worker, and t
 It owns the zone's whole custom rules phase and rate limiting phase, not only the API's part: every deploy replaces each phase with exactly the rules in `alchemy.run.ts`, so a rule added in the dashboard is wiped, and a rule for any other hostname in the zone, such as a future site, must be added there.
 
 - On `api.trainwise.dev`, every path the API does not serve is blocked, such as `/.env` or `/wp-login.php`.
-  The API serves `/health`, `/providers/intervals/return`, `/providers/intervals/webhook` and everything under `/v1/`, and `workers/api/src/edge.ts` lists them.
+  The API serves `/health`, `/providers/intervals/return`, `/providers/intervals/webhook`, `/webhooks/clerk` and everything under `/v1/`, and `workers/api/src/edge.ts` lists them.
   This is an allowlist rather than a list of scanner paths, so a new scanner needs no new rule.
 - A request to the API with no user agent is blocked; the app and a browser always send one.
 - The paths that need no sign-in, `/health` and `/providers/intervals/return`, are limited to 10 requests from one IP in 10 seconds, and an IP past that is blocked for 10 seconds.
   The Free plan allows one such rule, with a 10 second period and a block action, and its expression may match only the path, not the host, as [Cloudflare's availability table](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) shows, so the rule applies to those paths on every hostname in the zone.
-  The Intervals.icu webhook is left out of this rule, since Intervals.icu may send many events from one address, and the API refuses any webhook without the shared secret before it reaches the database.
+  The webhooks are left out of this rule, since Intervals.icu may send many events from one address, and the API refuses any webhook without its shared secret or signature before it reaches the database.
 - Bot Fight Mode is off, because it can challenge the app's requests and the Free plan cannot exempt them.
 
 No rule challenges a request or filters by country: the app and Intervals.icu cannot solve a challenge, so it would only break them, and athletes travel abroad for races.

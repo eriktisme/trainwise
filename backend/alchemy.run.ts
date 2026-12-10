@@ -213,6 +213,8 @@ export default Alchemy.Stack(
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
+        // The longest a retry waits, which is the queue's own 12 hours; locally 2 seconds, for the tests.
+        RETRY_DELAY_CAP_SECONDS: '43200',
       },
     })
 
@@ -308,6 +310,10 @@ export default Alchemy.Stack(
         // Deletes the erased Athlete's User at Clerk; the API's only call to Clerk's Backend API.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+        // The Signing Secret of the endpoint registered under Webhooks in Clerk's dashboard, which checks a User deleted there.
+        CLERK_WEBHOOK_SIGNING_SECRET: Config.Redacted(
+          'CLERK_WEBHOOK_SIGNING_SECRET'
+        ),
         INTERVALS_URL: 'https://intervals.icu',
         INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),
