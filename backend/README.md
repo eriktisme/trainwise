@@ -628,9 +628,12 @@ pnpm tests:integration            # every spec
 Each Vitest worker runs its files in a lane that dev-env names after the worker, per checkout, so a second run in the same checkout would empty and stop the lanes the first is using, and leave their state files half written.
 `tests/scenarios/lanes.ts` therefore holds the checkout for the whole run, in `.dev-env/backend-integration-run.json`, and a second run prints that it waits and starts once the first ends; a run in another worktree has lanes of its own and never waits.
 
-CI runs them in its `integration tests` job: on a pull request, the specs its changes reach, from the merge base with master, and on master, every spec.
-The job, install included, is stopped after 5 minutes.
-It runs one lane at a time, because on its 2-core runner two lanes side by side slowed every file: the health spec took 11.3 seconds with its lane reset, against 9.1 with one lane.
+CI runs them on a pull request for the specs its changes reach, from the merge base with master, and on master for every spec.
+It splits those specs across 4 runners, each running its share, which `INTEGRATION_SHARD`, such as `2/4`, hands to Vitest's `shard`, so the run stays a few minutes however many specs the backend grows.
+Each shard is stopped after 10 minutes, install included.
+The `integration tests` check, which branch protection requires, waits for every shard and passes only when all of them did.
+A shard that a pull request leaves without a spec passes, since a change may reach fewer specs than there are runners.
+Each runner runs one lane at a time, because on its 2-core runner two lanes side by side slowed every file: the health spec took 11.3 seconds with its lane reset, against 9.1 with one lane.
 
 ### Keeping them fast
 
