@@ -6,7 +6,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
 import * as schema from '@/db/schema'
-import { saveCommand, sendWaiting } from '@/outbox/outbox'
+import { readOutbox, saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
 import type { Comparison } from './compare'
@@ -23,7 +23,7 @@ const asked: ActivityQuestion = {
 
 const comparison = (time: { planned: number; done: number }): Comparison => ({
   completion: 'partly-completed',
-  time,
+  time: { ...time, verdict: 'under' },
   trainingLoad: null,
   steps: null,
 })
@@ -38,19 +38,19 @@ describe('the question about an Activity', () => {
         { ...asked, reasons: ['stopped'] },
         {
           ...comparison({ planned: 2700, done: 2000 }),
-          steps: [
-            { kind: 'work', time: { planned: 300, done: 300 } },
-            { kind: 'recovery', time: { planned: 120, done: 120 } },
-            { kind: 'work', time: { planned: 300, done: 300 } },
-            { kind: 'work', time: null },
-          ].map((step) => ({
-            ...step,
-            kind: step.kind as 'work' | 'recovery',
-            pace: null,
-            power: null,
-            heartRate: null,
-            trainingLoad: null,
-          })),
+          steps: (['work', 'recovery', 'work', 'work'] as const).map(
+            (kind, index) => ({
+              kind,
+              time:
+                index === 3
+                  ? null
+                  : { planned: 300, done: 300, verdict: 'on-target' as const },
+              pace: null,
+              power: null,
+              heartRate: null,
+              trainingLoad: null,
+            })
+          ),
         },
         'running'
       )
@@ -132,7 +132,7 @@ describe('answering it', () => {
     ])
   })
 
-  it('goes back to waiting once TrainWise refuses it, as when the question had closed', async () => {
+  it('goes back to waiting once TrainWise refuses it as closed, which Home does not list as an error', async () => {
     const db = await openWithRun()
     const id = '0193a1b2-0000-7000-8000-333333333332'
     saveCommand(db, {
@@ -161,5 +161,6 @@ describe('answering it', () => {
     })
 
     expect(answerShown(db)).toBeNull()
+    expect(readOutbox(db).refused).toEqual([])
   })
 })

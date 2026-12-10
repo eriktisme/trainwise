@@ -1,17 +1,48 @@
+import { eq } from 'drizzle-orm'
 import { useLocalSearchParams } from 'expo-router'
 import { ScrollView, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import type { Database } from '@/db/database'
+import { useLiveQuery } from '@/db/live-query'
+import { activities } from '@/db/schema'
+import { formatWeekday } from '@/format/format'
 import { PainSheet } from '@/pain/pain-sheet'
 
-/** Something hurts, a sheet over Home or a Workout. */
+const TABLES = [activities]
+
+// One reader for each id, made once outside render, as useLiveQuery asks.
+const readers = new Map<string, (db: Database) => string | undefined>()
+const readerOf = (id: string) => {
+  const known = readers.get(id)
+  if (known !== undefined) return known
+  const read = (db: Database) => {
+    const row = db
+      .select({ name: activities.name, startedAt: activities.startedAt })
+      .from(activities)
+      .where(eq(activities.id, id))
+      .get()
+    return row && `From ${formatWeekday(row.startedAt)}'s ${row.name}`
+  }
+  readers.set(id, read)
+  return read
+}
+const nothing = () => undefined
+
+/** Something hurts, a sheet over Home, a Workout or an Activity whose question was answered "it hurt". */
 export default function PainScreen() {
   const { height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
-  const { from } = useLocalSearchParams<{
+  const { from, activity } = useLocalSearchParams<{
     /** The screen it was opened over, such as Home, for the link back from a Proposal. */
     from?: string
+    /** The Activity whose question this answers. */
+    activity?: string
   }>()
+  const words = useLiveQuery(
+    activity === undefined ? nothing : readerOf(activity),
+    TABLES
+  )
   return (
     // It stops at the status bar and scrolls, clipped to the sheet's rounded top, which the sheet leaves unclipped.
     <ScrollView
@@ -19,7 +50,14 @@ export default function PainScreen() {
       className="overflow-hidden rounded-t-[50px]"
       contentContainerClassName="bg-sheet px-4 pt-6 pb-8"
     >
-      <PainSheet from={from ?? 'Home'} />
+      <PainSheet
+        from={from ?? 'Home'}
+        about={
+          activity === undefined || words === undefined
+            ? undefined
+            : { id: activity, words }
+        }
+      />
     </ScrollView>
   )
 }
