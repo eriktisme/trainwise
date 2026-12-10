@@ -21,11 +21,11 @@ let synthetic: string
 const sendWebhook = async (
   events: { type: string; activityId?: string; timestamp?: string }[],
   // Null sends none at all.
-  authorization: string | null = LOCAL_WEBHOOK_SECRET
+  secret: string | null = LOCAL_WEBHOOK_SECRET
 ): Promise<number> => {
   const sent = await athletes.fake('/_fake/webhooks/send', {
     to: `${environment.services.api?.url}/providers/intervals/webhook`,
-    authorization: authorization ?? undefined,
+    secret: secret ?? undefined,
     events,
   })
   return Number(sent.status)

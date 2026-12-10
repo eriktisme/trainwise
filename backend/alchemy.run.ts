@@ -321,7 +321,7 @@ export default Alchemy.Stack(
         HEVY_URL: 'https://api.hevyapp.com',
         // Replacing it means every Athlete connects again.
         PROVIDER_TOKEN_KEY: providerTokenKey,
-        // The Webhook Authorization Header set on the Intervals.icu app's management page; empty refuses every webhook.
+        // The webhook secret set on the Intervals.icu app's management page; empty refuses every webhook.
         INTERVALS_WEBHOOK_SECRET: Config.Redacted('INTERVALS_WEBHOOK_SECRET'),
         CLAUDE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${coachGateway.accountId}/${coachGateway.gatewayId}/anthropic`,
         // An API token with AI Gateway Run, sent as cf-aig-authorization; the Anthropic key stays on the gateway.

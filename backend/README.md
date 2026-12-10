@@ -122,7 +122,7 @@ The API needs four values:
 ```bash
 INTERVALS_CLIENT_ID=...        # the app's management page
 INTERVALS_CLIENT_SECRET=...    # the same page; a secret, never committed
-INTERVALS_WEBHOOK_SECRET=...   # the Webhook Authorization Header set on the same page; a secret
+INTERVALS_WEBHOOK_SECRET=...   # the webhook secret set on the same page
 PROVIDER_TOKEN_KEY=...         # seals stored tokens; Alchemy makes it deployed, and dev-env locally
 ```
 

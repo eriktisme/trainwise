@@ -116,7 +116,7 @@ const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
   const webhook = (type: string, ids = ['i9001']) =>
     athletes.fake('/_fake/webhooks/send', {
       to: `${environment.services.api?.url}/providers/intervals/webhook`,
-      authorization: LOCAL_WEBHOOK_SECRET,
+      secret: LOCAL_WEBHOOK_SECRET,
       events: ids.map((activityId) => ({ type, activityId })),
     })
   const stored = (count: number, table: string) =>

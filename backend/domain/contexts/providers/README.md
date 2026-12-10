@@ -192,7 +192,7 @@ sequenceDiagram
   participant API
   participant Jobs as jobs Worker
   participant Budget as IntervalsBudget
-  ICU->>API: POST /providers/intervals/webhook, with the Authorization header
+  ICU->>API: POST /providers/intervals/webhook, with the secret in its body
   API->>API: compares it with INTERVALS_WEBHOOK_SECRET, in constant time
   API->>Jobs: receive(events), through the WEBHOOKS service binding
   Jobs->>Jobs: finds every real Athlete holding the account, and records a message each
@@ -204,7 +204,8 @@ sequenceDiagram
   Jobs->>Jobs: stores, replaces or removes the Activity, as the Athlete
 ```
 
-- **Who sent it.** Intervals.icu signs nothing: the app's management page has a Webhook Authorization Header, a value TrainWise chooses, which Intervals.icu sends in the `Authorization` header of every webhook.
+- **Who sent it.** Intervals.icu signs nothing: the app's management page holds a webhook secret, a value TrainWise chooses, which Intervals.icu sends as `secret` in the JSON body of every webhook, as the [API Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090) shows.
+  An `Authorization` header with the same value is taken too, since the page also offers one, though no webhook has been seen to carry it.
   The API compares it with the Worker secret `INTERVALS_WEBHOOK_SECRET` after hashing both, byte by byte without stopping at the first difference, so the time it takes never says how much of a guess was right, and refuses anything else with a 401.
   With the secret unset, every webhook is refused.
 - **Who it is about.** A webhook is never trusted for who it is about.
@@ -219,7 +220,7 @@ sequenceDiagram
   Any other type is answered and ignored.
 - **At the edge.** The path is served without a session, and left out of the edge's rate limit by IP, since Intervals.icu may send many webhooks from one address, as [At the edge](../../../README.md#at-the-edge) describes.
 - **Checking the settings.** When webhooks stop arriving, as [Noticing silent webhooks](#noticing-silent-webhooks) reports, open your Intervals.icu settings, find TrainWise under your apps, and open Manage App.
-  The Webhook URL must be `https://api.trainwise.dev/providers/intervals/webhook`, the Webhook Authorization Header must match the `INTERVALS_WEBHOOK_SECRET` the API was deployed with, and the six types [`first_deploy.md`](../../../first_deploy.md#5-intervalsicu-the-oauth-app) lists must be ticked.
+  The Webhook URL must be `https://api.trainwise.dev/providers/intervals/webhook`, the webhook secret must match the `INTERVALS_WEBHOOK_SECRET` the API was deployed with, and the six types [`first_deploy.md`](../../../first_deploy.md#5-intervalsicu-the-oauth-app) lists must be ticked.
   A 401 in the API's logs for the webhook path means the header differs; no request at all means the URL or the ticks are wrong, or Intervals.icu is not sending.
 
 ### Syncing Activities
@@ -413,7 +414,7 @@ Nothing here ever calls the real Intervals.icu.
 `tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
 A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, fails the next revocations through `/_fake/revocations/fail`, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
 The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
-It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the Authorization header the test gives, as Intervals.icu would.
+It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the secret the test gives in its body, as Intervals.icu would.
 It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
 It also keeps a calendar, with the bulk event endpoints in Intervals.icu's shape, which answers 403 to a token granted no `CALENDAR:WRITE`; `GET /_fake/events` lists every event on it, and `/_fake/events/fail` fails the next writes, before they are applied or, with `applied`, after, as a lost answer would.
 The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.

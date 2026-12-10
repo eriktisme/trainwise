@@ -86,7 +86,7 @@ describe('the nightly catch-up', () => {
     // i701 is unchanged at Intervals.icu, so syncing it again writes nothing of its own.
     await athletes.fake('/_fake/webhooks/send', {
       to: `${environment.services.api?.url}/providers/intervals/webhook`,
-      authorization: LOCAL_WEBHOOK_SECRET,
+      secret: LOCAL_WEBHOOK_SECRET,
       events: [{ type: 'ACTIVITY_UPDATED', activityId: 'i701' }],
     })
     await waitForRows(

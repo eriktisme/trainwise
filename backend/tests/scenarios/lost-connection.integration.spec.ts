@@ -19,7 +19,7 @@ let athleteId: string
 const sendWebhook = (events: { type: string; activityId?: string }[]) =>
   athletes.fake('/_fake/webhooks/send', {
     to: `${environment.services.api?.url}/providers/intervals/webhook`,
-    authorization: LOCAL_WEBHOOK_SECRET,
+    secret: LOCAL_WEBHOOK_SECRET,
     events,
   })
 
