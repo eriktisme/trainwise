@@ -1,4 +1,4 @@
-# An Athlete in Race Week reports knee pain, opens the Race Week from Home, is asked whether they still race before any pacing, reads the plan and the taper, ticks a fuelling step, and finds the tick still there after closing the app.
+# An Athlete in Race Week reports knee pain, opens the Race Week from Home, is asked whether they still race before any pacing or Forecast, opens the Forecast, reads the plan and the taper, ticks a fuelling step, and finds the tick still there after closing the app.
 # Run it signed in as an Athlete with a Goal Event within 7 days, such as the Synthetic Athlete `rising` named in backend/.env.
 appId: dev.trainwise.app
 ---
@@ -62,11 +62,41 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: race-pacing
 - takeScreenshot: race-week-pain-${THEME || 'default'}
+# Under pain the Forecast waits with the pacing, so nothing nudges towards a faster time.
+- assertNotVisible:
+    id: race-forecast
 - tapOn:
     id: race-still-racing
 - assertVisible:
     id: race-pacing
 - takeScreenshot: race-week-top-${THEME || 'default'}
+# The Forecast on the day sits above the pacing and opens the whole Forecast; still under pain, neither names the stretch Target.
+- scrollUntilVisible:
+    element:
+      id: race-forecast
+    direction: UP
+- assertNotVisible: '.*[Ss]tretch.*'
+- tapOn:
+    id: race-forecast-open
+- extendedWaitUntil:
+    visible:
+      id: forecast-range
+    timeout: 5000
+- assertNotVisible: '.*[Ss]tretch.*'
+- runFlow:
+    when:
+      visible:
+        id: forecast-targets
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: forecast-targets
+      - assertNotVisible: '.*[Ss]tretch.*'
+- tapOn: Back to Race week
+- extendedWaitUntil:
+    visible:
+      id: race-pacing
+    timeout: 5000
 - scrollUntilVisible:
     element:
       id: race-taper

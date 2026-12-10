@@ -3,6 +3,8 @@ import type {
   ActivityQuestion,
   CoachOutcome,
   ChosenSport,
+  ForecastReason,
+  ForecastWeek,
   FuellingStep,
   HeartRatePace,
   GoalEventSport,
@@ -11,6 +13,7 @@ import type {
   PainArea,
   PainSeverity,
   RaceWeek,
+  ResultRange,
   PlannedExercise,
   PlannedPhase,
   PlannedReason,
@@ -25,6 +28,7 @@ import type {
   Restriction,
   Sport,
   StepTargets,
+  Target,
   ThresholdEvidence,
   ThresholdSport,
   Weekday,
@@ -635,6 +639,32 @@ export const raceAnswers = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.goalEventId, table.painReportId] })]
 )
+
+/**
+ * Each Goal Event's latest Forecast, with its weekly history, as the last
+ * Update that carried them said; read only, and replaced whole, so a
+ * removed or passed Goal Event's Forecast goes.
+ */
+export const forecasts = sqliteTable('forecasts', {
+  goalEventId: text('goal_event_id').primaryKey(),
+  /** The Athlete's day it was worked out for, YYYY-MM-DD. */
+  day: text('day').notNull(),
+  /** `low`, `medium` or `high`, or a word a later engine adds. */
+  confidence: text('confidence').notNull(),
+  today: text('today', { mode: 'json' }).$type<ResultRange>(),
+  onTheDay: text('on_the_day', { mode: 'json' }).$type<ResultRange>(),
+  targets: text('targets', { mode: 'json' })
+    .$type<{ which: string; target: Target; outlook: string }[]>()
+    .notNull(),
+  factors: text('factors', { mode: 'json' })
+    .$type<ForecastReason[]>()
+    .notNull(),
+  gaps: text('gaps', { mode: 'json' }).$type<ForecastReason[]>().notNull(),
+  improvements: text('improvements', { mode: 'json' })
+    .$type<ForecastReason[]>()
+    .notNull(),
+  history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
+})
 
 /** Settings a development build may change, one row; a release build never reads it. */
 export const devSettings = sqliteTable('dev_settings', {

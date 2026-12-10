@@ -207,7 +207,7 @@ export function Condition({ today }: { readonly today: Date }) {
 
 const GOAL_EVENT_TABLES = [goalEvents]
 
-/** The Goal Events still ahead, soonest first, each opening its own, and the way to all of them. */
+/** The Goal Events still ahead, soonest first, each opening its Forecast, and the way to all of them. */
 export function GoalEvents({ today }: { readonly today: Date }) {
   const upcoming = upcomingGoalEvents(
     useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES),
@@ -232,8 +232,8 @@ export function GoalEvents({ today }: { readonly today: Date }) {
               value={event.when}
               onPress={() =>
                 router.push({
-                  pathname: '/goal-event',
-                  params: { id: event.id },
+                  pathname: '/forecast',
+                  params: { id: event.id, from: 'Home' },
                 })
               }
             />

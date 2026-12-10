@@ -318,8 +318,8 @@ function WorkoutCard({
   const open = () =>
     opens === undefined
       ? router.push({
-          pathname: '/goal-event',
-          params: { id: planned.goalEventId ?? '' },
+          pathname: '/forecast',
+          params: { id: planned.goalEventId ?? '', from: 'Home' },
         })
       : router.push({
           pathname: '/workout/[id]',

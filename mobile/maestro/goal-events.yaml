@@ -1,4 +1,4 @@
-# An Athlete adds a Goal Event, is told what to fix first, changes its Priority, and removes it.
+# An Athlete adds a Goal Event, is told what to fix first, opens its Forecast, which has none yet, changes its Priority from there, and removes it.
 # Saving applies the change on the phone at once, so each step shows before TrainWise answers.
 appId: dev.trainwise.app
 ---
@@ -21,6 +21,11 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: goal-event-Maestro half marathon
+      - scrollUntilVisible:
+          element:
+            id: change-goal-event
+      - tapOn:
+          id: change-goal-event
       - scrollUntilVisible:
           element:
             id: remove-goal-event
@@ -100,11 +105,22 @@ appId: dev.trainwise.app
     visible:
       id: goal-events
     timeout: 15000
-- assertVisible: '.*Priority A'
+# A new Goal Event's Forecast comes with a later Update, so its row says there is none yet.
+- assertVisible:
+    id: goal-event-Maestro half marathon
+    text: '.*No forecast yet.*'
 - takeScreenshot: goal-event-list
-# Changing it opens the same form with what was saved.
+# Its row opens the Forecast first, which says none is worked out yet rather than guessing.
 - tapOn:
     id: goal-event-Maestro half marathon
+- extendedWaitUntil:
+    visible:
+      id: forecast-none
+    timeout: 15000
+- takeScreenshot: forecast-none-${THEME || 'default'}
+# Changing it opens the same form with what was saved, one tap further.
+- tapOn:
+    id: change-goal-event
 - extendedWaitUntil:
     visible: Change goal event
     timeout: 15000
@@ -114,11 +130,16 @@ appId: dev.trainwise.app
       id: save-goal-event
 - tapOn:
     id: save-goal-event
+# Saving goes back to the Forecast it came from.
 - extendedWaitUntil:
-    visible: '.*Priority C'
+    visible:
+      id: forecast-none
     timeout: 15000
 - tapOn:
-    id: goal-event-Maestro half marathon
+    id: change-goal-event
+- extendedWaitUntil:
+    visible: Change goal event
+    timeout: 15000
 - scrollUntilVisible:
     element:
       id: remove-goal-event
@@ -129,9 +150,11 @@ appId: dev.trainwise.app
     visible:
       id: goal-events
     timeout: 15000
-# Removing leaves the form first, so it never shows the removed Goal Event as gone.
+# Removing from the Forecast's form lands on the list, so neither screen shows the removed Goal Event as gone.
 - assertNotVisible:
     id: goal-event-gone
+- assertNotVisible:
+    id: forecast-gone
 - assertNotVisible:
     id: goal-event-Maestro half marathon
 - tapOn: Back to Home

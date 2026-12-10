@@ -1,0 +1,88 @@
+# An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Analytics.
+# Run it signed in as an Athlete with a Forecast, such as the Synthetic Athlete `rising` named in backend/.env, whose half marathon is 12 weeks away.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-events-link
+- tapOn:
+    id: goal-events-link
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+# Each row reads its range on the day, never one time.
+- assertVisible:
+    id: 'goal-event-.*'
+    text: '.*likely between.*'
+- takeScreenshot: forecast-list-${THEME || 'default'}
+- tapOn:
+    id: 'goal-event-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: forecast-range
+    timeout: 15000
+- assertVisible:
+    id: forecast-sure
+- assertVisible:
+    id: forecast-ruler
+- takeScreenshot: forecast-top-${THEME || 'default'}
+- runFlow:
+    when:
+      visible:
+        id: forecast-targets
+    commands:
+      - assertVisible: '.*(Likely|Possible|Unlikely)'
+- scrollUntilVisible:
+    element:
+      id: forecast-rests
+- takeScreenshot: forecast-reasons-${THEME || 'default'}
+# Its history, once it has two weeks, swaps for a table and back.
+- runFlow:
+    when:
+      visible:
+        id: forecast-history
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: forecast-history-toggle
+      - takeScreenshot: forecast-history-${THEME || 'default'}
+      - tapOn:
+          id: forecast-history-toggle
+      - assertVisible:
+          id: forecast-history-table
+      - takeScreenshot: forecast-history-table-${THEME || 'default'}
+      - tapOn:
+          id: forecast-history-toggle
+- scrollUntilVisible:
+    element: A forecast is never a promise.*
+- assertVisible:
+    id: change-goal-event
+- tapOn: Back to Goal events
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+# Analytics lists the same rows, each opening the same Forecast.
+- tapOn: Back to Home
+- tapOn:
+    id: tab-analytics
+- extendedWaitUntil:
+    visible:
+      id: analytics-forecasts
+    timeout: 60000
+- takeScreenshot: forecast-analytics-${THEME || 'default'}
+- tapOn:
+    id: 'goal-event-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: forecast-range
+    timeout: 15000
+- tapOn: Back to Analytics
+- extendedWaitUntil:
+    visible:
+      id: analytics-forecasts
+    timeout: 15000

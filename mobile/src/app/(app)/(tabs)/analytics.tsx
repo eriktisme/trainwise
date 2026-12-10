@@ -34,8 +34,12 @@ import {
 } from '@/condition/training'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, updateState } from '@/db/schema'
+import { activities, goalEvents, updateState } from '@/db/schema'
+import { ForecastRows } from '@/forecast/forecast-rows'
+import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
+import { readGoalEvents } from '@/goal-events/rows'
 import { useToday } from '@/format/today'
+import { useToday as useCalendarDay } from '@/time-off/today'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
 import { readThresholds, THRESHOLD_TABLES } from '@/thresholds/read'
@@ -72,6 +76,7 @@ export default function Analytics() {
 
   return (
     <Screen title="Analytics">
+      <Forecasts />
       {state === 'ready' ? (
         <>
           <SegmentedControl
@@ -93,6 +98,24 @@ export default function Analytics() {
         />
       )}
     </Screen>
+  )
+}
+
+const GOAL_EVENT_TABLES = [goalEvents]
+
+// The Goal Events still ahead, each opening its Forecast, as on the Goal Events screen.
+function Forecasts() {
+  const today = useCalendarDay()
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES).filter(
+    ({ date }) => date >= today
+  )
+  const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
+  if (events.length === 0) return null
+  return (
+    <View testID="analytics-forecasts" className="gap-1 pb-2">
+      <Text variant="heading">Forecasts</Text>
+      <ForecastRows events={events} forecasts={forecasts} from="Analytics" />
+    </View>
   )
 }
 

@@ -22,6 +22,7 @@ import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
+import { replaceForecasts } from '@/forecast/rows'
 import { replaceRaceWeeks } from '@/race-week/rows'
 import { replaceReadiness } from '@/readiness/rows'
 import { dayOf } from '@/time-off/rules'
@@ -344,6 +345,7 @@ export const storePage = (
       replaceWorkoutOptions(tx, page.workoutOptions, now)
     if (page.raceWeeks !== undefined)
       replaceRaceWeeks(tx, page.raceWeeks, dayOf(now))
+    if (page.forecasts !== undefined) replaceForecasts(tx, page.forecasts)
     if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
     // Both whole on the last page, so the week is replaced with Readiness rather than merged.
     if (page.readiness !== undefined)

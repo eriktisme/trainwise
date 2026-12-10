@@ -1,0 +1,202 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { View } from 'react-native'
+
+import type { Database } from '@/db/database'
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { goalEvents, updateState } from '@/db/schema'
+import { formatDate, formatLongDay } from '@/format/format'
+import { describeForecast } from '@/forecast/describe'
+import {
+  ForecastChanged,
+  ForecastHistory,
+  ForecastReasons,
+  ForecastSummary,
+  ForecastTargets,
+} from '@/forecast/forecast-view'
+import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
+import { dayOf } from '@/goal-events/form'
+import { readGoalEvents } from '@/goal-events/rows'
+import { useRacePain } from '@/race-week/race-pain'
+import { dateOf } from '@/time-off/rules'
+import { useToday } from '@/time-off/today'
+import { updateNow } from '@/update/background'
+import { LastUpdatedLine } from '@/update/last-updated-line'
+import { screenState } from '@/update/screen-state'
+import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
+import { Screen } from '@/ui/screen'
+import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { Text } from '@/ui/text'
+
+const GOAL_EVENT_TABLES = [goalEvents]
+const UPDATE_TABLES = [updateState]
+
+const readUpdate = (db: Database) => db.select().from(updateState).get()
+
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'))
+
+/**
+ * A Goal Event's Forecast, read from the phone so it opens offline: the
+ * range on the day, how sure TrainWise is, the Targets, what would help,
+ * what holds it back, what it rests on and how it moved.
+ */
+export default function ForecastScreen() {
+  const { id, from } = useLocalSearchParams<{
+    id: string
+    /** The screen this one was opened from, named in the link back. */
+    from?: string
+  }>()
+  const db = useDatabase()
+  const today = useToday()
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
+  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const underPain = useRacePain(id)
+  // Opened by a link with nothing behind it, the way back is Home.
+  const back = from ?? 'Home'
+
+  const event = events.find((each) => each.id === id)
+  if (event === undefined)
+    return (
+      <Screen title="Forecast" back={back}>
+        <View testID="forecast-gone">
+          <EmptyState
+            title="This goal event is gone"
+            message="It was removed, or TrainWise did not save it. The goal events list shows the ones you have."
+            action={{ label: `Back to ${back}`, onPress: leave }}
+          />
+        </View>
+      </Screen>
+    )
+
+  const change = (
+    <Button
+      testID="change-goal-event"
+      variant="outline"
+      label="Change goal event"
+      onPress={() =>
+        router.push({
+          pathname: '/goal-event',
+          params: { id: event.id, from: 'Forecast', opener: 'forecast' },
+        })
+      }
+    />
+  )
+  const header = (
+    <View className="gap-0.5">
+      <Text variant="caption">{`${event.name} · ${formatDate(dayOf(event.date))}`}</Text>
+      <LastUpdatedLine />
+    </View>
+  )
+
+  // A passed Goal Event's Forecast goes at the next Update; until then it is not shown.
+  const forecast = event.date < today ? undefined : forecasts.get(id)
+  const footnote = (
+    <Text variant="caption">
+      A forecast is never a promise. It shows what your training points to, and
+      it moves as you train.
+    </Text>
+  )
+  if (forecast === 'changed')
+    return (
+      <Screen title="Forecast" back={back}>
+        <View testID="forecast" className="gap-5">
+          {header}
+          <ForecastChanged />
+          {change}
+          {footnote}
+        </View>
+      </Screen>
+    )
+  if (forecast === undefined) {
+    // A new Goal Event's Forecast comes with a later Update, so with a whole Update in this one simply has none yet.
+    const state = screenState(false, update)
+    const retry = () => void updateNow(db)
+    return (
+      <Screen title="Forecast" back={back}>
+        <View testID="forecast" className="gap-5">
+          {header}
+          {event.date < today ? (
+            <View testID="forecast-passed">
+              <EmptyState
+                title="This goal event has passed"
+                message="A forecast looks ahead, so a goal event whose day has passed has none."
+              />
+            </View>
+          ) : state === 'loading' ? (
+            <LoadingState label="Bringing in your forecast" />
+          ) : state === 'failed' ? (
+            <ErrorState
+              title="Your forecast did not come in"
+              message="TrainWise could not reach its server. Trying again usually works."
+              onRetry={retry}
+            />
+          ) : (
+            <View testID="forecast-none">
+              <EmptyState
+                title="No forecast yet"
+                message={
+                  state === 'offline'
+                    ? 'TrainWise works out a forecast once it has signal, and it shows here then, with how sure it is.'
+                    : 'TrainWise works out a forecast for a new goal event with a later update. It shows here then, with how sure it is.'
+                }
+              />
+            </View>
+          )}
+          {change}
+        </View>
+      </Screen>
+    )
+  }
+
+  const described = describeForecast(forecast, { today, underPain })
+  const sport = event.sport
+  return (
+    <Screen title="Forecast" back={back}>
+      <View testID="forecast" className="gap-6">
+        {header}
+        {described.stale ? (
+          <View
+            testID="forecast-worked-out"
+            className="flex-row items-start gap-2"
+          >
+            <Icon
+              name="clock"
+              className="mt-0.5 size-4"
+              colorClassName="accent-muted"
+            />
+            <Text variant="caption" className="flex-1">
+              {`Worked out on ${formatLongDay(dateOf(forecast.day), dateOf(today))}. It catches up with your training at the next update.`}
+            </Text>
+          </View>
+        ) : null}
+        <ForecastSummary described={described} sport={sport} />
+        <ForecastTargets targets={described.targets} />
+        <ForecastReasons
+          testID="forecast-helps"
+          title="What would help most"
+          items={described.reasons.helps}
+        />
+        <ForecastReasons
+          testID="forecast-gaps"
+          title="Holding it back"
+          items={described.reasons.gaps}
+        />
+        <ForecastReasons
+          testID="forecast-rests"
+          title="What it rests on"
+          items={described.reasons.rests}
+        />
+        <ForecastHistory
+          forecast={forecast}
+          described={described}
+          sport={sport}
+          today={today}
+        />
+        {change}
+        {footnote}
+      </View>
+    </Screen>
+  )
+}

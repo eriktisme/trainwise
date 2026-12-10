@@ -1,0 +1,320 @@
+import { View } from 'react-native'
+import Svg, { Circle, Path } from 'react-native-svg'
+
+import { ChartSection } from '@/charts/chart-section'
+import { ChartTable } from '@/charts/chart-table'
+import { useChartColors } from '@/charts/colors'
+import { ForecastHistoryChart } from '@/charts/forecast-history-chart'
+import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { ForecastRange } from '@/ui/forecast-range'
+import { Text } from '@/ui/text'
+
+import {
+  type describeForecast,
+  historyChart,
+  historyRows,
+  historySummary,
+  type Outlook,
+  SURE_WORDS,
+  type Sure,
+} from './describe'
+import type { ForecastRow } from './rows'
+
+type Described = ReturnType<typeof describeForecast>
+
+const BARS = ['h-1.5', 'h-2.5', 'h-3.5'] as const
+const FILLED: Record<Sure, number> = { low: 1, medium: 2, high: 3 }
+
+/** How sure TrainWise is, as a word with three rising bars, as many filled as it is sure; never colour alone. */
+export function SureChip({ sure }: { readonly sure: Sure }) {
+  return (
+    <View
+      testID="forecast-sure"
+      className="flex-row items-center gap-1.5 self-start rounded-full bg-surface py-1 pr-2.5 pl-2"
+    >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="flex-row items-end gap-0.5"
+      >
+        {BARS.map((height, index) => (
+          <View
+            key={height}
+            className={`w-1 rounded-sm ${height} ${index < FILLED[sure] ? 'bg-foreground' : 'bg-border'}`}
+          />
+        ))}
+      </View>
+      <Text variant="label">{SURE_WORDS[sure]}</Text>
+    </View>
+  )
+}
+
+// A filled circle with a tick, a half-filled one and an empty one, so the outlook never rests on colour.
+function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
+  const colors = useChartColors()
+  const ink = outlook === 'unlikely' ? colors.muted : colors.foreground
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className="size-4.5"
+    >
+      <Svg width="100%" height="100%" viewBox="0 0 18 18">
+        {outlook === 'likely' ? (
+          <>
+            <Circle cx={9} cy={9} r={7.5} fill={ink} />
+            <Path
+              d="M5.5 9.2l2.3 2.3 4.6-4.8"
+              stroke={colors.background}
+              strokeWidth={1.8}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
+        ) : (
+          <>
+            <Circle
+              cx={9}
+              cy={9}
+              r={6.8}
+              stroke={ink}
+              strokeWidth={1.6}
+              fill="none"
+            />
+            {outlook === 'possible' ? (
+              <Path d="M9 2.2a6.8 6.8 0 0 1 0 13.6z" fill={ink} />
+            ) : null}
+          </>
+        )}
+      </Svg>
+    </View>
+  )
+}
+
+/** The range on the day as the biggest thing on the screen, how sure it is, and every range and Target on one axis. */
+export function ForecastSummary({
+  described,
+  sport,
+}: {
+  readonly described: Described
+  readonly sport: 'running' | 'cycling'
+}) {
+  const { range, sure } = described
+  if (range === undefined)
+    return (
+      <View className="gap-3">
+        <SureChip sure={sure} />
+        <View
+          testID="forecast-no-range"
+          className="gap-1 rounded-2xl bg-surface p-4"
+        >
+          <Text variant="heading" accessibilityRole="none">
+            Not enough to forecast from yet
+          </Text>
+          <Text tone="muted">
+            TrainWise shows no range rather than a guess. What would help most
+            is below.
+          </Text>
+        </View>
+      </View>
+    )
+  return (
+    <View className="gap-4">
+      <View className="gap-1.5">
+        <SureChip sure={sure} />
+        <View
+          accessible
+          accessibilityLabel={`${range.spoken}, if you follow your plan.`}
+          className="gap-1 pt-1"
+        >
+          <Text variant="caption">On the day</Text>
+          <Text
+            testID="forecast-range"
+            variant="title"
+            accessibilityRole="none"
+            className="tabular-nums"
+          >
+            {range.words}
+          </Text>
+          <Text tone="muted">
+            {`${range.likely}, if you follow your plan.`}
+          </Text>
+        </View>
+      </View>
+      <ForecastRange
+        testID="forecast-ruler"
+        rows={range.rows}
+        marks={range.marks}
+        axis={range.axis}
+        sport={sport}
+        label={range.label}
+      />
+    </View>
+  )
+}
+
+/** Each Target and how likely it is, in words beside an icon. */
+export function ForecastTargets({
+  targets,
+}: {
+  readonly targets: Described['targets']
+}) {
+  if (targets.length === 0) return null
+  return (
+    <View testID="forecast-targets" className="gap-1">
+      <Text variant="heading">Your targets</Text>
+      <View>
+        {targets.map((target) => (
+          <View
+            key={target.name}
+            accessible
+            accessibilityLabel={`${target.spoken}: ${target.words.toLowerCase()}`}
+            className="min-h-11 flex-row items-center gap-3 border-b border-border py-2.5"
+          >
+            <OutlookIcon outlook={target.outlook} />
+            <Text className="flex-1 font-medium tabular-nums">
+              {target.name}
+            </Text>
+            <Text className="font-semibold">{target.words}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+/** One list of reasons, worded, under its heading; nothing when it is empty. */
+export function ForecastReasons({
+  title,
+  items,
+  testID,
+}: {
+  readonly title: string
+  readonly items: readonly string[]
+  readonly testID?: string
+}) {
+  if (items.length === 0) return null
+  return (
+    <View testID={testID} className="gap-1">
+      <Text variant="heading">{title}</Text>
+      <View>
+        {items.map((item) => (
+          <View key={item} className="border-b border-border py-2.5">
+            <Text>{item}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+/** How the range on the day moved week by week, as a band chart with a table behind a tap. */
+export function ForecastHistory({
+  forecast,
+  described,
+  sport,
+  today,
+}: {
+  readonly forecast: ForecastRow
+  readonly described: Described
+  readonly sport: 'running' | 'cycling'
+  readonly today: string
+}) {
+  const summary = historySummary(forecast.history)
+  const drawing = historyChart(forecast.history, today)
+  if (summary === undefined || drawing === undefined) return null
+  return (
+    <ChartSection
+      testID="forecast-history"
+      title="How it moved"
+      summary={summary}
+      chart={
+        <ForecastHistoryChart
+          drawing={drawing}
+          marks={described.range?.marks ?? []}
+          sport={sport}
+          label={`How your forecast on the day moved, from ${drawing.from} to ${drawing.to}. ${summary}`}
+        />
+      }
+      table={
+        <ChartTable
+          testID="forecast-history-table"
+          columns={['Week', 'On the day', 'Likely', 'How sure']}
+          rows={historyRows(forecast.history)}
+        />
+      }
+    />
+  )
+}
+
+/** In place of the range while a change to the Goal Event is on its way, since the stored Forecast is for it as it was. */
+export function ForecastChanged() {
+  return (
+    <View
+      testID="forecast-changed"
+      className="gap-1 rounded-2xl bg-surface p-4"
+    >
+      <Text variant="heading" accessibilityRole="none">
+        Your forecast is being worked out again after your change
+      </Text>
+      <Text tone="muted">
+        It shows here once TrainWise has your change, with how sure it is.
+      </Text>
+    </View>
+  )
+}
+
+/** Race week's short Forecast: the range on the day, how sure, and the Targets in one line, opening the whole Forecast. */
+export function RaceForecastCard({
+  forecast,
+  onOpen,
+}: {
+  readonly forecast: Described | 'changed'
+  readonly onOpen: () => void
+}) {
+  const range = forecast === 'changed' ? undefined : forecast.range
+  return (
+    <Card>
+      <View testID="race-forecast" className="gap-2">
+        <View className="flex-row flex-wrap items-center justify-between gap-2">
+          <Text variant="heading">Forecast</Text>
+          {forecast === 'changed' ? null : <SureChip sure={forecast.sure} />}
+        </View>
+        {forecast === 'changed' ? (
+          <Text tone="muted">
+            Your forecast is being worked out again after your change.
+          </Text>
+        ) : range === undefined ? (
+          <Text tone="muted">Not enough to forecast from yet.</Text>
+        ) : (
+          <View
+            accessible
+            accessibilityLabel={[`${range.spoken}.`, forecast.line].join(' ')}
+            className="gap-1"
+          >
+            <Text
+              variant="title"
+              accessibilityRole="none"
+              className="tabular-nums"
+            >
+              {range.words}
+            </Text>
+            <Text testID="race-forecast-targets" tone="muted">
+              {[`${range.likely}.`, forecast.line]
+                .filter((part) => part !== '')
+                .join(' ')}
+            </Text>
+          </View>
+        )}
+        <Button
+          testID="race-forecast-open"
+          variant="plain"
+          label="See the whole forecast"
+          onPress={onOpen}
+        />
+      </View>
+    </Card>
+  )
+}

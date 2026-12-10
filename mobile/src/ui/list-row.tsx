@@ -25,6 +25,8 @@ interface ListRowProps {
   /** Drops the hairline under the last row of a list inside a border. */
   readonly last?: boolean
   readonly testID?: string
+  /** What VoiceOver reads, when the shown words alone would mislead it. */
+  readonly accessibilityLabel?: string
 }
 
 /**
@@ -42,6 +44,7 @@ export function ListRow({
   hint,
   last = false,
   testID,
+  accessibilityLabel,
 }: ListRowProps) {
   const { fontScale } = useWindowDimensions()
   const content = (
@@ -82,9 +85,10 @@ export function ListRow({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={[title, detail, value]
-        .filter((part) => part !== undefined)
-        .join(', ')}
+      accessibilityLabel={
+        accessibilityLabel ??
+        [title, detail, value].filter((part) => part !== undefined).join(', ')
+      }
       accessibilityHint={hint}
       onPress={onPress}
       className={`${row} active:opacity-70`}

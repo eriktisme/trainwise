@@ -64,7 +64,13 @@ const LABEL_OF = { running: 'Run', cycling: 'Ride' } as const
 
 /** Adds a Goal Event, or changes or removes the one `id` names. */
 export default function GoalEventScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>()
+  const { id, from, opener } = useLocalSearchParams<{
+    id?: string
+    /** The screen this one was opened from, named in the link back. */
+    from?: string
+    /** 'forecast' when opened from a Forecast, which a removal takes away too. */
+    opener?: string
+  }>()
   const db = useDatabase()
   const others = useLiveQuery(countGoalEvents, TABLES)
   // Read once, so removing it here, or an Update, never swaps the form out while it is open.
@@ -72,11 +78,15 @@ export default function GoalEventScreen() {
     () => (id === undefined ? undefined : readGoalEvent(db, id)),
     [db, id]
   )
-  if (id === undefined) return <GoalEventForm event={null} others={others} />
+  const back = from ?? 'Goal events'
+  if (id === undefined)
+    return (
+      <GoalEventForm event={null} others={others} back={back} opener={opener} />
+    )
   if (row === undefined)
     return (
       <View testID="goal-event-gone" className="flex-1 bg-background">
-        <Screen title="Goal event" back="Goal events">
+        <Screen title="Goal event" back={back}>
           <EmptyState
             title="This goal event is gone"
             message="It was removed, or TrainWise did not save it. The goal events list shows the ones you have."
@@ -88,16 +98,27 @@ export default function GoalEventScreen() {
         </Screen>
       </View>
     )
-  return <GoalEventForm event={fromRow(row)} others={others} />
+  return (
+    <GoalEventForm
+      event={fromRow(row)}
+      others={others}
+      back={back}
+      opener={opener}
+    />
+  )
 }
 
 function GoalEventForm({
   event,
   others,
+  back,
+  opener,
 }: {
   readonly event: GoalEvent | null
   /** How many Goal Events the Athlete has, to refuse one past the limit. */
   readonly others: number
+  readonly back: string
+  readonly opener: string | undefined
 }) {
   const db = useDatabase()
   const { fontScale } = useWindowDimensions()
@@ -131,7 +152,9 @@ function GoalEventForm({
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            router.back()
+            // Its Forecast goes too, so a removal from there returns to whatever opened the Forecast.
+            if (opener === 'forecast' && router.canDismiss()) router.dismiss(2)
+            else router.back()
             saveChange(db, {
               name: 'removeGoalEvent',
               payload: { id: event.id },
@@ -146,7 +169,7 @@ function GoalEventForm({
     <View testID="goal-event" className="flex-1 bg-background">
       <Screen
         title={event === null ? 'Add a goal event' : 'Change goal event'}
-        back="Goal events"
+        back={back}
       >
         <TextField
           testID="goal-event-name"

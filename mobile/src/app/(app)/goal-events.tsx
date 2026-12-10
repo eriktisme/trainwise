@@ -5,11 +5,11 @@ import { View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
-import { describeGoalEvent } from '@/goal-events/describe'
+import { ForecastRows } from '@/forecast/forecast-rows'
+import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { Button } from '@/ui/button'
-import { ListRow } from '@/ui/list-row'
 import { Screen } from '@/ui/screen'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
@@ -19,9 +19,10 @@ const TABLES = [goalEvents]
 
 const add = () => router.push('/goal-event')
 
-/** The Athlete's Goal Events, soonest first, each opening to change or remove it. */
+/** The Athlete's Goal Events, soonest first, each with its range on the day and opening its Forecast. */
 export default function GoalEvents() {
   const events = useLiveQuery(readGoalEvents, TABLES)
+  const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const db = useDatabase()
   const [, refresh, refreshing] = useActionState(async () => {
     await updateNow(db)
@@ -35,8 +36,8 @@ export default function GoalEvents() {
         refresh={{ onRefresh: () => startTransition(refresh), refreshing }}
       >
         <Text variant="caption">
-          The events you are training for. Your season plan is built around
-          them.
+          The events you are training for, each with its likely range on the
+          day. Your season plan is built around them.
         </Text>
         <ChangesNotice />
         {events.length === 0 ? (
@@ -47,23 +48,11 @@ export default function GoalEvents() {
           />
         ) : (
           <>
-            <View>
-              {events.map((event) => (
-                <ListRow
-                  key={event.id}
-                  testID={`goal-event-${event.name}`}
-                  title={event.name}
-                  detail={describeGoalEvent(event)}
-                  value={`Priority ${event.priority}`}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/goal-event',
-                      params: { id: event.id },
-                    })
-                  }
-                />
-              ))}
-            </View>
+            <ForecastRows
+              events={events}
+              forecasts={forecasts}
+              from="Goal events"
+            />
             <Button
               testID="add-goal-event"
               label="Add a goal event"

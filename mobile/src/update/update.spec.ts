@@ -1,4 +1,9 @@
-import type { Activity, Thresholds, UpdatePage } from '@repo/contracts'
+import type {
+  Activity,
+  Forecast,
+  Thresholds,
+  UpdatePage,
+} from '@repo/contracts'
 import { cpSync, mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,6 +17,8 @@ import { describe, expect, it } from 'vitest'
 import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
 import * as schema from '@/db/schema'
+import { readForecasts, readForecastStates } from '@/forecast/rows'
+import { saveCommand, sendWaiting } from '@/outbox/outbox'
 
 import {
   readFuellingTicks,
@@ -451,6 +458,94 @@ describe('Race Weeks on the phone', () => {
     await runUpdate({ db, fetchPage, now: on(12) })
 
     expect(kept(db)).toEqual([[HALF.goalEventId], [HALF.goalEventId]])
+  })
+})
+
+const forecastOf = (goalEventId: string): Forecast => ({
+  goalEventId,
+  day: '2026-12-10',
+  confidence: 'medium',
+  today: { fastestSeconds: 6760, likelySeconds: 6900, slowestSeconds: 7040 },
+  onTheDay: {
+    fastestSeconds: 6360,
+    likelySeconds: 6720,
+    slowestSeconds: 7080,
+  },
+  targets: [],
+  factors: [],
+  gaps: [],
+  improvements: [],
+  history: [],
+})
+const TEN_K_ID = '0193a1b2-0000-7000-8000-0000000000aa'
+const HALF_ID = '0193a1b2-0000-7000-8000-0000000000bb'
+const heldForecasts = (db: PhoneDatabase) =>
+  readForecasts(db).map(({ goalEventId }) => goalEventId)
+
+describe('Forecasts on the phone', () => {
+  it("replaces them with the last page's list, so a removed or passed Goal Event's goes, and keeps them through a page without it", async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      {
+        ok: true,
+        data: {
+          ...page('c1', {}),
+          forecasts: [forecastOf(TEN_K_ID), forecastOf(HALF_ID)],
+        },
+      },
+      { ok: true, data: page('c2', {}) },
+      {
+        ok: true,
+        data: { ...page('c3', {}), forecasts: [forecastOf(HALF_ID)] },
+      }
+    )
+
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+    expect(heldForecasts(db).toSorted()).toEqual([TEN_K_ID, HALF_ID].toSorted())
+    await runUpdate({ db, fetchPage })
+
+    expect(heldForecasts(db)).toEqual([HALF_ID])
+  })
+
+  it("reads a changed Goal Event's Forecast as being worked out again, sent or not, until the Update after the change brings its new one", async () => {
+    const db = openDatabase()
+    const withForecast = (cursor: string): ApiResult<UpdatePage> => ({
+      ok: true,
+      data: { ...page(cursor, {}), forecasts: [forecastOf(HALF_ID)] },
+    })
+    const CHANGE = '0193a1b2-0000-7000-8000-0000000000cc'
+    await runUpdate({ db, fetchPage: api(withForecast('c1')).fetchPage })
+
+    saveCommand(db, {
+      id: CHANGE,
+      name: 'changeGoalEvent',
+      payload: {
+        id: HALF_ID,
+        name: 'Half marathon',
+        date: '2027-03-14',
+        sport: 'running',
+        distanceMeters: 21_100,
+        priority: 'A',
+        minimumTarget: { kind: 'time', seconds: 6600 },
+        stretchTarget: null,
+      },
+      createdAt: new Date(),
+    })
+    expect(readForecastStates(db).get(HALF_ID)).toBe('changed')
+    await sendWaiting({
+      db,
+      post: async () => ({
+        ok: true,
+        data: { answers: [{ id: CHANGE, status: 'accepted' }] },
+      }),
+    })
+    expect(readForecastStates(db).get(HALF_ID)).toBe('changed')
+    await runUpdate({ db, fetchPage: api(withForecast('c2')).fetchPage })
+
+    expect(readForecastStates(db).get(HALF_ID)).toMatchObject({
+      goalEventId: HALF_ID,
+    })
   })
 })
 
