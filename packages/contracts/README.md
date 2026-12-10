@@ -19,6 +19,8 @@ It grows one shape at a time as endpoints and sync commands arrive.
   Its `question` is the one `ActivityQuestion` asked about how it departed from its Workout, with its `QuestionReason`s, the day it expires and the Athlete's `QuestionAnswer`, null when none was asked.
 - `src/questions.ts`: `AnswerActivityQuestion`, the payload of `answerActivityQuestion`, which gives or changes that answer from a closed list; "it hurt" carries a `ReportPain`, so it leads to the same Proposal as reporting pain, and `QuestionRefusal` names why one was refused.
   The rules are in [the `training` context's README](../../backend/domain/contexts/training/README.md#activity-questions).
+- `src/check-ins.ts`: `CheckIn`, today's Check-in as an Update brings it, with its questions, the parts of Readiness in doubt behind them and the Athlete's answers so far, and `RecordCheckIn`, the payload of `recordCheckIn`, which gives or changes answers to the Check-in of a day, each a `CheckInQuestion` with a `CheckInAnswer`: worse, as usual or better than the Athlete usually feels, or for soreness only, that it hurts, which carries a `ReportPain`, so it leads to the same Proposal as reporting pain.
+  `CheckInRefusal` names why one was refused; the rules are in [the `wellness` context's README](../../backend/domain/contexts/wellness/README.md#check-ins).
 - `src/goal-events.ts`: `GoalEvent`, a Goal Event as an Update brings it, and the payloads of the Commands that add, change and remove a Goal Event, with its `Priority` and `Target`, as [Goal Events](#goal-events) describes.
 - `src/availability.ts`: `Availability`, when and how much the Athlete can usually train, `SetAvailability`, the payload of the command that replaces it, and `AvailabilityRefusal`, why the API refused one.
 - `src/chosen-sports.ts`: `ChosenSports`, the Sports the Athlete chose to train, from running, cycling and strength, `ChooseSports`, the payload of `chooseSports`, the command that replaces them, and `ChosenSportsRefusal`, why the API refused one; the rules are in the [`athletes` context's README](../../backend/domain/contexts/athletes/README.md#chosen-sports).
@@ -163,7 +165,9 @@ It is absent from an older API.
 Its `day` says which day it is for, so the phone shows one kept from an earlier day as that day's, never as today's.
 `wellness` comes beside it, the Athlete's Wellness of the 7 days up to that day, oldest first, each value with its measure, Provider and whether it is plausible, for the week of each part the Readiness screen shows.
 A part, reason, quality or measure is any short word, so a new one never stops an older phone's Update; the phone skips one it has no words for.
-Both are absent from other pages and from an older API, which leave what the phone has.
+A Check-in's answer is a part of its own, named for its question, such as `energy`, with its `answer` and no value, and an answer worse than usual adds the reason `felt-worse`.
+`checkIn` comes beside them, today's Check-in while it has questions, or null when none is asked today, with its `day`, the last day it may be answered, its `questions` in the order to ask them, the `doubts` behind them, each a part and `off` or `missing`, and the `answers` so far; its questions and doubts are any short word too.
+All three are absent from other pages and from an older API, which leave what the phone has.
 
 `painReports` come whole on every page too, a `PainReport` each, the payload with the Athlete's own day: those of the last four weeks, which reach every earlier report the pain rule can carry on or count as lasting a week.
 It is absent from an older API.
