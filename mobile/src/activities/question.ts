@@ -68,6 +68,12 @@ const GAPS: Readonly<
     `Your heart rate ran above its band for the ${sport === 'cycling' ? 'power' : 'pace'} you held.`,
 }
 
+/** What was measured against the planned Workout, when the Activity matched one. */
+export const comparisonOf = ({
+  match,
+}: Pick<typeof schema.activities.$inferSelect, 'match'>): Comparison | null =>
+  match !== null && 'comparison' in match ? match.comparison : null
+
 /**
  * The measured gap the question is about, in plain words, from the first
  * reason TrainWise gave, which is the plainest: "It ended at 32 of 45 minutes."

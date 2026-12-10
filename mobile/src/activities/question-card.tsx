@@ -12,7 +12,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { formatWeekday } from '@/format/format'
 import { dismissRefused, QUESTION_CLOSED } from '@/outbox/outbox'
 import { saveChange } from '@/outbox/send'
-import { dayOf } from '@/plan/days'
+import { dateOf, dayOf } from '@/plan/days'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
@@ -21,8 +21,8 @@ import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { useSavedConfirmation } from '@/ui/saved'
 import { Text } from '@/ui/text'
 
-import type { Comparison } from './compare'
 import {
+  comparisonOf,
   gapOf,
   isOpen,
   newestWaiting,
@@ -32,9 +32,6 @@ import {
 } from './question'
 
 type ActivityRow = typeof activities.$inferSelect
-
-const comparisonOf = ({ match }: ActivityRow): Comparison | null =>
-  match !== null && 'comparison' in match ? match.comparison : null
 
 const labelOf = (answer: QuestionAnswer) =>
   QUESTION_ANSWERS.find(({ value }) => value === answer)?.label ?? ''
@@ -254,6 +251,24 @@ function ClosedAnswer({ id }: { readonly id: string }) {
   )
 }
 
+/**
+ * A question that closed unanswered, such as one a Notification still
+ * pointed to, said as calmly as an answer that came too late.
+ */
+function Unanswered({ expiresOn }: { readonly expiresOn: string }) {
+  return (
+    <View
+      testID="question-expired"
+      className="gap-1 rounded-2xl bg-surface px-4 py-4"
+    >
+      <Text className="font-semibold">The question has closed</Text>
+      <Text>
+        {`TrainWise asked about this one until ${formatWeekday(dateOf(expiresOn))}. Nothing else changes.`}
+      </Text>
+    </View>
+  )
+}
+
 const choose = <T,>(_: T, next: T): T => next
 
 /**
@@ -291,7 +306,11 @@ export function QuestionOnActivity({
           from="Activity"
           onAnswer={() => startTransition(() => change(false))}
         />
-      ) : question.answer === null ? null : (
+      ) : question.answer === null ? (
+        notices.length === 0 ? (
+          <Unanswered expiresOn={question.expiresOn} />
+        ) : null
+      ) : (
         <YourView
           activity={activity}
           question={question}

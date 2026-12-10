@@ -450,7 +450,9 @@ The Update brings it on the Activity as `question`, which the phone keeps in the
 - **It hurt.** "It hurt" opens Something hurts, below, tied to the Activity, so pain is asked the same way everywhere, and its Tell TrainWise sends the Pain Report inside the answer, which TrainWise passes on to the pain rule even once the question has closed.
 - **Your view.** Once answered, the Activity shows the answer in a Your view box, apart from what the watch measured, with Change your answer while the question is open.
 - **Closed.** An answer made with no signal that reached TrainWise after the question closed is refused; the Activity says so calmly, with OK, rather than Home listing it as a change not saved, since nothing else changes.
-- **Notifications.** None yet: a question arriving away from the app will be told by the notifications Proposals get in #127, once both are in.
+- **Notifications.** A question that arrives while the app is closed gets one quiet Notification, as [Notifications](#notifications) describes, named after the session, such as "Tuesday's Easy run", with the gap and "Why? Answer in one tap."
+  Tapping it opens that Activity rather than Home, since Home shows only the newest question.
+  Once the question is answered on any phone, or its last day has passed, the next Update takes the Notification away; one tapped before that finds the answer as Your view, or says calmly that the question has closed.
 
 `maestro/activity-question.yaml` syncs a session cut short on a day with a planned run or ride, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the session; on a day without one it fails, since nothing would be asked.
 The `activity-questions` migration starts the Update over, so Activities already on the phone arrive again with their question.
@@ -627,7 +629,8 @@ A Notification here is local: the app posts it itself after an Update, because r
   So a Notification can come hours after TrainWise drafted the Proposal, and opening the app is still the surest way to see one.
   On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
 - **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` posts a Notification for each one not yet in `told_notices`, then records it there under the kind `proposal`, with the Notification's identifier.
-  Another kind of Notification adds its own kind there, its words and the screen it opens, and calls `tell` the same way; the permission, the background task and the tap are shared.
+  `tellOfQuestions` in `src/notifications/questions.ts` does the same for each question about an Activity, under the kind `question`, as [The question after an Activity](#the-question-after-an-activity) describes; another kind adds its own kind, its words and the screen it opens the same way, and shares the permission, the background task and the tap.
+  A question counts as held only while it waits, so one answered or past its last day loses its record and its Notification.
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
   One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
   A record goes only once the Proposal leaves the phone, not when it is answered, so an answer TrainWise refuses never notifies again; its Notification, if one still shows, goes with it, so it never opens an empty screen.
