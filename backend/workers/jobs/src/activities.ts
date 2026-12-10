@@ -57,8 +57,13 @@ export const deliverSyncActivity = async (
   const { activityId } = message.payload
   if (typeof activityId !== 'string')
     throw new Error('A sync activity message names no Activity.')
-  // A burst of webhooks about one Activity costs one request: the last recorded fetches after all of them.
-  if (await hasLaterAbout(connection, message, 'activityId'))
+  // A burst of webhooks about one Activity costs one request: the last recorded fetches after all of them, even when handled first.
+  if (
+    await hasLaterAbout(connection, message, {
+      key: 'activityId',
+      handledToo: true,
+    })
+  )
     return {
       delivered: await handleOnce(connection, message, async () => {}),
       outcome: 'covered by a later message',

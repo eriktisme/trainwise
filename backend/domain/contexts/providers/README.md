@@ -234,8 +234,8 @@ A 403 says the token works but this one Activity is not the Athlete's to read, s
 It never brings back an Activity a webhook handled meanwhile removed: it notes the Athlete's place in the Update before asking, and stores nothing removed after it.
 
 A watch upload sets off a burst of webhooks about one Activity, uploaded, analysed and updated, and each would cost a request from the budget all Athletes share.
-So a `sync activity` message with a later one about the same Activity still waiting does nothing: the later one asks Intervals.icu after every event before it, and the last of a burst asks once.
-One whose later message was handled already asks for itself, since that one may have asked before this one's event, which costs a request only when a burst is delivered out of order.
+So a `sync activity` message with a later one about the same Activity, still to be handled or already handled, does nothing: the later one asks Intervals.icu after every event before it, and the last of a burst asks once.
+That holds even for one handled already, since this one's event reached Intervals.icu before this message was recorded, unlike a message recorded with a change of TrainWise's own, which a later message covers only while it still waits.
 
 It runs as `sync thresholds` does: it reads the token as the Athlete through `asRealAthlete` in a short transaction, reserves a time with `IntervalsBudget`, asks Intervals.icu with no transaction open, and writes in a second short transaction as the Athlete.
 That transaction holds the Connection with `FOR SHARE` and writes only if it is still the one the request was sent for, so a reconnect to another account in between changes nothing.
