@@ -116,7 +116,8 @@ New Activities reach TrainWise through the app's webhooks, so set them up on the
 1. Set the Webhook URL to `https://api.trainwise.dev/providers/intervals/webhook`.
 2. Set the webhook secret to a long random value, such as the output of `openssl rand -hex 32`.
    Intervals.icu sends it as `secret` in the body of every webhook, and the API refuses any webhook without it.
-3. Tick these webhook types: `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_DELETED`, `ACTIVITY_ANALYZED`, `APP_SCOPE_CHANGED` and `SPORT_SETTINGS_UPDATED`.
+3. Tick these webhook types: `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_DELETED`, `ACTIVITY_ANALYZED`, `APP_SCOPE_CHANGED`, `SPORT_SETTINGS_UPDATED` and, if the page lists it, `WELLNESS_UPDATED`.
+   Without it, a morning's wellness arrives only with the next night's run.
 
 Note the secret as `INTERVALS_WEBHOOK_SECRET`.
 
