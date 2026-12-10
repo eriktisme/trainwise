@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications'
 import Storage from 'expo-sqlite/kv-store'
-import { router } from 'expo-router'
+import { type Href, router } from 'expo-router'
 import * as Sentry from '@sentry/react-native'
 import { AppState, Platform } from 'react-native'
 
@@ -81,9 +81,11 @@ const open = (response: Notifications.NotificationResponse): void => {
   const url: unknown = response.notification.request.content.data?.url
   if (
     response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER &&
-    typeof url === 'string'
+    typeof url === 'string' &&
+    url.startsWith('/')
   )
-    router.push(url)
+    // Only `tell` posts here, always with one of the app's own routes, such as `/proposal/<id>`.
+    router.push(url as Href)
 }
 
 /**
