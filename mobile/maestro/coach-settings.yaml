@@ -20,7 +20,7 @@ appId: dev.trainwise.app
     when:
       visible:
         id: prepare-proposals
-        text: '.*switch, on.*'
+        checked: true
     commands:
       - tapOn:
           id: prepare-proposals
@@ -28,12 +28,15 @@ appId: dev.trainwise.app
     element:
       id: notify-proposals
     direction: UP
-- assertVisible: Off while the Coach prepares no Proposals
+- assertVisible:
+    id: notify-proposals
+    text: '.*Off while the Coach prepares no Proposals.*'
+    enabled: false
 - runFlow:
     when:
       visible:
         id: daily-reminder
-        text: '.*switch, off.*'
+        checked: false
     commands:
       - tapOn:
           id: daily-reminder
@@ -61,17 +64,22 @@ appId: dev.trainwise.app
     visible:
       id: reminder-at
     timeout: 15000
-- assertVisible: Off while the Coach prepares no Proposals
+- assertVisible:
+    id: notify-proposals
+    text: '.*Off while the Coach prepares no Proposals.*'
+    enabled: false
 # Put back as a new Athlete has them, so the other flows see the Coach prepare.
 - scrollUntilVisible:
     element:
       id: prepare-proposals
 - tapOn:
     id: prepare-proposals
-- scrollUntilVisible:
-    element:
-      id: daily-reminder
-    direction: UP
+# Scrolled down, the back link sits under the status bar until the list is back at its top.
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: DOWN
 - tapOn:
     id: daily-reminder
 - tapOn: Back to Home
