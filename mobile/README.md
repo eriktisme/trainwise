@@ -123,11 +123,11 @@ A Release build carries its JavaScript inside the app, so it works anywhere, and
 ```bash
 EXPO_PUBLIC_API_URL=https://api.trainwise.dev \
 EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=<the production publishable key, pk_live_...> \
-SENTRY_DISABLE_AUTO_UPLOAD=true \
 pnpm --filter mobile ios --device "<your iPhone's name>" --configuration Release
 ```
 
-`SENTRY_DISABLE_AUTO_UPLOAD=true` skips uploading source maps to Sentry, which needs `SENTRY_ORG` and a token that only a build on EAS has, and otherwise fails the build at Bundle React Native code and images.
+Without `SENTRY_AUTH_TOKEN`, which only a build on EAS has, the build skips uploading source maps to Sentry.
+`app.config.ts` decides that when it writes the native project, so an `ios` folder from before this change keeps trying the upload, and fails the build at Bundle React Native code and images, until `expo prebuild` writes it again.
 Name the iPhone, as Settings, General, About shows it, because the list to pick it from only appears in an interactive terminal.
 
 Like the development build, it runs for 7 days with a free Apple ID.
