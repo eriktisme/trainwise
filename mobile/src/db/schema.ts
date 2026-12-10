@@ -25,10 +25,13 @@ import type {
   ZoneChange,
 } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
+
+import type { NoticeKind } from '../notifications/notice'
 import {
   check,
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -473,4 +476,20 @@ export const painReports = sqliteTable('pain_reports', painReportColumns())
 export const confirmedPainReports = sqliteTable(
   'confirmed_pain_reports',
   painReportColumns()
+)
+
+/**
+ * Each thing the Athlete has been told of, such as a Proposal: by a
+ * Notification, or by having the app open as it arrived. Kept so nothing
+ * notifies twice; only the phone writes it, so it is neither replayed nor confirmed.
+ */
+export const toldNotices = sqliteTable(
+  'told_notices',
+  {
+    kind: text('kind').$type<NoticeKind>().notNull(),
+    id: text('id').notNull(),
+    /** The Notification posted for it, so it is taken away once what it told of is gone; null when the app was open. */
+    notificationId: text('notification_id'),
+  },
+  (table) => [primaryKey({ columns: [table.kind, table.id] })]
 )

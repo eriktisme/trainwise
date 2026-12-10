@@ -22,6 +22,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
+- `src/notifications`, the Notifications that tell the Athlete something waits, such as a Proposal, described under [Notifications](#notifications).
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
@@ -597,6 +598,36 @@ Dates and times are shown in the phone's own time zone.
 Every request to the API names that zone, read from expo-localization each time so it follows a trip without a restart, or from `Intl` where that is missing, in its `Time-Zone` header, so TrainWise marks a Workout missed and sends Workouts to the watch by the Athlete's own days, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
 When the app is translated, this module is the one place to change, by passing the person's locale to `Intl`.
 
+## Notifications
+
+A Proposal for a Missed Workout or for pain matters within a day, so when one arrives while the app is closed, the Athlete gets a quiet Notification that opens it, rather than finding it days later.
+A Notification here is local: the app posts it itself after an Update, because remote push needs an Apple Developer team, which there is not yet.
+
+- **Waking up.** `src/update/while-closed.ts` registers a background task with expo-background-task once a person's database is open, and the system wakes the app for it at most once an hour to run an Update.
+  On iOS the system decides when, from how the phone is used, its battery and its signal, often overnight, and not at all when Background App Refresh is off or Low Power Mode is on.
+  So a Notification can come hours after TrainWise drafted the Proposal, and opening the app is still the surest way to see one.
+  On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
+- **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` posts a Notification for each one not yet in `told_notices`, then records it there under the kind `proposal`, with the Notification's identifier.
+  Another kind of Notification adds its own kind there, its words and the screen it opens, and calls `tell` the same way; the permission, the background task and the tap are shared.
+  One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
+  One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
+  A record goes only once the Proposal leaves the phone, not when it is answered, so an answer TrainWise refuses never notifies again; its Notification, if one still shows, goes with it, so it never opens an empty screen.
+  Coach settings will choose there which kinds notify; until then, every kind does.
+- **Asking.** The phone asks whether TrainWise may notify only with the app in front and a Proposal waiting, so the question comes when it means something, never at sign-in.
+  It asks for alerts only, with no sound and no badge, and without waiting for the answer, so an Update or a pull to refresh never waits on it.
+  It asks once on each phone, remembered in `expo-sqlite/kv-store` outside any person's file, since Android would otherwise let it ask again after a no.
+  Saying no changes nothing else: no Notification is posted, and the Proposal still waits on Home and the Plan tab.
+- **Words.** A change to the plan reads "A change to your plan", with what it answers, such as the pain the Athlete reported or a missed workout; a new Threshold reads as its card does, such as "A new threshold power", with the value before and after.
+- **Opening.** Each Notification carries its Proposal's screen, `/proposal/<id>` or `/threshold-proposal/<id>`, and `openTappedNotifications` in `src/notifications/notifier.ts` opens it over Home, whether the tap started the app or found it running.
+
+The iOS simulator never runs the background task: expo-background-task reports it as restricted there and skips registering it, so try waking up on an iPhone.
+On the simulator, a Notification and its tap can still be tried with `xcrun simctl push`, whose payload's `body` becomes the Notification's data:
+
+```bash
+echo '{"aps":{"alert":{"title":"A change to your plan","body":"Open it to approve or decline."}},"body":{"url":"/proposal/<id>"}}' |
+  xcrun simctl push booted dev.trainwise.app -
+```
+
 ## Working offline
 
 TrainWise is opened at a trailhead or in a basement gym, so every screen reads from a database on the phone rather than from the API, and shows what the phone last had when there is no signal.
@@ -609,7 +640,7 @@ The file goes only when the app is removed, or when the person deletes their acc
 
 Thresholds and Zones sit in `sport_thresholds`, with the resting heart rate in the one-row `athlete_profile`; each Update page carries them whole, and the phone replaces what it had, unless it already holds that same copy, by its `mirroredAt`.
 
-The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, and when a person pulls a list down.
+The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, when a person pulls a list down, and while the app is closed whenever the system wakes it, as [Notifications](#notifications) describes.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
 Each page also carries the Import as it stands, which the phone keeps in `import_progress`, a table of one row, and while it says running the phone asks for another Update every 5 seconds as long as the app is in front, so the count and the Activities arrive as the Import stores them.
 The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
