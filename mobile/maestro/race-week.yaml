@@ -10,9 +10,11 @@ appId: dev.trainwise.app
     timeout: 60000
 - takeScreenshot: race-week-home-${THEME || 'default'}
 # Severe pain rules training out for 7 days, so it covers a race within the week; each run reports it anew, so it always asks.
+# Below today's Workout and anything waiting, which can be a long way down.
 - scrollUntilVisible:
     element:
       id: something-hurts
+    timeout: 60000
 - tapOn:
     id: something-hurts
 - extendedWaitUntil:
@@ -45,6 +47,7 @@ appId: dev.trainwise.app
     element:
       id: home-race-week
     direction: UP
+    timeout: 60000
 - tapOn:
     id: home-race-week
 - extendedWaitUntil:
