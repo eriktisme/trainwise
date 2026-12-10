@@ -419,7 +419,7 @@ Weather, the course's profile, the Athlete's own fuelling history and the Foreca
 An Athlete wants to know how a Goal Event will likely go: what they could do today, and what they could do on the day if training goes as planned.
 `forecastGoalEvent(input)` works out that Forecast, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, for one Goal Event, always as a range with how sure it is and never as one number, since the brief says a Forecast must never read as a promise.
 Its input is the Athlete's today, the Goal Event, each Sport's Thresholds with the day they were last set, their Activities of the last 252 days with what [measuring](../contexts/providers/README.md#measuring-activities) found in them, the approved Season Plan, and how many of its Workouts were due and done in the four weeks before today.
-It plans nothing and stores nothing; the planning context will store each Forecast with the engine version and its input (#179), so its golden file is part of the fingerprint, as for a plan.
+It plans nothing and stores nothing; the planning context stores each Forecast with the engine version and its input, as [Forecasts](../contexts/planning/README.md#forecasts) describes, so its golden file is part of the fingerprint, as for a plan.
 
 - **Efforts, for a run.** Each run of the last 42 days of at least 3 km counts whole when it was hard: its heart rate averaged at least 95% of the threshold heart rate, about what an hour's race holds, or it has no heart rate to tell.
   So does the pace a run held for at least 10 minutes at the threshold heart rate, as an hour's effort.
