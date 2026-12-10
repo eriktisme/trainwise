@@ -45,6 +45,7 @@ export type ReasonCode =
   | 'rest-already-taken'
   | 'already-done'
   | 'strength-no-room'
+  | 'long-too-short'
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'
@@ -63,6 +64,7 @@ export type ReasonCode =
   | 'hard-days-apart'
   | 'strength-on-hard-day'
   | 'strength-away-from-key-days'
+  | 'strength-before-long-session'
   | 'around-goal-event'
   | 'easy-restart'
   // A Workout: why that intensity and length

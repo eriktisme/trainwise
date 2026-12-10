@@ -12,7 +12,10 @@ import {
 import { SCENARIOS } from './golden/scenarios'
 import type { PlanInput } from './inputs'
 import { planSeason } from './plan-season'
-import { hardDaysOf } from './week'
+import { dayRule } from './calendar'
+import { THRESHOLDS } from './examples'
+import { reason } from './plan'
+import { fillWeek, hardDaysOf, type WeekRequest } from './week'
 
 const weekdayOf = (date: string) => weekdayIndex(dayNumber(date))
 
@@ -73,7 +76,7 @@ describe('filling a Week', () => {
     }
   })
 
-  it('puts strength on a hard day with room for two, or else never on the day before a hard or long session', () => {
+  it('puts strength on a hard day with room for two, or else never on the day before a hard session, and before a long one only when no other day fits', () => {
     const strengthDays = (doubleDays: ('tuesday' | 'thursday')[]) => {
       const plan = planSeason(
         input({
@@ -87,36 +90,177 @@ describe('filling a Week', () => {
       const workouts = trainingOf(plan)
       const strength = workouts.filter((w) => w.kind === 'strength')
       expect(strength.length).toBeGreaterThan(3)
+      const dayAfter = (date: string, kind: string) =>
+        workouts.some(
+          (w) => dayNumber(w.date) === dayNumber(date) + 1 && w.kind === kind
+        )
       return strength.map((session) => ({
         onHardDay: workouts.some(
           (w) => w.date === session.date && w.kind === 'hard'
         ),
-        beforeKeyDay: workouts.some(
-          (w) =>
-            dayNumber(w.date) === dayNumber(session.date) + 1 &&
-            (w.kind === 'hard' || w.kind === 'long')
+        beforeHard: dayAfter(session.date, 'hard'),
+        beforeLong: dayAfter(session.date, 'long'),
+        onlyDayLeft: codesOf(session.reasons).includes(
+          'strength-before-long-session'
         ),
       }))
     }
 
     expect(strengthDays(['tuesday']).some((day) => day.onHardDay)).toBe(true)
-    for (const day of strengthDays([]))
-      expect(day).toEqual({ onHardDay: false, beforeKeyDay: false })
+    for (const day of strengthDays([])) {
+      expect(day.onHardDay || day.beforeHard).toBe(false)
+      expect(day.beforeLong).toBe(day.onlyDayLeft)
+    }
   })
 
-  it('holds no day for a long session too short to plan, so it keeps no strength away', () => {
-    const plan = planSeason(SCENARIOS['two-event'] as PlanInput)
-    const noRoom = weeksOf(plan).filter(
-      (week) =>
-        codesOf(week.reasons).includes('strength-no-room') &&
+  it('puts strength before a long session when no other day is free, leaving it out only where that would cost the Week', () => {
+    for (const scenario of ['two-event', 'chosen-sports']) {
+      const athlete = SCENARIOS[scenario] as PlanInput
+      const { preferredDays, doubleDays } = athlete.availability
+      const slotsOn = (n: number) => {
+        const weekday = WEEKDAYS[weekdayIndex(n)]
+        if (!preferredDays.some(({ day }) => day === weekday)) return 0
+        return weekday !== undefined && doubleDays.includes(weekday) ? 2 : 1
+      }
+      const weeks = weeksOf(planSeason(athlete)).filter((week) =>
         week.workouts.some((w) => w.kind === 'hard')
+      )
+      // A day the fallback could take: a training day with only easy sessions, before a long session that no hard session or Goal Event shares.
+      const fallbackDay = (week: (typeof weeks)[number]) => {
+        const on = (n: number) =>
+          week.workouts.filter((w) => dayNumber(w.date) === n)
+        const monday = dayNumber(week.startsOn)
+        return [0, 1, 2, 3, 4, 5].some((i) => {
+          const today = on(monday + i)
+          const tomorrow = on(monday + i + 1)
+          return (
+            slotsOn(monday + i) > 0 &&
+            today.every((w) => w.kind === 'easy') &&
+            tomorrow.some((w) => w.kind === 'long') &&
+            !tomorrow.some((w) => w.kind === 'hard' || w.kind === 'goal-event')
+          )
+        })
+      }
+      const beforeLong = weeks.filter((week) =>
+        week.workouts.some((w) =>
+          codesOf(w.reasons).includes('strength-before-long-session')
+        )
+      )
+
+      expect(beforeLong.length).toBeGreaterThan(3)
+      for (const week of weeks)
+        if (codesOf(week.reasons).includes('strength-no-room'))
+          expect({
+            week: week.startsOn,
+            turnedBack: fallbackDay(week),
+          }).toEqual({
+            week: week.startsOn,
+            turnedBack: true,
+          })
+    }
+  })
+
+  it('never lets strength before a long session cost the Week a long or hard session', () => {
+    const availability = {
+      hoursPerWeek: 7.5,
+      preferredDays: (
+        [
+          'tuesday',
+          'wednesday',
+          'thursday',
+          'friday',
+          'saturday',
+          'sunday',
+        ] as const
+      ).map((day) => ({ day, times: ['morning' as const] })),
+      doubleDays: ['wednesday' as const],
+      gymAccess: true,
+    }
+    const monday = dayNumber('2027-05-17')
+    const calendar = {
+      startsOn: monday,
+      availability,
+      interruptions: [],
+      goalEvents: [],
+      sports: ['running', 'cycling'] as const,
+      strength: true,
+    }
+    const request = (target: number): WeekRequest => ({
+      days: WEEKDAYS.map((_, i) => dayRule(calendar, monday + i)),
+      anchorSport: 'running',
+      shares: { running: 0.6, cycling: 0.4 },
+      anchor: null,
+      longSessions: true,
+      hardTemplates: ['vo2max-run', 'threshold-ride'],
+      strength: 'strength-maintenance',
+      progress: 0.5,
+      target,
+      ceiling: 1000,
+      mostMinutes: availability.hoursPerWeek * 60,
+      keyDayBefore: false,
+      eventDay: null,
+      bRace: null,
+      thresholds: THRESHOLDS,
+      strengthHistory: [],
+      purpose: reason('purpose', { phase: 'peak', weekKind: 'peak' }),
+      share: 1,
+    })
+    const count = (workouts: readonly { kind: string }[], kind: string) =>
+      workouts.filter((w) => w.kind === kind).length
+    let beforeLong = 0
+
+    for (let target = 250; target <= 450; target += 5) {
+      const withStrength = fillWeek(request(target)).workouts
+      const without = fillWeek({ ...request(target), strength: null }).workouts
+      if (
+        withStrength.some((w) =>
+          codesOf(w.reasons).includes('strength-before-long-session')
+        )
+      )
+        beforeLong += 1
+
+      expect(count(withStrength, 'long')).toBeGreaterThanOrEqual(
+        count(without, 'long')
+      )
+      expect(count(withStrength, 'hard')).toBeGreaterThanOrEqual(
+        count(without, 'hard')
+      )
+    }
+    expect(beforeLong).toBeGreaterThan(0)
+  })
+
+  it('holds no day for a long session too short to plan, so strength never waits on one', () => {
+    const workouts = trainingOf(planSeason(SCENARIOS['two-event'] as PlanInput))
+    const beforeLong = workouts.filter(
+      (w) =>
+        w.kind === 'strength' &&
+        codesOf(w.reasons).includes('strength-before-long-session')
     )
 
-    expect(noRoom.length).toBeGreaterThan(0)
-    for (const week of noRoom)
+    expect(beforeLong.length).toBeGreaterThan(0)
+    for (const session of beforeLong)
       expect(
-        week.workouts.filter((w) => w.kind === 'long').map((w) => w.sport)
-      ).toEqual(['cycling', 'running'])
+        workouts.some(
+          (w) =>
+            dayNumber(w.date) === dayNumber(session.date) + 1 &&
+            w.kind === 'long'
+        )
+      ).toBe(true)
+  })
+
+  it('plans a long session that shows as its least minutes, rather than dropping one a minute short of them', () => {
+    const scenario = SCENARIOS['two-event'] as PlanInput
+    const plan = planSeason({
+      ...scenario,
+      availability: { ...scenario.availability, hoursPerWeek: 5 },
+    })
+    const week = weeksOf(plan).find(({ startsOn }) => startsOn === '2027-04-05')
+
+    expect(
+      week?.workouts.flatMap((w) =>
+        w.kind === 'long' ? [[w.sport, w.minutes]] : []
+      )
+    ).toContainEqual(['running', 50])
   })
 
   it('puts the opener before the Goal Event in its Week, and none after it', () => {

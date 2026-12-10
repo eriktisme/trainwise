@@ -53,6 +53,7 @@ const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
   'hard-days-apart',
   'strength-on-hard-day',
   'strength-away-from-key-days',
+  'strength-before-long-session',
   'around-goal-event',
   'easy-restart',
 ])
