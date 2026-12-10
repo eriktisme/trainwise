@@ -21,7 +21,8 @@ import { seasonFor, seedSyntheticAthletes, syntheticUsers } from './seed'
 import { simulateSeason } from './season'
 
 const SEED = 'spec'
-const ENDS_ON = new Date('2027-01-14T15:00:00Z')
+// Now, so every Goal Event the roster dates from it is still ahead.
+const ENDS_ON = new Date()
 const TWO_EVENT = syntheticAthlete('two-event')
 
 let environment: TestEnvironment
@@ -115,7 +116,7 @@ describe('seeding the Synthetic Athletes', () => {
     }
   })
 
-  it('gives each Synthetic Athlete an approved Season Plan from their Availability, once', async () => {
+  it('gives each Synthetic Athlete its Goal Events and an approved Season Plan built towards them, once', async () => {
     const users = syntheticUsers(undefined)
     await seed(users)
     await seed(users)
@@ -124,25 +125,30 @@ describe('seeding the Synthetic Athletes', () => {
       ownerUrl,
       `select a.user_id, count(v.id)::int as versions,
               count(p.version_id)::int as approved,
-              max(v.engine_input -> 'availability' ->> 'hoursPerWeek') as hours
+              max(v.engine_input -> 'availability' ->> 'hoursPerWeek') as hours,
+              (select array_agg(g.name order by g.date) from planning.goal_events g
+                where g.athlete_id = a.id) as goal_events,
+              bool_or(v.plan -> 'phases' @> '[{"kind": "taper"}]') as tapers
        from athletes.athletes a
        join planning.season_plan_versions v on v.athlete_id = a.id
        left join planning.season_plan_approvals p on p.version_id = v.id
-       where a.user_id = any($1) group by a.user_id order by a.user_id`,
+       where a.user_id = any($1) group by a.id, a.user_id order by a.user_id`,
       [Object.values(users)]
     )
 
     expect(plans).toEqual(
       Object.entries(users)
-        .map(([key, userId]) => ({
-          user_id: userId,
-          versions: 1,
-          approved: 1,
-          hours: String(
-            syntheticAthlete(key as keyof typeof users).availability
-              .hoursPerWeek
-          ),
-        }))
+        .map(([key, userId]) => {
+          const athlete = syntheticAthlete(key as keyof typeof users)
+          return {
+            user_id: userId,
+            versions: 1,
+            approved: 1,
+            hours: String(athlete.availability.hoursPerWeek),
+            goal_events: athlete.goalEvents.map(({ name }) => name),
+            tapers: true,
+          }
+        })
         .toSorted((a, b) => (a.user_id < b.user_id ? -1 : 1))
     )
   })

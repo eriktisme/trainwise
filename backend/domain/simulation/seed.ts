@@ -7,9 +7,11 @@ import {
   setAvailability,
 } from '@/domain/contexts/athletes'
 import {
+  addGoalEvent,
   approveSeasonPlan,
   currentSeasonPlanOf,
   draftSeasonPlan,
+  type GoalEvent,
 } from '@/domain/contexts/planning'
 import { type NewActivity, recordActivities } from '@/domain/contexts/training'
 import {
@@ -19,6 +21,7 @@ import {
   type JobsConnection,
 } from '@/domain/db/connection'
 
+import { seededRandom } from './random'
 import { ROSTER, type SyntheticAthlete } from './roster'
 import { simulateSeason } from './season'
 import { syntheticThresholds } from './thresholds'
@@ -73,6 +76,31 @@ export const seasonFor = (
     weeks: SEASON_WEEKS,
   })
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** The roster's Goal Events, dated from the UTC day of `endsOn`, with IDs drawn from the seed so a reseed gives the same ones. */
+export const goalEventsFor = (
+  athlete: SyntheticAthlete,
+  userId: string,
+  { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
+): GoalEvent[] => {
+  const random = seededRandom(`${seed}:${userId}:${athlete.key}:goal-events`)
+  const today = Date.parse(endsOn.toISOString().slice(0, 10))
+  return athlete.goalEvents.map(({ inDays, ...event }) => {
+    const held = today + inDays * DAY_MS
+    return {
+      ...event,
+      id: uuidv7({
+        msecs: held,
+        random: Uint8Array.from({ length: 16 }, () =>
+          Math.floor(random() * 256)
+        ),
+      }),
+      date: new Date(held).toISOString().slice(0, 10),
+    }
+  })
+}
+
 /*
  * Gives a Synthetic Athlete their Availability and an approved Season Plan
  * from the first day after their season, once. The jobs Worker never drafts
@@ -120,6 +148,20 @@ export const seedSyntheticAthletes = async (
           throw new Error(
             `Only ${recorded} of the ${athlete.key} season's ${season.length} Activities were new; their IDs are already taken.`
           )
+        for (const event of goalEventsFor(athlete, userId, options)) {
+          const answer = await addGoalEvent(added.bound, event, {
+            id: event.id,
+            createdAt: options.endsOn,
+          })
+          // A spec that seeds a season ending long ago leaves out the Goal Events already past.
+          if (
+            answer.status === 'refused' &&
+            answer.reason !== 'goal event in the past'
+          )
+            throw new Error(
+              `The ${athlete.key} Goal Event ${event.name} was refused: ${answer.reason}.`
+            )
+        }
       }
       return added.outcome === 'real athlete'
         ? { outcome: added.outcome }
