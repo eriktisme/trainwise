@@ -333,7 +333,11 @@ function WorkoutCard({
     <Card>
       <View testID="home-today" className="gap-3">
         <View className="gap-1">
-          <Text variant="caption" accessibilityLabel={spokenDetail(eyebrow)}>
+          <Text
+            testID="home-today-detail"
+            variant="caption"
+            accessibilityLabel={spokenDetail(eyebrow)}
+          >
             {eyebrow}
           </Text>
           <NativeText

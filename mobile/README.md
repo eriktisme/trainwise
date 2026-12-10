@@ -435,7 +435,26 @@ The answer saves `explainActivity`, whose apply in `src/activities/answer.ts` sh
 
 Every Activity's screen asks "How hard did it feel?", once and optionally, as five choices from 2, easy, to 10, the hardest they could, on TrainWise's 1 to 10 of Perceived Effort.
 A tap saves `rateEffort`, whose apply in `src/activities/effort.ts` shows it at once and with no signal, and confirms in place with a check and a light haptic; tapping the chosen one again takes it back.
-The question after an Activity reuses the same Command, so an Activity has one effort however it was asked.
+The question after an Activity, below, leaves effort to this one, so an Activity has one effort however it was asked.
+
+### The question after an Activity
+
+When an Activity departed from its Workout in a way only the Athlete can explain, TrainWise asks one short question about it, as the [training context](../backend/domain/contexts/training/README.md#activity-questions) describes, from option B of the Activity Question design canvas with option A's Your view.
+The Update brings it on the Activity as `question`, which the phone keeps in the `question` column of `activities`.
+
+- **Asking.** A card names the measured gap in plain words, such as "It ended at 32 of 45 minutes. Why?", from `gapOf` in `src/activities/question.ts`, with the run's day and its last day to answer, and four answers: on purpose, too tired, it hurt, or felt harder than it should.
+  There is no fifth, open answer, since what the Athlete says may be health data.
+  One tap saves `answerActivityQuestion`, whose apply shows it at once and with no signal, with the saved-form tap and Saved for VoiceOver.
+- **Where.** Home shows the newest question still waiting, above Today, and folds it to what was said once answered there, with Change; the Activity shows it under its headline.
+  A question waits until its last day, three days after the Activity, then is no longer shown unanswered.
+- **It hurt.** "It hurt" opens Something hurts, below, tied to the Activity, so pain is asked the same way everywhere, and its Tell TrainWise sends the Pain Report inside the answer, which TrainWise passes on to the pain rule even once the question has closed.
+- **Your view.** Once answered, the Activity shows the answer in a Your view box, apart from what the watch measured, with Change your answer while the question is open.
+- **Closed.** An answer made with no signal that reached TrainWise after the question closed is refused; the Activity says so calmly, with OK, rather than Home listing it as a change not saved, since nothing else changes.
+- **Notifications.** When an Update brings a new question while the app is in the background, the phone tells it as a local notification, "One question about Tuesday's run", which opens Home, where it waits on top.
+  There is no remote push without an Apple Developer team, so `expo-background-task` lets iOS wake the app now and then, at most every 15 minutes and when iOS judges best, to send and update, from `src/update/background-task.ts`.
+  The phone asks whether it may notify right after the Athlete's first answer, when what a notification is for is plain.
+
+`maestro/activity-question.yaml` syncs a run cut short on a day with a planned run, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the run.
 
 Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu" or "From Hevy", from `activitySource` in `src/activities/detail.ts`.
 The first Update after the `activity-measures` migration fetches every Activity again, since the ones already on the phone came without their climb, source, measures and effort.
@@ -520,6 +539,7 @@ Once the phone holds Activities, the screen shows them, whatever the signal.
 
 When something hurts, the Athlete says so in a few taps, and TrainWise eases the coming days rather than letting them train through it, as section 7 of [`PRODUCT.md`](../PRODUCT.md) asks under Medical boundaries.
 Something hurts sits under Today on Home, and at the end of today's and later Workouts of the current plan; both open `trainwise://pain`, a sheet, from option A of the Report pain design canvas.
+Answering "it hurt" to [the question after an Activity](#the-question-after-an-activity) opens it too, saying which Activity, and then sends the report as that answer.
 
 - **Asking.** Where it hurts, how much and whether it changes how they move, each a closed choice with nothing chosen for them, then Tell TrainWise; a missing answer says so beside its question.
   It asks where, never what it is, and saves `reportPain` as any change is saved, playing the saved-form tap, never the warning one, since reporting pain is not a refusal.

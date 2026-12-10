@@ -1,0 +1,103 @@
+# A run is cut short on a day with a planned run, so TrainWise asks why: on Home, the Athlete answers in one tap, changes it to "it hurt",
+# which opens Something hurts for that run, then reads their answer on the run as Your view and changes it there.
+# Only on a day with a planned run, so the flow passes on any day.
+# Run it with `pnpm --filter mobile e2e maestro/activity-question.yaml`, which passes the local API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+# Signs in, sets when the Athlete can train, and approves a plan.
+- runFlow: plan.yaml
+- runFlow:
+    when:
+      visible:
+        id: workout-today-running
+    commands:
+      - tapOn:
+          id: tab-home
+      - copyTextFrom:
+          id: home-today-detail
+      - runScript:
+          file: scripts/cut-short.js
+          env:
+            DETAIL: ${maestro.copiedText}
+      - runScript:
+          file: scripts/watch-sync.js
+          env:
+            PREFIX: e2e-cut-short
+            TYPE: Run
+            NAME: E2E cut-short run
+            HOURS_AGO: '0.25'
+            MOVING: ${output.moving}
+      # The question comes with a later Update than the run, once the server has compared it with the Workout.
+      - repeat:
+          times: 15
+          while:
+            notVisible:
+              id: activity-question
+          commands:
+            - swipe:
+                start: 50%, 30%
+                end: 50%, 80%
+            - waitForAnimationToEnd
+      - assertVisible: It ended at .* minutes\. Why\?
+      - takeScreenshot: question-home-${THEME || 'default'}
+      # One tap saves it, and the card folds to what was said.
+      - tapOn:
+          id: question-too-tired
+      - assertVisible: 'Saved: too tired.'
+      - takeScreenshot: question-home-answered-${THEME || 'default'}
+      # Changed to "it hurt", it asks where with Something hurts, tied to this run.
+      - tapOn:
+          id: change-question-answer
+      - tapOn:
+          id: question-it-hurt
+      - extendedWaitUntil:
+          visible:
+            id: pain-form
+          timeout: 5000
+      - assertVisible: From .*E2E cut-short run.*
+      - tapOn:
+          id: pain-area-knee
+      - scrollUntilVisible:
+          element:
+            id: pain-severity-mild
+      - tapOn:
+          id: pain-severity-mild
+      - scrollUntilVisible:
+          element:
+            id: pain-moves-as-usual
+      - tapOn:
+          id: pain-moves-as-usual
+      - scrollUntilVisible:
+          element:
+            id: tell-trainwise
+      - tapOn:
+          id: tell-trainwise
+      - extendedWaitUntil:
+          visible:
+            id: pain-answer
+          timeout: 5000
+      - scrollUntilVisible:
+          element:
+            id: pain-done
+      - tapOn:
+          id: pain-done
+      - assertVisible: 'Saved: it hurt.'
+      # On the run, the answer is Your view, apart from what was measured, and can be changed there too.
+      - scrollUntilVisible:
+          element:
+            id: home-today-activity
+          direction: UP
+      - tapOn:
+          id: home-today-activity
+      - extendedWaitUntil:
+          visible:
+            id: your-view
+          timeout: 10000
+      - assertVisible: .*You said it hurt.*
+      - takeScreenshot: question-your-view-${THEME || 'default'}
+      - tapOn:
+          id: change-question-answer
+      - tapOn:
+          id: question-on-purpose
+      - assertVisible: .*You said it was on purpose.*
+      - tapOn: Back to Home
