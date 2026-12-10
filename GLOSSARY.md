@@ -222,9 +222,14 @@ What the **Athlete**'s body says each day about how they recovered, as their wat
 _Avoid_: recovery data, health data, biometrics, wellness log
 
 **Readiness**:
-The judgement of how ready the **Athlete** is to train today, and only today, combining **Form**, **Check-ins** and **Wellness**.
+The judgement of how ready the **Athlete** is to train today, and only today, combining **Form**, **Check-ins** and **Wellness**, each set against its **Usual Range**.
+It is one of three words, ready, go easier or easy only, never a score, and says when there is too little to judge rather than guessing.
 How a **Goal Event** will likely go is its **Forecast**, not its **Readiness**.
-_Avoid_: form, recovery score
+_Avoid_: form, recovery score, readiness score
+
+**Usual Range**:
+What is normal for this **Athlete** for one part of **Readiness**, such as their resting heart rate, worked out from their own recent days rather than from other people's.
+_Avoid_: baseline, normal range, norm
 
 ## Coaching
 

@@ -1,0 +1,651 @@
+two-event
+  2026-07-27 not judged | sleep 6.4h needs 14 more days, rhr 48 needs 14 more days, hrv 72 needs 14 more days, form missing | too-little-to-judge
+  2026-07-28 not judged | sleep 8.5h needs 13 more days, rhr 45 needs 13 more days, hrv 78 needs 13 more days, form missing | too-little-to-judge
+  2026-07-29 not judged | sleep 6.2h needs 12 more days, rhr 49 needs 12 more days, hrv 69 needs 12 more days, form -7.7 needs 14 more days | too-little-to-judge
+  2026-07-30 not judged | sleep 6.8h needs 11 more days, rhr 45 needs 11 more days, hrv 76 needs 11 more days, form -9.9 needs 13 more days | too-little-to-judge
+  2026-07-31 not judged | sleep 5.2h needs 10 more days, rhr 47 needs 10 more days, hrv 81 needs 10 more days, form -15.2 needs 12 more days | too-little-to-judge
+  2026-08-01 not judged | sleep 7.5h needs 9 more days, rhr 45 needs 9 more days, hrv 79 needs 9 more days, form -16.7 needs 11 more days | too-little-to-judge
+  2026-08-02 not judged | sleep 9.2h needs 8 more days, rhr 51 needs 8 more days, hrv 52 needs 8 more days, form -24.5 needs 10 more days | too-little-to-judge
+  2026-08-03 not judged | sleep 7.2h needs 7 more days, rhr 44 needs 7 more days, hrv 86 needs 7 more days, form -26.5 needs 9 more days | too-little-to-judge
+  2026-08-04 not judged | sleep 7.1h needs 6 more days, rhr 45 needs 6 more days, hrv 76 needs 6 more days, form -22.2 needs 8 more days | too-little-to-judge
+  2026-08-05 not judged | sleep 6.9h needs 5 more days, rhr 50 needs 5 more days, hrv 55 needs 5 more days, form -25.4 needs 7 more days | too-little-to-judge
+  2026-08-06 not judged | sleep 7.8h needs 4 more days, rhr 45 needs 4 more days, hrv 75 needs 4 more days, form -24.5 needs 6 more days | too-little-to-judge
+  2026-08-07 not judged | sleep 8.2h needs 3 more days, rhr 49 needs 3 more days, hrv 72 needs 3 more days, form -27.2 needs 5 more days | too-little-to-judge
+  2026-08-08 not judged | sleep 8.8h needs 2 more days, rhr 46 needs 2 more days, hrv 67 needs 2 more days, form -26 needs 4 more days | too-little-to-judge
+  2026-08-09 not judged | sleep 6.2h needs 1 more days, rhr 50 needs 1 more days, hrv 68 needs 1 more days, form -31.8 needs 3 more days | too-little-to-judge
+  2026-08-10 ready | sleep 8.0h within 6.2h..8.7h, rhr 44 below 45..50, hrv 76 within 58.6..80.4, form -31.7 needs 2 more days
+  2026-08-11 ready | sleep 7.8h within 6.2h..8.7h, rhr 44 below 44.4..50, hrv 78 within 59.8..80.2, form -25.9 needs 1 more days
+  2026-08-12 ready | sleep 5.8h below 6.2h..8.6h, rhr 48 within 44..50, hrv 64 within 61..80, form -28.3 within -30.3..-11.5 | off(sleep)
+  2026-08-13 ready | sleep 7.2h within 6.1h..8.6h, rhr 44 within 44..50, hrv 70 within 60.4..79.8, form -26.5 within -30.3..-12
+  2026-08-14 ready | sleep 7.2h within 6.1h..8.6h from 2026-08-13, rhr 46 within 44..50, hrv 70 within 61.3..79.6 from 2026-08-13, form -28.4 within -30..-12.5
+  2026-08-15 ready | sleep 8.1h within 6.1h..8.6h, rhr 45 within 44..50, hrv 80 above 61.3..79.6, form -26.3 within -29.7..-13.1
+  2026-08-16 ready | sleep 8.8h above 6.1h..8.5h, rhr 48 within 44..50, hrv 67 within 62.2..80.2, form -31.4 below -29.4..-13.6 | off(form)
+  2026-08-17 ready | sleep 8.1h within 6.2h..8.8h, rhr 43 below 44..50, hrv 94 above 63.1..80.1, form -31 within -31.5..-14.1
+  2026-08-18 ready | sleep 7.8h within 6.2h..8.8h, rhr 47 within 44..49.9, hrv 65 within 64..81, form -24.7 within -31.4..-14.7
+  2026-08-19 ready | sleep 8.0h within 6.2h..8.7h, rhr 46 within 44..49.8, hrv 66 within 64.1..80.9, form -26.3 within -31.4..-15.2
+  2026-08-20 ready | sleep 7.7h within 6.2h..8.7h, rhr 46 within 44..49.7, hrv 81 above 64.2..80.8, form -24.2 within -31.4..-15.3
+  2026-08-21 ready | sleep 8.0h within 6.2h..8.7h, rhr 48 within 44..49.6, hrv 63 below 64.3..81, form -26 within -31.3..-15.5 | off(hrv)
+  2026-08-22 ready | sleep 8.1h within 6.2h..8.7h, rhr 46 within 44..49.5, hrv 73 within 63.4..81, form -24.1 within -31.3..-15.7
+  2026-08-23 ready | sleep 7.1h within 6.2h..8.6h, rhr 47 within 44..49.4, hrv 72 within 63.5..81, form -29.1 within -31.2..-15.8
+  2026-08-24 ready | sleep 7.2h within 6.2h..8.6h, rhr 46 within 44..49.3, hrv 66 within 63.6..81, form -28.7 within -31.2..-15.9
+  2026-08-25 ready | sleep 7.7h within 6.2h..8.6h, rhr 49 within 44..49.2, hrv 71 within 63.7..81, form -22.2 within -31.2..-16.1
+  2026-08-26 ready | sleep 8.2h within 6.2h..8.5h, rhr 47 within 44..49.1, hrv 63 below 63.8..81, form -23.6 within -31.1..-16.2 | off(hrv)
+  2026-08-27 ready | sleep 7.0h within 6.2h..8.5h, rhr 44 within 44..49, hrv 68 within 63..81, form -21.4 within -31.1..-16.4
+  2026-08-28 ready | sleep 6.9h within 6.2h..8.5h, rhr 47 within 44..49, hrv 64 within 63..81, form -23.5 within -31..-16.5
+  2026-08-29 go-easier | sleep 4.4h below 6.3h..8.5h, rhr 49 within 44..49, hrv 57 below 63.1..80.9, form -21.5 within -31..-16.7 | far-off(sleep) off(hrv)
+  2026-08-30 ready | sleep 8.8h above 6.2h..8.4h, rhr 47 within 44..49, hrv 73 within 63..80.8, form -26.5 within -30.8..-17.2
+  2026-08-31 ready | sleep 7.3h within 6.2h..8.7h, rhr 45 within 44..49, hrv 71 within 63..80.7, form -25.9 within -30.6..-17.6
+  2026-09-01 ready | sleep 7.2h within 6.2h..8.6h, rhr 45 within 44..49, hrv 69 within 63..80.6, form -19.3 within -30.4..-18.1
+  2026-09-02 ready | sleep 6.5h within 6.2h..8.6h, rhr 46 within 44..49, hrv 71 within 63..80.5, form -20.6 within -30.2..-17.7
+  2026-09-03 not judged | sleep 6.5h within 6.2h..8.6h from 2026-09-02, rhr 46 within 44..49 from 2026-09-02, hrv 71 within 63..80.4 from 2026-09-02, form -18.3 within -30..-18 | too-little-to-judge
+  2026-09-04 not judged | sleep 6.5h within 6.2h..8.6h from 2026-09-02, rhr 46 within 44..49 from 2026-09-02, hrv 71 within 63..80.4 from 2026-09-02, form -20.3 within -29.9..-17.7 | too-little-to-judge
+  2026-09-05 not judged | sleep 6.5h within 6.2h..8.6h from 2026-09-02, rhr 46 within 44..49 from 2026-09-02, hrv 71 within 63..80.4 from 2026-09-02, form -17.9 within -29.7..-17.8 | too-little-to-judge
+  2026-09-06 not judged | sleep 6.5h within 6.2h..8.6h from 2026-09-02, rhr 46 within 44..49 from 2026-09-02, hrv 71 within 63..80.4 from 2026-09-02, form -22.5 within -29.5..-17.7 | too-little-to-judge
+  2026-09-07 ready | sleep 7.7h within 6.2h..8.6h, rhr 47 within 44..49, hrv 71 within 63..80.4, form -22.2 within -29.3..-17.8
+  2026-09-08 ready | sleep 7.2h within 6.2h..8.6h, rhr 46 within 44..49, hrv 64 within 63..80.4, form -15.8 above -29.1..-17.9
+  2026-09-09 ready | sleep 7.1h within 6.2h..8.4h, rhr 49 within 44..49, hrv 64 within 63..80.4, form -18.5 within -29.1..-16.8
+  2026-09-10 ready | sleep 6.2h below 6.4h..8.4h, rhr 47 within 44..49, hrv 66 within 63..80.4, form -16.2 above -29.1..-17.9 | off(sleep)
+  2026-09-11 ready | sleep 7.0h within 6.2h..8.4h, rhr 49 within 44..49, hrv 73 within 63..80.4, form -18.4 within -29.1..-17.9
+  2026-09-12 ready | sleep 6.0h below 6.4h..8.4h, rhr 45 within 44..49, hrv 67 within 63..79.4, form -16.3 above -29.1..-18.3 | off(sleep)
+  2026-09-13 ready | sleep 7.3h within 6.2h..8.4h, rhr 46 within 44..49, hrv 69 within 63..78.8, form -21.5 within -29.1..-18.3
+  2026-09-14 go-easier | sleep 6.8h within 6.2h..8.2h, rhr 47 within 44..49, hrv 56 below 63.6..78.8, form -21 within -29.1..-18.3 | far-off(hrv)
+  2026-09-15 ready | sleep 7.2h within 6.2h..8.2h, rhr 46 within 44..49, hrv 74 within 63..76.8, form -14.3 above -29.1..-18.3
+  2026-09-16 go-easier | sleep 7.8h within 6.2h..8.2h, rhr 50 above 44..49, hrv 59 below 63..76.8, form -16.8 above -29.1..-17.9 | off(resting-heart-rate) off(hrv)
+  2026-09-17 ready | sleep 6.4h within 6.2h..8.2h, rhr 48 within 44..49, hrv 58 below 63..76.8, form -14 above -29.1..-16.9 | off(hrv)
+  2026-09-18 ready | sleep 7.2h within 6.2h..8.2h, rhr 47 within 44..49, hrv 66 within 61.4..76.8, form -16.3 within -29.1..-16.3
+  2026-09-19 ready | sleep 7.2h within 6.2h..8.2h, rhr 44 within 44..49, hrv 69 within 61.4..76.8, form -14 above -29.1..-16.3
+  2026-09-20 ready | sleep 8.3h above 6.2h..8.1h, rhr 46 within 44..49, hrv 63 within 61.4..76.8, form -18.8 within -29.1..-16.2
+  2026-09-21 ready | sleep 7.6h within 6.3h..8.2h, rhr 44 within 44..49, hrv 77 above 61.4..76.8, form -18.9 within -28.7..-16.2
+  2026-09-22 ready | sleep 7.7h within 6.3h..8.2h, rhr 47 within 44..49, hrv 70 within 61.4..77.4, form -12.2 above -28.4..-16.2
+  2026-09-23 ready | sleep 7.8h within 6.3h..8.2h, rhr 48 within 44..49, hrv 57 below 61.4..75.2, form -13.4 above -28.4..-15.8 | off(hrv)
+  2026-09-24 ready | sleep 7.0h within 6.4h..8.2h, rhr 46 within 44..49, hrv 80 above 58.6..75.2, form -11 above -28.2..-14.4
+  2026-09-25 ready | sleep 6.3h below 6.4h..8.2h, rhr 46 within 44.7..49, hrv 80 above 58.6..78.2, form -12.1 above -28.2..-14 | off(sleep)
+  2026-09-26 ready | sleep 7.7h within 6.3h..8.1h, rhr 45 within 44.7..49, hrv 89 above 58.7..80, form -10.2 above -26.5..-14
+  2026-09-27 go-easier | sleep 9.3h above 6.3h..8.1h, rhr 51 above 44.7..49, hrv 52 below 58.7..80, form -15.7 within -26.5..-13.5 | off(resting-heart-rate) off(hrv)
+  2026-09-28 ready | sleep 7.1h within 6.3h..8.1h, rhr 45 within 44.7..49, hrv 71 within 57.7..80, form -15 within -26.3..-13.5
+  2026-09-29 ready | sleep 4.3h below 6.3h..8.1h, rhr 45 within 45..49, hrv 86 above 57.7..77.9, form -8.6 above -26..-13.5 | far-off(sleep)
+  2026-09-30 ready | sleep 6.5h within 6.3h..8.1h, rhr 47 within 45..49, hrv 69 within 57.7..80, form -11.2 above -26..-12.3
+  2026-10-01 ready | sleep 6.4h within 6.3h..8.1h, rhr 46 within 45..49, hrv 77 within 57.7..80, form -8.6 above -25.7..-12.1
+  2026-10-02 ready | sleep 7.3h within 6.3h..8.1h, rhr 46 within 45..49, hrv 73 within 57.7..77.9, form -11.1 above -25.7..-11.3
+  2026-10-03 ready | sleep 8.5h above 6.3h..8.1h, rhr 45 within 45..49, hrv 67 within 57.7..77.9, form -9.2 above -24..-11.1
+  2026-10-04 ready | sleep 8.5h above 6.3h..8.2h from 2026-10-03, rhr 49 within 45..49, hrv 67 within 57.7..77.9 from 2026-10-03, form -15.5 within -23.6..-11
+  2026-10-05 ready | sleep 7.0h within 6.3h..8.2h, rhr 45 within 45..49, hrv 86 above 57.6..78.2, form -15.3 within -23.4..-11
+  2026-10-06 ready | sleep 7.0h within 6.3h..8.2h, rhr 49 within 45..49, hrv 74 within 57.6..80, form -8.6 above -22.5..-11
+  2026-10-07 ready | sleep 7.4h within 6.3h..8.2h, rhr 49 within 45..49, hrv 73 within 57.6..80, form -11.5 within -22.5..-10.3
+  2026-10-08 ready | sleep 6.4h within 6.3h..8.0h, rhr 49 within 45..49, hrv 72 within 57.6..80, form -9 above -22.1..-10.3
+  2026-10-09 ready | sleep 7.6h within 6.3h..8.0h, rhr 47 within 45..49, hrv 73 within 57.6..80, form -12.1 within -22.1..-9.3
+  2026-10-10 ready | sleep 8.3h above 6.3h..8.0h, rhr 45 within 45..49, hrv 81 above 57.6..80, form -10.2 within -21.5..-9.3
+  2026-10-11 go-easier | sleep 7.4h within 6.3h..8.3h, rhr 54 above 45..49, hrv 54 below 58.6..80.4, form -16.2 within -21.4..-9.3 | far-off(resting-heart-rate) off(hrv)
+  2026-10-12 ready | sleep 6.0h below 6.3h..8.0h, rhr 46 within 45..49, hrv 73 within 57.6..80.4, form -16 within -21..-9.3 | off(sleep)
+  2026-10-13 ready | sleep 7.1h within 6.3h..8.0h, rhr 47 within 45..49, hrv 61 within 57.6..80.4, form -9 above -20.6..-9.3
+  2026-10-14 ready | sleep 7.1h within 6.3h..8.0h, rhr 49 within 45..49, hrv 51 below 57.6..80.4, form -9.9 within -20.6..-9 | off(hrv)
+  2026-10-15 ready | sleep 8.0h above 6.3h..8.0h, rhr 46 within 45..49, hrv 68 within 56.6..80.4, form -7.4 above -20.2..-9
+  2026-10-16 ready | sleep 6.7h within 6.3h..8.1h, rhr 50 above 45..49, hrv 57 within 56.7..80.3, form -8.7 above -20.2..-9 | off(resting-heart-rate)
+  2026-10-17 go-easier | sleep 8.2h above 6.3h..8.0h, rhr 54 above 45..49.1, hrv 54 below 56.8..80.2, form -6.3 above -18.9..-8.7 | far-off(resting-heart-rate) off(hrv)
+  2026-10-18 go-easier | sleep 8.3h above 6.3h..8.2h, rhr 56 above 45..50, hrv 44 below 55.8..80.1, form -11 within -18.9..-8.6 | far-off(resting-heart-rate) off(hrv)
+  2026-10-19 easy-only | sleep 7.9h within 6.3h..8.3h, rhr 55 above 45..50, hrv 46 below 54..80, form -10.2 within -18.8..-8.6 | far-off(resting-heart-rate) held-off(resting-heart-rate) off(hrv) rest-if-unwell
+  2026-10-20 easy-only | sleep 7.9h within 6.3h..8.3h, rhr 53 above 45..50.9, hrv 45 below 54..80, form -3.9 above -18.5..-8.6 | off(resting-heart-rate) held-off(resting-heart-rate) off(hrv) held-off(hrv) rest-if-unwell
+  2026-10-21 ready | sleep 6.2h below 6.3h..8.3h, rhr 52 within 45..52.8, hrv 55 within 52..80, form 1.5 above -18.5..-8.6 | off(sleep)
+  2026-10-22 go-easier | sleep 7.4h within 6.2h..8.3h, rhr 54 above 45..52.9, hrv 45 below 52..80, form 6.1 above -18.2..-8.6 | off(resting-heart-rate) off(hrv)
+  2026-10-23 go-easier | sleep 7.3h within 6.3h..8.3h, rhr 54 above 45..53.9, hrv 42 below 51..80, form 9.9 above -18.2..-7.5 | off(resting-heart-rate) off(hrv)
+  2026-10-24 ready | sleep 8.3h above 6.3h..8.3h, rhr 52 within 45..54, hrv 61 within 46..80, form 13.2 above -16.7..-6.4
+  2026-10-25 ready | sleep 9.4h above 6.4h..8.3h, rhr 51 within 45..54, hrv 55 within 46..80, form 15.9 above -16.7..-4.1
+  2026-10-26 ready | sleep 7.5h within 6.4h..8.3h, rhr 53 within 45..54, hrv 52 within 46..80, form 18.1 above -16.3..1
+  2026-10-27 ready | sleep 6.7h within 6.4h..8.3h, rhr 51 within 45..54, hrv 56 within 46..80, form 19.9 above -16.2..5.6
+  2026-10-28 ready | sleep 7.5h within 6.4h..8.3h, rhr 49 within 45..54, hrv 54 within 46..80, form 21.4 above -16.2..9.5
+  2026-10-29 ready | sleep 6.6h within 6.4h..8.3h, rhr 50 within 45..54, hrv 70 within 46..80, form 22.6 above -16..12.9
+  2026-10-30 ready | sleep 8.0h within 6.4h..8.3h, rhr 49 within 45..54, hrv 68 within 46..80, form 23.5 above -16..15.6
+  2026-10-31 ready | sleep 8.2h within 6.4h..8.3h, rhr 47 within 45..54, hrv 67 within 46..80, form 24.3 above -15.7..17.9
+  2026-11-01 ready | sleep 6.8h within 6.4h..8.3h, rhr 50 within 45..54, hrv 55 within 46..80, form 24.8 above -15.7..19.7
+  2026-11-02 ready | sleep 8.8h above 6.4h..8.3h, rhr 45 within 45..54, hrv 65 within 46..80, form 25.2 above -15.5..21.2
+  2026-11-03 ready | sleep 4.5h below 6.4h..8.3h, rhr 46 within 45..54, hrv 84 above 46..80, form 25.4 above -15.3..22.5 | far-off(sleep)
+  2026-11-04 ready | sleep 7.5h within 6.3h..8.3h, rhr 46 within 45..54, hrv 71 within 46..81, form 17.8 within -15.3..23.4
+  2026-11-05 ready | sleep 8.3h within 6.3h..8.3h, rhr 44 below 45..54, hrv 78 within 46..81, form 15.5 within -15.3..23.4
+  2026-11-06 ready | sleep 4.1h below 6.3h..8.3h, rhr 47 within 45..54, hrv 64 within 46..81, form 9.7 within -15.3..23.4 | far-off(sleep)
+  2026-11-07 ready | sleep 8.8h above 6.2h..8.3h, rhr 43 below 45..54, hrv 82 above 46..81, form 8.4 within -15.3..23.4
+  2026-11-08 ready | sleep 8.1h within 6.2h..8.5h, rhr 47 within 45..54, hrv 73 within 46..81, form 0.5 within -15.3..23.4
+  2026-11-09 ready | sleep 7.5h within 6.2h..8.3h, rhr 46 within 45..54, hrv 70 within 46..81, form -2 within -14.7..23.4
+  2026-11-10 ready | sleep 8.2h within 6.2h..8.3h, rhr 42 below 45..54, hrv 85 above 46..81, form 2.2 within -12..23.4
+  2026-11-11 ready | sleep 6.7h within 6.4h..8.3h, rhr 46 within 45..54, hrv 67 within 46..81, form -3.5 within -12..23.4
+  2026-11-12 ready | sleep 8.2h within 6.4h..8.3h, rhr 47 within 45..54, hrv 74 within 46..81, form -2.5 within -12..23.4
+  2026-11-13 ready | sleep 6.4h within 6.4h..8.3h, rhr 47 within 45..54, hrv 65 within 46..81, form -7.4 within -12..23.4
+  2026-11-14 ready | sleep 5.6h below 6.4h..8.3h, rhr 48 within 45..54, hrv 61 within 46..81, form -6.9 within -12..23.4 | off(sleep)
+  2026-11-15 ready | sleep 8.0h within 6.2h..8.3h, rhr 48 within 45..54, hrv 57 within 46..81, form -14.6 below -12..23.4 | off(form)
+  2026-11-16 ready | sleep 7.6h within 6.2h..8.3h, rhr 46 within 45..54, hrv 59 within 46.5..80.7, form -16.3 below -12..23.4 | off(form)
+  2026-11-17 ready | sleep 8.0h within 6.2h..8.3h, rhr 47 within 45.1..54, hrv 68 within 46.5..77.6, form -9.8 within -12..23.4
+  2026-11-18 ready | sleep 7.7h within 6.2h..8.3h, rhr 50 within 45.1..54, hrv 60 within 46.5..77.6, form -13.7 below -12..23.4 | off(form)
+  2026-11-19 ready | sleep 7.1h within 6.2h..8.3h, rhr 46 within 45.1..54, hrv 59 within 46.5..77.6, form -11 within -13.5..23.4
+  2026-11-20 ready | sleep 8.2h within 6.2h..8.3h, rhr 46 within 45.1..54, hrv 73 within 46.5..77.6, form -14.9 below -13.5..23.4 | off(form)
+  2026-11-21 ready | sleep 8.4h above 6.2h..8.3h, rhr 47 within 45.1..54, hrv 60 within 46.5..77.6, form -13.1 within -14.5..23.4
+  2026-11-22 go-easier | sleep 5.1h below 6.2h..8.3h, rhr 53 within 46..54, hrv 61 within 46.5..73.9, form -21.4 below -14.5..23.4 | far-off(sleep) off(form)
+  2026-11-23 go-easier | sleep 4.2h below 6.1h..8.3h, rhr 48 within 46..53.9, hrv 67 within 46.5..73.9, form -21.8 below -14.5..23.4 | far-off(sleep) off(form)
+  2026-11-24 ready | sleep 7.4h within 5.7h..8.3h, rhr 48 within 46..53.9, hrv 62 within 46.5..73.9, form -14.1 within -14.5..23.4
+  2026-11-25 ready | sleep 7.4h within 5.7h..8.3h, rhr 48 within 46..53.9, hrv 57 within 46.5..73.9, form -15.8 below -14.5..23.4 | off(form)
+  2026-11-26 ready | sleep 7.7h within 5.7h..8.3h, rhr 50 within 46..53.9, hrv 63 within 46.6..73.9, form -12.1 within -14.9..23.4
+  2026-11-27 ready | sleep 6.3h within 5.7h..8.3h, rhr 48 within 46..53.9, hrv 65 within 46.6..73.9, form -13.6 within -14.9..23.4
+  2026-11-28 ready | sleep 8.6h above 5.7h..8.3h, rhr 48 within 46..53.9, hrv 54 within 46.6..73.9, form -10.7 within -14.9..23.4
+  2026-11-29 ready | sleep 8.6h above 5.7h..8.4h, rhr 50 within 46..53, hrv 49 within 46.6..73.9, form -16.2 below -14.9..23.4 | off(form)
+  2026-11-30 ready | sleep 7.9h within 5.7h..8.6h, rhr 47 within 46..53, hrv 58 within 49.3..73.9, form -15.9 below -15.7..23.4 | off(form)
+  2026-12-01 ready | sleep 8.2h within 5.7h..8.6h, rhr 49 within 46..52.9, hrv 64 within 52.2..73.9, form -8.8 within -15.9..23.4
+  2026-12-02 ready | sleep 7.3h within 5.7h..8.6h, rhr 50 within 46..52, hrv 70 within 54..73.9, form -13 within -15.9..23.4
+  2026-12-03 ready | sleep 5.7h below 5.7h..8.6h, rhr 47 within 46..51.9, hrv 62 within 54..73.9, form -9.9 within -15.9..23.4 | off(sleep)
+  2026-12-04 ready | sleep 7.4h within 5.6h..8.6h, rhr 51 within 46..51, hrv 58 within 54.1..73.9, form -13.3 within -15.9..23.4
+  2026-12-05 ready | sleep 8.1h within 5.6h..8.6h, rhr 48 within 46..51, hrv 69 within 55..73.9, form -11.4 within -15.9..23.4
+  2026-12-06 go-easier | sleep 8.1h within 5.6h..8.6h, rhr 53 above 46..50.9, hrv 55 within 55..73.9, form -19.1 below -15.9..23.4 | off(resting-heart-rate) off(form)
+  2026-12-07 ready | sleep 8.3h within 5.6h..8.4h, rhr 47 within 46..50.9, hrv 75 above 55..73.9, form -19.4 below -16.2..23.4 | off(form)
+  2026-12-08 ready | sleep 8.7h above 5.6h..8.4h, rhr 47 within 46..50, hrv 73 within 55.1..74.9, form -11.4 within -16.3..23.4
+  2026-12-09 ready | sleep 7.4h within 5.6h..8.6h, rhr 50 within 46..50, hrv 65 within 55.2..74.9, form -15 within -16.3..23.4
+  2026-12-10 ready | sleep 6.7h within 5.6h..8.6h, rhr 48 within 46..50, hrv 65 within 57..74.9, form -11.2 within -16.3..23.4
+  2026-12-11 ready | sleep 7.5h within 5.6h..8.6h, rhr 51 above 46..50, hrv 62 within 57..74.9, form -14.2 within -16.3..22.9 | off(resting-heart-rate)
+  2026-12-12 ready | sleep 6.8h within 5.6h..8.6h, rhr 48 within 46..50, hrv 67 within 57..74.9, form -12 within -16.3..17.6
+  2026-12-13 ready | sleep 9.5h above 5.6h..8.6h, rhr 50 within 46..50, hrv 58 within 57..74.9, form -18.9 below -16.3..14.9 | off(form)
+  2026-12-14 ready | sleep 7.3h within 5.6h..8.6h, rhr 48 within 46..50, hrv 58 within 57.1..74.9, form -19.2 below -18.6..9.6 | off(form)
+  2026-12-15 ready | sleep 6.9h within 5.6h..8.6h, rhr 45 below 46..50, hrv 66 within 57.1..74.9, form -11 within -19.1..7.8
+  2026-12-16 ready | sleep 7.2h within 5.8h..8.6h, rhr 50 within 46..50, hrv 61 within 57.1..73.9, form -12.6 within -19.1..2
+  2026-12-17 ready | sleep 8.3h within 5.8h..8.6h, rhr 47 within 46..50, hrv 67 within 57.1..73.9, form -8.6 within -19.1..0.2
+  2026-12-18 ready | sleep 6.9h within 5.8h..8.6h, rhr 47 within 46..50, hrv 73 within 57.1..73, form -10.3 within -19.1..-2.1
+  2026-12-19 ready | sleep 8.2h within 6.4h..8.6h, rhr 45 below 46..50, hrv 73 within 57.1..73, form -7.6 within -19.1..-2.6
+  2026-12-20 go-easier | sleep 7.0h within 6.4h..8.4h, rhr 52 above 46..50, hrv 48 below 57.1..73, form -13.3 within -19.1..-3.8 | off(resting-heart-rate) far-off(hrv)
+  2026-12-21 ready | sleep 7.0h within 6.4h..8.4h, rhr 47 within 46..50.9, hrv 59 within 57..73, form -12.5 within -19.1..-6.9
+  2026-12-22 ready | sleep 8.6h above 6.4h..8.4h, rhr 45 below 46..50.9, hrv 75 above 57..73, form -5 above -19.1..-7.4
+  2026-12-23 ready | sleep 7.7h within 6.4h..8.6h, rhr 48 within 46..50.9, hrv 71 within 57..73, form -8.3 within -19.1..-7.4
+  2026-12-24 ready | sleep 8.4h within 6.4h..8.6h, rhr 48 within 46..50.9, hrv 76 above 57..73, form -4.8 above -19.1..-7.7
+  2026-12-25 ready | sleep 7.5h within 6.4h..8.6h, rhr 47 within 46..50.9, hrv 66 within 57..73, form -8.1 within -19.1..-7.7
+  2026-12-26 ready | sleep 8.2h within 6.4h..8.6h, rhr 48 within 46..50.9, hrv 74 above 57..73, form -6.2 above -19.1..-8.1
+  2026-12-27 ready | sleep 8.8h above 6.7h..8.6h, rhr 52 above 46..50.9, hrv 61 within 57..73, form -15.1 within -19.1..-8.1 | off(resting-heart-rate)
+  2026-12-28 ready | sleep 8.1h within 6.7h..8.6h, rhr 48 within 46..51, hrv 75 above 57.1..73, form -15.1 within -19.1..-8.1
+  2026-12-29 ready | sleep 7.0h within 6.7h..8.6h, rhr 49 within 46.1..51, hrv 70 within 57.1..73.9, form -7.1 above -19.1..-8.1
+  2026-12-30 ready | sleep 7.4h within 6.7h..8.6h, rhr 51 within 46.1..51, hrv 59 within 57.1..73.9, form -10.1 within -19.1..-7.7
+  2026-12-31 ready | sleep 8.3h within 6.7h..8.6h, rhr 45 below 46.1..51, hrv 66 within 57.1..73.9, form -6.4 above -19.1..-7.7
+  2027-01-01 ready | sleep 7.0h within 6.7h..8.6h, rhr 47 within 46.1..51, hrv 64 within 57.1..73.9, form -9.2 within -19.1..-7.2
+  2027-01-02 ready | sleep 9.0h above 6.7h..8.6h, rhr 44 below 47..51, hrv 81 above 57.1..73.9, form -7 above -19.1..-7.2
+  2027-01-03 ready | sleep 8.2h within 6.7h..8.6h, rhr 50 within 45.2..51, hrv 57 below 57.1..74.9, form -14.3 within -19.1..-7 | off(hrv)
+
+novice
+  2026-07-27 not judged | sleep 5.9h needs 14 more days, rhr 61 needs 14 more days, hrv missing, form missing | too-little-to-judge
+  2026-07-28 not judged | sleep 6.0h needs 13 more days, rhr 59 needs 13 more days, hrv missing, form missing | too-little-to-judge
+  2026-07-29 not judged | sleep 6.5h needs 12 more days, rhr 57 needs 12 more days, hrv missing, form -6.1 needs 14 more days | too-little-to-judge
+  2026-07-30 not judged | sleep 6.3h needs 11 more days, rhr 60 needs 11 more days, hrv missing, form -5.2 needs 13 more days | too-little-to-judge
+  2026-07-31 not judged | sleep 7.4h needs 10 more days, rhr 55 needs 10 more days, hrv missing, form -10.9 needs 12 more days | too-little-to-judge
+  2026-08-01 not judged | sleep 7.7h needs 9 more days, rhr 57 needs 9 more days, hrv missing, form -9.2 needs 11 more days | too-little-to-judge
+  2026-08-02 not judged | sleep 8.0h needs 8 more days, rhr 59 needs 8 more days, hrv missing, form -16.5 needs 10 more days | too-little-to-judge
+  2026-08-03 not judged | sleep 7.8h needs 7 more days, rhr 60 needs 7 more days, hrv missing, form -14.4 needs 9 more days | too-little-to-judge
+  2026-08-04 not judged | sleep 6.0h needs 6 more days, rhr 58 needs 6 more days, hrv missing, form -12 needs 8 more days | too-little-to-judge
+  2026-08-05 not judged | sleep 6.6h needs 5 more days, rhr 57 needs 5 more days, hrv missing, form -15.9 needs 7 more days | too-little-to-judge
+  2026-08-06 not judged | sleep 7.5h needs 4 more days, rhr 59 needs 4 more days, hrv missing, form -13.2 needs 6 more days | too-little-to-judge
+  2026-08-07 not judged | sleep 6.9h needs 3 more days, rhr 58 needs 3 more days, hrv missing, form -17.2 needs 5 more days | too-little-to-judge
+  2026-08-08 not judged | sleep 6.9h needs 2 more days from 2026-08-07, rhr 56 needs 2 more days, hrv missing, form -14.2 needs 4 more days | too-little-to-judge
+  2026-08-09 not judged | sleep 8.4h needs 2 more days, rhr 60 needs 1 more days, hrv missing, form -21.2 needs 3 more days | too-little-to-judge
+  2026-08-10 ready | sleep 7.4h needs 1 more days, rhr 58 within 56.2..60.2, hrv missing, form -18 needs 2 more days
+  2026-08-11 ready | sleep 6.3h within 6.0h..8.0h, rhr 59 within 56.2..60.2, hrv missing, form -14.7 needs 1 more days
+  2026-08-12 ready | sleep 6.8h within 6.0h..7.9h, rhr 57 within 56.3..60.3, hrv missing, form -18.9 below -17.8..-7 | off(form)
+  2026-08-13 ready | sleep 7.0h within 6.0h..7.9h, rhr 56 below 56.3..60.3, hrv missing, form -15.3 within -18.5..-7.3
+  2026-08-14 go-easier | sleep 5.8h below 6.0h..7.9h, rhr 59 within 56..60, hrv missing, form -19.3 below -18.4..-7.6 | off(sleep) off(form)
+  2026-08-15 ready | sleep 7.1h within 5.9h..7.9h, rhr 57 within 56..60, hrv missing, form -15.6 within -19.1..-8
+  2026-08-16 ready | sleep 7.6h within 5.9h..7.8h, rhr 58 within 56..60, hrv missing, form -22 below -19..-8.3 | off(form)
+  2026-08-17 ready | sleep 7.1h within 5.9h..7.8h, rhr 61 above 56..60, hrv missing, form -18.3 within -19.7..-8.6 | off(resting-heart-rate)
+  2026-08-18 ready | sleep 5.0h below 6.0h..7.8h, rhr 59 within 56.1..60.1, hrv missing, form -14.6 within -19.5..-8.9 | far-off(sleep)
+  2026-08-19 ready | sleep 6.6h within 5.9h..7.8h, rhr 57 within 56.1..60.1, hrv missing, form -17.6 within -19.3..-9.2
+  2026-08-20 ready | sleep 4.5h below 5.9h..7.8h, rhr 56 below 56.2..60.2, hrv missing, form -13.9 within -19.3..-9.4 | far-off(sleep)
+  2026-08-21 ready | sleep 7.7h within 5.8h..7.8h, rhr 59 within 56..60, hrv missing, form -17.1 within -19.2..-9.5
+  2026-08-22 ready | sleep 7.0h within 5.8h..7.8h, rhr 60 within 56..60, hrv missing, form -13.4 within -19.2..-9.7
+  2026-08-23 go-easier | sleep 8.0h above 5.8h..7.7h, rhr 61 above 56..60, hrv missing, form -19.6 below -19.1..-9.9 | off(resting-heart-rate) off(form)
+  2026-08-24 ready | sleep 7.6h within 5.8h..7.9h, rhr 56 within 56..60.3, hrv missing, form -15.9 within -19.5..-10
+  2026-08-25 ready | sleep 7.5h within 5.8h..7.9h, rhr 57 within 56..60.2, hrv missing, form -12.1 within -19.4..-10.2
+  2026-08-26 ready | sleep 7.5h within 5.9h..7.8h from 2026-08-25, rhr 59 within 56..60.1, hrv missing, form -16 within -19.4..-10.4
+  2026-08-27 ready | sleep 7.1h within 5.9h..7.8h, rhr 58 within 56..60, hrv missing, form -12.1 within -19.4..-10.6
+  2026-08-28 ready | sleep 6.6h within 5.9h..7.8h, rhr 58 within 56..60, hrv missing, form -15.6 within -19.3..-10.7
+  2026-08-29 ready | sleep 7.2h within 5.9h..7.8h, rhr 58 within 56..60, hrv missing, form -11.7 within -19.3..-10.9
+  2026-08-30 ready | sleep 7.0h within 5.9h..7.8h, rhr 60 within 56..60, hrv missing, form -17.4 within -19.3..-11
+  2026-08-31 ready | sleep 6.8h within 5.9h..7.8h, rhr 57 within 56..60, hrv missing, form -13.7 within -19.2..-11.1
+  2026-09-01 ready | sleep 4.0h below 5.9h..7.8h, rhr 60 within 56..60, hrv missing, form -10 above -19.2..-11.1 | far-off(sleep)
+  2026-09-02 ready | sleep 6.3h within 5.8h..7.8h, rhr 60 within 56..60, hrv missing, form -14 within -19.1..-10.4
+  2026-09-03 ready | sleep 8.5h above 5.8h..7.7h, rhr 57 within 56..60, hrv missing, form -10.2 above -19.1..-10.4
+  2026-09-04 ready | sleep 7.2h within 5.8h..7.9h, rhr 58 within 56..60, hrv missing, form -13.9 within -19.1..-10.1
+  2026-09-05 ready | sleep 7.1h within 5.8h..7.9h, rhr 60 within 56..60, hrv missing, form -10 above -19..-10.1
+  2026-09-06 ready | sleep 8.6h above 5.9h..7.8h, rhr 60 within 56..60, hrv missing, form -16.4 within -19..-10
+  2026-09-07 ready | sleep 6.0h within 5.9h..8.0h, rhr 60 within 56.1..60.1, hrv missing, form -12.6 within -18.9..-10
+  2026-09-08 ready | sleep 6.8h within 5.9h..8.0h, rhr 59 within 56.1..60.1, hrv missing, form -8.8 above -18.9..-10
+  2026-09-09 ready | sleep 7.2h within 5.9h..8.0h, rhr 60 within 56.1..60.1, hrv missing, form -12.1 within -18.8..-10
+  2026-09-10 ready | sleep 7.2h within 5.9h..8.0h from 2026-09-09, rhr 60 within 56.1..60.1, hrv missing, form -8.3 above -18.8..-10
+  2026-09-11 ready | sleep 7.1h within 5.9h..8.0h, rhr 59 within 56.1..60.1, hrv missing, form -11.3 within -18.8..-10
+  2026-09-12 ready | sleep 7.2h within 5.9h..8.0h, rhr 60 within 56.5..60.5, hrv missing, form -7.6 above -18.8..-10
+  2026-09-13 ready | sleep 7.0h within 5.9h..8.0h, rhr 58 within 56.5..60.5, hrv missing, form -13.7 within -18.8..-10
+  2026-09-14 ready | sleep 6.3h within 5.9h..7.8h, rhr 60 within 56.5..60.5, hrv missing, form -10.1 within -18.8..-10
+  2026-09-15 ready | sleep 6.3h within 5.9h..7.7h, rhr 56 below 56.5..60.5, hrv missing, form -6.5 above -18.8..-10
+  2026-09-16 ready | sleep 6.5h within 5.9h..7.7h, rhr 58 within 56.1..60.1, hrv missing, form -10.5 within -18.8..-10
+  2026-09-17 ready | sleep 5.6h below 5.9h..7.7h, rhr 58 within 56.1..60.1, hrv missing, form -6.7 above -18.8..-10 | off(sleep)
+  2026-09-18 ready | sleep 7.9h above 5.7h..7.7h, rhr 61 above 56.1..60.1, hrv missing, form -10.8 within -18.8..-8.9 | off(resting-heart-rate)
+  2026-09-19 ready | sleep 7.9h within 5.7h..7.9h from 2026-09-18, rhr 60 within 56.1..60.1, hrv missing, form -6.9 above -18.8..-8.9
+  2026-09-20 ready | sleep 8.5h above 5.7h..7.9h, rhr 62 above 56.5..60.5, hrv missing, form -13.2 within -18.8..-8.4 | off(resting-heart-rate)
+  2026-09-21 ready | sleep 6.0h within 5.7h..7.9h, rhr 57 within 56.5..60.5, hrv missing, form -9.4 within -18.3..-8.4
+  2026-09-22 ready | sleep 7.0h within 5.7h..7.9h, rhr 59 within 56.5..60.5, hrv missing, form -5.7 above -18.2..-8.4
+  2026-09-23 ready | sleep 7.8h within 5.7h..7.9h, rhr 60 within 56.5..60.5, hrv missing, form -9.4 within -18.2..-7.7
+  2026-09-24 ready | sleep 5.6h below 5.7h..7.9h, rhr 57 within 56.5..60.5, hrv missing, form -5.6 above -17.6..-7.7 | off(sleep)
+  2026-09-25 ready | sleep 7.0h within 5.6h..7.9h, rhr 59 within 56.5..60.5, hrv missing, form -9.6 within -17.6..-7
+  2026-09-26 ready | sleep 8.3h above 5.6h..7.9h, rhr 59 within 56.5..60.5, hrv missing, form -5.8 above -17.4..-7
+  2026-09-27 ready | sleep 7.6h within 5.6h..8.1h, rhr 58 within 56.5..60.5, hrv missing, form -11.8 within -17.4..-6.7
+  2026-09-28 ready | sleep 6.4h within 5.6h..8.1h, rhr 56 below 56.5..60.5, hrv missing, form -8.1 within -17..-6.7
+  2026-09-29 ready | sleep 7.1h within 5.6h..8.1h, rhr 59 within 56.5..60.5, hrv missing, form -4.4 above -16.4..-6.7
+  2026-09-30 ready | sleep 6.6h within 5.9h..8.1h, rhr 58 within 56.5..60.5, hrv missing, form -8.3 within -16.4..-6.5
+  2026-10-01 ready | sleep 7.0h within 5.9h..8.1h, rhr 60 within 56.5..60.5, hrv missing, form -4.6 above -16..-6.5
+  2026-10-02 ready | sleep 7.6h within 6.0h..8.1h, rhr 60 within 56.5..60.5, hrv missing, form -7.9 within -16..-5.9
+  2026-10-03 not judged | sleep 7.6h within 6.0h..8.1h from 2026-10-02, rhr 60 within 56.5..60.5 from 2026-10-02, hrv missing, form -4.2 above -15.9..-5.9 | too-little-to-judge
+  2026-10-04 not judged | sleep 7.6h within 6.0h..8.1h from 2026-10-02, rhr 60 within 56.5..60.5 from 2026-10-02, hrv missing, form -10.5 within -15.9..-5.7 | too-little-to-judge
+  2026-10-05 not judged | sleep 7.6h within 6.0h..8.0h from 2026-10-02, rhr 60 within 56.5..60.5 from 2026-10-02, hrv missing, form -6.9 within -15.4..-5.7 | too-little-to-judge
+  2026-10-06 ready | sleep 7.2h within 6.0h..8.1h, rhr 60 within 56.5..60.5, hrv missing, form -3.3 above -14..-5.7
+  2026-10-07 ready | sleep 7.9h within 6.0h..8.1h, rhr 57 within 56.5..60.5, hrv missing, form -6.8 within -14..-5.6
+  2026-10-08 ready | sleep 7.0h within 6.0h..8.0h, rhr 57 within 56.5..60.5, hrv missing, form -3.1 above -13.9..-5.6
+  2026-10-09 ready | sleep 5.9h below 6.0h..8.0h, rhr 57 within 56.5..60.5, hrv missing, form -6.8 within -13.9..-4.7 | off(sleep)
+  2026-10-10 ready | sleep 7.7h within 6.0h..8.0h, rhr 56 below 56.5..60.5, hrv missing, form -3.1 above -13.7..-4.7
+  2026-10-11 ready | sleep 7.7h within 6.0h..8.0h, rhr 59 within 56.5..60.5, hrv missing, form -9.3 within -13.7..-4.4
+  2026-10-12 ready | sleep 7.7h within 6.0h..8.0h from 2026-10-11, rhr 58 within 56.5..60.5, hrv missing, form -5.7 within -13.6..-4.4
+  2026-10-13 ready | sleep 7.1h within 6.0h..8.1h, rhr 57 within 56.5..60.5, hrv missing, form -2.1 above -13.1..-4.4
+  2026-10-14 ready | sleep 7.9h within 6.0h..8.1h, rhr 59 within 56.5..60.5, hrv missing, form -6.1 within -13.1..-4.2
+  2026-10-15 ready | sleep 8.1h within 6.0h..8.1h, rhr 61 above 56.5..60.5, hrv missing, form -2.4 above -12.5..-4.2 | off(resting-heart-rate)
+  2026-10-16 ready | sleep 6.7h within 6.0h..8.0h, rhr 57 within 56.5..60.5, hrv missing, form -6.8 within -12.5..-3.4
+  2026-10-17 ready | sleep 8.0h within 6.0h..8.0h, rhr 57 within 56.5..60.5, hrv missing, form -3 above -12.1..-3.4
+  2026-10-18 ready | sleep 8.7h above 6.0h..8.0h, rhr 62 above 56.5..60.5, hrv missing, form -9.8 within -12.1..-3.1 | off(resting-heart-rate)
+  2026-10-19 ready | sleep 8.4h above 6.0h..8.0h, rhr 59 within 56.6..60.6, hrv missing, form -6.1 within -11.7..-3.1
+  2026-10-20 ready | sleep 5.8h below 6.1h..8.2h, rhr 60 within 56.6..60.6, hrv missing, form -2.3 above -11.2..-3.1 | off(sleep)
+  2026-10-21 ready | sleep 7.2h within 6.0h..8.2h, rhr 56 below 56.6..60.6, hrv missing, form -6.2 within -11.2..-3.1
+  2026-10-22 ready | sleep 7.2h within 6.0h..8.2h, rhr 60 within 56.5..60.5, hrv missing, form -2.4 above -10.8..-3.1
+  2026-10-23 ready | sleep 6.1h within 6.0h..8.2h, rhr 59 within 56.5..60.5, hrv missing, form -6.5 within -10.8..-3
+  2026-10-24 ready | sleep 6.3h within 6.0h..8.2h, rhr 61 above 56.5..60.5, hrv missing, form -2.6 above -10.5..-3 | off(resting-heart-rate)
+  2026-10-25 ready | sleep 6.2h within 6.0h..8.2h, rhr 61 within 56.8..61, hrv missing, form -9 within -10.5..-2.6
+  2026-10-26 ready | sleep 6.9h within 6.0h..8.2h, rhr 60 within 56.8..61, hrv missing, form -5.4 within -10.5..-2.6
+  2026-10-27 ready | sleep 6.4h within 6.0h..8.2h, rhr 61 within 56.8..61, hrv missing, form -1.6 above -10.4..-2.6
+  2026-10-28 ready | sleep 7.8h within 6.0h..8.2h, rhr 59 within 57..61, hrv missing, form -5.2 within -10.4..-2.4
+  2026-10-29 ready | sleep 6.8h within 6.0h..8.2h, rhr 58 within 57..61, hrv missing, form -1.4 above -9.8..-2.4
+  2026-10-30 ready | sleep 6.0h within 6.0h..8.2h, rhr 56 below 57..61, hrv missing, form -4.9 within -9.8..-2.4
+  2026-10-31 ready | sleep 8.0h within 6.0h..8.2h, rhr 56 below 56.8..61, hrv missing, form -1.2 above -9.6..-2.4
+  2026-11-01 ready | sleep 8.0h within 6.0h..8.1h from 2026-10-31, rhr 62 above 56..61, hrv missing, form -7.7 within -9.6..-2.3 | off(resting-heart-rate)
+  2026-11-02 ready | sleep 6.1h within 6.0h..8.0h, rhr 58 within 56..61, hrv missing, form -4.2 within -9.4..-2.3
+  2026-11-03 ready | sleep 8.6h above 6.1h..8.0h, rhr 56 within 56..61, hrv missing, form -0.5 above -9.4..-2.3
+  2026-11-04 ready | sleep 8.6h above 6.1h..8.2h from 2026-11-03, rhr 58 within 56..61, hrv missing, form -5.2 within -9.4..-2.1
+  2026-11-05 ready | sleep 6.6h within 6.1h..8.2h, rhr 58 within 56..61, hrv missing, form -1.3 above -9.3..-2.1
+  2026-11-06 ready | sleep 6.6h within 6.1h..8.2h, rhr 60 within 56..61, hrv missing, form -5 within -9.3..-1.7
+  2026-11-07 ready | sleep 7.7h within 6.1h..8.2h, rhr 57 within 56..61, hrv missing, form -1.1 above -8.9..-1.7
+  2026-11-08 ready | sleep 7.9h within 6.1h..8.0h, rhr 59 within 56..61, hrv missing, form -7.5 within -8.9..-1.4
+  2026-11-09 ready | sleep 7.9h within 6.1h..8.0h, rhr 59 within 56..61, hrv missing, form -3.8 within -8.3..-1.4
+  2026-11-10 ready | sleep 7.3h within 6.1h..8.0h, rhr 56 within 56..61, hrv missing, form -0.1 above -8.3..-1.4
+  2026-11-11 ready | sleep 5.5h below 6.1h..8.0h, rhr 61 within 56..61, hrv missing, form -4.1 within -8.3..-1.3 | off(sleep)
+  2026-11-12 ready | sleep 6.5h within 6.1h..8.0h, rhr 58 within 56..61, hrv missing, form -0.3 above -7.9..-1.3
+  2026-11-13 ready | sleep 6.6h within 6.1h..8.0h, rhr 61 within 56..61, hrv missing, form -4.4 within -7.9..-1.2
+  2026-11-14 ready | sleep 7.4h within 6.1h..8.0h, rhr 58 within 56..61, hrv missing, form -0.6 above -7.7..-1.2
+  2026-11-15 ready | sleep 7.5h within 6.1h..8.0h, rhr 57 within 56..61, hrv missing, form -7 within -7.7..-1.1
+  2026-11-16 ready | sleep 6.4h within 6.1h..8.0h, rhr 59 within 56..61, hrv missing, form -3.4 within -7.4..-1.1
+  2026-11-17 ready | sleep 5.6h below 6.1h..8.0h, rhr 60 within 56..61, hrv missing, form 0.3 above -7.4..-1.1 | off(sleep)
+  2026-11-18 ready | sleep 8.1h above 6.0h..8.0h, rhr 59 within 56..61, hrv missing, form -3.6 within -7.4..-0.7
+  2026-11-19 ready | sleep 7.5h within 6.0h..8.1h, rhr 61 within 56..61, hrv missing, form 0.1 above -7.4..-0.7
+  2026-11-20 ready | sleep 8.4h above 6.0h..8.1h, rhr 60 within 56..61, hrv missing, form -4.1 within -7.4..-0.5
+  2026-11-21 ready | sleep 7.3h within 6.1h..8.2h, rhr 58 within 56..61, hrv missing, form -0.3 above -7.4..-0.5
+  2026-11-22 ready | sleep 7.3h within 6.1h..8.2h from 2026-11-21, rhr 61 within 56.1..61, hrv missing, form -7.7 below -7.4..-0.3 | off(form)
+  2026-11-23 ready | sleep 8.1h within 6.1h..8.2h, rhr 57 within 56.1..61, hrv missing, form -3.9 within -7.4..-0.3
+  2026-11-24 ready | sleep 6.5h within 6.1h..8.2h, rhr 55 below 56.1..61, hrv missing, form -0.1 above -7.4..-0.3
+  2026-11-25 ready | sleep 7.2h within 6.1h..8.2h, rhr 58 within 56..61, hrv missing, form -4.3 within -7.4..-0.3
+  2026-11-26 ready | sleep 7.6h within 6.1h..8.2h, rhr 57 within 56..61, hrv missing, form -0.4 within -7.4..-0.3
+  2026-11-27 ready | sleep 6.6h within 6.1h..8.2h, rhr 60 within 56..61, hrv missing, form -4.5 within -7.4..-0.3
+  2026-11-28 ready | sleep 8.8h above 6.1h..8.2h, rhr 59 within 56..61, hrv missing, form -0.6 within -7.4..-0.3
+  2026-11-29 ready | sleep 7.7h within 6.1h..8.4h, rhr 58 within 56..61, hrv missing, form -7 within -7.4..-0.3
+  2026-11-30 ready | sleep 6.6h within 6.1h..8.2h, rhr 58 within 56..61, hrv missing, form -3.3 within -7..-0.3
+  2026-12-01 ready | sleep 5.8h below 6.1h..8.1h, rhr 61 within 56..61, hrv missing, form 0.5 above -7..-0.3 | off(sleep)
+  2026-12-02 ready | sleep 5.7h below 6.1h..8.1h, rhr 57 within 56..61, hrv missing, form -3.7 within -7..-0.1 | off(sleep)
+  2026-12-03 ready | sleep 4.7h below 6.0h..8.1h, rhr 57 within 56.1..61, hrv missing, form 0.2 above -7..-0.1 | far-off(sleep)
+  2026-12-04 ready | sleep 6.3h within 5.8h..8.1h, rhr 56 below 56.1..61, hrv missing, form -4.3 within -7..-0.1
+  2026-12-05 ready | sleep 7.7h within 5.8h..8.1h, rhr 59 within 56..61, hrv missing, form -0.3 within -7..-0.1
+  2026-12-06 go-easier | sleep 6.5h within 5.8h..8.1h, rhr 62 above 56..61, hrv missing, form -7.5 below -7..-0.1 | off(resting-heart-rate) off(form)
+  2026-12-07 ready | sleep 5.8h within 5.8h..8.1h, rhr 56 within 56..61, hrv missing, form -3.6 within -7..-0.1
+  2026-12-08 ready | sleep 3.7h below 5.8h..8.1h, rhr 60 within 56..61, hrv missing, form 0.3 above -7..-0.1 | far-off(sleep)
+  2026-12-09 ready | sleep 6.8h within 5.6h..8.1h, rhr 56 within 56..61, hrv missing, form -4.3 within -7..0.1
+  2026-12-10 ready | sleep 7.3h within 5.6h..8.1h, rhr 56 within 56..61, hrv missing, form -0.3 within -7..0.1
+  2026-12-11 ready | sleep 8.0h within 5.6h..8.1h, rhr 59 within 56..61, hrv missing, form -4 within -7..0.1
+  2026-12-12 ready | sleep 8.2h above 5.6h..8.1h, rhr 60 within 56..61, hrv missing, form 0 within -7..0.1
+  2026-12-13 go-easier | sleep 7.9h within 5.6h..8.1h, rhr 62 above 56..61, hrv missing, form -7.6 below -7..0.1 | off(resting-heart-rate) off(form)
+  2026-12-14 ready | sleep 8.2h above 5.6h..8.1h, rhr 59 within 56..61, hrv missing, form -3.7 within -7..0.1
+  2026-12-15 ready | sleep 6.9h within 5.6h..8.2h, rhr 57 within 56..61, hrv missing, form 0.3 above -7..0.1
+  2026-12-16 ready | sleep 4.7h below 5.6h..8.1h, rhr 60 within 56..61, hrv missing, form -3.6 within -7..0.2 | off(sleep)
+  2026-12-17 ready | sleep 7.7h within 5.6h..8.1h, rhr 58 within 56..61, hrv missing, form 0.3 above -7..0.2
+  2026-12-18 ready | sleep 7.3h within 5.6h..8.1h, rhr 58 within 56..61, hrv missing, form -3.8 within -7..0.3
+  2026-12-19 ready | sleep 4.8h below 5.6h..8.1h, rhr 60 within 56..61, hrv missing, form 0.2 within -7..0.3 | off(sleep)
+  2026-12-20 ready | sleep 7.8h within 5.5h..8.1h, rhr 59 within 56..61, hrv missing, form -6.5 within -7..0.3
+  2026-12-21 ready | sleep 7.8h within 5.5h..8.1h from 2026-12-20, rhr 58 within 56..61, hrv missing, form -2.7 within -6.9..0.3
+  2026-12-22 ready | sleep 7.0h within 5.4h..8.1h, rhr 58 within 56..61, hrv missing, form 1.2 above -6.9..0.3
+  2026-12-23 ready | sleep 7.0h within 5.4h..8.1h, rhr 58 within 56.1..61, hrv missing, form -3.6 within -6.9..0.3
+  2026-12-24 ready | sleep 7.3h within 5.5h..8.1h, rhr 61 within 56.1..61, hrv missing, form 0.4 above -6.9..0.3
+  2026-12-25 ready | sleep 7.3h within 5.5h..8.1h, rhr 58 within 56.1..61, hrv missing, form -3.6 within -6.9..0.3
+  2026-12-26 ready | sleep 7.8h within 5.5h..8.1h, rhr 59 within 56.1..61, hrv missing, form 0.4 above -6.9..0.3
+  2026-12-27 ready | sleep 7.5h within 5.5h..8.1h, rhr 58 within 56.1..61, hrv missing, form -6.6 within -6.9..0.3
+  2026-12-28 ready | sleep 6.0h within 5.5h..8.1h, rhr 58 within 56.1..61, hrv missing, form -2.7 within -6.6..0.3
+  2026-12-29 ready | sleep 6.6h within 5.5h..8.1h, rhr 59 within 56.1..61, hrv missing, form 1.2 above -6.6..0.3
+  2026-12-30 ready | sleep 7.1h within 5.6h..8.1h, rhr 58 within 56.1..61, hrv missing, form -3.6 within -6.6..0.4
+  2026-12-31 ready | sleep 7.4h within 5.6h..8.1h, rhr 59 within 56.1..61, hrv missing, form 0.5 above -6.6..0.4
+  2027-01-01 ready | sleep 6.0h within 5.6h..8.1h, rhr 60 within 56.1..60.9, hrv missing, form -3.3 within -6.6..0.4
+  2027-01-02 ready | sleep 7.5h within 5.6h..8.0h, rhr 62 above 56.1..60.9, hrv missing, form 0.7 above -6.6..0.4 | off(resting-heart-rate)
+  2027-01-03 ready | sleep 8.0h within 5.6h..8.0h, rhr 59 within 56.1..61, hrv missing, form -5.7 within -6.6..0.5
+
+time-crunched
+  2026-07-27 not judged | sleep 5.7h needs 14 more days, rhr 51 needs 14 more days, hrv 62 needs 14 more days, form missing | too-little-to-judge
+  2026-07-28 not judged | sleep 5.5h needs 13 more days, rhr 53 needs 13 more days, hrv 42 needs 13 more days, form -5.9 needs 14 more days | too-little-to-judge
+  2026-07-29 not judged | sleep 6.1h needs 12 more days, rhr 51 needs 12 more days, hrv 49 needs 12 more days, form -5 needs 13 more days | too-little-to-judge
+  2026-07-30 not judged | sleep 5.9h needs 11 more days, rhr 56 needs 11 more days, hrv 38 needs 11 more days, form -16 needs 12 more days | too-little-to-judge
+  2026-07-31 not judged | sleep 5.2h needs 10 more days, rhr 54 needs 10 more days, hrv 42 needs 10 more days, form -16.8 needs 11 more days | too-little-to-judge
+  2026-08-01 not judged | sleep 7.7h needs 9 more days, rhr 51 needs 9 more days, hrv 50 needs 9 more days, form -14.1 needs 10 more days | too-little-to-judge
+  2026-08-02 not judged | sleep 8.2h needs 8 more days, rhr 52 needs 8 more days, hrv 47 needs 8 more days, form -11.7 needs 9 more days | too-little-to-judge
+  2026-08-03 not judged | sleep 7.0h needs 7 more days, rhr 50 needs 7 more days, hrv 53 needs 7 more days, form -9.7 needs 8 more days | too-little-to-judge
+  2026-08-04 not judged | sleep 5.8h needs 6 more days, rhr 53 needs 6 more days, hrv 46 needs 6 more days, form -8 needs 7 more days | too-little-to-judge
+  2026-08-05 not judged | sleep 6.6h needs 5 more days, rhr 52 needs 5 more days, hrv 50 needs 5 more days, form -6.5 needs 6 more days | too-little-to-judge
+  2026-08-06 not judged | sleep 6.1h needs 4 more days, rhr 53 needs 4 more days, hrv 50 needs 4 more days, form -19.6 needs 5 more days | too-little-to-judge
+  2026-08-07 not judged | sleep 7.1h needs 3 more days, rhr 53 needs 3 more days, hrv 56 needs 3 more days, form -16.3 needs 4 more days | too-little-to-judge
+  2026-08-08 not judged | sleep 5.9h needs 2 more days, rhr 54 needs 2 more days, hrv 43 needs 2 more days, form -13.4 needs 3 more days | too-little-to-judge
+  2026-08-09 not judged | sleep 7.5h needs 1 more days, rhr 53 needs 1 more days, hrv 44 needs 1 more days, form -10.9 needs 2 more days | too-little-to-judge
+  2026-08-10 ready | sleep 7.5h within 5.5h..7.6h from 2026-08-09, rhr 52 within 50.5..54.5, hrv 44 within 42..55.1 from 2026-08-09, form -19.5 needs 1 more days
+  2026-08-11 ready | sleep 6.8h within 5.5h..7.6h, rhr 49 below 50.5..54.5, hrv 52 within 42..55.1, form -22.9 below -18.7..-6.1 | off(form)
+  2026-08-12 ready | sleep 5.9h within 5.6h..7.6h, rhr 52 within 50.3..54.3, hrv 46 within 42..54.8, form -18.8 within -19.6..-6.1
+  2026-08-13 go-easier | sleep 6.5h within 5.6h..7.5h, rhr 52 within 50.3..54.3, hrv 45 within 42..54.5, form -28.9 below -19.5..-6.2 | far-off(form)
+  2026-08-14 ready | sleep 7.2h within 5.6h..7.5h, rhr 53 within 50.4..54.4, hrv 44 within 42..54.2, form -27.8 below -20.9..-6.3 | off(form)
+  2026-08-15 ready | sleep 7.1h within 5.6h..7.5h, rhr 51 within 50.4..54.4, hrv 54 above 42..53.9, form -22.7 within -24.4..-6.3
+  2026-08-16 ready | sleep 8.1h above 5.6h..7.5h, rhr 54 within 50.5..54.5, hrv 42 within 42..54.4, form -18.3 within -23.9..-6.4
+  2026-08-17 easy-only | sleep 6.7h within 5.7h..7.7h, rhr 56 above 50.5..54.5, hrv 39 below 42..54.2, form -24.2 below -23.4..-6.4 | off(resting-heart-rate) off(hrv) off(form)
+  2026-08-18 ready | sleep 6.2h within 5.7h..7.7h, rhr 54 within 50.5..54.5, hrv 49 within 42..54, form -23 within -24.2..-6.5
+  2026-08-19 ready | sleep 7.0h within 5.7h..7.6h, rhr 49 below 50.5..54.5, hrv 58 above 42..53.9, form -18.3 within -24.1..-6.6
+  2026-08-20 ready | sleep 7.6h within 5.7h..7.6h, rhr 51 within 50.2..54.2, hrv 52 within 42..55.6, form -14.3 within -24..-6.8
+  2026-08-21 ready | sleep 6.6h within 5.7h..7.6h, rhr 51 within 50.2..54.2, hrv 53 within 42..55.4, form -12.6 within -23.8..-6.9
+  2026-08-22 ready | sleep 7.8h above 5.7h..7.6h, rhr 55 above 50.3..54.3, hrv 45 within 42..55.2, form -9.4 within -23.7..-7.1 | off(resting-heart-rate)
+  2026-08-23 ready | sleep 5.8h within 5.7h..7.7h, rhr 51 within 50.5..54.5, hrv 58 above 42..55, form -13.7 within -23.6..-7.2
+  2026-08-24 ready | sleep 7.5h within 5.7h..7.7h, rhr 51 within 50.5..54.5, hrv 44 within 42..56.8, form -15.3 within -23.5..-7.4
+  2026-08-25 ready | sleep 5.0h below 5.7h..7.7h, rhr 50 below 50.5..54.5, hrv 58 above 42..56.6, form -17.5 within -23.4..-7.5 | off(sleep)
+  2026-08-26 ready | sleep 5.8h within 5.6h..7.7h, rhr 51 within 50..54.1, hrv 53 within 42..58, form -13.4 within -23.2..-7.7
+  2026-08-27 ready | sleep 7.5h within 5.7h..7.7h, rhr 54 within 50..54, hrv 46 within 42..58, form -21.7 within -23.1..-7.8
+  2026-08-28 ready | sleep 6.5h within 5.7h..7.7h, rhr 51 within 50.1..54.1, hrv 49 within 42..58, form -20.2 within -23..-8
+  2026-08-29 ready | sleep 8.5h above 5.7h..7.6h, rhr 54 within 50.1..54.1, hrv 44 within 42..57.8, form -15.5 within -23..-8.1
+  2026-08-30 go-easier | sleep 8.1h above 5.7h..7.8h, rhr 55 above 50.2..54.2, hrv 44 within 42..57.6, form -24.7 below -23..-8.3 | off(resting-heart-rate) off(form)
+  2026-08-31 ready | sleep 6.4h within 5.7h..8.0h, rhr 52 within 50.4..54.6, hrv 51 within 42..57.4, form -19.1 within -23.8..-8.4
+  2026-09-01 ready | sleep 7.2h within 5.7h..8.0h, rhr 51 within 50.5..54.5, hrv 49 within 42..57.2, form -20.2 within -23.7..-8.6
+  2026-09-02 ready | sleep 7.3h within 5.7h..8.0h, rhr 56 above 50.5..54.5, hrv 45 within 42..57, form -15.2 within -23.6..-8.7 | off(resting-heart-rate)
+  2026-09-03 ready | sleep 7.3h within 5.7h..7.9h, rhr 54 within 50.7..55, hrv 47 within 42..56.8, form -23.8 below -23.5..-8.8 | off(form)
+  2026-09-04 ready | sleep 6.2h within 5.7h..7.9h, rhr 52 within 50.8..55, hrv 55 within 42..56.6, form -18.2 within -23.9..-9
+  2026-09-05 ready | sleep 7.2h within 5.7h..7.9h, rhr 54 within 50.9..55, hrv 49 within 42..56.4, form -13.3 within -23.9..-9.1
+  2026-09-06 go-easier | sleep 6.6h within 5.7h..7.8h, rhr 56 above 51..55, hrv 36 below 42..56.2, form -21.9 within -23.8..-9.3 | off(resting-heart-rate) off(hrv)
+  2026-09-07 easy-only | sleep 4.9h below 5.8h..7.8h, rhr 55 within 51..55, hrv 41 below 42..56, form -25.1 below -23.8..-9.4 | off(sleep) off(hrv) off(form)
+  2026-09-08 go-easier | sleep 7.5h within 5.8h..7.8h, rhr 56 above 51..55, hrv 44 within 42..55, form -24.3 below -24.2..-9.4 | off(resting-heart-rate) off(form)
+  2026-09-09 ready | sleep 3.9h below 5.8h..7.8h, rhr 51 within 51..55.9, hrv 50 within 42..55, form -18.3 within -24.3..-9.8 | far-off(sleep)
+  2026-09-10 ready | sleep 5.3h below 5.8h..7.8h, rhr 54 within 51..55.9, hrv 43 within 42..55, form -24 within -24.3..-11 | off(sleep)
+  2026-09-11 ready | sleep 6.9h within 5.3h..7.8h, rhr 54 within 51..55, hrv 43 within 42..55, form -17.8 within -24.3..-11
+  2026-09-12 ready | sleep 7.5h within 5.8h..7.8h, rhr 52 within 51..55, hrv 51 within 43..55, form -12.6 within -24.3..-11
+  2026-09-13 ready | sleep 6.4h within 5.8h..7.8h, rhr 55 within 51..55, hrv 38 below 43..55, form -19.4 within -24.3..-11 | off(hrv)
+  2026-09-14 ready | sleep 6.0h within 5.8h..7.6h, rhr 53 within 51..55, hrv 46 within 42..55, form -21.6 within -24.3..-11.1
+  2026-09-15 ready | sleep 6.7h within 5.8h..7.6h, rhr 53 within 51..55, hrv 46 within 42..55, form -21.1 within -24.3..-12.6
+  2026-09-16 ready | sleep 6.5h within 5.8h..7.6h, rhr 52 within 51..55, hrv 52 within 42..55, form -15.1 within -24.3..-12.7
+  2026-09-17 not judged | sleep 6.5h within 5.8h..7.6h from 2026-09-16, rhr 52 within 51..55 from 2026-09-16, hrv 52 within 42..55 from 2026-09-16, form -21.1 within -24.3..-13.3 | too-little-to-judge
+  2026-09-18 not judged | sleep 6.5h within 5.8h..7.6h from 2026-09-16, rhr 52 within 51..55 from 2026-09-16, hrv 52 within 41.9..55.1 from 2026-09-16, form -17.8 within -24.3..-13.3 | too-little-to-judge
+  2026-09-19 not judged | sleep 6.5h within 5.7h..7.6h from 2026-09-16, rhr 52 within 51..55.1 from 2026-09-16, hrv 52 within 41.8..54.2 from 2026-09-16, form -12.1 above -24.3..-13.3 | too-little-to-judge
+  2026-09-20 not judged | sleep 6.5h within 5.7h..7.7h from 2026-09-16, rhr 52 within 51..55.2 from 2026-09-16, hrv 52 within 41.7..54.3 from 2026-09-16, form -18.5 within -24.3..-12.7 | too-little-to-judge
+  2026-09-21 not judged | sleep 6.5h within 5.6h..7.7h from 2026-09-16, rhr 52 within 51..55.3 from 2026-09-16, hrv 52 within 41.6..54.4 from 2026-09-16, form -20.4 within -24.3..-13.3 | too-little-to-judge
+  2026-09-22 ready | sleep 6.3h within 5.6h..7.7h, rhr 51 within 51..55.4, hrv 51 within 41.6..54.4, form -14.2 within -24.3..-13.3
+  2026-09-23 ready | sleep 5.4h below 5.6h..7.7h, rhr 54 within 51..55.4, hrv 52 within 41.6..54.4, form -9 above -24.3..-13.3 | off(sleep)
+  2026-09-24 ready | sleep 6.7h within 5.4h..7.7h, rhr 55 within 51..55.4, hrv 39 below 41.6..54.4, form -19.7 within -24.3..-12.7 | off(hrv)
+  2026-09-25 ready | sleep 6.7h within 5.4h..7.7h from 2026-09-24, rhr 52 within 51..55.4, hrv 39 below 40.2..54.4 from 2026-09-24, form -13.5 within -24.2..-12.7
+  2026-09-26 ready | sleep 8.1h above 5.4h..7.7h, rhr 55 within 51..55.4, hrv 38 below 40..54.5, form -8.2 above -24..-12.7 | off(hrv)
+  2026-09-27 ready | sleep 7.7h within 5.4h..7.9h, rhr 55 within 51..55.4, hrv 36 below 39..54, form -19.5 within -24..-12.6 | off(hrv)
+  2026-09-28 ready | sleep 6.2h within 5.4h..7.7h, rhr 56 above 51..55.4, hrv 39 within 38.5..54, form -23.6 within -24..-12.6 | off(resting-heart-rate)
+  2026-09-29 ready | sleep 6.4h within 5.4h..7.7h, rhr 52 within 51..55.4, hrv 47 within 38.5..54, form -22.1 within -23.8..-12.6
+  2026-09-30 ready | sleep 3.5h below 5.4h..7.7h, rhr 55 within 51..55.4, hrv 44 within 38.5..54, form -15.2 within -23.8..-12.6 | far-off(sleep)
+  2026-10-01 ready | sleep 5.7h within 5.2h..7.7h, rhr 55 within 51..55.4, hrv 45 within 38.5..53, form -21 within -23.8..-12.6
+  2026-10-02 ready | sleep 6.6h within 5.2h..7.7h, rhr 53 within 51..55.4, hrv 44 within 38.5..53, form -17.1 within -23.8..-12.6
+  2026-10-03 ready | sleep 7.2h within 5.2h..7.7h, rhr 56 above 51..55.4, hrv 45 within 38.5..52.5, form -10.9 above -23.8..-12.7 | off(resting-heart-rate)
+  2026-10-04 ready | sleep 6.5h within 5.2h..7.6h, rhr 56 within 51..56, hrv 39 within 38.5..52.5, form -16.7 within -23.8..-12.7
+  2026-10-05 ready | sleep 6.9h within 5.2h..7.6h, rhr 54 within 51..56, hrv 41 within 38.5..52, form -18 within -23.8..-12.7
+  2026-10-06 ready | sleep 6.5h within 5.2h..7.6h, rhr 52 within 51..56, hrv 44 within 38.5..52, form -14.8 within -23.8..-12.7
+  2026-10-07 ready | sleep 7.0h within 5.4h..7.6h, rhr 54 within 51..56, hrv 41 within 38.5..51.5, form -8.7 above -23.8..-12.7
+  2026-10-08 ready | sleep 6.6h within 5.4h..7.6h, rhr 52 within 51.6..56, hrv 47 within 38.5..51, form -10.1 above -23.8..-12.1
+  2026-10-09 ready | sleep 6.5h within 5.4h..7.6h, rhr 51 below 51.6..56, hrv 45 within 38.5..51, form -6.7 above -23.8..-11
+  2026-10-10 ready | sleep 7.3h within 5.4h..7.6h, rhr 52 within 51.6..56, hrv 43 within 38.5..51, form -1.7 above -23.8..-10.2
+  2026-10-11 ready | sleep 7.3h within 5.4h..7.5h, rhr 53 within 51.6..56, hrv 45 within 38.5..51, form -5.1 above -23.8..-9.1
+  2026-10-12 ready | sleep 7.1h within 5.4h..7.4h, rhr 53 within 51.6..56, hrv 46 within 38.5..51, form -0.4 above -23.4..-8.7
+  2026-10-13 ready | sleep 6.3h within 5.4h..7.4h, rhr 53 within 51.6..56, hrv 49 within 38.5..51, form -3.6 above -23.4..-8.2
+  2026-10-14 ready | sleep 8.0h above 5.4h..7.4h, rhr 53 within 52..56, hrv 45 within 38.5..51, form 0.8 above -23.4..-6.9
+  2026-10-15 ready | sleep 7.6h above 5.4h..7.5h, rhr 54 within 52..56, hrv 44 within 38.5..51, form -9.6 within -23.4..-5.3
+  2026-10-16 ready | sleep 6.2h within 5.4h..7.6h, rhr 53 within 52..56, hrv 46 within 38.5..51, form -4.2 above -22.1..-5.3
+  2026-10-17 ready | sleep 7.4h within 5.4h..7.6h, rhr 50 below 52..56, hrv 56 above 38.5..50.5, form 0.5 above -22.1..-4.3
+  2026-10-18 ready | sleep 7.5h within 5.4h..7.6h, rhr 54 within 51.6..56, hrv 42 within 38.5..51, form -10.9 within -22.1..-3.7
+  2026-10-19 ready | sleep 5.9h within 5.4h..7.6h, rhr 53 within 51.5..55.5, hrv 55 above 39..51, form -5.2 within -22..-3.7
+  2026-10-20 ready | sleep 4.8h below 5.6h..7.6h, rhr 52 within 51.5..55.5, hrv 50 within 39..51.5, form -0.4 above -21.5..-3.7 | off(sleep)
+  2026-10-21 ready | sleep 4.8h below 5.4h..7.6h from 2026-10-20, rhr 54 within 51.3..55.3, hrv 50 within 39..51.5 from 2026-10-20, form 3.7 above -21.1..-1.9
+  2026-10-22 ready | sleep 7.1h within 5.5h..7.6h, rhr 54 within 51.5..55.5, hrv 50 within 39..51.6, form 7.2 above -21.1..-0.5
+  2026-10-23 ready | sleep 6.0h within 5.8h..7.6h, rhr 51 below 51.5..55.5, hrv 54 above 39..51.6, form 5.9 above -21.1..-0.4
+  2026-10-24 ready | sleep 7.9h above 5.8h..7.6h, rhr 53 within 51.3..55.3, hrv 44 within 39..52, form 9 above -21.1..0.4
+  2026-10-25 ready | sleep 6.5h within 5.8h..7.7h, rhr 51 below 51.3..55.3, hrv 61 above 39..52, form 11.5 above -21.1..0.8
+  2026-10-26 ready | sleep 7.5h within 5.8h..7.7h, rhr 50 below 51..55, hrv 44 within 39..53.2, form 2.6 within -21.1..3.4
+  2026-10-27 ready | sleep 6.2h within 5.8h..7.7h, rhr 50 below 51..55, hrv 52 within 39..53.2, form 1.1 within -20.9..3.6
+  2026-10-28 ready | sleep 6.0h within 5.8h..7.7h, rhr 49 below 51..55, hrv 51 within 39..53.2, form 4.8 above -20.3..3.6
+  2026-10-29 ready | sleep 6.0h within 5.8h..7.7h from 2026-10-28, rhr 52 within 50.6..55, hrv 51 within 39..53.2 from 2026-10-28, form -2.8 within -20.3..4.7
+  2026-10-30 ready | sleep 6.3h within 5.8h..7.7h, rhr 51 within 50.7..55, hrv 55 above 39..53.2, form 1.5 within -19.7..4.7
+  2026-10-31 ready | sleep 7.3h within 5.8h..7.7h, rhr 51 within 50.8..55, hrv 48 within 39..54.5, form 5.2 above -19.7..4.7
+  2026-11-01 ready | sleep 7.5h within 5.8h..7.6h, rhr 53 within 50.9..55, hrv 46 within 39..54.4, form 8.3 above -19.7..5.2
+  2026-11-02 ready | sleep 7.0h within 5.9h..7.6h, rhr 50 below 51..55, hrv 50 within 39..54.3, form 3.4 within -19.7..5.8
+  2026-11-03 ready | sleep 7.0h within 5.9h..7.6h, rhr 50 below 50.1..55, hrv 53 within 39..54.2, form -0.5 within -19.3..5.8
+  2026-11-04 ready | sleep 6.8h within 5.9h..7.6h, rhr 51 within 50..55, hrv 48 within 39..54.2, form 3.4 within -19.3..5.8
+  2026-11-05 ready | sleep 6.7h within 6.0h..7.6h, rhr 53 within 50..55, hrv 41 within 39..54.2, form -8 within -19.3..5.8
+  2026-11-06 ready | sleep 7.2h within 6.0h..7.6h, rhr 53 within 50..55, hrv 47 within 40.6..54.2, form -6.5 within -17.9..5.8
+  2026-11-07 ready | sleep 6.0h within 6.0h..7.6h, rhr 52 within 50..55, hrv 51 within 40.8..54.1, form -1.6 within -17.9..5.8
+  2026-11-08 ready | sleep 6.4h within 6.0h..7.6h, rhr 48 below 50..55, hrv 50 within 41..54.1, form 2.5 within -17.9..5.8
+  2026-11-09 easy-only | sleep 5.5h below 6.0h..7.5h, rhr 57 above 50..54.9, hrv 37 below 41..54.1, form -5 within -17.1..5.8 | off(sleep) off(resting-heart-rate) off(hrv)
+  2026-11-10 ready | sleep 6.8h within 5.9h..7.5h, rhr 50 within 50..54.9, hrv 51 within 41..54.1, form -3.4 within -16.5..5.8
+  2026-11-11 ready | sleep 3.4h below 5.9h..7.5h, rhr 51 within 50..54.9, hrv 47 within 41..54.1, form 1 within -15.2..5.8 | far-off(sleep)
+  2026-11-12 ready | sleep 7.7h above 5.9h..7.5h, rhr 53 within 50..54, hrv 47 within 41..54.1, form -1.9 within -14.4..5.8
+  2026-11-13 ready | sleep 7.0h within 6.0h..7.6h, rhr 54 within 50..54, hrv 45 within 41..54.1, form 0.4 within -10.9..5.8
+  2026-11-14 ready | sleep 5.6h below 6.0h..7.6h, rhr 50 within 50..54, hrv 54 within 41..54.1, form 4.2 within -10.8..5.8 | off(sleep)
+  2026-11-15 ready | sleep 7.8h above 5.9h..7.6h, rhr 50 within 50..54, hrv 46 within 41..54.1, form 7.5 above -10..5.8
+  2026-11-16 ready | sleep 6.6h within 5.9h..7.6h, rhr 50 within 50..54, hrv 50 within 41.9..54.1, form 5.7 within -9.5..7.1
+  2026-11-17 ready | sleep 6.6h within 5.9h..7.6h, rhr 51 within 50..54, hrv 49 within 42.9..54.1, form 1.8 within -8.6..7.1
+  2026-11-18 ready | sleep 6.5h within 5.9h..7.6h, rhr 49 below 50..54, hrv 51 within 42.9..54.1, form 5.3 within -7.9..7.1
+  2026-11-19 ready | sleep 7.3h within 5.9h..7.6h, rhr 51 within 50..54, hrv 50 within 43.9..54.1, form -5 within -6.7..7.1
+  2026-11-20 ready | sleep 6.7h within 5.9h..7.6h, rhr 52 within 50..54, hrv 49 within 43.9..54.1, form -0.4 within -6.4..7.1
+  2026-11-21 ready | sleep 4.9h below 5.9h..7.6h, rhr 54 within 50..54, hrv 45 within 43.9..54.1, form 3.5 within -5.2..7.1 | far-off(sleep)
+  2026-11-22 easy-only | sleep 6.3h within 5.6h..7.6h, rhr 55 above 50..54, hrv 40 below 44..54.1, form -6.9 below -5.2..7.1 | off(resting-heart-rate) off(hrv) off(form)
+  2026-11-23 go-easier | sleep 7.0h within 5.6h..7.6h, rhr 56 above 50..54, hrv 45 within 43.8..54.1, form -12 below -6.4..7.1 | off(resting-heart-rate) off(form)
+  2026-11-24 ready | sleep 6.7h within 5.6h..7.6h, rhr 50 within 50..54, hrv 44 within 43.8..54.1, form -11.6 below -6.9..7.1 | off(form)
+  2026-11-25 ready | sleep 7.0h within 5.6h..7.6h, rhr 52 within 50..54, hrv 52 within 43.8..54.1, form -5.9 within -7.9..7.1
+  2026-11-26 go-easier | sleep 6.8h within 5.6h..7.6h, rhr 55 above 50..54, hrv 38 below 43.8..54.1, form -1.1 within -7.9..7.1 | off(resting-heart-rate) far-off(hrv)
+  2026-11-27 ready | sleep 6.4h within 5.6h..7.5h, rhr 54 within 50..54, hrv 38 below 41.9..54.1, form 3 within -6.9..7.1 | off(hrv)
+  2026-11-28 ready | sleep 6.3h within 5.6h..7.5h, rhr 50 within 50..54, hrv 47 within 40.9..54.1, form 6.5 within -6.9..7.1
+  2026-11-29 ready | sleep 6.6h within 5.6h..7.5h, rhr 55 above 50..54, hrv 42 within 40.9..54, form -3.3 within -6.9..7.1 | off(resting-heart-rate)
+  2026-11-30 ready | sleep 6.0h within 5.6h..7.5h, rhr 53 within 50..54.9, hrv 54 within 40.9..54, form -7.2 below -6.4..7.1 | off(form)
+  2026-12-01 ready | sleep 7.0h within 5.6h..7.5h, rhr 53 within 50..54.9, hrv 45 within 40.9..54, form -5.6 within -6.9..7.1
+  2026-12-02 ready | sleep 6.3h within 6.0h..7.5h, rhr 49 below 50..54.9, hrv 59 above 40.9..54, form -0.8 within -6.9..7.1
+  2026-12-03 ready | sleep 5.6h below 6.0h..7.5h, rhr 53 within 50..54.9, hrv 54 within 41..54, form -3.6 within -6.9..7.1 | off(sleep)
+  2026-12-04 ready | sleep 3.9h below 5.6h..7.5h, rhr 53 within 50..54.9, hrv 45 within 41..54, form 0.9 within -6.9..6.4 | far-off(sleep)
+  2026-12-05 ready | sleep 7.3h within 5.6h..7.5h, rhr 52 within 50..54.9, hrv 42 within 41..54, form 4.8 within -6.9..6.4
+  2026-12-06 ready | sleep 6.1h within 5.6h..7.3h, rhr 53 within 50..54.9, hrv 41 within 41..54, form 0.5 within -6.9..5.7
+  2026-12-07 ready | sleep 5.1h below 5.6h..7.3h, rhr 50 within 50..54.9, hrv 51 within 41..54, form 4.4 within -6.9..5.3 | off(sleep)
+  2026-12-08 ready | sleep 4.9h below 5.5h..7.3h, rhr 52 within 50..54.9, hrv 55 above 41..54, form 0.8 within -6.9..5.3 | off(sleep)
+  2026-12-09 go-easier | sleep 5.9h within 5.1h..7.3h, rhr 55 above 50..54.9, hrv 36 below 41..54, form 4.6 within -6.9..5.3 | off(resting-heart-rate) off(hrv)
+  2026-12-10 ready | sleep 6.5h within 5.1h..7.3h, rhr 52 within 50..55, hrv 45 within 40..54, form -6 within -6.9..5.3
+  2026-12-11 ready | sleep 7.7h above 5.1h..7.3h, rhr 52 within 50..55, hrv 54 within 40.1..54, form -4.8 within -6.9..5.3
+  2026-12-12 ready | sleep 5.4h within 5.1h..7.3h, rhr 53 within 50..55, hrv 52 within 40.1..54, form -0.1 within -6.9..5.3
+  2026-12-13 go-easier | sleep 7.5h above 5.1h..7.3h, rhr 56 above 50..55, hrv 47 within 40.1..54, form -9.8 below -6.9..5.2 | off(resting-heart-rate) off(form)
+  2026-12-14 go-easier | sleep 7.3h above 5.1h..7.3h, rhr 53 within 50..55, hrv 45 within 40.1..54, form -13.9 below -7.2..4.8 | far-off(form)
+  2026-12-15 ready | sleep 7.5h above 5.1h..7.3h, rhr 52 within 50..55, hrv 46 within 40.1..54, form -7.7 within -7.9..4.8
+  2026-12-16 ready | sleep 8.4h above 5.1h..7.4h, rhr 56 above 50..55, hrv 46 within 40.1..54, form -2.5 within -8..4.8 | off(resting-heart-rate)
+  2026-12-17 ready | sleep 6.3h within 5.1h..7.5h, rhr 55 within 50..55, hrv 42 within 40.1..54, form -6.7 within -8..4.8
+  2026-12-18 ready | sleep 5.9h within 5.1h..7.5h, rhr 54 within 50..55, hrv 45 within 40.1..54, form -4 within -7.6..4.8
+  2026-12-19 ready | sleep 7.1h within 5.1h..7.5h, rhr 50 within 50..55, hrv 51 within 40.1..54, form 0.7 within -7.6..4.8
+  2026-12-20 ready | sleep 7.7h above 5.1h..7.5h, rhr 50 within 50..55, hrv 44 within 40.1..54, form -3.9 within -7.6..4.8
+  2026-12-21 ready | sleep 6.4h within 5.1h..7.6h, rhr 54 within 50..55, hrv 40 below 40.1..54, form -5.6 within -7.6..4.8 | off(hrv)
+  2026-12-22 ready | sleep 6.5h within 5.1h..7.6h, rhr 50 within 50..55, hrv 57 above 40.1..54, form -7.7 below -7.6..4.8 | off(form)
+  2026-12-23 ready | sleep 6.8h within 5.1h..7.6h, rhr 53 within 50..55, hrv 42 within 40.1..54, form -2.4 within -7.7..4.8
+  2026-12-24 ready | sleep 6.7h within 5.4h..7.6h, rhr 53 within 50..55, hrv 46 within 40.1..54, form 2.2 within -7.7..4.8
+  2026-12-25 ready | sleep 5.5h within 5.4h..7.5h, rhr 54 within 50..55, hrv 42 within 40.1..54, form 1.9 within -7.7..4.8
+  2026-12-26 ready | sleep 5.5h within 5.4h..7.5h, rhr 54 within 50..55, hrv 41 within 40.1..54, form 5.8 above -7.7..4.8
+  2026-12-27 go-easier | sleep 7.0h within 5.4h..7.5h, rhr 56 above 50..55, hrv 39 below 40.1..54, form -5.5 within -7.7..5.2 | off(resting-heart-rate) off(hrv)
+  2026-12-28 go-easier | sleep 4.4h below 5.4h..7.4h, rhr 53 within 50..55, hrv 46 within 40..54, form -10.3 below -7.7..4.8 | off(sleep) off(form)
+  2026-12-29 ready | sleep 7.0h within 5.1h..7.4h, rhr 52 within 50..55, hrv 51 within 40..54, form -10.6 below -9.6..4.6 | off(form)
+  2026-12-30 ready | sleep 8.2h above 5.1h..7.4h, rhr 53 within 50..55, hrv 43 within 40..54, form -4.7 within -10.2..4.6
+  2026-12-31 go-easier | sleep 6.5h within 5.1h..7.5h, rhr 56 above 50..55, hrv 40 within 40..54, form -12.5 below -10.2..4.3 | off(resting-heart-rate) off(form)
+  2027-01-01 ready | sleep 7.3h within 5.1h..7.5h, rhr 52 within 50..55.9, hrv 47 within 40..54, form -9.5 within -10.6..4.3
+  2027-01-02 ready | sleep 7.3h within 5.1h..7.5h from 2027-01-01, rhr 55 within 50..55.9, hrv 47 within 40..54 from 2027-01-01, form -3.7 within -10.6..4.3
+  2027-01-03 ready | sleep 7.2h within 5.4h..7.5h, rhr 55 within 50..55.9, hrv 41 within 40..54, form -11.9 below -10.6..4.3 | off(form)
+
+rising
+  2026-07-27 not judged | sleep 9.2h needs 14 more days, rhr 50 needs 14 more days, hrv 65 needs 14 more days, form missing | too-little-to-judge
+  2026-07-28 not judged | sleep 8.2h needs 13 more days, rhr 51 needs 13 more days, hrv 66 needs 13 more days, form missing | too-little-to-judge
+  2026-07-29 not judged | sleep 8.9h needs 12 more days, rhr 51 needs 12 more days, hrv 62 needs 12 more days, form -7.3 needs 14 more days | too-little-to-judge
+  2026-07-30 not judged | sleep 7.4h needs 11 more days, rhr 50 needs 11 more days, hrv 64 needs 11 more days, form -6.2 needs 13 more days | too-little-to-judge
+  2026-07-31 not judged | sleep 7.4h needs 10 more days, rhr 50 needs 10 more days, hrv 61 needs 10 more days, form -15.7 needs 12 more days | too-little-to-judge
+  2026-08-01 not judged | sleep 7.0h needs 9 more days, rhr 49 needs 9 more days, hrv 58 needs 9 more days, form -13.2 needs 11 more days | too-little-to-judge
+  2026-08-02 not judged | sleep 9.1h needs 8 more days, rhr 52 needs 8 more days, hrv 75 needs 8 more days, form -22.8 needs 10 more days | too-little-to-judge
+  2026-08-03 not judged | sleep 6.8h needs 7 more days, rhr 51 needs 7 more days, hrv 60 needs 7 more days, form -25.9 needs 9 more days | too-little-to-judge
+  2026-08-04 not judged | sleep 7.9h needs 6 more days, rhr 49 needs 6 more days, hrv 63 needs 6 more days, form -21.6 needs 8 more days | too-little-to-judge
+  2026-08-05 not judged | sleep 8.3h needs 5 more days, rhr 52 needs 5 more days, hrv 55 needs 5 more days, form -25.7 needs 7 more days | too-little-to-judge
+  2026-08-06 not judged | sleep 7.2h needs 4 more days, rhr 50 needs 4 more days, hrv 62 needs 4 more days, form -21.3 needs 6 more days | too-little-to-judge
+  2026-08-07 not judged | sleep 7.7h needs 3 more days, rhr 53 needs 3 more days, hrv 50 needs 3 more days, form -27.9 needs 5 more days | too-little-to-judge
+  2026-08-08 not judged | sleep 8.9h needs 2 more days, rhr 50 needs 2 more days, hrv 71 needs 2 more days, form -23 needs 4 more days | too-little-to-judge
+  2026-08-09 not judged | sleep 7.3h needs 1 more days, rhr 51 needs 1 more days, hrv 56 needs 1 more days, form -31.5 needs 3 more days | too-little-to-judge
+  2026-08-10 ready | sleep 7.7h within 7.1h..9.0h, rhr 50 within 48.7..52.7, hrv 70 above 55.3..69.5, form -33 needs 2 more days
+  2026-08-11 ready | sleep 3.8h below 7.1h..9.0h, rhr 50 within 48.7..52.7, hrv 71 above 55.4..70.6, form -27.1 needs 1 more days | far-off(sleep)
+  2026-08-12 go-easier | sleep 6.5h below 6.9h..9.0h, rhr 53 above 48.8..52.8, hrv 65 within 55.5..71, form -29.1 within -30.4..-9.1 | off(sleep) off(resting-heart-rate)
+  2026-08-13 ready | sleep 6.8h within 6.7h..8.9h, rhr 51 within 49..53, hrv 74 above 55.6..71, form -23.6 within -30.5..-9.7
+  2026-08-14 go-easier | sleep 5.9h below 6.7h..8.9h, rhr 52 within 49..53, hrv 55 below 55.7..71.9, form -29.7 within -30.3..-10.2 | off(sleep) off(hrv)
+  2026-08-15 ready | sleep 10.0h above 6.4h..8.9h, rhr 50 within 49..53, hrv 64 within 55..71.6, form -24 within -30.4..-10.8
+  2026-08-16 ready | sleep 7.7h within 6.4h..9.1h, rhr 53 within 49..53, hrv 62 within 55..71.3, form -31.9 below -30.2..-11.4 | off(form)
+  2026-08-17 ready | sleep 7.7h within 6.5h..9.1h, rhr 53 within 49.5..53.5, hrv 59 within 55..71, form -32.9 below -31.6..-12 | off(form)
+  2026-08-18 ready | sleep 3.5h below 6.5h..9.0h, rhr 50 within 49.5..53.5, hrv 71 within 55.1..71, form -26.4 within -32..-12.6 | far-off(sleep)
+  2026-08-19 ready | sleep 7.9h within 6.0h..9.0h, rhr 51 within 49.5..53.5, hrv 64 within 55.2..71, form -27.9 within -31.9..-13.2
+  2026-08-20 ready | sleep 7.5h within 6.1h..9.0h, rhr 52 within 49.5..53.5, hrv 63 within 55.3..71, form -21.9 within -31.9..-13.4
+  2026-08-21 ready | sleep 7.4h within 6.2h..9.0h, rhr 50 within 49.5..53.5, hrv 64 within 55.4..71, form -27.5 within -31.8..-13.7
+  2026-08-22 ready | sleep 9.3h above 6.2h..9.0h, rhr 52 within 49.5..53.5, hrv 61 within 55.5..71, form -21.4 within -31.8..-13.9
+  2026-08-23 ready | sleep 9.9h above 6.3h..9.1h, rhr 53 within 49.5..53.5, hrv 53 below 55.6..71, form -28.7 within -31.7..-14.2 | off(hrv)
+  2026-08-24 ready | sleep 7.7h within 6.3h..9.2h, rhr 51 within 49.5..53.5, hrv 58 within 55..71, form -29.6 within -31.7..-14.4
+  2026-08-25 ready | sleep 7.0h within 6.4h..9.2h, rhr 52 within 49.5..53.5, hrv 65 within 55..71, form -23 within -31.7..-14.7
+  2026-08-26 ready | sleep 8.2h within 6.4h..9.2h, rhr 52 within 49.5..53.5, hrv 50 below 55..71, form -24.7 within -31.6..-14.9 | off(hrv)
+  2026-08-27 ready | sleep 7.1h within 6.5h..9.2h, rhr 51 within 49.5..53.5, hrv 68 within 55..71, form -18.7 within -31.6..-15.2
+  2026-08-28 ready | sleep 9.3h above 6.5h..9.2h, rhr 53 within 49.5..53.5, hrv 53 below 55..71, form -23.9 within -31.5..-15.4 | off(hrv)
+  2026-08-29 ready | sleep 8.7h within 6.6h..9.2h, rhr 50 within 49.5..53.5, hrv 68 within 53.4..71, form -17.9 within -31.5..-15.7
+  2026-08-30 ready | sleep 9.9h above 6.6h..9.2h, rhr 53 within 49.5..53.5, hrv 62 within 53.6..71, form -25.2 within -31.3..-15.9
+  2026-08-31 ready | sleep 6.8h within 6.6h..9.3h, rhr 50 within 49.5..53.5, hrv 55 within 53.8..71, form -26.2 within -31.1..-16.1
+  2026-09-01 ready | sleep 8.1h within 6.7h..9.3h, rhr 50 within 49.5..53.5, hrv 77 above 54..71, form -19.6 within -31..-16.4
+  2026-09-02 ready | sleep 7.3h within 6.7h..9.3h, rhr 52 within 49.5..53.5, hrv 50 below 54.2..71, form -21 within -30.8..-16.6 | off(hrv)
+  2026-09-03 ready | sleep 7.0h within 6.7h..9.3h, rhr 49 below 49.5..53.5, hrv 69 within 53..71, form -15.1 above -30.6..-16.8
+  2026-09-04 ready | sleep 6.8h within 6.8h..9.3h, rhr 53 within 49.5..53.5, hrv 52 below 53..71, form -20.9 within -30.4..-15.5 | off(hrv)
+  2026-09-05 ready | sleep 9.8h above 6.8h..9.3h, rhr 49 below 49.5..53.5, hrv 74 above 52.9..71, form -14.9 above -30.2..-15.5
+  2026-09-06 ready | sleep 9.8h above 6.8h..9.3h from 2026-09-05, rhr 51 within 49.5..53.5, hrv 74 above 53..71 from 2026-09-05, form -22.6 within -30.1..-15.1
+  2026-09-07 ready | sleep 7.1h within 6.8h..9.3h, rhr 48 below 49.5..53.5, hrv 57 within 53..71, form -23 within -29.9..-15.1
+  2026-09-08 ready | sleep 7.0h within 6.8h..9.3h, rhr 49 below 49.1..53.1, hrv 59 within 53..71, form -16.5 within -29.7..-15.1
+  2026-09-09 ready | sleep 8.9h within 6.8h..9.3h, rhr 54 above 49..53, hrv 58 within 53..71, form -18.3 within -29.7..-15.2 | off(resting-heart-rate)
+  2026-09-10 ready | sleep 7.8h within 6.8h..9.3h, rhr 49 within 49..53, hrv 66 within 53..71, form -12.4 above -29.7..-15.8
+  2026-09-11 ready | sleep 7.6h within 6.8h..9.3h, rhr 52 within 49..53, hrv 60 within 53..71, form -18.2 within -29.7..-15.8
+  2026-09-12 ready | sleep 6.8h within 6.8h..9.3h, rhr 48 below 49..53, hrv 65 within 53..71, form -12.2 above -29.7..-16.6
+  2026-09-13 not judged | sleep 6.8h within 6.8h..9.3h from 2026-09-12, rhr 48 below 49..53 from 2026-09-12, hrv 65 within 53..71 from 2026-09-12, form -19.6 within -29.7..-16.6 | too-little-to-judge
+  2026-09-14 not judged | sleep 6.8h within 6.8h..9.4h from 2026-09-12, rhr 48 below 49..53 from 2026-09-12, hrv 65 within 52.9..71 from 2026-09-12, form -20.2 within -29.7..-16.6 | too-little-to-judge
+  2026-09-15 not judged | sleep 6.8h within 6.8h..9.4h from 2026-09-12, rhr 48 below 49..53 from 2026-09-12, hrv 65 within 52.8..71 from 2026-09-12, form -13.7 above -29.7..-16.6 | too-little-to-judge
+  2026-09-16 not judged | sleep 6.8h within 6.7h..9.5h from 2026-09-12, rhr 48 below 49..53 from 2026-09-12, hrv 65 within 52.7..71 from 2026-09-12, form -15.5 within -29.7..-15.2 | too-little-to-judge
+  2026-09-17 not judged | sleep 6.8h within 6.7h..9.5h from 2026-09-12, rhr 48 below 49..53 from 2026-09-12, hrv 65 within 52.6..71 from 2026-09-12, form -9.6 above -29.7..-15.1 | too-little-to-judge
+  2026-09-18 ready | sleep 7.6h within 6.7h..9.6h, rhr 52 within 49..53, hrv 67 within 52.5..71, form -15.4 within -29.7..-14.9
+  2026-09-19 ready | sleep 8.0h within 6.7h..9.6h, rhr 49 within 49..53, hrv 67 within 53..71, form -9.5 above -29.7..-14.9
+  2026-09-20 ready | sleep 8.0h within 6.7h..9.6h, rhr 53 within 49..53, hrv 61 within 53..71, form -17.2 within -29.7..-13.8
+  2026-09-21 ready | sleep 7.3h within 6.7h..9.6h, rhr 50 within 49..53, hrv 64 within 53..71, form -18 within -29.6..-13.8
+  2026-09-22 ready | sleep 8.4h within 6.7h..9.6h, rhr 51 within 49..53, hrv 70 within 53..71, form -11.6 above -29.1..-13.8
+  2026-09-23 ready | sleep 8.3h within 6.8h..9.6h, rhr 50 within 49..53, hrv 65 within 53..70.5, form -13.6 within -29.1..-12.5
+  2026-09-24 ready | sleep 8.0h within 6.8h..9.6h, rhr 50 within 49..53, hrv 64 within 53..70.5, form -7.8 above -28.6..-12.5
+  2026-09-25 ready | sleep 8.0h within 6.8h..9.6h from 2026-09-24, rhr 52 within 49..53, hrv 64 within 53..69.5 from 2026-09-24, form -14.2 within -28.6..-12.2
+  2026-09-26 ready | sleep 8.0h within 6.9h..9.6h, rhr 49 within 49..53, hrv 63 within 53..69.6, form -8.2 above -27.9..-12.2
+  2026-09-27 ready | sleep 8.4h within 6.9h..9.3h, rhr 51 within 49..53, hrv 54 within 53..69.6, form -16 within -27.9..-11.7
+  2026-09-28 ready | sleep 5.5h below 6.9h..9.3h, rhr 53 within 49..53, hrv 54 within 53..69.6, form -16.9 within -27.4..-11.7 | far-off(sleep)
+  2026-09-29 ready | sleep 7.7h within 6.8h..9.3h, rhr 50 within 49..53, hrv 58 within 53..69.6, form -10.3 above -26.4..-11.7
+  2026-09-30 ready | sleep 8.3h within 6.9h..9.3h, rhr 54 above 49..53, hrv 59 within 53..68.6, form -12.2 within -26.1..-10.4 | off(resting-heart-rate)
+  2026-10-01 ready | sleep 7.0h within 6.9h..9.3h, rhr 51 within 49..53, hrv 64 within 53..68.6, form -6.3 above -25.1..-10.4
+  2026-10-02 go-easier | sleep 8.0h within 6.9h..9.3h, rhr 55 above 49..53, hrv 50 below 53..68.6, form -12.1 within -25.1..-9.7 | off(resting-heart-rate) off(hrv)
+  2026-10-03 ready | sleep 8.4h within 6.9h..9.3h, rhr 52 within 49..53, hrv 52 below 52.4..68.6, form -6.1 above -24.6..-9.7 | off(hrv)
+  2026-10-04 ready | sleep 8.2h within 6.9h..9.1h, rhr 49 within 49..53, hrv 61 within 52..68.6, form -13.3 within -24.6..-9.5
+  2026-10-05 ready | sleep 5.3h below 6.9h..8.8h, rhr 49 within 49..53, hrv 69 above 52..68.6, form -13.8 within -23.8..-9.5 | far-off(sleep)
+  2026-10-06 ready | sleep 6.6h below 6.8h..8.8h, rhr 48 below 49..53, hrv 71 above 52..69, form -7.5 above -23..-9.5 | off(sleep)
+  2026-10-07 ready | sleep 7.6h within 6.8h..8.8h, rhr 51 within 49..53, hrv 58 within 52..69.6, form -9.3 within -23..-8.3
+  2026-10-08 ready | sleep 7.0h within 6.8h..8.8h, rhr 48 below 49..53, hrv 63 within 52.4..69.6, form -3.6 above -22.4..-8.3
+  2026-10-09 ready | sleep 7.9h within 6.8h..8.8h, rhr 53 within 48.6..53, hrv 49 below 52.4..69.6, form -10.2 within -22.4..-7.8 | off(hrv)
+  2026-10-10 ready | sleep 7.4h within 6.8h..8.6h, rhr 48 below 48.6..53, hrv 69 within 52..69.6, form -4.4 above -21..-7.8
+  2026-10-11 ready | sleep 8.6h above 6.8h..8.4h, rhr 53 within 48..53, hrv 53 within 52..69.6, form -11.7 within -21..-7.5
+  2026-10-12 ready | sleep 9.0h above 6.8h..8.4h, rhr 49 within 48..53, hrv 70 above 52..69.6, form -12.2 within -20.8..-7.5
+  2026-10-13 ready | sleep 7.0h within 6.8h..8.5h, rhr 47 below 48..53, hrv 80 above 52..70, form -5.9 above -20.1..-7.5
+  2026-10-14 ready | sleep 8.5h within 6.8h..8.5h, rhr 54 above 48..53, hrv 55 within 52..70, form -7.8 within -20.1..-6.4 | off(resting-heart-rate)
+  2026-10-15 ready | sleep 7.3h within 6.8h..8.5h, rhr 52 within 48..53.4, hrv 54 within 52.4..70, form -2.2 above -19.5..-6.4
+  2026-10-16 ready | sleep 7.5h within 6.8h..8.5h, rhr 52 within 48..53.4, hrv 60 within 52.4..70, form -7.7 within -19.5..-6.1
+  2026-10-17 ready | sleep 7.8h within 6.9h..8.5h, rhr 51 within 48..53.4, hrv 64 within 53.4..70, form -2.1 above -18.3..-6.1
+  2026-10-18 ready | sleep 8.0h within 6.9h..8.5h, rhr 53 within 48..53.4, hrv 54 within 53.4..69.6, form -9.8 within -18.3..-5.9
+  2026-10-19 ready | sleep 6.6h below 6.9h..8.5h, rhr 51 within 48..53.4, hrv 60 within 53.5..69.5, form -10.6 within -18.2..-5.9 | off(sleep)
+  2026-10-20 ready | sleep 6.6h below 6.7h..8.5h from 2026-10-19, rhr 53 within 48..53.4, hrv 60 within 53.5..69.5 from 2026-10-19, form -4.4 above -17.9..-5.9
+  2026-10-21 ready | sleep 7.8h within 6.7h..8.5h, rhr 53 within 48..53.4, hrv 57 within 53.4..69.6, form -6.7 within -17.9..-4.6
+  2026-10-22 ready | sleep 8.7h above 6.7h..8.4h, rhr 51 within 48..53, hrv 67 within 53.4..69.6, form -1.1 above -17.2..-4.6
+  2026-10-23 ready | sleep 8.8h above 6.7h..8.5h, rhr 53 within 48..53, hrv 54 within 53.4..69.6, form -7.7 within -17.2..-4.4
+  2026-10-24 ready | sleep 5.2h below 6.7h..8.5h, rhr 49 within 48..53, hrv 55 within 53.4..69.6, form -2 above -16.8..-4.4 | far-off(sleep)
+  2026-10-25 ready | sleep 8.8h above 6.6h..8.5h, rhr 49 within 48.6..53, hrv 66 within 53.4..69.6, form -9.6 within -16.8..-3.7
+  2026-10-26 ready | sleep 7.5h within 6.6h..8.6h, rhr 50 within 48.7..53, hrv 64 within 53.5..69.5, form -10.5 within -15.9..-3.7
+  2026-10-27 ready | sleep 7.0h within 6.6h..8.6h, rhr 47 below 48.8..53, hrv 66 within 53.6..69.4, form -4.3 within -15.5..-3.7
+  2026-10-28 ready | sleep 7.5h within 6.6h..8.6h, rhr 53 within 48..53, hrv 54 within 53.7..69.3, form -6.2 within -15.5..-3.7
+  2026-10-29 ready | sleep 3.8h below 6.6h..8.6h, rhr 49 within 48..53, hrv 56 within 53.8..69.2, form -0.6 above -15.3..-3.7 | far-off(sleep)
+  2026-10-30 ready | sleep 8.1h within 6.5h..8.6h, rhr 53 within 48.1..53, hrv 49 below 53.9..69.1, form -7.5 within -15.3..-2.3 | off(hrv)
+  2026-10-31 ready | sleep 7.4h within 6.5h..8.6h, rhr 48 below 48.1..53, hrv 60 within 52.9..69.1, form -1.7 above -14.2..-2.3
+  2026-11-01 ready | sleep 8.8h above 6.5h..8.6h, rhr 52 within 48..53, hrv 54 within 52.9..69.1, form -9.3 within -14.2..-2.1
+  2026-11-02 ready | sleep 7.7h within 6.5h..8.7h, rhr 48 within 48..53, hrv 71 above 52.9..69.1, form -10.3 within -13.8..-2.1
+  2026-11-03 ready | sleep 8.2h within 6.5h..8.7h, rhr 50 within 48..53, hrv 65 within 52.9..70, form -4 within -13.6..-2.1
+  2026-11-04 go-easier | sleep 5.7h below 6.5h..8.7h, rhr 52 within 48..53, hrv 50 below 52.9..69.1, form -5.9 within -13.6..-2.1 | off(sleep) off(hrv)
+  2026-11-05 ready | sleep 7.5h within 5.7h..8.7h, rhr 51 within 48..53, hrv 52 within 51.8..69.1, form -0.2 above -13.2..-2.1
+  2026-11-06 ready | sleep 5.1h below 5.7h..8.7h, rhr 51 within 48..53, hrv 58 within 51.8..69.1, form -6.5 within -13.2..-2 | off(sleep)
+  2026-11-07 ready | sleep 7.7h within 5.5h..8.7h, rhr 48 within 48..53, hrv 74 above 52..69, form -0.7 above -12.2..-2
+  2026-11-08 ready | sleep 7.7h within 5.5h..8.7h from 2026-11-07, rhr 52 within 48..53, hrv 74 above 52..70 from 2026-11-07, form -8.5 within -12.2..-1.7
+  2026-11-09 ready | sleep 5.3h below 5.5h..8.7h, rhr 50 within 48..53, hrv 75 above 51.8..70.1, form -9.9 within -12.2..-1.7 | off(sleep)
+  2026-11-10 ready | sleep 6.8h within 5.3h..8.7h, rhr 50 within 48..53, hrv 65 within 51.8..71, form -3.5 within -12.1..-1.7
+  2026-11-11 ready | sleep 7.1h within 5.3h..8.7h, rhr 50 within 48..53, hrv 57 within 51.8..71, form -5.4 within -12.1..-1.7
+  2026-11-12 ready | sleep 7.0h within 5.3h..8.7h, rhr 50 within 48..53, hrv 70 within 51.8..71, form 0.3 above -11.6..-1.7
+  2026-11-13 go-easier | sleep 6.8h within 5.3h..8.7h, rhr 54 above 48..53, hrv 50 below 51.8..71, form -5.4 within -11.6..-1.2 | off(resting-heart-rate) off(hrv)
+  2026-11-14 ready | sleep 9.8h above 5.3h..8.7h, rhr 49 within 48..53, hrv 70 within 51.8..71, form 0.4 above -10.6..-1.2
+  2026-11-15 ready | sleep 10.1h above 5.3h..8.8h, rhr 52 within 48..53, hrv 72 above 51.8..71, form -7 within -10.6..-0.7
+  2026-11-16 ready | sleep 8.1h within 5.3h..8.8h, rhr 49 within 48..53, hrv 64 within 51.8..71.1, form -8.7 within -10.5..-0.7
+  2026-11-17 ready | sleep 8.2h within 5.7h..8.8h, rhr 52 within 48..53, hrv 51 below 51.8..71.1, form -2.4 within -10.3..-0.7 | off(hrv)
+  2026-11-18 ready | sleep 8.1h within 5.7h..8.8h, rhr 52 within 48..53, hrv 61 within 50.9..71.1, form -4.3 within -10.3..-0.7
+  2026-11-19 ready | sleep 9.0h above 5.7h..8.8h, rhr 49 within 48..53, hrv 77 above 50.9..71.1, form 1.3 above -10.3..-0.7
+  2026-11-20 ready | sleep 7.4h within 5.7h..8.8h, rhr 55 above 48..53, hrv 56 within 50.9..72.2, form -4.7 within -10.3..-0.6 | off(resting-heart-rate)
+  2026-11-21 ready | sleep 8.6h within 5.7h..8.8h, rhr 49 within 48..53, hrv 74 above 51.9..72.2, form 1 above -10.3..-0.6
+  2026-11-22 ready | sleep 9.1h above 5.7h..8.8h, rhr 51 within 48.1..53, hrv 61 within 51.9..74, form -7.4 within -10.3..-0.2
+  2026-11-23 ready | sleep 8.2h within 5.7h..9.0h, rhr 52 within 48.1..53, hrv 60 within 51.9..74, form -8.2 within -9.9..-0.2
+  2026-11-24 ready | sleep 7.9h within 5.7h..8.8h, rhr 51 within 48.1..53, hrv 64 within 51.9..74, form -1.9 within -9.8..-0.2
+  2026-11-25 ready | sleep 6.9h within 5.7h..8.8h, rhr 54 above 49..53, hrv 52 within 51.9..72.2, form -4 within -9.8..-0.2 | off(resting-heart-rate)
+  2026-11-26 ready | sleep 8.3h within 5.7h..8.8h, rhr 50 within 49..53, hrv 61 within 51.9..72.2, form 1.7 above -9.8..-0.2
+  2026-11-27 ready | sleep 6.7h within 5.7h..8.8h, rhr 52 within 49..53, hrv 55 within 51.9..72.2, form -4.3 within -9.8..0.3
+  2026-11-28 ready | sleep 7.6h within 5.7h..8.8h, rhr 48 below 49..53, hrv 71 within 51.9..72.2, form 1.4 above -9.8..0.3
+  2026-11-29 ready | sleep 8.1h within 5.7h..8.8h, rhr 49 within 48.1..53, hrv 65 within 51.9..72.2, form -6.3 within -9.8..0.4
+  2026-11-30 ready | sleep 7.9h within 5.7h..8.8h, rhr 49 within 48.1..53, hrv 82 above 51.9..72.2, form -7.3 within -9.6..0.4
+  2026-12-01 ready | sleep 7.2h within 5.7h..8.8h, rhr 52 within 48.1..53, hrv 53 within 51.9..74, form -1.1 within -9.2..0.4
+  2026-12-02 ready | sleep 7.2h within 5.7h..8.8h from 2026-12-01, rhr 52 within 48.1..53, hrv 53 within 52..74 from 2026-12-01, form -3.2 within -9.2..0.4
+  2026-12-03 ready | sleep 7.9h within 5.7h..8.8h, rhr 50 within 48.1..53, hrv 66 within 51.9..74, form 2.4 above -9.2..0.4
+  2026-12-04 go-easier | sleep 8.8h within 5.7h..8.8h, rhr 55 above 48.1..53, hrv 46 below 51.9..74, form -3.8 within -9.2..0.9 | off(resting-heart-rate) off(hrv)
+  2026-12-05 ready | sleep 7.6h within 5.7h..8.8h, rhr 50 within 48.1..53, hrv 58 within 50.9..74, form 1.9 above -9.2..0.9
+  2026-12-06 ready | sleep 7.8h within 6.6h..8.8h, rhr 52 within 48.1..53, hrv 58 within 50.9..74, form -6.6 within -9.2..1.3
+  2026-12-07 ready | sleep 8.1h within 6.6h..8.8h, rhr 52 within 48.1..53, hrv 60 within 50.9..74, form -7.6 within -8.7..1.3
+  2026-12-08 ready | sleep 8.1h within 6.6h..8.8h from 2026-12-07, rhr 50 within 48.1..53, hrv 60 within 50.9..74 from 2026-12-07, form -1.3 within -8.5..1.3
+  2026-12-09 go-easier | sleep 7.7h within 6.5h..8.8h, rhr 55 above 49..53, hrv 47 below 50.8..74, form -3.4 within -8.5..1.3 | off(resting-heart-rate) off(hrv)
+  2026-12-10 ready | sleep 8.5h within 6.5h..8.8h, rhr 49 within 49..53.9, hrv 67 within 50..74, form 2.3 above -8.5..1.3
+  2026-12-11 ready | sleep 8.5h within 6.8h..8.8h, rhr 53 within 49..53.9, hrv 53 within 50..74, form -4.6 within -8.5..1.4
+  2026-12-12 ready | sleep 8.1h within 6.8h..8.8h, rhr 52 within 49..53.9, hrv 55 within 50.8..74, form 1.3 within -8.5..1.4
+  2026-12-13 ready | sleep 8.6h within 6.8h..8.8h, rhr 50 within 49..53.9, hrv 70 within 50.8..74, form -6.6 within -8.5..1.4
+  2026-12-14 ready | sleep 8.3h within 6.8h..8.8h, rhr 50 within 49..53.9, hrv 62 within 50.8..74, form -7.3 within -8.1..1.4
+  2026-12-15 ready | sleep 7.2h within 6.8h..8.8h, rhr 51 within 49..53.9, hrv 58 within 50.8..74, form -0.9 within -7.6..1.4
+  2026-12-16 ready | sleep 8.7h within 6.8h..8.8h, rhr 51 within 49..53.9, hrv 58 within 50.8..74, form -3.1 within -7.6..1.4
+  2026-12-17 ready | sleep 7.1h within 6.8h..8.8h, rhr 49 within 49..53.9, hrv 80 above 51.8..74, form 2.6 above -7.6..1.4
+  2026-12-18 ready | sleep 7.4h within 6.8h..8.8h, rhr 53 within 49..53.9, hrv 65 within 51.8..74.2, form -3.3 within -7.6..1.7
+  2026-12-19 ready | sleep 7.7h within 6.8h..8.8h, rhr 52 within 49..53.9, hrv 58 within 51.8..74.2, form 2.4 above -7.6..1.7
+  2026-12-20 ready | sleep 8.7h within 6.8h..8.8h, rhr 52 within 49..53.9, hrv 62 within 51.8..74.2, form -5.5 within -7.6..1.9
+  2026-12-21 ready | sleep 6.0h below 6.9h..8.8h, rhr 51 within 49..53.9, hrv 60 within 51.9..74.1, form -6.6 within -7.4..1.9 | off(sleep)
+  2026-12-22 ready | sleep 7.4h within 6.9h..8.8h, rhr 50 within 49..53.9, hrv 56 within 51.9..72.2, form -0.3 within -7.3..1.9
+  2026-12-23 ready | sleep 7.4h within 7.0h..8.8h from 2026-12-22, rhr 52 within 49..53.9, hrv 56 within 51.9..72.2 from 2026-12-22, form -2.8 within -7.3..1.9
+  2026-12-24 ready | sleep 8.7h within 6.9h..8.8h, rhr 48 below 49..53.9, hrv 66 within 51.8..72.4, form 2.9 above -7.3..1.9
+  2026-12-25 ready | sleep 7.5h within 7.1h..8.8h, rhr 51 within 49..53.9, hrv 64 within 51.8..72.4, form -3 within -7.3..2.3
+  2026-12-26 ready | sleep 8.4h within 7.2h..8.8h, rhr 51 within 49..53, hrv 65 within 52.8..72.4, form 2.8 above -7.3..2.3
+  2026-12-27 ready | sleep 6.4h below 7.2h..8.7h, rhr 51 within 49..53, hrv 54 within 52.8..72.4, form -5.1 within -7.3..2.4 | far-off(sleep)
+  2026-12-28 ready | sleep 6.5h below 7.1h..8.7h, rhr 50 within 49..53, hrv 60 within 52.8..71.6, form -5.8 within -7.3..2.4 | off(sleep)
+  2026-12-29 ready | sleep 7.2h within 6.8h..8.7h, rhr 51 within 49..53, hrv 70 within 52.8..71.6, form 0.4 within -7.2..2.4
+  2026-12-30 ready | sleep 6.5h below 6.8h..8.7h, rhr 53 within 49..53, hrv 62 within 53..71.6, form -2.2 within -7.2..2.4 | off(sleep)
+  2026-12-31 ready | sleep 7.2h within 6.7h..8.7h, rhr 49 within 49..53, hrv 73 above 53..71.6, form 3.5 above -7.2..2.4
+  2027-01-01 ready | sleep 7.0h within 6.7h..8.7h, rhr 53 within 49..53, hrv 60 within 53..71.4, form -2.5 within -7.2..2.4
+  2027-01-02 ready | sleep 8.7h above 6.7h..8.7h, rhr 50 within 49..53, hrv 56 within 53..71.4, form 3.2 above -7.2..2.4
+  2027-01-03 ready | sleep 7.4h within 6.7h..8.7h, rhr 52 within 49..53, hrv 58 within 53..70.2, form -4.6 within -7.2..2.6

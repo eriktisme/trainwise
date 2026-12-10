@@ -20,14 +20,18 @@ import {
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import {
-  activitiesStartedBetween,
   activitiesWithMatchesBetween,
+  trainingLoadsBetween,
 } from '@/domain/contexts/training'
+import {
+  readinessLoadsWindow,
+  readinessToday,
+} from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { Workout } from '@/domain/engine'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
-import { CONDITION_DAYS, conditionAt } from '../domain/condition'
+import { conditionAt } from '../domain/condition'
 import type { AsAthlete } from './postgres'
 
 const DAY_MS = 86_400_000
@@ -199,20 +203,31 @@ export const coachTools = (
   betaZodTool({
     name: 'condition',
     description:
-      'The athlete’s Fitness, Fatigue and Form at the end of today, worked out from the Training Load of their Activities.',
+      'The athlete’s Fitness, Fatigue and Form at the end of today, worked out from the Training Load of their Activities, and today’s Readiness as the Training Engine judged it: ready, go-easier or easy-only, or null with too little to judge, its reasons, and each part, such as sleep, resting heart rate, HRV and Form as they woke, against their usual range, with its Provider and how far it can be trusted. Readiness never names an illness.',
     inputSchema: z.object({}),
     run: async () =>
       json(
         await asAthlete(async (athlete) => {
           const now = new Date()
-          const zone = await zoneOf(athlete)
-          const today = dayIn(now, zone)
-          const recorded = await activitiesStartedBetween(
+          const kept = (await timeZoneOf(athlete)) ?? null
+          const zone = kept ?? 'UTC'
+          // One read for both, Readiness's window being the longer.
+          const window = readinessLoadsWindow(todayFor(now, kept))
+          const loads = await trainingLoadsBetween(
             athlete,
-            new Date(`${addDays(today, -CONDITION_DAYS)}T00:00:00Z`),
-            new Date(`${addDays(today, 2)}T00:00:00Z`)
+            window.from,
+            window.until
           )
-          return { today, condition: conditionAt(recorded, now, zone) }
+          const { stored } = await readinessToday(athlete, {
+            now,
+            timeZone: kept,
+            loads,
+          })
+          return {
+            today: dayIn(now, zone),
+            condition: conditionAt(loads, now, zone),
+            readiness: stored.readiness,
+          }
         })
       ),
   }),

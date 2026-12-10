@@ -158,6 +158,12 @@ Its confidence, outlooks and codes are any short word, so a new one never stops 
 The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#forecasts), and how each is worked out in [the engine's README](../../backend/domain/engine/README.md#forecasting-a-goal-event).
 It is absent from an older API.
 
+`readiness` comes whole on an Update's last page too, worked out again as the page is made: today's judgement, `ready`, `go-easier` or `easy-only`, or null when there is too little to judge, its reasons, each a code with its numbers, and every part, each with its value, its Usual Range, where it sits, its Provider and how far it can be trusted, as [the engine's README](../../backend/domain/engine/README.md#readiness) describes.
+Its `day` says which day it is for, so the phone shows one kept from an earlier day as that day's, never as today's.
+`wellness` comes beside it, the Athlete's Wellness of the 7 days up to that day, oldest first, each value with its measure, Provider and whether it is plausible, for the week of each part the Readiness screen shows.
+A part, reason, quality or measure is any short word, so a new one never stops an older phone's Update; the phone skips one it has no words for.
+Both are absent from other pages and from an older API, which leave what the phone has.
+
 `painReports` come whole on every page too, a `PainReport` each, the payload with the Athlete's own day: those of the last four weeks, which reach every earlier report the pain rule can carry on or count as lasting a week.
 It is absent from an older API.
 

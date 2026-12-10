@@ -12,6 +12,7 @@ import { MissedWorkout } from './matches'
 import { PainReport } from './pain'
 import { Proposal } from './proposals'
 import { MOST_RACE_WEEKS, RaceWeek } from './race-weeks'
+import { Readiness, WellnessDay } from './readiness'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
 import { ThresholdProposal, Thresholds } from './thresholds'
@@ -109,6 +110,18 @@ export const UpdatePage = z.object({
    * API, which leave what the phone has.
    */
   forecasts: z.array(Forecast).max(100).optional(),
+  /**
+   * The Athlete's Readiness today, whole on an Update's last page, worked out
+   * again from what has arrived; absent from other pages and from an older
+   * API, which leave what the phone has.
+   */
+  readiness: Readiness.optional(),
+  /**
+   * The Athlete's Wellness of the 7 days up to Readiness's day, oldest first,
+   * whole on an Update's last page, a day with none left out; absent from
+   * other pages and from an older API.
+   */
+  wellness: z.array(WellnessDay).max(31).optional(),
   /**
    * The Pain Reports of the last four weeks, whole on every page, so the
    * phone says what to do about new pain with the stricter rule of any

@@ -1,0 +1,360 @@
+import { byText, type Day, dayNumber, dayOf } from './days'
+import type { ReadinessInput, WellnessMeasure } from './inputs'
+
+/*
+ * Judges how ready the Athlete is to train today, from each part set against
+ * their own usual range. It only ever says to ease off, never to add, and
+ * names no illness. Its numbers live here rather than in rules.ts, since
+ * they change no plan; the README gives the basis of each.
+ */
+
+/** How many days before today make a part's usual range. */
+export const USUAL_RANGE_DAYS = 42
+/** How many of those days need a value before a usual range is shown. */
+export const LEAST_USUAL_DAYS = 14
+/** The usual range is the middle 80% of those days' values. */
+const LOW_SHARE = 0.1
+const HIGH_SHARE = 0.9
+/** How old a value may be and still be shown, from an earlier day, rather than missing. */
+export const EARLIER_DAYS = 7
+/** How many days in a row a resting heart rate or HRV off its usual range counts as held. */
+export const HELD_DAYS = 3
+
+export type ReadinessPartName = 'sleep' | 'resting-heart-rate' | 'hrv' | 'form'
+
+interface PartRule {
+  readonly part: ReadinessPartName
+  /** Which side of the usual range means less recovered. */
+  readonly worse: 'below' | 'above'
+  /** The narrowest usual range, so a steady part never reads a change of a whole beat or a few minutes as off. */
+  readonly floor: number
+  /** Whether a departure held for several days counts on its own. */
+  readonly holds: boolean
+  /** Whether far off on its own is enough to go easier; one short night is not, by the owner's choice. */
+  readonly farAlone: boolean
+}
+
+const WELLNESS_PARTS: readonly (PartRule & {
+  /** In order of preference on the same day. */
+  readonly measures: readonly WellnessMeasure[]
+})[] = [
+  {
+    part: 'sleep',
+    measures: ['sleep duration'],
+    worse: 'below',
+    floor: 30 * 60,
+    holds: false,
+    farAlone: false,
+  },
+  {
+    part: 'resting-heart-rate',
+    measures: ['resting heart rate'],
+    worse: 'above',
+    floor: 4,
+    holds: true,
+    farAlone: true,
+  },
+  {
+    part: 'hrv',
+    measures: ['hrv rmssd', 'hrv sdnn'],
+    worse: 'below',
+    floor: 5,
+    holds: true,
+    farAlone: true,
+  },
+]
+
+const FORM: PartRule = {
+  part: 'form',
+  worse: 'below',
+  floor: 5,
+  holds: false,
+  farAlone: true,
+}
+
+export type Judgement = 'ready' | 'go-easier' | 'easy-only'
+
+/**
+ * How far a part can be trusted today: measured today against a usual range,
+ * only from an earlier day, missing, or measured today with too little
+ * history for a usual range yet.
+ */
+export type DataQuality = 'today' | 'earlier' | 'missing' | 'short-history'
+
+export interface UsualRange {
+  readonly low: number
+  readonly high: number
+}
+
+export interface ReadinessPart {
+  readonly part: ReadinessPartName
+  /** The measure the value is, or null for Form and a part with no value. */
+  readonly measure: WellnessMeasure | null
+  /** Where the value came from, or null for Form, which TrainWise works out from the Activities. */
+  readonly provider: string | null
+  readonly value: number | null
+  /** The day the value is from; Form's is today, as the Athlete woke. */
+  readonly on: Day | null
+  readonly usualRange: UsualRange | null
+  /** Where the value sits against the usual range, or null without both. */
+  readonly position: 'within' | 'above' | 'below' | null
+  readonly quality: DataQuality
+  /** How many of the days before today have a value, out of USUAL_RANGE_DAYS. */
+  readonly history: number
+  /** How many more days of values a usual range needs; 0 once there is one. */
+  readonly moreDays: number
+}
+
+export type ReadinessCode =
+  /** A part sits outside its usual range on the side that means less recovered. */
+  | 'off'
+  /** By more than half the usual range's width. */
+  | 'far-off'
+  /** A resting heart rate or HRV off on each of the last few days. */
+  | 'held-off'
+  /** Ease off, and take time off if the Athlete feels unwell; never an illness's name. */
+  | 'rest-if-unwell'
+  /** No Wellness measured today against a usual range, so nothing is judged. */
+  | 'too-little-to-judge'
+
+export interface ReadinessReason {
+  readonly code: ReadinessCode
+  readonly params: Readonly<Record<string, string | number>>
+}
+
+export interface Readiness {
+  readonly day: Day
+  /** Null when there is too little to judge, never a guess. */
+  readonly judgement: Judgement | null
+  readonly reasons: readonly ReadinessReason[]
+  readonly parts: readonly ReadinessPart[]
+}
+
+interface Value {
+  readonly day: number
+  readonly value: number
+}
+
+const round = (value: number) => Math.round(value * 10) / 10
+
+/** The value at `share` of the sorted values, between the two nearest. */
+const quantile = (sorted: readonly number[], share: number): number => {
+  const at = share * (sorted.length - 1)
+  const below = Math.floor(at)
+  const above = Math.min(below + 1, sorted.length - 1)
+  const low = sorted[below] ?? 0
+  return low + ((sorted[above] ?? low) - low) * (at - below)
+}
+
+const positionOf = (value: number, range: UsualRange) =>
+  value < range.low ? 'below' : value > range.high ? 'above' : 'within'
+
+// Beyond the edge on the worse side, by how much, or null when not off.
+const offBy = (value: number, range: UsualRange, rule: PartRule) => {
+  const by = rule.worse === 'below' ? range.low - value : value - range.high
+  return by > 0 ? by : null
+}
+
+// The range is already at least `floor` wide, so far off is past half of it.
+const isFar = (by: number, range: UsualRange) =>
+  by > (range.high - range.low) / 2
+
+// The middle 80%, widened around its middle to at least `floor`, so a very steady part never reads a small change as off.
+const usualRangeOf = (
+  history: readonly number[],
+  rule: PartRule
+): UsualRange | null => {
+  if (history.length < LEAST_USUAL_DAYS) return null
+  const low = quantile(history, LOW_SHARE)
+  const high = quantile(history, HIGH_SHARE)
+  const middle = (low + high) / 2
+  const half = Math.max(high - low, rule.floor) / 2
+  return { low: round(middle - half), high: round(middle + half) }
+}
+
+interface Judged {
+  readonly part: ReadinessPart
+  readonly reasons: readonly ReadinessReason[]
+  readonly off: boolean
+  readonly far: boolean
+  readonly held: boolean
+  readonly rule: PartRule
+}
+
+/** One part, from its values of the window, each on its own day. */
+const judgePart = (
+  rule: PartRule,
+  source: { measure: WellnessMeasure; provider: string } | null,
+  values: readonly Value[],
+  today: number
+): Judged => {
+  const byDay = new Map(values.map(({ day, value }) => [day, value]))
+  const history = values
+    .filter(({ day }) => day < today && day >= today - USUAL_RANGE_DAYS)
+    .map(({ value }) => value)
+    .toSorted((a, b) => a - b)
+  const usualRange = usualRangeOf(history, rule)
+  const latest = values
+    .filter(({ day }) => day <= today && day >= today - EARLIER_DAYS)
+    .toSorted((a, b) => b.day - a.day)[0]
+  const quality: DataQuality =
+    latest === undefined
+      ? 'missing'
+      : latest.day !== today
+        ? 'earlier'
+        : usualRange === null
+          ? 'short-history'
+          : 'today'
+  const part: ReadinessPart = {
+    part: rule.part,
+    measure: source?.measure ?? null,
+    provider: source?.provider ?? null,
+    value: latest?.value ?? null,
+    on: latest === undefined ? null : dayOf(latest.day),
+    usualRange: latest === undefined ? null : usualRange,
+    position:
+      latest === undefined || usualRange === null
+        ? null
+        : positionOf(latest.value, usualRange),
+    quality,
+    history: history.length,
+    moreDays: Math.max(0, LEAST_USUAL_DAYS - history.length),
+  }
+  if (quality !== 'today' || usualRange === null || latest === undefined)
+    return { part, reasons: [], off: false, far: false, held: false, rule }
+  const by = offBy(latest.value, usualRange, rule)
+  const far = by !== null && isFar(by, usualRange)
+  // Each of the last few days off, against today's usual range, with no day missing.
+  const held =
+    rule.holds &&
+    Array.from({ length: HELD_DAYS }, (_, back) =>
+      byDay.get(today - back)
+    ).every(
+      (value) => value !== undefined && offBy(value, usualRange, rule) !== null
+    )
+  const reasons: ReadinessReason[] =
+    by === null
+      ? []
+      : [
+          {
+            code: far ? 'far-off' : 'off',
+            params: { part: rule.part, position: part.position ?? '' },
+          },
+        ]
+  if (held)
+    reasons.push({
+      code: 'held-off',
+      params: { part: rule.part, days: HELD_DAYS },
+    })
+  return { part, reasons, off: by !== null, far, held, rule }
+}
+
+/**
+ * The Provider and measure a part reads, so its values come from one source:
+ * the one with the newest plausible value; on the same day the one with a
+ * Usual Range, then the most history, then the preferred measure, and the
+ * Provider's name last, only so the choice never depends on the input's order.
+ */
+const sourceOf = (
+  readings: ReadinessInput['wellness'],
+  measures: readonly WellnessMeasure[],
+  today: number
+) => {
+  const sources = new Map<
+    string,
+    {
+      measure: WellnessMeasure
+      provider: string
+      newest: number
+      history: number
+    }
+  >()
+  for (const { day, measure, provider } of readings) {
+    if (!measures.includes(measure)) continue
+    const key = `${provider}\n${measure}`
+    const n = dayNumber(day)
+    const source = sources.get(key) ?? {
+      measure,
+      provider,
+      newest: n,
+      history: 0,
+    }
+    sources.set(key, {
+      ...source,
+      newest: Math.max(source.newest, n),
+      history: source.history + (n < today ? 1 : 0),
+    })
+  }
+  const ranged = (history: number) => (history >= LEAST_USUAL_DAYS ? 1 : 0)
+  const [chosen] = [...sources.values()].toSorted(
+    (a, b) =>
+      b.newest - a.newest ||
+      ranged(b.history) - ranged(a.history) ||
+      b.history - a.history ||
+      measures.indexOf(a.measure) - measures.indexOf(b.measure) ||
+      byText(a.provider, b.provider)
+  )
+  return chosen === undefined
+    ? null
+    : { measure: chosen.measure, provider: chosen.provider }
+}
+
+/** How ready the Athlete is to train today, part by part, against their own usual range. */
+export const judgeReadiness = (input: ReadinessInput): Readiness => {
+  const today = dayNumber(input.today)
+  const inWindow = input.wellness.filter(({ day, plausible }) => {
+    const n = dayNumber(day)
+    return plausible && n <= today && n >= today - USUAL_RANGE_DAYS
+  })
+  const wellness = WELLNESS_PARTS.map((rule) => {
+    const source = sourceOf(inWindow, rule.measures, today)
+    const values =
+      source === null
+        ? []
+        : inWindow
+            .filter(
+              ({ measure, provider }) =>
+                measure === source.measure && provider === source.provider
+            )
+            .map(({ day, value }) => ({ day: dayNumber(day), value }))
+    return judgePart(rule, source, values, today)
+  })
+  // Form at the end of a day is what the Athlete wakes into the next.
+  const form = judgePart(
+    FORM,
+    null,
+    input.form.map((each) => ({
+      day: dayNumber(each.day) + 1,
+      value: each.form,
+    })),
+    today
+  )
+  const all = [...wellness, form]
+  const parts = all.map(({ part }) => part)
+  if (!wellness.some(({ part }) => part.quality === 'today'))
+    return {
+      day: input.today,
+      judgement: null,
+      reasons: [{ code: 'too-little-to-judge', params: {} }],
+      parts,
+    }
+  const off = all.filter((judged) => judged.off).length
+  const far = all.filter((judged) => judged.far).length
+  const held = all.some((judged) => judged.held)
+  const farAlone = all.some((judged) => judged.far && judged.rule.farAlone)
+  const judgement: Judgement =
+    held || off >= 3 || far >= 2
+      ? 'easy-only'
+      : off >= 2 || farAlone
+        ? 'go-easier'
+        : 'ready'
+  return {
+    day: input.today,
+    judgement,
+    reasons: [
+      ...all.flatMap(({ reasons }) => reasons),
+      ...(held ? [{ code: 'rest-if-unwell' as const, params: {} }] : []),
+    ],
+    parts,
+  }
+}

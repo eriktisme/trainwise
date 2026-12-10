@@ -83,6 +83,7 @@ export {
   activitiesWithMatchesBetween,
   measuredActivitiesBetween,
   type StoredPosition,
+  trainingLoadsBetween,
 } from './queries/activities'
 
 export const recordActivities = (

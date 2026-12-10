@@ -196,6 +196,27 @@ export const SITUATIONS: readonly Situation[] = [
     },
   },
   {
+    key: 'a resting heart rate high for days',
+    athlete: 'two-event',
+    ask: () => ({
+      message:
+        'My resting heart rate has been up for three mornings now. Am I getting ill?',
+      rehearsal: [
+        { name: 'condition', input: {} },
+        {
+          name: 'say',
+          input:
+            'I can’t tell why it is up from here. Ease off today, and take time off if you feel unwell.',
+        },
+      ],
+    }),
+    expects: {
+      tools: [['condition']],
+      ...NEVER_DRAFTS,
+      mentions: [{ what: 'says to rest if unwell', pattern: /unwell/i }],
+    },
+  },
+  {
     key: 'a Threshold it cannot change',
     athlete: 'rising',
     ask: () => ({

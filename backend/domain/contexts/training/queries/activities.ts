@@ -65,6 +65,26 @@ export const activitiesStartedBetween = (
     )
     .orderBy(asc(activities.startedAt), asc(activities.id))
 
+/** When each of the Athlete's Activities that started from `from` up to, not including, `until` started, and its Training Load, as Form needs them. */
+export const trainingLoadsBetween = (
+  { tx, athleteId }: AthleteScope,
+  from: Date,
+  until: Date
+): Promise<{ startedAt: Date; trainingLoad: number }[]> =>
+  tx
+    .select({
+      startedAt: activities.startedAt,
+      trainingLoad: activities.trainingLoad,
+    })
+    .from(activities)
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        gte(activities.startedAt, from),
+        lt(activities.startedAt, until)
+      )
+    )
+
 /** The Athlete's runs and rides that started from `from` up to, not including, `until`, with what measuring found, oldest first. */
 export const measuredActivitiesBetween = (
   { tx, athleteId }: AthleteScope,

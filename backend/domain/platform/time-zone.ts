@@ -25,3 +25,12 @@ export const knownTimeZone = (value: string): string | undefined => {
     return undefined
   }
 }
+
+// Kiritimati, UTC+14, is the first place a day begins.
+const FURTHEST_EAST_MS = 14 * 60 * 60 * 1000
+
+/** The Athlete's today in their time zone, or with none, the day it is furthest east, so no change reaches a day begun anywhere. */
+export const todayFor = (now: Date, timeZone: string | null): string =>
+  timeZone === null
+    ? new Date(now.getTime() + FURTHEST_EAST_MS).toISOString().slice(0, 10)
+    : dayIn(now, timeZone)
