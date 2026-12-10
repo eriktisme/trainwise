@@ -1,3 +1,4 @@
+import type { DayOfForm } from './condition'
 import type { Day, Weekday } from './days'
 import type { SeasonPlan } from './plan'
 
@@ -205,4 +206,32 @@ export interface PlanInput {
   readonly sports?: readonly PlannedSport[]
   /** The Athlete's recent Pain Reports; absent from an input stored before engine 1.6.0. */
   readonly painReports?: readonly PainReport[]
+}
+
+/** A measure of Wellness Readiness reads; two kinds of HRV are two measures, never compared. */
+export type WellnessMeasure =
+  | 'sleep duration'
+  | 'resting heart rate'
+  | 'hrv rmssd'
+  | 'hrv sdnn'
+
+/** One measure of one day of the Athlete's Wellness, as the wellness context keeps it. */
+export interface WellnessReading {
+  /** The Athlete's local date; a night's sleep is the morning they woke on. */
+  readonly day: Day
+  readonly measure: WellnessMeasure
+  /** Seconds for sleep, beats per minute for a resting heart rate, milliseconds for HRV. */
+  readonly value: number
+  readonly provider: string
+  /** False for a value no body produces, which Readiness leaves out. */
+  readonly plausible: boolean
+}
+
+export interface ReadinessInput {
+  /** The Athlete's today; the engine never reads a clock. */
+  readonly today: Day
+  /** At least the 42 days before today and today itself; older ones are ignored. */
+  readonly wellness: readonly WellnessReading[]
+  /** Form at the end of each of at least the 43 days before today, from `formBetween`; none before the first Activity. */
+  readonly form: readonly DayOfForm[]
 }

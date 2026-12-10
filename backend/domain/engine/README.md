@@ -431,7 +431,7 @@ It plans nothing and stores nothing; the planning context stores each Forecast w
   The Threshold, held for an hour and scaled the same way, is the other estimate, and the faster of the two counts, unless the Threshold is more than 90 days old, or of unknown age, and at least 3 days of efforts show where the Athlete is now: then the efforts alone count.
 - **What the models reach.** Riegel fitted his formula to runs of about 3.5 minutes to about 4 hours, so a run under 1,500 m, or one likely to take over 4 hours, keeps its range but is always `low`, with a `beyond-model` gap.
   A run past the marathon, an ultra, and a ride likely to take over 6 hours, past the table of held shares, get no range at all.
-- **On the day.** Fitness is worked out as the app shows it, over the last 252 days from nothing, as in `coaching/domain/condition.ts`.
+- **On the day.** Fitness is worked out as the app shows it, over the last 252 days from nothing, as in `condition.ts`.
   The approved Season Plan's Workouts after today take it, day by day, to the Goal Event, and the highest Fitness of its last 21 days counts, since a taper keeps the Fitness built before it (Mujika and Padilla, 2003).
   The likely result moves by a tenth of Fitness's share of change, but never further than 1% for every 4 weeks still to go, and never more than 5% in all; the tenth and both caps are our choice, unsourced, kept small so a plan never promises more than the evidence shows.
   Without a Season Plan, Fitness is taken to hold; with less than 126 days of history, three of Fitness's 42-day spans, the result does not move at all and a `short-history` gap says why.
