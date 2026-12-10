@@ -58,8 +58,11 @@ const updateOf = async (userId: string, cursor?: string) => {
   return UpdatePage.parse(await response.json())
 }
 
-const ask = (userId: string, text: string, ids?: { id?: string }) =>
-  askCoach(environment, clerk, userId, text, ids)
+const ask = (
+  userId: string,
+  text: string,
+  ids?: { id?: string; conversationId?: string }
+) => askCoach(environment, clerk, userId, text, ids)
 
 const offeredOption = async (userId: string) => {
   const { workoutOptions = [] } = await updateOf(userId)
