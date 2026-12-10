@@ -76,25 +76,37 @@ describe('the Race Week Home leads to', () => {
     { goalEventId: 'half', date: '2026-12-20' },
     { goalEventId: '10k', date: RACE },
   ]
+  const phone = { events, timeOff: [] }
 
   it('shows from 7 days before to the day itself, the soonest first, counting from the date, and never once the day has passed', () => {
-    expect(homeRaceWeek(weeks, events, '2026-12-13')).toEqual({
+    expect(homeRaceWeek(weeks, phone, '2026-12-13')).toEqual({
       goalEventId: '10k',
       name: 'City 10 km',
       countdown: '2 days to go',
     })
-    expect(homeRaceWeek(weeks, events, RACE)?.countdown).toBe('Race day')
-    expect(homeRaceWeek(weeks, events, '2026-12-16')?.name).toBe(
-      'Half marathon'
-    )
-    expect(homeRaceWeek(weeks, events, '2026-12-07')).toBeUndefined()
-    expect(homeRaceWeek(weeks, events, '2026-12-21')).toBeUndefined()
+    expect(homeRaceWeek(weeks, phone, RACE)?.countdown).toBe('Race day')
+    expect(homeRaceWeek(weeks, phone, '2026-12-16')?.name).toBe('Half marathon')
+    expect(homeRaceWeek(weeks, phone, '2026-12-07')).toBeUndefined()
+    expect(homeRaceWeek(weeks, phone, '2026-12-21')).toBeUndefined()
   })
 
   it('stops counting down to a Goal Event removed or moved on the phone', () => {
     const moved = [{ id: '10k', name: 'City 10 km', date: '2026-12-16' }]
-    expect(homeRaceWeek(weeks.slice(1), moved, '2026-12-13')).toBeUndefined()
-    expect(homeRaceWeek(weeks.slice(1), [], '2026-12-13')).toBeUndefined()
+    const tenK = weeks.slice(1)
+    expect(
+      homeRaceWeek(tenK, { events: moved, timeOff: [] }, '2026-12-13')
+    ).toBeUndefined()
+    expect(
+      homeRaceWeek(tenK, { events: [], timeOff: [] }, '2026-12-13')
+    ).toBeUndefined()
+  })
+
+  it('hides a Race Week under an injury added on the phone, as the engine shows none', () => {
+    const injured = {
+      events,
+      timeOff: [{ startsOn: '2026-12-13', endsOn: null }],
+    }
+    expect(homeRaceWeek(weeks.slice(1), injured, '2026-12-13')).toBeUndefined()
   })
 })
 
@@ -105,7 +117,7 @@ describe('pacing under pain', () => {
     '2026-12-12',
     'moderate'
   )
-  const given = raceConfirm(null, [sore], RACE)
+  const given = raceConfirm(null, [sore], new Set(), RACE)
   const answered = (restriction: string | null) => [
     {
       goalEventId: '10k',
@@ -128,6 +140,7 @@ describe('pacing under pain', () => {
     const offline = raceConfirm(
       null,
       [knee('0193f6c2-0000-7000-8000-000000000002', '2026-12-14', 'severe')],
+      new Set(),
       RACE
     )
     expect(shownPacing(both, offline, answerFor([], '10k', offline))).toEqual(
@@ -146,13 +159,31 @@ describe('pacing under pain', () => {
       answerFor(
         answered('no-running'),
         '10k',
-        raceConfirm(given, [sore, again], RACE)
+        raceConfirm(given, [sore, again], new Set(), RACE)
       )
     ).toBeUndefined()
   })
 
-  it('a stricter restriction asks again', () => {
+  it('a stricter restriction asks again, and so does one this build has no word for', () => {
     expect(answerFor(answered('easy-only'), '10k', given)).toBeUndefined()
+    const unknown = {
+      pain: sore.id,
+      reportedOn: sore.reportedOn,
+      restriction: 'no-racing',
+    }
+    expect(answerFor(answered('no-training'), '10k', unknown)).toBeUndefined()
+  })
+
+  it('lets an unsent report cover a day more, as the phone may date it a day off', () => {
+    const early = knee(
+      '0193f6c2-0000-7000-8000-000000000004',
+      '2026-12-10',
+      'moderate'
+    )
+    expect(raceConfirm(null, [early], new Set(), RACE)).toBeNull()
+    expect(raceConfirm(null, [early], new Set([early.id]), RACE)?.pain).toBe(
+      early.id
+    )
   })
 })
 

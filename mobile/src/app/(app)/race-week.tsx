@@ -4,7 +4,12 @@ import { View } from 'react-native'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents, painReports, updateState } from '@/db/schema'
+import {
+  confirmedPainReports,
+  goalEvents,
+  painReports,
+  updateState,
+} from '@/db/schema'
 import { formatLongDay, keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { AREA_NAMES } from '@/pain/advice'
@@ -42,6 +47,7 @@ import {
   TICK_TABLES,
   toggleTick,
 } from '@/race-week/rows'
+import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { dateOf } from '@/time-off/rules'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -54,9 +60,12 @@ import { Text } from '@/ui/text'
 const UPDATE_TABLES = [updateState]
 const GOAL_EVENT_TABLES = [goalEvents]
 const PAIN_TABLES = [painReports]
+const SENT_PAIN_TABLES = [confirmedPainReports]
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 const readPain = (db: Database) => db.select().from(painReports).all()
+const readSentPain = (db: Database) =>
+  db.select({ id: confirmedPainReports.id }).from(confirmedPainReports).all()
 
 /** A Goal Event's Race Week: its Pacing Plan, the Taper left and the Fuelling Checklist, read from the phone so it opens offline. */
 export default function RaceWeekScreen() {
@@ -73,10 +82,13 @@ export default function RaceWeekScreen() {
   const ticks = useLiveQuery(readFuellingTicks, TICK_TABLES)
   const answers = useLiveQuery(readRaceAnswers, ANSWER_TABLES)
   const pains = useLiveQuery(readPain, PAIN_TABLES)
+  const sent = useLiveQuery(readSentPain, SENT_PAIN_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
 
   const week = weeks.find(
-    (each) => each.goalEventId === id && showsToday(each, events, today)
+    (each) =>
+      each.goalEventId === id && showsToday(each, { events, timeOff }, today)
   )
   if (week === undefined) {
     const retry = () => void updateNow(db)
@@ -110,7 +122,15 @@ export default function RaceWeekScreen() {
   const event = events.find((each) => each.id === week.goalEventId)
   const days = daysToGo(week.date, today)
   const raceDay = days === 0
-  const confirm = raceConfirm(week.confirm, pains, week.date)
+  const sentIds = new Set(sent.map(({ id: each }) => each))
+  const confirm = raceConfirm(
+    week.confirm,
+    pains,
+    new Set(
+      pains.map(({ id: each }) => each).filter((each) => !sentIds.has(each))
+    ),
+    week.date
+  )
   const answer = answerFor(answers, week.goalEventId, confirm)
   const gate = pacingGate(confirm, answer)
   const views = shownPacing(week.pacing, confirm, answer).flatMap((pacing) => {

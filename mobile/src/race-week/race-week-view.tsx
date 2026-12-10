@@ -4,6 +4,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
 import { readGoalEvents } from '@/goal-events/rows'
+import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { Button } from '@/ui/button'
 import { CheckList } from '@/ui/check-list'
 import { Icon } from '@/ui/icon'
@@ -25,7 +26,10 @@ const GOAL_EVENT_TABLES = [goalEvents]
 export function HomeRaceWeek({ today }: { readonly today: string }) {
   const shown = homeRaceWeek(
     useLiveQuery(readRaceWeeks, RACE_WEEK_TABLES),
-    useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES),
+    {
+      events: useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES),
+      timeOff: useLiveQuery(readTimeOff, TIME_OFF_TABLES),
+    },
     today
   )
   if (shown === undefined) return null

@@ -43,18 +43,34 @@ export const countdown = (days: number): string => {
   return `${days} days to go`
 }
 
+/** The phone's own say over a Race Week, its unsent changes included. */
+export interface OnThePhone {
+  readonly events: readonly { readonly id: string; readonly date: string }[]
+  /** Time off, which the phone keeps apart from pain. */
+  readonly timeOff: readonly {
+    readonly startsOn: string
+    readonly endsOn: string | null
+  }[]
+}
+
 /**
- * Whether a Race Week shows today: it runs, and the Goal Event on the phone
- * is still there on the same day, so one removed or moved offline stops
- * counting down.
+ * Whether a Race Week shows today: it runs, the Goal Event on the phone is
+ * still there on the same day, and no time off covers it, as the engine
+ * shows none then. So a change made offline hides it at once.
  */
 export const showsToday = (
   week: Pick<RaceWeek, 'goalEventId' | 'date'>,
-  events: readonly { readonly id: string; readonly date: string }[],
+  { events, timeOff }: OnThePhone,
   today: string
 ): boolean =>
   runsToday(week.date, today) &&
-  events.some(({ id, date }) => id === week.goalEventId && date === week.date)
+  events.some(
+    ({ id, date }) => id === week.goalEventId && date === week.date
+  ) &&
+  !timeOff.some(
+    ({ startsOn, endsOn }) =>
+      startsOn <= week.date && (endsOn === null || week.date <= endsOn)
+  )
 
 export interface HomeRaceWeek {
   readonly goalEventId: string
@@ -65,16 +81,19 @@ export interface HomeRaceWeek {
 /** The soonest Race Week running today, as Home leads to it, or undefined outside one. */
 export const homeRaceWeek = (
   weeks: readonly Pick<RaceWeek, 'goalEventId' | 'date'>[],
-  events: readonly {
-    readonly id: string
-    readonly name: string
-    readonly date: string
-  }[],
+  phone: {
+    readonly events: readonly {
+      readonly id: string
+      readonly name: string
+      readonly date: string
+    }[]
+    readonly timeOff: OnThePhone['timeOff']
+  },
   today: string
 ): HomeRaceWeek | undefined => {
   // Hermes has no toSorted, so the soonest is picked rather than sorted.
   const soonest = weeks
-    .filter((week) => showsToday(week, events, today))
+    .filter((week) => showsToday(week, phone, today))
     .reduce<(typeof weeks)[number] | undefined>(
       (best, week) =>
         best === undefined || week.date < best.date ? week : best,
@@ -84,16 +103,19 @@ export const homeRaceWeek = (
   return {
     goalEventId: soonest.goalEventId,
     name:
-      events.find(({ id }) => id === soonest.goalEventId)?.name ?? 'Goal event',
+      phone.events.find(({ id }) => id === soonest.goalEventId)?.name ??
+      'Goal event',
     countdown: countdown(daysToGo(soonest.date, today)),
   }
 }
 
 export type RaceConfirm = NonNullable<RaceWeek['confirm']>
 
+// A word this build does not know ranks strictest, so a stricter Restriction added later always asks again.
 const rank = (restriction: string | null): number => {
+  if (restriction === null) return -1
   const known = Restriction.safeParse(restriction)
-  return known.success ? strictness(known.data) : -1
+  return known.success ? strictness(known.data) : Number.POSITIVE_INFINITY
 }
 
 const asks = (a: RaceConfirm, b: RaceConfirm): boolean =>
@@ -107,15 +129,21 @@ const asks = (a: RaceConfirm, b: RaceConfirm): boolean =>
  * The pain that asks whether the Athlete still races: the Update's, or one
  * reported on this phone since whose Restriction covers the day, the
  * strictest and then the newest, as the engine picks. So pain told with no
- * signal hides pacing at once.
+ * signal hides pacing at once. A report not yet sent is dated by the phone's
+ * day, which may differ from the Athlete's time zone near midnight, so it
+ * covers a day more at each end.
  */
 export const raceConfirm = (
   given: RaceConfirm | null,
   reports: readonly PainReport[],
+  unsent: ReadonlySet<string>,
   date: string
 ): RaceConfirm | null =>
   painEasings(reports)
-    .filter(({ from, until }) => from <= date && date <= until)
+    .filter(({ pain, from, until }) => {
+      const slack = unsent.has(pain) ? 1 : 0
+      return daysToGo(from, date) <= slack && daysToGo(date, until) <= slack
+    })
     .map(({ pain, from, restriction }): RaceConfirm => ({
       pain,
       reportedOn: from,

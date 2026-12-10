@@ -570,13 +570,14 @@ In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before i
 It holds, in race order, the Pacing Plan, the Taper's Workouts left, each opening its own screen, and the Fuelling Checklist; on the day itself the Taper is done, so the pacing and the race morning's steps lead.
 It reads only the phone, so it opens with no signal.
 
-- **The days to go** are counted on the phone from the Goal Event's date, by `daysToGo` in `src/race-week/race-week.ts`, not taken from the Update, and a Race Week whose day has passed is hidden before the next Update drops it, as is one whose Goal Event the phone no longer holds on that day, removed or moved offline.
+- **The days to go** are counted on the phone from the Goal Event's date, by `daysToGo` in `src/race-week/race-week.ts`, not taken from the Update, and a Race Week whose day has passed is hidden before the next Update drops it, as is one whose Goal Event the phone no longer holds on that day, removed or moved offline, and one under time off on the phone, such as an injury added offline, since the engine shows none then.
 - **The Pacing Plan** shows one Target at a time, minimum or stretch, chosen in the route's `target` so it needs no state; `describePacing` in `src/race-week/pacing.ts` words a run's steady pace, finish and splits, a ride's most effort each hour, and the Zone each sits in with the kind of Zone it counts in.
   The splits are rows VoiceOver reads one at a time, in order.
 - **Pain on the day** asks whether the Athlete still races before any pacing shows, and then shows the minimum Target only.
   The pain that asks is the Update's or one reported on the phone since, whose Restriction `painEasings` says covers the day, the strictest and then the newest, by `raceConfirm`; so pain told with no signal asks at once.
+  A report not yet sent is dated by the phone's own day, which can differ from the Athlete's time zone near midnight, so it covers a day more at each end.
   "Not racing this time" opens the Goal Event to change or remove it.
-  The answer is kept on the phone in `race_answers`, by Goal Event and Pain Report with the Restriction it was given under, so a new report or a stricter Restriction asks again; it is not a Command.
+  The answer is kept on the phone in `race_answers`, by Goal Event and Pain Report with the Restriction it was given under, so a new report or a stricter Restriction asks again, and a Restriction word this build does not know counts as the strictest; it is not a Command.
 - **The Fuelling Checklist** is worded by `fuellingChecklist` in `src/race-week/fuelling.ts`, which skips a step it has no words for, and says it is general guidance, not medical or dietary advice.
   Its ticks are kept in `fuelling_ticks` on the phone only, since they matter for one week and are not training data, and both ticks and answers are forgotten by the first Update after the Goal Event's day, not when a Race Week drops out for a while, such as for a moved Goal Event waiting for approval.
 - **The forecast** stays off the screen until the app receives one.
