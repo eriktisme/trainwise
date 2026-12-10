@@ -235,14 +235,17 @@ export const askForNightlyWellness = (
     messageIdFor(`catch-up-wellness:${athlete.athleteId}:${day}`)
   )
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
 /** How often an Update may ask for the morning's wellness: the phone asks for one far more often. */
 export const MORNING_WELLNESS_EVERY_MS = 60 * 60 * 1000
 
 /**
  * Asks for the last few days of the Athlete's wellness, as the phone asking
  * for an Update does, at most once per MORNING_WELLNESS_EVERY_MS and only
- * until today's sleep is in, since Intervals.icu sends no webhook when a
- * watch syncs a night. Nothing is asked without a working Connection.
+ * until today's sleep is in, in case the webhook for the night was lost.
+ * Nothing is asked without a working Connection, or for an Athlete with no
+ * wellness from the last 14 days.
  */
 export const askForMorningWellness = async (
   athlete: AthleteScope,
@@ -252,7 +255,15 @@ export const askForMorningWellness = async (
   if (connection === undefined || connection.lostAt !== null) return
   // Without a zone from the phone, UTC, so the day asked about is one a night can already have ended in.
   const today = dayIn(now, (await timeZoneOf(athlete)) ?? 'UTC')
-  const [stored] = await wellnessOf(athlete, { from: today, to: today })
+  const recent = await wellnessOf(athlete, {
+    from: new Date(Date.parse(today) - RECENT_WELLNESS_DAYS * DAY_MS)
+      .toISOString()
+      .slice(0, 10),
+    to: today,
+  })
+  // None lately is an Import whose history is still to come, which reads today anyway, or a watch that records none, which the nightly pass watches for.
+  if (recent.length === 0) return
+  const stored = recent.find(({ day }) => day === today)
   if (stored?.values.some(({ measure }) => measure === 'sleep duration')) return
   const hour = Math.floor(now.getTime() / MORNING_WELLNESS_EVERY_MS)
   await askForWellness(
