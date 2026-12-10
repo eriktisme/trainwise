@@ -45,17 +45,22 @@ describe('Race Week', () => {
     expect(seen(daysBefore(3, '2027-03-28'))).toEqual([])
   })
 
-  it('never comes for a Goal Event the plan leaves out for time off', () => {
-    expect(
-      raceWeekOf(
-        {},
-        {
-          interruptions: [
-            interruption({ startsOn: daysBefore(2), endsOn: daysBefore(-2) }),
-          ],
-        }
-      )
-    ).toEqual([])
+  it('never comes for a Goal Event inside time off added since the plan was approved', () => {
+    const planned = input()
+    const ill = input({
+      interruptions: [
+        interruption({
+          type: 'illness',
+          startsOn: daysBefore(2),
+          endsOn: daysBefore(-2),
+        }),
+      ],
+    })
+
+    expect(raceWeeks(planned, planSeason(planned), daysBefore(7))).not.toEqual(
+      []
+    )
+    expect(raceWeeks(ill, planSeason(planned), daysBefore(7))).toEqual([])
   })
 
   it('paces a time Target evenly, with the elapsed time every 5 km and at the finish', () => {
@@ -150,7 +155,7 @@ describe('Race Week', () => {
     const planned = input({
       goalEvents: [
         goalEvent(),
-        goalEvent({ id: 'ten', date: daysBefore(6), distanceMeters: 10_000 }),
+        goalEvent({ id: 'ten', date: daysBefore(14), distanceMeters: 10_000 }),
         goalEvent({ id: 'c', priority: 'C', date: daysBefore(2) }),
       ],
     })
@@ -158,9 +163,11 @@ describe('Race Week', () => {
     const recovery = plan.phases
       .filter(({ kind }) => kind === 'recovery')
       .flatMap(({ weeks }) => weeks.flatMap(({ workouts }) => workouts))
-    const [week] = raceWeeks(planned, plan, daysBefore(5))
+    const [week] = raceWeeks(planned, plan, daysBefore(7))
 
-    expect(recovery.some(({ date }) => date >= daysBefore(5))).toBe(true)
+    expect(
+      recovery.some(({ date }) => date >= daysBefore(7) && date < RACE)
+    ).toBe(true)
     expect(week?.taper.filter((w) => recovery.includes(w))).toEqual([])
     expect(week?.taper.map(({ kind }) => kind)).toContain('goal-event')
   })
