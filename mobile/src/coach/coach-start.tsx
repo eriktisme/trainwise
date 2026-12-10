@@ -56,7 +56,9 @@ export function CoachStart() {
   const status = useCoachStatus()
   const today = useToday()
   const workout = useTodayWorkout()
-  const conversations = conversationsOf(useLiveQuery(readMessages, COACH_TABLES))
+  const conversations = conversationsOf(
+    useLiveQuery(readMessages, COACH_TABLES)
+  )
   const ready = status.kind === 'ready'
 
   const ask = (question: string) => {

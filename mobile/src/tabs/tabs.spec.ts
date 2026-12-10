@@ -12,8 +12,6 @@ describe('which tabs show', () => {
     expect(isTabOn('coach', { development: true, coachSwitch: true })).toBe(
       true
     )
-    expect(isTabOn('plan', { development: true, coachSwitch: true })).toBe(
-      true
-    )
+    expect(isTabOn('plan', { development: true, coachSwitch: true })).toBe(true)
   })
 })

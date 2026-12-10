@@ -98,7 +98,9 @@ export const streamApi = async (
   path: string,
   body: unknown,
   onText: (text: string) => void
-): Promise<{ readonly ok: true } | Extract<ApiResult<never>, { ok: false }>> => {
+): Promise<
+  { readonly ok: true } | Extract<ApiResult<never>, { ok: false }>
+> => {
   if (typeof API_URL !== 'string')
     return { ok: false, reason: 'not configured' }
   let token: string | null | undefined

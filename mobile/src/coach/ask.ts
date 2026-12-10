@@ -30,7 +30,11 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
     let answering = false
     await streamApi(
       '/v1/coach/messages',
-      { id: asked.id, conversationId: asked.conversationId, text: asked.question },
+      {
+        id: asked.id,
+        conversationId: asked.conversationId,
+        text: asked.question,
+      },
       (text) => {
         const read = readEvents(rest + text)
         rest = read.rest

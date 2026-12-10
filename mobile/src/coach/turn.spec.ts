@@ -84,8 +84,16 @@ const at = (iso: string) => new Date(`2026-12-${iso}:00Z`)
 describe('the list of Conversations', () => {
   it('names each by its first message, newest first', () => {
     const list = conversationsOf([
-      { conversationId: 'b', question: 'How was my week?', askedAt: at('09T08:00') },
-      { conversationId: 'a', question: 'Can it move?', askedAt: at('07T08:00') },
+      {
+        conversationId: 'b',
+        question: 'How was my week?',
+        askedAt: at('09T08:00'),
+      },
+      {
+        conversationId: 'a',
+        question: 'Can it move?',
+        askedAt: at('07T08:00'),
+      },
       { conversationId: 'a', question: 'And Friday?', askedAt: at('07T08:05') },
     ])
 

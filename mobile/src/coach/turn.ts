@@ -15,7 +15,11 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
       ? turn
       : { ...turn, proposalIds: [...turn.proposalIds, event.proposalId] }
   if (event.type === 'done' && event.outcome !== 'answering')
-    return { ...turn, outcome: event.outcome, resumesOn: event.resumesOn ?? null }
+    return {
+      ...turn,
+      outcome: event.outcome,
+      resumesOn: event.resumesOn ?? null,
+    }
   return turn
 }
 

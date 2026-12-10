@@ -2,7 +2,11 @@ import { router } from 'expo-router'
 import { ActivityIndicator, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
-import { ProposalCard, useProposalAnswers, useProposalViews } from '@/plan/proposal-card'
+import {
+  ProposalCard,
+  useProposalAnswers,
+  useProposalViews,
+} from '@/plan/proposal-card'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { fadeIn, useReduceMotion } from '@/ui/motion'
@@ -49,7 +53,8 @@ function Answer({ text }: { readonly text: string }) {
 function Working({ tools }: { readonly tools: readonly string[] }) {
   const still = useReduceMotion()
   const steps = stepsOf(tools)
-  const shown = steps.length === 0 ? [{ words: 'Thinking', current: true }] : steps
+  const shown =
+    steps.length === 0 ? [{ words: 'Thinking', current: true }] : steps
   return (
     <View
       testID="coach-working"
@@ -66,7 +71,11 @@ function Working({ tools }: { readonly tools: readonly string[] }) {
               colorClassName="accent-accent"
             />
           ) : (
-            <Icon name="check" className="size-4" colorClassName="accent-muted" />
+            <Icon
+              name="check"
+              className="size-4"
+              colorClassName="accent-muted"
+            />
           )}
           <Text variant="caption" tone={current ? 'foreground' : 'muted'}>
             {current ? `${words}…` : words}
@@ -98,7 +107,10 @@ function Drafted({ turn }: { readonly turn: TurnRow }) {
     const arriving =
       turn.outcome === null || updatedAt === null || updatedAt < turn.askedAt
     return arriving ? (
-      <LoadingState key={id} label="Bringing in the change for you to approve" />
+      <LoadingState
+        key={id}
+        label="Bringing in the change for you to approve"
+      />
     ) : (
       <Text key={id} variant="caption">
         This change is no longer waiting for you. Your plan shows what you
@@ -130,7 +142,11 @@ function Ending({
         className="flex-row items-start gap-2.5 rounded-xl bg-surface p-3"
       >
         <View className="pt-0.5">
-          <Icon name="clock" className="size-5" colorClassName="accent-foreground" />
+          <Icon
+            name="clock"
+            className="size-5"
+            colorClassName="accent-foreground"
+          />
         </View>
         <View className="flex-1 gap-0.5">
           <Text className="text-md font-medium">
@@ -186,7 +202,11 @@ export function TurnView({
       {!answering && brief !== undefined ? (
         <View className="flex-row items-start gap-1.5">
           <View className="pt-0.5">
-            <Icon name="check" className="size-4" colorClassName="accent-muted" />
+            <Icon
+              name="check"
+              className="size-4"
+              colorClassName="accent-muted"
+            />
           </View>
           <Text variant="caption" className="flex-1">
             {brief}

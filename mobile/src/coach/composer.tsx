@@ -1,6 +1,11 @@
 import { COACH_MESSAGE_LIMIT } from '@repo/contracts'
 import { startTransition, useActionState, useRef } from 'react'
-import { Pressable, TextInput, type TextInputInstance, View } from 'react-native'
+import {
+  Pressable,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from 'react-native'
 
 import { formatLongDay } from '@/format/format'
 import { Icon } from '@/ui/icon'
@@ -15,7 +20,11 @@ const resumeDay = (until: string) =>
   formatLongDay(new Date(`${until}T00:00:00`))
 
 /** What takes the composer's place when the Coach cannot answer, so nothing is ever kept as if sent. */
-function Unavailable({ status }: { readonly status: Exclude<CoachStatus, { kind: 'ready' }> }) {
+function Unavailable({
+  status,
+}: {
+  readonly status: Exclude<CoachStatus, { kind: 'ready' }>
+}) {
   const offline = status.kind === 'offline'
   return (
     <View
@@ -104,7 +113,9 @@ export function Composer({
         </Pressable>
       </View>
       {busy ? (
-        <Text variant="caption">You can ask again once this answer is done.</Text>
+        <Text variant="caption">
+          You can ask again once this answer is done.
+        </Text>
       ) : null}
     </View>
   )
