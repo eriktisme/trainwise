@@ -509,11 +509,12 @@ When Readiness says to go easier, today's hard session should become an easy one
 `easierDay(input, plan, readiness)` makes today easier on a morning judged `go-easier` or `easy-only`, and answers null on a `ready` morning, with no judgement, or with nothing hard or long today, since Readiness never adds load.
 The planning context offers it as a Proposal, as [`planning`](../contexts/planning/README.md#easier-days) describes.
 
-- **Each hard or long Workout of today** is changed by the first of these that `checkChange` finds breaks no rule, after [building back gradually](#building-back-gradually): made easier, as a [Workout Option](#changing-a-workout-by-hand) eases it, shortened as one shortens it, or swapped with the nearest later easy Workout of its Week, so the session still happens later.
+- **Each hard or long Workout of today** is changed by the first of these that keeps today no harder, builds back gradually and breaks no rule `checkChange` knows: made easier, as a [Workout Option](#changing-a-workout-by-hand) eases it but never longer than it was, shortened as one shortens it, or, as a last resort, swapped with the nearest later easy Workout of its Week on a day whose Availability and rules may hold that session, so it still happens later.
   A long session has no easier version, so it is shortened.
   Under `easy-only`, a hard session shortened stays hard, so that way is skipped.
-- **Its reasons** are `readiness` with the `judgement`, Readiness's own reasons as they are, and an `easier-day` for each Workout it changes: `change`, `eased`, `shortened` or `swapped`, the Workout's `sport` and `kind`, and its `minutes` after, with `from` for one shortened, and `to`, `withSport` and `withKind` for the day and Workout it swaps with.
-  The changed Workouts' own `eased`, `shortened` and `swapped` carry `for=readiness`.
+- **Today no harder.** `keepsTodayNoHarder(plan, changes, today)` is the one rule both this and the planning context's `applyChanges` keep: today's Workouts may only leave for a later day, or be replaced in place by the same session no heavier and no longer; only an easy Workout may arrive; and today's Training Load and minutes never grow.
+- **Its reasons** are `readiness` with the `judgement` and the `day`, Readiness's own reasons as they are, and an `easier-day` for each Workout it changes: `change`, `eased`, `shortened` or `swapped`, the Workout's `sport` and `kind`, and its `minutes` after, with `from` for one shortened, and `to`, `withSport` and `withKind` for the day and Workout it swaps with; then a `trimmed` one, with the `date`, `from` and `minutes`, for each later long session building back shortens.
+  The changed Workouts carry `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the `judgement`, in place of the Option's own code.
 
 Like a Workout Option it is not part of a Version, so it needs no new engine version; a Proposal stores its changes whole.
 
@@ -654,8 +655,9 @@ The fingerprint covers it like a plan, since a stored Readiness names the engine
 `freeze-readiness.ts` froze the kind of each session beside the Wellness, from its name, so an easy run the roster runs a little hard is still easy.
 It asks on few mornings: 21 of 161 for `two-event`, about one a week, 18 for `time-crunched`, 10 for `rising` and 3 for `novice`, which has few hard or long days.
 The fingerprint covers it too.
-`golden/easier-days.spec.ts` renders into `golden/easier-days/<scenario>.txt` the Proposals each Synthetic Athlete's season would get from Readiness: each of their frozen mornings of going easier or easy only, laid 23 weeks later onto their golden plan weekday for weekday, since those mornings end the Sunday before it starts, with the easier day offered against the plan as it is, or why none.
-`two-event` gets its long runs and rides shortened and a tempo run eased, `time-crunched` a VO2max ride eased, and most low mornings fall on an easy day and get nothing.
+`golden/easier-days.spec.ts` renders into `golden/easier-days/<scenario>.txt` the Proposals each Synthetic Athlete's season would get from Readiness: each of their frozen mornings of going easier or easy only, laid whole weeks later onto their golden plan weekday for weekday, from the Monday of their first morning to the Monday the plan starts, with the easier day offered against the plan as it is, or why none, or `outside the plan` for a morning that lands past its end.
+Each Proposal is run through the checks drafting runs, and one they would refuse says so.
+`two-event` gets its long runs and a long ride shortened, one of them with two later long sessions trimmed to build back, and a hard run eased, `time-crunched` a hard ride eased, `novice` a long run shortened, and most low mornings fall on an easy day and get nothing; none needs the swap.
 Like the options file, it fails until `-u` rewrites it and a reviewer reads the diff, and it is not part of the fingerprint.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.

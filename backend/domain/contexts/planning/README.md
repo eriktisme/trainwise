@@ -107,7 +107,7 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   One that names a Workout the Version does not have, adds one outside the plan's days, or changes nothing is `not drafted`.
   So is one larger than the contract lets an Update carry, more than 100 changes or 20 reasons or a reason word over 64 characters (`too large`), since one the phone could not read would stop every Update.
   A change that reaches the Athlete's today or a day before it, in the time zone their phone last sent, or with none the day it is furthest east, is `not drafted` as well, so a Workout that may be done or matched is never rewritten (`day begun`).
-  The one exception is today while no Activity has been matched to a Workout of today, through the training context's `workoutDoneOn`, the same test that keeps today on the watch as it was done: a change may then reach today as long as today's Training Load and minutes do not grow, such as moving today's Workout to a later day or [easing it for Readiness](#easier-days), so a day the Athlete may have begun never gets harder.
+  The one exception is today while no Activity has been matched to a Workout of today, through the training context's `workoutDoneOn`, the same test that keeps today on the watch as it was done: a change may then reach today as long as the engine's `keepsTodayNoHarder` holds: today's Workouts may only leave for a later day or be replaced in place by the same session no heavier and no longer, only an easy Workout may arrive, and today's Training Load and minutes never grow, such as moving today's Workout to a later day or [easing it for Readiness](#easier-days), so a day the Athlete may have begun never gets harder.
   An Activity done today that has not synced yet is invisible to that test, so the moved Workout keeps the day it came from, as its `moved` reason, and [matching](../training/README.md#matching-activities-to-workouts) files an Activity of its Sport on that day as the moved Workout; the session done before the move counts, and the later day does not plan it twice.
 - **Approving.** `approveProposal` makes the next Version: the one it was drafted against with exactly its changes, each Week's Training Load and minutes moved by what it lost and gained.
   It approves that Version the way approving a Draft does, so a real Athlete's approval records `deliver workouts` and `match activities`, and the changed Workouts reach their watch and Hevy.
@@ -191,15 +191,21 @@ On a morning when the Athlete's [Readiness](../wellness/README.md#readiness) say
 
 - **When.** `offerEasierDay` runs right after Readiness is worked out afresh: on an Update's last page, before the Proposals are read, so the same Update carries it, and when a night arrives from a Provider.
   It never reads the stored Readiness, which may be a moment old.
-- **What.** The [Training Engine](../../engine/README.md#an-easier-day)'s `easierDay` makes each hard or long Workout of today easier by the first way that breaks no rule: made easier, shortened, or swapped with the nearest later easy Workout of its Week.
+- **What.** The [Training Engine](../../engine/README.md#an-easier-day)'s `easierDay` makes each hard or long Workout of today easier by the first way that breaks no rule: made easier, shortened, or, as a last resort, swapped with the nearest later easy Workout of its Week on a day that may hold the session.
   It is drafted with `draftProposal`, so it is checked and built back like any other.
-- **Why, in its reasons.** `readiness` with the judgement, then Readiness's own reasons with the parts that led to it, `off`, `far-off`, `held-off` and `rest-if-unwell`, then an `easier-day` for each Workout it changes, saying plainly what it was and what it becomes, so a hard or long session is never lost silently.
-  Each changed Workout's own `eased`, `shortened` or `swapped` carries `for=readiness`, so the app never says the Athlete chose it.
+- **Why, in its reasons.** `readiness` with the judgement and the day, then Readiness's own reasons with the parts that led to it, such as `off`, `far-off`, `held-off`, `felt-worse` and `rest-if-unwell`, then an `easier-day` for each Workout it changes, saying plainly what it was and what it becomes, and where a swapped session goes, and one for each later long session building back shortens, so a hard or long session is never lost silently.
+  Each changed Workout carries `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the judgement, codes a build from before them leaves out rather than saying the Athlete chose it.
   None names an illness.
 - **Today only, while nothing today is done.** It changes today, the [exception](#proposals) that lets a change reach today while no Activity has been matched to a Workout of today and today gets no harder.
-- **At most one a day.** Its ID comes from the Athlete and the day, so once drafted, whatever the answer, none is drafted again that day.
+- **A swapped session done before it synced.** A Workout swapped off today keeps today as the day it came from, as a moved one does, so an Activity there still [matches it](../training/README.md), and the easy one swapped in is not called missed.
+- **Drafted again when things change.** Its ID comes from the Athlete, the day, the Version it is drafted against and the judgement.
+  A waiting one drafted against a Version another approval has since replaced is withdrawn and drafted again.
+  When Readiness goes from go easier to easy only while the waiting one still leaves a hard Workout today, it is withdrawn and drafted once more.
+  Once the Athlete approves or declines one, none is drafted again that day.
 - **Withdrawn.** A waiting one is answered `withdrawn` once Readiness recovers, once an Activity is matched to a Workout of today, or once its day has passed, the next time Readiness is worked out; approving one after an Activity was matched is refused as `proposal moved on`, or `proposal too late` before it is withdrawn.
-- **Coach settings.** The Athlete's choice of what the Coach may prepare (#124) is not here yet, so every Athlete is offered one.
+- **Never in the way.** Most mornings are ready with nothing waiting, and return before taking the Season Plan's lock.
+  It runs in a savepoint and only logs `easier day not offered` on a failure, so it never fails the Update or the sync that called it.
+- **Coach settings.** The Athlete's choice of what the Coach may prepare (#124) is not merged yet, so every Athlete is offered one.
 
 ## Missed Workouts
 
