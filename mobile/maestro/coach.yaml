@@ -49,7 +49,9 @@ appId: dev.trainwise.app
       id: conversation-row
     timeout: 10000
 # The row reads as its title, then the day and how many messages.
-- assertVisible: '.* · 2 messages'
+- assertVisible:
+    id: conversation-row
+    text: 'How was my week\?, .* · 2 messages'
 # Something hurts opens the pain sheet, never a message.
 - tapOn:
     id: topic-pain
