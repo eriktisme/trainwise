@@ -332,7 +332,7 @@ It carries the Athlete's ID, a type and a payload of IDs and plain values, never
 ### Relaying it to the queue
 
 The jobs Worker sends every message not yet relayed to the `messages` queue, oldest first, 100 at a time, and marks them relayed in the transaction that locked them with `FOR UPDATE SKIP LOCKED`.
-A `measure activities` message goes to a queue of its own, `measuring`, since a queue hands its messages to one consumer a batch at a time, and a message an Athlete waits on, such as a new run, would otherwise wait behind seconds of measuring.
+A `measure activities` message, and a `sync wellness` message for the [background lane](domain/contexts/providers/README.md#the-request-budget), goes to a queue of its own, `measuring`, since a queue hands its messages to one consumer a batch at a time, and a message an Athlete waits on, such as a new run, would otherwise wait behind seconds of measuring.
 A `season plan inputs changed` message is sent with a delay, so a burst of changes settles before it drafts.
 A crash after sending and before the commit sends those messages again on the next run, which the next step makes harmless.
 

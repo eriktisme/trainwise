@@ -302,7 +302,7 @@ Readiness needs each morning's sleep, resting heart rate and heart-rate variabil
   A 401 marks the Connection [lost](#a-lost-connection), a 403, for a token not granted `WELLNESS:READ`, stores nothing and keeps the Connection, and a 429, a 5xx or no answer throws `RetryLater`.
 - **The budget.** Each message is one request, at most one an Athlete a night besides webhooks.
   The Import's history and the nightly run's ask through the [background lane](#the-request-budget), since nobody waits on them; a webhook's new morning asks through the lane an Athlete waits on, since Readiness reads it that morning.
-  The message's `background` says which.
+  The message's `background` says which, and a background one goes to the `measuring` queue, so its wait for the lane never holds a new run back.
   A nightly message can still cover a webhook's waiting one, and then fetches through the background lane; the nightly run is at 03:30 UTC, before most mornings' sleep arrives, so that is rare.
 
 ### A lost Connection
