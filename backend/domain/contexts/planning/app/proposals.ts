@@ -191,17 +191,26 @@ const isRunOrRide = ({ workout }: KeyedWorkout): boolean =>
   workout.kind !== 'strength' &&
   (workout.sport === 'running' || workout.sport === 'cycling')
 
+/** What asking for a run or ride today came to; only 'planned' leaves one there. */
+export type TestWorkoutToday =
+  | 'planned'
+  | 'no season plan'
+  | 'draft waiting'
+  | 'no run or ride'
+  | 'today outside the plan'
+
 /**
  * Moves the next run or ride to today and approves the Version that makes,
  * so the app's flow for the question after an Activity has a session planned
  * today, whatever the day. It skips the rules and the begun day every
  * Proposal keeps, which is why only the local API runs it. Sent again, or on
- * a day that already has one, it changes nothing.
+ * a day that already has one, it changes nothing; with a Draft waiting, it
+ * refuses rather than push the Draft aside.
  */
 export const planTestWorkoutToday = async (
   ports: ProposalPorts,
   id: string
-): Promise<'planned' | 'no season plan' | 'no run or ride'> => {
+): Promise<TestWorkoutToday> => {
   const { seasonPlans } = ports
   await seasonPlans.lock()
   const versionId = versionIdOf(id)
@@ -211,6 +220,8 @@ export const planTestWorkoutToday = async (
   const today = await ports.today()
   const keyed = keyedWorkoutsOf(current.plan).filter(isRunOrRide)
   if (keyed.some(({ workout }) => workout.date === today)) return 'planned'
+  // A Version on top would push a waiting Draft aside unseen, so the Athlete answers it first.
+  if ((await seasonPlans.newest())?.id !== current.id) return 'draft waiting'
   const next = keyed.find(({ workout }) => workout.date > today)
   if (next === undefined) return 'no run or ride'
   const changed = applyChanges(
@@ -218,7 +229,8 @@ export const planTestWorkoutToday = async (
     [{ before: next.key, after: { ...next.workout, date: today } }],
     { date: dayBefore(today), done: false }
   )
-  if (typeof changed === 'string') return 'no run or ride'
+  // Moving it skips the begun day, so the one rule left to break is today falling outside the plan's days.
+  if (typeof changed === 'string') return 'today outside the plan'
   await seasonPlans.add({
     id: versionId,
     basedOnId: current.id,
