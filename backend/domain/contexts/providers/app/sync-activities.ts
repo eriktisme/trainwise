@@ -10,6 +10,7 @@ import {
   type Asking,
   askIntervals,
 } from './ask-intervals'
+import { missedByWebhooks } from '../domain/webhook'
 import type { IntervalsActivitiesApi } from './import'
 
 export interface SyncActivitiesPorts extends AskIntervalsPorts {
@@ -76,6 +77,16 @@ export const syncActivity = async (
   return { outcome: 'synced' }
 }
 
+export interface CatchUpPorts extends SyncActivitiesPorts {
+  /** When TrainWise last received a webhook about any Athlete's Activity, or null when none is kept. */
+  readonly lastActivityWebhookAt: () => Promise<Date | null>
+}
+
+/** What became of the nightly pass, with how many Activities came without the webhook Intervals.icu should have sent. */
+export type CatchingUp =
+  | { readonly outcome: 'synced'; readonly missedByWebhooks: number }
+  | Exclude<SyncingActivities, { readonly outcome: 'synced' }>
+
 /** How far back the nightly pass looks, in days: past any webhook Intervals.icu gave up retrying. */
 export const CATCH_UP_DAYS = 14
 
@@ -87,8 +98,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * Activity keeps its place, so the phone is sent only what changed.
  */
 export const catchUpActivities = async (
-  ports: SyncActivitiesPorts
-): Promise<SyncingActivities> => {
+  ports: CatchUpPorts
+): Promise<CatchingUp> => {
   // A day early, since Intervals.icu reads it as the Athlete's local date.
   const oldest = new Date(ports.now() - (CATCH_UP_DAYS + 1) * DAY_MS)
     .toISOString()
@@ -116,5 +127,16 @@ export const catchUpActivities = async (
     ...sorted(asked.value),
     notRemovedAfter,
   })
-  return { outcome: 'synced' }
+  const lastWebhook = await ports.lastActivityWebhookAt()
+  // Intervals.icu sends no webhook for what it had before the Connection.
+  const since = new Date(
+    Math.max(
+      lastWebhook?.getTime() ?? 0,
+      asked.connection.connectedAt.getTime()
+    )
+  )
+  return {
+    outcome: 'synced',
+    missedByWebhooks: missedByWebhooks(asked.value, since, ports.now()),
+  }
 }

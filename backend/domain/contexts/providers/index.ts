@@ -18,7 +18,7 @@ import {
   updatePositionOf,
 } from '@/domain/contexts/training'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
-import { messageIdFor, recordMessage } from '@/domain/outbox'
+import { lastRecordedOf, messageIdFor, recordMessage } from '@/domain/outbox'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   connections as connectionsTable,
@@ -99,7 +99,7 @@ export type { DeliveringToHevy } from './app/deliver-hevy'
 export type { SyncingHevy } from './app/sync-hevy'
 export type { Disconnecting, Revocation } from './app/disconnect'
 export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
-export type { SyncingActivities } from './app/sync-activities'
+export type { CatchingUp, SyncingActivities } from './app/sync-activities'
 export type { MeasuringActivities } from './app/measure-activities'
 export type { DeliveringWorkouts } from './app/deliver-workouts'
 export type {
@@ -493,14 +493,22 @@ export const measureIntervalsActivities = async (
     },
   })
 
-/** The nightly pass for one real Athlete: every recent Activity a webhook missed, such as one that never came. */
+/**
+ * The nightly pass for one real Athlete: every recent Activity a webhook
+ * missed, such as one that never came, and how many came after the last
+ * webhook TrainWise received about anyone's Activity, which says webhooks stopped.
+ */
 export const catchUpIntervalsActivities = async (
   connection: JobsConnection,
   athleteId: string,
   settings: ImportSettings,
   budget: RequestBudget
 ) =>
-  catchUpActivities(await syncingPorts(connection, athleteId, settings, budget))
+  catchUpActivities({
+    ...(await syncingPorts(connection, athleteId, settings, budget)),
+    // Only a webhook records a sync activity message.
+    lastActivityWebhookAt: () => lastRecordedOf(connection, 'sync activity'),
+  })
 
 /**
  * Checks a real Athlete's Connection still works, as Intervals.icu's

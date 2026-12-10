@@ -173,7 +173,10 @@ export const addFakeActivities = (
   athleteOf: (token: string) => string | undefined
 ): void => {
   const isLive = (token: string) => athleteOf(token) !== undefined
-  let history: ReturnType<typeof fakeHistory> | undefined
+  // Only an upload says when Intervals.icu got it, so the made-up history never looks missed by webhooks.
+  let history:
+    | (ReturnType<typeof fakeHistory>[number] & { created?: string })[]
+    | undefined
   let failure: Failure | undefined
   let holding = false
   // How many requests to answer before holding the next.
@@ -342,6 +345,7 @@ export const addFakeActivities = (
       type = 'Run',
       name,
       startedAt,
+      createdAt,
       moving = 2400,
       intervals,
       watts,
@@ -351,6 +355,8 @@ export const addFakeActivities = (
       name?: string
       /** When it started, as an ISO 8601 time; now when left out. */
       startedAt?: string
+      /** When Intervals.icu got it, as an ISO 8601 time; now when left out. */
+      createdAt?: string
       moving?: number
       /** The parts Intervals.icu told apart, as its API sends them. */
       intervals?: readonly Record<string, string | number>[]
@@ -370,6 +376,7 @@ export const addFakeActivities = (
         distance: moving * 3.1,
         average_heartrate: 144,
         icu_training_load: 52,
+        created: createdAt ?? new Date().toISOString(),
         local: localTime(start),
         ...(intervals === undefined ? {} : { icu_intervals: intervals }),
         ...(watts === undefined ? {} : { icu_average_watts: watts }),

@@ -1,6 +1,8 @@
 import { v5 as uuidv5 } from 'uuid'
 import { z } from 'zod'
 
+import { type IntervalsActivity, isStravaStub } from './import'
+
 const Id = z.union([z.string().min(1), z.number()]).transform(String)
 
 // Loose on purpose: a field Intervals.icu adds, or one it leaves out, must not refuse the webhook.
@@ -103,3 +105,23 @@ export const webhookMessageName = (
   event.timestamp === null
     ? `intervals-webhook:${athleteId}:${event.fingerprint}`
     : `intervals-webhook:${athleteId}:${event.type}:${event.activityId ?? ''}:${event.timestamp}`
+
+/** How long Intervals.icu gets to deliver an Activity's webhook, retries included, before one that never came counts as missed. */
+export const WEBHOOK_GRACE_MS = 3 * 60 * 60 * 1000
+
+/*
+ * How many listed Activities Intervals.icu got after `since`, the later of
+ * the last Activity webhook and the Connection, and more than
+ * WEBHOOK_GRACE_MS before `now`, which each should have sent a webhook for.
+ * An Athlete who did not train has none, and Strava sends no webhook at all.
+ */
+export const missedByWebhooks = (
+  listed: readonly IntervalsActivity[],
+  since: Date,
+  now: number
+): number =>
+  listed.filter((activity) => {
+    if (isStravaStub(activity) || activity.created === undefined) return false
+    const created = new Date(activity.created).getTime()
+    return created > since.getTime() && created < now - WEBHOOK_GRACE_MS
+  }).length

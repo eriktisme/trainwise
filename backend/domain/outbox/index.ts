@@ -6,6 +6,7 @@ import {
   inArray,
   isNull,
   lt,
+  max,
   notExists,
   sql,
 } from 'drizzle-orm'
@@ -115,6 +116,19 @@ export const whenRecorded = (
       )
       .limit(1)
     return { recordedAt: own.createdAt, hasLater: later !== undefined }
+  })
+
+/** When the newest message of a type kept was recorded, for any Athlete, by the database's clock; null when none is kept. */
+export const lastRecordedOf = (
+  connection: AnyConnection,
+  type: MessageType
+): Promise<Date | null> =>
+  connection.asRelay(async (tx) => {
+    const [newest] = await tx
+      .select({ at: max(messages.createdAt) })
+      .from(messages)
+      .where(eq(messages.type, type))
+    return newest?.at ?? null
   })
 
 /**

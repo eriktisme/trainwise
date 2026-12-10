@@ -43,6 +43,8 @@ export interface IntervalsActivity {
   readonly total_elevation_gain?: number
   /** The device that recorded it, such as "Garmin Forerunner 965". */
   readonly device_name?: string
+  /** When Intervals.icu got it, such as from the watch, which is when it sends its webhook. */
+  readonly created?: string
   /** STRAVA for an Activity Intervals.icu got from Strava, which its API lists as an empty stub. */
   readonly source?: string
   readonly _note?: string
@@ -76,6 +78,7 @@ export const INTERVALS_ACTIVITY_FIELDS: readonly (keyof IntervalsActivity)[] = [
   'icu_training_load',
   'total_elevation_gain',
   'device_name',
+  'created',
   'source',
 ]
 
@@ -134,7 +137,7 @@ const localDayOf = (local: string | undefined): string | null =>
     : null
 
 // Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require.
-const isStravaStub = (listed: IntervalsActivity): boolean =>
+export const isStravaStub = (listed: IntervalsActivity): boolean =>
   listed.source === 'STRAVA' || Object.hasOwn(listed, '_note')
 
 /**

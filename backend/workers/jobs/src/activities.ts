@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/cloudflare'
+
 import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
   askForMeasuring,
@@ -19,6 +21,8 @@ import {
   type QueuedMessage,
   recordMessage,
 } from '@/domain/outbox'
+import { log } from '@/domain/platform/log'
+import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
 import { RetryLater } from './retry'
 
@@ -83,6 +87,14 @@ const askForMeasuringAfter = async (
   )
 }
 
+/** Reported to Sentry, which opens one issue for every report and emails it, since a silent webhook throws nothing. */
+class IntervalsWebhooksSilent extends Error {
+  constructor() {
+    super('IntervalsWebhooksSilent')
+    this.name = 'IntervalsWebhooksSilent'
+  }
+}
+
 /*
  * The nightly pass for one Athlete, which fetches whatever a webhook missed,
  * then asks for anything not yet measured, which is how Activities stored
@@ -102,7 +114,24 @@ export const deliverCatchUp = async (
   )
   if (syncing.outcome === 'synced')
     await askForMeasuringAfter(connection, message)
-  return handledAfter(connection, message, syncing)
+  const delivered = await handledAfter(connection, message, syncing)
+  // Once per catch-up, so a second delivery reports nothing new.
+  if (
+    syncing.outcome === 'synced' &&
+    syncing.missedByWebhooks > 0 &&
+    delivered.delivered === 'handled'
+  ) {
+    log({
+      service: 'jobs',
+      event: 'activities missed by webhooks',
+      messageId: message.id,
+      count: syncing.missedByWebhooks,
+    })
+    Sentry.captureException(new IntervalsWebhooksSilent(), {
+      contexts: { [ROUTE_CONTEXT]: { pattern: 'nightly catch-up' } },
+    })
+  }
+  return delivered
 }
 
 /*

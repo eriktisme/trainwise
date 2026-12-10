@@ -209,6 +209,9 @@ sequenceDiagram
   `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_ANALYZED` and `ACTIVITY_DELETED` record `sync activity`, `SPORT_SETTINGS_UPDATED` records `sync thresholds`, as [Thresholds and Zones](#thresholds-and-zones) describes, and `APP_SCOPE_CHANGED` records `check intervals access`, as [A lost Connection](#a-lost-connection) describes.
   Any other type is answered and ignored.
 - **At the edge.** The path is served without a session, and left out of the edge's rate limit by IP, since Intervals.icu may send many webhooks from one address, as [At the edge](../../../README.md#at-the-edge) describes.
+- **Checking the settings.** When webhooks stop arriving, as [Noticing silent webhooks](#noticing-silent-webhooks) reports, open your Intervals.icu settings, find TrainWise under your apps, and open Manage App.
+  The Webhook URL must be `https://api.trainwise.dev/providers/intervals/webhook`, the Webhook Authorization Header must match the `INTERVALS_WEBHOOK_SECRET` the API was deployed with, and the six types [`first_deploy.md`](../../../first_deploy.md#5-intervalsicu-the-oauth-app) lists must be ticked.
+  A 401 in the API's logs for the webhook path means the header differs; no request at all means the URL or the ticks are wrong, or Intervals.icu is not sending.
 
 ### Syncing Activities
 
@@ -234,6 +237,17 @@ Its handler lists the Athlete's Activities of the last 14 days at Intervals.icu,
 One TrainWise cannot keep, such as a type changed to a swim, is removed, as a webhook does.
 It also gives a place in the Update to any row a Worker on older code wrote without one.
 It does not look for deletions: a missed `ACTIVITY_DELETED` leaves the Activity until a later webhook names it.
+
+#### Noticing silent webhooks
+
+The catch-up hides a webhook outage from the Athlete only partly: a ride arrives up to a day late, and nothing in TrainWise fails, so nothing reports it.
+So the catch-up also counts the Activities it listed that a webhook should already have announced, through `missedByWebhooks`: those Intervals.icu got, by their `created` time, after the last webhook about any Athlete's Activity and after the Connection was made, and more than 3 hours before the catch-up, so a webhook Intervals.icu is still retrying does not count.
+The last webhook is the newest `sync activity` message the outbox keeps, since only a webhook records one, and the outbox keeps them for 14 days.
+An Athlete who did not train has nothing new to count, and an Activity from Strava never counts, since Intervals.icu sends no webhook for one.
+
+When the count is above zero, the jobs Worker logs `activities missed by webhooks` with the count, and reports an `IntervalsWebhooksSilent` error to Sentry, from the route `nightly catch-up`, once per Athlete and night.
+Sentry gathers every report into one issue, whose alert reaches a person by email, as [`first_deploy.md`](../../../first_deploy.md#8-sentry-optional) describes.
+An Activity uploaded long after it was recorded, such as from a watch that synced days later, is judged by when Intervals.icu got it, so it counts only if its own webhook never came.
 
 ### Measuring Activities
 

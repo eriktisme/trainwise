@@ -30,6 +30,10 @@ const ListedActivity = z.object({
     .string()
     .nullish()
     .transform((v) => v ?? undefined),
+  created: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? undefined),
   source: z.string().optional(),
   _note: z.string().optional(),
 })
