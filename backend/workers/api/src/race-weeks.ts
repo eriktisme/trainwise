@@ -1,0 +1,49 @@
+import { RaceWeek as PhoneRaceWeek } from '@repo/contracts'
+
+import { type KeyedRaceWeek, workoutIdOf } from '@/domain/contexts/planning'
+import { log } from '@/domain/platform/log'
+
+/** Each Race Week as the phone keeps it, its Taper's Workouts named by their IDs. */
+export const raceWeeksForPhone = (
+  weeks: readonly KeyedRaceWeek[],
+  athleteId: string
+): PhoneRaceWeek[] =>
+  weeks.flatMap((week) => {
+    const parsed = PhoneRaceWeek.safeParse({
+      date: week.date,
+      daysToGo: week.daysToGo,
+      expectedMinutes: week.expectedMinutes,
+      pacing: week.pacing.map((pacing) =>
+        pacing.sport === 'running'
+          ? { ...pacing, zone: pacing.zone?.number ?? null, hours: [] }
+          : {
+              sport: pacing.sport,
+              target: pacing.target,
+              by: pacing.by,
+              finishSeconds: pacing.finishSeconds,
+              secondsPerKm: null,
+              heartRate: null,
+              zone: null,
+              splits: [],
+              hours: pacing.hours.map(({ power, heartRate, zone }) => ({
+                power,
+                heartRate,
+                zone: zone?.number ?? null,
+              })),
+            }
+      ),
+      taper: week.taper.map((key) => workoutIdOf(athleteId, key)),
+      fuelling: week.fuelling,
+    })
+    if (parsed.success) return [parsed.data]
+    // One the phone could not read would stop every Update it is in, so it is never sent.
+    log({
+      service: 'api',
+      event: 'race week not sent',
+      reason: parsed.error.issues
+        .slice(0, 3)
+        .map(({ path }) => path.join('.'))
+        .join(' '),
+    })
+    return []
+  })

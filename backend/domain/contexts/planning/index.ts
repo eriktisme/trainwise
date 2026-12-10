@@ -40,6 +40,7 @@ import * as proposalCases from './app/proposals'
 import type { ProposalDrafted } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
 import * as thresholdProposalCases from './app/threshold-proposals'
+import * as raceWeekCases from './app/race-weeks'
 import * as workoutOptionCases from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
 import { planInputOf } from './adapters/plan-input'
@@ -89,6 +90,7 @@ export const todayOf = async (athlete: AthleteScope): Promise<string> =>
 export type { WaitingProposal } from './app/proposals'
 export type { ThresholdProposal } from './domain/threshold-proposal'
 export type { KeyedOption, OptionsOfWorkout } from './app/workout-options'
+export type { KeyedRaceWeek } from './app/race-weeks'
 export {
   currentSeasonPlanOf,
   type SeasonPlansNow,
@@ -181,6 +183,13 @@ export const draftProposal = (
  */
 export const workoutOptionsOf = (athlete: AthleteScope) =>
   workoutOptionCases.workoutOptions(proposalPortsFor(athlete))
+
+/**
+ * The Race Week of each A or B Goal Event of the current Season Plan, from
+ * 7 days before it, as an Update carries them.
+ */
+export const raceWeeksOf = (athlete: AthleteScope) =>
+  raceWeekCases.raceWeeksNow(proposalPortsFor(athlete))
 
 const thresholdProposalPortsFor = (
   athlete: AthleteScope

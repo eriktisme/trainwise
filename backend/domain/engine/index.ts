@@ -26,6 +26,20 @@ export {
   painEasings,
 } from './pain'
 export { planSeason } from './plan-season'
+export {
+  type FuellingCode,
+  type FuellingStep,
+  type FuellingWhen,
+  type HourCap,
+  type Pacing,
+  type PacingBasis,
+  RACE_WEEK_DAYS,
+  type RaceWeek,
+  raceWeeks,
+  type RidePacing,
+  type RunPacing,
+  type Split,
+} from './race-week'
 export { renderPlan } from './render'
 export {
   AGREEING_DAYS,

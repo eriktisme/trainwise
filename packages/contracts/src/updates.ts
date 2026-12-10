@@ -10,6 +10,7 @@ import { Interruption } from './interruptions'
 import { MissedWorkout } from './matches'
 import { PainReport } from './pain'
 import { Proposal } from './proposals'
+import { RaceWeek } from './race-weeks'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
 import { ThresholdProposal, Thresholds } from './thresholds'
@@ -93,6 +94,13 @@ export const UpdatePage = z.object({
    * an older API, which leave what the phone has.
    */
   thresholdProposals: z.array(ThresholdProposal).max(4).optional(),
+  /**
+   * The Race Week of each A or B Goal Event from 7 days before it to the day
+   * itself, whole on an Update's last page, so one past simply stops
+   * arriving; absent from other pages and from an older API, which leave
+   * what the phone has.
+   */
+  raceWeeks: z.array(RaceWeek).max(10).optional(),
   /**
    * The Pain Reports of the last four weeks, whole on every page, so the
    * phone says what to do about new pain with the stricter rule of any

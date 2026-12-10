@@ -65,6 +65,7 @@ import {
 import {
   goalEventsOf,
   proposalsOf,
+  raceWeeksOf,
   recentPainReportsOf,
   seasonPlansOf,
   thresholdProposalsOf,
@@ -98,6 +99,7 @@ import { commandHandlersFor } from './commands'
 import { proposalsForPhone, seasonPlansForPhone } from './season-plans'
 import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
+import { raceWeeksForPhone } from './race-weeks'
 import { workoutOptionsForPhone } from './workout-options'
 
 const SERVICE = 'api'
@@ -420,6 +422,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     proposals,
     painReports,
     workoutOptions,
+    raceWeeks,
     thresholdProposals,
     coachTurns,
     athleteId,
@@ -462,6 +465,8 @@ v1.get('/updates', updatesBudget, async (c) => {
       painReports: await recentPainReportsOf(scope),
       // Checking every option costs CPU, so only an Update's last page carries them.
       workoutOptions: page.hasMore ? null : await workoutOptionsOf(scope),
+      // Worked out from the Athlete's inputs, as the options are, so only the last page carries them.
+      raceWeeks: page.hasMore ? null : await raceWeeksOf(scope),
       // Evidence still arrives while an Import runs, so only the last page carries them.
       thresholdProposals: page.hasMore
         ? null
@@ -552,6 +557,9 @@ v1.get('/updates', updatesBudget, async (c) => {
         : {
             workoutOptions: workoutOptionsForPhone(workoutOptions, athleteId),
           }),
+      ...(raceWeeks === null
+        ? {}
+        : { raceWeeks: raceWeeksForPhone(raceWeeks, athleteId) }),
       ...(thresholdProposals === null
         ? {}
         : {

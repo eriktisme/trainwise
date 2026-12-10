@@ -131,6 +131,7 @@ export {
   Zone,
   ZoneChange,
 } from './thresholds'
+export { FuellingStep, Pacing, RaceWeek } from './race-weeks'
 export { TIME_ZONE_HEADER, UpdatePage } from './updates'
 export {
   ChooseWorkoutOption,

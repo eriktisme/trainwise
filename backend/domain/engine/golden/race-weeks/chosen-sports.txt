@@ -1,0 +1,44 @@
+Race Week of 0193a5d0-0000-7000-8000-000000000001, A running on 2027-06-06, seen from 2027-05-30, 7 days to go, about 45 min
+  Pacing minimum, target-time: 4:30/km Z4, finish 45:00
+    splits 5 km 22:30, 10 km 45:00
+  Pacing stretch, target-time: 4:18/km Z4, finish 43:00
+    splits 5 km 21:30, 10 km 43:00
+  Taper
+    Sun 2027-05-30  running  long-run              90' load  69  90' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000001), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1 target=333), long-capped(most=90 goalEvent=0193a5d0-0000-7000-8000-000000000001)]
+    Tue 2027-06-01  running  vo2max-run            46' load  48  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 4x(3' vo2max 3:50-4:08/km 174-184 bpm Z6 / 3' recovery 5:31-6:04/km 122-139 bpm Z1) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000001), opener(goalEvent=0193a5d0-0000-7000-8000-000000000001 days=5), preferred-day(weekday=tuesday), hard-days-apart(days=2), intensity(intensity=vo2max zone=6 by=pace), intervals-grow(repeats=4 workMinutes=3 progress=0)]
+    Wed 2027-06-02  running  easy-run              45' load  35  45' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=wednesday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.55 target=183)]
+    Thu 2027-06-03  cycling  endurance-ride        90' load  69  90' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=power), week-load(share=0.55 target=183)]
+    Fri 2027-06-04  running  easy-run              45' load  35  45' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=friday), around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000001 days=-2), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.55 target=183)]
+  Fuelling
+    evening-before meal-evening-before
+    morning breakfast(hoursBefore=3)
+    morning drink-before
+    morning nothing-new
+    after recover-after
+Race Week of 0193a5d0-0000-7000-8000-000000000002, B cycling on 2027-08-15, seen from 2027-08-08, 7 days to go, about 432 min
+  Pacing minimum, finishing: about 7:12:00
+    hour 1: at most 160 W 135 bpm Z1
+    hour 2: at most 174 W 140 bpm Z2
+    hour 3: at most 189 W 143 bpm Z2
+    hour 4: at most 189 W 143 bpm Z2
+    hour 5: at most 189 W 143 bpm Z2
+    hour 6: at most 189 W 143 bpm Z2
+    hour 7: at most 189 W 143 bpm Z2
+    hour 8: at most 189 W 143 bpm Z2
+  Taper
+    Sun 2027-08-08  running  long-run              70' load  54  70' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000002), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1 target=397)]
+    Tue 2027-08-10  cycling  threshold-ride        46' load  48  wu 15' endurance 162-218 W 137-150 bpm Z2 | 2x(8' threshold 276-305 W 161-169 bpm Z4 / 5' recovery 131-160 W 118-135 bpm Z1) | cd 10' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000002), opener(goalEvent=0193a5d0-0000-7000-8000-000000000002 days=5), preferred-day(weekday=tuesday), hard-days-apart(days=2), intensity(intensity=threshold zone=4 by=power), intervals-grow(repeats=2 workMinutes=8 progress=0)]
+    Wed 2027-08-11  cycling  endurance-ride        55' load  42  55' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000002), easy-session, preferred-day(weekday=wednesday), intensity(intensity=endurance zone=2 by=power), week-load(share=0.55 target=218)]
+    Thu 2027-08-12  cycling  endurance-ride        55' load  42  55' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000002), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=power), week-load(share=0.55 target=218)]
+    Fri 2027-08-13  running  easy-run              55' load  42  55' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000002), easy-session, preferred-day(weekday=friday), around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000002 days=-2), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.55 target=218)]
+    Sat 2027-08-14  running  easy-run              40' load  31  40' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000002), easy-session, preferred-day(weekday=saturday), around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000002 days=-1), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.55 target=218)]
+  Fuelling
+    days-before carbohydrate-days-before(days=2)
+    evening-before meal-evening-before
+    morning breakfast(hoursBefore=3)
+    morning drink-before
+    morning nothing-new
+    during carbohydrate-during(gramsLow=60 gramsHigh=90 everyMinutes=20)
+    during drink-during(millilitresLow=400 millilitresHigh=800)
+    during electrolytes
+    after recover-after
