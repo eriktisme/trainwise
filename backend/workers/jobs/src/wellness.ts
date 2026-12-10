@@ -21,19 +21,24 @@ import { RetryLater } from './retry'
  * Brings the Athlete's wellness of the days the message names in from
  * Intervals.icu. A later message for as many days covers this one, so a
  * burst of webhooks costs one request, while the Import's history is never
- * covered by a webhook's two weeks. Storing the same days twice changes
+ * covered by a webhook's two weeks. The Import's history and the nightly
+ * pass take the budget's background lane, since nobody waits on either;
+ * a webhook's new morning does not, since Readiness waits on it. Storing the same days twice changes
  * nothing, so a second delivery that gets this far does no harm.
  */
 export const deliverSyncWellness = async (
   connection: JobsConnection,
   settings: ImportSettings,
-  budget: RequestBudget,
+  budgets: {
+    readonly waitedOn: RequestBudget
+    readonly background: RequestBudget
+  },
   message: QueuedMessage
 ): Promise<{
   readonly delivered: 'handled' | 'duplicate'
   readonly outcome: string
 }> => {
-  const { days } = message.payload
+  const { days, background } = message.payload
   if (typeof days !== 'number' || !Number.isInteger(days) || days < 1)
     throw new Error('A sync wellness message names no days.')
   if (await hasLaterAbout(connection, message, 'days'))
@@ -46,7 +51,7 @@ export const deliverSyncWellness = async (
     message.athleteId,
     days,
     settings,
-    budget
+    background === true ? budgets.background : budgets.waitedOn
   )
   if (syncing.outcome === 'unavailable')
     throw new RetryLater('IntervalsUnavailable', syncing.retryAfterSeconds)
@@ -73,7 +78,7 @@ export const askForWellnessCatchUps = async (
     const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
       askForWellness(
         { ...athlete, relayAfterCommit: () => {} },
-        RECENT_WELLNESS_DAYS,
+        { days: RECENT_WELLNESS_DAYS, background: true },
         messageIdFor(`catch-up-wellness:${athleteId}:${day}`)
       ).then(() => true)
     )

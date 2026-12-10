@@ -183,22 +183,26 @@ export const askForMeasuring = async (
   })
 }
 
-/** A message's payload asking for the Athlete's wellness of the last `days` days. */
-export type WellnessAsked = { readonly days: number }
+/**
+ * A message's payload asking for the Athlete's wellness of the last `days`
+ * days, through the request budget's background lane when nobody waits on it.
+ */
+export type WellnessAsked = {
+  readonly days: number
+  readonly background: boolean
+}
 
 /*
- * Asks for the Athlete's wellness of the last `days` days to be brought in
- * from Intervals.icu, once this transaction commits. A later message for as
- * many days covers every earlier one still waiting, so a burst costs one
- * request.
+ * Asks for the Athlete's wellness to be brought in from Intervals.icu, once
+ * this transaction commits. A later message for as many days covers every
+ * earlier one still waiting, so a burst costs one request.
  */
 export const askForWellness = async (
   athlete: AthleteScope,
-  days: number,
+  payload: WellnessAsked,
   /** From messageIdFor, when asking again must record nothing new. */
   id?: string
 ): Promise<void> => {
-  const payload: WellnessAsked = { days }
   await recordMessage(athlete, {
     type: 'sync wellness',
     payload,
@@ -395,7 +399,7 @@ const measuredOnceDone = (
     await askForMeasuring(athlete)
     await askForWellness(
       athlete,
-      WELLNESS_HISTORY_DAYS,
+      { days: WELLNESS_HISTORY_DAYS, background: true },
       messageIdFor(
         `wellness-history:${athlete.athleteId}:${connectedAt.toISOString()}`
       )
@@ -648,7 +652,10 @@ export const receiveIntervalsWebhook = async (
               work.type === 'sync activity'
                 ? { activityId: work.activityId }
                 : work.type === 'sync wellness'
-                  ? ({ days: RECENT_WELLNESS_DAYS } satisfies WellnessAsked)
+                  ? ({
+                      days: RECENT_WELLNESS_DAYS,
+                      background: false,
+                    } satisfies WellnessAsked)
                   : {},
             id: messageIdFor(webhookMessageName(athleteId, event)),
           }

@@ -98,8 +98,8 @@ const intervalsBudget = (env: JobsEnv): RequestBudget => {
   }
 }
 
-// The same budget's background lane, for measuring, which nobody waits on.
-const measuringBudget = (env: JobsEnv): BackgroundBudget => {
+// The same budget's background lane, for measuring and wellness history, which nobody waits on.
+const backgroundBudget = (env: JobsEnv): BackgroundBudget => {
   const budget = env.INTERVALS_BUDGET.getByName('intervals')
   return {
     reserve: (longestWaitMs) => budget.reserveBackground(longestWaitMs),
@@ -219,14 +219,14 @@ const deliveriesOf = (
     deliverMeasureActivities(
       connection,
       importSettings(env),
-      measuringBudget(env),
+      backgroundBudget(env),
       message
     ),
   'sync wellness': (connection, message) =>
     deliverSyncWellness(
       connection,
       importSettings(env),
-      intervalsBudget(env),
+      { waitedOn: intervalsBudget(env), background: backgroundBudget(env) },
       message
     ),
   'workout missed': (connection, message) =>

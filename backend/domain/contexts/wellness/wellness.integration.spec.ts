@@ -86,14 +86,14 @@ describe("an Athlete's Wellness", () => {
     const seen = await as('user_wellness_second', async (athlete) => ({
       read: await wellnessOf(athlete, WEEK),
       // None of these filters by athlete: they are the buggy ones row-level security exists for.
-      unfiltered: await athlete.tx.execute(
-        sql`select * from wellness.measures`
+      unfiltered: await athlete.tx.execute<{ day: string }>(
+        sql`select day from wellness.measures`
       ),
-      changed: await athlete.tx.execute(
-        sql`update wellness.measures set value = 99 returning 1`
+      changed: await athlete.tx.execute<{ one: number }>(
+        sql`update wellness.measures set value = 99 returning 1 as one`
       ),
-      removed: await athlete.tx.execute(
-        sql`delete from wellness.measures returning 1`
+      removed: await athlete.tx.execute<{ one: number }>(
+        sql`delete from wellness.measures returning 1 as one`
       ),
     }))
     const added = as('user_wellness_second', (athlete) =>

@@ -119,7 +119,7 @@ A Workflow's own timer, not a held request, does the waiting, so a waiting Impor
 When Intervals.icu still answers 429, the Import waits as long as its `Retry-After` says, a minute when it says nothing, and tells the budget, which holds every other Import back as long.
 One Athlete's Import takes about a request per 500 Activities, so the daily figure allows hundreds of Imports a day.
 
-[Measuring](#measuring-activities) asks through a lane of its own, the background lane, since nobody waits on it, while an Athlete waits on an Import, a Sync or a Delivery:
+[Measuring](#measuring-activities), and [wellness](#wellness) the Import's history and the nightly run ask for, ask through a lane of their own, the background lane, since nobody waits on them, while an Athlete waits on an Import, a Sync or a Delivery:
 
 - **Last in line.** A background request is given a time only after every request already reserved for the work an Athlete waits on, and that work never counts a background request when it spaces its own, so measuring never pushes an Import's page later.
 - **Its own pace.** The background lane sends at most 2 a second, on top of the 5, so the two together stay well under Intervals.icu's 10.
@@ -300,8 +300,10 @@ Readiness needs each morning's sleep, resting heart rate and heart-rate variabil
   The app's management page must have it ticked for Intervals.icu to send it.
 - **Acting for the Athlete.** It runs as [a Sync of Activities](#syncing-activities) does, through `askIntervals` and `IntervalsBudget` with no transaction open, and writes in a short transaction as the Athlete that holds the Connection and writes only if it is still the one the request was sent for.
   A 401 marks the Connection [lost](#a-lost-connection), a 403, for a token not granted `WELLNESS:READ`, stores nothing and keeps the Connection, and a 429, a 5xx or no answer throws `RetryLater`.
-- **The budget.** Each message is one request from the same budget as an Import, at most one an Athlete a night besides webhooks.
-  Wellness no Athlete is waiting on would suit the background lane that measuring is moving to, once that lane exists.
+- **The budget.** Each message is one request, at most one an Athlete a night besides webhooks.
+  The Import's history and the nightly run's ask through the [background lane](#the-request-budget), since nobody waits on them; a webhook's new morning asks through the lane an Athlete waits on, since Readiness reads it that morning.
+  The message's `background` says which.
+  A nightly message can still cover a webhook's waiting one, and then fetches through the background lane; the nightly run is at 03:30 UTC, before most mornings' sleep arrives, so that is rare.
 
 ### A lost Connection
 
