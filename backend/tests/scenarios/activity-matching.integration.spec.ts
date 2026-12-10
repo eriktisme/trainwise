@@ -189,11 +189,12 @@ describe('an Activity the watch synced', () => {
 
     const nightly = (athlete: string) =>
       `select 1 from outbox.messages where id = '${messageIdFor(`match-activities:${athlete}:${today()}`)}'`
+    // One message per Athlete, each recorded on its own, so each is waited for.
     await waitForRows(
       ownerUrl,
       nightly(draft.athlete_id),
       (rows) => rows.length === 1
     )
-    expect(await asOwner(ownerUrl, nightly(athleteId))).toHaveLength(1)
+    await waitForRows(ownerUrl, nightly(athleteId), (rows) => rows.length === 1)
   })
 })

@@ -168,9 +168,10 @@ describe("Intervals.icu's webhooks", () => {
       changed.cursor
     )
 
-    expect(changed.activities.changed).toMatchObject([
-      { id, name: 'Renamed run' },
-    ])
+    // Only this Activity: measuring may change the imported ones on the same page.
+    expect(
+      changed.activities.changed.filter((activity) => activity.id === id)
+    ).toMatchObject([{ id, name: 'Renamed run' }])
     expect(removed.activities).toEqual({ changed: [], removed: [id] })
   })
 
