@@ -1,3 +1,5 @@
+import { isNotNull } from 'drizzle-orm'
+
 import { readSeasonPlans } from '@/plan/rows'
 import { addDays, dateOf, dayOf } from '@/plan/days'
 import { weeksOf } from '@/plan/week'
@@ -20,8 +22,10 @@ export const REMINDER_DAYS = 7
 
 /**
  * The daily reminders to schedule from now: one on each of the next days
- * the current Season Plan has a Workout, at the Athlete's time, or when
- * their quiet hours end if it falls in them; none while the reminder is off.
+ * the current Season Plan has a Workout not yet done, at the Athlete's
+ * time, or when their quiet hours end if it falls in them. A reminder never
+ * moves to another day, so one whose quiet hours end the next day is left
+ * out; none while the reminder is off.
  */
 export const remindersOf = (db: PhoneDatabase, now: Date): Reminder[] => {
   const settings = readCoachSettings(db)
@@ -37,12 +41,25 @@ export const remindersOf = (db: PhoneDatabase, now: Date): Reminder[] => {
       .all()
       .map(({ id, name }) => [id, name])
   )
+  const done = new Set(
+    db
+      .select({ workoutId: schema.activities.workoutId })
+      .from(schema.activities)
+      .where(isNotNull(schema.activities.workoutId))
+      .all()
+      .map(({ workoutId }) => workoutId)
+  )
   const today = dayOf(now)
   return Array.from({ length: REMINDER_DAYS }, (_, at) => addDays(today, at))
     .flatMap((day) => {
-      const planned = workouts.filter((workout) => workout.date === day)
+      const planned = workouts.filter(
+        (workout) =>
+          workout.date === day &&
+          (workout.id === undefined || !done.has(workout.id))
+      )
       const [first] = planned
-      if (first === undefined) return []
+      const at = afterQuiet(settings, atClock(dateOf(day), settings.reminderAt))
+      if (first === undefined || dayOf(at) !== day) return []
       const titles = planned.map((workout) =>
         workoutTitle(
           workout,
@@ -53,7 +70,7 @@ export const remindersOf = (db: PhoneDatabase, now: Date): Reminder[] => {
       )
       return [
         {
-          at: afterQuiet(settings, atClock(dateOf(day), settings.reminderAt)),
+          at,
           title: `Today: ${titles.join(' and ')}`,
           body:
             planned.length === 1

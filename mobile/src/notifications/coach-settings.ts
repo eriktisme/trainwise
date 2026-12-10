@@ -53,7 +53,7 @@ export const isQuiet = (settings: CoachSettings, at: Date): boolean => {
   return from < until ? now >= from && now < until : now >= from || now < until
 }
 
-/** `at`, or when the quiet hours it falls in end. */
+/** `at`, or when the quiet hours it falls in end, which may be the next day. */
 export const afterQuiet = (settings: CoachSettings, at: Date): Date => {
   if (!isQuiet(settings, at)) return at
   const end = atClock(at, settings.quietUntil)
@@ -64,3 +64,7 @@ export const afterQuiet = (settings: CoachSettings, at: Date): Date => {
         settings.quietUntil
       )
 }
+
+/** When quiet hours hold a Notification due now until, or null when it may come now. */
+export const heldUntil = (settings: CoachSettings, now: Date): Date | null =>
+  isQuiet(settings, now) ? afterQuiet(settings, now) : null

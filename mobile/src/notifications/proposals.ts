@@ -10,7 +10,7 @@ import {
 } from '@/thresholds/proposals'
 import type { PhoneDatabase } from '@/update/update'
 
-import { isQuiet, notifies, readCoachSettings } from './coach-settings'
+import { heldUntil, notifies, readCoachSettings } from './coach-settings'
 import { type Notice, type Notifier, tell } from './notice'
 
 const ANSWER = 'Open it to approve or decline.'
@@ -78,6 +78,9 @@ export const tellOfProposals = (
       ...readProposals(db).map(({ id }) => id),
       ...readThresholdProposals(db).map(({ id }) => id),
     ],
-    { notify: notifies(settings).proposal, quiet: isQuiet(settings, now) }
+    {
+      notify: notifies(settings).proposal,
+      heldUntil: heldUntil(settings, now),
+    }
   )
 }

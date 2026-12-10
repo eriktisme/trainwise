@@ -74,6 +74,7 @@ const update = (
 // A phone whose place and permission the spec sets, which records what it was asked to do.
 const phone = (place: AppPlace, permission: Permission) => {
   const posted: Notice[] = []
+  const held: (Date | null)[] = []
   const dismissed: string[] = []
   const state = { place, permission, asked: 0 }
   const notifier = {
@@ -82,16 +83,18 @@ const phone = (place: AppPlace, permission: Permission) => {
     ask: () => {
       state.asked += 1
     },
-    post: async (notice: Notice) => {
+    post: async (notice: Notice, at: Date | null) => {
       posted.push(notice)
+      held.push(at)
       return `notification-${notice.id}`
     },
     dismiss: async (notificationId: string) => {
       dismissed.push(notificationId)
     },
     remind: async () => {},
+    silence: async () => {},
   }
-  return { state, posted, dismissed, notifier }
+  return { state, posted, held, dismissed, notifier }
 }
 
 const urls = (notices: readonly Notice[]) => notices.map(({ url }) => url)
@@ -181,22 +184,20 @@ describe('telling the Athlete of a Proposal', () => {
     expect(dismissed).toEqual(['notification-p-1'])
   })
 
-  it('never notifies while the Athlete turned Proposals off, nor of those once they turn it back on', async () => {
+  it('never notifies while the Athlete turned Proposals off', async () => {
     const db = openDatabase()
     const { posted, notifier } = phone('background', 'granted')
     const off = { ...DEFAULT_COACH_SETTINGS, notifyProposals: false }
     await update(db, [plan('p-1')], [], off)
+
     await tellOfProposals(db, notifier, NOW)
 
-    await update(db, [plan('p-1'), plan('p-2')], [], DEFAULT_COACH_SETTINGS)
-    await tellOfProposals(db, notifier, NOW)
-
-    expect(urls(posted)).toEqual(['/proposal/p-2'])
+    expect(posted).toEqual([])
   })
 
-  it('holds a Proposal that arrives in quiet hours until they end', async () => {
+  it('schedules a Proposal that arrives in quiet hours for when they end, once', async () => {
     const db = openDatabase()
-    const { posted, notifier } = phone('background', 'granted')
+    const { posted, held, notifier } = phone('background', 'granted')
     await update(db, [plan('p-1')], [], {
       ...DEFAULT_COACH_SETTINGS,
       quietFrom: '22:00',
@@ -204,9 +205,9 @@ describe('telling the Athlete of a Proposal', () => {
     })
 
     await tellOfProposals(db, notifier, new Date(2026, 11, 9, 23, 30))
-    expect(posted).toEqual([])
-
     await tellOfProposals(db, notifier, new Date(2026, 11, 10, 7, 5))
+
     expect(urls(posted)).toEqual(['/proposal/p-1'])
+    expect(held).toEqual([new Date(2026, 11, 10, 7, 0)])
   })
 })

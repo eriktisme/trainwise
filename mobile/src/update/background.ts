@@ -81,7 +81,8 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
     retryLater(db)
   followImport(db, updated)
   // Awaited, so a background sync the system wakes the app for posts before it ends; a failure here never fails the Update.
-  if (updated.ok)
+  // Closed meanwhile, such as on signing out, it tells nothing and schedules nothing again.
+  if (updated.ok && followed.has(db))
     await Promise.all([
       tellOfProposals(db, NOTIFIER, new Date()),
       tellOfQuestions(db, NOTIFIER, new Date()),
@@ -118,6 +119,8 @@ export const updateInBackground = (db: Database): void => {
     if (state === 'active') void updateNow(db)
   })
   onClose(db, () => {
+    // Signed out or erased, nothing scheduled for the person may still come.
+    NOTIFIER.silence().catch((error: unknown) => Sentry.captureException(error))
     subscription.remove()
     followed.delete(db)
     clearTimeout(following.get(db))

@@ -30,6 +30,7 @@ import m0026 from './20261210133620_activity-questions/migration.sql';
 import m0027 from './20261210134035_coach-turns/migration.sql';
 import m0028 from './20261210135046_week-reasons/migration.sql';
 import m0029 from './20261210182445_race-weeks/migration.sql';
+import m0030 from './20261210195533_coach-settings/migration.sql';
 
   export default {
     migrations: {
@@ -62,7 +63,8 @@ import m0029 from './20261210182445_race-weeks/migration.sql';
 "20261210133620_activity-questions": m0026,
 "20261210134035_coach-turns": m0027,
 "20261210135046_week-reasons": m0028,
-"20261210182445_race-weeks": m0029
+"20261210182445_race-weeks": m0029,
+"20261210195533_coach-settings": m0030
 }
   }
   

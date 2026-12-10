@@ -6,7 +6,7 @@ import { formatWeekday } from '@/format/format'
 import { dayOf } from '@/plan/days'
 import type { PhoneDatabase } from '@/update/update'
 
-import { isQuiet, notifies, readCoachSettings } from './coach-settings'
+import { heldUntil, notifies, readCoachSettings } from './coach-settings'
 import { type Notice, type Notifier, tell } from './notice'
 
 /**
@@ -44,6 +44,9 @@ export const tellOfQuestions = (
     'question',
     waiting,
     waiting.map(({ id }) => id),
-    { notify: notifies(settings).question, quiet: isQuiet(settings, now) }
+    {
+      notify: notifies(settings).question,
+      heldUntil: heldUntil(settings, now),
+    }
   )
 }

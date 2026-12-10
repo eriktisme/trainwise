@@ -252,7 +252,8 @@ Coach opens `coach-settings`, where the Athlete chooses how the Coach reaches th
 - **What always waits for approval:** changing the plan, sending Workouts to the watch and changing Goal Events, drawn locked, never as switches.
 
 A notification for something the Coach no longer does on its own shows as off and cannot change, with a line saying why, so turning off preparing Proposals turns off their Notifications too.
-Each change saves at once as one `setCoachSettings` Command, with the brief check and light tap of a save beside the section it changed, so it works offline and a second phone follows with its next Update; offline, a note says the other phones follow once this one is back online.
+Each change saves at once as one `setCoachSettings` Command naming only what changed, with the brief check and light tap of a save beside the section it changed, so it works offline and a second phone follows with its next Update; offline, a note says the other phones follow once this one is back online.
+A time saves once its wheel comes to rest or closes, so turning it sends one Command.
 Until the Athlete changes one, the phone holds none and uses `DEFAULT_COACH_SETTINGS`.
 Whether this phone may notify at all stays the phone's own: when it may not, a note says so with Open Settings, and turning on a kind of Notification asks, once, if the phone has not asked yet.
 `maestro/coach-settings.yaml` walks it.
@@ -710,9 +711,11 @@ A Notification here is local: the app posts it itself after an Update, because r
   One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
   A record goes only once the Proposal leaves the phone, not when it is answered, so an answer TrainWise refuses never notifies again; its Notification, if one still shows, goes with it, so it never opens an empty screen.
   The [Coach's settings](#the-coachs-settings) choose which kinds notify: one turned off records what arrives without a Notification, so turning it back on never brings old ones.
-- **Quiet hours.** What arrives in them is not posted and not recorded, so the first Update after they end posts it; with the app closed that waits for the system to wake it, as below.
-- **The daily reminder.** After each Update and each change to the settings, `scheduleReminders` in `src/notifications/reminder.ts` replaces the scheduled reminders with one for each of the next 7 days the current Season Plan has a Workout, at the Athlete's time, or when quiet hours end if it falls in them.
+- **Quiet hours.** What arrives in them is scheduled for when they end and recorded with that Notification's identifier, so it comes then even with no Update, once; taking it away before then cancels it.
+- **The daily reminder.** After each Update and each change to the settings, `scheduleReminders` in `src/notifications/reminder.ts` replaces the scheduled reminders with one for each of the next 7 days the current Season Plan has a Workout not yet done, at the Athlete's time, or when quiet hours end if it falls in them.
+  A reminder never moves to another day: one whose quiet hours end the next day is left out, and the screen says so under its time.
   It is scheduled on the phone from the phone's own plan, so it reminds with no signal, and tapping it opens Home; without permission to notify none is scheduled.
+- **Signing out.** Once the person's database closes, on signing out or erasing the account, everything scheduled on the phone is cancelled, so nothing of theirs comes later.
 - **Asking.** The phone asks whether TrainWise may notify only with the app in front and a Proposal waiting, so the question comes when it means something, never at sign-in.
   It asks for alerts only, with no sound and no badge, and without waiting for the answer, so an Update or a pull to refresh never waits on it.
   It asks once on each phone, remembered in `expo-sqlite/kv-store` outside any person's file, since Android would otherwise let it ask again after a no.

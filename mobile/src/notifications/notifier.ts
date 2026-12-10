@@ -62,14 +62,16 @@ const placeOf = (state: string | null | undefined): AppPlace =>
 // Outside every person's own file, since the phone, not the person, gives the permission.
 const ASKED = 'asked to notify'
 
-// Android lets an app ask again after a first no; TrainWise asks once, on every phone.
+// Android lets an app ask again after a first no; TrainWise asks once, on every phone. Unanswered, as while the question is up, is not a no.
 const permissionOf = ({
   granted,
+  status,
   canAskAgain,
 }: Notifications.NotificationPermissionsStatus): Permission =>
   granted
     ? 'granted'
-    : canAskAgain && Storage.getItemSync(ASKED) === null
+    : status === Notifications.PermissionStatus.UNDETERMINED ||
+        (canAskAgain && Storage.getItemSync(ASKED) === null)
       ? 'undetermined'
       : 'denied'
 
@@ -90,19 +92,36 @@ export const NOTIFIER: Notifier = {
       )
       .catch((error: unknown) => Sentry.captureException(error))
   },
-  post: async ({ title, body, url }) => {
+  post: async ({ title, body, url }, at) => {
     await ready()
     return Notifications.scheduleNotificationAsync({
       content: { title, body, data: { url }, sound: false },
-      trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
+      trigger:
+        at !== null
+          ? {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: at,
+              channelId: CHANNEL,
+            }
+          : Platform.OS === 'android'
+            ? { channelId: CHANNEL }
+            : null,
     })
   },
-  dismiss: (notificationId) =>
-    Notifications.dismissNotificationAsync(notificationId),
+  dismiss: async (notificationId) => {
+    await Notifications.cancelScheduledNotificationAsync(notificationId)
+    await Notifications.dismissNotificationAsync(notificationId)
+  },
   remind: (reminders) => {
     replacing = replacing
       .catch(() => {})
       .then(() => replaceReminders(reminders))
+    return replacing
+  },
+  silence: () => {
+    replacing = replacing
+      .catch(() => {})
+      .then(() => Notifications.cancelAllScheduledNotificationsAsync())
     return replacing
   },
 }

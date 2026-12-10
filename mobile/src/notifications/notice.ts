@@ -30,17 +30,20 @@ export interface Notifier {
   readonly permission: () => Promise<Permission>
   /** Asks at most once on this phone, and answers before the person does. */
   readonly ask: () => void
-  /** Posts it, and answers with the Notification's own identifier. */
-  readonly post: (notice: Notice) => Promise<string>
+  /** Posts it now, or schedules it for `at`, and answers with the Notification's own identifier. */
+  readonly post: (notice: Notice, at: Date | null) => Promise<string>
+  /** Takes it away, posted or still scheduled. */
   readonly dismiss: (notificationId: string) => Promise<unknown>
   /** Replaces every daily reminder scheduled on this phone with these. */
   readonly remind: (reminders: readonly Reminder[]) => Promise<void>
+  /** Cancels everything scheduled on this phone, once the person's database closes. */
+  readonly silence: () => Promise<void>
 }
 
-/** Whether a kind notifies at all, and whether now is within the Athlete's quiet hours. */
+/** Whether a kind notifies at all, and until when the Athlete's quiet hours hold it, if they do now. */
 export interface NoticeRule {
   readonly notify: boolean
-  readonly quiet: boolean
+  readonly heldUntil: Date | null
 }
 
 const { toldNotices: told } = schema
@@ -103,7 +106,7 @@ const record = (
  * whether TrainWise may notify. Until then, or without that permission,
  * nothing is posted and nothing counts as told, so it can still notify once
  * permission is given; what waits still shows in the app. In quiet hours
- * nothing is posted either, so it notifies once they end; with the kind
+ * it is scheduled for when they end, and counts as told; with the kind
  * turned off, it counts as told without a Notification, so turning it back
  * on never brings old ones.
  */
@@ -135,12 +138,7 @@ export const tell = async (
     for (const { id } of fresh) record(db, kind, id, null)
     return
   }
-  if (
-    fresh.length === 0 ||
-    rule.quiet ||
-    (await notifier.permission()) !== 'granted'
-  )
-    return
+  if (fresh.length === 0 || (await notifier.permission()) !== 'granted') return
   for (const notice of fresh)
-    record(db, kind, notice.id, await notifier.post(notice))
+    record(db, kind, notice.id, await notifier.post(notice, rule.heldUntil))
 }

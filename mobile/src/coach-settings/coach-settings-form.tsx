@@ -1,15 +1,18 @@
 import type { CoachSettings } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 import { and, eq } from 'drizzle-orm'
-import { type ReactNode, startTransition, useActionState } from 'react'
-import { Linking, View } from 'react-native'
+import { type ReactNode, startTransition, useActionState, useRef } from 'react'
+import { Linking, useWindowDimensions, View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { outbox, updateState } from '@/db/schema'
 import {
+  afterQuiet,
+  atClock,
   COACH_SETTINGS_TABLES,
+  isQuiet,
   notifies,
   readCoachSettings,
 } from '@/notifications/coach-settings'
@@ -19,6 +22,7 @@ import { scheduleReminders } from '@/notifications/reminder'
 import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
 import { useSavedConfirmation } from '@/ui/saved'
 import { SwitchRow } from '@/ui/switch-row'
 import { Text } from '@/ui/text'
@@ -42,6 +46,19 @@ const readUnsent = (db: Database): boolean =>
 const UNSENT_TABLES = [updateState, outbox]
 
 const chose = <T,>(_: T, next: T) => next
+
+// Long enough for the wheel to come to rest, so turning it sends one Command.
+const WHEEL_SETTLES_MS = 800
+
+// The reminder never moves to another day, so quiet hours that end the next day leave it out.
+const reminderNote = (settings: CoachSettings): string | undefined => {
+  const today = new Date()
+  const at = atClock(today, settings.reminderAt)
+  if (!settings.dailyReminder || !isQuiet(settings, at)) return undefined
+  return afterQuiet(settings, at).getDate() === today.getDate()
+    ? `This is in your quiet hours, so it comes at ${settings.quietUntil}.`
+    : 'This is in your quiet hours, which end the next day, so no reminder comes.'
+}
 
 function Notice({
   icon,
@@ -119,6 +136,7 @@ function FixedRow({
   readonly title: string
   readonly last?: boolean
 }) {
+  const stacked = stacks(useWindowDimensions().fontScale)
   return (
     <View
       accessible
@@ -126,16 +144,21 @@ function FixedRow({
       className={`min-h-11 flex-row items-center gap-3 py-2.5 ${last ? '' : 'border-b border-border'}`}
     >
       <Icon name="lock" className="size-4.5" colorClassName="accent-muted" />
-      <Text className="flex-1">{title}</Text>
-      <Text variant="caption">Asks you</Text>
+      <View
+        className={`flex-1 gap-0.5 ${stacked ? '' : 'flex-row items-center gap-3'}`}
+      >
+        <Text className={stacked ? '' : 'flex-1'}>{title}</Text>
+        <Text variant="caption">Asks you</Text>
+      </View>
     </View>
   )
 }
 
 /**
  * The Athlete's Coach Settings, each change saved at once as one
- * `setCoachSettings` Command, so it works offline and the other phones
- * follow. A notification for something the Coach no longer does on its own
+ * `setCoachSettings` Command naming only what changed, so it works offline
+ * and the other phones follow; a time once its wheel comes to rest or
+ * closes. A notification for something the Coach no longer does on its own
  * shows as off and cannot change, and says why.
  */
 export function CoachSettingsForm() {
@@ -146,11 +169,20 @@ export function CoachSettingsForm() {
   const { confirm, mark } = useSavedConfirmation()
   const [saved, setSaved] = useActionState(chose<Section | null>, null)
   const [open, setOpen] = useActionState(chose<TimeField | null>, null)
+  const [turning, setTurning] = useActionState(
+    chose<Partial<Record<TimeField, string>>>,
+    {}
+  )
+  const wheel = useRef<{
+    readonly field: TimeField
+    readonly timer: ReturnType<typeof setTimeout>
+    readonly settle: () => void
+  } | null>(null)
   const shown = notifies(settings)
 
   const save = (section: Section, change: Partial<CoachSettings>) => {
     const next = { ...settings, ...change }
-    saveChange(db, { name: 'setCoachSettings', payload: next })
+    saveChange(db, { name: 'setCoachSettings', payload: change })
     confirm()
     startTransition(() => setSaved(section))
     const before = notifies(settings)
@@ -165,14 +197,39 @@ export function CoachSettingsForm() {
     )
   }
   const markFor = (section: Section) => (saved === section ? mark : null)
-  const toggle = (field: TimeField) =>
+  const settleWheel = () => {
+    const turned = wheel.current
+    if (turned === null) return
+    clearTimeout(turned.timer)
+    turned.settle()
+  }
+  const turn = (section: Section, field: TimeField, value: string) => {
+    if (wheel.current?.field !== field) settleWheel()
+    else clearTimeout(wheel.current.timer)
+    const settle = () => {
+      wheel.current = null
+      if (readCoachSettings(db)[field] !== value)
+        save(section, { [field]: value })
+      startTransition(() => setTurning({}))
+    }
+    wheel.current = {
+      field,
+      settle,
+      timer: setTimeout(settle, WHEEL_SETTLES_MS),
+    }
+    startTransition(() => setTurning({ [field]: value }))
+  }
+  const toggle = (field: TimeField) => {
+    settleWheel()
     startTransition(() => setOpen(open === field ? null : field))
+  }
   const time = (section: Section, field: TimeField) => ({
-    value: settings[field],
+    value: turning[field] ?? settings[field],
     open: open === field,
     onToggle: () => toggle(field),
-    onChange: (value: string) => save(section, { [field]: value }),
+    onChange: (value: string) => turn(section, field, value),
   })
+  const note = reminderNote({ ...settings, ...turning })
 
   return (
     <View className="gap-6">
@@ -242,6 +299,15 @@ export function CoachSettingsForm() {
               last
               {...time('notifications', 'reminderAt')}
             />
+            {note === undefined ? null : (
+              <Text
+                testID="reminder-quiet"
+                variant="caption"
+                className="pb-2.5"
+              >
+                {note}
+              </Text>
+            )}
           </View>
         ) : null}
       </SectionOf>

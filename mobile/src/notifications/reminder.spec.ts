@@ -8,10 +8,12 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
+import * as schema from '@/db/schema'
 import { phase } from '@/plan/fixtures'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { remindersOf } from './reminder'
+import type { Notifier } from './notice'
+import { type Reminder, remindersOf, scheduleReminders } from './reminder'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -21,6 +23,9 @@ const openDatabase = (): PhoneDatabase => {
   return db
 }
 
+const TUESDAY_RUN = '0193a1b2-0000-7000-8000-000000000101'
+const base = phase('base', '2026-12-07', 4)
+
 // Runs on Tuesdays and rides on Saturdays, from Monday 7 December 2026.
 const current: SeasonPlanVersion = {
   id: '0193a1b2-0000-7000-8000-000000000001',
@@ -28,7 +33,17 @@ const current: SeasonPlanVersion = {
   draftedAt: '2026-12-01T08:00:00Z',
   approvedAt: '2026-12-02T08:00:00Z',
   startsOn: '2026-12-07',
-  phases: [phase('base', '2026-12-07', 4)],
+  phases: [
+    {
+      ...base,
+      weeks: base.weeks.map((week) => ({
+        ...week,
+        workouts: week.workouts.map((each) =>
+          each.date === '2026-12-08' ? { ...each, id: TUESDAY_RUN } : each
+        ),
+      })),
+    },
+  ],
 }
 
 let pages = 0
@@ -56,10 +71,6 @@ const MONDAY_MORNING = new Date(2026, 11, 7, 8, 0)
 const on = { ...DEFAULT_COACH_SETTINGS, dailyReminder: true }
 
 describe('the daily reminder', () => {
-  it('is never scheduled until the Athlete turns it on', async () => {
-    expect(remindersOf(await athlete(null), MONDAY_MORNING)).toEqual([])
-  })
-
   it('reminds at their time on each of the next days with a Workout, naming it', async () => {
     const db = await athlete({ ...on, reminderAt: '08:15' })
 
@@ -75,15 +86,51 @@ describe('the daily reminder', () => {
     ])
   })
 
-  it('waits until quiet hours end when its time falls in them', async () => {
-    const db = await athlete({
-      ...on,
-      reminderAt: '06:30',
-      quietUntil: '07:00',
-    })
+  it('waits until quiet hours end that day, and is left out when they end the next day', async () => {
+    const early = await athlete({ ...on, reminderAt: '06:30' })
+    const late = await athlete({ ...on, reminderAt: '22:30' })
 
-    const [first] = remindersOf(db, MONDAY_MORNING)
+    expect(remindersOf(early, MONDAY_MORNING)[0]?.at).toEqual(
+      new Date(2026, 11, 8, 7, 0)
+    )
+    expect(remindersOf(late, MONDAY_MORNING)).toEqual([])
+  })
 
-    expect(first?.at).toEqual(new Date(2026, 11, 8, 7, 0))
+  it("is left out today once today's Workout was done", async () => {
+    const db = await athlete(on)
+    db.insert(schema.activities)
+      .values({
+        id: '0193a1b2-0000-7000-8000-000000000201',
+        sport: 'running',
+        name: 'Morning run',
+        startedAt: new Date(2026, 11, 8, 6, 0),
+        durationSeconds: 3600,
+        workoutId: TUESDAY_RUN,
+      })
+      .run()
+
+    const reminders = remindersOf(db, new Date(2026, 11, 8, 7, 0))
+
+    expect(reminders.map(({ at }) => at)).toEqual([
+      new Date(2026, 11, 12, 7, 30),
+    ])
+  })
+
+  it('replaces those scheduled each time, and cancels them all until turned on or without permission', async () => {
+    const scheduled: (readonly Reminder[])[] = []
+    const phone = { permission: 'granted' }
+    const notifier = {
+      permission: async () => phone.permission,
+      remind: async (reminders: readonly Reminder[]) => {
+        scheduled.push(reminders)
+      },
+    } as unknown as Notifier
+
+    await scheduleReminders(await athlete(on), notifier, MONDAY_MORNING)
+    await scheduleReminders(await athlete(null), notifier, MONDAY_MORNING)
+    phone.permission = 'denied'
+    await scheduleReminders(await athlete(on), notifier, MONDAY_MORNING)
+
+    expect(scheduled.map((each) => each.length)).toEqual([2, 0, 0])
   })
 })
