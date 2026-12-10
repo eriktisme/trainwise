@@ -18,7 +18,7 @@ import {
 // The plan's first Tuesday, with its hard run.
 const TUESDAY = '2027-01-05'
 
-const inMemory = () => {
+const inMemory = (prepares = true) => {
   const versions: SeasonPlanVersion[] = [
     {
       id: 'first',
@@ -38,6 +38,7 @@ const inMemory = () => {
     now: () => new Date(`${TUESDAY}T07:00:00Z`),
     today: async () => TUESDAY,
     todayDone: async () => false,
+    preparesProposals: async () => prepares,
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -151,5 +152,31 @@ describe('an easier day for Readiness', () => {
       'withdrawn',
       'withdrawn',
     ])
+  })
+
+  it('drafts none while the Athlete has turned off preparing Proposals, yet still withdraws one gone stale', async () => {
+    const { ports, proposals } = inMemory(false)
+    await draftTestProposal(ports, 'other')
+    await approveProposal(ports, 'other')
+    proposals.splice(0)
+    // One a moment ago, against the Version that approval replaced.
+    await ports.proposals.add({
+      id: 'earlier',
+      draftedAgainstId: 'first',
+      engineVersion: '1.5.0',
+      input: input(),
+      changes: [],
+      reasons: [
+        { code: 'readiness', params: { judgement: 'go-easier', day: TUESDAY } },
+      ],
+    })
+
+    const offered = await offer(ports, 'go-easier')
+
+    expect(offered).toEqual({
+      withdrawn: 1,
+      proposal: { status: 'not preparing' },
+    })
+    expect(proposals.map(({ answer }) => answer)).toEqual(['withdrawn'])
   })
 })

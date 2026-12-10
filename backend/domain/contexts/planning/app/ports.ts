@@ -123,6 +123,7 @@ export interface MissedWorkoutPorts extends ProposalPorts {
 }
 
 export interface EasierDayPorts extends ProposalPorts {
+  readonly preparesProposals: MissedWorkoutPorts['preparesProposals']
   readonly proposals: MissedWorkoutPorts['proposals']
 }
 

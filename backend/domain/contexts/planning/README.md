@@ -205,7 +205,7 @@ On a morning when the Athlete's [Readiness](../wellness/README.md#readiness) say
 - **Withdrawn.** A waiting one is answered `withdrawn` once Readiness recovers, once an Activity is matched to a Workout of today, or once its day has passed, the next time Readiness is worked out; approving one after an Activity was matched is refused as `proposal moved on`, or `proposal too late` before it is withdrawn.
 - **Never in the way.** Most mornings are ready with nothing waiting, and return before taking the Season Plan's lock.
   It runs in a savepoint and only logs `easier day not offered` on a failure, so it never fails the Update or the sync that called it.
-- **Coach settings.** The Athlete's choice of what the Coach may prepare (#124) is not merged yet, so every Athlete is offered one.
+- **Coach settings.** With preparing Proposals turned off in the Athlete's Coach Settings, none is drafted, yet a waiting one that no longer holds is still withdrawn, as for Missed Workouts.
 
 ## Missed Workouts
 

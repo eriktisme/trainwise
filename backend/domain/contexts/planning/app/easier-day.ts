@@ -25,6 +25,7 @@ export interface EasierDayOffered {
           | 'already offered'
           | 'already answered'
           | 'nothing to ease'
+          | 'not preparing'
       }
 }
 
@@ -131,6 +132,9 @@ export const offerEasierDay = async (
     return { withdrawn, proposal: { status: 'already answered' } }
   if (todays.some((proposal) => proposal.id === id))
     return { withdrawn, proposal: { status: 'already offered' } }
+  // Turned off, it stops drafting, never the withdrawing of what no longer holds.
+  if (!(await ports.preparesProposals()))
+    return { withdrawn, proposal: { status: 'not preparing' } }
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null)
     return {

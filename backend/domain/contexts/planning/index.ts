@@ -238,6 +238,7 @@ export const offerEasierDay = async (
       return easierDayCases.offerEasierDay(
         {
           ...proposalPortsFor(inner),
+          preparesProposals: () => preparesProposals(inner),
           proposals: postgresAthletesProposals(inner),
         },
         {
