@@ -85,8 +85,9 @@ Every request from the app names the phone's IANA time zone, such as `Europe/Ams
 The API keeps it from each Update, as the Athlete's time zone, which [`athletes`](../../backend/domain/contexts/athletes/README.md#time-zone) describes; a zone it does not know is ignored, and the last good one stays.
 A header rather than a Command, since only the latest zone matters: a Command queued on an offline phone could arrive after a newer zone and undo it, and the header needs nothing stored on the phone.
 
-Conversations with the Coach follow the cursor too: a page carries up to 50 of the Athlete's turns settled after it, `coachTurns`, in the order they settled, and the phone adds or replaces each by its ID.
+Conversations with the Coach follow the cursor too: a phone that keeps them asks with `?coachTurns=1`, and a page then carries up to 50 of the Athlete's turns settled after it, `coachTurns`, in the order they settled, and the phone adds or replaces each by its ID.
 A turn still being answered is not sent until it settles, and `hasMore` stays true while more settled turns wait, so a phone with a long history pages through it as it does through Activities.
+A phone that does not ask gets no `coachTurns`, and its cursor keeps whatever place among them it held, so a phone updated later still gets every turn it never stored.
 A phone holding a cursor from before the turns gets every one from its next page, since its cursor names no place among them; a page from an older API has no `coachTurns`, and the phone keeps what it has.
 
 The cursor is opaque to the app, which stores it with the page's records in one transaction.

@@ -48,9 +48,18 @@ const withSeasonPlan = (userId: string) =>
     await approveSeasonPlan(athlete, { id: plan })
   })
 
-const updateOf = async (userId: string, cursor?: string) => {
+// As the phone asks, which keeps Coach turns; `coachTurns: false` asks as a phone from before them.
+const updateOf = async (
+  userId: string,
+  cursor?: string,
+  { coachTurns = true } = {}
+) => {
+  const query = new URLSearchParams({
+    ...(cursor === undefined ? {} : { cursor }),
+    ...(coachTurns ? { coachTurns: '1' } : {}),
+  })
   const response = await fetch(
-    `${environment.services.api?.url}/v1/updates${cursor === undefined ? '' : `?cursor=${cursor}`}`,
+    `${environment.services.api?.url}/v1/updates?${query.toString()}`,
     {
       headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
     }
@@ -169,7 +178,10 @@ describe('the Coach', () => {
       { id: second, conversationId }
     )
 
-    const page = await updateOf('user_coach_history')
+    const before = await updateOf('user_coach_history', undefined, {
+      coachTurns: false,
+    })
+    const page = await updateOf('user_coach_history', before.cursor)
     const next = await updateOf('user_coach_history', page.cursor)
 
     const drafted = drafting.events.find((event) => event.type === 'proposal')
@@ -183,6 +195,7 @@ describe('the Coach', () => {
         proposalIds: [drafted?.type === 'proposal' ? drafted.proposalId : ''],
       },
     ])
+    expect(before.coachTurns).toBeUndefined()
     expect(next.coachTurns).toEqual([])
   })
 })
