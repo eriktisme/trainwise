@@ -14,6 +14,7 @@ import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   type CommandHandler,
   type CommandHandlers,
+  refused,
   syncCommands,
 } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
@@ -77,20 +78,46 @@ const COMMAND_HANDLERS = {
   reportPain: announcingPlanInputs(HANDLERS.reportPain),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
+/*
+ * Each Draft the phone asks for runs the Training Engine and stores a whole
+ * Season Plan that is never deleted, so a phone stuck in a loop is turned
+ * away once the Athlete's budget of Drafts is spent.
+ */
+const withinDraftBudget =
+  (
+    spendDraft: () => Promise<boolean>
+  ): CommandHandler<'draftSeasonPlan', AthleteScope> =>
+  async (athlete, payload) =>
+    (await spendDraft())
+      ? COMMAND_HANDLERS.draftSeasonPlan(athlete, payload)
+      : refused(
+          'too many drafts',
+          'You asked for a new plan several times in a minute, so this one was not made. Wait a minute, then ask again.'
+        )
+
 // Only locally, for the tests: anyone signed in could fill a deployed outbox, or their plan, with them.
 const LOCAL_ONLY: ReadonlySet<CommandName> = new Set([
   'noop',
   'draftTestProposal',
 ])
 
-/** The handlers the API runs in an environment; a Command left out is refused as unknown. */
+/**
+ * The handlers the API runs in an environment; a Command left out is refused
+ * as unknown. spendDraft answers whether the Athlete may have another Draft.
+ */
 export const commandHandlersFor = (
-  environment: string | undefined
-): CommandHandlers<AthleteScope> =>
-  environment === 'local'
-    ? COMMAND_HANDLERS
+  environment: string | undefined,
+  spendDraft: () => Promise<boolean>
+): CommandHandlers<AthleteScope> => {
+  const handlers = {
+    ...COMMAND_HANDLERS,
+    draftSeasonPlan: withinDraftBudget(spendDraft),
+  }
+  return environment === 'local'
+    ? handlers
     : Object.fromEntries(
-        Object.entries(COMMAND_HANDLERS).filter(
+        Object.entries(handlers).filter(
           ([name]) => !LOCAL_ONLY.has(name as CommandName)
         )
       )
+}

@@ -574,12 +574,15 @@ Each costly operation has a budget per signed-in athlete, counted by a Workers R
 | `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands                                 | 60 a minute |
 | `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu or Hevy, and erasing an account, six routes | 10 a minute |
 | `COACH_LIMIT`     | `POST /v1/coach/messages`, each a message that may call the model several times        | 10 a minute |
+| `DRAFTS_LIMIT`    | Each `draftSeasonPlan` Command, a Draft the phone asks for                             | 3 a minute  |
 
 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 10 messages a minute is faster than anyone chats, and the Spend Cap bounds what the Coach costs over a month.
 Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.
+The app asks for a Draft only when the Athlete taps for one, and never while one is on its way, so 3 a minute leaves room to ask again after a refusal such as `no availability`, while a phone stuck in a loop stores at most 180 Versions an hour rather than thousands.
 
 An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the binding does not say when its window ends.
+`DRAFTS_LIMIT` counts Commands, not requests, so a Draft past it is refused on its own as `too many drafts`, with a sentence the app shows, and the rest of its batch is handled as usual.
 Another athlete is unaffected, which `tests/scenarios/budgets.integration.spec.ts` proves against Miniflare's own rate limiter.
 If the limiter itself fails, the request goes through and the error is logged and reported to Sentry, so an outage of rate limiting never takes a route down.
 Cloudflare counts each budget per location and only roughly, so a budget is a guard against runaway use, not an exact quota.

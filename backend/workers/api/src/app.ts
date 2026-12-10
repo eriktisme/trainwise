@@ -159,33 +159,39 @@ type Budget = {
 }[keyof ApiEnv]
 
 /*
- * Counts a route's requests per signed-in User, so one account cannot run up
- * costs for everyone. The binding cannot say when its window ends, so
- * Retry-After is its whole period.
+ * Counts one more use of a budget for the signed-in User, and answers whether
+ * it was left, so one account cannot run up costs for everyone.
+ */
+const spends = (c: Context<V1>, budget: Budget): Promise<boolean> =>
+  // Fails open, so an outage of Cloudflare's limiter never takes a route down with it.
+  c.env[budget].limit({ key: c.var.session.userId }).then(
+    (outcome) => {
+      if (!outcome.success)
+        log({ service: SERVICE, event: 'budget spent', reason: budget })
+      return outcome.success
+    },
+    (error: unknown) => {
+      log({
+        service: SERVICE,
+        event: 'budget unchecked',
+        reason: errorIdentity(error),
+        route: c.req.routePath,
+      })
+      Sentry.captureException(error, {
+        contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+      })
+      return true
+    }
+  )
+
+/*
+ * Counts a route's requests per signed-in User. The binding cannot say when
+ * its window ends, so Retry-After is its whole period.
  */
 const withinBudget =
   (budget: Budget): MiddlewareHandler<V1> =>
   async (c, next) => {
-    // Fails open, so an outage of Cloudflare's limiter never takes a route down with it.
-    const success = await c.env[budget]
-      .limit({ key: c.var.session.userId })
-      .then(
-        (outcome) => outcome.success,
-        (error: unknown) => {
-          log({
-            service: SERVICE,
-            event: 'budget unchecked',
-            reason: errorIdentity(error),
-            route: c.req.routePath,
-          })
-          Sentry.captureException(error, {
-            contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
-          })
-          return true
-        }
-      )
-    if (success) return next()
-    log({ service: SERVICE, event: 'budget spent', reason: budget })
+    if (await spends(c, budget)) return next()
     const period =
       wrangler.ratelimits.find(({ name }) => name === budget)?.simple.period ??
       60
@@ -548,7 +554,10 @@ v1.post('/commands', commandsBudget, async (c) => {
   const answers = await withConnection(c, (connection) =>
     handleCommands({
       commands: batch.data.commands,
-      handlers: commandHandlersFor(c.env.ENVIRONMENT),
+      // The app asks for a Draft only with a tap, and never while one is on its way, so 3 a minute leaves room after a refusal.
+      handlers: commandHandlersFor(c.env.ENVIRONMENT, () =>
+        spends(c, 'DRAFTS_LIMIT')
+      ),
       asAthlete: (work) => inAthleteTransaction(c, connection, work),
       onError: (error, command) => {
         log({
