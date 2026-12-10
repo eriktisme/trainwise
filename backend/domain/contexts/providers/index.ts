@@ -96,7 +96,10 @@ import {
 } from './app/sync-activities'
 import { checkAccess, syncThresholds } from './app/sync-thresholds'
 import {
-  historyWindows,
+  newestHistoryWindow,
+  olderWindow,
+  reachesBack,
+  WELLNESS_HISTORY_YEARS,
   MORNING_WELLNESS_DAYS,
   RECENT_WELLNESS_DAYS,
   recentWindow,
@@ -197,7 +200,16 @@ export const askForMeasuring = async (
 export type WellnessAsked = {
   readonly window: string
   readonly background: boolean
+  /** For the Import's history: the Connection it is for, as an ISO time, and how many years back this one is, from 0. */
+  readonly connectedAt?: string
+  readonly year?: number
 }
+
+const historyMessageId = (
+  athleteId: string,
+  connectedAt: string,
+  year: number
+) => messageIdFor(`wellness-history:${athleteId}:${connectedAt}:${year}`)
 
 /** The last 14 days, on the lane an Athlete waits on, since Readiness reads them. */
 const recentWellness = (now: Date): WellnessAsked => ({
@@ -463,15 +475,17 @@ const measuredOnceDone = (
     await imports.advance(progress)
     if (progress.finishedAt === null) return
     await askForMeasuring(athlete)
-    // A year a message, on the background lane, since nobody waits on history.
-    for (const [year, window] of historyWindows(Date.now()).entries())
-      await askForWellness(
-        athlete,
-        { window: windowKey(window), background: true },
-        messageIdFor(
-          `wellness-history:${athlete.athleteId}:${connectedAt.toISOString()}:${year}`
-        )
-      )
+    // The newest year first, on the background lane, since nobody waits on history; each year asks for the one before.
+    const history = { connectedAt: connectedAt.toISOString(), year: 0 }
+    await askForWellness(
+      athlete,
+      {
+        window: windowKey(newestHistoryWindow(Date.now())),
+        background: true,
+        ...history,
+      },
+      historyMessageId(athlete.athleteId, history.connectedAt, 0)
+    )
   },
 })
 
@@ -653,7 +667,13 @@ export const catchUpIntervalsActivities = async (
 export const syncIntervalsWellness = async (
   connection: JobsConnection,
   athleteId: string,
-  window: WellnessWindow,
+  {
+    window,
+    history,
+  }: {
+    window: WellnessWindow
+    history?: { readonly connectedAt: string; readonly year: number }
+  },
   settings: ImportSettings,
   budget: RequestBudget
 ) =>
@@ -667,7 +687,31 @@ export const syncIntervalsWellness = async (
           const held = await holdConnection(athlete, INTERVALS)
           if (held?.connectedAt.getTime() !== connectedAt.getTime())
             return { outcome: 'replaced' as const }
-          return recordWellnessFrom(athlete, sourceOf(held), fetch, wellness)
+          const recorded = await recordWellnessFrom(
+            athlete,
+            sourceOf(held),
+            fetch,
+            wellness
+          )
+          if (
+            recorded.outcome === 'stored' &&
+            history !== undefined &&
+            reachesBack(window, wellness) &&
+            history.year + 1 < WELLNESS_HISTORY_YEARS
+          ) {
+            const year = history.year + 1
+            await askForWellness(
+              athlete,
+              {
+                window: windowKey(olderWindow(window)),
+                background: true,
+                connectedAt: history.connectedAt,
+                year,
+              },
+              historyMessageId(athleteId, history.connectedAt, year)
+            )
+          }
+          return recorded
         })) ?? { outcome: 'replaced' },
     },
     window

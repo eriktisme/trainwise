@@ -12,7 +12,8 @@ const USER = 'user_wellness'
 // Each made-up day holds sleep, a sleep score and a resting heart rate, and four days in five an HRV; today's night has not synced yet.
 const DAYS = 10
 const MEASURES = DAYS * 3 + 8 - 1
-const HISTORY_YEARS = 10
+// The fake's days all fall in the last weeks, so each Import reads only the last year.
+const HISTORY_REQUESTS = 1
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -60,7 +61,7 @@ beforeAll(async () => {
 })
 
 describe("an Athlete's wellness from Intervals.icu", () => {
-  it('arrives with the Import, a year a request, and importing again adds nothing', async () => {
+  it('arrives with the Import, a year a request while the wellness reaches further back, and importing again adds nothing', async () => {
     const first = await athletes.connectAs(USER)
     athleteId = first.athleteId
     await athletes.importEnded(first)
@@ -76,7 +77,7 @@ describe("an Athlete's wellness from Intervals.icu", () => {
       ownerUrl,
       `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
        where m.athlete_id = '${athleteId}' and m.type = 'sync wellness'`,
-      (rows) => rows.length === 2 * HISTORY_YEARS
+      (rows) => rows.length === 2 * HISTORY_REQUESTS
     )
 
     expect(await stored()).toEqual([before])

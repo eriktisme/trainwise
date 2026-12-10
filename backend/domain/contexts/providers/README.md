@@ -297,7 +297,7 @@ Readiness needs each morning's sleep, resting heart rate and heart-rate variabil
   A day outside the window is never touched, whatever came back.
 - **Newest fetch wins.** Each write holds the Athlete's watermark of the newest fetch stored, `wellness.fetches`, `FOR UPDATE`, and a fetch sent before the one already stored writes nothing and asks again, so two reads that cross never leave the older answer in place.
 - **When.** A `sync wellness` message carries its window as `oldest/newest`:
-  - the Import asks for ten years once its last page is in, one message a year, so no one answer is large;
+  - the Import asks for the last year once its last page is in, and each year whose wellness reaches into its first month asks for the year before, up to ten, so no one answer is large and an Athlete with a year of wellness costs one request;
   - `WELLNESS_UPDATED` asks for the last 14 days, as soon as a watch syncs a night;
   - the phone asking for an Update asks for the last 3 days, at most once an hour and only until today's sleep is in, for an Athlete with wellness from the last 14 days, so a lost webhook still leaves the morning's night in before the Athlete looks at today;
   - the [nightly run](../../../README.md#the-nightly-run) asks for the last 14 days, so a morning the phone never asked about, or a day corrected by hand, is caught by the next night.

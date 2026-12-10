@@ -16,7 +16,8 @@ import { RetryLater } from './retry'
  * Brings the Athlete's wellness of the days the message names in from
  * Intervals.icu. A later message for the same days covers this one, so a
  * burst costs one request, while one year of the Import's history is never
- * covered by another. The history takes the budget's background lane, since
+ * covered by another; each year whose wellness reaches back into its first
+ * month asks for the one before. The history takes the budget's background lane, since
  * nobody waits on it; the morning read, the nightly pass and a webhook do
  * not, since Readiness reads them. Storing the same days twice changes
  * nothing, so a second delivery that gets this far does no harm.
@@ -41,10 +42,17 @@ export const deliverSyncWellness = async (
       delivered: await handleOnce(connection, message, async () => {}),
       outcome: 'covered by a later message',
     }
+  const { connectedAt, year } = message.payload
   const syncing = await syncIntervalsWellness(
     connection,
     message.athleteId,
-    window,
+    {
+      window,
+      history:
+        typeof connectedAt === 'string' && Number.isInteger(year)
+          ? { connectedAt, year: Number(year) }
+          : undefined,
+    },
     settings,
     message.payload.background === true ? budgets.background : budgets.waitedOn
   )

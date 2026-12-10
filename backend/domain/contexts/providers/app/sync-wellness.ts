@@ -61,19 +61,37 @@ export const recentWindow = (now: number, days: number): WellnessWindow => ({
   newest: dateOf(now + DAY_MS),
 })
 
-/** How far back the Import reads wellness, in years, a year a request so no one answer is large. */
+/** How far back the Import reads wellness at most, in years, a year a request so no one answer is large. */
 export const WELLNESS_HISTORY_YEARS = 10
 
-/** The Import's windows, newest first, a year each, touching but never overlapping. */
-export const historyWindows = (now: number): WellnessWindow[] => {
-  const windows: WellnessWindow[] = []
-  let newest = now + DAY_MS
-  for (let year = 0; year < WELLNESS_HISTORY_YEARS; year += 1) {
-    const oldest = newest - 365 * DAY_MS
-    windows.push({ oldest: dateOf(oldest), newest: dateOf(newest) })
-    newest = oldest - DAY_MS
-  }
-  return windows
+const YEAR_MS = 365 * DAY_MS
+
+/** The Import's first window: the year up to today, a day wider at the end. */
+export const newestHistoryWindow = (now: number): WellnessWindow => ({
+  oldest: dateOf(now + DAY_MS - YEAR_MS),
+  newest: dateOf(now + DAY_MS),
+})
+
+/** The year before `window`, touching it but never overlapping. */
+export const olderWindow = ({ oldest }: WellnessWindow): WellnessWindow => {
+  const newest = Date.parse(oldest) - DAY_MS
+  return { oldest: dateOf(newest - YEAR_MS), newest: dateOf(newest) }
+}
+
+/**
+ * Whether the Import should read the year before `window` too: only when
+ * its wellness reaches into the window's first month, since wellness that
+ * starts later is taken as the Athlete's first device.
+ */
+export const reachesBack = (
+  window: WellnessWindow,
+  days: readonly ProviderWellnessDay[]
+): boolean => {
+  const firstMonthEnds = dateOf(Date.parse(window.oldest) + 31 * DAY_MS)
+  return days.some(
+    ({ day, measures }) =>
+      day <= firstMonthEnds && Object.keys(measures).length > 0
+  )
 }
 
 /** A window as a message carries it, so a later message for the same days covers an earlier one. */
