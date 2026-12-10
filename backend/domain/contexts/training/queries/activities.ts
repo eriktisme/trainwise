@@ -8,10 +8,16 @@ import type {
   HeartRatePace,
 } from '../domain/activity'
 import type { Match, MatchStatus } from '../domain/match'
+import type {
+  ActivityQuestion,
+  QuestionAnswer,
+  QuestionReason,
+} from '../domain/question'
 import { toMatch } from '../adapters/matches-postgres'
 import {
   activities,
   activityMatches,
+  activityQuestions,
   perceivedEfforts,
   removedActivities,
 } from '../adapters/tables'
@@ -91,14 +97,16 @@ export type StoredPosition = number
 
 /**
  * An Activity as an Update sends it, with its Provider, what was worked out
- * from it, what it matched, or null on a day no Season Plan covers, and how
- * hard the Athlete said it felt, or null until they say.
+ * from it, what it matched, or null on a day no Season Plan covers, how
+ * hard the Athlete said it felt, or null until they say, and the question
+ * asked about it with their answer, or null when none waits or was answered.
  */
 export type ChangedActivity = Activity &
   ActivityMeasures & {
     readonly provider: string | null
     readonly match: Match | null
     readonly effort: number | null
+    readonly question: ActivityQuestion | null
   }
 
 export interface ActivityChanges {
@@ -133,6 +141,9 @@ interface ChangeRow extends Record<string, unknown> {
   readonly workout_id: string | null
   readonly workout_date: string | null
   readonly comparison: unknown
+  readonly question_reasons: readonly QuestionReason[] | null
+  readonly question_expires_on: string | null
+  readonly question_answer: QuestionAnswer | null
 }
 
 const changedOf = (row: ChangeRow, athleteId: string): ChangedActivity => ({
@@ -158,7 +169,20 @@ const changedOf = (row: ChangeRow, athleteId: string): ChangedActivity => ({
     workoutDate: row.workout_date,
     comparison: row.comparison,
   }),
+  question:
+    row.question_reasons === null || row.question_expires_on === null
+      ? null
+      : {
+          reasons: row.question_reasons,
+          expiresOn: row.question_expires_on,
+          answer: row.question_answer,
+        },
 })
+
+// A withdrawn question reaches the phone as none.
+const QUESTION_COLUMNS = sql`to_jsonb(q.reasons) as question_reasons, q.expires_on::text as question_expires_on, q.answer as question_answer`
+
+const JOIN_QUESTION = sql`left join ${activityQuestions} q on q.athlete_id = a.athlete_id and q.activity_id = a.id and q.withdrawn_at is null`
 
 /*
  * What changed for the Athlete after a place in their Update: Activities
@@ -177,14 +201,17 @@ export const activityChangesAfter = async (
       select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
         a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
         a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-        e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison
+        e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+        ${QUESTION_COLUMNS}
       from ${activities} a
       left join ${activityMatches} m on m.activity_id = a.id
       left join ${perceivedEfforts} e on e.athlete_id = a.athlete_id and e.activity_id = a.id
+      ${JOIN_QUESTION}
       where a.athlete_id = ${athleteId} and a.stored_seq > ${from}
       union all
       select id, true, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, stored_seq, null, null, null, null
+        null, null, null, null, null, null, stored_seq, null, null, null, null,
+        null, null, null
       from ${removedActivities}
       where athlete_id = ${athleteId} and stored_seq > ${from}
     ) as changes
@@ -203,7 +230,7 @@ export const activityChangesAfter = async (
   }
 }
 
-/** The Athlete's Activities that started from `from` up to, not including, `until`, oldest first, each with what it matched and how hard it felt. */
+/** The Athlete's Activities that started from `from` up to, not including, `until`, oldest first, each with what it matched, how hard it felt and the question asked about it. */
 export const activitiesWithMatchesBetween = async (
   { tx, athleteId }: AthleteScope,
   from: Date,
@@ -213,10 +240,12 @@ export const activitiesWithMatchesBetween = async (
     select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
       a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
       a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-      e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison
+      e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+      ${QUESTION_COLUMNS}
     from ${activities} a
     left join ${activityMatches} m on m.activity_id = a.id
     left join ${perceivedEfforts} e on e.athlete_id = a.athlete_id and e.activity_id = a.id
+    ${JOIN_QUESTION}
     where a.athlete_id = ${athleteId}
       and a.started_at >= ${from.toISOString()} and a.started_at < ${until.toISOString()}
     order by a.started_at, a.id

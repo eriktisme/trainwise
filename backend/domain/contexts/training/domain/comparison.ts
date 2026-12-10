@@ -50,7 +50,7 @@ export interface DoneActivity {
 // Within a tenth either way counts as on target for time and load.
 const AMOUNT_TOLERANCE = 0.1
 // Under four fifths of the time, or fewer repeats than planned, is partly completed.
-const COMPLETED_SHARE = 0.8
+export const COMPLETED_SHARE = 0.8
 
 const amount = (planned: number, done: number): Amount => ({
   planned,

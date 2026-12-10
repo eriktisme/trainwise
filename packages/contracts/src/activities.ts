@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { ActivityMatch } from './matches'
+import { ActivityQuestion } from './questions'
 
 /** The kinds of training TrainWise knows, as `GLOSSARY.md` names them. */
 export const Sport = z.enum(['running', 'cycling', 'strength', 'mobility'])
@@ -65,6 +66,12 @@ export const Activity = z.object({
    * approved Season Plan covers, or before matching ran, and absent from an older API.
    */
   match: ActivityMatch.nullable().optional(),
+  /**
+   * The one question asked about how it departed from its Workout, with the
+   * Athlete's answer; null when none was asked, as for most, and absent from
+   * an older API.
+   */
+  question: ActivityQuestion.nullable().optional(),
 })
 
 export type Activity = z.infer<typeof Activity>

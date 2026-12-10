@@ -147,6 +147,12 @@ _Avoid_: link, pairing
 An **Activity** on a day the **Season Plan** covers that matches no **Workout**, which waits for the **Athlete** to say what it was: done in place of a **Workout**, extra training, or not training at all.
 _Avoid_: unknown activity, unplanned activity
 
+**Activity Question**:
+The one question TrainWise asks about an **Activity** that departed from its **Workout** in a way only the **Athlete** can explain, such as cut short or a heart rate well above the pace, answered from a closed list and waiting only a few days.
+Most **Activities** get none, and none gets two.
+The answer is the **Athlete**'s own account, kept apart from what was measured; "it hurt" becomes a **Pain Report**.
+_Avoid_: survey, questionnaire, follow-up, feedback form
+
 **Missed Workout**:
 A **Workout** with no matching **Activity**, as opposed to one that is completed or partly completed.
 _Avoid_: skipped workout, failed workout

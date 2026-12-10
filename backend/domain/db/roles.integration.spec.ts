@@ -936,6 +936,16 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'training.activity_questions',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'training.activity_questions',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'training.missed_workouts',
         privilege: 'DELETE',
         columns: 'every column',

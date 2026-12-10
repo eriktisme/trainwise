@@ -106,6 +106,13 @@ export {
   ReportPain,
 } from './pain'
 export {
+  ActivityQuestion,
+  AnswerActivityQuestion,
+  QuestionAnswer,
+  QuestionReason,
+  QuestionRefusal,
+} from './questions'
+export {
   ApproveProposal,
   DeclineProposal,
   Proposal,

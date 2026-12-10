@@ -39,13 +39,14 @@ It also keeps how far it climbed, the device that recorded it and which Provider
   A Synthetic Athlete's come measured already, from the simulation.
 - **Perceived effort.** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could, through the `rateEffort` Command, or null to take it back, as [Perceived effort](#perceived-effort) describes.
 - **Matching.** Each Activity on a day an approved Season Plan covers is matched to the Workout it carried out, and compared with it, as [Matching Activities to Workouts](#matching-activities-to-workouts) describes.
+- **Asking.** An Activity that departed from its Workout in a way only the Athlete can explain gets one question, as [Activity Questions](#activity-questions) describes.
 - **Tables.** `training.activities`, in the context's own `training` schema.
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on it, and `SELECT`, `INSERT` and `UPDATE` on `training.removed_activities` and `training.update_counters`, each with its own policy on `athletes.current_athlete_id()`.
 - **Across athletes.** A query across athletes sees every real Athlete's Activities and no Synthetic Athlete's, as [Looking across athletes](../../../README.md#looking-across-athletes) explains.
 - **Erasing.** `trainingEraser` deletes every Activity of an Athlete whose account is erased, the IDs of those removed and their place in the Update, as [erasing an account](../../erasure/README.md) describes.
-- **Erasing matches.** `trainingEraser` also deletes what each Activity matched, how hard each felt and the Athlete's Missed Workouts.
-- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `measuredActivitiesBetween`, the runs and rides of a stretch of days with their measures, which [Threshold Proposals](../planning/README.md#threshold-proposals) read, `activityChangesAfter`, `activitiesToMeasure`, `recordActivityMeasures`, `rateEffort`, `matchActivities`, `explainActivity`, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
+- **Erasing matches.** `trainingEraser` also deletes what each Activity matched, how hard each felt, the questions asked about them with their answers, and the Athlete's Missed Workouts.
+- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `measuredActivitiesBetween`, the runs and rides of a stretch of days with their measures, which [Threshold Proposals](../planning/README.md#threshold-proposals) read, `activityChangesAfter`, `activitiesToMeasure`, `recordActivityMeasures`, `rateEffort`, `matchActivities`, `explainActivity`, `answerActivityQuestion`, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
 
 ## Matching Activities to Workouts
 
@@ -106,5 +107,33 @@ So any Activity of theirs, matched or not, takes one optional answer to "How har
 - **Their own view.** It is kept in `training.perceived_efforts`, apart from the Activity, so it never changes what the device recorded, and an Update carries it beside the Activity as `effort`.
 - **Changing it.** `rateEffort` sets it, replaces it, or with null takes it back; the same answer twice changes nothing, and only a change sends the Activity to the phone again.
   An Activity the Athlete does not have is refused as `activity not found`, whoever else holds it.
-- **Reused.** The question after an Activity, which asks only when the answer would change something, takes its optional effort through the same Command and table, so there is one effort per Activity however it was asked.
+- **Reused.** An [Activity Question](#activity-questions), which asks only when the answer would change something, takes its optional effort through the same Command and table, so there is one effort per Activity however it was asked.
 - **Tables.** One row per Activity rated, keyed by the Athlete and the Activity, with its own policies on `athletes.current_athlete_id()` for the API, which may read, add, change and delete it, and erased with the account.
+
+## Activity Questions
+
+Most Activities say all there is to say, so TrainWise asks nothing about them.
+When one departs from its Workout in a way only the Athlete can explain, it asks one short question, answered with a tap, so a session cut short because it hurt is not read like one cut short on purpose, as section 4.5 of the [product brief](../../../../PRODUCT.md) asks.
+
+- **When.** Matching asks, in the same transaction, about an Activity matched to a Workout without asking, from how the two compare, by `reasonsToAsk` in `domain/question.ts`, a rule with no I/O.
+  It asks when the Activity was cut short, under four fifths of the planned time, or stopped before every planned repeat was done, or when at least half the main steps were well under their pace or power, more than 5% past the slower edge of the band, or had a heart rate more than 3% above its band while the pace or power was not above its own.
+  Only the main steps count, never the warm-up or cool-down.
+  Going faster or stronger than planned asks nothing, since the answer would change no decision, and neither does a race, which has no planned time, an Unmatched Activity, which waits for its own answer, or one on a day no plan covers.
+- **Once.** An Activity is asked about at most once, kept by a primary key on the Athlete and the Activity, however often matching runs.
+  An unanswered question about an Activity that no longer departs, as once its intervals arrive on target or it no longer matches a Workout, is withdrawn, and kept, so it is not asked again.
+- **Expiring.** A question waits until the third day after the Activity's own day, and is asked only while it could still wait, so an Import of old training asks nothing.
+  After that day an unanswered one is no longer shown, rather than piling up.
+- **Answers.** The `answerActivityQuestion` Command answers from a closed list: on purpose, too tired, felt harder than it should, or it hurt, and the Athlete may change it while the question waits.
+  An answer made before the question expired, on the Athlete's own calendar in their time zone, counts when it arrives later, as from a phone offline, since a Command carries when it was made.
+  With no time zone from their phone, it counts until the day has ended everywhere, so a question never closes early.
+  Effort is given apart, through `rateEffort`, so an Activity has one effort however it was asked.
+  A question withdrawn, expired or never asked is refused as `question not waiting`, and an Activity the Athlete does not have as `activity not found`.
+  An answer is stored only while its question is not withdrawn, in the same statement, so matching withdrawing it meanwhile never leaves one both withdrawn and answered.
+- **It hurt.** "It hurt" carries a Pain Report, as `reportPain` takes one, and the API's Command registry hands it to [planning's pain rule](../planning/README.md#pain) in the same transaction, so it leads to the same Proposal as reporting pain, and drafts the Season Plan again in the same way.
+  Training never reads planning: `answerActivityQuestion` is given the pain rule as a function, as matching is given the Workouts.
+  The pain reaches the pain rule even when the question no longer waits, since everything that hears pain passes it on, so "it hurt" is accepted then, and only the answer is not kept.
+  The question keeps the ID of the Pain Report its answer made.
+  Changing the answer afterwards leaves that Pain Report and its Proposal as they are, and answering "it hurt" again sends the new Pain Report as Something hurts would, since the pain rule already reads more than one.
+- **Their own account.** The answer is kept in `training.activity_questions`, apart from the Activity, so it never changes what was measured.
+  An Update carries it on the Activity as `question`, with its reasons, the day it expires and the answer, and a withdrawn one as none; the [Coach](../coaching/README.md)'s `activities` tool reads it there too.
+- **Tables.** `training.activity_questions`, one row per Activity asked about, with its own policies on `athletes.current_athlete_id()` for the API, which may read and add one, and change only when it was withdrawn and its answer; none is ever deleted but by erasing the account.

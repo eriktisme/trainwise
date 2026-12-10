@@ -1,0 +1,283 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c1be4c5-753c-4c9c-836d-908b46361977",
+  "prevIds": [
+    "bd3cd90d-ab7d-4885-97d2-b37fc1d10665"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "training",
+        "question_answer"
+      ],
+      "writes": [
+        "s|enum|training.question_answer",
+        "n|enum|training.question_answer",
+        "e|enum|training.question_answer",
+        "n|type|training.question_answer"
+      ],
+      "reads": [
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "training",
+        "question_reason"
+      ],
+      "writes": [
+        "s|enum|training.question_reason",
+        "n|enum|training.question_reason",
+        "e|enum|training.question_reason",
+        "n|type|training.question_reason"
+      ],
+      "reads": [
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "training",
+        "activity_questions"
+      ],
+      "writes": [
+        "s|tbl|training.activity_questions",
+        "n|tbl|training.activity_questions",
+        "e|tbl|training.activity_questions",
+        "n|rel|training.activity_questions",
+        "n|type|training.activity_questions",
+        "n|rel|training.activity_questions_pkey"
+      ],
+      "reads": [
+        "n|sch|training",
+        "n|enum|training.question_reason",
+        "n|enum|training.question_answer"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "activity_questions",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "question_answer",
+        "values": [
+          "on-purpose",
+          "too-tired",
+          "felt-harder",
+          "it-hurt"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "name": "question_reason",
+        "values": [
+          "cut-short",
+          "stopped",
+          "off-target",
+          "hard-heart-rate"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "activity_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "reasons",
+        "type": "question_reason",
+        "typeSchema": "training",
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "expires_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "asked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "withdrawn_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "answer",
+        "type": "question_answer",
+        "typeSchema": "training",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "pain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "answered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "activity_questions_pkey",
+        "columns": [
+          "athlete_id",
+          "activity_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "activity_questions_pain_with_it_hurt",
+        "value": "(\"pain_id\" is not null) = (\"answer\" is not distinct from 'it-hurt')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activity_questions",
+        "name": "activity_questions_answered_with_answer",
+        "value": "(\"answered_at\" is null) = (\"answer\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

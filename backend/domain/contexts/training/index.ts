@@ -3,12 +3,15 @@ import { eraserOf } from '@/domain/db/eraser'
 import {
   activities as activitiesTable,
   activityMatches,
+  activityQuestions,
   missedWorkouts,
   perceivedEfforts,
   removedActivities,
   updateCounters,
 } from './adapters/tables'
 
+import * as answering from './app/answer-question'
+import type { QuestionAnswered } from './app/answer-question'
 import * as explaining from './app/explain-activity'
 import type { Explanation } from './app/explain-activity'
 import * as matching from './app/match-activities'
@@ -27,6 +30,7 @@ import type { WorkoutsPlanned } from './domain/workout'
 import { postgresAthletesActivities } from './adapters/postgres'
 import { postgresAthletesMatches } from './adapters/matches-postgres'
 import { postgresAthletesEfforts } from './adapters/efforts-postgres'
+import { postgresAthletesQuestions } from './adapters/questions-postgres'
 
 export type {
   Activity,
@@ -57,6 +61,12 @@ export type {
   WorkoutsPlanned,
 } from './domain/workout'
 export type { Explanation } from './app/explain-activity'
+export type { QuestionAnswered } from './app/answer-question'
+export type {
+  ActivityQuestion,
+  QuestionAnswer,
+  QuestionReason,
+} from './domain/question'
 export type { Rating } from './app/rate-effort'
 export type { Matched } from './app/match-activities'
 export { MATCH_WINDOW_DAYS } from './app/match-activities'
@@ -132,6 +142,7 @@ export const matchActivities = (
   matching.matchActivities(
     {
       matches: postgresAthletesMatches(athlete),
+      questions: postgresAthletesQuestions(athlete),
       workoutsPlanned,
       now: () => new Date(),
       timeZone,
@@ -173,9 +184,33 @@ export const rateEffort = (
 ): Promise<MatchAnswer> =>
   rating.rateEffort(postgresAthletesEfforts(athlete), given)
 
-/** Deletes every Activity of an Athlete whose account is erased, what each matched, how hard each felt, the Workouts they missed, the IDs of those removed, and their place in the Update. */
+/**
+ * The Athlete's answer to the question about an Activity, as the
+ * `answerActivityQuestion` Command carries it, made at `createdAt`; "it hurt"
+ * goes to `reportPain`, the pain rule planning owns.
+ */
+export const answerActivityQuestion = <Pain extends { readonly id: string }>(
+  athlete: AthleteScope,
+  answered: QuestionAnswered<Pain>,
+  { createdAt }: { readonly createdAt: Date },
+  {
+    reportPain,
+    timeZone,
+  }: {
+    readonly reportPain: (pain: Pain) => Promise<void>
+    readonly timeZone: string | null
+  }
+): Promise<MatchAnswer> =>
+  answering.answerQuestion(
+    { questions: postgresAthletesQuestions(athlete), reportPain, timeZone },
+    answered,
+    createdAt
+  )
+
+/** Deletes every Activity of an Athlete whose account is erased, what each matched, how hard each felt, the questions asked and their answers, the Workouts they missed, the IDs of those removed, and their place in the Update. */
 export const trainingEraser = eraserOf(
   activityMatches,
+  activityQuestions,
   missedWorkouts,
   perceivedEfforts,
   activitiesTable,

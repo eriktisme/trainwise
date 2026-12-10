@@ -23,6 +23,7 @@ import {
 import type { MissedReason } from '../app/ports'
 import type { Comparison } from '../domain/comparison'
 import { MATCH_STATUSES } from '../domain/match'
+import { QUESTION_ANSWERS, QUESTION_REASONS } from '../domain/question'
 
 // Grants, policies and FORCE are in 0007_training_access.sql, which drizzle-kit cannot write.
 export const trainingSchema = pgSchema('training')
@@ -232,6 +233,55 @@ export const perceivedEfforts = trainingSchema
       check(
         'perceived_efforts_effort_in_range',
         sql`${table.effort} between 1 and 10`
+      ),
+    ]
+  )
+  .enableRLS()
+
+export const questionReason = trainingSchema.enum(
+  'question_reason',
+  QUESTION_REASONS
+)
+
+export const questionAnswer = trainingSchema.enum(
+  'question_answer',
+  QUESTION_ANSWERS
+)
+
+/*
+ * The one question asked about an Activity that departed from its Workout,
+ * and the Athlete's answer: their own account, kept apart from what the
+ * device measured so it never changes the Activity. One row per Activity,
+ * kept once withdrawn, so no Activity is ever asked about twice.
+ */
+export const activityQuestions = trainingSchema
+  .table(
+    'activity_questions',
+    {
+      activityId: uuid('activity_id').notNull(),
+      athleteId: uuid('athlete_id').notNull(),
+      reasons: questionReason('reasons').array().notNull(),
+      // The last day it may be answered, in the Activity's own day.
+      expiresOn: date('expires_on').notNull(),
+      askedAt: timestamp('asked_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+      // Set once the Activity no longer departs from a Workout, while unanswered.
+      withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+      answer: questionAnswer('answer'),
+      // The Pain Report "it hurt" became, a plain ID from planning.
+      painId: uuid('pain_id'),
+      answeredAt: timestamp('answered_at', { withTimezone: true }),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.activityId] }),
+      check(
+        'activity_questions_pain_with_it_hurt',
+        sql`(${table.painId} is not null) = (${table.answer} is not distinct from 'it-hurt')`
+      ),
+      check(
+        'activity_questions_answered_with_answer',
+        sql`(${table.answeredAt} is null) = (${table.answer} is null)`
       ),
     ]
   )

@@ -88,6 +88,12 @@ export const lastDayEnded = (now: Date, timeZone: string | null): string =>
 
 export const dayOf = (at: Date): string => at.toISOString().slice(0, 10)
 
+/** The Athlete's day at `at`, or with no time zone the earliest day anywhere, so nothing closes before their day ends. */
+export const dayWhere = (at: Date, timeZone: string | null): string =>
+  timeZone === null
+    ? new Date(at.getTime() - BEHIND_MS).toISOString().slice(0, 10)
+    : dayIn(at, timeZone)
+
 export const addDays = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
     .toISOString()

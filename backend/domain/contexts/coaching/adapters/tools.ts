@@ -164,7 +164,7 @@ export const coachTools = (
   }),
   betaZodTool({
     name: 'activities',
-    description: `The Activities the athlete recorded from one day to another, both included, at most ${MOST_ACTIVITY_DAYS} days apart: each one's measures, how hard they said it felt, and its Match, the Workout it carried out and how the two compare step by step.`,
+    description: `The Activities the athlete recorded from one day to another, both included, at most ${MOST_ACTIVITY_DAYS} days apart: each one's measures, how hard they said it felt, its Match, the Workout it carried out and how the two compare step by step, and the question asked about how it departed from that Workout with the athlete's answer.`,
     inputSchema: z.object({ from: Day, until: Day }),
     run: async ({ from, until }) => {
       const last = [until, addDays(from, MOST_ACTIVITY_DAYS - 1)].toSorted()[0]

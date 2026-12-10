@@ -13,6 +13,7 @@ import {
 } from './interruptions'
 import { ExplainActivity } from './matches'
 import { ReportPain } from './pain'
+import { AnswerActivityQuestion } from './questions'
 import { ApproveProposal, DeclineProposal } from './proposals'
 import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
 import {
@@ -44,6 +45,7 @@ export const COMMAND_PAYLOADS = {
   approveSeasonPlan: ApproveSeasonPlan,
   explainActivity: ExplainActivity,
   rateEffort: RateEffort,
+  answerActivityQuestion: AnswerActivityQuestion,
   approveProposal: ApproveProposal,
   declineProposal: DeclineProposal,
   /** Drafts a Proposal as a drafter will, for the app's end-to-end flows; only the local API accepts it. */

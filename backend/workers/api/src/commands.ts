@@ -2,10 +2,15 @@ import type { CommandName } from '@repo/contracts'
 
 import {
   planningCommands,
+  reportPain,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
-import { explainActivity, rateEffort } from '@/domain/contexts/training'
-import { athletesCommands } from '@/domain/contexts/athletes'
+import {
+  answerActivityQuestion,
+  explainActivity,
+  rateEffort,
+} from '@/domain/contexts/training'
+import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   type CommandHandler,
   type CommandHandlers,
@@ -38,6 +43,18 @@ const HANDLERS = {
       workoutsPlannedBetween(athlete, from, until)
     ),
   rateEffort,
+  // "It hurt" is reported as pain is, so it leads to the same Proposal and drafts the Season Plan again.
+  answerActivityQuestion: async (athlete, payload, command) =>
+    answerActivityQuestion(athlete, payload, command, {
+      reportPain: async (pain) => {
+        await reportPain(athlete, pain, command)
+        await recordMessage(athlete, {
+          type: 'season plan inputs changed',
+          payload: {},
+        })
+      },
+      timeZone: await timeZoneOf(athlete),
+    }),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 /*
