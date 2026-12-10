@@ -163,6 +163,15 @@ To see the Workers' errors in Sentry, open the Sentry project, then Settings, SD
 Note it as `SENTRY_DSN`.
 Without it, the Workers report errors nowhere but their own logs.
 
+Sentry also tells you when Intervals.icu stops sending webhooks, as an `IntervalsWebhooksSilent` issue from the nightly catch-up, described in [Noticing silent webhooks](domain/contexts/providers/README.md#noticing-silent-webhooks).
+A silent webhook throws no error anywhere else, so this issue is the only alert for it.
+The step is optional because a deploy works without Sentry, but then nothing tells you when webhooks stop.
+With it, make sure the issue reaches you by email:
+
+1. In the project's Alerts, keep or create an issue alert that sends an email to you when a new issue is created and when a resolved issue comes back.
+2. In your own account's Notifications, keep email on for Issue Alerts.
+3. Once webhooks arrive again, resolve the issue, so the next silence emails you again rather than adding to an issue already open.
+
 ## 8b. Cloudflare: the Coach's gateway token
 
 The Coach reaches Claude through Cloudflare AI Gateway, which the deploy creates with authentication on and logging off.

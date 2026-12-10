@@ -4,7 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { connect, type Connection } from '@/domain/db/connection'
 import { localJobsUrl } from '@/domain/db/migrate-local'
-import { type QueuedMessage, relayWaiting } from '@/domain/outbox'
+import {
+  lastRecordedOf,
+  type QueuedMessage,
+  relayWaiting,
+} from '@/domain/outbox'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
@@ -52,5 +56,24 @@ describe('two relays at once', () => {
 
     expect(idsOf(sentByFirst)).toEqual(recorded)
     expect(idsOf(sentBySecond)).toEqual([])
+  })
+})
+
+describe('the last message of a type', () => {
+  it('is the newest recorded for any Athlete, as a time', async () => {
+    const newest = new Date('2026-03-02T08:00:00Z')
+    for (const [type, at] of [
+      ['sync activity', '2026-03-01T08:00:00Z'],
+      ['sync activity', newest.toISOString()],
+      ['catch up activities', '2026-03-03T08:00:00Z'],
+    ])
+      await asOwner(
+        ownerUrl,
+        `insert into outbox.messages (id, athlete_id, type, payload, created_at, relayed_at)
+         values ($1, $2, $3, '{}', $4, now())`,
+        [uuidv7(), uuidv7(), type, at]
+      )
+
+    expect(await lastRecordedOf(first, 'sync activity')).toEqual(newest)
   })
 })

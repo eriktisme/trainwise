@@ -1,16 +1,18 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import { localSentry } from '@/tests/sentry'
 
 const NIGHTLY = '30 3 * * *'
 const USER = 'user_catching_up'
 
 const clerk = await localClerk()
+const sentry = await localSentry()
 let environment: TestEnvironment
 let ownerUrl: string
 let athletes: ReturnType<typeof importing>
@@ -19,7 +21,11 @@ let athleteId: string
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
-    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+    settings: {
+      clerkJwtKey: clerk.jwtKey,
+      clerkIssuer: clerk.issuer,
+      sentryDsn: sentry.dsn,
+    },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
@@ -29,12 +35,23 @@ beforeAll(async () => {
   await athletes.importEnded(connection)
 })
 
+afterAll(async () => {
+  await sentry.close()
+})
+
 describe('the nightly catch-up', () => {
-  it('adds an Activity no webhook told TrainWise about, and the phone gets it', async () => {
-    // Uploaded after the Import, with no webhook, as a Strava-synced or missed one would be.
+  it('adds an Activity no webhook told TrainWise about, the phone gets it, and Sentry hears webhooks went silent', async () => {
+    // As if connected hours ago, so the missed run came after the Connection and long enough ago for its webhook.
+    for (const table of ['connections', 'imports'])
+      await asOwner(
+        ownerUrl,
+        `update providers.${table} set connected_at = connected_at - interval '5 hours' where athlete_id = $1`,
+        [athleteId]
+      )
     await athletes.fake('/_fake/activities/upload', {
       id: 'i701',
       name: 'Missed run',
+      createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
     })
     const held = await athletes.updateOf(USER)
 
@@ -49,6 +66,11 @@ describe('the nightly catch-up', () => {
 
     expect(next.activities.changed.map((activity) => activity.name)).toContain(
       'Missed run'
+    )
+    const reported = await sentry.nextEvent()
+    expect(reported.event.transaction).toBe('nightly catch-up')
+    expect(reported.event.exception?.values?.at(-1)?.type).toBe(
+      'IntervalsWebhooksSilent'
     )
   })
 
