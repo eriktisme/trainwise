@@ -257,7 +257,7 @@ describe('the API', () => {
   })
 
   // Removing deletes a Goal Event, so its details never stay; a Season Plan Version, a Proposal, their answers and a Pain Report never change.
-  // A Forecast is replaced within its day and deleted with its Goal Event, but never moved to another Athlete, Goal Event or day.
+  // A Forecast is replaced within its week and deleted with its Goal Event, but never moved to another Athlete, Goal Event or week.
   it('can remove a Goal Event, but never change its ID or Athlete, only add Season Plan Versions, Proposals, their answers and Pain Reports, and never move a Forecast', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
@@ -283,7 +283,7 @@ describe('the API', () => {
         table: 'planning.forecasts',
         privilege: 'UPDATE',
         columns:
-          'engine_input, engine_version, forecast, season_plan_version_id, worked_out_at',
+          'day, engine_input, engine_version, forecast, season_plan_version_id, worked_out_at',
       },
       {
         table: 'planning.goal_events',

@@ -1,6 +1,6 @@
 import { and, eq, isNull, notInArray, sql } from 'drizzle-orm'
 
-import { thresholdsOf } from '@/domain/contexts/athletes'
+import { thresholdsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   activitiesStartedBetween,
   measuredActivitiesBetween,
@@ -8,6 +8,7 @@ import {
 } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import { EFFORT_WINDOW_DAYS, FITNESS_HISTORY_DAYS } from '@/domain/engine'
+import { dayIn } from '@/domain/platform/time-zone'
 
 import type { AthletesForecasts } from '../app/forecasts'
 import { type ForecastSources, PLAN_FOLLOWED_DAYS } from '../domain/forecast'
@@ -32,6 +33,7 @@ export const postgresAthletesForecasts = ({
         worked.map((each) => ({
           athleteId,
           goalEventId: each.goalEventId,
+          weekOf: each.weekOf,
           day: each.day,
           engineVersion: each.forecast.engineVersion,
           engineInput: each.input,
@@ -40,8 +42,9 @@ export const postgresAthletesForecasts = ({
         }))
       )
       .onConflictDoUpdate({
-        target: [forecasts.athleteId, forecasts.goalEventId, forecasts.day],
+        target: [forecasts.athleteId, forecasts.goalEventId, forecasts.weekOf],
         set: {
+          day: sql`excluded.day`,
           engineVersion: sql`excluded.engine_version`,
           engineInput: sql`excluded.engine_input`,
           seasonPlanVersionId: sql`excluded.season_plan_version_id`,
@@ -79,6 +82,8 @@ export const heldGoalEventsOf = async ({
       .where(
         and(eq(goalEvents.athleteId, athleteId), isNull(goalEvents.removedAt))
       )
+      // In one order, so two runs never wait on each other's locks.
+      .orderBy(goalEvents.id)
       .for('share')
   ).map(toGoalEvent)
 
@@ -86,22 +91,26 @@ const startOf = (day: string) => new Date(`${day}T00:00:00Z`)
 
 /*
  * Reads what the Forecasts from `from` to `until` rest on, once for every
- * day and Goal Event. As for planning, an Activity counts on its UTC date.
+ * day and Goal Event. An Activity counts on the day it started where the
+ * Athlete is, as their today does, or with no time zone on its UTC date,
+ * which a today furthest east never falls behind; so a day either side is
+ * read.
  */
 export const forecastSourcesOf =
   (athlete: AthleteScope) =>
   async (from: string, until: string): Promise<ForecastSources> => {
-    const after = daysBefore(until, -1)
+    const after = daysBefore(until, -2)
+    const zone = (await timeZoneOf(athlete)) ?? 'UTC'
     const all = await activitiesStartedBetween(
       athlete,
-      startOf(daysBefore(from, FITNESS_HISTORY_DAYS)),
+      startOf(daysBefore(from, FITNESS_HISTORY_DAYS + 1)),
       startOf(after)
     )
     const measured = new Map(
       (
         await measuredActivitiesBetween(
           athlete,
-          startOf(daysBefore(from, EFFORT_WINDOW_DAYS)),
+          startOf(daysBefore(from, EFFORT_WINDOW_DAYS + 1)),
           startOf(after)
         )
       ).map((each) => [each.id, each])
@@ -114,7 +123,7 @@ export const forecastSourcesOf =
       thresholds:
         thresholds === undefined ? [] : engineThresholdsOf(thresholds),
       activities: all.map((activity) => ({
-        on: activity.startedAt.toISOString().slice(0, 10),
+        on: dayIn(activity.startedAt, zone),
         sport: activity.sport,
         durationSeconds: activity.durationSeconds,
         distanceMeters: activity.distanceMeters,

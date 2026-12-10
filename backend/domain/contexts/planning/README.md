@@ -201,21 +201,26 @@ When the Athlete misses a Workout, TrainWise offers to skip it, replace it or re
 
 Each Goal Event's Forecast, how it will likely go today and on its day, which the [Training Engine](../../engine/README.md#forecasting-a-goal-event) works out, is kept current so the phone shows it with no signal and the Coach explains it from the same numbers.
 
-- **Worked out off the request.** `updateForecasts` works out the Forecast of each Goal Event not yet past on the Athlete's today, from their Thresholds, their Activities of the last 252 days, the approved Season Plan and how closely they followed it, and keeps it as that day's.
+- **Worked out off the request.** `updateForecasts` works out the Forecast of each Goal Event not yet past on the Athlete's today, from their Thresholds, their Activities of the last 252 days, the approved Season Plan and how closely they followed it, and keeps it as that week's.
   The jobs Worker runs it for an `update forecasts` message, as the Athlete through `asRealAthlete`, recording the message handled in the same transaction.
-  Matching records one after every run, so a new Activity, a removed one and an approved Version, which matching always follows, each move it; so do a Goal Event added or changed, a Sync that finds the Thresholds changed, and the nightly run, for every real Athlete with a Goal Event from two days before on, so it moves with the days to go.
+  Matching records one after every run, so a new Activity, a removed one and an approved Version, which matching always follows, each move it; so does measuring once it finds something new, since an easy run is told from a hard one, and a ride's power read, only then; so do a Goal Event added or changed and a Sync that finds the Thresholds changed.
+  The hourly run asks for one where the Athlete's day reached 04:00, as for matching, so a new day's is there by their morning, and the nightly run for every real Athlete with a Goal Event from two days before on, so it moves with the days to go even with no time zone.
+  A message with a later one for the same Athlete waiting does nothing, so a burst of Activities, an Import or a night's asks work them out once.
   Working it out is a few reads and the engine, so it never runs on an Update or a Command.
 - **How closely the plan was followed.** The Workouts the approved Season Plan held in the four weeks before today, a Goal Event's race left out, as [`workoutsPlannedBetween`](#where-things-are) decides them day by day, and how many of them an Activity carried out or stood in for, through the training context's `workoutsDoneBetween`; none due leaves it out.
-- **One a day.** Working it out again the same day replaces that day's, so the history keeps the last of each day.
-  Today is the Athlete's own, in the time zone their phone last sent, as for [Proposals](#proposals).
+- **One a week.** Working it out again in the same Monday-to-Sunday week replaces that week's, so the history keeps the last of each week and a Goal Event keeps one row for each week it was forecast, never one for each day.
+  Today is the Athlete's own, in the time zone their phone last sent, as for [Proposals](#proposals), and an Activity counts on the day it started there; with no time zone, on its UTC date, which a today furthest east never falls behind.
+  A Threshold set after the day, as seeding a past week finds, is left out of that day's.
 - **Replayable.** Each keeps the engine version and the input it was worked out from, field by field, with its Season Plan named by the Version, which never changes, so `forecastGoalEvent` gives the same Forecast again.
   Only the Activities the engine counts are copied, and only those of the last 42 days keep what measuring found, the only ones whose measures it reads, so the input stays small and still gives the same Forecast.
+  Each week's row copies its own input, tens of kilobytes for a year of Activities; one input shared by the Athlete's Goal Events would save a row's worth only for an Athlete with several, at the cost of a second table to keep, grant and erase.
 - **Past or deleted.** A Goal Event whose day has passed keeps no Forecast: the next run deletes them.
   Deleting a Goal Event deletes its Forecasts in the same transaction, and a run working them out holds the Goal Events until it commits, so one deleted meanwhile leaves none behind.
-- **In the Update.** `forecastsOf` answers each Goal Event's latest Forecast and how it stood at the end of each week, the last of each Monday to Sunday, read without the inputs.
+- **In the Update.** `forecastsOf` answers each Goal Event's latest Forecast and how it stood at the end of each of the last 104 weeks, read without the inputs.
   The API sends them on an Update's real last page only, as it does Race Weeks, each checked against the contract first.
-- **For the Coach.** Its `forecast` tool reads the same, so it quotes the stored range and how sure it is rather than working one out, as [`coaching`](../coaching/README.md#tools) describes.
+- **For the Coach.** Its `forecast` tool reads the same, with only how sure it was and the range on the day for each of the last 12 weeks, so it quotes the stored range rather than working one out, as [`coaching`](../coaching/README.md#tools) describes.
 - **Synthetic Athletes.** No job acts for one, so [seeding](../../simulation/README.md#in-the-local-environment) works theirs out on each start, today and on the same weekday of each of the 23 weeks before, from the season as stored then, so a screen has a history to draw.
+  A Goal Event one adds from the phone gets its Forecast at the next seeding.
 
 ## Sending a Command twice
 
@@ -260,8 +265,8 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
   Erasing an account deletes the Athlete's rows from both as `trainwise_erasure`, approvals first because of that foreign key.
   `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
-- **Forecast table.** `planning.forecasts`, one row per Goal Event per day, keyed by the Athlete, the Goal Event and the day, with the engine version, the input, the Version it read and the Forecast.
-  The API may read, add and delete one, and replace a day's Forecast, its input and Version, but never change its Athlete, Goal Event or day.
+- **Forecast table.** `planning.forecasts`, one row per Goal Event per week, keyed by the Athlete, the Goal Event and the week's Monday, with the day it was worked out for, the engine version, the input, the Version it read and the Forecast; a check keeps the day in its week.
+  The API may read, add and delete one, and replace a week's Forecast, its day, input and Version, but never change its Athlete, Goal Event or week.
   Its Goal Event is a plain ID with no foreign key, so deleting one deletes its Forecasts in the open, under the same grants.
   `trainwise_jobs` reads nothing of it.
   Erasing an account deletes the Athlete's rows as `trainwise_erasure`.

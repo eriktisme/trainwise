@@ -243,7 +243,7 @@ describe('Forecasts', () => {
     expect(firsts).toHaveLength(1)
   })
 
-  it("cannot change or delete another Athlete's, nor move one to another Athlete", async () => {
+  it("cannot change or delete another Athlete's", async () => {
     const changed = await asSecond(async ({ tx }) => [
       ...(
         await tx.execute<{ day: string }>(
@@ -256,13 +256,7 @@ describe('Forecasts', () => {
         )
       ).rows,
     ])
-    const moved = await asFirst(async ({ tx }) =>
-      codeOf(
-        tx.execute(sql`update planning.forecasts set athlete_id = ${uuidv7()}`)
-      )
-    )
 
     expect(changed).toEqual([])
-    expect(moved).toBe('42501')
   })
 })

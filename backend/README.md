@@ -284,7 +284,7 @@ CREATE POLICY activities_across ON training.activities FOR SELECT TO trainwise_j
 ```
 
 Of `athletes.athlete_profiles` it reads only `athlete_id` and `time_zone`, for the hourly run's matching.
-Of `planning.goal_events` it reads only `athlete_id` and `date`, so the nightly run finds who has a Goal Event ahead without seeing what it is.
+Of `planning.goal_events` it reads only `athlete_id` and `date`, so the nightly and hourly runs find who has a Goal Event ahead without seeing what it is.
 It also reads three columns of `providers.imports`, `athlete_id`, `status` and `advanced_at`, under the same kind of policy, so the hourly sweep can find a stalled Import without seeing anything else about it, as [`providers`](domain/contexts/providers/README.md#importing-history) explains.
 
 `athletes.real_athlete_ids()` runs as its caller, so the role's policy on `athletes.athletes` filters it as well, and either one alone keeps Synthetic Athletes out.
@@ -340,7 +340,7 @@ A crash after sending and before the commit sends those messages again on the ne
 A relay starts in two ways.
 Right after a request's transaction commits, if it recorded a message, the API asks the jobs Worker to relay, so the message reaches its handler without waiting for the hour.
 And the hourly Cron Trigger, `0 * * * *`, relays whatever those requests missed, then marks failed any Import that has not moved on for 2 hours.
-Last, it records a `match activities` message for every real Athlete with an approved Season Plan whose day reached 04:00, in their own [time zone](domain/contexts/athletes/README.md#time-zone), since the run an hour before, and relays those.
+Last, it records a `match activities` message for every real Athlete with an approved Season Plan whose day reached 04:00, in their own [time zone](domain/contexts/athletes/README.md#time-zone), since the run an hour before, and an `update forecasts` message for every one with a Goal Event ahead, so their [Forecasts](domain/contexts/planning/README.md#forecasts) move to their new day, and relays those.
 That step runs last and on its own: if it fails, the relay and the sweep have already run, and one Athlete's failure is logged as `daily matching not asked` and reported to Sentry while the others are still asked.
 Each of those messages has an ID made from the Athlete and their day, so a repeated run records nothing new.
 Matching at each Athlete's own 04:00 rather than at one time for everyone marks yesterday's Workout missed early in their morning, after most late watch syncs, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, and costs one query across athletes an hour, on a database the relay wakes every hour anyway, and one matching a day per Athlete with a zone, besides the nightly one.

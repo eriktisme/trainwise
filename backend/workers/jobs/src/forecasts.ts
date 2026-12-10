@@ -1,4 +1,7 @@
-import { asRealAthlete } from '@/domain/contexts/athletes'
+import {
+  asRealAthlete,
+  timeZonesAcrossAthletes,
+} from '@/domain/contexts/athletes'
 import {
   athletesWithGoalEventsFrom,
   updateForecasts,
@@ -6,13 +9,16 @@ import {
 import type { JobsConnection } from '@/domain/db/connection'
 import {
   handleOnce,
+  hasLaterAbout,
   messageIdFor,
   type QueuedMessage,
   recordHandledIn,
   recordMessage,
 } from '@/domain/outbox'
 
-import { askEach } from './matching'
+import { dayIn } from '@/domain/platform/time-zone'
+
+import { askEach, reachedMatchingHour } from './matching'
 
 /** Rolls back Forecasts whose message turned out to be handled already. */
 class AlreadyHandled extends Error {
@@ -35,6 +41,12 @@ export const deliverUpdateForecasts = async (
   readonly delivered: 'handled' | 'duplicate'
   readonly outcome: string
 }> => {
+  // A burst of Activities, an Import or the nightly run asks many times; the latest alone works them out.
+  if (await hasLaterAbout(connection, message))
+    return {
+      delivered: await handleOnce(connection, message, noWork),
+      outcome: 'a later message works them out',
+    }
   const outcome = await asRealAthlete(
     connection,
     message.athleteId,
@@ -59,6 +71,21 @@ export const deliverUpdateForecasts = async (
 
 const DAY_MS = 86_400_000
 
+const twoDaysBefore = (day: string): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - 2 * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+const recordAsk =
+  (connection: JobsConnection) =>
+  ({ athleteId, key }: { athleteId: string; key: string }) =>
+    asRealAthlete(connection, athleteId, (athlete) =>
+      recordMessage(
+        { ...athlete, relayAfterCommit: () => {} },
+        { type: 'update forecasts', payload: {}, id: messageIdFor(key) }
+      )
+    )
+
 /*
  * Asks, once a night, for the Forecasts of every real Athlete with a Goal
  * Event from two days before on, so each moves with the days to go even
@@ -70,9 +97,7 @@ export const askForForecasts = async (
   connection: JobsConnection,
   day: string
 ): Promise<number> => {
-  const from = new Date(Date.parse(`${day}T00:00:00Z`) - 2 * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+  const from = twoDaysBefore(day)
   return askEach(
     (
       await connection.acrossAthletes((tx) =>
@@ -82,12 +107,41 @@ export const askForForecasts = async (
       athleteId,
       key: `update-forecasts:${athleteId}:${day}`,
     })),
-    ({ athleteId, key }) =>
-      asRealAthlete(connection, athleteId, (athlete) =>
-        recordMessage(
-          { ...athlete, relayAfterCommit: () => {} },
-          { type: 'update forecasts', payload: {}, id: messageIdFor(key) }
-        )
-      )
+    recordAsk(connection)
+  )
+}
+
+/*
+ * Asks, every hour, for the Forecasts of every real Athlete with a Goal
+ * Event ahead whose day reached 04:00 where they are, as matching does, so
+ * a new day's Forecast is there by their morning: the nightly run, at 03:30
+ * UTC, falls on the evening before in the Americas. Only Athletes whose
+ * phone sent a time zone. One Athlete's failure is handed to `failed` and
+ * never stops the others.
+ */
+export const askForDailyForecasts = async (
+  connection: JobsConnection,
+  at: Date,
+  failed: (error: unknown) => void
+): Promise<number> => {
+  const from = twoDaysBefore(at.toISOString().slice(0, 10))
+  const ahead = await connection.acrossAthletes((tx) =>
+    athletesWithGoalEventsFrom(tx, from)
+  )
+  const zones = await connection.acrossAthletes(timeZonesAcrossAthletes)
+  return askEach(
+    ahead.flatMap((athleteId) => {
+      const timeZone = zones.get(athleteId)
+      return timeZone !== undefined && reachedMatchingHour(at, timeZone)
+        ? [
+            {
+              athleteId,
+              key: `forecast-each-day:${athleteId}:${dayIn(at, timeZone)}`,
+            },
+          ]
+        : []
+    }),
+    recordAsk(connection),
+    failed
   )
 }

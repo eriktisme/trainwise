@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { forecastGoalEvent, type ForecastActivity } from '@/domain/engine'
-import { THRESHOLDS } from '@/domain/engine/examples'
+import {
+  forecastGoalEvent,
+  type ForecastActivity,
+  planSeason,
+} from '@/domain/engine'
+import { input as planInput, THRESHOLDS } from '@/domain/engine/examples'
 
 import type { ForecastSources, StoredForecast } from '../domain/forecast'
 import type { GoalEvent } from '../domain/goal-event'
@@ -71,24 +75,40 @@ describe('updating Forecasts', () => {
 
     await updateForecasts(ports)
 
-    expect(stored.map(({ goalEventId, day }) => [goalEventId, day])).toEqual([
-      ['ten-k', TODAY],
-      ['on-the-day', TODAY],
+    expect(
+      stored.map(({ goalEventId, weekOf, day }) => [goalEventId, weekOf, day])
+    ).toEqual([
+      ['ten-k', '2027-03-08', TODAY],
+      ['on-the-day', '2027-03-08', TODAY],
     ])
     expect(kept).toEqual([['ten-k', 'on-the-day']])
   })
 
   it('keeps an input that, with its Season Plan, gives the same Forecast again', async () => {
-    const { ports, stored } = athlete([tenK()])
+    const plan = planSeason(planInput({ goalEvents: [tenK()] }))
+    const measured = (on: string): ForecastActivity => ({
+      ...run(on),
+      paceByHeartRate: [{ bpm: 170, seconds: 1200, metersPerSecond: 3.4 }],
+    })
+    // Long enough a history for the plan to move it, and one measured run too old for its measures to count.
+    const { ports, stored } = athlete([tenK()], {
+      plan: { versionId: 'approved', plan },
+      activities: [
+        measured('2026-10-20'),
+        run('2027-02-27'),
+        measured('2027-03-06'),
+      ],
+    })
 
     await updateForecasts(ports)
 
     const [kept] = stored
     if (kept === undefined) throw new Error('No Forecast was kept.')
-    expect(kept.forecast.kind).toBe('range')
-    expect(forecastGoalEvent({ ...kept.input, plan: null })).toEqual(
-      kept.forecast
-    )
+    expect(kept.seasonPlanVersionId).toBe('approved')
+    expect(
+      kept.input.activities.map((each) => each.paceByHeartRate !== null)
+    ).toEqual([false, false, true])
+    expect(forecastGoalEvent({ ...kept.input, plan })).toEqual(kept.forecast)
   })
 
   it('counts the plan’s Workouts due in the four weeks before today, and those done, leaving today out', async () => {
@@ -107,7 +127,7 @@ describe('updating Forecasts', () => {
     expect(stored[0]?.input.planFollowed).toEqual({ due: 3, done: 2 })
   })
 
-  it('works a history out week by week, each from only what had happened by its day', async () => {
+  it('works a history out week by week, each from only the Activities and Thresholds it had by its day', async () => {
     const { ports, stored } = athlete([tenK()])
 
     await updateForecasts(ports, { weeksBefore: 2 })
@@ -116,11 +136,12 @@ describe('updating Forecasts', () => {
       stored.map(({ day, input }) => [
         day,
         input.activities.map(({ on }) => on),
+        input.thresholds.length,
       ])
     ).toEqual([
-      ['2027-02-24', ['2027-02-20']],
-      ['2027-03-03', ['2027-02-20', '2027-02-27']],
-      [TODAY, ['2027-02-20', '2027-02-27', '2027-03-06']],
+      ['2027-02-24', ['2027-02-20'], 0],
+      ['2027-03-03', ['2027-02-20', '2027-02-27'], 2],
+      [TODAY, ['2027-02-20', '2027-02-27', '2027-03-06'], 2],
     ])
   })
 })

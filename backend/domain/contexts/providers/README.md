@@ -284,6 +284,7 @@ The `.json` suffix is our reading of the document, which names `{ext}` and says 
 - **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
   That is about 320 requests, a third of the background lane's daily share, so a few Athletes connecting on the same day are measured within it, and more carry on the next day.
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
+- **After.** A pass that changed what the phone shows asks for the Athlete's [Forecasts](../planning/README.md#forecasts) again in the same transaction, since they read a run's heart rate and a ride's power.
 
 ### Wellness
 

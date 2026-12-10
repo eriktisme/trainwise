@@ -2,9 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "70f246c2-c4d8-4181-95e3-8a92ac5294ac",
+  "id": "58836475-e3b0-4e74-9911-6ccf3fb338d7",
   "prevIds": [
-    "16bb2b5f-e8cf-427d-8a97-4b82968b4166"
+    "fc2eaaad-b79a-4e9b-8d01-0ea48513410e"
   ],
   "footprints": [
     {
@@ -60,6 +60,22 @@
         "table": "forecasts",
         "name": "goal_event_id",
         "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "week_of",
+        "type": "date",
         "typeSchema": null,
         "notNull": true,
         "dimensions": 0,
@@ -174,10 +190,20 @@
         "columns": [
           "athlete_id",
           "goal_event_id",
-          "day"
+          "week_of"
         ],
         "nameExplicit": false,
         "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "forecasts",
+        "name": "forecasts_day_in_week",
+        "value": "date_trunc('week', \"day\")::date = \"week_of\"",
+        "entityType": "checks"
       }
     }
   ]

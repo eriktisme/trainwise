@@ -337,7 +337,11 @@ export const postgresAthletesActivities = (
           .returning({ storedSeq: activities.storedSeq })
         if (row !== undefined && row.storedSeq === null) changed += 1
       }
-      if (changed > 0) await numberChanges(tx, athleteId)
+      if (changed > 0) {
+        await numberChanges(tx, athleteId)
+        // A Forecast reads the measures, so it waits for them rather than the night.
+        await recordMessage(scope, { type: 'update forecasts', payload: {} })
+      }
       return changed
     },
   }

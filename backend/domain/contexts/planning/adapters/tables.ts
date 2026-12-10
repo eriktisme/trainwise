@@ -278,6 +278,8 @@ export const forecasts = planningSchema
       athleteId: uuid('athlete_id').notNull(),
       // No foreign key, so deleting a Goal Event deletes its Forecasts in the open, under the same grants.
       goalEventId: uuid('goal_event_id').notNull(),
+      // The Monday of the week it stands for; the week's last worked out replaces the one before.
+      weekOf: date('week_of', { mode: 'string' }).notNull(),
       // The Athlete's own day it was worked out for.
       day: date('day', { mode: 'string' }).notNull(),
       engineVersion: text('engine_version').notNull(),
@@ -291,8 +293,12 @@ export const forecasts = planningSchema
     },
     (table) => [
       primaryKey({
-        columns: [table.athleteId, table.goalEventId, table.day],
+        columns: [table.athleteId, table.goalEventId, table.weekOf],
       }),
+      check(
+        'forecasts_day_in_week',
+        sql`date_trunc('week', ${table.day})::date = ${table.weekOf}`
+      ),
     ]
   )
   .enableRLS()

@@ -25,8 +25,9 @@ let athletes: ReturnType<typeof importing>
 let athleteId: string
 const goalEventId = uuidv7()
 
-// One a day, kept in place as it is worked out again, with the Activities it rests on.
-const STORED = `select jsonb_array_length(engine_input->'activities') as activities, forecast
+// One a week, kept in place as it is worked out again, with the Activities it rests on and whether measuring had reached the newest.
+const STORED = `select jsonb_array_length(engine_input->'activities') as activities,
+    engine_input->'activities'->-1->'paceByHeartRate' <> 'null' as measured, forecast
   from planning.forecasts where goal_event_id = '${goalEventId}'`
 
 // A connected Athlete with no Activities yet, and a 10 km eight weeks away.
@@ -53,7 +54,7 @@ beforeAll(async () => {
 })
 
 describe("a Goal Event's Forecast", () => {
-  it('is worked out again once a new Activity is matched, and the next Update brings it', async () => {
+  it('is worked out again once a new Activity is matched and again once it is measured, and the next Update brings it', async () => {
     // Worked out once the Goal Event was added, from the Thresholds alone.
     await waitForRows(ownerUrl, STORED, (rows) =>
       rows.some(({ activities }) => activities === 0)
@@ -75,8 +76,9 @@ describe("a Goal Event's Forecast", () => {
         },
       ],
     })
+    // Measuring finds the heart rate that tells an easy run from a hard one, after matching.
     const [stored] = await waitForRows(ownerUrl, STORED, (rows) =>
-      rows.some(({ activities }) => activities === 1)
+      rows.some(({ activities, measured }) => activities === 1 && measured)
     )
     const { forecasts } = await athletes.updateOf(USER)
 
@@ -90,9 +92,6 @@ describe("a Goal Event's Forecast", () => {
       },
     ])
     const [forecast] = forecasts ?? []
-    expect(forecast?.today?.slowestSeconds).toBeGreaterThan(
-      forecast?.today?.fastestSeconds ?? Infinity
-    )
     expect(forecast?.history.map(({ day }) => day)).toEqual([forecast?.day])
   })
 

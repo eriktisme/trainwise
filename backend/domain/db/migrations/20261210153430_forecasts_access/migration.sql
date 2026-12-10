@@ -1,7 +1,7 @@
--- planning/README.md, "Forecasts": a job working as the Athlete keeps today's Forecast in place of an earlier one of the day, and deleting a Goal Event deletes its Forecasts, but never moves one to another Athlete, Goal Event or day.
+-- planning/README.md, "Forecasts": a job working as the Athlete keeps today's Forecast in place of an earlier one of the week, and deleting a Goal Event deletes its Forecasts, but never moves one to another Athlete, Goal Event or week.
 GRANT SELECT, INSERT, DELETE ON planning.forecasts TO trainwise_api;
 --> statement-breakpoint
-GRANT UPDATE (engine_version, engine_input, season_plan_version_id, forecast, worked_out_at) ON planning.forecasts TO trainwise_api;
+GRANT UPDATE (day, engine_version, engine_input, season_plan_version_id, forecast, worked_out_at) ON planning.forecasts TO trainwise_api;
 --> statement-breakpoint
 CREATE POLICY forecasts_select ON planning.forecasts FOR SELECT TO trainwise_api
   USING (athlete_id = (SELECT athletes.current_athlete_id()));
@@ -27,7 +27,7 @@ CREATE POLICY forecasts_erase_select ON planning.forecasts FOR SELECT TO trainwi
 CREATE POLICY forecasts_erase ON planning.forecasts FOR DELETE TO trainwise_erasure
   USING (athlete_id = (SELECT athletes.current_athlete_id()));
 --> statement-breakpoint
--- The nightly run asks for the Forecasts of every real Athlete with a Goal Event ahead, reading only whose it is and its date.
+-- The nightly and hourly runs ask for the Forecasts of every real Athlete with a Goal Event ahead, reading only whose it is and its date.
 GRANT SELECT (athlete_id, date) ON planning.goal_events TO trainwise_jobs;
 --> statement-breakpoint
 CREATE POLICY goal_events_across ON planning.goal_events FOR SELECT TO trainwise_jobs

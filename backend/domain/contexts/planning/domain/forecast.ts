@@ -34,9 +34,14 @@ export interface ForecastSources {
   readonly done: ReadonlySet<string>
 }
 
-/** A Goal Event's Forecast on one day, with what it was worked out from. */
+/** The Monday of the week holding `day`, which a Forecast is kept for. */
+export const weekOf = (day: string): string =>
+  daysBefore(day, (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7)
+
+/** A Goal Event's Forecast on one day, kept as its week's, with what it was worked out from. */
 export interface StoredForecast {
   readonly goalEventId: string
+  readonly weekOf: string
   readonly day: string
   readonly input: StoredForecastInput
   readonly seasonPlanVersionId: string | null
@@ -84,7 +89,10 @@ export const forecastInputOf = (
       minimumTarget: goalEvent.minimumTarget,
       stretchTarget: goalEvent.stretchTarget,
     },
-    thresholds: sources.thresholds,
+    // A Threshold set after the day, as seeding a past week finds, did not hold yet.
+    thresholds: sources.thresholds.filter(
+      ({ setOn }) => setOn === null || setOn <= today
+    ),
     activities: sources.activities
       .filter(({ on }) => fitnessFrom < on && on <= today)
       .map((activity) =>

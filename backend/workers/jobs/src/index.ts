@@ -45,7 +45,11 @@ import {
   askForDailyMatching,
   deliverMatchActivities,
 } from './matching'
-import { askForForecasts, deliverUpdateForecasts } from './forecasts'
+import {
+  askForDailyForecasts,
+  askForForecasts,
+  deliverUpdateForecasts,
+} from './forecasts'
 import { deliverMissedWorkout } from './missed-workouts'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
@@ -346,11 +350,16 @@ const matchingFailed = (error: unknown) => {
 // Last and on its own, so a failure here never holds back the hourly relay, and one Athlete's never another's.
 const askForDailyMatchingAlone = async (env: JobsEnv, at: Date) => {
   try {
-    const asked = await withConnection(env, (connection) =>
-      askForDailyMatching(connection, at, matchingFailed)
+    const [matching, forecasts] = await withConnection(
+      env,
+      async (connection) => [
+        await askForDailyMatching(connection, at, matchingFailed),
+        await askForDailyForecasts(connection, at, matchingFailed),
+      ]
     )
-    log({ service: SERVICE, event: 'matching asked for', count: asked })
-    if (asked > 0) await relay(env, 'hourly matching')
+    log({ service: SERVICE, event: 'matching asked for', count: matching })
+    log({ service: SERVICE, event: 'forecasts asked for', count: forecasts })
+    if (matching + forecasts > 0) await relay(env, 'hourly matching')
   } catch (error) {
     matchingFailed(error)
   }
@@ -619,7 +628,13 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
     log({ service: SERVICE, event: 'forecasts asked for', count: forecasts })
     // Without it they would wait for the hourly relay.
     if (
-      asked + caughtUp + wellness + deliveries + hevyReads + matching + forecasts >
+      asked +
+        caughtUp +
+        wellness +
+        deliveries +
+        hevyReads +
+        matching +
+        forecasts >
       0
     )
       await step.do('relay the Syncs asked for', () =>

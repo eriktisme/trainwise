@@ -11,6 +11,8 @@ import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import {
   AVAILABILITY,
   command,
+  halfMarathon,
+  inDays,
   sendCommands,
   today,
 } from '@/tests/season-plans'
@@ -88,8 +90,11 @@ describe("the Athlete's time zone", () => {
     ).toEqual([{ type: 'deliver workouts' }, { type: 'match activities' }])
   })
 
-  it('asks for matching at the first hourly run after 04:00 where the Athlete is, and not for one without a zone', async () => {
+  it('asks for matching, and the Forecasts of a Goal Event ahead, at the first hourly run after 04:00 where the Athlete is, and not for one without a zone', async () => {
     const tokyo = await approvedPlanFor('user_in_tokyo')
+    await sendCommands(environment, clerk, 'user_in_tokyo', [
+      command('addGoalEvent', { ...halfMarathon(), date: inDays(60) }),
+    ])
     const unknown = await approvedPlanFor('user_zone_unknown')
     await update('user_in_tokyo', 'Asia/Tokyo')
     const matchingOf = (athleteId: string) =>
@@ -107,13 +112,14 @@ describe("the Athlete's time zone", () => {
 
     await runCron(environment, HOURLY, four)
 
-    const id = messageIdFor(
-      `match-each-day:${tokyo}:${dayIn(four, 'Asia/Tokyo')}`
+    const ids = ['match-each-day', 'forecast-each-day'].map(
+      (kind) =>
+        `'${messageIdFor(`${kind}:${tokyo}:${dayIn(four, 'Asia/Tokyo')}`)}'`
     )
     await waitForRows(
       ownerUrl,
-      `select 1 from outbox.messages where id = '${id}'`,
-      (rows) => rows.length === 1
+      `select 1 from outbox.messages where id in (${ids.join(', ')})`,
+      (rows) => rows.length === 2
     )
     expect(await matchingOf(unknown)).toEqual(before)
   })

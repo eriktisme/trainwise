@@ -44,8 +44,9 @@ interface WeekRow extends Record<string, unknown> {
 
 /*
  * The stored Forecast of each of the Athlete's Goal Events not yet past on
- * `today`, soonest first. Only the parts of each week's Forecast a history
- * shows are read, never the inputs.
+ * `today`, soonest first, with the last `MOST_FORECAST_WEEKS` weeks it was
+ * kept for. Only the parts of each week's Forecast a history shows are
+ * read, never the inputs.
  */
 export const forecastsOf = async (
   { tx, athleteId }: AthleteScope,
@@ -56,14 +57,14 @@ export const forecastsOf = async (
   const latest = await tx.execute<LatestRow>(sql`
     select distinct on (g.date, f.goal_event_id) f.goal_event_id, f.day::text as day, f.forecast
     from ${forecasts} f ${ahead}
-    order by g.date, f.goal_event_id, f.day desc
+    order by g.date, f.goal_event_id, f.week_of desc
   `)
   const weeks = await tx.execute<WeekRow>(sql`
-    select distinct on (f.goal_event_id, date_trunc('week', f.day))
-      f.goal_event_id, date_trunc('week', f.day)::date::text as week_of, f.day::text as day,
+    select f.goal_event_id, f.week_of::text as week_of, f.day::text as day,
       f.forecast->>'confidence' as confidence, f.forecast->'today' as today, f.forecast->'onTheDay' as on_the_day
     from ${forecasts} f ${ahead}
-    order by f.goal_event_id, date_trunc('week', f.day), f.day desc
+      and f.week_of > date_trunc('week', ${today}::date)::date - ${7 * MOST_FORECAST_WEEKS}::integer
+    order by f.goal_event_id, f.week_of
   `)
   return latest.rows.map((row) => ({
     goalEventId: row.goal_event_id,
@@ -71,7 +72,6 @@ export const forecastsOf = async (
     forecast: row.forecast,
     history: weeks.rows
       .filter(({ goal_event_id }) => goal_event_id === row.goal_event_id)
-      .slice(-MOST_FORECAST_WEEKS)
       .map((week) => ({
         weekOf: week.week_of,
         day: week.day,

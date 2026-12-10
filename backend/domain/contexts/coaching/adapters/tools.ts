@@ -33,6 +33,9 @@ import type { AsAthlete } from './postgres'
 const DAY_MS = 86_400_000
 
 // As todayOf counts: UTC for an Athlete whose phone never sent a zone.
+// Enough to say how a Forecast moved through a block of training, and no more of the context.
+const HISTORY_WEEKS = 12
+
 const zoneOf = async (athlete: AthleteScope) =>
   (await timeZoneOf(athlete)) ?? 'UTC'
 
@@ -216,7 +219,7 @@ export const coachTools = (
   betaZodTool({
     name: 'forecast',
     description:
-      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times in seconds with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it moved week by week. Use these numbers; never work out a forecast of your own.',
+      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times in seconds with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it stood at the end of each of the last 12 weeks. Use these numbers; never work out a forecast of your own.',
     inputSchema: z.object({
       goalEventId: z
         .uuid()
@@ -241,7 +244,13 @@ export const coachTools = (
                 goalEvent: events.get(id) ?? { id },
                 workedOutOn: day,
                 ...rest,
-                history,
+                history: history
+                  .slice(-HISTORY_WEEKS)
+                  .map(({ weekOf, confidence, onTheDay }) => ({
+                    weekOf,
+                    confidence,
+                    onTheDay,
+                  })),
               }
             }
           )

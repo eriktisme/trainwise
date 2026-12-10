@@ -4,13 +4,14 @@ import {
   type ForecastSources,
   forecastInputOf,
   type StoredForecast,
+  weekOf,
 } from '../domain/forecast'
 import type { GoalEvent } from '../domain/goal-event'
 import { daysBefore } from '../domain/season-plan'
 
 /** The Athlete's stored Forecasts. */
 export interface AthletesForecasts {
-  /** Keeps each as its Goal Event's Forecast on its day, in place of one already kept that day. */
+  /** Keeps each as its Goal Event's Forecast for its week, in place of one already kept that week. */
   readonly store: (forecasts: readonly StoredForecast[]) => Promise<void>
   /** Deletes the Forecasts of every Goal Event but these. */
   readonly keepOnly: (goalEventIds: readonly string[]) => Promise<void>
@@ -28,8 +29,8 @@ export interface ForecastPorts {
 /**
  * Works out the Forecast of each Goal Event not yet past, today and, given
  * `weeksBefore`, on the same weekday of as many weeks before, and keeps each
- * as that day's. A Goal Event past or deleted keeps none. Answers how many
- * were kept.
+ * as its week's, so the history holds the last of each week. A Goal Event
+ * past or deleted keeps none. Answers how many were kept.
  */
 export const updateForecasts = async (
   ports: ForecastPorts,
@@ -49,6 +50,7 @@ export const updateForecasts = async (
       const { plan: _plan, ...kept } = input
       return {
         goalEventId: goalEvent.id,
+        weekOf: weekOf(day),
         day,
         input: kept,
         seasonPlanVersionId: sources.plan?.versionId ?? null,
