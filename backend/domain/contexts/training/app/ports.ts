@@ -123,10 +123,14 @@ export interface AthletesQuestions {
   readonly find: (activityId: string) => Promise<StoredQuestion | null>
   /** Whether the Athlete has this Activity, so a refusal says which is missing. */
   readonly hasActivity: (activityId: string) => Promise<boolean>
-  /** Stores the answer, with the Pain Report "it hurt" became, and sends the Activity to the phone again when that changed it. */
+  /**
+   * Stores the answer, with the Pain Report "it hurt" became, and sends the
+   * Activity to the phone again when that changed it; false, storing
+   * nothing, once the question was withdrawn, as by matching meanwhile.
+   */
   readonly answer: (
     activityId: string,
     answer: QuestionAnswer,
     painId: string | null
-  ) => Promise<void>
+  ) => Promise<boolean>
 }

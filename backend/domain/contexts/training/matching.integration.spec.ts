@@ -268,3 +268,35 @@ describe("a Synthetic Athlete's Workouts", () => {
     expect(stored?.match).toEqual({ status: 'extra' })
   })
 })
+
+describe('answering a question', () => {
+  it('keeps the same answer given twice, and none once the question was withdrawn meanwhile', async () => {
+    const { twice, withdrawn, stored } = await asAthlete(async (athlete) => {
+      const kept = doneAs(first)
+      const raced = doneAs(first)
+      await recordActivities(athlete, [kept, raced])
+      const questions = postgresAthletesQuestions(athlete)
+      await questions.ask(
+        [kept, raced].map(({ id }) => ({
+          activityId: id,
+          reasons: ['cut-short'],
+          expiresOn: '2099-01-01',
+        }))
+      )
+      // As matching withdraws it between reading the question and answering it.
+      await questions.withdraw([raced.id])
+      return {
+        twice: [
+          await questions.answer(kept.id, 'on-purpose', null),
+          await questions.answer(kept.id, 'on-purpose', null),
+        ],
+        withdrawn: await questions.answer(raced.id, 'too-tired', null),
+        stored: await questions.find(raced.id),
+      }
+    })
+
+    expect(twice).toEqual([true, true])
+    expect(withdrawn).toBe(false)
+    expect(stored).toMatchObject({ withdrawn: true, answer: null })
+  })
+})

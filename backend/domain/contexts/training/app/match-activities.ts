@@ -1,6 +1,12 @@
 import { compare } from '../domain/comparison'
 import { isAnswered, type Match } from '../domain/match'
-import { addDays, dayOf, lastDayEnded, pair } from '../domain/matching'
+import {
+  addDays,
+  dayOf,
+  dayWhere,
+  lastDayEnded,
+  pair,
+} from '../domain/matching'
 import { expiresOn, reasonsToAsk } from '../domain/question'
 import type { WorkoutsPlanned } from '../domain/workout'
 import type {
@@ -147,7 +153,7 @@ export const matchActivities = async (
     ports.questions,
     next,
     new Map(activities.map((activity) => [activity.id, activity.day])),
-    dayOf(now)
+    dayWhere(now, ports.timeZone)
   )
   if (from <= ended)
     await ports.matches.markMissed(from, until < ended ? until : ended, missed)

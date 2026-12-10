@@ -123,12 +123,16 @@ When one departs from its Workout in a way only the Athlete can explain, it asks
 - **Expiring.** A question waits until the third day after the Activity's own day, and is asked only while it could still wait, so an Import of old training asks nothing.
   After that day an unanswered one is no longer shown, rather than piling up.
 - **Answers.** The `answerActivityQuestion` Command answers from a closed list: on purpose, too tired, felt harder than it should, or it hurt, and the Athlete may change it while the question waits.
-  An answer made before the question expired counts when it arrives later, as from a phone offline, since a Command carries when it was made.
+  An answer made before the question expired, on the Athlete's own calendar in their time zone, counts when it arrives later, as from a phone offline, since a Command carries when it was made.
+  With no time zone from their phone, it counts until the day has ended everywhere, so a question never closes early.
   Effort is given apart, through `rateEffort`, so an Activity has one effort however it was asked.
   A question withdrawn, expired or never asked is refused as `question not waiting`, and an Activity the Athlete does not have as `activity not found`.
+  An answer is stored only while its question is not withdrawn, in the same statement, so matching withdrawing it meanwhile never leaves one both withdrawn and answered.
 - **It hurt.** "It hurt" carries a Pain Report, as `reportPain` takes one, and the API's Command registry hands it to [planning's pain rule](../planning/README.md#pain) in the same transaction, so it leads to the same Proposal as reporting pain, and drafts the Season Plan again in the same way.
   Training never reads planning: `answerActivityQuestion` is given the pain rule as a function, as matching is given the Workouts.
-  The question keeps the Pain Report's ID, and changing the answer afterwards leaves the Pain Report and its Proposal as they are.
+  The pain reaches the pain rule even when the question no longer waits, since everything that hears pain passes it on, so "it hurt" is accepted then, and only the answer is not kept.
+  The question keeps the ID of the Pain Report its answer made.
+  Changing the answer afterwards leaves that Pain Report and its Proposal as they are, and answering "it hurt" again sends the new Pain Report as Something hurts would, since the pain rule already reads more than one.
 - **Their own account.** The answer is kept in `training.activity_questions`, apart from the Activity, so it never changes what was measured.
   An Update carries it on the Activity as `question`, with its reasons, the day it expires and the answer, and a withdrawn one as none; the [Coach](../coaching/README.md)'s `activities` tool reads it there too.
 - **Tables.** `training.activity_questions`, one row per Activity asked about, with its own policies on `athletes.current_athlete_id()` for the API, which may read and add one, and change only when it was withdrawn and its answer; none is ever deleted but by erasing the account.

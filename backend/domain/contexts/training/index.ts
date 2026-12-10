@@ -185,10 +185,16 @@ export const answerActivityQuestion = <Pain extends { readonly id: string }>(
   athlete: AthleteScope,
   answered: QuestionAnswered<Pain>,
   { createdAt }: { readonly createdAt: Date },
-  reportPain: (pain: Pain) => Promise<void>
+  {
+    reportPain,
+    timeZone,
+  }: {
+    readonly reportPain: (pain: Pain) => Promise<void>
+    readonly timeZone: string | null
+  }
 ): Promise<MatchAnswer> =>
   answering.answerQuestion(
-    { questions: postgresAthletesQuestions(athlete), reportPain },
+    { questions: postgresAthletesQuestions(athlete), reportPain, timeZone },
     answered,
     createdAt
   )

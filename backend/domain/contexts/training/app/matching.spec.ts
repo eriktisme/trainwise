@@ -154,7 +154,9 @@ const inMemory = (
     hasActivity: async (id) => activities.has(id),
     answer: async (id, answer, painId) => {
       const question = asked.get(id)
-      if (question !== undefined) asked.set(id, { ...question, answer, painId })
+      if (question === undefined || question.withdrawn) return false
+      asked.set(id, { ...question, answer, painId })
+      return true
     },
   }
   const workoutsPlanned = async (from: string, until: string) =>
@@ -172,7 +174,8 @@ const inMemory = (
       explainActivity({ matches, workoutsPlanned }, explanation),
     answer: (
       answered: QuestionAnswered<{ readonly id: string }>,
-      madeAt = NOW
+      madeAt = NOW,
+      timeZone: string | null = null
     ) =>
       answerQuestion(
         {
@@ -180,6 +183,7 @@ const inMemory = (
           reportPain: async ({ id }) => {
             reported.push(id)
           },
+          timeZone,
         },
         answered,
         madeAt
@@ -562,20 +566,44 @@ describe("the Athlete's answer to a question about an Activity", () => {
     })
   })
 
-  it('counts when made before the question expired, however late it arrives, and is refused once made after', async () => {
+  it("counts when made before the question expired on the Athlete's own calendar, however late it arrives, and is refused once made after", async () => {
     const athlete = await asked()
 
+    // 20:00 on the last day in New York is already the next day in UTC.
     const inTime = await athlete.answer(
       { activityId: 'a-short', answer: 'on-purpose' },
-      new Date('2027-01-07T23:00:00Z')
+      new Date('2027-01-08T01:00:00Z'),
+      'America/New_York'
     )
     const late = await athlete.answer(
       { activityId: 'a-short', answer: 'too-tired' },
-      new Date('2027-01-08T08:00:00Z')
+      new Date('2027-01-08T08:00:00Z'),
+      'America/New_York'
     )
 
     expect(inTime).toEqual({ status: 'accepted' })
     expect(late).toMatchObject({ reason: 'question not waiting' })
+  })
+
+  it('still hands "it hurt" to the pain rule once the question no longer waits, keeping no answer', async () => {
+    const athlete = await asked()
+
+    const expired = await athlete.answer(
+      { activityId: 'a-short', answer: 'it-hurt', pain: { id: 'pain-late' } },
+      new Date('2027-01-09T08:00:00Z')
+    )
+    const unasked = await athlete.answer({
+      activityId: 'a-unasked',
+      answer: 'it-hurt',
+      pain: { id: 'pain-unasked' },
+    })
+
+    expect([expired, unasked]).toEqual([
+      { status: 'accepted' },
+      { status: 'accepted' },
+    ])
+    expect(athlete.reported).toEqual(['pain-late', 'pain-unasked'])
+    expect(athlete.questionOf('a-short')?.answer).toBeNull()
   })
 
   it('is refused for an Activity never asked about, or one the Athlete does not have', async () => {

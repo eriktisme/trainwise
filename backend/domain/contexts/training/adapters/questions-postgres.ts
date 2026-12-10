@@ -95,17 +95,31 @@ export const postgresAthletesQuestions = ({
       return row !== undefined
     },
     answer: async (activityId, answer, painId) => {
+      // Only while not withdrawn, so a race with matching never leaves one both withdrawn and answered.
+      const waiting = and(
+        ofActivities([activityId]),
+        isNull(activityQuestions.withdrawnAt)
+      )
       const changed = await tx
         .update(activityQuestions)
         .set({ answer, painId, answeredAt: sql`now()` })
         .where(
           and(
-            ofActivities([activityId]),
+            waiting,
             sql`(${activityQuestions.answer}, ${activityQuestions.painId}) is distinct from (${answer}::training.question_answer, ${painId}::uuid)`
           )
         )
         .returning({ activityId: activityQuestions.activityId })
-      await sendAgain(changed.map((row) => row.activityId))
+      if (changed.length > 0) {
+        await sendAgain(changed.map((row) => row.activityId))
+        return true
+      }
+      // The same answer again changes nothing, and is still kept.
+      const [same] = await tx
+        .select({ activityId: activityQuestions.activityId })
+        .from(activityQuestions)
+        .where(waiting)
+      return same !== undefined
     },
   }
 }
