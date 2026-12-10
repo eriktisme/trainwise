@@ -23,6 +23,7 @@ import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
 import { replaceRaceWeeks } from '@/race-week/rows'
+import { replaceReadiness } from '@/readiness/rows'
 import { dayOf } from '@/time-off/rules'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
@@ -344,6 +345,9 @@ export const storePage = (
     if (page.raceWeeks !== undefined)
       replaceRaceWeeks(tx, page.raceWeeks, dayOf(now))
     if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
+    // Both whole on the last page, so the week is replaced with Readiness rather than merged.
+    if (page.readiness !== undefined)
+      replaceReadiness(tx, page.readiness, page.wellness ?? [])
     // Absent from an API older than them, which leaves what the phone has.
     if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
     if (!page.hasMore && settled.length > 0)

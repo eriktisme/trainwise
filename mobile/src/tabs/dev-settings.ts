@@ -2,7 +2,7 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { devSettings } from '@/db/schema'
 
-import { isTabOn } from './tabs'
+import { isPieceOn, isTabOn } from './tabs'
 
 const DEV_SETTINGS_ID = 1
 
@@ -26,5 +26,26 @@ export const setCoachSwitch = (db: Database, on: boolean): void => {
   db.insert(devSettings)
     .values({ id: DEV_SETTINGS_ID, coachTab: on })
     .onConflictDoUpdate({ target: devSettings.id, set: { coachTab: on } })
+    .run()
+}
+
+const readReadinessSwitch = (db: Database): boolean =>
+  db.select().from(devSettings).get()?.readiness ?? false
+
+/** Whether Readiness shows on this phone: by its Stage, or by a development build's switch. */
+export const useReadinessOn = (): boolean =>
+  isPieceOn('readiness', {
+    development: __DEV__,
+    devSwitch: useLiveQuery(readReadinessSwitch, TABLES),
+  })
+
+/** The development build's switch for Readiness, read live. */
+export const useReadinessSwitch = (): boolean =>
+  useLiveQuery(readReadinessSwitch, TABLES)
+
+export const setReadinessSwitch = (db: Database, on: boolean): void => {
+  db.insert(devSettings)
+    .values({ id: DEV_SETTINGS_ID, coachTab: false, readiness: on })
+    .onConflictDoUpdate({ target: devSettings.id, set: { readiness: on } })
     .run()
 }

@@ -25,7 +25,18 @@ import { phase, workout } from '@/plan/fixtures'
 import { weeksOf } from '@/plan/week'
 import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
+import { dayOf } from '@/plan/days'
+import {
+  sampleReadiness,
+  sampleRow,
+  type SampleName,
+  sampleWellness,
+} from '@/readiness/fixtures'
+import { ReadinessCard } from '@/readiness/readiness-card'
+import { ReadinessDetail } from '@/readiness/readiness-view'
+import { weekOf } from '@/readiness/week'
 import { Avatar } from '@/ui/avatar'
+import { RangeBar } from '@/ui/range-bar'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { CheckList } from '@/ui/check-list'
@@ -315,6 +326,72 @@ const act =
   <T,>(action: (value: T) => void) =>
   (value: T) =>
     startTransition(() => action(value))
+
+// The made-up Athletes' Readiness on the phone's today, and one from yesterday as Home shows it offline.
+const READINESS_TODAY = dayOf(new Date())
+const READINESS_YESTERDAY = weekOf(READINESS_TODAY)[5] ?? READINESS_TODAY
+const READINESS_SAMPLES = sampleReadiness(
+  READINESS_TODAY,
+  weekOf(READINESS_TODAY)[4] ?? READINESS_TODAY
+)
+const READINESS_ATHLETES: readonly { name: SampleName; label: string }[] = [
+  { name: 'ready', label: 'Ready' },
+  { name: 'go-easier', label: 'Go easier' },
+  { name: 'easy-only', label: 'Easy only' },
+  { name: 'novice', label: 'Novice' },
+  { name: 'first-weeks', label: 'First weeks' },
+  { name: 'no-wellness', label: 'No wellness' },
+]
+const READINESS_WELLNESS = sampleWellness(weekOf(READINESS_TODAY))
+
+function ReadinessSamples() {
+  const [shown, pick] = useActionState(
+    choose<SampleName>,
+    'go-easier' as SampleName
+  )
+  const detail = READINESS_SAMPLES[shown]
+  return (
+    <>
+      {READINESS_ATHLETES.map(({ name, label }) => (
+        <View key={name} className="gap-1">
+          <Text variant="caption">{label}</Text>
+          <ReadinessCard
+            readiness={sampleRow(READINESS_SAMPLES[name])}
+            today={READINESS_TODAY}
+          />
+        </View>
+      ))}
+      <View className="gap-1">
+        <Text variant="caption">Yesterday’s, offline</Text>
+        <ReadinessCard
+          readiness={sampleRow(
+            sampleReadiness(READINESS_YESTERDAY, READINESS_YESTERDAY)[
+              'go-easier'
+            ]
+          )}
+          today={READINESS_TODAY}
+        />
+      </View>
+      <Text variant="label">The Readiness screen</Text>
+      <View className="flex-row flex-wrap gap-2">
+        {READINESS_ATHLETES.map(({ name, label }) => (
+          <Chip
+            key={name}
+            testID={`gallery-readiness-${name}`}
+            label={label}
+            onPress={() => act(pick)(name)}
+          />
+        ))}
+      </View>
+      <ReadinessDetail
+        readiness={sampleRow(detail)}
+        wellness={READINESS_WELLNESS}
+        conditions={SAMPLE_DAYS}
+        today={READINESS_TODAY}
+      />
+    </>
+  )
+}
 
 function Section({
   title,
@@ -991,6 +1068,32 @@ export default function Gallery() {
               </Section>
             </>
           )}
+
+          <Section title="Range bar">
+            <RangeBar
+              low={44}
+              high={49}
+              value={46}
+              label="Resting heart rate 46 bpm, within your usual range of 44 to 49 bpm"
+            />
+            <RangeBar
+              low={63}
+              high={77}
+              value={59}
+              label="HRV 59 ms, lower than usual. Usual 63 to 77 ms"
+            />
+            <RangeBar
+              low={6.2}
+              high={8.2}
+              value={6.8}
+              hollow
+              label="Sleep 6 h 48, from Tuesday, not counted today. Usual 6 h 12 to 8 h 12"
+            />
+          </Section>
+
+          <Section title="Readiness">
+            <ReadinessSamples />
+          </Section>
 
           <Section title="Charts">
             <ChartSection

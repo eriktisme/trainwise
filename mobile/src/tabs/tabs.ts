@@ -35,3 +35,16 @@ export const isTabOn = (
 
 export const tabOf = (route: string): Tab =>
   TABS.find((tab) => TAB_ROUTES[tab] === route) ?? 'home'
+
+/** The Stage that turns on each piece that is not a tab, such as Readiness on Home. */
+export const PIECE_STAGES = {
+  readiness: 4,
+} as const
+
+export type Piece = keyof typeof PIECE_STAGES
+
+/** Whether a piece shows: once its Stage is reached, or in a development build whose switch turned it on. */
+export const isPieceOn = (
+  piece: Piece,
+  { development = false, devSwitch = false } = {}
+): boolean => PIECE_STAGES[piece] <= STAGE || (development && devSwitch)

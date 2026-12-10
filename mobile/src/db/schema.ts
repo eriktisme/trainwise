@@ -17,6 +17,8 @@ import type {
   PlannedStep,
   PlannedTradeOff,
   PreferredDay,
+  ReadinessPart,
+  WellnessDay,
   WorkoutChange,
   WorkoutOption,
   Priority,
@@ -639,4 +641,35 @@ export const devSettings = sqliteTable('dev_settings', {
   id: integer('id').primaryKey(),
   /** Shows the Coach tab before its Stage turns it on. */
   coachTab: integer('coach_tab', { mode: 'boolean' }).notNull(),
+  /** Shows Readiness on Home before its Stage turns it on. */
+  readiness: integer('readiness', { mode: 'boolean' }).notNull().default(false),
+})
+
+/**
+ * The Athlete's latest Readiness, one row, replaced whole by each Update's
+ * last page; read only, so it has no confirmed copy.
+ */
+export const readiness = sqliteTable(
+  'readiness',
+  {
+    id: integer('id').primaryKey(),
+    /** The Athlete's day it is for, YYYY-MM-DD; an earlier one than today shows as that day's. */
+    day: text('day').notNull(),
+    workedOutAt: integer('worked_out_at', { mode: 'timestamp_ms' }).notNull(),
+    /** `ready`, `go-easier` or `easy-only`, or null when there is too little to judge. */
+    judgement: text('judgement'),
+    reasons: text('reasons', { mode: 'json' })
+      .$type<{ code: string; params: Record<string, string | number> }[]>()
+      .notNull(),
+    parts: text('parts', { mode: 'json' }).$type<ReadinessPart[]>().notNull(),
+  },
+  (table) => [check('readiness_one_row', sql`${table.id} = 1`)]
+)
+
+/** The Athlete's Wellness of the 7 days up to Readiness's day, replaced whole with it. */
+export const wellnessDays = sqliteTable('wellness_days', {
+  day: text('day').primaryKey(),
+  values: text('values', { mode: 'json' })
+    .$type<WellnessDay['values']>()
+    .notNull(),
 })

@@ -26,6 +26,12 @@ const PATHS = {
   lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12v10H6z',
   'bell-off':
     'M13.7 21a2 2 0 01-3.4 0M18 8a6 6 0 00-9.3-5M6 8c0 7-3 9-3 9h14M3 3l18 18',
+  // Readiness's three words: on as planned, easing off, and an easy swell.
+  ready: 'M5 12h14M13 6l6 6-6 6',
+  'go-easier': 'M4 7c7 0 8 10 16 10M16 13l4 4-4 4',
+  'easy-only': 'M3 12c3-4 6-4 9 0s6 4 9 0',
+  up: 'M6 15l6-6 6 6',
+  down: 'M6 9l6 6 6-6',
 } as const
 
 export type IconName = keyof typeof PATHS

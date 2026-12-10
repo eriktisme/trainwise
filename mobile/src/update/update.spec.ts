@@ -21,6 +21,9 @@ import {
   toggleTick,
 } from '@/race-week/rows'
 
+import { sampleReadiness, sampleWellness } from '@/readiness/fixtures'
+import { readReadiness, readWellness } from '@/readiness/rows'
+
 import { describeLastUpdated } from './last-updated'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
 
@@ -716,5 +719,44 @@ describe('Conversations with the Coach on the phone', () => {
     expect(readConversation(db, asked.conversationId)).toEqual([
       { ...settled, askedAt: asked.askedAt, resumesOn: null },
     ])
+  })
+})
+
+describe('Readiness on the phone', () => {
+  it('replaces Readiness and its week with the last page’s, never merging, and keeps them while a page leaves them out', async () => {
+    const db = openDatabase()
+    const monday = sampleReadiness('2026-12-07', '2026-12-05')
+    const tuesday = sampleReadiness('2026-12-08', '2026-12-06')
+    const { fetchPage } = api(
+      {
+        ok: true,
+        data: {
+          ...page('c1', {}),
+          readiness: monday['go-easier'],
+          wellness: sampleWellness(['2026-12-06', '2026-12-07']),
+        },
+      },
+      { ok: true, data: page('c2', {}) },
+      {
+        ok: true,
+        data: {
+          ...page('c3', {}),
+          readiness: tuesday.ready,
+          wellness: sampleWellness(['2026-12-08']),
+        },
+      }
+    )
+
+    await runUpdate({ db, fetchPage, now })
+    await runUpdate({ db, fetchPage, now })
+    expect(readReadiness(db)?.judgement).toBe('go-easier')
+    expect(readWellness(db)).toHaveLength(2)
+    await runUpdate({ db, fetchPage, now })
+
+    expect(readReadiness(db)).toMatchObject({
+      day: '2026-12-08',
+      judgement: 'ready',
+    })
+    expect(readWellness(db).map(({ day }) => day)).toEqual(['2026-12-08'])
   })
 })
