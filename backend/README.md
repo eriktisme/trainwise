@@ -467,6 +467,7 @@ The workflow is the usual way, so every deploy runs the same way from the same c
 A person can also deploy from `backend/` with `pnpm exec alchemy deploy --stage prod`, after copying `backend/.envrc.example` to `backend/.envrc` and filling in the values it lists, which are the ones the workflow gets from the `production` Environment.
 Its `ALCHEMY_STATE_PASSPHRASE` must be the one production already uses, or every secret in Alchemy's record is lost.
 The workflow runs `alchemy deploy --stage prod --detect-drift --yes`, which first looks for drift, anything changed in Cloudflare or Neon by hand since the last deploy, and puts it back, then applies the plan without asking.
+Repair puts each resource back to the last deploy's config, not the new one, so when a hand change has to stay, such as the Secrets Store that adding the Coach's Anthropic key attaches to its gateway, the config is changed to match and deployed once with Repair drift turned off; after that the new config is what drift is measured against.
 It then waits for `GET https://api.trainwise.dev/health` to answer.
 Two deploys never run at once: a second waits for the first.
 

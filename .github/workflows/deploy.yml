@@ -3,6 +3,11 @@ name: Deploy
 # Only a person starts a deploy: it costs money and changes what athletes use.
 on:
   workflow_dispatch:
+    inputs:
+      repair_drift:
+        description: Put back what was changed by hand since the last deploy, first. Turn off once, when a hand change must stay and the config now matches it.
+        type: boolean
+        default: true
 
 # A second deploy waits for the first, never cancels it halfway through a migration.
 concurrency:
@@ -30,7 +35,8 @@ jobs:
       - name: Deploy
         working-directory: backend
         # Nobody is at a terminal, so --yes applies the plan and repairs any drift --detect-drift finds.
-        run: pnpm exec alchemy deploy --stage prod --detect-drift --yes
+        # Repair returns each resource to the last deploy's config, so a hand change the new config adopts needs one run without it.
+        run: pnpm exec alchemy deploy --stage prod ${{ inputs.repair_drift && '--detect-drift' || '' }} --yes
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_SECRETS_STORE_ID: ${{ vars.CLOUDFLARE_SECRETS_STORE_ID }}
