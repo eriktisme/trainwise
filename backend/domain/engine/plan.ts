@@ -45,6 +45,7 @@ export type ReasonCode =
   | 'rest-already-taken'
   | 'already-done'
   | 'strength-no-room'
+  | 'long-too-short'
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'

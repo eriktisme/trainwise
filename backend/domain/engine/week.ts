@@ -384,24 +384,58 @@ const spreadOrder = (
   return order
 }
 
-/** A Week whose long sessions turned out too short is filled again without them, so an empty long day keeps no other session away. */
+/** The share of the Week's load strength before a long session must keep, as the owner chose. */
+const FALLBACK_LEAST_LOAD_SHARE = 0.95
+
+/**
+ * Strength before a long session only when nothing else lets it in, and only
+ * when it costs the Week no long or hard session and at most 5% of its load,
+ * or none in a loading Week, whose load sets every later Week's target.
+ */
 export const fillWeek = (request: WeekRequest): FilledWeek => {
+  const without = fillLongs(request, false)
+  if (!codesOf(without.reasons).includes('strength-no-room')) return without
+  const withFallback = fillLongs(request, true)
+  const count = (week: FilledWeek, kind: Workout['kind']) =>
+    week.workouts.filter((w) => w.kind === kind).length
+  return count(withFallback, 'long') >= count(without, 'long') &&
+    count(withFallback, 'hard') >= count(without, 'hard') &&
+    withFallback.trainingLoad >=
+      (request.purpose.params.weekKind === 'loading'
+        ? 1
+        : FALLBACK_LEAST_LOAD_SHARE) *
+        without.trainingLoad
+    ? withFallback
+    : without
+}
+
+const codesOf = (reasons: readonly Reason[]) => reasons.map(({ code }) => code)
+
+/** A Week whose long sessions turned out too short is filled again without them, so an empty long day keeps no other session away. */
+const fillLongs = (request: WeekRequest, fallback: boolean): FilledWeek => {
   let noLong = new Set<EnduranceSport>()
+  const tooShort: Reason[] = []
   for (;;) {
     // A long session dropped in pass 1 stays dropped on purpose, even if the refill would give it room, so the loop always ends.
-    const { droppedLong, ...week } = fillWithout(request, noLong)
-    if (droppedLong.length === 0) return week
-    noLong = new Set([...noLong, ...droppedLong])
+    const { droppedLong, ...week } = fillWithout(request, noLong, fallback)
+    tooShort.push(...droppedLong)
+    if (droppedLong.length === 0)
+      return { ...week, reasons: [...week.reasons, ...tooShort] }
+    noLong = new Set([
+      ...noLong,
+      ...droppedLong.map(({ params }) => params.sport as EnduranceSport),
+    ])
   }
 }
 
 const fillWithout = (
   request: WeekRequest,
-  noLong: ReadonlySet<EnduranceSport>
-): FilledWeek & { readonly droppedLong: readonly EnduranceSport[] } => {
+  noLong: ReadonlySet<EnduranceSport>,
+  fallback: boolean
+): FilledWeek & { readonly droppedLong: readonly Reason[] } => {
   const { days, shares, anchorSport } = request
   const reasons: Reason[] = []
-  const droppedLong: EnduranceSport[] = []
+  const droppedLong: Reason[] = []
   const sports = (Object.keys(shares) as EnduranceSport[]).filter(
     (sport) =>
       (shares[sport] ?? 0) > 0 &&
@@ -529,7 +563,7 @@ const fillWithout = (
     const easyDay = easyDayWhere((next) => !keyDays.has(next))
     // Rønnestad and Mujika protect the hard sessions; keeping off the day before a long one is only our caution, so it gives way before strength does.
     const beforeLong =
-      hardDouble === undefined && easyDay === undefined
+      fallback && hardDouble === undefined && easyDay === undefined
         ? easyDayWhere((next) => !hardOrEventDays.includes(next))
         : undefined
     const day = hardDouble ?? easyDay ?? beforeLong
@@ -696,7 +730,14 @@ const fillWithout = (
           ],
         })
         easy -= minutes
-      } else droppedLong.push(sport)
+      } else
+        droppedLong.push(
+          reason('long-too-short', {
+            sport,
+            minutes: round5(minutes),
+            least: LONG_LEAST_MINUTES[sport],
+          })
+        )
     }
     easyBySport[sport] = easy
   }

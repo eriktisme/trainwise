@@ -102,7 +102,7 @@ Then the Week is filled, in this order:
    The Sport of the Anchor gets one wherever a day allows it, but not in its Goal Event's Week or in Recovery; the other Sport gets one once it has 150 minutes in the Week.
    A long run takes 30% of the Week's running, or 40% below 5 hours of running, since a runner on little time needs a larger share to reach the distance (Daniels' _Running Formula_ keeps it near 25 to 30% for higher mileage; beginner half-marathon plans let it reach 40% and more).
    It grows to at most 90 minutes for a 10 km, 120 for a half marathon and 180 for a marathon, and a long ride to 210, or 330 for a ride of 150 km or more; in the other Sport, to 75 minutes running or 150 riding.
-   A long session that would come out shorter than 50 minutes running or 90 riding, rounded to 5 minutes as it is shown, is left out, and the Week is filled again without a day held for it, so a day that holds no long session keeps no hard session or strength away from the day before it.
+   A long session that would come out shorter than 50 minutes running or 90 riding, rounded to 5 minutes as it is shown, is left out, the Week says so (`long-too-short`), and it is filled again without a day held for it, so a day that holds no long session keeps no hard session or strength away from the day before it.
 2. **Hard sessions**, counted across running and cycling together: 1 in Base, 2 in Build, Peak and the Taper Weeks before the Goal Event's own, 1 opener in that Week, 1 in a recovery Week or a B Goal Event's Week, and none in Recovery.
    Below 4 hours a Week it is never more than 1.
    With both Sports, the first goes to the Anchor's Sport and the second to the other.
@@ -122,6 +122,7 @@ Then the Week is filled, in this order:
    With a gym it is `strength-endurance` in those loading Weeks and `strength-maintenance` otherwise; without one, `bodyweight-strength` in Base, `bodyweight-power` in Build and `bodyweight-maintenance` otherwise.
    It goes on a hard day that has room for two sessions, which keeps hard days hard, or else on an easy day that is not the day before a hard or long session or a Goal Event, so it does not spoil the sessions that matter (Rønnestad and Mujika, 2014).
    When no day passes that, it goes on an easy day before a long session, but still never before a hard session or a Goal Event (`strength-before-long-session`).
+   It goes there only when the Week keeps every long and hard session it would have without it and at least 95% of its Training Load, or all of it in a loading Week, whose load sets the training level every later Week aims from; otherwise the Week is filled without it.
    Rønnestad and Mujika protect the hard sessions, which strength the day before would blunt; keeping it off the day before a long session was only the engine's own caution, and the owner chose to give that up before giving up strength.
    Without even such a day the Week has none (`strength-no-room`).
 6. **Easy sessions** on the remaining preferred days, spread as far from the busy days as they go, then on the second half of double days.
@@ -416,6 +417,7 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 `restriction`, `easy-restart` and `goal-event-during-interruption` name a Pain Report's Restriction by `pain` instead of `interruption`.
 A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
+A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
 A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
@@ -432,7 +434,7 @@ The owner approved these decisions, which the sections above describe:
 - No running in the days after a running race.
 - Hard sessions at most 40% of a Week's target, with the approved number of them kept first by shortening them.
 - A long session as a key day for spacing hard days.
-- Strength the day before a long session when no other day is free, rather than none, but never the day before a hard session or a Goal Event.
+- Strength the day before a long session when no other day is free, rather than none, but never the day before a hard session or a Goal Event, and never at the cost of a long or hard session or more than 5% of the Week's Training Load.
 - No Goal Event planned inside an Interruption.
 - A Restriction's own Sports planned for an Athlete without history in them, only when it rules out all of theirs, and one session a day under every Restriction.
 - No long session before a B race in its Week.
