@@ -8,6 +8,8 @@ import { timeZoneOf } from '@/domain/contexts/athletes'
 import {
   chooseWorkoutOption,
   currentSeasonPlanOf,
+  forecastsOf,
+  goalEventsOf,
   type KeyedWorkout,
   keyedWorkoutsOf,
   painProposalIdOf,
@@ -208,6 +210,41 @@ export const coachTools = (
             new Date(`${addDays(today, 2)}T00:00:00Z`)
           )
           return { today, condition: conditionAt(recorded, now, zone) }
+        })
+      ),
+  }),
+  betaZodTool({
+    name: 'forecast',
+    description:
+      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times in seconds with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it moved week by week. Use these numbers; never work out a forecast of your own.',
+    inputSchema: z.object({
+      goalEventId: z
+        .uuid()
+        .optional()
+        .describe('A Goal Event’s ID, as the week tool gives it.'),
+    }),
+    run: async ({ goalEventId }) =>
+      json(
+        await asAthlete(async (athlete) => {
+          const events = new Map(
+            (await goalEventsOf(athlete)).map((event) => [event.id, event])
+          )
+          const forecasts = (await forecastsOf(athlete)).filter(
+            (each) =>
+              goalEventId === undefined || each.goalEventId === goalEventId
+          )
+          if (forecasts.length === 0) return { found: 'no forecast yet' }
+          return forecasts.map(
+            ({ goalEventId: id, day, forecast, history }) => {
+              const { engineVersion: _engine, ...rest } = forecast
+              return {
+                goalEvent: events.get(id) ?? { id },
+                workedOutOn: day,
+                ...rest,
+                history,
+              }
+            }
+          )
         })
       ),
   }),

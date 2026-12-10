@@ -10,8 +10,10 @@ import {
   currentSeasonPlanOf,
   draftProposal,
   draftSeasonPlan,
+  forecastsOf,
   keyedWorkoutsOf,
   reportPain,
+  updateForecasts,
 } from '@/domain/contexts/planning'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
@@ -93,6 +95,7 @@ beforeAll(async () => {
       { createdAt: new Date() }
     )
   )
+  await asFirst((athlete) => updateForecasts(athlete))
   await asSecond(draftAndApprove)
 })
 
@@ -221,5 +224,45 @@ describe('Pain Reports', () => {
     expect(seen).toEqual([])
     expect(codes).toEqual(['42501', '42501'])
     expect(firsts).toEqual([{ id: firstsPain }])
+  })
+})
+
+describe('Forecasts', () => {
+  it('are not found for another Athlete, from a query that forgets to filter or through the planning context', async () => {
+    const seen = await asSecond(async (athlete) => ({
+      rows: (
+        await athlete.tx.execute<{ goal_event_id: string }>(
+          sql`select goal_event_id from planning.forecasts`
+        )
+      ).rows,
+      read: await forecastsOf(athlete),
+    }))
+    const firsts = await asFirst(forecastsOf)
+
+    expect(seen).toEqual({ rows: [], read: [] })
+    expect(firsts).toHaveLength(1)
+  })
+
+  it("cannot change or delete another Athlete's, nor move one to another Athlete", async () => {
+    const changed = await asSecond(async ({ tx }) => [
+      ...(
+        await tx.execute<{ day: string }>(
+          sql`update planning.forecasts set engine_version = 'changed' returning day`
+        )
+      ).rows,
+      ...(
+        await tx.execute<{ day: string }>(
+          sql`delete from planning.forecasts returning day`
+        )
+      ).rows,
+    ])
+    const moved = await asFirst(async ({ tx }) =>
+      codeOf(
+        tx.execute(sql`update planning.forecasts set athlete_id = ${uuidv7()}`)
+      )
+    )
+
+    expect(changed).toEqual([])
+    expect(moved).toBe('42501')
   })
 })

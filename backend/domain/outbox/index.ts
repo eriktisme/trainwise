@@ -39,6 +39,7 @@ export const MESSAGE_TYPES = [
   'workout missed',
   'workout no longer missed',
   'answer missed workouts',
+  'update forecasts',
   'erase account',
 ] as const
 

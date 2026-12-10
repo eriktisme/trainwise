@@ -23,7 +23,7 @@ export interface AthletesGoalEvents {
   /** Fails with a unique violation when its ID is taken, even by another Athlete, which the sync context answers as `already exists`. */
   readonly add: (event: GoalEvent) => Promise<void>
   readonly change: (event: GoalEvent) => Promise<void>
-  /** Deletes the Goal Event, so none of its details stay. */
+  /** Deletes the Goal Event and its Forecasts, so none of its details stay. */
   readonly remove: (id: string) => Promise<void>
 }
 

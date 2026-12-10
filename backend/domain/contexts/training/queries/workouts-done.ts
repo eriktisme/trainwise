@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -21,4 +21,25 @@ export const workoutDoneOn = async (
     )
     .limit(1)
   return done !== undefined
+}
+
+/** The Workouts from `from` to `until`, both included, that an Activity carried out or stood in for, by their IDs. */
+export const workoutsDoneBetween = async (
+  { tx, athleteId }: AthleteScope,
+  from: string,
+  until: string
+): Promise<Set<string>> => {
+  const rows = await tx
+    .select({ workoutId: activityMatches.workoutId })
+    .from(activityMatches)
+    .where(
+      and(
+        eq(activityMatches.athleteId, athleteId),
+        gte(activityMatches.workoutDate, from),
+        lte(activityMatches.workoutDate, until),
+        inArray(activityMatches.status, ['matched', 'replaced']),
+        isNotNull(activityMatches.workoutId)
+      )
+    )
+  return new Set(rows.flatMap(({ workoutId }) => workoutId ?? []))
 }

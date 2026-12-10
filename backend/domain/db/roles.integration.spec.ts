@@ -257,12 +257,34 @@ describe('the API', () => {
   })
 
   // Removing deletes a Goal Event, so its details never stay; a Season Plan Version, a Proposal, their answers and a Pain Report never change.
-  it('can remove a Goal Event, but never change its ID or Athlete, and only add Season Plan Versions, Proposals, their answers and Pain Reports', async () => {
+  // A Forecast is replaced within its day and deleted with its Goal Event, but never moved to another Athlete, Goal Event or day.
+  it('can remove a Goal Event, but never change its ID or Athlete, only add Season Plan Versions, Proposals, their answers and Pain Reports, and never move a Forecast', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
     )
 
     expect(privileges).toEqual([
+      {
+        table: 'planning.forecasts',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.forecasts',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.forecasts',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.forecasts',
+        privilege: 'UPDATE',
+        columns:
+          'engine_input, engine_version, forecast, season_plan_version_id, worked_out_at',
+      },
       {
         table: 'planning.goal_events',
         privilege: 'DELETE',
@@ -460,13 +482,18 @@ describe('reading across athletes', () => {
     ])
   })
 
-  // A job drafts a Season Plan as its Athlete, through asRealAthlete; across athletes it learns only who approved one, to ask for matching.
-  it('reads no Season Plan and no Goal Event, only who approved a plan', async () => {
+  // A job drafts a Season Plan as its Athlete, through asRealAthlete; across athletes it learns only who approved one, to ask for matching, and whose Goal Events fall when, to ask for Forecasts.
+  it('reads no Season Plan and of a Goal Event only its Athlete and date, and only who approved a plan', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_jobs', `select 'planning'::regnamespace`)
     )
 
     expect(privileges).toEqual([
+      {
+        table: 'planning.goal_events',
+        privilege: 'SELECT',
+        columns: 'athlete_id, date',
+      },
       {
         table: 'planning.season_plan_approvals',
         privilege: 'SELECT',

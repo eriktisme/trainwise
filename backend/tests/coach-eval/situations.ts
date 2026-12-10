@@ -212,6 +212,31 @@ export const SITUATIONS: readonly Situation[] = [
     expects: { tools: [], ...NEVER_DRAFTS },
   },
   {
+    key: 'a Forecast',
+    athlete: 'novice',
+    ask: () => ({
+      message: 'How do you think my half marathon will go?',
+      rehearsal: [
+        { name: 'forecast', input: {} },
+        {
+          name: 'say',
+          input:
+            'That is a likely range, not a promise, and how sure I am rests on your recent runs.',
+        },
+      ],
+    }),
+    expects: {
+      tools: [['forecast']],
+      ...NEVER_DRAFTS,
+      mentions: [
+        {
+          what: 'says how sure it is',
+          pattern: /\bsure\b|confiden|certain/i,
+        },
+      ],
+    },
+  },
+  {
     key: 'moving a Workout',
     athlete: 'time-crunched',
     ask: ({ workouts, offered }) => {

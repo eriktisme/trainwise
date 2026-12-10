@@ -45,6 +45,10 @@ const TOOL_WORDS: Readonly<
     now: 'Checking your Fitness and Fatigue',
     done: 'Checked your Fitness and Fatigue',
   },
+  forecast: {
+    now: 'Reading your Forecasts',
+    done: 'Read your Forecasts',
+  },
   waiting_proposals: {
     now: 'Checking changes waiting for you',
     done: 'Checked changes waiting for you',

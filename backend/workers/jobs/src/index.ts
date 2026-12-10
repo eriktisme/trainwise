@@ -45,6 +45,7 @@ import {
   askForDailyMatching,
   deliverMatchActivities,
 } from './matching'
+import { askForForecasts, deliverUpdateForecasts } from './forecasts'
 import { deliverMissedWorkout } from './missed-workouts'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
@@ -235,6 +236,8 @@ const deliveriesOf = (
     deliverMissedWorkout(connection, message),
   'answer missed workouts': (connection, message) =>
     deliverMissedWorkout(connection, message),
+  'update forecasts': (connection, message) =>
+    deliverUpdateForecasts(connection, message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload
@@ -610,8 +613,15 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForMatching(connection, day))
     )
     log({ service: SERVICE, event: 'matching asked for', count: matching })
+    const forecasts = await step.do('ask for every Forecast', () =>
+      withConnection(this.env, (connection) => askForForecasts(connection, day))
+    )
+    log({ service: SERVICE, event: 'forecasts asked for', count: forecasts })
     // Without it they would wait for the hourly relay.
-    if (asked + caughtUp + wellness + deliveries + hevyReads + matching > 0)
+    if (
+      asked + caughtUp + wellness + deliveries + hevyReads + matching + forecasts >
+      0
+    )
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )
