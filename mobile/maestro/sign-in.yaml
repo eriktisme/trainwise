@@ -10,7 +10,7 @@ appId: dev.trainwise.app
     timeout: 30000
 - tapOn: Enter your email
 - inputText: maestro+clerk_test@trainwise.dev
-# The return key puts the keyboard away, which covers Continue at the largest text size.
+# The return key only puts the keyboard away here, which covers Continue at the largest text size; Maestro's hideKeyboard cannot dismiss Clerk's keyboard.
 - pressKey: Enter
 - tapOn: Continue
 - extendedWaitUntil:

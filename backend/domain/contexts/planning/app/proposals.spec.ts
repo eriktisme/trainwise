@@ -286,4 +286,22 @@ describe('a Proposal', () => {
     expect(runsAndRidesToday()).toHaveLength(1)
     expect(versions).toHaveLength(2)
   })
+
+  it('for the app’s flows, says when today falls before the plan starts', async () => {
+    const { ports, days } = inMemory()
+    days.today = '2027-01-01'
+
+    expect(await planTestWorkoutToday(ports, 'today')).toBe(
+      'today outside the plan'
+    )
+  })
+
+  it('for the app’s flows, leaves a waiting Draft in place rather than push it aside', async () => {
+    const { ports, first, versions, approved } = inMemory()
+    versions.push({ ...first, id: 'draft', basedOnId: 'first' })
+
+    expect(await planTestWorkoutToday(ports, 'today')).toBe('draft waiting')
+    expect(versions.at(-1)?.id).toBe('draft')
+    expect(approved).toEqual(['first'])
+  })
 })

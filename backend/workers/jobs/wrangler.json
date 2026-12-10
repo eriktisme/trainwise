@@ -61,7 +61,7 @@
     }
   ],
   "vars": {
-    "ENVIRONMENT": "local",
+    "ENVIRONMENT": "production",
     "DATABASE_URL": "",
     "SENTRY_DSN": "",
     "DEAD_LETTER_QUEUE": "trainwise-dead-letters",

@@ -49,7 +49,7 @@ import type { MissedWorkoutsAnswered } from './app/missed-workouts'
 import * as painCases from './app/pain'
 import type { PainEased } from './app/pain'
 import * as proposalCases from './app/proposals'
-import type { ProposalDrafted } from './app/proposals'
+import type { ProposalDrafted, TestWorkoutToday } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
 import * as thresholdProposalCases from './app/threshold-proposals'
 import * as raceWeekCases from './app/race-weeks'
@@ -80,6 +80,17 @@ import {
   type SeasonPlanAnswer,
   todayFor,
 } from './domain/season-plan'
+
+/** Why the local flows' Command left today as it was, said to the person running them. */
+const TEST_WORKOUT_REFUSALS: Record<
+  Exclude<TestWorkoutToday, 'planned'>,
+  string
+> = {
+  'no season plan': 'Approve a Season Plan first.',
+  'draft waiting': 'A Draft waits. Approve it on Plan first.',
+  'no run or ride': 'TrainWise found no run or ride to move to today.',
+  'today outside the plan': 'Today falls outside the Season Plan.',
+}
 
 export type {
   Answer,
@@ -446,17 +457,19 @@ export const planningCommands = {
           message: 'TrainWise found no change to propose to this plan.',
         }
   },
-  planTestWorkoutToday: async (athlete, { id }) =>
-    (await proposalCases.planTestWorkoutToday(
+  planTestWorkoutToday: async (athlete, { id }) => {
+    const outcome = await proposalCases.planTestWorkoutToday(
       proposalPortsFor(athlete),
       id
-    )) === 'planned'
+    )
+    return outcome === 'planned'
       ? { status: 'accepted' }
       : {
           status: 'refused',
           reason: 'test workout not planned',
-          message: 'TrainWise found no run or ride to move to today.',
-        },
+          message: TEST_WORKOUT_REFUSALS[outcome],
+        }
+  },
   chooseWorkoutOption: (athlete, payload) =>
     workoutOptionCases.chooseWorkoutOption(
       proposalPortsFor(athlete),

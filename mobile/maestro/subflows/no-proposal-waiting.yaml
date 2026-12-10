@@ -6,7 +6,9 @@ appId: dev.trainwise.app
     element:
       id: last-updated
     direction: UP
+# At most a few, so a Proposal that will not go fails the flow rather than loop.
 - repeat:
+    times: 5
     while:
       visible:
         id: decline-proposal
@@ -17,3 +19,5 @@ appId: dev.trainwise.app
           notVisible:
             id: proposal-declined
           timeout: 30000
+- assertNotVisible:
+    id: decline-proposal
