@@ -11,6 +11,7 @@ import {
   rateEffort,
 } from '@/domain/contexts/training'
 import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
+import { recordCheckIn } from '@/domain/contexts/wellness'
 import {
   type CommandHandler,
   type CommandHandlers,
@@ -62,6 +63,17 @@ const HANDLERS = {
         })
       },
       timeZone: await timeZoneOf(athlete),
+    }),
+  // Soreness that hurts is reported as pain is, as an Activity Question's "it hurt" is.
+  recordCheckIn: async (athlete, payload, command) =>
+    recordCheckIn(athlete, payload, command, {
+      reportPain: async (pain) => {
+        await reportPain(athlete, pain, command)
+        await recordMessage(athlete, {
+          type: 'season plan inputs changed',
+          payload: {},
+        })
+      },
     }),
 } satisfies Required<CommandHandlers<AthleteScope>>
 

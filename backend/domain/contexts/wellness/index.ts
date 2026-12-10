@@ -1,12 +1,20 @@
 import { timeZoneOf } from '@/domain/contexts/athletes'
+import { checkInDayOf } from '@/domain/contexts/planning'
 import { trainingLoadsBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 
-import { fetches, measures, readiness } from './adapters/tables'
+import { postgresCheckIns } from './adapters/check-ins-postgres'
+import { checkIns, fetches, measures, readiness } from './adapters/tables'
 import { postgresReadiness } from './adapters/readiness-postgres'
+import * as asking from './app/check-ins'
+import type {
+  CheckInGiven,
+  CheckInRecorded,
+  StoredCheckIn,
+} from './app/check-ins'
 import * as judging from './app/readiness'
-import type { Loads, StoredReadiness } from './app/readiness'
+import type { Deciding, Loads, StoredReadiness } from './app/readiness'
 import type { WellnessDay } from './domain/wellness'
 import { wellnessOf } from './queries/wellness'
 
@@ -20,7 +28,13 @@ export type {
   WellnessValue,
   WellnessWindow,
 } from './domain/wellness'
-export type { Loads, StoredReadiness } from './app/readiness'
+export type { Deciding, Loads, StoredReadiness } from './app/readiness'
+export type {
+  CheckInGiven,
+  CheckInRecorded,
+  CheckInRefusal,
+  StoredCheckIn,
+} from './app/check-ins'
 export { readinessLoadsWindow } from './app/readiness'
 export { MEASURE_RULES, MEASURES } from './domain/wellness'
 export {
@@ -30,10 +44,11 @@ export {
 export { hasMeasure, wellnessOf } from './queries/wellness'
 
 /**
- * The Athlete's Readiness today, worked out again from their Wellness and
- * Form and stored when it moved, with their Wellness of the week up to it.
- * A caller that knows the time zone, or read the Activities already, passes
- * them; otherwise they are read here.
+ * The Athlete's Readiness today, worked out again from their Wellness, Form
+ * and Check-in answers and stored when it moved, with their Wellness of the
+ * week up to it and today's Check-in. A caller that knows the time zone, or
+ * read the Activities already, passes them; otherwise they are read here.
+ * Given `deciding`, it decides today's Check-in if it is not yet decided.
  */
 export const readinessToday = async (
   athlete: AthleteScope,
@@ -41,17 +56,25 @@ export const readinessToday = async (
     now,
     timeZone,
     loads,
+    deciding,
   }: {
     readonly now: Date
     readonly timeZone?: string | null
     readonly loads?: Loads
+    readonly deciding?: Deciding
   }
-): Promise<{ stored: StoredReadiness; week: WellnessDay[] }> =>
+): Promise<{
+  stored: StoredReadiness
+  week: WellnessDay[]
+  checkIn: StoredCheckIn | undefined
+}> =>
   judging.readinessToday(
     {
       store: postgresReadiness(athlete),
       wellnessOf: (from, to) => wellnessOf(athlete, { from, to }),
       loadsBetween: (from, until) => trainingLoadsBetween(athlete, from, until),
+      checkIns: postgresCheckIns(athlete),
+      checkInDay: (day) => checkInDayOf(athlete, day),
     },
     {
       now,
@@ -60,8 +83,31 @@ export const readinessToday = async (
           ? ((await timeZoneOf(athlete)) ?? null)
           : timeZone,
       loads,
+      deciding,
     }
   )
 
-/** Deletes every day of Wellness and Readiness of an Athlete whose account is erased. */
-export const wellnessEraser = eraserOf(measures, fetches, readiness)
+/**
+ * The Athlete's answers to a Check-in, as the `recordCheckIn` Command
+ * carries them, made at `createdAt`; soreness that hurts goes to
+ * `reportPain`, the pain rule planning owns.
+ */
+export const recordCheckIn = async <Pain extends { readonly id: string }>(
+  athlete: AthleteScope,
+  given: CheckInGiven<Pain>,
+  { createdAt }: { readonly createdAt: Date },
+  { reportPain }: { readonly reportPain: (pain: Pain) => Promise<void> }
+): Promise<CheckInRecorded> =>
+  asking.recordCheckIn(
+    {
+      checkIns: postgresCheckIns(athlete),
+      reportPain,
+      timeZone: (await timeZoneOf(athlete)) ?? null,
+    },
+    given,
+    // The phone's clock, never ahead of the server's.
+    new Date(Math.min(createdAt.getTime(), Date.now()))
+  )
+
+/** Deletes every day of Wellness, Readiness and Check-ins of an Athlete whose account is erased. */
+export const wellnessEraser = eraserOf(measures, fetches, readiness, checkIns)

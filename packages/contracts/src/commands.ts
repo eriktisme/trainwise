@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { RateEffort } from './activities'
+import { RecordCheckIn } from './check-ins'
 
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
 import { SetAvailability } from './availability'
@@ -52,6 +53,7 @@ export const COMMAND_PAYLOADS = {
   draftTestProposal: z.object({ id: z.uuid() }),
   chooseWorkoutOption: ChooseWorkoutOption,
   reportPain: ReportPain,
+  recordCheckIn: RecordCheckIn,
   approveThresholdProposal: ApproveThresholdProposal,
   declineThresholdProposal: DeclineThresholdProposal,
 } as const

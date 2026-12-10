@@ -9,7 +9,7 @@ const EngineWord = z.string().min(1).max(64)
  * be trusted. The phone skips a part it does not know.
  */
 export const ReadinessPart = z.object({
-  /** `sleep`, `resting-heart-rate`, `hrv` or `form`. */
+  /** `sleep`, `resting-heart-rate`, `hrv`, `form`, or a Check-in's question, such as `energy`. */
   part: EngineWord,
   /** The measure, such as `hrv rmssd`, or null for Form and a part with no value. */
   measure: EngineWord.nullable(),
@@ -27,6 +27,8 @@ export const ReadinessPart = z.object({
   quality: EngineWord,
   /** How many more days of values a Usual Range needs; 0 once there is one. */
   moreDays: z.int().nonnegative(),
+  /** The Athlete's own answer, such as `worse`, for a Check-in's part only. */
+  answer: EngineWord.optional(),
 })
 
 export type ReadinessPart = z.infer<typeof ReadinessPart>

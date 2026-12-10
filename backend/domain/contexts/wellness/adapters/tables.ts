@@ -10,7 +10,13 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import type { Readiness, ReadinessInput } from '@/domain/engine'
+import type {
+  CheckInAnswered,
+  CheckInQuestion,
+  DoubtfulPart,
+  Readiness,
+  ReadinessInput,
+} from '@/domain/engine'
 
 import { MEASURES } from '../domain/wellness'
 
@@ -96,6 +102,43 @@ export const readiness = wellnessSchema
     (table) => [
       primaryKey({
         name: 'readiness_pkey',
+        columns: [table.athleteId, table.day],
+      }),
+    ]
+  )
+  .enableRLS()
+
+/**
+ * Whether the Athlete was asked a Check-in on a day, and their answers, as
+ * their own account apart from what was measured. A day asked nothing keeps
+ * a row with no questions, so each day is decided once.
+ */
+export const checkIns = wellnessSchema
+  .table(
+    'check_ins',
+    {
+      // No foreign key: the Athlete belongs to another context's schema.
+      athleteId: uuid('athlete_id').notNull(),
+      // The Athlete's local date it is for, and the last day it may be answered.
+      day: date('day').notNull(),
+      // Empty when nothing was asked.
+      questions: jsonb('questions')
+        .$type<readonly CheckInQuestion[]>()
+        .notNull(),
+      doubts: jsonb('doubts').$type<readonly DoubtfulPart[]>().notNull(),
+      answers: jsonb('answers')
+        .$type<readonly CheckInAnswered[]>()
+        .notNull()
+        .default([]),
+      // The Pain Report soreness that hurts made, last; planning keeps it.
+      painId: uuid('pain_id'),
+      engineVersion: text('engine_version').notNull(),
+      decidedAt: timestamp('decided_at', { withTimezone: true }).notNull(),
+      answeredAt: timestamp('answered_at', { withTimezone: true }),
+    },
+    (table) => [
+      primaryKey({
+        name: 'check_ins_pkey',
         columns: [table.athleteId, table.day],
       }),
     ]

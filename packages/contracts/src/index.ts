@@ -8,6 +8,13 @@ export {
 } from './activities'
 export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
 export {
+  CheckIn,
+  CheckInAnswer,
+  CheckInQuestion,
+  CheckInRefusal,
+  RecordCheckIn,
+} from './check-ins'
+export {
   AskCoach,
   COACH_MESSAGE_LIMIT,
   COACH_TURNS_PER_PAGE,

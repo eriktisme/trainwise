@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { Activity } from './activities'
 import { GoalEvent } from './goal-events'
 import { Availability } from './availability'
+import { CheckIn } from './check-ins'
 import { ChosenSports } from './chosen-sports'
 import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
@@ -122,6 +123,13 @@ export const UpdatePage = z.object({
    * other pages and from an older API.
    */
   wellness: z.array(WellnessDay).max(31).optional(),
+  /**
+   * Today's Check-in while it waits, with the Athlete's answers so far,
+   * whole on an Update's last page; null when none is asked today, and
+   * absent from other pages and from an older API, which leave what the
+   * phone has.
+   */
+  checkIn: CheckIn.nullable().optional(),
   /**
    * The Pain Reports of the last four weeks, whole on every page, so the
    * phone says what to do about new pain with the stricter rule of any
