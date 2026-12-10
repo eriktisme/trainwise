@@ -10,9 +10,10 @@ const ADVICE = 'Rest until a doctor or physiotherapist has looked at it.'
 
 describe('breakable', () => {
   it('lets a long word break between its syllables at the largest text size', () => {
-    const words = breakable(ADVICE, LARGEST).split(' ')
-    expect(words[4]).toContain(SOFT_HYPHEN)
-    expect(words[4]?.replaceAll(SOFT_HYPHEN, '')).toBe('physiotherapist')
+    const broken = breakable(ADVICE, LARGEST)
+    const word = broken.split(' ').find((w) => w.includes(SOFT_HYPHEN))
+    expect(word?.replaceAll(SOFT_HYPHEN, '')).toBe('physiotherapist')
+    expect(broken.replaceAll(SOFT_HYPHEN, '')).toBe(ADVICE)
   })
 
   it('leaves short words whole, as they fit a line at any size', () => {
