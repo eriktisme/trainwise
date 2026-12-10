@@ -223,14 +223,14 @@ export const fakeIntervals = () => {
 
   /*
    * Sends a webhook as Intervals.icu does, to the app's webhook URL with the
-   * Authorization header set on its management page, and answers how the
-   * app answered. Each event names the fake Athlete, and gets the time now
+   * secret set on its management page in the body, and answers how the app
+   * answered. Each event names the fake Athlete, and gets the time now
    * unless the test gives one, as a repeated delivery keeps its own.
    */
   app.post('/_fake/webhooks/send', async (c) => {
-    const { to, authorization, events } = await c.req.json<{
+    const { to, secret, events } = await c.req.json<{
       to: string
-      authorization?: string
+      secret?: string
       events: {
         type: string
         activityId?: string
@@ -239,6 +239,7 @@ export const fakeIntervals = () => {
       }[]
     }>()
     const body = {
+      ...(secret === undefined ? {} : { secret }),
       events: events.map((event) => ({
         athlete_id: event.athleteId ?? FAKE_ATHLETE.id,
         type: event.type,
@@ -250,12 +251,7 @@ export const fakeIntervals = () => {
     }
     const response = await fetch(to, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authorization === undefined
-          ? {}
-          : { Authorization: authorization }),
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
     return c.json({ status: response.status, sent: body })

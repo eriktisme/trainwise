@@ -114,11 +114,11 @@ Note them as `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET`.
 New Activities reach TrainWise through the app's webhooks, so set them up on the same Manage App page:
 
 1. Set the Webhook URL to `https://api.trainwise.dev/providers/intervals/webhook`.
-2. Set the Webhook Authorization Header to a long random value, such as the output of `openssl rand -hex 32`.
-   Intervals.icu sends it with every webhook, and the API refuses any webhook without it.
+2. Set the webhook secret to a long random value, such as the output of `openssl rand -hex 32`.
+   Intervals.icu sends it as `secret` in the body of every webhook, and the API refuses any webhook without it.
 3. Tick these webhook types: `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_DELETED`, `ACTIVITY_ANALYZED`, `APP_SCOPE_CHANGED` and `SPORT_SETTINGS_UPDATED`.
 
-Note the header's value as `INTERVALS_WEBHOOK_SECRET`.
+Note the secret as `INTERVALS_WEBHOOK_SECRET`.
 
 TrainWise sends each Athlete's planned Workouts to their Intervals.icu calendar, so it asks for `CALENDAR:WRITE` beside its read scopes when an Athlete connects.
 The scope is asked for on each connection, not set on the Manage App page, as the [OAuth support post](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) describes, so there is nothing to tick.

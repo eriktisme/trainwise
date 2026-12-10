@@ -19,6 +19,9 @@ export const IntervalsWebhookBody = z.object({
   events: z.array(z.unknown()),
 })
 
+/** The secret Intervals.icu sends in each webhook's body, read apart so a wrong shape is refused as unauthorised. */
+export const IntervalsWebhookSecret = z.object({ secret: z.string() })
+
 /** One event of a webhook, kept to IDs and plain values, since it travels on to the jobs Worker. */
 export interface WebhookEvent {
   /** The Intervals.icu Athlete it is about, which may be connected to several TrainWise Athletes. */

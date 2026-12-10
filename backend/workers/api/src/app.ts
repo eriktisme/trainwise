@@ -55,6 +55,7 @@ import {
   intervalsConnectionOf,
   intervalsImportOf,
   IntervalsWebhookBody,
+  IntervalsWebhookSecret,
   workoutDeliveriesOf,
   type ProvidersSettings,
   startConnectingIntervals,
@@ -836,25 +837,26 @@ app.get(RETURN_PATH, (c) =>
 )
 
 /*
- * Intervals.icu's webhooks. Only a request carrying the Authorization value
- * set on the app's management page, compared in constant time, is taken.
+ * Intervals.icu's webhooks. Only one carrying the secret set on the app's
+ * management page, compared in constant time, is taken. Intervals.icu sends
+ * it as `secret` in the JSON body; the Authorization header is still read, as
+ * the page also offers one.
  * Nothing here trusts who a webhook says it is about: the jobs Worker finds
  * every Athlete holding the account and records a message for each, and only
  * then is Intervals.icu answered, so a failure is sent again by Intervals.icu.
  */
 app.post('/providers/intervals/webhook', async (c) => {
-  if (
-    !(await isSharedSecret(
-      c.req.header('Authorization'),
-      c.env.INTERVALS_WEBHOOK_SECRET
-    ))
-  ) {
+  const sent: unknown = await c.req.json().catch(() => null)
+  const secret = c.env.INTERVALS_WEBHOOK_SECRET
+  const [inBody, inHeader] = await Promise.all([
+    isSharedSecret(IntervalsWebhookSecret.safeParse(sent).data?.secret, secret),
+    isSharedSecret(c.req.header('Authorization'), secret),
+  ])
+  if (!inBody && !inHeader) {
     log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
     return c.json({ error: 'unauthorized' }, 401)
   }
-  const body = IntervalsWebhookBody.safeParse(
-    await c.req.json().catch(() => null)
-  )
+  const body = IntervalsWebhookBody.safeParse(sent)
   if (!body.success) return c.json({ error: 'invalid webhook' }, 400)
   const events = webhookEventsOf(body.data)
   // In groups, so one long webhook never makes one huge call or transaction.

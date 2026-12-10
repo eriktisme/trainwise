@@ -22,7 +22,7 @@ export const localIntervalsBindings = async (
   }
 }
 
-/** The webhook Authorization value locally and in every test, which the fake Intervals.icu sends; deployed, the owner sets a long random one. */
+/** The webhook secret locally and in every test, which the fake Intervals.icu sends; deployed, the owner sets a long random one. */
 export const LOCAL_WEBHOOK_SECRET = 'local-only-intervals-webhook-secret'
 
 /** Clerk's webhook signing secret locally and in every test, shaped like Svix's; deployed, Clerk makes it. */

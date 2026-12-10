@@ -119,6 +119,7 @@ export type {
 } from './domain/delivery'
 export {
   IntervalsWebhookBody,
+  IntervalsWebhookSecret,
   type WebhookEvent,
   webhookEventsOf,
 } from './domain/webhook'
