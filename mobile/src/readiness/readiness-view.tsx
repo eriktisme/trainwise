@@ -47,7 +47,7 @@ function PartWeek({
         </NativeText>
         <Icon
           name={open ? 'up' : 'down'}
-          className="size-4.5"
+          size={18}
           colorClassName="accent-muted"
         />
       </Pressable>
@@ -119,7 +119,7 @@ function Part({
           {part.arrow === undefined ? null : (
             <Icon
               name={part.arrow}
-              className="size-4"
+              size={16}
               colorClassName={part.against ? 'accent-caution' : 'accent-muted'}
             />
           )}
@@ -234,7 +234,7 @@ export function ReadinessDetail({
     <View testID="readiness" className="gap-6">
       <View className="gap-2">
         <View className="flex-row items-center gap-1.5">
-          <Icon name="clock" className="size-4" colorClassName="accent-muted" />
+          <Icon name="clock" size={16} colorClassName="accent-muted" />
           <Text variant="caption">
             {workedOutLine(readiness.workedOutAt, readiness.day, today)}
           </Text>
@@ -249,7 +249,7 @@ export function ReadinessDetail({
             <View className="flex-row items-center gap-2">
               <Icon
                 name={view.judgement}
-                className="size-7"
+                size={28}
                 colorClassName={earlier ? 'accent-muted' : 'accent-foreground'}
               />
               <NativeText

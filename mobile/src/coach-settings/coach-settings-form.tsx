@@ -81,7 +81,8 @@ function Notice({
       <View className="flex-row items-start gap-2.5">
         <Icon
           name={icon}
-          className="mt-0.5 size-4.5"
+          size={18}
+          line="body"
           colorClassName="accent-caution"
         />
         <View className="flex-1 gap-0.5">
@@ -143,7 +144,7 @@ function FixedRow({
       accessibilityLabel={`${title}, always asks you`}
       className={`min-h-11 flex-row items-center gap-3 py-2.5 ${last ? '' : 'border-b border-border'}`}
     >
-      <Icon name="lock" className="size-4.5" colorClassName="accent-muted" />
+      <Icon name="lock" size={18} colorClassName="accent-muted" />
       <View
         className={`flex-1 gap-0.5 ${stacked ? '' : 'flex-row items-center gap-3'}`}
       >

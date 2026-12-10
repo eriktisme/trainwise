@@ -52,7 +52,7 @@ function PartBrief({
         {part.arrow === undefined ? null : (
           <Icon
             name={part.arrow}
-            className="size-3.5"
+            size={14}
             colorClassName={part.against ? 'accent-caution' : 'accent-muted'}
           />
         )}
@@ -157,7 +157,7 @@ export function ReadinessCard({
           <View className="flex-row items-center gap-2">
             <Icon
               name={view.judgement}
-              className="size-6"
+              size={24}
               colorClassName={earlier ? 'accent-muted' : 'accent-foreground'}
             />
             <NativeText
@@ -189,11 +189,7 @@ export function ReadinessCard({
         <NativeText className="font-sans text-md font-semibold text-accent">
           {link}
         </NativeText>
-        <Icon
-          name="forward"
-          className="size-4"
-          colorClassName="accent-accent"
-        />
+        <Icon name="forward" size={16} colorClassName="accent-accent" />
       </View>
     </Pressable>
   )

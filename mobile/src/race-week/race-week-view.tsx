@@ -55,7 +55,7 @@ export function HomeRaceWeek({ today }: { readonly today: string }) {
         </Text>
         <Text variant="caption">Pacing plan, taper and fuelling checklist</Text>
       </View>
-      <Icon name="forward" className="size-4.5" colorClassName="accent-muted" />
+      <Icon name="forward" size={18} colorClassName="accent-muted" />
     </Pressable>
   )
 }
@@ -183,13 +183,12 @@ export function RaceUnderPain({
   return (
     <View testID="race-pain" className="gap-3 rounded-2xl bg-caution-soft p-4">
       <View className="flex-row items-start gap-2">
-        <View className="pt-0.5">
-          <Icon
-            name="caution"
-            className="size-4"
-            colorClassName="accent-caution"
-          />
-        </View>
+        <Icon
+          name="caution"
+          size={16}
+          line="label"
+          colorClassName="accent-caution"
+        />
         <Text variant="label" className="flex-1">
           {gate === 'ask' ? 'Are you still racing?' : 'You are not racing'}
         </Text>
