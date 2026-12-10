@@ -1,4 +1,4 @@
-Season Plan, engine 1.12.0, from 2027-01-04
+Season Plan, engine 1.13.0, from 2027-01-04
 
 BASE 2027-01-04 to 2027-01-24, 3 weeks  [worked-back-from(goalEvent=0193a5d0-0000-7000-8000-000000000003)]
   Week 1 from 2027-01-04, loading: load 170 (target 238, ceiling 256), 210 min  [started-from-history(weeklyLoad=223), progression(growth=1.07)]

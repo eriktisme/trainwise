@@ -1,4 +1,5 @@
 import type { Day, Weekday } from './days'
+import type { SeasonPlan } from './plan'
 
 /*
  * The engine's own inputs. Contexts map their records onto these, so the
@@ -122,6 +123,33 @@ export interface ThresholdsInput {
   })[]
   /** At least the six weeks up to today; older ones are ignored. */
   readonly activities: readonly MeasuredActivity[]
+}
+
+/** What the engine reads of one Activity to forecast a Goal Event: how far and how long, its Training Load and what measuring found in it. */
+export interface ForecastActivity {
+  readonly on: Day
+  readonly sport: EnduranceSport | 'strength' | 'mobility'
+  readonly durationSeconds: number
+  readonly distanceMeters: number | null
+  readonly trainingLoad: number
+  readonly best20MinutePower: number | null
+  readonly paceByHeartRate: readonly HeartRatePace[] | null
+}
+
+export interface ForecastInput {
+  /** The Athlete's today; the engine never reads a clock. */
+  readonly today: Day
+  readonly goalEvent: GoalEvent
+  /** Each Sport's Thresholds, with the day they were last set at the Provider, or null when it does not say. */
+  readonly thresholds: readonly (SportThresholds & {
+    readonly setOn: Day | null
+  })[]
+  /** Up to today, at least the last 18 weeks, for Fitness; efforts count from the last six. */
+  readonly activities: readonly ForecastActivity[]
+  /** The approved Season Plan, whose Workouts after today take Fitness to the Goal Event; null without one. */
+  readonly plan: SeasonPlan | null
+  /** How many of the approved Season Plan's Workouts were due in the four weeks before today, and how many were done; null with none due. */
+  readonly planFollowed: { readonly due: number; readonly done: number } | null
 }
 
 /** One set the Athlete lifted, from their strength history: the heaviest recent set of an exercise is enough. */

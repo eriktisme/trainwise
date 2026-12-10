@@ -414,6 +414,43 @@ So, like the Workout Options, it needs no new engine version; `golden/race-week.
 A changed rule fails it until `-u` rewrites the files and a reviewer reads the diff.
 Weather, the course's profile, the Athlete's own fuelling history and the Forecast are left out.
 
+## Forecasting a Goal Event
+
+An Athlete wants to know how a Goal Event will likely go: what they could do today, and what they could do on the day if training goes as planned.
+`forecastGoalEvent(input)` works out that Forecast, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, for one Goal Event, always as a range with how sure it is and never as one number, since the brief says a Forecast must never read as a promise.
+Its input is the Athlete's today, the Goal Event, each Sport's Thresholds with the day they were last set, their Activities of the last 252 days with what [measuring](../contexts/providers/README.md#measuring-activities) found in them, the approved Season Plan, and how many of its Workouts were due and done in the four weeks before today.
+It plans nothing and stores nothing; the planning context will store each Forecast with the engine version and its input (#179), so its golden file is part of the fingerprint, as for a plan.
+
+- **Efforts, for a run.** Each run of the last 42 days of at least 3 km counts whole when it was hard: its heart rate averaged at least 95% of the threshold heart rate, about what an hour's race holds, or it has no heart rate to tell.
+  So does the pace a run held for at least 10 minutes at the threshold heart rate, as an hour's effort.
+  Each is scaled to the Goal Event's distance with Riegel's formula, its time times the ratio of the distances to the power 1.06.
+- **Efforts, for a ride.** Each ride's best 20 minutes of power points to a threshold power of 95% of it, as for [a moved Threshold](#spotting-a-moved-threshold).
+  The ride's time is the time that power, held at a sustainable share of it, takes on a flat course with no wind: 100% of threshold power for an hour, 85% for 2 hours, 80% for 3, 76% for 4, 73% for 5 and 70% for 6, within the intensity factors Coggan and Allen give for events of each length.
+  Speed comes from Martin and others' model of road cycling power, with an 85 kg rider and bike, a rolling resistance of 0.005, a drag area of 0.32 m², air at 1.225 kg/m³ and a 97.6% efficient drivetrain, since the rider and course are unknown.
+- **Today.** A day counts once, by its fastest estimate, and the efforts' likely result is the third fastest day's, so one or two exceptional days never set it.
+  The Threshold, held for an hour and scaled the same way, is the other estimate, and the faster of the two counts, unless the Threshold is more than 90 days old, or of unknown age, and at least 3 days of efforts show where the Athlete is now: then the efforts alone count.
+- **What the models reach.** Riegel fitted his formula to runs of about 3.5 minutes to about 4 hours, so a run under 1,500 m, or one likely to take over 4 hours, keeps its range but is always `low`, with a `beyond-model` gap.
+  A run past the marathon, an ultra, and a ride likely to take over 6 hours, past the table of held shares, get no range at all.
+- **On the day.** Fitness is worked out as the app shows it, over the last 252 days from nothing, as in `coaching/domain/condition.ts`.
+  The approved Season Plan's Workouts after today take it, day by day, to the Goal Event, and the highest Fitness of its last 21 days counts, since a taper keeps the Fitness built before it (Mujika and Padilla, 2003).
+  The likely result moves by a tenth of Fitness's share of change, but never further than 1% for every 4 weeks still to go, and never more than 5% in all; the tenth and both caps are our choice, unsourced, kept small so a plan never promises more than the evidence shows.
+  Without a Season Plan, Fitness is taken to hold; with less than 126 days of history, three of Fitness's 42-day spans, the result does not move at all and a `short-history` gap says why.
+- **The range.** Half its width is 2% of the likely result, plus 3% with only one or two days of efforts, or 6% with none, 2% when the Threshold was set over 90 days ago, on an unknown day, or is missing, and 2% for each unit of the natural log of how far the evidence was scaled: the ratio of the distances for a run, of the ride's hours to one for a ride.
+  On the day adds 1% for every 4 weeks still to go, at most 6%, and 2% when under 80% of the plan's due Workouts were done, or 4% under half.
+  A ride's slow end alone stretches by a further 20%, for climbs on a course TrainWise does not know; its fast end does not move, since a flat course is already the fastest.
+- **How sure.** `low`, `medium` or `high`, from points for the data: 2 for at least 3 days of efforts or 1 for one or two, 1 for a Threshold set in the last 90 days, and 1 for a plan followed at least 80% of its due Workouts, with none without a plan or with nothing due, less 1 for a Goal Event more than 12 weeks away.
+  4 points make it `high` and 2 or 3 `medium`.
+  A Goal Event with no efforts in its Sport, beyond Riegel's formula, or a ride is always `low`, and one whose longest session falls short, or with a short history, is at most `medium`.
+- **What it rests on, and what is missing.** Each Forecast carries its factors, its gaps and suggested improvements, each a reason code with its numbers, which the app words.
+  The longest session in the Goal Event's Sport over the last 42 days should reach 75% of how long the Goal Event will likely take, capped by the plan's longest towards it, such as 90 of a half marathon's 120 minutes; one that does not is a gap.
+  So are a plan followed loosely, an old Threshold or one of unknown age, no Threshold, few or no efforts, rides with no power, a short history and a ride's unknown course.
+- **The Targets.** Each Target is set against the range on the day: likely when the likely result reaches it, possible when only the fastest end does, and unlikely otherwise.
+  While the longest session falls short, a Target is at most possible, a time as much as finishing, since the distance itself is in doubt.
+- **Nothing to go on.** With no efforts in the Sport and no Threshold, a Goal Event beyond the models, or one already past, there is no range at all: the Forecast is `none`, `low`, with the gaps that say why, rather than a guess.
+
+Every number here is a documented default, our choice within what the sources give, or unsourced where it says so, and lives in `forecast.ts` rather than `rules.ts`, since it changes no plan.
+A course's elevation, the weather and the gain a taper itself brings are left out; a ride's Forecast names the unknown course as a gap instead.
+
 ## Explaining itself
 
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
@@ -531,6 +568,12 @@ Frozen, so a change to the simulator never changes a golden plan; only a change 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
 A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the fingerprint, since no Version holds options.
 
+`golden/forecasts.ts` renders each Synthetic Athlete's Forecasts into `golden/plans/forecasts.txt`, from 60 weeks of their season up to their first Goal Event, so Fitness has its 252 days before the first day forecast.
+`golden/freeze-forecasts.ts` made `golden/inputs/forecasts.json` from the simulation, with the Goal Events of their roster entry, their Thresholds as set 24 weeks before the first Goal Event, and how much of their plan each followed; run it again only to change the frozen data on purpose.
+It forecasts every Goal Event ahead on every fourth Monday of those 24 weeks and three days before the first, against the Season Plan the engine makes on that day, and a 100 km run and a 300 km ride for the two-event Athlete, which get no range.
+`rising` gets faster over its season, so its likely 10 km and half marathon times come down; a Goal Event far off gets a wider range and lower confidence than one close by; time-crunched, which follows its plan loosely, gets wider ranges; and every ride stays `low` for its unknown course.
+The fingerprint covers it like a plan.
+
 `golden/thresholds.ts` renders the likely Thresholds of two Synthetic Athletes into `golden/plans/thresholds.txt`, from the last six weeks of their seasons frozen in `golden/inputs/thresholds.json`.
 `rising` gets 8% faster and stronger over its season while its Thresholds stay as set, so both its Thresholds move; `one-good-day` is the steady two-event Athlete with one ride far above the rest, which moves nothing.
 The fingerprint covers it like a plan, since a stored answer names the engine version it was worked out under.
@@ -573,6 +616,7 @@ All of them are unit tests, with no database.
 - `missed.spec.ts` tests Missed Workouts through `resolveMissed`.
 - `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
 - `race-week.spec.ts` tests Race Week, through `raceWeeks`, and `golden/race-week.spec.ts` renders each Synthetic Athlete's.
+- `forecast.spec.ts` tests forecasting a Goal Event, through `forecastGoalEvent`.
 - `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, and `golden/missed.ts` the time-crunched Athlete's Missed Workouts into `golden/plans/missed.txt`, all of which the fingerprint covers too.
 
 ## What it leaves out
@@ -607,6 +651,7 @@ All of them are unit tests, with no database.
 | `missed.ts`      | The Resolution of Missed Workouts                                       |
 | `thresholds.ts`  | Spotting a Threshold that moved, and its numbers                        |
 | `race-week.ts`   | Race Week: pacing, the rest of the Taper and fuelling, and its numbers  |
+| `forecast.ts`    | Forecasting a Goal Event as a range, and its numbers                    |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources
@@ -627,6 +672,7 @@ All of them are unit tests, with no database.
 - Mujika and Padilla (2003), "Scientific bases for precompetition tapering strategies", _Medicine and Science in Sports and Exercise_.
 - Nielsen and others (2014), "Excessive progression in weekly running distance and risk of running-related injuries", _Journal of Orthopaedic and Sports Physical Therapy_.
 - Pfitzinger and Douglas, _Advanced Marathoning_.
+- Riegel (1981), "Athletic records and human endurance", _American Scientist_.
 - Rønnestad and Mujika (2014), "Optimizing strength training for running and cycling endurance performance: a review", _Scandinavian Journal of Medicine and Science in Sports_.
 - Saunders and others (2006), "Short-term plyometric training improves running economy in highly trained middle and long distance runners", _Journal of Strength and Conditioning Research_.
 - Sawka and others (2007), "American College of Sports Medicine position stand: exercise and fluid replacement", _Medicine and Science in Sports and Exercise_.

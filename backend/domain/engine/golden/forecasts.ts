@@ -1,0 +1,183 @@
+import {
+  type Availability,
+  type ForecastActivity,
+  type ForecastInput,
+  type ForecastReason,
+  forecastGoalEvent,
+  type GoalEvent,
+  planSeason,
+  type ResultRange,
+  type SportThresholds,
+} from '@/domain/engine'
+
+import frozen from './inputs/forecasts.json'
+
+/*
+ * Each Synthetic Athlete's season as the engine sees it, frozen as data by
+ * freeze-forecasts.ts: 60 weeks of Activities up to their first Goal Event,
+ * so Fitness has its 252 days before the first day forecast, their
+ * Thresholds as set 24 weeks before it, and the Goal Events and Availability
+ * of their roster entry. All of it is made up. `rising` gets 8% faster and
+ * stronger over the season, so its Forecast should improve.
+ */
+interface Season {
+  readonly seasonStartsOn: string
+  readonly thresholdsSetOn: string
+  readonly goalEvents: readonly GoalEvent[]
+  readonly availability: Availability
+  readonly planFollowed: { readonly due: number; readonly done: number }
+  readonly thresholds: readonly (SportThresholds & { readonly setOn: string })[]
+  readonly activities: readonly ForecastActivity[]
+}
+
+const SEASONS = frozen as unknown as Readonly<Record<string, Season>>
+
+const DAY_MS = 86_400_000
+
+const daysAfter = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+/** Every fourth Monday of the 24 weeks before the first Goal Event, and three days before it, in its race week. */
+const checkpointsOf = (season: Season): string[] => [
+  ...[4, 8, 12, 16, 20].map((weeks) =>
+    daysAfter(season.thresholdsSetOn, weeks * 7)
+  ),
+  daysAfter(season.goalEvents[0]?.date ?? season.seasonStartsOn, -3),
+]
+
+// Beyond what the models reach, so the golden file shows a Forecast with no range.
+const BEYOND: readonly GoalEvent[] = [
+  {
+    id: '0193a5d0-0000-7000-8000-000000000901',
+    name: '100 km trail run',
+    date: '2027-08-15',
+    sport: 'running',
+    distanceMeters: 100_000,
+    priority: 'C',
+    minimumTarget: { kind: 'finish' },
+    stretchTarget: null,
+  },
+  {
+    id: '0193a5d0-0000-7000-8000-000000000902',
+    name: '300 km brevet',
+    date: '2027-08-15',
+    sport: 'cycling',
+    distanceMeters: 300_000,
+    priority: 'C',
+    minimumTarget: { kind: 'finish' },
+    stretchTarget: null,
+  },
+]
+
+const inputOn = (
+  season: Season,
+  today: string,
+  extra: readonly GoalEvent[] = []
+): ForecastInput[] => {
+  const activities = season.activities.filter(({ on }) => on <= today)
+  const plan = planSeason({
+    startsOn: today,
+    goalEvents: season.goalEvents,
+    availability: season.availability,
+    interruptions: [],
+    thresholds: season.thresholds,
+    recentActivities: activities
+      .filter(({ on }) => on >= daysAfter(today, -35) && on < today)
+      .map(({ on, sport, trainingLoad }) => ({ on, sport, trainingLoad })),
+  })
+  return [...season.goalEvents, ...extra]
+    .filter(({ date }) => date >= today)
+    .map((goalEvent) => ({
+      today,
+      goalEvent,
+      thresholds: season.thresholds,
+      activities,
+      plan,
+      planFollowed: season.planFollowed,
+    }))
+}
+
+const clock = (seconds: number): string => {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  const mm = String(m).padStart(2, '0')
+  const ss = String(s).padStart(2, '0')
+  return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`
+}
+
+const range = ({
+  fastestSeconds,
+  likelySeconds,
+  slowestSeconds,
+}: ResultRange) =>
+  `${clock(likelySeconds)} (${clock(fastestSeconds)} to ${clock(slowestSeconds)})`
+
+const reasons = (label: string, list: readonly ForecastReason[]): string[] =>
+  list.length === 0
+    ? []
+    : [
+        `    ${label}: ${list
+          .map(({ code, params }) =>
+            [
+              code,
+              ...Object.entries(params).map(
+                ([key, value]) => `${key}=${value}`
+              ),
+            ].join(' ')
+          )
+          .join(', ')}`,
+      ]
+
+const render = (input: ForecastInput): string[] => {
+  const forecast = forecastGoalEvent(input)
+  const head = `  ${input.today}, ${input.goalEvent.name}: ${forecast.kind === 'none' ? 'no range, ' : ''}${forecast.confidence}`
+  if (forecast.kind === 'none')
+    return [
+      head,
+      ...reasons('gaps', forecast.gaps),
+      ...reasons('improve', forecast.improvements),
+    ]
+  return [
+    head,
+    `    today ${range(forecast.today)}, on the day ${range(forecast.onTheDay)}`,
+    `    targets: ${forecast.targets
+      .map(
+        ({ which, target, outlook }) =>
+          `${which} ${target.kind === 'time' ? clock(target.seconds) : 'finish'} ${outlook}`
+      )
+      .join(', ')}`,
+    ...reasons('rests on', forecast.factors),
+    ...reasons('gaps', forecast.gaps),
+    ...reasons('improve', forecast.improvements),
+  ]
+}
+
+/** Each Synthetic Athlete's Forecasts across their season, as text, for the golden file. */
+export const renderForecasts = (): string => {
+  const seasons = Object.entries(SEASONS).map(([key, season]) =>
+    [
+      key,
+      ...checkpointsOf(season).flatMap((today) =>
+        inputOn(season, today).flatMap(render)
+      ),
+    ].join('\n')
+  )
+  const twoEvent = SEASONS['two-event']
+  const beyond =
+    twoEvent === undefined
+      ? []
+      : [
+          [
+            'beyond the models, for the two-event Athlete',
+            ...inputOn(
+              { ...twoEvent, goalEvents: [] },
+              checkpointsOf(twoEvent).at(-1) ?? twoEvent.thresholdsSetOn,
+              BEYOND
+            ).flatMap(render),
+          ].join('\n'),
+        ]
+  return [...seasons, ...beyond].join('\n\n') + '\n'
+}
