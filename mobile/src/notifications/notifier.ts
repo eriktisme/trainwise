@@ -76,16 +76,18 @@ Notifications.setNotificationHandler({
   }),
 })
 
+// Only `tell` posts here, always with one of the app's own routes, such as `/proposal/<id>`.
+const isRoute = (url: unknown): url is Href =>
+  typeof url === 'string' && url.startsWith('/')
+
 const open = (response: Notifications.NotificationResponse): void => {
   Notifications.clearLastNotificationResponse()
   const url: unknown = response.notification.request.content.data?.url
   if (
     response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER &&
-    typeof url === 'string' &&
-    url.startsWith('/')
+    isRoute(url)
   )
-    // Only `tell` posts here, always with one of the app's own routes, such as `/proposal/<id>`.
-    router.push(url as Href)
+    router.push(url)
 }
 
 /**
