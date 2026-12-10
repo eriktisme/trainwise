@@ -42,14 +42,9 @@ export const readRaceWeeks = (db: PhoneDatabase): RaceWeekRow[] =>
 
 export const TICK_TABLES = [schema.fuellingTicks]
 
-/** The codes of the steps ticked for one Goal Event. */
-export const readTicks = (db: PhoneDatabase, goalEventId: string): string[] =>
-  db
-    .select({ code: schema.fuellingTicks.code })
-    .from(schema.fuellingTicks)
-    .where(eq(schema.fuellingTicks.goalEventId, goalEventId))
-    .all()
-    .map(({ code }) => code)
+/** Every ticked step, by Goal Event and code. */
+export const readFuellingTicks = (db: PhoneDatabase) =>
+  db.select().from(schema.fuellingTicks).all()
 
 /** Ticks a step, or takes its tick away; only this phone keeps it. */
 export const toggleTick = (
@@ -76,22 +71,9 @@ export const toggleTick = (
 
 export const ANSWER_TABLES = [schema.raceAnswers]
 
-/** Whether the Athlete still races, for this Goal Event and this Pain Report, or undefined before they say. */
-export const readRaceAnswer = (
-  db: PhoneDatabase,
-  goalEventId: string,
-  painReportId: string
-): RaceAnswer | undefined =>
-  db
-    .select({ answer: schema.raceAnswers.answer })
-    .from(schema.raceAnswers)
-    .where(
-      and(
-        eq(schema.raceAnswers.goalEventId, goalEventId),
-        eq(schema.raceAnswers.painReportId, painReportId)
-      )
-    )
-    .get()?.answer
+/** Whether the Athlete still races, by Goal Event and Pain Report, for each they answered. */
+export const readRaceAnswers = (db: PhoneDatabase) =>
+  db.select().from(schema.raceAnswers).all()
 
 export const saveRaceAnswer = (
   db: PhoneDatabase,

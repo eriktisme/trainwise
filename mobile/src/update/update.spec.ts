@@ -13,7 +13,7 @@ import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
 import * as schema from '@/db/schema'
 
-import { readRaceWeeks, readTicks, toggleTick } from '@/race-week/rows'
+import { readFuellingTicks, readRaceWeeks, toggleTick } from '@/race-week/rows'
 
 import { describeLastUpdated } from './last-updated'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
@@ -439,8 +439,9 @@ describe('Race Weeks on the phone', () => {
     expect(readRaceWeeks(db).map(({ goalEventId }) => goalEventId)).toEqual([
       HALF,
     ])
-    expect(readTicks(db, HALF)).toEqual(['breakfast'])
-    expect(readTicks(db, TEN_K)).toEqual([])
+    expect(readFuellingTicks(db)).toEqual([
+      { goalEventId: HALF, code: 'breakfast' },
+    ])
   })
 })
 

@@ -29,6 +29,7 @@ import { TodayPlan, useHomePlan } from '@/home/today-plan'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { dayOf } from '@/plan/days'
 import { Proposals } from '@/plan/proposal-card'
+import { HomeRaceWeek } from '@/race-week/race-week-view'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { ImportNotice } from '@/providers/import-notice'
 import { LostNotice } from '@/providers/lost-notice'
@@ -116,6 +117,7 @@ export default function Home() {
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />
             <HomeQuestion activities={rows} today={today} />
+            <HomeRaceWeek today={day} />
             <TodayPlan plan={plan} today={day} trained={rows} />
             <ListRow
               testID="something-hurts"

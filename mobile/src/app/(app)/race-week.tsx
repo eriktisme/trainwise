@@ -1,0 +1,234 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { View } from 'react-native'
+
+import type { Database } from '@/db/database'
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { goalEvents, painReports, updateState } from '@/db/schema'
+import { formatLongDay } from '@/format/format'
+import { readGoalEvents } from '@/goal-events/rows'
+import { AREA_NAMES } from '@/pain/advice'
+import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
+import { workoutTitle } from '@/plan/workout'
+import { findWorkout, workoutSummary } from '@/plan/workout-detail'
+import { fuellingChecklist } from '@/race-week/fuelling'
+import { describePacing } from '@/race-week/pacing'
+import {
+  countdown,
+  daysToGo,
+  pacingGate,
+  painLine,
+  runsToday,
+  shownPacing,
+  taperLeft,
+} from '@/race-week/race-week'
+import {
+  RaceFuelling,
+  RacePacing,
+  RaceTaper,
+  RaceUnderPain,
+  type TaperRow,
+} from '@/race-week/race-week-view'
+import {
+  ANSWER_TABLES,
+  RACE_WEEK_TABLES,
+  readFuellingTicks,
+  readRaceAnswers,
+  readRaceWeeks,
+  saveRaceAnswer,
+  TICK_TABLES,
+  toggleTick,
+} from '@/race-week/rows'
+import { dateOf } from '@/time-off/rules'
+import { useToday } from '@/time-off/today'
+import { updateNow } from '@/update/background'
+import { LastUpdatedLine } from '@/update/last-updated-line'
+import { screenState } from '@/update/screen-state'
+import { Screen } from '@/ui/screen'
+import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { Text } from '@/ui/text'
+
+const UPDATE_TABLES = [updateState]
+const GOAL_EVENT_TABLES = [goalEvents]
+const PAIN_TABLES = [painReports]
+
+const readUpdate = (db: Database) => db.select().from(updateState).get()
+const readPain = (db: Database) => db.select().from(painReports).all()
+
+/** A Goal Event's Race Week: its Pacing Plan, the Taper left and the Fuelling Checklist, read from the phone so it opens offline. */
+export default function RaceWeekScreen() {
+  const { id, target } = useLocalSearchParams<{
+    id: string
+    /** The Target whose pacing is on screen, kept in the route so it needs no state. */
+    target?: string
+  }>()
+  const db = useDatabase()
+  const today = useToday()
+  const weeks = useLiveQuery(readRaceWeeks, RACE_WEEK_TABLES)
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const ticks = useLiveQuery(readFuellingTicks, TICK_TABLES)
+  const answers = useLiveQuery(readRaceAnswers, ANSWER_TABLES)
+  const pains = useLiveQuery(readPain, PAIN_TABLES)
+  const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+
+  const week = weeks.find(
+    (each) => each.goalEventId === id && runsToday(each.date, today)
+  )
+  if (week === undefined) {
+    const retry = () => void updateNow(db)
+    const state = screenState(false, update)
+    return (
+      <Screen title="Race week" back="Home">
+        {state === 'loading' ? (
+          <LoadingState label="Bringing in your race week" />
+        ) : state === 'offline' ? (
+          <ErrorState
+            title="No signal yet"
+            message="TrainWise needs signal once to bring in your race week. After that it stays on this phone."
+            onRetry={retry}
+          />
+        ) : state === 'failed' ? (
+          <ErrorState
+            title="Your race week did not come in"
+            message="TrainWise could not reach its server. Trying again usually works."
+            onRetry={retry}
+          />
+        ) : (
+          <EmptyState
+            title="No race week now"
+            message="A race week starts 7 days before an A or B goal event and ends on the day itself."
+          />
+        )}
+      </Screen>
+    )
+  }
+
+  const event = events.find((each) => each.id === week.goalEventId)
+  const days = daysToGo(week.date, today)
+  const raceDay = days === 0
+  const { confirm } = week
+  const answer =
+    confirm === null
+      ? undefined
+      : answers.find(
+          (each) =>
+            each.goalEventId === week.goalEventId &&
+            each.painReportId === confirm.pain
+        )?.answer
+  const gate = pacingGate(confirm, answer)
+  const views = shownPacing(week.pacing, confirm, answer).flatMap((pacing) => {
+    const view = describePacing(pacing)
+    return view === undefined ? [] : [view]
+  })
+  const fuelling = fuellingChecklist(
+    week.fuelling,
+    ticks
+      .filter(({ goalEventId }) => goalEventId === week.goalEventId)
+      .map(({ code }) => code),
+    raceDay
+  )
+  const names = new Map(events.map((each) => [each.id, each.name]))
+  const taper: TaperRow[] = taperLeft(
+    week.taper.flatMap((workoutId) => {
+      const found =
+        current === undefined ? undefined : findWorkout(current, workoutId)
+      return found === undefined ? [] : [found.workout]
+    }),
+    week.date,
+    today
+  ).map((workout) => ({
+    id: workout.id ?? `${workout.date}-${workout.kind}`,
+    title: workoutTitle(
+      workout,
+      workout.goalEventId === null ? undefined : names.get(workout.goalEventId)
+    ),
+    detail: [
+      formatLongDay(dateOf(workout.date), dateOf(today)),
+      workoutSummary(workout),
+    ]
+      .filter((part) => part !== '')
+      .join(' · '),
+    onPress: () =>
+      workout.kind === 'goal-event' || workout.id === undefined
+        ? router.push({
+            pathname: '/goal-event',
+            params: { id: workout.goalEventId ?? '' },
+          })
+        : router.push({
+            pathname: '/workout/[id]',
+            params: { id: workout.id, from: 'Race week' },
+          }),
+  }))
+
+  const openGoalEvent = () =>
+    router.push({ pathname: '/goal-event', params: { id: week.goalEventId } })
+  const answerWith = (given: 'racing' | 'not-racing') => {
+    if (confirm === null) return
+    saveRaceAnswer(db, week.goalEventId, confirm.pain, given)
+    if (given === 'not-racing') openGoalEvent()
+  }
+  const pain =
+    confirm === null
+      ? undefined
+      : pains.find(({ id: each }) => each === confirm.pain)
+
+  const pacing =
+    gate === 'show' ? (
+      <RacePacing
+        views={views}
+        shown={target}
+        onShow={(tab) => router.setParams({ target: tab })}
+      />
+    ) : confirm === null ? null : (
+      <RaceUnderPain
+        gate={gate}
+        told={painLine(
+          confirm,
+          pain === undefined ? undefined : AREA_NAMES[pain.area].toLowerCase(),
+          formatLongDay(dateOf(confirm.reportedOn), dateOf(today))
+        )}
+        onRacing={() => answerWith('racing')}
+        onNotRacing={() => answerWith('not-racing')}
+        onOpenGoalEvent={openGoalEvent}
+      />
+    )
+  const checklist = (
+    <RaceFuelling
+      fuelling={fuelling}
+      onToggle={(code, ticked) =>
+        toggleTick(db, week.goalEventId, code, ticked)
+      }
+    />
+  )
+
+  return (
+    <Screen
+      title={event?.name ?? 'Race week'}
+      eyebrow={formatLongDay(dateOf(week.date), dateOf(today))}
+      back="Home"
+    >
+      <View testID="race-week" className="gap-1">
+        <View className="flex-row flex-wrap items-center gap-2">
+          <View className="rounded-full bg-surface px-2.5 py-1">
+            <Text testID="race-countdown" variant="label">
+              {countdown(days)}
+            </Text>
+          </View>
+          <Text variant="caption">
+            {event === undefined
+              ? 'Race week'
+              : `Race week · ${event.priority} goal event`}
+          </Text>
+        </View>
+        <LastUpdatedLine />
+      </View>
+      {/* Race order all week; on the day the taper is done, so pacing and the morning's steps lead. */}
+      <View className="gap-8 pt-2">
+        {pacing}
+        {raceDay ? null : <RaceTaper rows={taper} />}
+        {checklist}
+      </View>
+    </Screen>
+  )
+}
