@@ -1,6 +1,7 @@
 import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta'
 import type { CoachOutcome } from '@repo/contracts'
 import {
+  bigint,
   index,
   integer,
   jsonb,
@@ -52,6 +53,8 @@ export const turns = coachingSchema
       toolCalls: jsonb('tool_calls').$type<ToolCall[]>().notNull().default([]),
       // What its calls to the model cost, in millionths of a dollar.
       costMicros: integer('cost_micros').notNull().default(0),
+      // Its place among the Athlete's settled turns, numbered as it settles, so an Update sends each once and in order.
+      settledSeq: bigint('settled_seq', { mode: 'number' }),
     },
     (table) => [
       index('turns_athlete_conversation').on(
@@ -60,6 +63,7 @@ export const turns = coachingSchema
         table.askedAt
       ),
       index('turns_athlete_asked_at').on(table.athleteId, table.askedAt),
+      index('turns_athlete_settled').on(table.athleteId, table.settledSeq),
     ]
   )
   .enableRLS()

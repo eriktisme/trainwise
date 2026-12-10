@@ -4,17 +4,27 @@ import { decodeCursor, encodeCursor } from './update-cursor'
 
 describe('an Update cursor', () => {
   it('brings back the exact place it was made from', () => {
-    expect(decodeCursor(encodeCursor(123_456_789))).toEqual({
-      ok: true,
-      position: 123_456_789,
-    })
+    for (const place of [
+      { position: 123_456_789, coach: 42 },
+      { position: 123_456_789, coach: null },
+      { position: null, coach: 7 },
+    ])
+      expect(decodeCursor(encodeCursor(place))).toEqual({ ok: true, ...place })
   })
 
   it('starts from the beginning without one', () => {
-    expect(decodeCursor(undefined)).toEqual({ ok: true, position: null })
-    expect(decodeCursor(encodeCursor(null))).toEqual({
+    const start = { ok: true, position: null, coach: null }
+    expect(decodeCursor(undefined)).toEqual(start)
+    expect(decodeCursor(encodeCursor({ position: null, coach: null }))).toEqual(
+      start
+    )
+  })
+
+  it("sends every Coach turn to a phone holding a cursor from before them, from the Activities' place it reached", () => {
+    expect(decodeCursor('p812')).toEqual({
       ok: true,
-      position: null,
+      position: 812,
+      coach: null,
     })
   })
 
@@ -26,12 +36,17 @@ describe('an Update cursor', () => {
       ])
     ).replaceAll('=', '')
 
-    expect(decodeCursor(older)).toEqual({ ok: true, position: null })
+    expect(decodeCursor(older)).toEqual({
+      ok: true,
+      position: null,
+      coach: null,
+    })
   })
 
   it('refuses one the API did not make', () => {
     expect(decodeCursor('not a cursor')).toEqual({ ok: false })
     expect(decodeCursor('p0')).toEqual({ ok: false })
+    expect(decodeCursor('p3c0')).toEqual({ ok: false })
     expect(decodeCursor(btoa(JSON.stringify(['yesterday', 'x'])))).toEqual({
       ok: false,
     })

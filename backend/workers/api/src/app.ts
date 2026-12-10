@@ -1,6 +1,7 @@
 import {
   AskCoach,
   Athlete,
+  COACH_TURNS_PER_PAGE,
   CoachEnding,
   CoachEvent,
   COMMAND_PAYLOADS,
@@ -37,6 +38,7 @@ import {
 import {
   askCoach,
   claudeClient,
+  coachTurnsSettledAfter,
   SpendNearCap,
 } from '@/domain/contexts/coaching'
 import {
@@ -387,6 +389,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     painReports,
     workoutOptions,
     thresholdProposals,
+    coachTurns,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -409,6 +412,11 @@ v1.get('/updates', updatesBudget, async (c) => {
       stored: page,
       imported: await intervalsImportOf(scope),
       thresholds: held,
+      coachTurns: await coachTurnsSettledAfter(
+        scope,
+        after.coach,
+        COACH_TURNS_PER_PAGE
+      ),
       goalEvents: await goalEventsOf(scope),
       availability: await availabilityOf(scope),
       chosenSports: await chosenSportsOf(scope),
@@ -522,8 +530,12 @@ v1.get('/updates', updatesBudget, async (c) => {
               athleteId
             ),
           }),
-      cursor: encodeCursor(stored.position),
-      hasMore: stored.hasMore,
+      coachTurns: coachTurns.turns,
+      cursor: encodeCursor({
+        position: stored.position,
+        coach: coachTurns.position,
+      }),
+      hasMore: stored.hasMore || coachTurns.hasMore,
       import: progressOf(imported),
     })
   )

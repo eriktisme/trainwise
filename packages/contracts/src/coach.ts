@@ -71,3 +71,28 @@ export const CoachEvent = z.discriminatedUnion('type', [
 ])
 
 export type CoachEvent = z.infer<typeof CoachEvent>
+
+/**
+ * One message to the Coach and its answer once settled, as an Update carries
+ * it, so a Conversation opens on any phone with no signal: the tools it used,
+ * in order, and the Proposals it drafted, which Updates bring as any other.
+ * Tools are open text, so a later tool never stops an older phone's Update;
+ * the phone leaves out one that is not a `CoachTool`.
+ */
+export const CoachTurn = z.object({
+  /** The message's ID, made on the phone. */
+  id: z.uuid(),
+  conversationId: z.uuid(),
+  askedAt: z.iso.datetime(),
+  question: z.string(),
+  /** The answer as it streamed, empty when the Coach did not answer. */
+  answer: z.string(),
+  outcome: CoachOutcome,
+  tools: z.array(z.string()),
+  proposalIds: z.array(z.uuid()),
+})
+
+export type CoachTurn = z.infer<typeof CoachTurn>
+
+/** The most settled turns one Update page carries. */
+export const COACH_TURNS_PER_PAGE = 50
