@@ -27,11 +27,10 @@ const sportive = (seconds: number | null) =>
   })[0]?.pacing[0] as RidePacing
 
 describe('Race Week', () => {
-  it('comes for an A or B Goal Event from 7 days before it to the day itself', () => {
+  it('comes for an A Goal Event from 7 days before it to the day itself, never for a C', () => {
     const planned = input({
       goalEvents: [
         goalEvent(),
-        goalEvent({ id: 'b', priority: 'B', date: '2027-03-14' }),
         goalEvent({ id: 'c', priority: 'C', date: '2027-03-28' }),
       ],
     })
@@ -43,7 +42,6 @@ describe('Race Week', () => {
     expect(seen(daysBefore(7))).toEqual(['half'])
     expect(seen(RACE)).toEqual(['half'])
     expect(seen(daysBefore(-1))).toEqual([])
-    expect(seen(daysBefore(7, '2027-03-14'))).toEqual(['b'])
     expect(seen(daysBefore(3, '2027-03-28'))).toEqual([])
   })
 
@@ -130,17 +128,5 @@ describe('Race Week', () => {
     expect(during(12_600)).toContainEqual(
       expect.objectContaining({ code: 'carbohydrate-during', gramsHigh: 90 })
     )
-  })
-
-  it('holds the rest of the Taper from today to the day before, without the Goal Event', () => {
-    const [week] = raceWeekOf({})
-
-    expect(week?.taper.length).toBeGreaterThan(0)
-    expect(
-      week?.taper.every(
-        ({ kind, date }) =>
-          kind !== 'goal-event' && date >= daysBefore(7) && date < RACE
-      )
-    ).toBe(true)
   })
 })

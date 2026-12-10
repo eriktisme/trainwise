@@ -64,16 +64,14 @@ describe('a Race Week', () => {
       await response.json()
     )
 
-    const planned = new Set(
-      seasonPlans?.current?.phases
-        .flatMap(({ weeks }) => weeks)
-        .flatMap(({ workouts }) => workouts)
-        .map(({ id }) => id)
-    )
+    const planned = seasonPlans?.current?.phases
+      .flatMap(({ weeks }) => weeks)
+      .flatMap(({ workouts }) => workouts)
+      .map(({ id }) => id)
     expect(raceWeeks).toMatchObject([
       { goalEventId, pacing: [{ finishSeconds: 6300 }] },
     ])
-    expect(raceWeeks[0]?.taper.length).toBeGreaterThan(0)
-    expect(raceWeeks[0]?.taper.every((id) => planned.has(id))).toBe(true)
+    expect(raceWeeks[0]?.taper).not.toEqual([])
+    expect(planned).toEqual(expect.arrayContaining(raceWeeks[0]?.taper ?? []))
   })
 })
