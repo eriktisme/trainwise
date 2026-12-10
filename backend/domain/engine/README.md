@@ -377,7 +377,7 @@ It needs no Forecast and reads only the plan, the Goal Events, the Thresholds an
 
 - **What limits the day comes first.** The Interruptions and the Restrictions of recent Pain Reports are read as they are now, whether or not the approved plan has caught up with them yet.
   Any Interruption but pain on the Goal Event's day means no Race Week, as it means no Goal Event in a plan.
-  A Pain Report's Restriction on the day keeps the Race Week, since the race stays in the plan, but sets `confirm`, with the report, the day it was reported and the Restriction, and leaves out the stretch Target's pacing, so the app asks the Athlete whether they still race before it shows any pace, and never pushes them towards a faster time.
+  A Pain Report's Restriction on the day keeps the Race Week, since the race stays in the plan, but sets `confirm`, with the strictest report covering the day, the newest of equals, so a worse report asks again, with the day it was reported and the Restriction, and leaves out the stretch Target's pacing, so the app asks the Athlete whether they still race before it shows any pace, and never pushes them towards a faster time.
 - **A moved Goal Event waits.** A Goal Event whose day differs from its day in the approved plan gets no Race Week until a plan for its new day is approved, so no Taper is built for the old day.
 - **A run** gets a steady pace for each Target, minimum first and then stretch, and the elapsed time at every 5 km and at the finish, worked out from the finish time so the last split is the finish; past 200 km the splits are every 10 km or more, at most 40.
   Even pacing is the best plan for a run of this length (Abbiss and Laursen, 2008), and the app shows the Athlete's own Zone the pace sits in.
