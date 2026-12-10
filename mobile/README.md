@@ -237,9 +237,25 @@ Approving and declining save at once with no signal, as every Command does.
 
 ## The account menu
 
-The avatar at the top of Home opens `account`, a sheet with Your profile, When you can train, Time off, Intervals.icu, Sign out, and Delete my account.
+The avatar at the top of Home opens `account`, a sheet with Your profile, What you train, When you can train, Time off, Coach, Intervals.icu, Hevy, Sign out, and Delete my account.
 It shows the picture from Clerk, with the person's initials under it, so a picture that never loads leaves the initials.
 Sign out only asks Clerk to sign out; the phone keeps its database, as [Working offline](#working-offline) explains.
+
+### The Coach's settings
+
+Coach opens `coach-settings`, where the Athlete chooses how the Coach reaches them and what it does without asking, their [Coach Settings](../GLOSSARY.md), as section 5.3 of the [product brief](../PRODUCT.md) asks.
+`src/coach-settings/coach-settings-form.tsx` draws one list, the direction Erik chose on the [design canvas](https://claude.ai/artifact/PsA6sHxUFGQu2QVkJuRDEK):
+
+- **Notifications.** Proposals, questions after an Activity and a daily reminder, each on or off, and the reminder's time.
+- **Quiet hours,** on or off, from one time until another, on the phone's own clock.
+- **What the Coach may do on its own:** look at Activities, which is what asks the question after one, and prepare Proposals, for a missed Workout or a Threshold that moved; the backend follows both, as [`athletes`](../backend/domain/contexts/athletes/README.md#coach-settings) describes.
+- **What always waits for approval:** changing the plan, sending Workouts to the watch and changing Goal Events, drawn locked, never as switches.
+
+A notification for something the Coach no longer does on its own shows as off and cannot change, with a line saying why, so turning off preparing Proposals turns off their Notifications too.
+Each change saves at once as one `setCoachSettings` Command, with the brief check and light tap of a save beside the section it changed, so it works offline and a second phone follows with its next Update; offline, a note says the other phones follow once this one is back online.
+Until the Athlete changes one, the phone holds none and uses `DEFAULT_COACH_SETTINGS`.
+Whether this phone may notify at all stays the phone's own: when it may not, a note says so with Open Settings, and turning on a kind of Notification asks, once, if the phone has not asked yet.
+`maestro/coach-settings.yaml` walks it.
 
 ### Deleting an account
 
@@ -693,7 +709,10 @@ A Notification here is local: the app posts it itself after an Update, because r
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
   One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
   A record goes only once the Proposal leaves the phone, not when it is answered, so an answer TrainWise refuses never notifies again; its Notification, if one still shows, goes with it, so it never opens an empty screen.
-  Coach settings will choose there which kinds notify; until then, every kind does.
+  The [Coach's settings](#the-coachs-settings) choose which kinds notify: one turned off records what arrives without a Notification, so turning it back on never brings old ones.
+- **Quiet hours.** What arrives in them is not posted and not recorded, so the first Update after they end posts it; with the app closed that waits for the system to wake it, as below.
+- **The daily reminder.** After each Update and each change to the settings, `scheduleReminders` in `src/notifications/reminder.ts` replaces the scheduled reminders with one for each of the next 7 days the current Season Plan has a Workout, at the Athlete's time, or when quiet hours end if it falls in them.
+  It is scheduled on the phone from the phone's own plan, so it reminds with no signal, and tapping it opens Home; without permission to notify none is scheduled.
 - **Asking.** The phone asks whether TrainWise may notify only with the app in front and a Proposal waiting, so the question comes when it means something, never at sign-in.
   It asks for alerts only, with no sound and no badge, and without waiting for the answer, so an Update or a pull to refresh never waits on it.
   It asks once on each phone, remembered in `expo-sqlite/kv-store` outside any person's file, since Android would otherwise let it ask again after a no.
