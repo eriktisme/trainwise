@@ -20,7 +20,8 @@ appId: dev.trainwise.app
 # The first tap only asks; keeping the account goes back to the start.
 - tapOn:
     id: start-delete-account
-- assertVisible: Delete everything for good?
+# The question and its warning read as one, as VoiceOver does.
+- assertVisible: 'Delete everything for good\?, .*'
 - takeScreenshot: delete-account-confirm-${THEME || 'default'}
 - tapOn:
     id: keep-account
