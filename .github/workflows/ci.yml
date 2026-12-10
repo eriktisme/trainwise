@@ -68,16 +68,20 @@ jobs:
         env:
           TASK: ${{ matrix.task }}
 
-  # No path filter: a required check must always report.
-  integration:
-    name: integration tests
+  # Each runner runs its own share of the files, so the job stays a few minutes as specs grow.
+  integration-shards:
+    name: integration tests (${{ matrix.shard }}/${{ strategy.job-total }})
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # Every file on master took 7m34s on this runner by December 2026, so 8 minutes cancelled runs at random.
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       # Two lanes on this 2-core runner slowed every file down.
       INTEGRATION_LANES: '1'
+      INTEGRATION_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,3 +99,16 @@ jobs:
         run: pnpm tests:integration
       - if: steps.affected.outputs.tasks == ''
         run: echo "This change reaches no integration tests."
+
+  # The one check branch protection requires, so it keeps its name and passes only once every shard has.
+  # No path filter: a required check must always report.
+  integration:
+    name: integration tests
+    needs: integration-shards
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: test "$SHARDS" = success
+        env:
+          SHARDS: ${{ needs.integration-shards.result }}

@@ -37,12 +37,12 @@
     "tests:integration": {
       "dependsOn": ["transit"],
       "cache": false,
-      "passThroughEnv": ["INTEGRATION_LANES"]
+      "passThroughEnv": ["INTEGRATION_LANES", "INTEGRATION_SHARD"]
     },
     "tests:integration:affected": {
       "dependsOn": ["transit"],
       "cache": false,
-      "passThroughEnv": ["INTEGRATION_LANES"]
+      "passThroughEnv": ["INTEGRATION_LANES", "INTEGRATION_SHARD"]
     }
   }
 }
