@@ -51,6 +51,8 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
   A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
   Without Availability there is nothing to plan, and the Command is refused as `no availability`.
+  Each Draft runs the Training Engine and stores a whole Season Plan, so the API allows an Athlete 3 a minute and refuses any more as `too many drafts`, as [Budgets in the Worker](../../../README.md#budgets-in-the-worker) describes.
+  A Draft nobody approved is kept like any other Version, since a Version never changes once stored and the Athlete may look at it again; with the budget, one Athlete's Drafts grow by at most a few a minute.
 - **Drafting after a change.** Each accepted Command that changes what the engine reads, a Goal Event, the Availability, the Chosen Sports or an Interruption, records a `season plan inputs changed` message, and so does a Sync of Thresholds that finds them changed; the jobs Worker then drafts again, as [Drafts after a change](#drafts-after-a-change) describes.
 - **Approving.** `approveSeasonPlan` makes a Draft the current Season Plan by adding an approval; the Version it replaces stays as it was.
   The current Season Plan is the Version approved last.

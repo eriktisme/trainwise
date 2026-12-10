@@ -78,6 +78,14 @@
         "limit": 10,
         "period": 60
       }
+    },
+    {
+      "name": "DRAFTS_LIMIT",
+      "namespace_id": "1005",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
     }
   ]
 }

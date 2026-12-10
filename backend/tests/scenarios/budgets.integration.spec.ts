@@ -1,20 +1,29 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
+import {
+  AVAILABILITY,
+  command,
+  seasonPlanVersionsOf,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
 
 import wrangler from '../../workers/api/wrangler.json' with { type: 'json' }
 
 const clerk = await localClerk()
 let environment: TestEnvironment
+let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: ['jobs'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
-  await migratedDatabase(environment)
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
 })
 
 // Disconnecting with nothing connected spends the Intervals.icu budget without calling Intervals.icu.
@@ -54,5 +63,37 @@ describe('budgets', () => {
       Array.from({ length: answers.length - refused.length }, () => 200)
     )
     expect(someoneElse.status).toBe(200)
+  })
+})
+
+describe('Drafts the phone asks for', () => {
+  it('refuses each one past the budget as a Command, and stores no Version for it', async () => {
+    const drafts = wrangler.ratelimits.find(
+      ({ name }) => name === 'DRAFTS_LIMIT'
+    )?.simple
+    if (drafts === undefined) throw new Error('DRAFTS_LIMIT has no budget.')
+    const userId = `user_drafter_${run}`
+    await sendCommands(environment, clerk, userId, [
+      command('setAvailability', AVAILABILITY),
+    ])
+
+    const answers = await sendCommands(
+      environment,
+      clerk,
+      userId,
+      Array.from({ length: 2 * drafts.limit + 1 }, () =>
+        command('draftSeasonPlan', { id: uuidv7(), startsOn: today() })
+      )
+    )
+
+    const refused = answers.filter(({ status }) => status === 'refused')
+    expect(answers[0]?.status).toBe('accepted')
+    expect(refused.length).toBeGreaterThan(0)
+    expect(refused).toEqual(
+      refused.map(() => expect.objectContaining({ reason: 'too many drafts' }))
+    )
+    expect(await seasonPlanVersionsOf(ownerUrl, userId)).toHaveLength(
+      answers.length - refused.length
+    )
   })
 })
