@@ -1,5 +1,10 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { CheckInQuestion, TIME_ZONE_HEADER, UpdatePage } from '@repo/contracts'
+import {
+  CheckInQuestion,
+  TIME_ZONE_HEADER,
+  UpdatePage,
+  Weekday,
+} from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -27,16 +32,6 @@ const clerk = await localClerk()
 let environment: TestEnvironment
 let worker: Connection
 
-const WEEKDAYS = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const
-
 // In UTC, so the Athlete's day is the day the plan starts.
 const update = async (userId = USER) => {
   const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
@@ -61,7 +56,11 @@ beforeAll(async () => {
       hoursPerWeek: 6,
       preferredDays: [
         {
-          day: WEEKDAYS[new Date().getUTCDay()] ?? 'monday',
+          day: Weekday.parse(
+            new Date()
+              .toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' })
+              .toLowerCase()
+          ),
           times: ['morning', 'evening'],
         },
       ],
