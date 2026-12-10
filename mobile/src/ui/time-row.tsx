@@ -1,10 +1,11 @@
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker'
-import { Platform, Pressable, View } from 'react-native'
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native'
 import { useCSSVariable, useUniwind } from 'uniwind'
 
 import { Icon } from './icon'
+import { stacks } from './layout'
 import { Text } from './text'
 
 interface TimeRowProps {
@@ -32,7 +33,8 @@ const clockOf = (at: Date): string =>
 
 /**
  * A time of day in a list, which opens the system's time wheel: under
- * itself on iOS, and as the system's dialog on Android.
+ * itself on iOS, and as the system's dialog on Android. At the accessibility
+ * text sizes the time moves under its label instead of squeezing it.
  */
 export function TimeRow({
   label,
@@ -45,6 +47,7 @@ export function TimeRow({
 }: TimeRowProps) {
   const { theme } = useUniwind()
   const accent = useCSSVariable('--color-accent')
+  const stacked = stacks(useWindowDimensions().fontScale)
   return (
     <View className={last && !open ? '' : 'border-b border-border'}>
       <Pressable
@@ -64,10 +67,16 @@ export function TimeRow({
         }}
         className="min-h-11 flex-row items-center gap-3 py-3 active:opacity-70"
       >
-        <Text className="flex-1 font-medium">{label}</Text>
-        <Text className={`tabular-nums ${open ? 'text-accent' : ''}`}>
-          {value}
-        </Text>
+        <View
+          className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
+        >
+          <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
+            {label}
+          </Text>
+          <Text className={`tabular-nums ${open ? 'text-accent' : ''}`}>
+            {value}
+          </Text>
+        </View>
         <Icon name="clock" className="size-4.5" colorClassName="accent-muted" />
       </Pressable>
       {open ? (
