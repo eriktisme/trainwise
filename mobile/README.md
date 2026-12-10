@@ -620,13 +620,12 @@ A Notification here is local: the app posts it itself after an Update, because r
 - **Words.** A change to the plan reads "A change to your plan", with what it answers, such as the pain the Athlete reported or a missed workout; a new Threshold reads as its card does, such as "A new threshold power", with the value before and after.
 - **Opening.** Each Notification carries its Proposal's screen, `/proposal/<id>` or `/threshold-proposal/<id>`, and `openTappedNotifications` in `src/notifications/notifier.ts` opens it over Home, whether the tap started the app or found it running.
 
-In a development build on the iOS simulator, the system never wakes the app by itself.
-To try it, put the app in the background and ask for the task from LLDB, attached to the app:
+The iOS simulator never runs the background task: expo-background-task reports it as restricted there and skips registering it, so try waking up on an iPhone.
+On the simulator, a Notification and its tap can still be tried with `xcrun simctl push`, whose payload's `body` becomes the Notification's data:
 
 ```bash
-lldb --batch -p "$(pgrep -f 'TrainWise.app/TrainWise')" \
-  -o 'e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"com.expo.modules.backgroundtask.processing"]' \
-  -o 'process detach'
+echo '{"aps":{"alert":{"title":"A change to your plan","body":"Open it to approve or decline."}},"body":{"url":"/proposal/<id>"}}' |
+  xcrun simctl push booted dev.trainwise.app -
 ```
 
 ## Working offline
