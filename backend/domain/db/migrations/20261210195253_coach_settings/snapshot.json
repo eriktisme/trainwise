@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "89037497-f4a0-44dc-9589-7af00d846749",
+  "id": "47c6939c-3ec7-41b0-936e-9f168f2cc2cc",
   "prevIds": [
     "a6dacfe0-fa3b-44d0-b8cd-dcd8e0f0fcc7"
   ],
@@ -213,6 +213,22 @@
         "type": "boolean",
         "typeSchema": null,
         "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "coach_settings",
+        "name": "proposals_off_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
         "dimensions": 0,
         "default": null,
         "generated": null,

@@ -82,6 +82,7 @@ export { availabilityOf } from './queries/availability'
 export { chosenSportsOf } from './queries/chosen-sports'
 export {
   coachSettingsOf,
+  proposalsOffAtOf,
   storedCoachSettingsOf,
 } from './queries/coach-settings'
 export { interruptionsOf } from './queries/interruptions'

@@ -116,6 +116,8 @@ export const coachSettings = athletesSchema
       quietUntil: text('quiet_until').notNull(),
       lookAtActivities: boolean('look_at_activities').notNull(),
       prepareProposals: boolean('prepare_proposals').notNull(),
+      /** When preparing Proposals was last turned off; a Threshold Proposal offered before stays. */
+      proposalsOffAt: timestamp('proposals_off_at', { withTimezone: true }),
     },
     (table) => [
       check(

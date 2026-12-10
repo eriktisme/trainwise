@@ -32,9 +32,12 @@ export interface AthletesChosenSports {
 }
 
 export interface AthletesCoachSettings {
-  /** Undefined until the Athlete first changes one. */
+  /** Undefined until the Athlete first changes one; locks the row until the transaction ends. */
   readonly read: () => Promise<CoachSettings | undefined>
-  readonly set: (settings: CoachSettings) => Promise<void>
+  /** Writes only the fields given, over what is stored or else the defaults. */
+  readonly change: (changes: Partial<CoachSettings>) => Promise<void>
+  /** Asks, in the same transaction, for the Missed Workouts left while it prepared none to be answered. */
+  readonly answerMissedWorkouts: () => Promise<void>
 }
 
 export interface AthletesInterruptions {

@@ -90,15 +90,16 @@ Setup asks for them, pre-filled from what the Athlete trained lately, and the ap
 ## Coach Settings
 
 The Athlete decides how the Coach reaches them and what it does unasked, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines Coach Settings and section 5.3 of the [product brief](../../../../PRODUCT.md) asks.
-The app sends them whole with `setCoachSettings`, and every Update carries them back, so a second phone follows.
+The app sends only those the Athlete changed with `setCoachSettings`, and every Update carries them back whole, so a second phone follows.
 
 - **What they hold.** Whether Proposals, questions after an Activity and a daily reminder notify, the reminder's time, quiet hours from one time to another, and two things the Coach may do alone: look at Activities and prepare Proposals.
   Times are `HH:MM` on the phone's own clock, since the phone schedules and holds its own Notifications; the table checks their shape, as the contract does.
 - **Defaults.** Until the Athlete changes one there is no row, the Update carries null, and both sides use `DEFAULT_COACH_SETTINGS` from the contracts: everything TrainWise did before, quiet hours from 22:00 to 07:00, and no reminder.
-- **What the backend follows.** `coachSettingsOf` answers them, or the defaults.
-  With looking at Activities off, [matching](../training/README.md#activity-questions) asks no new question; with preparing Proposals off, [Missed Workouts](../planning/README.md#missed-workouts) get no Proposal and [Threshold Proposals](../planning/README.md#threshold-proposals) are not offered.
+- **What the backend follows.** `coachSettingsOf` answers them, or the defaults, and `proposalsOffAtOf` when preparing Proposals was turned off; both read the row `FOR SHARE`, so a change waits for what the Coach does under the settings it read.
+  With looking at Activities off, [matching](../training/README.md#activity-questions) asks no new question; with preparing Proposals off, new evidence brings no Proposal for [Missed Workouts](../planning/README.md#missed-workouts) or a [Threshold](../planning/README.md#threshold-proposals), while one already offered stays.
+  Turning it back on records an `answer missed workouts` message in the same transaction, so the Missed Workouts left meanwhile are answered.
   Matching and measuring always run, since the plan and Analytics read them, and whatever the Athlete asks for, such as reporting pain or changing a Workout, always works.
-- **Set as a whole**, so the same settings sent again write nothing; nothing in them can be refused beyond the contract's shape.
+- **Merged per field.** The row is locked, and only the fields the Command names and that differ are written, so two phones that changed different ones offline both keep theirs, and the same change sent again writes nothing; nothing in them can be refused beyond the contract's shape.
 - **Jobs read them as the Athlete**, through `asRealAthlete`, so `trainwise_jobs` has no grant on the table.
 
 ## Time zone

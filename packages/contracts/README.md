@@ -77,7 +77,7 @@ A 429 means the app asked too often: it tries again later and shows no failure.
 Availability, the Chosen Sports and Interruptions come whole on every page instead, since there is one Availability and one set of Chosen Sports and an Athlete has few Interruptions, and one the Athlete removed simply stops arriving, so a reinstalled phone gets them back from its first page.
 An Interruption carries its ID, type, dates, restriction and `easeBack` and nothing more, and the schema drops any other field the API might send.
 
-The Coach Settings come whole on every page too, `coachSettings`, null until the Athlete first changes one, when the phone uses `DEFAULT_COACH_SETTINGS`; `setCoachSettings` sends them whole, with times as `HH:MM` on the phone's own clock.
+The Coach Settings come whole on every page too, `coachSettings`, null until the Athlete first changes one, when the phone uses `DEFAULT_COACH_SETTINGS`; `setCoachSettings` sends only those that changed, which TrainWise merges per field, with times as `HH:MM` on the phone's own clock.
 
 Thresholds and Zones are small and change rarely, so each page carries them whole, rather than as changes: the phone replaces what it held with them.
 They are null until TrainWise first copied them from Intervals.icu, and absent from an API older than them, when the phone keeps what it had.

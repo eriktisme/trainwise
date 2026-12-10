@@ -1,3 +1,4 @@
+import { DEFAULT_COACH_SETTINGS } from '@repo/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
@@ -137,12 +138,29 @@ export const postgresAthletesChosenSports = (
 export const postgresAthletesCoachSettings = (
   athlete: AthleteScope
 ): AthletesCoachSettings => ({
-  read: () => storedCoachSettingsOf(athlete),
-  set: async (settings) => {
+  read: () => storedCoachSettingsOf(athlete, 'update'),
+  change: async (changes) => {
+    const set = {
+      ...changes,
+      ...(changes.prepareProposals === undefined
+        ? {}
+        : { proposalsOffAt: changes.prepareProposals ? null : new Date() }),
+    }
     await athlete.tx
       .insert(coachSettings)
-      .values({ athleteId: athlete.athleteId, ...settings })
-      .onConflictDoUpdate({ target: coachSettings.athleteId, set: settings })
+      .values({
+        athleteId: athlete.athleteId,
+        ...DEFAULT_COACH_SETTINGS,
+        ...set,
+      })
+      .onConflictDoUpdate({ target: coachSettings.athleteId, set })
+  },
+  answerMissedWorkouts: async () => {
+    if ((await currentAthlete(athlete)).synthetic) return
+    await recordMessage(athlete, {
+      type: 'answer missed workouts',
+      payload: {},
+    })
   },
 })
 

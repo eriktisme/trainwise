@@ -30,8 +30,8 @@ export const CoachSettings = z.object({
 
 export type CoachSettings = z.infer<typeof CoachSettings>
 
-/** The payload of the Command that replaces the Coach Settings as a whole. */
-export const SetCoachSettings = CoachSettings
+/** The payload of the Command that changes Coach Settings: only those it names, so two phones' changes both stay. */
+export const SetCoachSettings = CoachSettings.partial()
 
 export type SetCoachSettings = z.infer<typeof SetCoachSettings>
 

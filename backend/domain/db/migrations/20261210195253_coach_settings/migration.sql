@@ -9,6 +9,7 @@ CREATE TABLE "athletes"."coach_settings" (
 	"quiet_until" text NOT NULL,
 	"look_at_activities" boolean NOT NULL,
 	"prepare_proposals" boolean NOT NULL,
+	"proposals_off_at" timestamp with time zone,
 	CONSTRAINT "coach_settings_clock_times" CHECK ("reminder_at" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and "quiet_from" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and "quiet_until" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')
 );
 --> statement-breakpoint

@@ -65,15 +65,14 @@ const notBegun = (proposal: Proposal, today: string) =>
  * propose, so a rejected redraft never leaves the Week without one. A
  * Proposal always changes the plan, so when every Resolution is a skip,
  * each Missed Workout quietly gets `skipped` instead. With preparing
- * Proposals turned off it drafts and withdraws nothing, and the Missed
+ * Proposals turned off it drafts nothing and notes no skip, but still
+ * withdraws a waiting Proposal that no longer offers, and the Missed
  * Workouts wait in the plan as they are.
  */
 export const answerMissedWorkouts = async (
   ports: MissedWorkoutPorts,
   { id, day }: { readonly id: string; readonly day: string }
 ): Promise<MissedWorkoutsAnswered> => {
-  if (!(await ports.preparesProposals()))
-    return { withdrawn: 0, proposal: { status: 'not preparing' } }
   await ports.seasonPlans.lock()
   const current = await ports.seasonPlans.current()
   if (current === null)
@@ -129,6 +128,12 @@ export const answerMissedWorkouts = async (
     return {
       withdrawn: await withdraw(),
       proposal: { status: 'nothing missed' },
+    }
+  // Turned off, it stops drafting, never the withdrawing of what no longer holds.
+  if (!(await ports.preparesProposals()))
+    return {
+      withdrawn: await withdraw(),
+      proposal: { status: 'not preparing' },
     }
   const input = await inputAt(ports, current.input.startsOn)
   if (input === null)

@@ -2,7 +2,7 @@
 GRANT SELECT, INSERT ON athletes.coach_settings TO trainwise_api;
 --> statement-breakpoint
 -- UPDATE leaves out the ID, so no row can move to another Athlete.
-GRANT UPDATE (notify_proposals, notify_questions, daily_reminder, reminder_at, quiet_hours, quiet_from, quiet_until, look_at_activities, prepare_proposals) ON athletes.coach_settings TO trainwise_api;
+GRANT UPDATE (notify_proposals, notify_questions, daily_reminder, reminder_at, quiet_hours, quiet_from, quiet_until, look_at_activities, prepare_proposals, proposals_off_at) ON athletes.coach_settings TO trainwise_api;
 --> statement-breakpoint
 CREATE POLICY coach_settings_select ON athletes.coach_settings FOR SELECT TO trainwise_api
   USING (athlete_id = (SELECT athletes.current_athlete_id()));

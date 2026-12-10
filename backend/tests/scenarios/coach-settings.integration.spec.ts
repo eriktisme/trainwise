@@ -5,17 +5,19 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 import { command, sendCommands } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
+let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: ['jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
-  await migratedDatabase(environment)
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
 })
 
 const send = (userId: string, commands: readonly Command[]) =>
@@ -30,13 +32,10 @@ const firstPage = async (userId: string): Promise<UpdatePage> => {
 }
 
 describe('The setCoachSettings Command', () => {
-  it('is accepted, and the newest settings reach every phone in an Update', async () => {
-    const quiet = { ...DEFAULT_COACH_SETTINGS, quietFrom: '21:30' }
-    const latest = { ...quiet, prepareProposals: false, dailyReminder: true }
-
+  it('keeps what each of two phones changed, and every phone gets both in an Update', async () => {
     const answers = await send('user_sets_coach', [
-      command('setCoachSettings', quiet),
-      command('setCoachSettings', latest),
+      command('setCoachSettings', { quietFrom: '21:30' }),
+      command('setCoachSettings', { prepareProposals: false }),
     ])
     const page = await firstPage('user_sets_coach')
 
@@ -44,7 +43,26 @@ describe('The setCoachSettings Command', () => {
       'accepted',
       'accepted',
     ])
-    expect(page.coachSettings).toEqual(latest)
+    expect(page.coachSettings).toEqual({
+      ...DEFAULT_COACH_SETTINGS,
+      quietFrom: '21:30',
+      prepareProposals: false,
+    })
+  })
+
+  it('asks for the Missed Workouts to be answered once preparing Proposals is turned back on', async () => {
+    await send('user_turns_back_on', [
+      command('setCoachSettings', { prepareProposals: false }),
+      command('setCoachSettings', { prepareProposals: true }),
+      command('setCoachSettings', { prepareProposals: true }),
+    ])
+    const messages = await asOwner(
+      ownerUrl,
+      `select m.type from outbox.messages m join athletes.athletes a on a.id = m.athlete_id
+       where a.user_id = 'user_turns_back_on' and m.type = 'answer missed workouts'`
+    )
+
+    expect(messages).toHaveLength(1)
   })
 
   it('is refused for a time that is not on a clock, and stores nothing', async () => {

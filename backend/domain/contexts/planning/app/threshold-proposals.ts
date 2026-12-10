@@ -14,9 +14,15 @@ interface Waiting {
   readonly input: ThresholdsInput | null
 }
 
+// Turned off, new evidence offers nothing, so it sees only the Activities from before, and what they offered stays.
 const waiting = async (ports: ThresholdProposalPorts): Promise<Waiting> => {
   const today = await ports.today()
-  const input = await ports.inputFor(today)
+  const offSince = await ports.proposalsOffSince()
+  const all = await ports.inputFor(today)
+  const input =
+    all === null || offSince === null
+      ? all
+      : { ...all, activities: all.activities.filter(({ on }) => on < offSince) }
   if (input === null) return { proposals: [], input }
   const answers = await ports.answers.all()
   const plan = await ports.currentPlan()
@@ -35,13 +41,13 @@ const waiting = async (ports: ThresholdProposalPorts): Promise<Waiting> => {
 
 /**
  * The Threshold Proposals the Athlete may answer: each moved Threshold not
- * answered since its newest evidence, and none while they turned off
- * preparing Proposals. Answering one already shown still works.
+ * answered since its newest evidence. While they turned off preparing
+ * Proposals, new evidence offers none, but one its evidence from before
+ * already offered stays, as a waiting Missed Workout Proposal does.
  */
 export const thresholdProposals = async (
   ports: ThresholdProposalPorts
-): Promise<readonly ThresholdProposal[]> =>
-  (await ports.preparesProposals()) ? (await waiting(ports)).proposals : []
+): Promise<readonly ThresholdProposal[]> => (await waiting(ports)).proposals
 
 /*
  * Records the Athlete's answer and changes no Threshold: TrainWise only

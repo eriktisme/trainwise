@@ -1,16 +1,27 @@
-import type { CoachSettings } from '@repo/contracts'
+import { type CoachSettings, DEFAULT_COACH_SETTINGS } from '@repo/contracts'
 
 import type { AthletesCoachSettings } from './ports'
 
-const same = (a: CoachSettings, b: CoachSettings) =>
-  (Object.keys(b) as (keyof CoachSettings)[]).every((key) => a[key] === b[key])
-
-/** Replaces the Coach Settings as a whole; setting the same ones again changes nothing. */
+/**
+ * Changes only the Coach Settings the payload names, so two phones that
+ * changed different ones offline both keep theirs; the same again changes
+ * nothing. Turning preparing Proposals back on answers the Missed Workouts
+ * left open meanwhile.
+ */
 export const setCoachSettings = async (
   coachSettings: AthletesCoachSettings,
-  wanted: CoachSettings
+  wanted: Partial<CoachSettings>
 ): Promise<void> => {
-  const current = await coachSettings.read()
-  if (current === undefined || !same(current, wanted))
-    await coachSettings.set(wanted)
+  const stored = await coachSettings.read()
+  const current = stored ?? DEFAULT_COACH_SETTINGS
+  const changes = Object.fromEntries(
+    Object.entries(wanted).filter(
+      ([key, value]) =>
+        value !== undefined && current[key as keyof CoachSettings] !== value
+    )
+  ) as Partial<CoachSettings>
+  if (stored !== undefined && Object.keys(changes).length === 0) return
+  await coachSettings.change(stored === undefined ? wanted : changes)
+  if (changes.prepareProposals === true)
+    await coachSettings.answerMissedWorkouts()
 }

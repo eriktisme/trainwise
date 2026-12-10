@@ -22,7 +22,7 @@ const ride = (on: string): MeasuredActivity => ({
 
 const athlete = (days: readonly string[], today: string) => {
   const answers: ThresholdAnswer[] = []
-  const state = { days: [...days], today, prepares: true }
+  const state = { days: [...days], today, offSince: null as string | null }
   const ports: ThresholdProposalPorts = {
     answers: {
       all: async () => answers,
@@ -44,22 +44,33 @@ const athlete = (days: readonly string[], today: string) => {
     currentPlan: async () => null,
     today: async () => state.today,
     idOf: (likely) => thresholdProposalIdOf('athlete', likely),
-    preparesProposals: async () => state.prepares,
+    proposalsOffSince: async () => state.offSince,
   }
   return { ports, state }
 }
 
 describe('offering Threshold Proposals', () => {
-  it('offers none while the Athlete turned off preparing Proposals', async () => {
+  it('offers none from new evidence while the Athlete turned off preparing Proposals', async () => {
+    const { ports, state } = athlete(['2027-02-10', '2027-02-17'], '2027-02-20')
+    state.offSince = '2027-02-20'
+    state.days.push('2027-02-24')
+    state.today = '2027-03-01'
+
+    expect(await thresholdProposals(ports)).toEqual([])
+  })
+
+  it('keeps one already offered after the Athlete turned off preparing Proposals', async () => {
     const { ports, state } = athlete(
       ['2027-02-10', '2027-02-17', '2027-02-24'],
       '2027-03-01'
     )
     const offered = await thresholdProposals(ports)
-    state.prepares = false
+    state.offSince = '2027-03-01'
+    state.days.push('2027-03-01')
 
-    expect(offered).toHaveLength(1)
-    expect(await thresholdProposals(ports)).toEqual([])
+    const ids = (proposals: readonly { id: string }[]) =>
+      proposals.map(({ id }) => id)
+    expect(ids(await thresholdProposals(ports))).toEqual(ids(offered))
   })
 })
 

@@ -3,6 +3,7 @@ import {
   currentAthlete,
   interruptionsOf,
   type MirroredThresholds,
+  proposalsOffAtOf,
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
@@ -244,7 +245,10 @@ const thresholdProposalPortsFor = (
     currentPlan: async () => (await ports.seasonPlans.current())?.plan ?? null,
     today: ports.today,
     idOf: (likely) => thresholdProposalIdOf(athlete.athleteId, likely),
-    preparesProposals: () => preparesProposals(athlete),
+    proposalsOffSince: async () => {
+      const at = await proposalsOffAtOf(athlete)
+      return at === null ? null : todayFor(at, await timeZoneOf(athlete))
+    },
   }
 }
 
