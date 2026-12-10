@@ -14,7 +14,12 @@ import {
   type GoalEvent,
   goalEventsOf,
 } from '@/domain/contexts/planning'
-import { type NewActivity, recordActivities } from '@/domain/contexts/training'
+import { activitiesOf, recordActivities } from '@/domain/contexts/training'
+import {
+  type ProviderWellnessDay,
+  recordWellnessFrom,
+  wellnessOf,
+} from '@/domain/contexts/wellness'
 import {
   actForUser,
   type AthleteScope,
@@ -24,7 +29,8 @@ import {
 
 import { seededRandom } from './random'
 import { ROSTER, type SyntheticAthlete } from './roster'
-import { simulateSeason } from './season'
+import { type Season, simulateSeason, wellnessRandom } from './season'
+import { simulateWellness } from './wellness'
 import { syntheticThresholds } from './thresholds'
 
 type Key = SyntheticAthlete['key']
@@ -70,7 +76,7 @@ export const seasonFor = (
   athlete: SyntheticAthlete,
   userId: string,
   { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
-): NewActivity[] =>
+): Season =>
   simulateSeason(athlete, {
     seed: `${seed}:${userId}`,
     endsOn,
@@ -78,6 +84,60 @@ export const seasonFor = (
   })
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+// Not Intervals.icu, so it is never taken for a connected Athlete's.
+const storeWellness = async (
+  athlete: AthleteScope,
+  synthetic: SyntheticAthlete,
+  days: readonly ProviderWellnessDay[],
+  at: Date
+): Promise<void> => {
+  const oldest = days[0]?.day
+  const newest = days.at(-1)?.day
+  if (oldest === undefined || newest === undefined) return
+  const recorded = await recordWellnessFrom(
+    athlete,
+    { provider: 'synthetic', account: synthetic.key },
+    { window: { oldest, newest }, at },
+    days
+  )
+  if (recorded.outcome === 'stale')
+    throw new Error(
+      `The ${synthetic.key} wellness was not stored: a seeding at or after ${at.toISOString()} stored it first.`
+    )
+}
+
+/*
+ * The mornings after the last one stored, up to `endsOn`, simulated again
+ * from the stored season, which gives the same days it already holds and so
+ * only adds new ones. One seeded before Wellness existed gets none.
+ */
+const extendWellness = async (
+  athlete: AthleteScope,
+  synthetic: SyntheticAthlete,
+  userId: string,
+  { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
+): Promise<void> => {
+  const stored = await wellnessOf(athlete, {
+    from: '1970-01-01',
+    to: dayOf(endsOn),
+  })
+  const first = stored[0]?.day
+  const last = stored.at(-1)?.day
+  if (first === undefined || last === undefined) return
+  const days = simulateWellness(synthetic, await activitiesOf(athlete), {
+    firstDay: Date.parse(`${first}T00:00:00Z`),
+    endsOn,
+    weeks: SEASON_WEEKS,
+    random: wellnessRandom(`${seed}:${userId}`, synthetic),
+  })
+  await storeWellness(
+    athlete,
+    synthetic,
+    days.filter(({ day }) => day > last),
+    endsOn
+  )
+}
 
 const dayOf = (moment: Date): string => moment.toISOString().slice(0, 10)
 
@@ -170,13 +230,17 @@ export const seedSyntheticAthletes = async (
     const seeded = await connections.worker.asUser(userId, async (user) => {
       const added = await addSyntheticAthlete(user)
       if (added.outcome === 'added') {
-        const season = seasonFor(athlete, userId, options)
-        const recorded = await recordActivities(added.bound, season)
-        if (recorded !== season.length)
+        const { activities, wellness } = seasonFor(athlete, userId, options)
+        const recorded = await recordActivities(added.bound, activities)
+        if (recorded !== activities.length)
           throw new Error(
-            `Only ${recorded} of the ${athlete.key} season's ${season.length} Activities were new; their IDs are already taken.`
+            `Only ${recorded} of the ${athlete.key} season's ${activities.length} Activities were new; their IDs are already taken.`
           )
+        await storeWellness(added.bound, athlete, wellness, options.endsOn)
       }
+      // So the local app has this morning's wellness on every later start.
+      if (added.outcome === 'already synthetic')
+        await extendWellness(added.bound, athlete, userId, options)
       return added.outcome === 'real athlete'
         ? { outcome: added.outcome }
         : { outcome: added.outcome, athleteId: added.bound.athleteId }

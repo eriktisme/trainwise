@@ -42,6 +42,7 @@ Two reads of the same days can cross, so the later one to commit is not always t
 `removeWellnessOfOtherAccounts` removes what another account at the same Provider sent, once the Athlete connects a different one, as [`providers`](../providers/README.md#connecting) does with Activities.
 
 [`providers`](../providers/README.md#wellness) brings it in from Intervals.icu: once with the Import, then each morning when the phone asks for an Update, until the night is in, and every night.
+Seeding gives each Synthetic Athlete a season of it under the Provider `synthetic`, as [the simulation](../../simulation/README.md#wellness) describes.
 
 ## Reading it
 

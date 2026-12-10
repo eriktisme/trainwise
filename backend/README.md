@@ -71,7 +71,7 @@ pnpm env:stop
 
 Locally there is no Hyperdrive: dev-env passes each Worker `DATABASE_URL`, the address of the environment's own Postgres, logged in as `trainwise_worker` for the API and `trainwise_jobs_worker` for the jobs Worker.
 
-The first start also gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of Activities and their Thresholds and Zones each, so the app has training to show without anyone's real data.
+The first start also gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of Activities, Wellness, and their Thresholds and Zones each, so the app has training to show without anyone's real data.
 
 ## Sessions
 

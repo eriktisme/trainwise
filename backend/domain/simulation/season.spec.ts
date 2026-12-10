@@ -11,8 +11,11 @@ const WEEKS = 24
 const WEEK = 7 * 24 * 60 * 60 * 1000
 const FIRST_MONDAY = Date.parse('2027-01-11T00:00:00Z') - (WEEKS - 1) * WEEK
 
-const seasonOf = (key: SyntheticAthlete['key'], seed = 'spec') =>
+const simulated = (key: SyntheticAthlete['key'], seed = 'spec') =>
   simulateSeason(syntheticAthlete(key), { seed, endsOn: ENDS_ON, weeks: WEEKS })
+
+const seasonOf = (key: SyntheticAthlete['key'], seed = 'spec') =>
+  simulated(key, seed).activities
 
 // Leaves out the last week, which is only part done.
 const weeklyHours = (season: NewActivity[]): number[] => {
@@ -30,7 +33,7 @@ const weeklyHours = (season: NewActivity[]): number[] => {
 describe('a simulated season', () => {
   it('is the same, ID for ID, for the same seed, and different for another', () => {
     for (const { key } of ROSTER) {
-      expect(seasonOf(key)).toEqual(seasonOf(key))
+      expect(simulated(key)).toEqual(simulated(key))
       expect(seasonOf(key, 'other').map((a) => a.id)).not.toEqual(
         seasonOf(key).map((a) => a.id)
       )

@@ -1,9 +1,11 @@
 import { v7 as uuidv7 } from 'uuid'
 
 import type { NewActivity } from '@/domain/contexts/training'
+import type { ProviderWellnessDay } from '@/domain/contexts/wellness'
 
 import { between, type Random, seededRandom } from './random'
 import type { Body, Session, SyntheticAthlete } from './roster'
+import { simulateWellness } from './wellness'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -110,10 +112,20 @@ const bodyIn = (
   }
 }
 
+export interface Season {
+  readonly activities: NewActivity[]
+  // Each morning from the first Monday, as a Provider would send it.
+  readonly wellness: ProviderWellnessDay[]
+}
+
+// A source of its own, so a change to wellness never moves an Activity.
+export const wellnessRandom = (seed: string, athlete: SyntheticAthlete) =>
+  seededRandom(`${seed}:${athlete.key}:wellness`)
+
 export const simulateSeason = (
   athlete: SyntheticAthlete,
   { seed, endsOn, weeks }: SeasonOptions
-): NewActivity[] => {
+): Season => {
   const random = seededRandom(`${seed}:${athlete.key}`)
   const firstMonday = mondayOf(endsOn) - (weeks - 1) * 7 * DAY
   const season: NewActivity[] = []
@@ -131,5 +143,11 @@ export const simulateSeason = (
       if (startedAt < endsOn) season.push(activity)
     }
   }
-  return season
+  const wellness = simulateWellness(athlete, season, {
+    firstDay: firstMonday,
+    endsOn,
+    weeks,
+    random: wellnessRandom(seed, athlete),
+  })
+  return { activities: season, wellness }
 }

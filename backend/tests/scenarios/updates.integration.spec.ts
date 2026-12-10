@@ -114,7 +114,11 @@ const ids = (pages: readonly UpdatePage[]) =>
 
 describe('an Update', () => {
   it("gives an Athlete every one of their Activities once, page by page, and nobody else's", async () => {
-    const season = seasonFor(syntheticAthlete('two-event'), SEEDED, SEASON)
+    const season = seasonFor(
+      syntheticAthlete('two-event'),
+      SEEDED,
+      SEASON
+    ).activities
 
     const pages = await everyPage(SEEDED)
 

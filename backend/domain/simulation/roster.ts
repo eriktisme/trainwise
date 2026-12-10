@@ -22,6 +22,11 @@ export interface Body {
   readonly thresholdHeartRate: number
   readonly maxHeartRate: number
   readonly restingHeartRate: number
+  // Usual overnight HRV as RMSSD, in milliseconds; null for a device that records none.
+  readonly hrvRmssd: number | null
+  readonly sleepHours: number
+  // The share of nights the watch is not worn, so no sleep or HRV is recorded.
+  readonly unwornNights: number
 }
 
 /** A Goal Event of the roster, held a number of days after the day seeding starts. */
@@ -40,6 +45,8 @@ export interface SyntheticAthlete {
   readonly availability: Availability
   /** Held as many days after the day seeding starts as in their golden scenario, except `rising`, which has none there. */
   readonly goalEvents: readonly SyntheticGoalEvent[]
+  /** The first of two weeks off ill, counted from the season's first week. */
+  readonly illFrom?: (weeks: number) => number
   readonly weekOf: (week: number, weeks: number, random: Random) => Session[]
 }
 
@@ -48,6 +55,8 @@ const clamp = (value: number, min: number, max: number): number =>
 
 const share = (hours: number, part: number): number =>
   Math.round(hours * 60 * part)
+
+const twoEventIllFrom = (weeks: number): number => weeks - 12
 
 const twoEvent: SyntheticAthlete = {
   key: 'two-event',
@@ -59,6 +68,9 @@ const twoEvent: SyntheticAthlete = {
     thresholdHeartRate: 174,
     maxHeartRate: 190,
     restingHeartRate: 46,
+    hrvRmssd: 72,
+    sleepHours: 7.4,
+    unwornNights: 0.03,
   },
   availability: {
     hoursPerWeek: 7.5,
@@ -94,8 +106,9 @@ const twoEvent: SyntheticAthlete = {
       stretchTarget: null,
     },
   ],
+  illFrom: twoEventIllFrom,
   weekOf: (week, weeks) => {
-    const illness = weeks - 12
+    const illness = twoEventIllFrom(weeks)
     if (week === illness || week === illness + 1) return []
     const progress = week / Math.max(1, weeks - 1)
     const recovery = week % 3 === 2 || week === illness + 2
@@ -165,6 +178,9 @@ const novice: SyntheticAthlete = {
     thresholdHeartRate: 176,
     maxHeartRate: 195,
     restingHeartRate: 58,
+    hrvRmssd: null,
+    sleepHours: 7,
+    unwornNights: 0.05,
   },
   availability: {
     hoursPerWeek: 3.5,
@@ -237,6 +253,9 @@ const timeCrunched: SyntheticAthlete = {
     thresholdHeartRate: 172,
     maxHeartRate: 188,
     restingHeartRate: 52,
+    hrvRmssd: 48,
+    sleepHours: 6.6,
+    unwornNights: 0.08,
   },
   availability: {
     hoursPerWeek: 4.5,
@@ -329,6 +348,9 @@ const rising: SyntheticAthlete = {
     thresholdHeartRate: 175,
     maxHeartRate: 192,
     restingHeartRate: 50,
+    hrvRmssd: 65,
+    sleepHours: 7.6,
+    unwornNights: 0.03,
   },
   gain: 0.08,
   availability: {
