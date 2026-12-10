@@ -135,6 +135,11 @@ describe('checking a change to a Season Plan', () => {
     }
 
     expect(
+      weeksOf(withStrength).some((week) =>
+        week.workouts.some((w) => w.kind === 'strength')
+      )
+    ).toBe(true)
+    expect(
       checkChange(chosen, withoutStrength, withStrength).map((v) => v.code)
     ).not.toContain('no-gym')
   })

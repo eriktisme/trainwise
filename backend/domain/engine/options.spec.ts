@@ -93,6 +93,30 @@ describe('the Workout Options', () => {
     )
   })
 
+  it('ease strength to the shorter Template for the equipment the Athlete has now', () => {
+    const withGym = input({
+      availability: { ...input().availability, gymAccess: true },
+      sports: ['running', 'cycling', 'strength'],
+    })
+    const gymPlan = planSeason(withGym)
+    const strength = weeksOf(gymPlan)[1]?.workouts.find(
+      (w) => w.kind === 'strength' && w.template === 'strength-endurance'
+    )
+    if (strength === undefined) throw new Error('No strength Workout.')
+    const easedWith = (gymAccess: boolean) =>
+      optionsFor(
+        { ...withGym, availability: { ...withGym.availability, gymAccess } },
+        gymPlan,
+        strength,
+        SUNDAY_BEFORE
+      ).find(({ kind }) => kind === 'ease')?.changes[0]?.to
+
+    expect(easedWith(true)).toMatchObject({ template: 'strength-maintenance' })
+    expect(easedWith(false)).toMatchObject({
+      template: 'bodyweight-maintenance',
+    })
+  })
+
   it('only move today’s Workout to a later day, change nothing before today, and never a Goal Event', () => {
     const hard = inWeek('hard')
     const saturday = week?.workouts.find((w) => w.date === '2027-01-16')

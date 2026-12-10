@@ -1,0 +1,291 @@
+{
+  "startsOn": "2027-01-04",
+  "thresholds": [
+    {
+      "sport": "running",
+      "thresholdPace": 2.898550724637681,
+      "thresholdPower": null,
+      "thresholdHeartRate": 176,
+      "paceZones": [
+        {
+          "name": null,
+          "upTo": 77.5
+        },
+        {
+          "name": null,
+          "upTo": 87.7
+        },
+        {
+          "name": null,
+          "upTo": 94.3
+        },
+        {
+          "name": null,
+          "upTo": 100
+        },
+        {
+          "name": null,
+          "upTo": 103.4
+        },
+        {
+          "name": null,
+          "upTo": 111.5
+        },
+        {
+          "name": null,
+          "upTo": null
+        }
+      ],
+      "powerZones": [],
+      "heartRateZones": [
+        {
+          "name": null,
+          "upTo": 143
+        },
+        {
+          "name": null,
+          "upTo": 157
+        },
+        {
+          "name": null,
+          "upTo": 164
+        },
+        {
+          "name": null,
+          "upTo": 174
+        },
+        {
+          "name": null,
+          "upTo": 180
+        },
+        {
+          "name": null,
+          "upTo": 187
+        },
+        {
+          "name": null,
+          "upTo": null
+        }
+      ]
+    },
+    {
+      "sport": "cycling",
+      "thresholdPace": null,
+      "thresholdPower": 170,
+      "thresholdHeartRate": 171,
+      "paceZones": [],
+      "powerZones": [
+        {
+          "name": null,
+          "upTo": 55
+        },
+        {
+          "name": null,
+          "upTo": 75
+        },
+        {
+          "name": null,
+          "upTo": 90
+        },
+        {
+          "name": null,
+          "upTo": 105
+        },
+        {
+          "name": null,
+          "upTo": 120
+        },
+        {
+          "name": null,
+          "upTo": 150
+        },
+        {
+          "name": null,
+          "upTo": null
+        }
+      ],
+      "heartRateZones": [
+        {
+          "name": null,
+          "upTo": 139
+        },
+        {
+          "name": null,
+          "upTo": 152
+        },
+        {
+          "name": null,
+          "upTo": 159
+        },
+        {
+          "name": null,
+          "upTo": 169
+        },
+        {
+          "name": null,
+          "upTo": 174
+        },
+        {
+          "name": null,
+          "upTo": 181
+        },
+        {
+          "name": null,
+          "upTo": null
+        }
+      ]
+    }
+  ],
+  "recentActivities": [
+    {
+      "on": "2026-12-01",
+      "sport": "running",
+      "trainingLoad": 57
+    },
+    {
+      "on": "2026-12-03",
+      "sport": "running",
+      "trainingLoad": 56
+    },
+    {
+      "on": "2026-12-05",
+      "sport": "running",
+      "trainingLoad": 84
+    },
+    {
+      "on": "2026-12-06",
+      "sport": "mobility",
+      "trainingLoad": 5
+    },
+    {
+      "on": "2026-12-08",
+      "sport": "running",
+      "trainingLoad": 61
+    },
+    {
+      "on": "2026-12-10",
+      "sport": "running",
+      "trainingLoad": 58
+    },
+    {
+      "on": "2026-12-12",
+      "sport": "running",
+      "trainingLoad": 86
+    },
+    {
+      "on": "2026-12-13",
+      "sport": "mobility",
+      "trainingLoad": 5
+    },
+    {
+      "on": "2026-12-15",
+      "sport": "running",
+      "trainingLoad": 62
+    },
+    {
+      "on": "2026-12-17",
+      "sport": "running",
+      "trainingLoad": 64
+    },
+    {
+      "on": "2026-12-19",
+      "sport": "running",
+      "trainingLoad": 89
+    },
+    {
+      "on": "2026-12-20",
+      "sport": "mobility",
+      "trainingLoad": 6
+    },
+    {
+      "on": "2026-12-22",
+      "sport": "running",
+      "trainingLoad": 68
+    },
+    {
+      "on": "2026-12-24",
+      "sport": "running",
+      "trainingLoad": 62
+    },
+    {
+      "on": "2026-12-26",
+      "sport": "running",
+      "trainingLoad": 90
+    },
+    {
+      "on": "2026-12-27",
+      "sport": "mobility",
+      "trainingLoad": 6
+    },
+    {
+      "on": "2026-12-29",
+      "sport": "running",
+      "trainingLoad": 72
+    },
+    {
+      "on": "2026-12-31",
+      "sport": "running",
+      "trainingLoad": 66
+    },
+    {
+      "on": "2027-01-02",
+      "sport": "running",
+      "trainingLoad": 89
+    },
+    {
+      "on": "2027-01-03",
+      "sport": "mobility",
+      "trainingLoad": 6
+    }
+  ],
+  "goalEvents": [
+    {
+      "id": "0193a5d0-0000-7000-8000-000000000003",
+      "name": "First half marathon",
+      "date": "2027-04-18",
+      "sport": "running",
+      "distanceMeters": 21097,
+      "priority": "A",
+      "minimumTarget": {
+        "kind": "finish"
+      },
+      "stretchTarget": {
+        "kind": "time",
+        "seconds": 7800
+      }
+    }
+  ],
+  "availability": {
+    "hoursPerWeek": 3.5,
+    "preferredDays": [
+      {
+        "day": "tuesday",
+        "times": ["evening"]
+      },
+      {
+        "day": "thursday",
+        "times": ["evening"]
+      },
+      {
+        "day": "saturday",
+        "times": ["morning"]
+      },
+      {
+        "day": "sunday",
+        "times": ["evening"]
+      }
+    ],
+    "doubleDays": [],
+    "gymAccess": true
+  },
+  "interruptions": [
+    {
+      "id": "0193a5d0-0000-7000-8000-000000000013",
+      "type": "holiday",
+      "startsOn": "2027-02-15",
+      "endsOn": "2027-02-21",
+      "restriction": null
+    }
+  ],
+  "sports": ["running"]
+}

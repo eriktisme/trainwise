@@ -179,20 +179,20 @@ const easedHard = (input: PlanInput, workout: EnduranceWorkout): Workout => {
   }
 }
 
-// Each 45-minute strength Template eases to the 30-minute one with the same equipment.
-const SHORTER_STRENGTH: Partial<
-  Record<TemplateName, 'strength-maintenance' | 'bodyweight-maintenance'>
-> = {
-  'strength-endurance': 'strength-maintenance',
-  'bodyweight-strength': 'bodyweight-maintenance',
-  'bodyweight-power': 'bodyweight-maintenance',
-}
+// A 45-minute strength Template eases to 30 minutes, with the equipment the Athlete has now, not when it was planned.
+const FULL_STRENGTH: readonly TemplateName[] = [
+  'strength-endurance',
+  'bodyweight-strength',
+  'bodyweight-power',
+]
 
 const eased = (input: PlanInput, workout: Workout): Workout | null => {
   if (workout.kind === 'hard') return easedHard(input, workout)
-  if (workout.kind !== 'strength') return null
-  const shorter = SHORTER_STRENGTH[workout.template]
-  if (shorter === undefined) return null
+  if (workout.kind !== 'strength' || !FULL_STRENGTH.includes(workout.template))
+    return null
+  const shorter = input.availability.gymAccess
+    ? 'strength-maintenance'
+    : 'bodyweight-maintenance'
   const { shape } = TEMPLATES[shorter]
   return {
     ...workout,

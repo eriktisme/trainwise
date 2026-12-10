@@ -2,6 +2,7 @@ import type { PlanInput } from '@/domain/engine'
 
 import chosenSports from './inputs/chosen-sports.json'
 import novice from './inputs/novice.json'
+import runningWithGym from './inputs/running-with-gym.json'
 import timeCrunched from './inputs/time-crunched.json'
 import twoAEvents from './inputs/two-a-events.json'
 import twoEvent from './inputs/two-event.json'
@@ -24,4 +25,6 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
   'two-a-events': twoAEvents as PlanInput,
   // The two-event athlete choosing running and strength with no gym: the sportive brings cycling back, and strength is bodyweight.
   'chosen-sports': chosenSports as PlanInput,
+  // The novice choosing running alone, with a gym: gym access says only what strength could use, so it plans as the novice did before 1.9.0.
+  'running-with-gym': runningWithGym as PlanInput,
 }
