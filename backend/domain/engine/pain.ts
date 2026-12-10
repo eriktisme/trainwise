@@ -56,7 +56,8 @@ const STRICTNESS: readonly Restriction[] = [
   'no-training',
 ]
 
-const strictness = (restriction: Restriction) => STRICTNESS.indexOf(restriction)
+export const strictness = (restriction: Restriction) =>
+  STRICTNESS.indexOf(restriction)
 
 /** What one Pain Report limits, from its own day, and whether it says to stop and see a professional. */
 export interface PainEasing {

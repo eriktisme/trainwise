@@ -13,6 +13,14 @@ import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
 import * as schema from '@/db/schema'
 
+import {
+  readFuellingTicks,
+  readRaceAnswers,
+  readRaceWeeks,
+  saveRaceAnswer,
+  toggleTick,
+} from '@/race-week/rows'
+
 import { describeLastUpdated } from './last-updated'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
 
@@ -388,6 +396,58 @@ describe('what is on the watch and what was missed, on the phone', () => {
     await runUpdate({ db, fetchPage })
 
     expect(db.select().from(schema.missedWorkouts).all()).toHaveLength(1)
+  })
+})
+
+const raceWeek = (goalEventId: string, date: string) => ({
+  goalEventId,
+  date,
+  daysToGo: 4,
+  expectedMinutes: 50,
+  pacing: [],
+  taper: [],
+  fuelling: [{ code: 'breakfast', when: 'morning', params: {} }],
+})
+
+const on = (day: number) => () => new Date(2026, 11, day, 12)
+const kept = (db: PhoneDatabase) => [
+  readFuellingTicks(db).map(({ goalEventId }) => goalEventId),
+  readRaceAnswers(db).map(({ goalEventId }) => goalEventId),
+]
+
+describe('Race Weeks on the phone', () => {
+  const TEN_K = raceWeek('0193a1b2-0000-7000-8000-0000000000f1', '2026-12-11')
+  const HALF = raceWeek('0193a1b2-0000-7000-8000-0000000000f2', '2026-12-13')
+  const KNEE = {
+    pain: '0193a1b2-0000-7000-8000-0000000000f3',
+    reportedOn: '2026-12-09',
+    restriction: 'no-running',
+  }
+
+  it('keeps the ticks and answers of a Race Week that drops out for a while, and forgets them once its day has passed', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      { ok: true, data: { ...page('c1', {}), raceWeeks: [TEN_K, HALF] } },
+      { ok: true, data: page('c2', {}) },
+      { ok: true, data: { ...page('c3', {}), raceWeeks: [HALF] } },
+      { ok: true, data: { ...page('c4', {}), raceWeeks: [HALF] } }
+    )
+
+    await runUpdate({ db, fetchPage, now: on(10) })
+    for (const week of [TEN_K, HALF]) {
+      toggleTick(db, week, 'breakfast', true)
+      saveRaceAnswer(db, week, KNEE, 'racing')
+    }
+    await runUpdate({ db, fetchPage, now: on(10) })
+    expect(readRaceWeeks(db)).toHaveLength(2)
+    await runUpdate({ db, fetchPage, now: on(10) })
+    expect(kept(db)).toEqual([
+      [TEN_K.goalEventId, HALF.goalEventId],
+      [TEN_K.goalEventId, HALF.goalEventId],
+    ])
+    await runUpdate({ db, fetchPage, now: on(12) })
+
+    expect(kept(db)).toEqual([[HALF.goalEventId], [HALF.goalEventId]])
   })
 })
 

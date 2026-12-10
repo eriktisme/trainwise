@@ -10,7 +10,7 @@ import type {
   Target,
 } from './inputs'
 import { BANDS } from './intensity'
-import { withPain } from './pain'
+import { strictness, withPain } from './pain'
 import type { Range, SeasonPlan, Workout, ZoneLabel } from './plan'
 import { zoneAt } from './targets'
 
@@ -436,13 +436,18 @@ export const raceWeeks = (
     )
     .toSorted((a, b) => byText(a.date, b.date) || byText(a.id, b.id))
     .flatMap((event) => {
-      const covering = interruptions
-        .filter((each) => covers(each, dayNumber(event.date)))
-        .toSorted(
-          (a, b) => byText(a.startsOn, b.startsOn) || byText(a.id, b.id)
-        )
+      const covering = interruptions.filter((each) =>
+        covers(each, dayNumber(event.date))
+      )
       if (covering.some(({ type }) => type !== 'pain')) return []
-      const pain = covering[0]
+      // The strictest pain asks, and the newest of equals, so a worse report asks again.
+      const [pain] = covering.toSorted(
+        (a, b) =>
+          strictness(b.restriction ?? 'easy-only') -
+            strictness(a.restriction ?? 'easy-only') ||
+          byText(b.startsOn, a.startsOn) ||
+          byText(b.id, a.id)
+      )
       const confirm =
         pain === undefined
           ? null

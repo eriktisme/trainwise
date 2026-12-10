@@ -3,11 +3,14 @@ import type {
   ActivityQuestion,
   CoachOutcome,
   ChosenSport,
+  FuellingStep,
   HeartRatePace,
   GoalEventSport,
   InterruptionType,
+  Pacing,
   PainArea,
   PainSeverity,
+  RaceWeek,
   PlannedExercise,
   PlannedPhase,
   PlannedReason,
@@ -544,6 +547,62 @@ export const coachTurns = sqliteTable(
   (table) => [
     index('coach_turns_conversation').on(table.conversationId, table.askedAt),
   ]
+)
+
+/**
+ * Each A or B Goal Event's Race Week, from 7 days before it to the day
+ * itself, as the last Update that carried them said; read only.
+ */
+export const raceWeeks = sqliteTable('race_weeks', {
+  goalEventId: text('goal_event_id').primaryKey(),
+  /** The Goal Event's day, YYYY-MM-DD, which days to go are counted from. */
+  date: text('date').notNull(),
+  expectedMinutes: integer('expected_minutes').notNull(),
+  pacing: text('pacing', { mode: 'json' }).$type<Pacing[]>().notNull(),
+  /** The Taper's Workout IDs left, in order. */
+  taper: text('taper', { mode: 'json' }).$type<string[]>().notNull(),
+  fuelling: text('fuelling', { mode: 'json' })
+    .$type<FuellingStep[]>()
+    .notNull(),
+  /** Set when a Pain Report's Restriction covers the day. */
+  confirm: text('confirm', { mode: 'json' }).$type<
+    NonNullable<RaceWeek['confirm']>
+  >(),
+})
+
+/**
+ * The Fuelling Checklist steps the Athlete ticked, by Goal Event and step
+ * code. Only the phone writes it and nothing is sent, since the ticks
+ * matter for one week and are not training data.
+ */
+export const fuellingTicks = sqliteTable(
+  'fuelling_ticks',
+  {
+    goalEventId: text('goal_event_id').notNull(),
+    code: text('code').notNull(),
+    /** The Goal Event's day when ticked; the tick is forgotten once it has passed. */
+    date: text('date').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.goalEventId, table.code] })]
+)
+
+/**
+ * Whether the Athlete still races a Goal Event that a Pain Report covers,
+ * answered on this phone for that Race Week, that report and its
+ * Restriction, so a new report or a stricter Restriction asks again. Only the
+ * phone writes it; it is not a Command.
+ */
+export const raceAnswers = sqliteTable(
+  'race_answers',
+  {
+    goalEventId: text('goal_event_id').notNull(),
+    painReportId: text('pain_report_id').notNull(),
+    answer: text('answer').$type<'racing' | 'not-racing'>().notNull(),
+    restriction: text('restriction'),
+    /** The Goal Event's day when answered; the answer is forgotten once it has passed. */
+    date: text('date').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.goalEventId, table.painReportId] })]
 )
 
 /** Settings a development build may change, one row; a release build never reads it. */

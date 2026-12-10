@@ -29,6 +29,7 @@ import { TodayPlan, useHomePlan } from '@/home/today-plan'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { dayOf } from '@/plan/days'
 import { Proposals } from '@/plan/proposal-card'
+import { HomeRaceWeek } from '@/race-week/race-week-view'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { ImportNotice } from '@/providers/import-notice'
 import { LostNotice } from '@/providers/lost-notice'
@@ -112,6 +113,8 @@ export default function Home() {
               <LostNotice />
               <ImportNotice />
             </View>
+            {/* In race week the Goal Event comes before anything waiting for an answer. */}
+            <HomeRaceWeek today={day} />
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />

@@ -144,6 +144,38 @@ describe('Race Week', () => {
     expect(week?.pacing.map(({ target }) => target)).toEqual(['minimum'])
   })
 
+  it('asks about the strictest pain, so a worse report the next day asks again', () => {
+    const knee = {
+      area: 'knee',
+      changesMovement: false,
+    } as const
+    const [week] = raceWeekOf(
+      {},
+      {
+        painReports: [
+          {
+            ...knee,
+            id: 'sore',
+            reportedOn: daysBefore(3),
+            severity: 'moderate',
+          },
+          {
+            ...knee,
+            id: 'worse',
+            reportedOn: daysBefore(2),
+            severity: 'severe',
+          },
+        ],
+      }
+    )
+
+    expect(week?.confirm).toEqual({
+      pain: 'worse',
+      reportedOn: daysBefore(2),
+      restriction: 'no-training',
+    })
+  })
+
   it('waits for the approved plan when the race has moved', () => {
     const planned = input()
     const moved = input({ goalEvents: [goalEvent({ date: daysBefore(3) })] })

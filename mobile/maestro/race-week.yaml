@@ -1,0 +1,118 @@
+# An Athlete in Race Week reports knee pain, opens the Race Week from Home, is asked whether they still race before any pacing, reads the plan and the taper, ticks a fuelling step, and finds the tick still there after closing the app.
+# Run it signed in as an Athlete with a Goal Event within 7 days, such as the Synthetic Athlete `rising` named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+# Race week comes first on Home, above anything waiting for an answer.
+- extendedWaitUntil:
+    visible:
+      id: home-race-week
+    timeout: 60000
+- takeScreenshot: race-week-home-${THEME || 'default'}
+# Severe pain rules training out for 7 days, so it covers a race within the week; each run reports it anew, so it always asks.
+# Below today's Workout and anything waiting, which can be a long way down.
+- scrollUntilVisible:
+    element:
+      id: something-hurts
+    timeout: 60000
+- tapOn:
+    id: something-hurts
+- extendedWaitUntil:
+    visible:
+      id: pain-form
+    timeout: 5000
+- tapOn:
+    id: pain-area-knee
+- scrollUntilVisible:
+    element:
+      id: pain-severity-severe
+- tapOn:
+    id: pain-severity-severe
+- scrollUntilVisible:
+    element:
+      id: pain-moves-as-usual
+- tapOn:
+    id: pain-moves-as-usual
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+- scrollUntilVisible:
+    element:
+      id: pain-done
+- tapOn:
+    id: pain-done
+- scrollUntilVisible:
+    element:
+      id: home-race-week
+    direction: UP
+    timeout: 60000
+- tapOn:
+    id: home-race-week
+- extendedWaitUntil:
+    visible:
+      id: race-week
+    timeout: 5000
+- assertVisible:
+    id: race-countdown
+# The question comes before any pacing, straight from the report on the phone.
+- assertVisible:
+    id: race-pain
+- assertNotVisible:
+    id: race-pacing
+- takeScreenshot: race-week-pain-${THEME || 'default'}
+- tapOn:
+    id: race-still-racing
+- assertVisible:
+    id: race-pacing
+- takeScreenshot: race-week-top-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: race-taper
+- takeScreenshot: race-week-taper-${THEME || 'default'}
+# The Taper's Workouts open their own screen, and come back.
+- runFlow:
+    when:
+      visible:
+        id: race-taper-workout
+    commands:
+      - tapOn:
+          id: race-taper-workout
+          index: 0
+      - extendedWaitUntil:
+          visible: Back to Race week
+          timeout: 5000
+      - tapOn: Back to Race week
+# A tick is kept on the phone, so it survives closing the app.
+- scrollUntilVisible:
+    element:
+      id: race-fuel-breakfast
+# iOS reports a checkbox's state in its value, such as "checkbox, checked", not as Maestro's `checked`.
+- runFlow:
+    when:
+      visible:
+        id: race-fuel-breakfast
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: race-fuel-breakfast
+- assertVisible:
+    id: race-fuel-breakfast
+    text: 'checkbox, checked'
+- takeScreenshot: race-week-fuelling-${THEME || 'default'}
+- stopApp
+- launchApp
+# A development build loads its bundle again on a cold start, which can take a while.
+- extendedWaitUntil:
+    visible:
+      id: home-race-week
+    timeout: 60000
+- tapOn:
+    id: home-race-week
+- scrollUntilVisible:
+    element:
+      id: race-fuel-breakfast
+- assertVisible:
+    id: race-fuel-breakfast
+    text: 'checkbox, checked'
