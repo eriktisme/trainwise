@@ -98,8 +98,7 @@ const valueOf = (body: Body, measure: WellnessMeasure, day: number): number => {
       return Math.round(7.25 * 3600 + 1500 * wobble(day, 1) - 2400 * unwell)
     case 'resting heart rate':
       return Math.round(50 + 1.5 * wobble(day, 2) + 4 * strain + 8 * unwell)
-    case 'hrv rmssd':
-    case 'hrv sdnn':
+    default:
       return Math.round(64 + 5 * wobble(day, 3) - 14 * strain - 20 * unwell)
   }
 }

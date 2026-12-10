@@ -268,9 +268,9 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
   const form = judgePart(
     FORM,
     null,
-    input.form.map(({ day, form }) => ({
-      day: dayNumber(day) + 1,
-      value: form,
+    input.form.map((each) => ({
+      day: dayNumber(each.day) + 1,
+      value: each.form,
     })),
     today
   )

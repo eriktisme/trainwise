@@ -81,7 +81,7 @@ const athlete = ({
 })
 
 const part = (input: ReadinessInput, name: string) =>
-  judgeReadiness(input).parts.find(({ part }) => part === name)
+  judgeReadiness(input).parts.find((each) => each.part === name)
 
 describe('judging Readiness', () => {
   it('is ready when every part sits within its usual range', () => {
@@ -222,6 +222,8 @@ describe('judging Readiness', () => {
     ).toEqual([before(2), before(1)])
     expect(part(athlete({ formToday: -30 }), 'form')).toMatchObject({
       value: -30,
+      on: TODAY,
+      quality: 'today',
       position: 'below',
     })
   })
