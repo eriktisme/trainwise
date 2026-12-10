@@ -1,0 +1,18 @@
+# Flips the development build's switch for Readiness on /changes, and goes back to Home.
+appId: dev.trainwise.app
+---
+- openLink: trainwise://changes
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: readiness-switch
+- tapOn:
+    id: readiness-switch
+- tapOn: Back to Home

@@ -1,0 +1,239 @@
+import { describe, expect, it } from 'vitest'
+
+import { conditionByDay } from '@/condition/condition'
+import { rangeLayout } from '@/ui/range'
+
+import {
+  describeReadiness,
+  groupParts,
+  readinessDay,
+  type ReadinessView,
+  shownToday,
+  workedOutLine,
+} from './describe'
+import { sampleReadiness, sampleWellness } from './fixtures'
+import { formWeek, weekOf, wellnessWeek } from './week'
+
+const TODAY = '2026-12-10'
+const SAMPLES = sampleReadiness(TODAY, '2026-12-08')
+
+const view = (name: keyof typeof SAMPLES) =>
+  describeReadiness(SAMPLES[name], TODAY)
+
+const groups = (shown: ReadinessView) =>
+  groupParts(shown.parts, shown.kind === 'judged')
+
+const names = (parts: readonly { part: string }[]) =>
+  parts.map(({ part }) => part)
+
+describe('Readiness in words', () => {
+  it('counts only the side that means less recovered against today', () => {
+    const shown = view('go-easier')
+    expect(shown.kind === 'judged' && shown.judgement).toBe('go-easier')
+    const { against, usual } = groups(shown)
+    expect(names(against)).toEqual(['resting-heart-rate', 'hrv'])
+    expect(against.map(({ arrow }) => arrow)).toEqual(['up', 'down'])
+    // Said in a word too, so colour is never the only sign it counts.
+    expect(against.every(({ brief }) => brief.includes('counts'))).toBe(true)
+    // Form above its range is fresher, which never counts against the day.
+    expect(usual.find(({ part }) => part === 'form')).toMatchObject({
+      arrow: 'up',
+      against: false,
+    })
+  })
+
+  it('words a held part once, and eases off if unwell', () => {
+    const shown = view('easy-only')
+    expect(shown.kind === 'judged' && shown.reasons).toHaveLength(2)
+    expect(shown.kind === 'judged' && shown.unwell).toBeTruthy()
+  })
+
+  it('keeps a ready day ready with one sign alone', () => {
+    const shown = view('ready')
+    expect(shown.kind === 'judged' && shown.judgement).toBe('ready')
+    expect(names(groups(shown).against)).toEqual(['sleep'])
+  })
+
+  it('shows a value from an earlier day with its day, and a missing HRV, neither counted', () => {
+    const { notCounted } = groups(view('novice'))
+    expect(notCounted).toMatchObject([
+      { part: 'sleep', quality: 'earlier', brief: 'Tuesday', against: false },
+      { part: 'hrv', quality: 'missing' },
+    ])
+    expect(notCounted[1]?.bar).toBeUndefined()
+  })
+
+  it('keeps an earlier value’s day even with no usual range', () => {
+    const novice = SAMPLES.novice
+    const [sleep, ...rest] = novice.parts
+    const shown = describeReadiness(
+      { ...novice, parts: [{ ...sleep!, usualRange: null }, ...rest] },
+      TODAY
+    )
+    expect(shown.parts[0]).toMatchObject({
+      quality: 'earlier',
+      brief: 'Tuesday',
+    })
+  })
+
+  it('counts nothing with no judgement, though Form is measured off', () => {
+    const shown = describeReadiness(
+      {
+        ...SAMPLES['first-weeks'],
+        parts: [
+          ...SAMPLES['first-weeks'].parts.slice(0, 3),
+          { ...SAMPLES.novice.parts[3]!, value: -25, position: 'below' },
+        ],
+      },
+      TODAY
+    )
+    const { against, measured } = groups(shown)
+    expect(against).toEqual([])
+    expect(measured).toMatchObject([
+      { part: 'form', against: false, arrow: 'down' },
+    ])
+  })
+
+  it('in the first weeks names only the parts the watch sends', () => {
+    const [sleep, rhr, hrv, form] = SAMPLES['first-weeks'].parts
+    const shown = describeReadiness(
+      {
+        ...SAMPLES['first-weeks'],
+        parts: [
+          sleep!,
+          rhr!,
+          { ...hrv!, quality: 'missing', value: null },
+          form!,
+        ],
+      },
+      TODAY
+    )
+    expect(shown.kind === 'too-little' && shown.sends).not.toContain('HRV')
+  })
+
+  it('in the first weeks judges nothing and waits for the soonest range', () => {
+    const shown = view('first-weeks')
+    expect(shown).toMatchObject({ kind: 'too-little', moreDays: 9 })
+    expect(shown.parts.every(({ bar }) => bar === undefined)).toBe(true)
+  })
+
+  it('with no sleep, resting heart rate or HRV at all, asks for a source', () => {
+    expect(view('no-wellness').kind).toBe('needs-wellness')
+  })
+
+  it('puts a part with a quality it has no words for under not counted, never asking for a source', () => {
+    const shown = describeReadiness(
+      {
+        ...SAMPLES['no-wellness'],
+        parts: [
+          { ...SAMPLES['go-easier'].parts[0]!, quality: 'estimated' },
+          ...SAMPLES['no-wellness'].parts.slice(1),
+        ],
+      },
+      TODAY
+    )
+    expect(shown.kind).toBe('too-little')
+    expect(groups(shown).notCounted[0]).toMatchObject({
+      part: 'sleep',
+      quality: 'other',
+    })
+  })
+
+  it('takes the Athlete’s answers as their own, counted only beside a part measured off', () => {
+    const shown = view('checked-in')
+    expect(shown.answers).toMatchObject([
+      { question: 'energy', counted: true },
+      { question: 'motivation', counted: false },
+    ])
+    expect(shown.parts.map(({ part }) => part)).not.toContain('energy')
+    expect(shown.kind === 'judged' && shown.reasons).toHaveLength(2)
+  })
+
+  it('adds a line for a reason it has no words for, and skips a part it does not know', () => {
+    const base = SAMPLES['go-easier']
+    const shown = describeReadiness(
+      {
+        ...base,
+        reasons: [...base.reasons, { code: 'new-sign', params: {} }],
+        parts: [...base.parts, { ...base.parts[0]!, part: 'check-in' }],
+      },
+      TODAY
+    )
+    expect(shown.parts).toHaveLength(4)
+    expect(shown.kind === 'judged' && shown.reasons).toHaveLength(3)
+  })
+
+  it('names today and yesterday in a sentence, and keeps a weekday as it is', () => {
+    expect(readinessDay('2026-12-09', TODAY)).toBe('yesterday')
+    expect(readinessDay('2026-12-07', TODAY)).toBe('Monday')
+    const at = new Date(2026, 11, 9, 6, 40)
+    expect(workedOutLine(at, '2026-12-09', TODAY)).toBe(
+      'Worked out at 06:40 yesterday'
+    )
+    expect(workedOutLine(at, '2026-12-07', TODAY)).toBe(
+      'Worked out at 06:40 on Monday'
+    )
+  })
+
+  it('shows a Readiness dated after the phone’s day as today’s', () => {
+    expect(shownToday('2026-12-11', TODAY)).toBe('2026-12-11')
+    expect(shownToday('2026-12-09', TODAY)).toBe(TODAY)
+  })
+})
+
+describe('a part’s week', () => {
+  const part = SAMPLES['go-easier'].parts[2]!
+  const wellness = sampleWellness(weekOf(TODAY))
+
+  it('reads the part’s own source, leaves a gap for a day with none, and never draws a value no body produces', () => {
+    const hrv = wellnessWeek(part, 'hrv', wellness, TODAY, TODAY)
+    expect(hrv.map(({ value }) => value)).toEqual([
+      66,
+      64,
+      undefined,
+      61,
+      63,
+      60,
+      59,
+    ])
+    expect(hrv.map(({ short }) => short)).toEqual([
+      'Fri',
+      'Sat',
+      'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+    ])
+    const rhr = wellnessWeek(
+      SAMPLES['go-easier'].parts[1]!,
+      'resting-heart-rate',
+      wellness,
+      TODAY,
+      TODAY
+    )
+    expect(rhr[4]?.value).toBeUndefined()
+    expect(rhr[4]?.shown).toContain('300')
+  })
+
+  it('takes Form as the Athlete woke, the end of the day before, from the phone’s Activities', () => {
+    const days = conditionByDay(
+      [{ startedAt: new Date(2026, 11, 9, 7), trainingLoad: 100 }],
+      new Date(2026, 11, 10)
+    )
+    const week = formWeek(days, TODAY, TODAY)
+    expect(week.at(-1)?.value).toBeLessThan(0)
+    expect(week.at(-2)?.value).toBeUndefined()
+  })
+})
+
+describe('the range bar', () => {
+  it('keeps the range in the middle, and a value far outside on the bar and outside the band', () => {
+    const inside = rangeLayout(44, 49, 46)
+    expect(inside.from).toBeGreaterThan(20)
+    expect(inside.to).toBeLessThan(80)
+    const far = rangeLayout(44, 49, 70)
+    expect(far.at).toBeLessThanOrEqual(100)
+    expect(far.at).toBeGreaterThan(far.to)
+  })
+})
