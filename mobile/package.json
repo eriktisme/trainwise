@@ -61,6 +61,7 @@
     "@repo/config": "workspace:*",
     "@resvg/resvg-js": "2.6.2",
     "@types/better-sqlite3": "9.6.0",
+    "@types/hyphen": "^1.14.0",
     "@types/node": "catalog:",
     "@types/react": "19.3.3",
     "babel-plugin-inline-import": "3.0.0",
