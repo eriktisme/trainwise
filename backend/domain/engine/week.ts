@@ -510,22 +510,29 @@ const fillWithout = (
       const rule = days[day]
       return rule !== undefined && rule.slots >= 2 && rule.strength
     })
-    const keyDays = new Set([
+    const hardOrEventDays = [
       ...hardDays,
-      ...longDays.keys(),
       ...days.flatMap((rule, i) => (rule.events.length > 0 ? [i] : [])),
-    ])
-    const easyDay = days
-      .map((rule, i) => ({ rule, i }))
-      .filter(
-        ({ rule, i }) =>
-          rule.slots - (usedSlots[i] ?? 0) > 0 &&
-          rule.strength &&
-          !keyDays.has(i) &&
-          !keyDays.has(i + 1)
-      )
-      .toSorted((a, b) => b.rule.slots - a.rule.slots || a.i - b.i)[0]?.i
-    const day = hardDouble ?? easyDay
+    ]
+    const keyDays = new Set([...hardOrEventDays, ...longDays.keys()])
+    const easyDayWhere = (dayAfterAllowed: (i: number) => boolean) =>
+      days
+        .map((rule, i) => ({ rule, i }))
+        .filter(
+          ({ rule, i }) =>
+            rule.slots - (usedSlots[i] ?? 0) > 0 &&
+            rule.strength &&
+            !keyDays.has(i) &&
+            dayAfterAllowed(i + 1)
+        )
+        .toSorted((a, b) => b.rule.slots - a.rule.slots || a.i - b.i)[0]?.i
+    const easyDay = easyDayWhere((next) => !keyDays.has(next))
+    // Rønnestad and Mujika protect the hard sessions; keeping off the day before a long one is only our caution, so it gives way before strength does.
+    const beforeLong =
+      hardDouble === undefined && easyDay === undefined
+        ? easyDayWhere((next) => !hardOrEventDays.includes(next))
+        : undefined
+    const day = hardDouble ?? easyDay ?? beforeLong
     if (day === undefined) reasons.push(reason('strength-no-room'))
     else {
       drafts.push({
@@ -536,9 +543,11 @@ const fillWithout = (
         minutes: 0,
         form: NO_FORM,
         reasons: [
-          hardDouble === undefined
-            ? reason('strength-away-from-key-days')
-            : reason('strength-on-hard-day'),
+          hardDouble !== undefined
+            ? reason('strength-on-hard-day')
+            : easyDay !== undefined
+              ? reason('strength-away-from-key-days')
+              : reason('strength-before-long-session'),
         ],
       })
       usedSlots[day] = (usedSlots[day] ?? 0) + 1

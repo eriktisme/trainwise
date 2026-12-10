@@ -73,7 +73,7 @@ describe('filling a Week', () => {
     }
   })
 
-  it('puts strength on a hard day with room for two, or else never on the day before a hard or long session', () => {
+  it('puts strength on a hard day with room for two, or else never on the day before a hard session, and before a long one only when no other day fits', () => {
     const strengthDays = (doubleDays: ('tuesday' | 'thursday')[]) => {
       const plan = planSeason(
         input({
@@ -87,36 +87,58 @@ describe('filling a Week', () => {
       const workouts = trainingOf(plan)
       const strength = workouts.filter((w) => w.kind === 'strength')
       expect(strength.length).toBeGreaterThan(3)
+      const dayAfter = (date: string, kind: string) =>
+        workouts.some(
+          (w) => dayNumber(w.date) === dayNumber(date) + 1 && w.kind === kind
+        )
       return strength.map((session) => ({
         onHardDay: workouts.some(
           (w) => w.date === session.date && w.kind === 'hard'
         ),
-        beforeKeyDay: workouts.some(
-          (w) =>
-            dayNumber(w.date) === dayNumber(session.date) + 1 &&
-            (w.kind === 'hard' || w.kind === 'long')
+        beforeHard: dayAfter(session.date, 'hard'),
+        beforeLong: dayAfter(session.date, 'long'),
+        onlyDayLeft: codesOf(session.reasons).includes(
+          'strength-before-long-session'
         ),
       }))
     }
 
     expect(strengthDays(['tuesday']).some((day) => day.onHardDay)).toBe(true)
-    for (const day of strengthDays([]))
-      expect(day).toEqual({ onHardDay: false, beforeKeyDay: false })
+    for (const day of strengthDays([])) {
+      expect(day.onHardDay || day.beforeHard).toBe(false)
+      expect(day.beforeLong).toBe(day.onlyDayLeft)
+    }
   })
 
-  it('holds no day for a long session too short to plan, so it keeps no strength away', () => {
-    const plan = planSeason(SCENARIOS['two-event'] as PlanInput)
-    const noRoom = weeksOf(plan).filter(
-      (week) =>
-        codesOf(week.reasons).includes('strength-no-room') &&
-        week.workouts.some((w) => w.kind === 'hard')
+  it('keeps strength in every Week with a hard session, the day before a long session when no other day is free', () => {
+    for (const scenario of ['two-event', 'chosen-sports']) {
+      const weeks = weeksOf(
+        planSeason(SCENARIOS[scenario] as PlanInput)
+      ).filter((week) => week.workouts.some((w) => w.kind === 'hard'))
+
+      expect(weeks.length).toBeGreaterThan(10)
+      for (const week of weeks)
+        expect(codesOf(week.reasons)).not.toContain('strength-no-room')
+    }
+  })
+
+  it('holds no day for a long session too short to plan, so strength never waits on one', () => {
+    const workouts = trainingOf(planSeason(SCENARIOS['two-event'] as PlanInput))
+    const beforeLong = workouts.filter(
+      (w) =>
+        w.kind === 'strength' &&
+        codesOf(w.reasons).includes('strength-before-long-session')
     )
 
-    expect(noRoom.length).toBeGreaterThan(0)
-    for (const week of noRoom)
+    expect(beforeLong.length).toBeGreaterThan(0)
+    for (const session of beforeLong)
       expect(
-        week.workouts.filter((w) => w.kind === 'long').map((w) => w.sport)
-      ).toEqual(['cycling', 'running'])
+        workouts.some(
+          (w) =>
+            dayNumber(w.date) === dayNumber(session.date) + 1 &&
+            w.kind === 'long'
+        )
+      ).toBe(true)
   })
 
   it('puts the opener before the Goal Event in its Week, and none after it', () => {

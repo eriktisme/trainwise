@@ -63,6 +63,7 @@ export type ReasonCode =
   | 'hard-days-apart'
   | 'strength-on-hard-day'
   | 'strength-away-from-key-days'
+  | 'strength-before-long-session'
   | 'around-goal-event'
   | 'easy-restart'
   // A Workout: why that intensity and length
