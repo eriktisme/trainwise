@@ -353,10 +353,10 @@ describe('measuring Activities', () => {
       ? []
       : [{ ...activity, day: activity.startedOn ?? '' }]
   })
-  const backgroundBudget = (roomAt: number) => ({
+  const backgroundBudget = (roomInMs: number) => ({
     reserve: async () => Date.now(),
     pauseUntil: async () => {},
-    roomAt: async () => roomAt,
+    roomInMs: async () => roomInMs,
   })
 
   it('measures the newest waiting with one list, one set of power curves and a run at a time, and says more wait', async () => {
@@ -420,7 +420,7 @@ describe('measuring Activities', () => {
 
     const measuring = await measureActivities({
       ...(await portsFor()),
-      budget: backgroundBudget(Date.now() + 90_000),
+      budget: backgroundBudget(90_000),
       intervals: {
         ...httpIntervalsActivities(INTERVALS_URL, counted),
         ...httpIntervalsMeasures(INTERVALS_URL, counted),

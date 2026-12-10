@@ -28,9 +28,10 @@ export interface IntervalsMeasuresApi {
   }) => Promise<IntervalsAnswer<IntervalsStreams | null>>
 }
 
-/** The request budget's background lane, which also says when its daily share has room for a whole message. */
+/** The request budget's background lane, which also says how long until its daily share has room for a whole message. */
 export interface BackgroundBudget extends RequestBudget {
-  readonly roomAt: (requests: number) => Promise<number>
+  /** Zero when there is room now; a wait rather than a time, so another clock never makes room look late. */
+  readonly roomInMs: (requests: number) => Promise<number>
 }
 
 export interface MeasureActivitiesPorts extends AskIntervalsPorts {
@@ -107,11 +108,11 @@ export const measureActivities = async (
   const batch = batchOf(waiting, now)
   if (batch.length === 0) return { outcome: 'measured', more: false }
   // Only what is written at the end counts, so a message the share would stop part-way never starts.
-  const roomAt = await ports.budget.roomAt(REQUESTS_AT_ONCE)
-  if (roomAt > now)
+  const roomInMs = await ports.budget.roomInMs(REQUESTS_AT_ONCE)
+  if (roomInMs > 0)
     return {
       outcome: 'unavailable',
-      retryAfterSeconds: Math.ceil((roomAt - now) / 1000),
+      retryAfterSeconds: Math.ceil(roomInMs / 1000),
     }
   const span = spanOf(batch)
   const listed = await askIntervals(

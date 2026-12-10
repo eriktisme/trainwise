@@ -46,9 +46,10 @@ export class IntervalsBudget extends DurableObject<Env> {
     return at
   }
 
-  /** When the background lane's daily share has room for that many more requests. */
-  backgroundRoomAt(requests: number): number {
-    return backgroundRoomAt(this.read(), Date.now(), requests)
+  /** How long until the background lane's daily share has room for that many more requests. */
+  backgroundRoomInMs(requests: number): number {
+    const now = Date.now()
+    return backgroundRoomAt(this.read(), now, requests) - now
   }
 
   pauseUntil(at: number): void {

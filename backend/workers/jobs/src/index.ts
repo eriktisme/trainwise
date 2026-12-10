@@ -102,7 +102,7 @@ const measuringBudget = (env: JobsEnv): BackgroundBudget => {
   const budget = env.INTERVALS_BUDGET.getByName('intervals')
   return {
     reserve: (longestWaitMs) => budget.reserveBackground(longestWaitMs),
-    roomAt: (requests) => budget.backgroundRoomAt(requests),
+    roomInMs: (requests) => budget.backgroundRoomInMs(requests),
     pauseUntil: (at) => budget.pauseUntil(at),
   }
 }
