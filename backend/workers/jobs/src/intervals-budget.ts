@@ -4,6 +4,7 @@ import {
   type BudgetState,
   EMPTY_BUDGET,
   pauseBudget,
+  reserveBackgroundRequest,
   reserveRequest,
   reserveRequestWithin,
 } from '@/domain/contexts/providers'
@@ -11,14 +12,16 @@ import {
 const STATE = 'budget'
 
 /**
- * The one place every Import reserves its next request to Intervals.icu, so
- * the app-wide limits hold however many run at once. One instance, named
+ * The one place every request to Intervals.icu from a job reserves its time,
+ * so the app-wide limits hold however many run at once, and measuring takes
+ * only what the work an Athlete waits on leaves. One instance, named
  * `intervals`, which handles one call at a time; its state is a few counts,
  * whatever the traffic.
  */
 export class IntervalsBudget extends DurableObject<Env> {
   private read(): BudgetState {
-    return this.ctx.storage.kv.get<BudgetState>(STATE) ?? EMPTY_BUDGET
+    // Spread over the empty one, so a budget kept before the background lane existed reads as one with it idle.
+    return { ...EMPTY_BUDGET, ...this.ctx.storage.kv.get<BudgetState>(STATE) }
   }
 
   reserve(longestWaitMs?: number): number {
@@ -27,6 +30,17 @@ export class IntervalsBudget extends DurableObject<Env> {
       longestWaitMs === undefined
         ? reserveRequest(this.read(), now)
         : reserveRequestWithin(this.read(), now, longestWaitMs)
+    this.ctx.storage.kv.put(STATE, state)
+    return at
+  }
+
+  /** For work nobody is waiting on, such as measuring, so it never holds an Import, a Sync or a Delivery back. */
+  reserveBackground(longestWaitMs?: number): number {
+    const { at, state } = reserveBackgroundRequest(
+      this.read(),
+      Date.now(),
+      longestWaitMs
+    )
     this.ctx.storage.kv.put(STATE, state)
     return at
   }

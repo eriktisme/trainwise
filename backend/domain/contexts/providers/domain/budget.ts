@@ -15,6 +15,21 @@ export const INTERVALS_LIMITS: RequestLimits = {
   perSecond: 5,
 }
 
+/**
+ * What the background lane may take on top: a pace of its own, so the two
+ * lanes together stay well under Intervals.icu's 10 a second, and a share of
+ * the day, which leaves at least 3,000 requests for the work an Athlete waits on.
+ */
+export interface BackgroundLimits {
+  readonly perDay: number
+  readonly perSecond: number
+}
+
+export const BACKGROUND_LIMITS: BackgroundLimits = {
+  perDay: 1000,
+  perSecond: 2,
+}
+
 export const SECOND_MS = 1000
 export const MINUTE_MS = 60 * SECOND_MS
 export const QUARTER_HOUR_MS = 15 * MINUTE_MS
@@ -30,13 +45,18 @@ export interface Bucket {
  * What the budget remembers, small whatever the traffic: the last time it
  * granted, until when Intervals.icu asked everyone to wait, and how many it
  * granted per minute over the last quarter hour and per quarter hour over the
- * last day.
+ * last day. `last` is the lane an Athlete waits on; `background` keeps the
+ * background lane's own last time and its count against its daily share.
  */
 export interface BudgetState {
   readonly last: number | null
   readonly pausedUntil: number
   readonly minutes: readonly Bucket[]
   readonly quarters: readonly Bucket[]
+  readonly background: {
+    readonly last: number | null
+    readonly quarters: readonly Bucket[]
+  }
 }
 
 export const EMPTY_BUDGET: BudgetState = {
@@ -44,6 +64,7 @@ export const EMPTY_BUDGET: BudgetState = {
   pausedUntil: 0,
   minutes: [],
   quarters: [],
+  background: { last: null, quarters: [] },
 }
 
 interface Window {
@@ -76,48 +97,119 @@ const counted = (buckets: readonly Bucket[], at: number, bucketMs: number) => {
     : [...buckets, { start, count: 1 }]
 }
 
+const windowsOf = (limits: RequestLimits) => ({
+  minute: {
+    limit: limits.perQuarterHour,
+    windowMs: QUARTER_HOUR_MS,
+    bucketMs: MINUTE_MS,
+  },
+  quarter: {
+    limit: limits.perDay,
+    windowMs: DAY_MS,
+    bucketMs: QUARTER_HOUR_MS,
+  },
+})
+
+const after = (last: number | null, perSecond: number, now: number) =>
+  last === null ? now : last + Math.ceil(SECOND_MS / perSecond)
+
+// The earliest time from `at` on when one more request fits every window.
+const fitAll = (
+  from: number,
+  windows: readonly (readonly [readonly Bucket[], Window])[]
+) => {
+  let at = from
+  for (;;) {
+    const fitted = windows.reduce(
+      (candidate, [buckets, w]) => fitWindow(buckets, candidate, w),
+      at
+    )
+    if (fitted === at) return at
+    at = fitted
+  }
+}
+
 /**
  * Reserves the next request: when it may be sent, at `now` or later, and the
  * budget with it counted. Each reservation comes after the one before, at
  * least a per-second share apart, so takers that ask at the same moment each
- * get their own time and never have to ask again.
+ * get their own time and never have to ask again. The background lane's
+ * requests never push it later, except by what they count in a window.
  */
 export const reserve = (
   state: BudgetState,
   now: number,
   limits: RequestLimits = INTERVALS_LIMITS
 ): { readonly at: number; readonly state: BudgetState } => {
-  const minute: Window = {
-    limit: limits.perQuarterHour,
-    windowMs: QUARTER_HOUR_MS,
-    bucketMs: MINUTE_MS,
-  }
-  const quarter: Window = {
-    limit: limits.perDay,
-    windowMs: DAY_MS,
-    bucketMs: QUARTER_HOUR_MS,
-  }
+  const { minute, quarter } = windowsOf(limits)
   // Only buckets that a request from now on could still share a window with.
   const minutes = overlapping(state.minutes, now, minute)
   const quarters = overlapping(state.quarters, now, quarter)
-  const spacing = Math.ceil(SECOND_MS / limits.perSecond)
-  let at = Math.max(
-    now,
-    state.pausedUntil,
-    state.last === null ? now : state.last + spacing
+  const at = fitAll(
+    Math.max(now, state.pausedUntil, after(state.last, limits.perSecond, now)),
+    [
+      [minutes, minute],
+      [quarters, quarter],
+    ]
   )
-  for (;;) {
-    const fitted = fitWindow(quarters, fitWindow(minutes, at, minute), quarter)
-    if (fitted === at) break
-    at = fitted
-  }
   return {
     at,
     state: {
+      ...state,
       last: at,
-      pausedUntil: state.pausedUntil,
       minutes: counted(minutes, at, MINUTE_MS),
       quarters: counted(quarters, at, QUARTER_HOUR_MS),
+    },
+  }
+}
+
+/**
+ * Reserves a request for work nobody is waiting on, such as measuring: after
+ * every request already reserved for the work an Athlete waits on, at its own
+ * slower pace, and within its daily share, so the rest of the day stays for
+ * Imports, Syncs and Deliveries. Past `longestWaitMs`, the time is answered
+ * but not reserved, so a taker that will not wait costs nobody a request.
+ */
+export const reserveBackground = (
+  state: BudgetState,
+  now: number,
+  longestWaitMs = Number.POSITIVE_INFINITY,
+  limits: RequestLimits = INTERVALS_LIMITS,
+  background: BackgroundLimits = BACKGROUND_LIMITS
+): { readonly at: number; readonly state: BudgetState } => {
+  const { minute, quarter } = windowsOf(limits)
+  const share: Window = {
+    limit: background.perDay,
+    windowMs: DAY_MS,
+    bucketMs: QUARTER_HOUR_MS,
+  }
+  const minutes = overlapping(state.minutes, now, minute)
+  const quarters = overlapping(state.quarters, now, quarter)
+  const shared = overlapping(state.background.quarters, now, share)
+  const at = fitAll(
+    Math.max(
+      now,
+      state.pausedUntil,
+      after(state.last, limits.perSecond, now),
+      after(state.background.last, background.perSecond, now)
+    ),
+    [
+      [minutes, minute],
+      [quarters, quarter],
+      [shared, share],
+    ]
+  )
+  if (at - now > longestWaitMs) return { at, state }
+  return {
+    at,
+    state: {
+      ...state,
+      minutes: counted(minutes, at, MINUTE_MS),
+      quarters: counted(quarters, at, QUARTER_HOUR_MS),
+      background: {
+        last: at,
+        quarters: counted(shared, at, QUARTER_HOUR_MS),
+      },
     },
   }
 }

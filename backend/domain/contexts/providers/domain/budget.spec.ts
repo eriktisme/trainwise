@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  type BackgroundLimits,
   type BudgetState,
   DAY_MS,
   EMPTY_BUDGET,
@@ -8,6 +9,7 @@ import {
   QUARTER_HOUR_MS,
   type RequestLimits,
   reserve,
+  reserveBackground,
   reserveWithin,
   retryAfterMs,
   SECOND_MS,
@@ -97,6 +99,45 @@ describe('the request budget', () => {
 
     expect(state.minutes.length).toBeLessThanOrEqual(16)
     expect(state.quarters.length).toBeLessThanOrEqual(97)
+  })
+})
+
+describe('the background lane', () => {
+  const BACKGROUND: BackgroundLimits = { perDay: 4, perSecond: 1 }
+  const background = (state: BudgetState, now: number, waitMs?: number) =>
+    reserveBackground(state, now, waitMs, LIMITS, BACKGROUND)
+
+  it('never pushes back a request an Athlete waits on, and waits behind every one reserved', () => {
+    const { times, state: busy } = reserveMany(3, () => NOW)
+    const next = reserve(busy, NOW, LIMITS).at
+    const measuring = background(busy, NOW)
+
+    const waitedOn = reserve(measuring.state, NOW, LIMITS)
+
+    expect(measuring.at).toBeGreaterThan(Math.max(...times))
+    expect(waitedOn.at).toBe(next)
+  })
+
+  it('takes no more than its share of a day, and carries on once the oldest of it is a day old', () => {
+    let state = EMPTY_BUDGET
+    const times: number[] = []
+    for (let index = 0; index < 5; index += 1) {
+      const reserved = background(state, NOW + index * QUARTER_HOUR_MS)
+      times.push(reserved.at)
+      state = reserved.state
+    }
+
+    expect(mostInAnyWindow(times, DAY_MS)).toBe(BACKGROUND.perDay)
+    expect(times[4]).toBeGreaterThanOrEqual(NOW + DAY_MS)
+    expect(reserve(state, NOW + QUARTER_HOUR_MS * 4, LIMITS).at).toBe(
+      NOW + QUARTER_HOUR_MS * 4
+    )
+  })
+
+  it('spends nothing on a request it will not wait for', () => {
+    const { state: busy } = reserveMany(6, () => NOW)
+
+    expect(background(busy, NOW, 5_000).state).toBe(busy)
   })
 })
 

@@ -118,6 +118,15 @@ A Workflow's own timer, not a held request, does the waiting, so a waiting Impor
 When Intervals.icu still answers 429, the Import waits as long as its `Retry-After` says, a minute when it says nothing, and tells the budget, which holds every other Import back as long.
 One Athlete's Import takes about a request per 500 Activities, so the daily figure allows hundreds of Imports a day.
 
+[Measuring](#measuring-activities) asks through a lane of its own, the background lane, since nobody waits on it, while an Athlete waits on an Import, a Sync or a Delivery:
+
+- **Last in line.** A background request is given a time only after every request already reserved for the work an Athlete waits on, and that work never counts a background request when it spaces its own, so measuring never pushes an Import's page later.
+- **Its own pace.** The background lane sends at most 2 a second, on top of the 5, so the two together stay well under Intervals.icu's 10.
+- **A share of the day.** It takes at most 1,000 of the 4,000 in any rolling 24 hours, so at least 3,000 stay for the work an Athlete waits on, whatever measuring has left to do.
+  Once the share is spent, measuring waits in the queue until enough of it is a day old, then carries on where it stopped.
+
+Both lanes count in the same quarter-hour and day windows, so together they never pass the limits above.
+
 The budget is per environment: Intervals.icu counts requests per OAuth client, so staging and production need separate OAuth clients, or they share one budget without either knowing.
 
 ## Disconnecting
@@ -245,13 +254,15 @@ So once an Activity is stored, a `measure activities` message works them out fro
 - **Pace at each heart rate.** A run's own streams, `GET /api/v1/activity/{id}/streams.json` with `time`, `heartrate` and `velocity_smooth`, one request a run, for runs with a heart rate from the last 366 days only, since Analytics looks back a year at most.
   `paceByHeartRateOf` in `domain/measures.ts` keeps every running sample after the first 10 minutes, when heart rate still lags behind pace, leaves out walking, under 1.5 metres a second, and pauses, and averages the speed in each band 5 beats per minute wide held for at least 2 minutes.
 
-A message asks for at most 10 runs' streams, so at most 12 requests, each through `IntervalsBudget` as every other request is, and asks for another message while more wait.
+A message asks for at most 10 runs' streams, so at most 12 requests, each through the background lane of `IntervalsBudget`, as [the request budget](#the-request-budget) describes, and asks for another message while more wait.
+Its messages travel on a queue of their own, `measuring`, so a Sync or a new Import never waits in the queue behind a message that is measuring.
 The `.json` suffix is our reading of the document, which names `{ext}` and says only that `.csv` gives CSV.
 
 - **When.** An Import asks for it once its last page is in, and measuring waits while an Import runs, so the two never share the budget; a Sync of Activities that stored something asks too.
   Every nightly catch-up asks as well, so Activities stored before measuring existed are measured a batch at a time from the first night.
   A later message covers every earlier one waiting, so a burst of webhooks costs one pass.
 - **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
+  That is about 320 requests, a third of the background lane's daily share, so a few Athletes connecting on the same day are measured within it, and more carry on the next day.
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
 
 ### A lost Connection

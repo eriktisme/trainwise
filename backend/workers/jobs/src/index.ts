@@ -96,6 +96,15 @@ const intervalsBudget = (env: JobsEnv): RequestBudget => {
   }
 }
 
+// The same budget's background lane, for measuring, which nobody waits on.
+const measuringBudget = (env: JobsEnv): RequestBudget => {
+  const budget = env.INTERVALS_BUDGET.getByName('intervals')
+  return {
+    reserve: (longestWaitMs) => budget.reserveBackground(longestWaitMs),
+    pauseUntil: (at) => budget.pauseUntil(at),
+  }
+}
+
 /** What the HistoryImport Workflow is started with: IDs and a time, never a token. */
 export interface ImportParams {
   readonly athleteId: string
@@ -207,7 +216,7 @@ const deliveriesOf = (
     deliverMeasureActivities(
       connection,
       importSettings(env),
-      intervalsBudget(env),
+      measuringBudget(env),
       message
     ),
   'workout missed': (connection, message) =>
@@ -342,19 +351,25 @@ const deadLetters = async (
   })
 }
 
+const isMeasuring = (message: QueuedMessage) =>
+  message.type === 'measure activities'
+
 const relay = async (env: JobsEnv, by: string): Promise<number> => {
   const relayed = await withConnection(env, (connection) =>
     relayWaiting(connection, async (messages) => {
-      await env.MESSAGES.sendBatch(
-        messages.map((body) => ({
-          body,
-          contentType: 'json',
-          // Waits, so a burst of changes settles before the last one drafts the Season Plan.
-          ...(body.type === 'season plan inputs changed'
-            ? { delaySeconds: Number(env.SEASON_PLAN_DRAFT_DELAY_SECONDS) }
-            : {}),
-        }))
-      )
+      const sent = messages.map((body) => ({
+        body,
+        contentType: 'json' as const,
+        // Waits, so a burst of changes settles before the last one drafts the Season Plan.
+        ...(body.type === 'season plan inputs changed'
+          ? { delaySeconds: Number(env.SEASON_PLAN_DRAFT_DELAY_SECONDS) }
+          : {}),
+      }))
+      // A queue of its own, so a message an Athlete waits on never queues behind measuring.
+      const measuring = sent.filter(({ body }) => isMeasuring(body))
+      const waitedOn = sent.filter(({ body }) => !isMeasuring(body))
+      if (waitedOn.length > 0) await env.MESSAGES.sendBatch(waitedOn)
+      if (measuring.length > 0) await env.MEASURING.sendBatch(measuring)
     })
   )
   log({ service: SERVICE, event: `messages relayed ${by}`, count: relayed })

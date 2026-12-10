@@ -15,6 +15,10 @@
       {
         "binding": "MESSAGES",
         "queue": "trainwise-messages"
+      },
+      {
+        "binding": "MEASURING",
+        "queue": "trainwise-measuring"
       }
     ],
     "consumers": [
@@ -32,6 +36,14 @@
         "max_batch_timeout": 0,
         "max_retries": 20,
         "retry_delay": 60
+      },
+      {
+        "queue": "trainwise-measuring",
+        "max_batch_size": 10,
+        "max_batch_timeout": 0,
+        "max_retries": 20,
+        "retry_delay": 60,
+        "dead_letter_queue": "trainwise-dead-letters"
       }
     ]
   },

@@ -129,6 +129,7 @@ export {
   INTERVALS_LIMITS,
   pause as pauseBudget,
   reserve as reserveRequest,
+  reserveBackground as reserveBackgroundRequest,
   reserveWithin as reserveRequestWithin,
 } from './domain/budget'
 export { appReturnUrl } from './domain/approval'
