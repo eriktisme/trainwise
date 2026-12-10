@@ -88,7 +88,7 @@ export const coachFingerprint = (): string => {
     .slice(0, 16)
 }
 
-interface Recorded {
+export interface Recorded {
   readonly calls: Call[]
   readonly bodies: string[]
 }
@@ -116,14 +116,31 @@ const usageFromStream = async (
   return { model, usage }
 }
 
-// Keeps each request and reads what each call used from its stream, as the Coach reads it too.
-const recording =
+/** What the whole run may spend, and has spent, in millionths of a dollar, shared by every situation. */
+export interface Budget {
+  readonly limitMicros: number
+  spentMicros: number
+}
+
+/** Thrown in place of a call once the run's Budget is spent. */
+export class OverBudget extends Error {
+  override name = 'OverBudget'
+}
+
+/**
+ * A `fetch` that keeps each request, reads what each call used from its
+ * stream, and refuses a new call once the run's Budget is spent. Calls
+ * already sent still finish, so a run can end past its Budget by those.
+ */
+export const recording =
   (
     fetch: typeof globalThis.fetch,
     recorded: Recorded,
-    reading: Promise<void>[]
+    reading: Promise<void>[],
+    budget: Budget
   ): typeof globalThis.fetch =>
   async (url, init) => {
+    if (budget.spentMicros >= budget.limitMicros) throw new OverBudget()
     // The SDK sends each request's JSON as a string.
     const body = init?.body as string
     recorded.bodies.push(body)
@@ -134,7 +151,9 @@ const recording =
     const [kept, read] = response.body.tee()
     reading.push(
       usageFromStream(read).then(({ model, usage }) => {
-        recorded.calls.push({ effort, model, usage })
+        const call = { effort, model, usage }
+        budget.spentMicros += costOf(call)
+        recorded.calls.push(call)
       })
     )
     return new Response(kept, response)
@@ -238,32 +257,65 @@ const turnOf = async (ownerUrl: string, id: string) => {
   }
 }
 
-/** Sends each situation to the Coach through `askCoach` and its real tools, and grades the answer. */
+/** A situation that was not scored, and why. */
+export interface Unscored {
+  readonly key: string
+  readonly why: string
+}
+
+/**
+ * Sends each situation to the Coach through `askCoach` and its real tools,
+ * and grades the answer. Every situation is set up before any is sent, and
+ * one that cannot be set up or answered never discards the others' scores.
+ */
 export const runEval = async (
   database: LocalDatabase,
   claude: EvalClaude,
-  situations: readonly Situation[] = SITUATIONS,
-  report: (result: SituationResult) => void = () => {}
-): Promise<SituationResult[]> => {
+  {
+    situations = SITUATIONS,
+    budgetMicros = Number.POSITIVE_INFINITY,
+    report = () => {},
+  }: {
+    readonly situations?: readonly Situation[]
+    readonly budgetMicros?: number
+    readonly report?: (result: SituationResult) => void
+  } = {}
+): Promise<{
+  results: SituationResult[]
+  unscored: Unscored[]
+  /** What every call of the run cost, those of unscored situations included. */
+  spentMicros: number
+}> => {
   const users = syntheticUsers(undefined)
   const seeded = await seed(database, users)
-  // Each in a Conversation and on a connection of its own, so they run side by side.
-  return Promise.all(
-    situations.map(async (situation) => {
+  const unscored: Unscored[] = []
+  const ready = situations.flatMap((situation) => {
+    try {
       const athlete = seeded[situation.athlete]
       if (athlete === undefined)
         throw new Error(`No Synthetic Athlete is ${situation.athlete}.`)
+      return [{ situation, asked: situation.ask(athlete) }]
+    } catch (error) {
+      unscored.push({ key: situation.key, why: reasonOf(error) })
+      return []
+    }
+  })
+  const budget: Budget = { limitMicros: budgetMicros, spentMicros: 0 }
+  // Each in a Conversation and on a connection of its own, so they run side by side.
+  const settled = await Promise.allSettled(
+    ready.map(async ({ situation, asked }) => {
       const worker = await connect(database.workerUrl)
       try {
         const result = await answer(
           situation,
-          athlete,
+          asked,
           (work) =>
             worker.asUser(users[situation.athlete], async (user) =>
               work(await signIn(user))
             ),
           database,
-          claude
+          claude,
+          budget
         )
         report(result)
         return result
@@ -272,16 +324,33 @@ export const runEval = async (
       }
     })
   )
+  const results = settled.flatMap((each, i) => {
+    if (each.status === 'fulfilled') return [each.value]
+    unscored.push({
+      key: ready[i]?.situation.key ?? 'unknown',
+      why: reasonOf(each.reason),
+    })
+    return []
+  })
+  return { results, unscored, spentMicros: budget.spentMicros }
 }
+
+// The SDK wraps an error its fetch threw as the cause of a connection error.
+const overBudget = (error: unknown): boolean =>
+  error instanceof OverBudget ||
+  (error instanceof Error && error.cause instanceof OverBudget)
+
+const reasonOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)
 
 const answer = async (
   situation: Situation,
-  athlete: SeededAthlete,
+  { message, rehearsal }: ReturnType<Situation['ask']>,
   asAthlete: AsAthlete,
   database: LocalDatabase,
-  claude: EvalClaude
+  claude: EvalClaude,
+  budget: Budget
 ): Promise<SituationResult> => {
-  const { message, rehearsal } = situation.ask(athlete)
   const recorded: Recorded = { calls: [], bodies: [] }
   const reading: Promise<void>[] = []
   const failures: unknown[] = []
@@ -291,7 +360,7 @@ const answer = async (
     {
       claude: claudeClient(
         claude.settings,
-        recording(claude.fetch, recorded, reading)
+        recording(claude.fetch, recorded, reading, budget)
       ),
       nearCap: () => {},
       failed: (error) => failures.push(error),
@@ -304,6 +373,11 @@ const answer = async (
     () => {}
   )
   await Promise.all(reading)
+  // A turn the Budget cut short is not the Coach's doing, so it is not scored.
+  if (failures.some(overBudget))
+    throw new Error(
+      'The run reached its budget before this situation finished.'
+    )
   for (const failure of failures)
     process.stderr.write(
       `${situation.key}: the Coach reported ${failure instanceof Error ? failure.name : 'a fault'}.\n`

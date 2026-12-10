@@ -1,8 +1,15 @@
+import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
+
+import {
+  addFakeClaude,
+  FAKE_GATEWAY_TOKEN,
+} from '@/tests/fake-intervals/claude'
+import { claudeClient } from '@/domain/contexts/coaching'
 
 import { fallenBelow, readAccepted } from './accepted'
 import { type Expectation, grade, type Transcript } from './grade'
-import { coachFingerprint } from './run'
+import { type Budget, coachFingerprint, OverBudget, recording } from './run'
 
 const READS_THE_WEEK: Expectation = { tools: [['week']], drafts: false }
 
@@ -79,4 +86,43 @@ describe('accepting a score', () => {
       expect(accepted?.fingerprint).toBe(coachFingerprint())
     }
   )
+})
+
+describe('the run’s budget', () => {
+  it('sends no new call once the run has spent its budget', async () => {
+    const fake = new Hono()
+    addFakeClaude(fake)
+    // What one call to the fake Claude costs: 1,000 tokens in and 100 out.
+    const budget: Budget = { limitMicros: 1000 * 4 + 100 * 20, spentMicros: 0 }
+    const reading: Promise<void>[] = []
+    const claude = claudeClient(
+      {
+        url: 'http://gateway.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      recording(
+        async (url, init) =>
+          fake.request(
+            (url as string).replace('http://gateway.test', ''),
+            init
+          ),
+        { calls: [], bodies: [] },
+        reading,
+        budget
+      )
+    ).withOptions({ maxRetries: 0 })
+    const ask = () =>
+      claude.messages
+        .stream({
+          model: 'claude-opus-5-5',
+          max_tokens: 100,
+          messages: [{ role: 'user', content: 'Why is Tuesday easy?' }],
+        })
+        .finalMessage()
+
+    await ask()
+    await Promise.all(reading)
+
+    await expect(ask()).rejects.toMatchObject({ cause: expect.any(OverBudget) })
+  })
 })

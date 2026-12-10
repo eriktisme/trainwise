@@ -100,6 +100,8 @@ A situation's score is the share of its checks it passed.
 `tests/coach-eval/accepted.json` keeps the scores a person accepted from the last real run, with a fingerprint of the instructions, tools and model they were for.
 A run fails when any situation scores below its accepted score, or below full marks before any was accepted, until someone accepts the new scores.
 Once a score is accepted, a unit test fails whenever the instructions, tools or model change, so the change runs the eval again before it merges.
+That includes a tool's description, since the model reads it: once scores are accepted, a change to any tool description needs a new real run.
+The first real run therefore waits until #156, which changes the `activities` tool's description, has merged.
 
 Without a switch, the eval rehearses each situation against the fake Claude, sending the steps a good Coach would take as the fake's script, so nothing spends; the integration tests run it so, and a situation that cannot be set up fails there rather than in a paid run:
 
@@ -116,4 +118,6 @@ pnpm --filter backend coach:eval --real            # add --accept to keep its sc
 ```
 
 It prints each answer, its checks, its tokens and cost, and the total.
+Every situation is set up before any is sent, so one that cannot be set up costs nothing, and a situation that cannot be set up or answered is reported as not scored without discarding the others' scores; such a run fails and cannot be accepted.
+A run stops sending new calls once it has spent its budget, $5 unless `--budget` gives another number of dollars, and reports what it scored so far; calls already under way still finish, so it can end a little past it.
 Where the Coach raises its effort part-way through a turn, after drafting a Proposal, it also prints how many tokens the next call read from the prompt cache, which shows whether the cache survives the change.

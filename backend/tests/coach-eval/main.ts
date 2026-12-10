@@ -28,8 +28,14 @@ const { values: flags } = parseArgs({
   options: {
     real: { type: 'boolean', default: false },
     accept: { type: 'boolean', default: false },
+    // In dollars: no new call is sent once the run has spent this much.
+    budget: { type: 'string', default: '5' },
   },
 })
+
+const budgetMicros = Math.round(Number(flags.budget) * 1_000_000)
+if (!(budgetMicros > 0))
+  throw new Error(`--budget takes dollars, such as 5, not "${flags.budget}".`)
 
 const claudeOf = (real: boolean): EvalClaude => {
   if (!real) {
@@ -109,25 +115,29 @@ try {
       ? 'Scoring the Coach against the real Claude Opus 5.5; every situation spends.\n'
       : 'Rehearsing the situations against the fake Claude; nothing spends.\n'
   )
-  const results = await runEval(
+  const { results, unscored, spentMicros } = await runEval(
     await migratedDatabase(environment),
     claude,
-    undefined,
-    (result) => show(result, flags.real)
+    { budgetMicros, report: (result) => show(result, flags.real) }
   )
+  for (const { key, why } of unscored) out(`${key}: not scored. ${why}\n`)
   const scores = Object.fromEntries(
     results.map(({ key, score }) => [key, score])
   )
   const total = results.reduce((sum, { score }) => sum + score, 0)
-  const cost = results.reduce((sum, { costMicros }) => sum + costMicros, 0)
   out(
-    `Score ${(total / results.length).toFixed(2)} over ${results.length} situations, costing ${dollars(cost)}${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
+    `Score ${results.length === 0 ? '-' : (total / results.length).toFixed(2)} over ${results.length} situations scored, of ${results.length + unscored.length}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
   )
   const accepted = readAccepted()
   const fingerprint = coachFingerprint()
   if (accepted !== null && accepted.fingerprint !== fingerprint)
     out('The Coach’s prompt, tools or model changed since the accepted run.')
-  if (flags.accept) {
+  if (unscored.length > 0) {
+    failed = true
+    out(
+      'Not every situation was scored, so this run cannot pass or be accepted.'
+    )
+  } else if (flags.accept) {
     writeAccepted({
       fingerprint,
       acceptedOn: new Date().toISOString().slice(0, 10),
