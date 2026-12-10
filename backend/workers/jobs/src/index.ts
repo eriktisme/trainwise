@@ -336,32 +336,36 @@ const deliver = async (
     })
 }
 
-const matchingFailed = (error: unknown) => {
+// Each daily ask logs and reports its own failures, so one never hides the other.
+const dailyAskFailed = (what: 'matching' | 'forecasts') => (error: unknown) => {
   log({
     service: SERVICE,
-    event: 'daily matching not asked',
+    event: `daily ${what} not asked`,
     reason: errorIdentity(error),
   })
   Sentry.captureException(error, {
-    contexts: { [ROUTE_CONTEXT]: { pattern: 'hourly matching' } },
+    contexts: { [ROUTE_CONTEXT]: { pattern: `hourly ${what}` } },
   })
 }
 
-// Last and on its own, so a failure here never holds back the hourly relay, and one Athlete's never another's.
-const askForDailyMatchingAlone = async (env: JobsEnv, at: Date) => {
+// Last and each on its own, so a failure here never holds back the hourly relay, the other ask, or one Athlete another's.
+const askDailyAlone = async (
+  env: JobsEnv,
+  what: 'matching' | 'forecasts',
+  ask: (
+    connection: JobsConnection,
+    failed: (error: unknown) => void
+  ) => Promise<number>
+) => {
+  const failed = dailyAskFailed(what)
   try {
-    const [matching, forecasts] = await withConnection(
-      env,
-      async (connection) => [
-        await askForDailyMatching(connection, at, matchingFailed),
-        await askForDailyForecasts(connection, at, matchingFailed),
-      ]
+    const asked = await withConnection(env, (connection) =>
+      ask(connection, failed)
     )
-    log({ service: SERVICE, event: 'matching asked for', count: matching })
-    log({ service: SERVICE, event: 'forecasts asked for', count: forecasts })
-    if (matching + forecasts > 0) await relay(env, 'hourly matching')
+    log({ service: SERVICE, event: `${what} asked for`, count: asked })
+    if (asked > 0) await relay(env, `hourly ${what}`)
   } catch (error) {
-    matchingFailed(error)
+    failed(error)
   }
 }
 
@@ -453,7 +457,14 @@ const handler = {
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
       log({ service: SERVICE, event: 'stalled imports failed', count: failed })
-      await askForDailyMatchingAlone(env, new Date(controller.scheduledTime))
+      const at = new Date(controller.scheduledTime)
+      await askDailyAlone(env, 'matching', (connection, matchingFailed) =>
+        askForDailyMatching(connection, at, matchingFailed)
+      )
+      // After matching, which asks for the Forecasts of an Athlete with a plan.
+      await askDailyAlone(env, 'forecasts', (connection, forecastsFailed) =>
+        askForDailyForecasts(connection, at, forecastsFailed)
+      )
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.

@@ -3,6 +3,7 @@ import {
   timeZonesAcrossAthletes,
 } from '@/domain/contexts/athletes'
 import {
+  athletesWithApprovedPlans,
   athletesWithGoalEventsFrom,
   updateForecasts,
 } from '@/domain/contexts/planning'
@@ -86,34 +87,48 @@ const recordAsk =
       )
     )
 
+// With a Goal Event from `from` on and no approved Season Plan: matching, asked for the others at the same run, asks for their Forecasts after it.
+const unplannedWithGoalEventsFrom = async (
+  connection: JobsConnection,
+  from: string
+): Promise<string[]> => {
+  const planned = new Set(
+    await connection.acrossAthletes(athletesWithApprovedPlans)
+  )
+  return (
+    await connection.acrossAthletes((tx) =>
+      athletesWithGoalEventsFrom(tx, from)
+    )
+  ).filter((athleteId) => !planned.has(athleteId))
+}
+
 /*
  * Asks, once a night, for the Forecasts of every real Athlete with a Goal
- * Event from two days before on, so each moves with the days to go even
- * when nothing else changed, and one whose Goal Event has passed in every
- * time zone loses its Forecasts. One message each, with an ID made from the
- * Athlete and the day, so a retried step records nothing new.
+ * Event from two days before on and no approved Season Plan, so each moves
+ * with the days to go even when nothing else changed, and one whose Goal
+ * Event has passed in every time zone loses its Forecasts. One message
+ * each, with an ID made from the Athlete and the day, so a retried step
+ * records nothing new.
  */
 export const askForForecasts = async (
   connection: JobsConnection,
   day: string
 ): Promise<number> => {
-  const from = twoDaysBefore(day)
   return askEach(
-    (
-      await connection.acrossAthletes((tx) =>
-        athletesWithGoalEventsFrom(tx, from)
-      )
-    ).map((athleteId) => ({
-      athleteId,
-      key: `update-forecasts:${athleteId}:${day}`,
-    })),
+    (await unplannedWithGoalEventsFrom(connection, twoDaysBefore(day))).map(
+      (athleteId) => ({
+        athleteId,
+        key: `update-forecasts:${athleteId}:${day}`,
+      })
+    ),
     recordAsk(connection)
   )
 }
 
 /*
  * Asks, every hour, for the Forecasts of every real Athlete with a Goal
- * Event ahead whose day reached 04:00 where they are, as matching does, so
+ * Event ahead and no approved Season Plan whose day reached 04:00 where
+ * they are, as matching does for the others, so
  * a new day's Forecast is there by their morning: the nightly run, at 03:30
  * UTC, falls on the evening before in the Americas. Only Athletes whose
  * phone sent a time zone. One Athlete's failure is handed to `failed` and
@@ -124,9 +139,9 @@ export const askForDailyForecasts = async (
   at: Date,
   failed: (error: unknown) => void
 ): Promise<number> => {
-  const from = twoDaysBefore(at.toISOString().slice(0, 10))
-  const ahead = await connection.acrossAthletes((tx) =>
-    athletesWithGoalEventsFrom(tx, from)
+  const ahead = await unplannedWithGoalEventsFrom(
+    connection,
+    twoDaysBefore(at.toISOString().slice(0, 10))
   )
   const zones = await connection.acrossAthletes(timeZonesAcrossAthletes)
   return askEach(

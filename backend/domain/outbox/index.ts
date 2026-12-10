@@ -136,8 +136,9 @@ export const lastRecordedOf = (
 
 /**
  * Whether a message of the same type, about the same thing by `key` in its
- * payload when given, was recorded after this one and is not dead, so handling that one
- * covers this one too. Ordered by when each was recorded, since an ID made
+ * payload when given, was recorded after this one and still waits, neither
+ * handled nor dead, so handling that one covers this one too; one handled
+ * already may have read before this one's change committed. Ordered by when each was recorded, since an ID made
  * from a name says nothing of time.
  */
 export const hasLaterAbout = (
@@ -154,6 +155,7 @@ export const hasLaterAbout = (
         and ${key === undefined ? sql`true` : sql`later.payload->>${key} = own.payload->>${key}`}
         and (later.created_at, later.id) > (own.created_at, own.id)
         and later.dead_at is null
+        and not exists (select 1 from ${handledMessages} h where h.message_id = later.id)
       where own.id = ${message.id}
       limit 1
     `)

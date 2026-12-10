@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "58836475-e3b0-4e74-9911-6ccf3fb338d7",
+  "id": "00becee8-6a2a-4d97-b6f4-267d4fd793fd",
   "prevIds": [
     "fc2eaaad-b79a-4e9b-8d01-0ea48513410e"
   ],
@@ -202,7 +202,7 @@
         "schema": "planning",
         "table": "forecasts",
         "name": "forecasts_day_in_week",
-        "value": "date_trunc('week', \"day\")::date = \"week_of\"",
+        "value": "date_trunc('week', \"day\"::timestamp)::date = \"week_of\"",
         "entityType": "checks"
       }
     }

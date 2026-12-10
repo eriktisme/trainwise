@@ -90,13 +90,20 @@ describe("the Athlete's time zone", () => {
     ).toEqual([{ type: 'deliver workouts' }, { type: 'match activities' }])
   })
 
-  it('asks for matching, and the Forecasts of a Goal Event ahead, at the first hourly run after 04:00 where the Athlete is, and not for one without a zone', async () => {
+  it('asks for matching, or with no plan the Forecasts of a Goal Event ahead, at the first hourly run after 04:00 where the Athlete is, and not for one without a zone', async () => {
     const tokyo = await approvedPlanFor('user_in_tokyo')
-    await sendCommands(environment, clerk, 'user_in_tokyo', [
-      command('addGoalEvent', { ...halfMarathon(), date: inDays(60) }),
-    ])
     const unknown = await approvedPlanFor('user_zone_unknown')
+    // Matching asks for a planned Athlete's Forecasts after it, so only one with no plan is asked for them.
+    for (const userId of ['user_in_tokyo', 'user_racing_in_tokyo'])
+      await sendCommands(environment, clerk, userId, [
+        command('addGoalEvent', { ...halfMarathon(), date: inDays(60) }),
+      ])
+    const [racing] = await asOwner(
+      ownerUrl,
+      `select id from athletes.athletes where user_id = 'user_racing_in_tokyo'`
+    )
     await update('user_in_tokyo', 'Asia/Tokyo')
+    await update('user_racing_in_tokyo', 'Asia/Tokyo')
     const matchingOf = (athleteId: string) =>
       asOwner(
         ownerUrl,
@@ -112,15 +119,24 @@ describe("the Athlete's time zone", () => {
 
     await runCron(environment, HOURLY, four)
 
-    const ids = ['match-each-day', 'forecast-each-day'].map(
-      (kind) =>
-        `'${messageIdFor(`${kind}:${tokyo}:${dayIn(four, 'Asia/Tokyo')}`)}'`
-    )
-    await waitForRows(
-      ownerUrl,
-      `select 1 from outbox.messages where id in (${ids.join(', ')})`,
-      (rows) => rows.length === 2
-    )
+    const idOf = (kind: string, athleteId: string) =>
+      messageIdFor(`${kind}:${athleteId}:${dayIn(four, 'Asia/Tokyo')}`)
+    const asked = [
+      idOf('match-each-day', tokyo),
+      idOf('forecast-each-day', String(racing?.id)),
+    ]
+    const ids = [...asked, idOf('forecast-each-day', tokyo)]
+    expect(
+      (
+        await waitForRows(
+          ownerUrl,
+          `select id from outbox.messages where id in (${ids.map((id) => `'${id}'`).join(', ')})`,
+          (rows) => rows.length >= 2
+        )
+      )
+        .map(({ id }) => String(id))
+        .toSorted((a, b) => a.localeCompare(b))
+    ).toEqual(asked.toSorted((a, b) => a.localeCompare(b)))
     expect(await matchingOf(unknown)).toEqual(before)
   })
 })

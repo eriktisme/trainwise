@@ -297,7 +297,7 @@ export const forecasts = planningSchema
       }),
       check(
         'forecasts_day_in_week',
-        sql`date_trunc('week', ${table.day})::date = ${table.weekOf}`
+        sql`date_trunc('week', ${table.day}::timestamp)::date = ${table.weekOf}`
       ),
     ]
   )
