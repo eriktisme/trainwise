@@ -29,7 +29,7 @@ const capitalised = (text: string) =>
 function PartBrief({ part }: { readonly part: PartView }) {
   const tone = part.against ? 'text-caution font-semibold' : 'text-muted'
   return (
-    <View className="min-w-32 flex-1">
+    <View className="min-w-28 flex-1">
       <NativeText className="font-sans text-sm font-medium text-foreground">
         {part.name}
       </NativeText>
