@@ -118,6 +118,10 @@ export interface Season {
   readonly wellness: ProviderWellnessDay[]
 }
 
+// A source of its own, so a change to wellness never moves an Activity.
+export const wellnessRandom = (seed: string, athlete: SyntheticAthlete) =>
+  seededRandom(`${seed}:${athlete.key}:wellness`)
+
 export const simulateSeason = (
   athlete: SyntheticAthlete,
   { seed, endsOn, weeks }: SeasonOptions
@@ -139,12 +143,11 @@ export const simulateSeason = (
       if (startedAt < endsOn) season.push(activity)
     }
   }
-  // A source of its own, so a change to wellness never moves an Activity.
   const wellness = simulateWellness(athlete, season, {
     firstDay: firstMonday,
     endsOn,
     weeks,
-    random: seededRandom(`${seed}:${athlete.key}:wellness`),
+    random: wellnessRandom(seed, athlete),
   })
   return { activities: season, wellness }
 }

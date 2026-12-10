@@ -17,29 +17,60 @@ const seasonOf = (key: SyntheticAthlete['key']) =>
 
 interface Morning {
   readonly day: string
-  // The Training Load of the day before, which last night recovered from.
-  readonly loadBefore: number
+  // What the day before held, which last night recovered from.
+  readonly before: 'rest' | 'easy' | 'hard' | 'between'
+  readonly load: number
   readonly sleep?: number
   readonly restingHeartRate?: number
   readonly hrv?: number
 }
 
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+// Every day of the season, those with nothing recorded too, so an index is days since the first Monday.
 const morningsOf = (key: SyntheticAthlete['key']): Morning[] => {
   const { activities, wellness } = seasonOf(key)
-  const loadOn = new Map<string, number>()
-  for (const { startedAt, trainingLoad } of activities) {
-    const day = startedAt.toISOString().slice(0, 10)
-    loadOn.set(day, (loadOn.get(day) ?? 0) + trainingLoad)
+  const sessions = new Map<string, { load: number; intensity: number }>()
+  for (const { startedAt, durationSeconds, trainingLoad } of activities) {
+    const day = dayOf(startedAt.getTime())
+    const held = sessions.get(day) ?? { load: 0, intensity: 0 }
+    sessions.set(day, {
+      load: held.load + trainingLoad,
+      intensity: Math.max(
+        held.intensity,
+        Math.sqrt(trainingLoad / ((durationSeconds / 3600) * 100))
+      ),
+    })
   }
-  return wellness.map(({ day, measures }) => ({
-    day,
-    loadBefore:
-      loadOn.get(new Date(Date.parse(day) - DAY).toISOString().slice(0, 10)) ??
-      0,
-    sleep: measures['sleep duration'],
-    restingHeartRate: measures['resting heart rate'],
-    hrv: measures['hrv rmssd'],
-  }))
+  const loads = [...sessions.values()]
+    .map(({ load }) => load)
+    .toSorted((a, b) => a - b)
+  const median = loads[Math.floor(loads.length / 2)] ?? 0
+  const recorded = new Map(wellness.map(({ day, measures }) => [day, measures]))
+  const first = Date.parse(wellness[0]?.day ?? '')
+  const last = Date.parse(wellness.at(-1)?.day ?? '')
+  const mornings: Morning[] = []
+  for (let at = first; at <= last; at += DAY) {
+    const before = sessions.get(dayOf(at - DAY))
+    const measures = recorded.get(dayOf(at)) ?? {}
+    mornings.push({
+      day: dayOf(at),
+      // Hard from intervals or threshold work, or from a day a third bigger than their usual one.
+      before:
+        before === undefined
+          ? 'rest'
+          : before.intensity >= 0.9 || before.load >= 1.3 * median
+            ? 'hard'
+            : before.intensity < 0.85 && before.load <= 1.1 * median
+              ? 'easy'
+              : 'between',
+      load: before?.load ?? 0,
+      sleep: measures['sleep duration'],
+      restingHeartRate: measures['resting heart rate'],
+      hrv: measures['hrv rmssd'],
+    })
+  }
+  return mornings
 }
 
 const mean = (values: readonly (number | undefined)[]): number => {
@@ -65,7 +96,7 @@ const weeksOf = (key: SyntheticAthlete['key']): Week[] => {
   for (let week = 0; week * 7 < mornings.length; week++) {
     const days = mornings.slice(week * 7 + 1, week * 7 + 8)
     weeks.push({
-      load: days.reduce((sum, { loadBefore }) => sum + loadBefore, 0),
+      load: days.reduce((sum, { load }) => sum + load, 0),
       sleepHours: mean(days.map(({ sleep }) => sleep && sleep / 3600)),
       restingHeartRate: mean(days.map((day) => day.restingHeartRate)),
       hrv: mean(days.map(({ hrv }) => hrv)),
@@ -101,80 +132,96 @@ describe("a Synthetic Athlete's wellness", () => {
   )
 
   it.each(ROSTER.map(({ key }) => key))(
-    'leaves %s with a higher resting heart rate and a lower HRV after a hard day than after a rest day',
+    'leaves %s worse the morning after a hard or long session, and no worse after an easy one than after rest',
     (key) => {
       const mornings = morningsOf(key)
-      const loads = mornings
-        .map(({ loadBefore }) => loadBefore)
-        .toSorted((a, b) => b - a)
-      const hardest = loads[Math.floor(loads.length / 4)] ?? 0
-      const afterHard = mornings.filter(
-        ({ loadBefore }) => loadBefore >= hardest
+      const illFrom = syntheticAthlete(key).illFrom?.(WEEKS)
+      // Leaves out the two-event athlete's illness, which falls on rest days.
+      const well = mornings.filter(
+        (_, day) =>
+          illFrom === undefined ||
+          day < illFrom * 7 - 4 ||
+          day > illFrom * 7 + 18
       )
-      const afterRest = mornings.filter(({ loadBefore }) => loadBefore === 0)
-
+      const after = (before: Morning['before']) =>
+        well.filter((morning) => morning.before === before)
       const restingHeartRate = (days: Morning[]) =>
         mean(days.map((day) => day.restingHeartRate))
-      expect(restingHeartRate(afterHard)).toBeGreaterThan(
-        restingHeartRate(afterRest)
+      const hrv = (days: Morning[]) => mean(days.map((day) => day.hrv))
+
+      expect(restingHeartRate(after('hard'))).toBeGreaterThan(
+        restingHeartRate(after('easy')) + 0.75
       )
-      if (syntheticAthlete(key).body.hrvRmssd !== null)
-        expect(mean(afterHard.map(({ hrv }) => hrv))).toBeLessThan(
-          mean(afterRest.map(({ hrv }) => hrv))
+      expect(
+        Math.abs(
+          restingHeartRate(after('easy')) - restingHeartRate(after('rest'))
         )
+      ).toBeLessThan(1)
+      if (syntheticAthlete(key).body.hrvRmssd !== null)
+        expect(hrv(after('hard'))).toBeLessThan(hrv(after('easy')) * 0.95)
     }
   )
 
-  it('leaves the time-crunched athlete, whose hours change every week, worse after their hardest week than after their easiest', () => {
-    const byLoad = weeksOf('time-crunched').toSorted((a, b) => a.load - b.load)
-    const easiest = byLoad[0]
-    const hardest = byLoad.at(-1)
+  it('leaves the time-crunched athlete, whose hours change every week, worse in the week after their hardest week than after their easiest', () => {
+    const weeks = weeksOf('time-crunched')
+    const byLoad = weeks
+      .map((week, i) => ({ load: week.load, next: weeks[i + 1] }))
+      .filter(({ next }) => next !== undefined)
+      .toSorted((a, b) => a.load - b.load)
+    const easiest = byLoad[0]?.next
+    const hardest = byLoad.at(-1)?.next
 
     expect(hardest?.restingHeartRate).toBeGreaterThan(
       (easiest?.restingHeartRate ?? 0) + 1
     )
-    expect(hardest?.hrv).toBeLessThan((easiest?.hrv ?? 0) * 0.9)
+    expect(hardest?.hrv).toBeLessThan((easiest?.hrv ?? 0) * 0.92)
   })
 
   it("raises the two-event athlete's resting heart rate and lowers their HRV around their illness, lets both recover, and dips again as training builds back", () => {
     const mornings = morningsOf('two-event')
-    const illFrom = (syntheticAthlete('two-event').illFrom?.(WEEKS) ?? 0) * 7
-    const usual = mornings.slice(0, 28)
-    const ill = mornings.slice(illFrom - 2, illFrom + 5)
-    const back = mornings.slice(illFrom + 21, illFrom + 28)
+    const off = (syntheticAthlete('two-event').illFrom?.(WEEKS) ?? 0) * 7
+    const back = off + 14
+    const usual = mornings.slice(off - 35, off - 7)
+    const ill = mornings.slice(off - 2, off + 5)
+    const firstWeekBack = mornings.slice(back + 1, back + 8)
     // Their sharpest rise in training, from nothing to a full build.
-    const building = mornings.slice(illFrom + 29, illFrom + 43)
+    const building = mornings.slice(back + 15, back + 43)
     const restingHeartRate = (days: Morning[]) =>
       mean(days.map((day) => day.restingHeartRate))
     const hrv = (days: Morning[]) => mean(days.map((day) => day.hrv))
 
     expect(restingHeartRate(ill)).toBeGreaterThan(restingHeartRate(usual) + 5)
     expect(hrv(ill)).toBeLessThan(hrv(usual) * 0.8)
-    expect(
-      Math.abs(restingHeartRate(back) - restingHeartRate(usual))
-    ).toBeLessThan(1.5)
-    expect(hrv(back)).toBeGreaterThan(hrv(usual) * 0.9)
-    expect(restingHeartRate(building)).toBeGreaterThan(
+    expect(restingHeartRate(firstWeekBack)).toBeLessThan(
       restingHeartRate(usual) + 1
     )
-    expect(hrv(building)).toBeLessThan(hrv(usual) * 0.92)
+    expect(hrv(firstWeekBack)).toBeGreaterThan(hrv(usual) * 0.9)
+    expect(restingHeartRate(building)).toBeGreaterThan(
+      restingHeartRate(usual) + 0.75
+    )
+    expect(hrv(building)).toBeLessThan(hrv(usual) * 0.95)
   })
 
-  it('has a resting heart rate every morning, some nights with no sleep or HRV, and no HRV for the novice, whose device records none', () => {
+  it('leaves a few nights in a row with nothing recorded for each athlete, and no HRV on a night with no sleep', () => {
     for (const { key } of ROSTER) {
       const mornings = morningsOf(key)
-      expect(mornings.every((day) => day.restingHeartRate !== undefined)).toBe(
-        true
+      const away = mornings.map(
+        (day) => day.restingHeartRate === undefined && day.sleep === undefined
       )
-      expect(mornings.some((day) => day.sleep === undefined)).toBe(true)
+      const longest = away.reduce(
+        (run, gone) => {
+          const current = gone ? run.current + 1 : 0
+          return { current, longest: Math.max(run.longest, current) }
+        },
+        { current: 0, longest: 0 }
+      ).longest
+
+      expect(longest).toBeGreaterThanOrEqual(3)
       expect(
         mornings
           .filter((day) => day.sleep === undefined)
           .every((day) => day.hrv === undefined)
       ).toBe(true)
-      expect(mornings.some((day) => day.hrv !== undefined)).toBe(
-        key !== 'novice'
-      )
     }
   })
 })

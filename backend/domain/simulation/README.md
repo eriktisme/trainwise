@@ -39,20 +39,21 @@ A morning belongs to the day it is, in UTC, and the season's last one is in once
 
 They move with the training before them:
 
-- a block harder than the athlete's Fitness, with Fatigue above it, raises resting heart rate by up to a few beats and lowers HRV and sleep, and an easier week lets both come back;
-- a day harder than usual does the same, a little, for the next morning only;
+- a block harder than the athlete's Fitness, with their Fatigue of the last week above it, raises resting heart rate by up to a few beats and lowers HRV and sleep, and an easier week lets both come back;
+- a hard or long session raises the next morning's resting heart rate by 1 to 3 beats and lowers its HRV by 5 to 15%: hard from its intensity, above 85% of the Threshold, or long from being bigger than their usual training day; an easy session leaves the morning within its noise;
 - rest helps less than a hard block hurts, so time off ill never reads as fresh;
-- an illness raises resting heart rate by up to 8 beats and lowers HRV by about a third, building over the three days before the time off and fading over the two weeks after.
+- an illness raises resting heart rate by up to 8 beats and lowers HRV by about a third, building over the three days before the time off and fading over the two weeks after; they sleep up to half an hour longer, not less.
 
-Apart from training, sleep is longer on Saturday and Sunday mornings and a little shorter on Monday's, about 1 night in 16 is short by 1.5 to 3 hours, and every value has some day-to-day noise.
-On some nights the watch is not worn, so there is no sleep or HRV that morning, though there is a resting heart rate.
+Apart from training, sleep is longer on Saturday and Sunday mornings and a little shorter on Monday's, and about 1 night in 16 is short by 1.5 to 3 hours.
+Day to day, resting heart rate varies by about 1.5 beats, HRV by about 10% and sleep by about 45 minutes, each one standard deviation, and resting heart rate and HRV move against each other, as a body's do.
+On some nights the watch is not worn, so there is no sleep or HRV that morning, though there is a resting heart rate, and once a season, 4 to 10 weeks in, they are away for 3 to 5 nights with the watch left at home, so those mornings have nothing at all.
 
-| Key             | What their wellness shows                                                                                                                                                                     |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `two-event`     | The illness: resting heart rate up about 6 beats and HRV down about a quarter in the week around it, back to usual a fortnight later, then dipping again as training builds back from nothing |
-| `novice`        | No HRV ever, since their watch records none; a gentle build, so only the mornings after runs dip, most after the long run                                                                     |
-| `time-crunched` | The widest swings, following hours that change every week: a hard week after easy ones leaves resting heart rate 2 to 3 beats up and HRV down a sixth; the most nights not worn, 1 in 12      |
-| `rising`        | The same week every week, so only the mornings after the hard sessions and the long ride dip                                                                                                  |
+| Key             | What their wellness shows                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `two-event`     | The illness: resting heart rate up about 6 beats and HRV down about a quarter in the week around it, back to usual or better the first week back, then up about a beat and HRV down about 8% for weeks as training builds back from nothing; since the illness falls on rest days, their mornings after a rest day average a higher resting heart rate than those after training over the whole season |
+| `novice`        | No HRV ever, since their watch records none; a gentle build, so only the mornings after the long run stand out                                                                                                                                                                                                                                                                                         |
+| `time-crunched` | The widest swings, following hours that change every week: the week after a hard week shows resting heart rate 1 to 2 beats up and HRV down about a tenth; the most nights not worn, 1 in 12                                                                                                                                                                                                           |
+| `rising`        | The same week every week, so the mornings after the threshold run, the hard ride and the long ride dip and the rest come back                                                                                                                                                                                                                                                                          |
 
 The tables in `wellness/` show each athlete's season week by week, and `wellness.spec.ts` fails when they move.
 The numbers only need to move the right way by roughly the right amount: this tests coaching decisions, not physiology.
@@ -74,7 +75,8 @@ SYNTHETIC_ATHLETE_USERS=two-event=user_2abc,novice=user_2def
 A User who already has a real Athlete, because they signed in before, stays real, and the start fails and says so: name another User, or reset.
 The User is part of the seed, so a test account named after a first start gets a season of its own rather than the IDs the made-up User already holds.
 If any Activity of a new Synthetic Athlete's season is not recorded, because its ID is taken, the seeding fails rather than leave a part season.
-Their Wellness is written with the Activities, once, under the Provider `synthetic` and the roster key as the account, so it is never taken for Intervals.icu's; a Synthetic Athlete seeded before Wellness existed gets none until `pnpm env:reset backend`.
+Their Wellness is written with the Activities under the Provider `synthetic` and the roster key as the account, so it is never taken for Intervals.icu's.
+Each later start adds the mornings since the last one stored, up to that start's, simulated again from their stored Activities, so the app always has this morning's and the days before never change; a Synthetic Athlete seeded before Wellness existed gets none until `pnpm env:reset backend`.
 Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_id` is refused.
 
 `seedSyntheticAthletes` writes through the athletes, training and wellness contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.

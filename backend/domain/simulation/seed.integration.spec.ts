@@ -72,7 +72,6 @@ describe('seeding the Synthetic Athletes', () => {
       })
 
     const first = await seed()
-    const once = await read()
     const second = await seed()
 
     const { athlete, activities, wellness } = await read()
@@ -82,7 +81,6 @@ describe('seeding the Synthetic Athletes', () => {
     expect(activities.map((activity) => activity.id)).toEqual(
       season.activities.map((activity) => activity.id)
     )
-    expect(wellness).toEqual(once.wellness)
     expect(
       wellness.map(({ day, values }) => ({
         day,
@@ -94,6 +92,30 @@ describe('seeding the Synthetic Athletes', () => {
     expect(
       new Set(wellness.flatMap(({ values }) => values.map((v) => v.provider)))
     ).toEqual(new Set(['synthetic']))
+  })
+
+  it('adds the mornings since on a later start, and leaves the ones before as they were', async () => {
+    const users = syntheticUsers('rising=user_wellness_later')
+    const wellness = () =>
+      connection.asUser('user_wellness_later', async (user) =>
+        wellnessOf(await signIn(user), { from: '1970-01-01', to: '2999-12-31' })
+      )
+    await seed(users)
+    const before = await wellness()
+
+    await seedSyntheticAthletes({ worker: connection, jobs }, users, {
+      seed: SEED,
+      endsOn: new Date(ENDS_ON.getTime() + 3 * 24 * 60 * 60 * 1000),
+    })
+
+    const after = await wellness()
+    const last = Date.parse(before.at(-1)?.day ?? '')
+    expect(after.slice(0, before.length)).toEqual(before)
+    expect(after.slice(before.length).map(({ day }) => day)).toEqual(
+      [1, 2, 3].map((days) =>
+        new Date(last + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      )
+    )
   })
 
   it('gives each Synthetic Athlete Thresholds and Zones for running and cycling', async () => {
