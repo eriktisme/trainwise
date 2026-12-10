@@ -38,7 +38,7 @@ export interface SyntheticAthlete {
   readonly gain?: number
   /** When they can train, as the golden scenarios in domain/engine give it, so their Season Plan can be drafted. */
   readonly availability: Availability
-  /** The same as their golden scenario's, by days from its first day, except `rising`, which has none there. */
+  /** Held as many days after the day seeding starts as in their golden scenario, except `rising`, which has none there. */
   readonly goalEvents: readonly SyntheticGoalEvent[]
   readonly weekOf: (week: number, weeks: number, random: Random) => Session[]
 }
@@ -52,7 +52,7 @@ const share = (hours: number, part: number): number =>
 const twoEvent: SyntheticAthlete = {
   key: 'two-event',
   description:
-    'An early-summer 10 km race and a late-summer 180 km sportive about 10 weeks apart, on 6 to 9 hours a week, with two weeks off ill',
+    'A 10 km race and a 180 km sportive about 10 weeks apart, on 6 to 9 hours a week, with two weeks off ill',
   body: {
     thresholdPaceSecondsPerKm: 255,
     thresholdPowerWatts: 290,
@@ -75,7 +75,7 @@ const twoEvent: SyntheticAthlete = {
   },
   goalEvents: [
     {
-      name: 'Summer 10 km',
+      name: '10 km race',
       inDays: 153,
       sport: 'running',
       distanceMeters: 10_000,
@@ -85,7 +85,7 @@ const twoEvent: SyntheticAthlete = {
     },
     // Months away, for a forecast as wide as it gets.
     {
-      name: 'Late-summer sportive',
+      name: '180 km sportive',
       inDays: 223,
       sport: 'cycling',
       distanceMeters: 180_000,
@@ -230,7 +230,7 @@ const novice: SyntheticAthlete = {
 const timeCrunched: SyntheticAthlete = {
   key: 'time-crunched',
   description:
-    'Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions, towards a spring 10 km and a 100 km sportive',
+    'Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions, towards a 10 km and a 100 km sportive',
   body: {
     thresholdPaceSecondsPerKm: 300,
     thresholdPowerWatts: 240,
@@ -252,7 +252,7 @@ const timeCrunched: SyntheticAthlete = {
   },
   goalEvents: [
     {
-      name: 'Spring 10 km',
+      name: 'Local 10 km',
       inDays: 69,
       sport: 'running',
       distanceMeters: 10_000,
@@ -261,7 +261,7 @@ const timeCrunched: SyntheticAthlete = {
       stretchTarget: null,
     },
     {
-      name: 'Spring sportive',
+      name: '100 km sportive',
       inDays: 139,
       sport: 'cycling',
       distanceMeters: 100_000,
@@ -354,7 +354,7 @@ const rising: SyntheticAthlete = {
       stretchTarget: { kind: 'time', seconds: 2520 },
     },
     {
-      name: 'Summer half marathon',
+      name: 'Half marathon',
       inDays: 84,
       sport: 'running',
       distanceMeters: 21_097,

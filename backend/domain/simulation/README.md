@@ -9,16 +9,16 @@ It is the first part of the simulation laboratory the [product brief](../../../P
 
 ## The roster
 
-| Key             | Who they are                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `two-event`     | An early-summer 10 km race (A) and a late-summer 180 km sportive (B) about 10 weeks apart, on 6 to 9 hours a week, gym once, two weeks off ill |
-| `novice`        | A first half marathon on 3 to 4 hours a week, running easy days too hard                                                                       |
-| `time-crunched` | Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions, towards a spring 10 km (C) and a 100 km sportive (B)      |
-| `rising`        | A runner and rider getting 8% faster and stronger over the season, with a 10 km race (B) within the week and a half marathon (A) in 12 weeks   |
+| Key             | Who they are                                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `two-event`     | A 10 km race (A) and a 180 km sportive (B) about 10 weeks apart, on 6 to 9 hours a week, gym once, two weeks off ill                         |
+| `novice`        | A first half marathon on 3 to 4 hours a week, running easy days too hard                                                                     |
+| `time-crunched` | Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions, towards a 10 km (C) and a 100 km sportive (B)           |
+| `rising`        | A runner and rider getting 8% faster and stronger over the season, with a 10 km race (B) within the week and a half marathon (A) in 12 weeks |
 
 Their numbers and Goal Events are invented.
 Each Goal Event is held a set number of days after the day seeding starts, the same number as in the Athlete's [golden scenario](../engine/README.md#golden-scenarios), so the two stay alike.
-`rising`, which has no golden plan, holds the two that screens need most: one within the next 7 days, for race week, and another 12 weeks away; the two-event sportive, about seven months away, is the far one.
+`rising`, which has no golden plan, holds the two that screens need most: one 5 days after the start that seeds them, for race week, and another 12 weeks away; the two-event sportive, about seven months away, is the far one.
 
 ## A season
 
@@ -53,11 +53,11 @@ Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_
 `seedSyntheticAthletes` writes through the athletes and training contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
 It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
 
-When a Synthetic Athlete is first added, they also get the Goal Events of their roster entry, with their Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command.
-Each is dated from the day, in UTC, of the start that seeds it, and its ID is drawn from the seed, as an Activity's is.
-Like the season, they are seeded once and do not move on later starts; a local database seeded before they existed gets them from `pnpm env:reset backend`.
-A Goal Event the Command refuses as already past, which only a spec seeding a season that ended long ago meets, is left out.
+On every start, a Synthetic Athlete with no Goal Event on or after the start's day gets the Goal Events of their roster entry, with their Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command, and a new approved Season Plan built towards them.
+So a fresh database gets them, and so does one seeded before they existed or whose Goal Events have all passed; a Goal Event still ahead never moves.
+Each is dated from the start's day, in UTC, or from today when a spec seeds a season that ended earlier, so one is always ahead.
+Its ID comes from the User, the roster entry, its name and its date, never from the day seeding runs, so seeding again never adds a second copy.
 
-Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan starting on the day, in UTC, of the start that seeds it, through the planning context's own Commands, unless they already have one.
+Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan starting on the day, in UTC, of the start that seeds it, through the planning context's own Commands, unless they already have one and a Goal Event ahead.
 That Season Plan is built towards their Goal Events, as a real Athlete's is.
 The jobs Worker never drafts for a Synthetic Athlete, since it acts for an Athlete only through `asRealAthlete`, so seeding is how their Season Plan is made; `pnpm env:reset backend` makes a fresh one.

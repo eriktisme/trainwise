@@ -116,41 +116,90 @@ describe('seeding the Synthetic Athletes', () => {
     }
   })
 
-  it('gives each Synthetic Athlete its Goal Events and an approved Season Plan built towards them, once', async () => {
-    const users = syntheticUsers(undefined)
-    await seed(users)
-    await seed(users)
+  const goalEventsOf = (userIds: readonly string[]) =>
+    asOwner(
+      ownerUrl,
+      `select a.user_id, g.id, g.name, g.date::text as date
+       from athletes.athletes a join planning.goal_events g on g.athlete_id = a.id
+       where a.user_id = any($1) order by a.user_id, g.date, g.name`,
+      [userIds]
+    )
 
-    const plans = await asOwner(
+  const plansOf = (userIds: readonly string[]) =>
+    asOwner(
       ownerUrl,
       `select a.user_id, count(v.id)::int as versions,
               count(p.version_id)::int as approved,
               max(v.engine_input -> 'availability' ->> 'hoursPerWeek') as hours,
-              (select array_agg(g.name order by g.date) from planning.goal_events g
-                where g.athlete_id = a.id) as goal_events,
-              bool_or(v.plan -> 'phases' @> '[{"kind": "taper"}]') as tapers
+              bool_and(v.plan -> 'phases' @> '[{"kind": "taper"}]') as tapers
        from athletes.athletes a
        join planning.season_plan_versions v on v.athlete_id = a.id
        left join planning.season_plan_approvals p on p.version_id = v.id
-       where a.user_id = any($1) group by a.id, a.user_id order by a.user_id`,
-      [Object.values(users)]
+       where a.user_id = any($1) group by a.user_id order by a.user_id`,
+      [userIds]
     )
 
-    expect(plans).toEqual(
+  const DAY_MS = 24 * 60 * 60 * 1000
+  const later = (days: number) => new Date(ENDS_ON.getTime() + days * DAY_MS)
+
+  it('gives each Synthetic Athlete its Goal Events and an approved Season Plan built towards them, and nothing more a day later', async () => {
+    const users = syntheticUsers(undefined)
+    await seed(users)
+    const first = await goalEventsOf(Object.values(users))
+    await seedSyntheticAthletes({ worker: connection, jobs }, users, {
+      seed: SEED,
+      endsOn: later(1),
+    })
+
+    expect(await goalEventsOf(Object.values(users))).toEqual(first)
+    expect(first.map(({ user_id, name }) => [user_id, name])).toEqual(
       Object.entries(users)
-        .map(([key, userId]) => {
-          const athlete = syntheticAthlete(key as keyof typeof users)
-          return {
-            user_id: userId,
-            versions: 1,
-            approved: 1,
-            hours: String(athlete.availability.hoursPerWeek),
-            goal_events: athlete.goalEvents.map(({ name }) => name),
-            tapers: true,
-          }
-        })
+        .toSorted(([, a], [, b]) => (a < b ? -1 : 1))
+        .flatMap(([key, userId]) =>
+          syntheticAthlete(key as keyof typeof users).goalEvents.map(
+            ({ name }) => [userId, name]
+          )
+        )
+    )
+    expect(await plansOf(Object.values(users))).toEqual(
+      Object.entries(users)
+        .map(([key, userId]) => ({
+          user_id: userId,
+          versions: 1,
+          approved: 1,
+          hours: String(
+            syntheticAthlete(key as keyof typeof users).availability
+              .hoursPerWeek
+          ),
+          tapers: true,
+        }))
         .toSorted((a, b) => (a.user_id < b.user_id ? -1 : 1))
     )
+  })
+
+  it('gives a Synthetic Athlete whose Goal Events have all passed new ones, and a Season Plan built towards them', async () => {
+    const users = syntheticUsers(
+      'two-event=user_passed_1,novice=user_passed_2,time-crunched=user_passed_3,rising=user_passed_4'
+    )
+    await seed(users)
+    const passed = await goalEventsOf(Object.values(users))
+
+    // After the furthest Goal Event of the roster, 223 days out.
+    await seedSyntheticAthletes({ worker: connection, jobs }, users, {
+      seed: SEED,
+      endsOn: later(230),
+    })
+
+    const now = await goalEventsOf(Object.values(users))
+    const fresh = now.filter(({ id }) => !passed.some((old) => old.id === id))
+    expect(now.length).toBe(passed.length * 2)
+    expect(fresh.map(({ name }) => name).toSorted()).toEqual(
+      passed.map(({ name }) => name).toSorted()
+    )
+    for (const { date } of fresh)
+      expect(date >= later(230).toISOString().slice(0, 10)).toBe(true)
+    for (const plan of await plansOf(Object.values(users)))
+      expect(plan).toMatchObject({ versions: 2, approved: 2, tapers: true })
   })
 
   it('gives a test account named after the defaults were seeded a full season of its own', async () => {

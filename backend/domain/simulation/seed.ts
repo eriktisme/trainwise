@@ -12,6 +12,7 @@ import {
   currentSeasonPlanOf,
   draftSeasonPlan,
   type GoalEvent,
+  goalEventsOf,
 } from '@/domain/contexts/planning'
 import { type NewActivity, recordActivities } from '@/domain/contexts/training'
 import {
@@ -78,16 +79,24 @@ export const seasonFor = (
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** The roster's Goal Events, dated from the UTC day of `endsOn`, with IDs drawn from the seed so a reseed gives the same ones. */
+const dayOf = (moment: Date): string => moment.toISOString().slice(0, 10)
+
+/*
+ * The roster's Goal Events, dated from `today`. Each ID comes from the User,
+ * the roster entry, the name and the date, never from the day seeding runs,
+ * so a Goal Event keeps its ID however often seeding runs again.
+ */
 export const goalEventsFor = (
   athlete: SyntheticAthlete,
   userId: string,
-  { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
-): GoalEvent[] => {
-  const random = seededRandom(`${seed}:${userId}:${athlete.key}:goal-events`)
-  const today = Date.parse(endsOn.toISOString().slice(0, 10))
-  return athlete.goalEvents.map(({ inDays, ...event }) => {
-    const held = today + inDays * DAY_MS
+  today: string
+): GoalEvent[] =>
+  athlete.goalEvents.map(({ inDays, ...event }) => {
+    const held = Date.parse(`${today}T00:00:00Z`) + inDays * DAY_MS
+    const date = dayOf(new Date(held))
+    const random = seededRandom(
+      `${userId}:${athlete.key}:${event.name}:${date}`
+    )
     return {
       ...event,
       id: uuidv7({
@@ -96,26 +105,39 @@ export const goalEventsFor = (
           Math.floor(random() * 256)
         ),
       }),
-      date: new Date(held).toISOString().slice(0, 10),
+      date,
     }
   })
-}
 
 /*
- * Gives a Synthetic Athlete their Availability and an approved Season Plan
- * from the first day after their season, once. The jobs Worker never drafts
- * for a Synthetic Athlete, so seeding is the one way they get a plan.
+ * Gives a Synthetic Athlete their Availability, their Goal Events whenever
+ * none is ahead of `today`, and an approved Season Plan built towards them.
+ * A Goal Event still ahead never moves. The jobs Worker never drafts for a
+ * Synthetic Athlete, so seeding is the one way they get a plan.
  */
 export const draftSyntheticSeason = async (
   athlete: AthleteScope,
   synthetic: SyntheticAthlete,
-  startsOn: string
+  userId: string,
+  today: string
 ): Promise<void> => {
   if ((await availabilityOf(athlete)) === undefined)
     await setAvailability(athlete, synthetic.availability)
-  if ((await currentSeasonPlanOf(athlete)) !== null) return
+  const ahead = (await goalEventsOf(athlete)).some(({ date }) => date >= today)
+  if (!ahead)
+    for (const event of goalEventsFor(synthetic, userId, today)) {
+      const answer = await addGoalEvent(athlete, event, {
+        id: event.id,
+        createdAt: new Date(`${today}T12:00:00Z`),
+      })
+      if (answer.status === 'refused')
+        throw new Error(
+          `The ${synthetic.key} Goal Event ${event.name} was refused: ${answer.reason}.`
+        )
+    }
+  if (ahead && (await currentSeasonPlanOf(athlete)) !== null) return
   const id = uuidv7()
-  const drafted = await draftSeasonPlan(athlete, { id, startsOn })
+  const drafted = await draftSeasonPlan(athlete, { id, startsOn: today })
   const approved = await approveSeasonPlan(athlete, { id })
   if (drafted.status !== 'accepted' || approved.status !== 'accepted')
     throw new Error(`The ${synthetic.key} Season Plan was not drafted.`)
@@ -148,20 +170,6 @@ export const seedSyntheticAthletes = async (
           throw new Error(
             `Only ${recorded} of the ${athlete.key} season's ${season.length} Activities were new; their IDs are already taken.`
           )
-        for (const event of goalEventsFor(athlete, userId, options)) {
-          const answer = await addGoalEvent(added.bound, event, {
-            id: event.id,
-            createdAt: options.endsOn,
-          })
-          // A spec that seeds a season ending long ago leaves out the Goal Events already past.
-          if (
-            answer.status === 'refused' &&
-            answer.reason !== 'goal event in the past'
-          )
-            throw new Error(
-              `The ${athlete.key} Goal Event ${event.name} was refused: ${answer.reason}.`
-            )
-        }
       }
       return added.outcome === 'real athlete'
         ? { outcome: added.outcome }
@@ -178,12 +186,12 @@ export const seedSyntheticAthletes = async (
           options.endsOn
         )
       )
+      // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead.
+      const today = dayOf(
+        new Date(Math.max(options.endsOn.getTime(), Date.now()))
+      )
       await connections.worker.asUser(userId, (user) =>
-        draftSyntheticSeason(
-          user.forAthlete(athleteId),
-          athlete,
-          options.endsOn.toISOString().slice(0, 10)
-        )
+        draftSyntheticSeason(user.forAthlete(athleteId), athlete, userId, today)
       )
     }
     outcomes[athlete.key] = seeded.outcome
