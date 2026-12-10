@@ -77,12 +77,12 @@ describe("the Athlete's time zone", () => {
 
     expect(sent).toBe('Europe/Amsterdam')
     expect(await timeZoneOf(userId)).toBe('Europe/Amsterdam')
-    // Only the change asks for the watch and matching to follow the Athlete's days.
+    // Only the change asks for the watch and matching to follow the Athlete's days; matching itself then asks for the Forecasts, whenever it runs.
     expect(
       await asOwner(
         ownerUrl,
         `select m.type from outbox.messages m join athletes.athletes a on a.id = m.athlete_id
-         where a.user_id = $1 order by m.type`,
+         where a.user_id = $1 and m.type <> 'update forecasts' order by m.type`,
         [userId]
       )
     ).toEqual([{ type: 'deliver workouts' }, { type: 'match activities' }])
