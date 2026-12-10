@@ -28,6 +28,7 @@ import m0024 from './20261209193751_pain-reports/migration.sql';
 import m0025 from './20261210065516_told-notices/migration.sql';
 import m0026 from './20261210133620_activity-questions/migration.sql';
 import m0027 from './20261210134035_coach-turns/migration.sql';
+import m0028 from './20261210135046_week-reasons/migration.sql';
 
   export default {
     migrations: {
@@ -58,7 +59,8 @@ import m0027 from './20261210134035_coach-turns/migration.sql';
 "20261209193751_pain-reports": m0024,
 "20261210065516_told-notices": m0025,
 "20261210133620_activity-questions": m0026,
-"20261210134035_coach-turns": m0027
+"20261210134035_coach-turns": m0027,
+"20261210135046_week-reasons": m0028
 }
   }
   

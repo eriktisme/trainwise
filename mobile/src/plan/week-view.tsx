@@ -329,8 +329,11 @@ export function WeekView({
   watch,
   today,
   versionId,
+  notes,
 }: {
   readonly week: SeasonWeek
+  /** Why the Week holds what it does, such as a long workout left out, one sentence each. */
+  readonly notes: readonly string[]
   /** The Workouts of the Week that can still change by hand, by ID. */
   readonly changeable: ReadonlySet<string>
   /** The Version the Week comes from, which a Workout it opens names. */
@@ -420,6 +423,11 @@ export function WeekView({
           </View>
         )}
         <Text variant="caption">{describeShares(shares)}</Text>
+        {notes.map((note) => (
+          <Text key={note} testID="week-note" variant="caption">
+            {note}
+          </Text>
+        ))}
       </View>
 
       <View>

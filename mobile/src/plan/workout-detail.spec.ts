@@ -23,6 +23,7 @@ import {
   withoutPowerMeter,
   type WorkoutStep,
 } from './workout-detail'
+import { workoutTitle } from './workout'
 
 // A Version's shared steps and bands, as the API sends them once for all its Workouts.
 const VERSION: SharedSteps = {
@@ -267,6 +268,9 @@ describe('whether it is on the watch', () => {
   })
 })
 
+const strengthOf = (template: string) =>
+  workout('2026-12-16', 'strength', 45, { template })
+
 describe('why this workout', () => {
   const weeks = weeksOf([phase('build', '2026-12-14', 3)])
   const second = weeks[1]
@@ -299,6 +303,30 @@ describe('why this workout', () => {
     expect(parts[0]?.answer).toMatch(
       /^Threshold work.*hard workout.*Week 2 of 3/
     )
+  })
+
+  it('names each bodyweight Template and says what it is for, not only that it is strength', () => {
+    const unknown = whyThisWorkout(
+      strengthOf('a-newer-template'),
+      second,
+      null,
+      facts
+    )[0]?.answer
+    const templates = [
+      'bodyweight-strength',
+      'bodyweight-power',
+      'bodyweight-maintenance',
+    ]
+
+    const titles = templates.map((each) =>
+      workoutTitle(strengthOf(each), undefined)
+    )
+    const purposes = templates.map(
+      (each) => whyThisWorkout(strengthOf(each), second, null, facts)[0]?.answer
+    )
+
+    expect(new Set([...titles, 'Strength']).size).toBe(4)
+    expect(new Set([...purposes, unknown]).size).toBe(4)
   })
 
   it('says where it sits in its Phase once, and leaves out a question with no reasons', () => {

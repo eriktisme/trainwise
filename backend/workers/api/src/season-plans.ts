@@ -7,7 +7,10 @@ import type {
   SeasonPlanVersion as PhoneVersion,
   StepTargets,
 } from '@repo/contracts'
-import { Proposal as PhoneProposal } from '@repo/contracts'
+import {
+  Proposal as PhoneProposal,
+  WEEK_REASONS_FOR_PHONE,
+} from '@repo/contracts'
 
 import { log } from '@/domain/platform/log'
 
@@ -195,6 +198,7 @@ const sharedParts = () => {
   return {
     workout: (workout: Workout, id: string) =>
       workoutForPhone(workout, id, listOf, stepOf, reasonOf),
+    reason: reasonOf,
     parts: () => ({
       exerciseLists: lists,
       steps,
@@ -204,7 +208,17 @@ const sharedParts = () => {
   }
 }
 
-// Only what the screens show: the engine's input, and the reasons of each Week and Phase, stay on the server.
+const WEEK_REASONS: ReadonlySet<string> = new Set(WEEK_REASONS_FOR_PHONE)
+
+// Only what the screens show: the engine's input, and the reasons of each Phase and the other reasons of each Week, stay on the server.
+const weekReasonsForPhone = (
+  reasons: readonly Reason[],
+  reasonOf: ReasonOf
+): { reasons?: number[] } => {
+  const shown = reasons.filter(({ code }) => WEEK_REASONS.has(code))
+  return shown.length === 0 ? {} : { reasons: shown.map(reasonOf) }
+}
+
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -228,6 +242,7 @@ const versionForPhone = (
       workouts: week.workouts.map((workout) =>
         shared.workout(workout, ids[next++] ?? '')
       ),
+      ...weekReasonsForPhone(week.reasons, shared.reason),
     })),
   }))
   return {

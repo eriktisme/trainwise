@@ -376,6 +376,9 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   A phone that held Versions before it could keep Exercises forgets them as it upgrades, in the `exercise-lists` migration, since a Version never changes and the next Update would otherwise never send them again.
   The `step-targets` migration does the same for the steps and bands a Workout's screen shows, kept in `steps` and `targets`.
   It counts the time already trained that week from the Athlete's Activities.
+  Under each Sport's share it says why the Week holds what it does, from the Week's own reasons and `weekReasonLines` in `src/plan/workout-reasons.ts`: a long run or ride left out because the Week's time for it came out shorter than TrainWise plans a long one, with both times.
+  The Week's time is "about" so many minutes, because the engine counts it before it fills and trims the Week, and the note says that time goes to easy runs or rides only when the Week holds one; under 30 minutes the engine plans none.
+  The API sends a Week only the reasons in `WEEK_REASONS_FOR_PHONE` in `@repo/contracts`, which the phone must have words for or fail to type-check, and the `week-reasons` migration clears the reasons of the Versions a phone already holds, so it still opens them offline and the next Update sends them again with their Weeks' reasons.
   A day before the plan starts or after it ends says so rather than reading as rest, and once the season is over the tab says when it ended and offers to draft the next one, from `seasonPlace` in `src/plan/week.ts`.
   A Workout reads Done once an Activity matched to it, or named in the Athlete's answer, reaches the phone: each Activity keeps the `workoutId` its Match names, and each Workout of a Version carries that ID.
   It reads Missed once the server has marked it missed, from the `missed_workouts` table, and Done wins when both are true.

@@ -44,6 +44,7 @@ import {
 import { canSend, watchRows, watchSummary } from '@/plan/watch'
 import { useIntervals } from '@/providers/intervals'
 import { WeekView } from '@/plan/week-view'
+import { weekReasonLines } from '@/plan/workout-reasons'
 import {
   canChange,
   readWorkoutOptions,
@@ -295,6 +296,7 @@ function Week({
   return (
     <WeekView
       versionId={plan.id}
+      notes={weekReasonLines(week, plan.reasons ?? [])}
       changeable={
         new Set(
           week.workouts.flatMap((w) =>

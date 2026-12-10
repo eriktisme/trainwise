@@ -17,6 +17,9 @@ const TEMPLATE_NAMES: Readonly<Record<string, string>> = {
   'vo2max-ride': 'VO2max intervals',
   'strength-endurance': 'Strength',
   'strength-maintenance': 'Strength, shorter',
+  'bodyweight-strength': 'Bodyweight strength',
+  'bodyweight-power': 'Bodyweight power',
+  'bodyweight-maintenance': 'Bodyweight strength, shorter',
 }
 
 const SPORT_WORDS: Readonly<Record<string, string>> = {
@@ -74,6 +77,13 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
   'split-squat': 'Split squat',
   'calf-raise': 'Calf raise',
   plank: 'Plank',
+  'bulgarian-split-squat': 'Bulgarian split squat',
+  'single-leg-glute-bridge': 'Single-leg glute bridge',
+  'single-leg-hip-thrust': 'Single-leg hip thrust',
+  'jump-squat': 'Jump squat',
+  'push-up': 'Push-up',
+  'single-leg-calf-raise': 'Single-leg calf raise',
+  'side-plank': 'Side plank',
 }
 
 // No rest, as after the last of a circuit, says nothing.

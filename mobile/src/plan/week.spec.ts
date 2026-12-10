@@ -277,6 +277,37 @@ describe("a Week's days", () => {
     expect(days[4]?.workouts[0]?.exercises).toEqual([])
   })
 
+  it('names a bodyweight exercise as a person writes it, its hyphen kept', () => {
+    const lists: PlannedExercise[][] = [
+      ['push-up', 'single-leg-glute-bridge', 'single-leg-calf-raise'].map(
+        (exercise) => ({
+          exercise,
+          sets: 3,
+          reps: 10,
+          seconds: null,
+          eachSide: false,
+          restSeconds: 60,
+          kilograms: null,
+          repsInReserve: null,
+        })
+      ),
+    ]
+    const home = week('2026-11-30', [
+      workout('2026-12-02', 'strength', 45, {
+        template: 'bodyweight-strength',
+        exerciseList: 0,
+      }),
+    ])
+
+    const [line] =
+      daysOf(alone(home, lists), [], '2026-12-01', SEASON, NOTHING)[2]
+        ?.workouts ?? []
+
+    for (const { parts } of line?.exercises ?? [])
+      expect(parts[0]).toMatch(/^(Push-up|Single-leg )/)
+    expect(line?.title).not.toBe('Strength')
+  })
+
   it('keys each exercise line apart, even when an exercise comes twice', () => {
     const squat: PlannedExercise = {
       exercise: 'back-squat',

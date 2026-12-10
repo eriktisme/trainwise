@@ -2,8 +2,10 @@ import type { PlannedReason } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
+  minutesOf,
   missedLines,
   reasonsOfWorkout,
+  weekReasonLines,
   type WorkoutReasonFacts,
   workoutReasonLines,
 } from './workout-reasons'
@@ -194,5 +196,78 @@ describe('why a Workout is in the plan, in words', () => {
     // No room means no easy session of its own Sport is left to swap it into.
     expect(skipped('no-room', 'cycling')[0]).toMatch(/ride/)
     expect(skipped('no-room', 'cycling')[0]).not.toMatch(/run/)
+  })
+})
+
+const tooShort = (sport: string, minutes: number): PlannedReason => ({
+  code: 'long-too-short',
+  params: { sport, minutes, least: sport === 'running' ? 50 : 90 },
+})
+
+const EASY_RUN = { sport: 'running', kind: 'easy' } as const
+const EASY_RIDE = { sport: 'cycling', kind: 'easy' } as const
+
+describe('why a Week holds what it does, in words', () => {
+  it('says the long session was left out, with the time it had and the least it needs, and skips one it has no words for', () => {
+    const version = [
+      tooShort('cycling', 70),
+      { code: 'ramp-capped', params: { ceiling: 287, busiest: 261 } },
+    ]
+
+    const lines = weekReasonLines(
+      { reasons: [0, 1, 7], workouts: [EASY_RIDE] },
+      version
+    )
+
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('long ride')
+    expect(lines[0]).toContain(minutesOf(70))
+    expect(lines[0]).toContain(minutesOf(90))
+  })
+
+  it('says the time goes to easy rides when the Week holds one', () => {
+    const [line] = weekReasonLines(
+      { reasons: [0], workouts: [EASY_RUN, EASY_RIDE] },
+      [tooShort('cycling', 25)]
+    )
+
+    expect(line).toContain('easy ride')
+  })
+
+  it('never says the time goes to easy rides when the Week holds none', () => {
+    // Under 30 min the engine plans no easy ride, and an easy run is not one.
+    const [line] = weekReasonLines({ reasons: [0], workouts: [EASY_RUN] }, [
+      tooShort('cycling', 25),
+    ])
+
+    expect(line).toContain(minutesOf(25))
+    expect(line).not.toContain('easy ride')
+  })
+
+  it('never says a long session has no minutes as if that were time', () => {
+    const [line] = weekReasonLines({ reasons: [0], workouts: [EASY_RUN] }, [
+      tooShort('running', 0),
+    ])
+
+    expect(line).toContain('long run')
+    expect(line).not.toMatch(/\b0\smin/)
+  })
+
+  it('says nothing for a Week from an API older than its reasons', () => {
+    expect(
+      weekReasonLines({ workouts: [EASY_RUN] }, [tooShort('running', 40)])
+    ).toEqual([])
+  })
+})
+
+describe('why strength is the day before a long workout', () => {
+  it('says so, as a reason for its day', () => {
+    const { day } = workoutReasonLines(
+      [{ code: 'strength-before-long-session', params: {} }],
+      facts,
+      'strength'
+    )
+
+    expect(day).toHaveLength(1)
   })
 })
