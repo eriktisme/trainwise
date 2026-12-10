@@ -19,3 +19,5 @@ appId: dev.trainwise.app
           notVisible:
             id: proposal-declined
           timeout: 30000
+- assertNotVisible:
+    id: decline-proposal

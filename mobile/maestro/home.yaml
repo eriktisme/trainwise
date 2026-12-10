@@ -8,11 +8,11 @@ appId: dev.trainwise.app
     visible:
       id: home-no-plan|home-drafting|home-draft|home-today|home-rest|home-before|home-over
     timeout: 30000
-# Waits on the top of Home for an Update to have arrived, rather than on a long scroll, before looking below the fold, where a Proposal or a question waiting above Today can push the rest.
+# Waits on the top of Home for an Update to have arrived, its line reading the date then when it updated with no problem between, rather than on a long scroll, before looking below the fold, where a Proposal or a question waiting above Today can push the rest.
 - extendedWaitUntil:
     visible:
       id: last-updated
-      text: '(?i).*updated at .*'
+      text: '[^·]* · updated at .*'
     timeout: 30000
 - scrollUntilVisible:
     element:

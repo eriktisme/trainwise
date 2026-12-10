@@ -87,7 +87,7 @@ const TEST_WORKOUT_REFUSALS: Record<
   string
 > = {
   'no season plan': 'Approve a Season Plan first.',
-  'draft waiting': 'A Draft waits. Approve or decline it first.',
+  'draft waiting': 'A Draft waits. Approve it on Plan first.',
   'no run or ride': 'TrainWise found no run or ride to move to today.',
   'today outside the plan': 'Today falls outside the Season Plan.',
 }

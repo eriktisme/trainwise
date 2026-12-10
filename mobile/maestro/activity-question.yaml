@@ -18,7 +18,7 @@ appId: dev.trainwise.app
 - tapOn:
     id: plan-test-workout-today
 - tapOn: Back to Home
-# Accepted once Home's line says when it updated rather than what it is saving, with no refusal under it, such as a Draft waiting.
+# Accepted once Home's line says when it updated, after the date and with no problem or saving between, and no refusal shows under it, such as a Draft waiting.
 - scrollUntilVisible:
     element:
       id: last-updated
@@ -26,7 +26,7 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible:
       id: last-updated
-      text: '(?i).*updated at .*'
+      text: '[^·]* · updated at .*'
     timeout: 15000
 - assertNotVisible: A change was not saved
 # The Week marks today's Workout by its Sport, once the Update that sent the Command brings it.
