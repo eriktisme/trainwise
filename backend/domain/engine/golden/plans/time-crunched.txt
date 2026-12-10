@@ -1,4 +1,4 @@
-Season Plan, engine 1.14.0, from 2027-01-04
+Season Plan, engine 1.15.0, from 2027-01-04
 Trade-off: anchored-on-lower-priority(goalEvent=0193a5d0-0000-7000-8000-000000000005 priority=B)
 
 BASE 2027-01-04 to 2027-03-07, 9 weeks  [worked-back-from(goalEvent=0193a5d0-0000-7000-8000-000000000005)]

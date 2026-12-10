@@ -1,84 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
+import { checkInFor } from './check-in'
 import { formBetween } from './condition'
-import { dayNumber, dayOf } from './days'
-import type { ReadinessInput, WellnessMeasure, WellnessReading } from './inputs'
+import {
+  readinessOf as athlete,
+  readinessDayBefore as before,
+  READINESS_DAY as TODAY,
+  wellnessReading as reading,
+} from './examples'
+import { dayNumber } from './days'
+import type { CheckInInput, ReadinessInput } from './inputs'
 import { judgeReadiness } from './readiness'
-
-const TODAY = '2027-03-01'
-const before = (days: number) => dayOf(dayNumber(TODAY) - days)
-
-// Sleep about 7 hours, a resting heart rate about 50 and HRV about 65, each varying a little from day to day.
-const USUAL: Readonly<Record<WellnessMeasure, [number, number]>> = {
-  'sleep duration': [7 * 3600, 1800],
-  'resting heart rate': [50, 2],
-  'hrv rmssd': [65, 5],
-  'hrv sdnn': [80, 6],
-}
-const WAVE = [-1, -0.5, 0, 0.5, 1]
-
-const reading = (
-  back: number,
-  measure: WellnessMeasure,
-  value: number,
-  provider = 'intervals.icu'
-): WellnessReading => ({
-  day: before(back),
-  measure,
-  value,
-  provider,
-  plausible: true,
-})
-
-const history = (
-  measure: WellnessMeasure,
-  days = 42,
-  provider?: string
-): WellnessReading[] =>
-  Array.from({ length: days }, (_, i) =>
-    reading(
-      i + 1,
-      measure,
-      USUAL[measure][0] + USUAL[measure][1] * (WAVE[i % WAVE.length] ?? 0),
-      provider
-    )
-  )
-
-const MEASURED: readonly WellnessMeasure[] = [
-  'sleep duration',
-  'resting heart rate',
-  'hrv rmssd',
-]
-
-/** An Athlete with six weeks of usual days and Form; `today` sets this morning's values, the usual middle otherwise. */
-const athlete = ({
-  today = {},
-  measures = MEASURED,
-  days = 42,
-  formToday = 0,
-}: {
-  today?: Partial<Record<WellnessMeasure, number | null>>
-  measures?: readonly WellnessMeasure[]
-  days?: number
-  formToday?: number
-} = {}): ReadinessInput => ({
-  today: TODAY,
-  wellness: measures.flatMap((measure) => {
-    const value =
-      today[measure] === undefined ? USUAL[measure][0] : today[measure]
-    return [
-      ...history(measure, days),
-      ...(value === null ? [] : [reading(0, measure, value)]),
-    ]
-  }),
-  form: [
-    { day: before(1), form: formToday },
-    ...Array.from({ length: 42 }, (_, i) => ({
-      day: before(i + 2),
-      form: 5 * (WAVE[i % WAVE.length] ?? 0),
-    })),
-  ],
-})
 
 const part = (input: ReadinessInput, name: string) =>
   judgeReadiness(input).parts.find((each) => each.part === name)
@@ -257,5 +189,97 @@ describe('judging Readiness', () => {
       quality: 'today',
       position: 'below',
     })
+  })
+})
+
+// A hard Workout today, with no Interruption or pain, unless the test says otherwise.
+const today = (
+  readiness: ReadinessInput,
+  day: Partial<Omit<CheckInInput, 'readiness'>> = {}
+): CheckInInput => ({
+  readiness,
+  workouts: [{ kind: 'hard' }],
+  interruptions: [],
+  painReports: [],
+  ...day,
+})
+
+describe('asking a Check-in', () => {
+  const hrvOff = athlete({ today: { 'hrv rmssd': 58 } })
+
+  it('asks only about the part in doubt on a hard day one answer could ease', () => {
+    expect(checkInFor(today(hrvOff))?.questions).toEqual([
+      'perceived-readiness',
+    ])
+    expect(
+      judgeReadiness({
+        ...hrvOff,
+        checkIn: [{ question: 'perceived-readiness', answer: 'worse' }],
+      }).judgement
+    ).toBe('go-easier')
+  })
+
+  it('asks nothing when every part is clear, or when no answer could move the word', () => {
+    expect(checkInFor(today(athlete()))).toBeNull()
+    expect(
+      checkInFor(today(athlete({ today: { 'sleep duration': null } })))
+    ).toBeNull()
+    expect(
+      checkInFor(today(athlete({ today: { 'resting heart rate': 56 } })))
+    ).toBeNull()
+  })
+
+  it('asks nothing on a rest or easy day, a Goal Event’s day, or under a Restriction', () => {
+    expect(checkInFor(today(hrvOff, { workouts: [] }))).toBeNull()
+    expect(
+      checkInFor(today(hrvOff, { workouts: [{ kind: 'easy' }] }))
+    ).toBeNull()
+    expect(
+      checkInFor(
+        today(hrvOff, { workouts: [{ kind: 'long' }, { kind: 'goal-event' }] })
+      )
+    ).toBeNull()
+    expect(
+      checkInFor(
+        today(hrvOff, {
+          painReports: [
+            {
+              id: 'pain',
+              reportedOn: before(1),
+              area: 'knee',
+              severity: 'mild',
+              changesMovement: false,
+            },
+          ],
+        })
+      )
+    ).toBeNull()
+  })
+
+  it('never lets feeling worse decide alone, nor count twice', () => {
+    const worse = (input: ReadinessInput) =>
+      judgeReadiness({
+        ...input,
+        checkIn: [
+          { question: 'soreness', answer: 'worse' },
+          { question: 'motivation', answer: 'worse' },
+        ],
+      }).judgement
+
+    expect(worse(athlete())).toBe('ready')
+    expect(worse(hrvOff)).toBe('go-easier')
+  })
+
+  it('never lets feeling better lift what was measured', () => {
+    const easier = athlete({
+      today: { 'resting heart rate': 53, 'hrv rmssd': 58 },
+    })
+
+    expect(
+      judgeReadiness({
+        ...easier,
+        checkIn: [{ question: 'perceived-readiness', answer: 'better' }],
+      }).judgement
+    ).toBe('go-easier')
   })
 })

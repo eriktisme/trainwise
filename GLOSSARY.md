@@ -209,8 +209,9 @@ A band of intensity, set as a share of a **Threshold**, that a **Workout** targe
 _Avoid_: level, intensity band
 
 **Check-in**:
-The **Athlete**'s quick answer about how they feel, such as energy, soreness, motivation and readiness, asked only when it changes a decision.
-_Avoid_: questionnaire, survey, wellness log
+The **Athlete**'s quick answer about how they feel today against how they usually do, about energy, soreness, motivation or perceived readiness, asked at most once a day and only when the answer could move today's **Readiness**, on a day with a hard or long **Workout**.
+Each answer becomes a part of that day's **Readiness**; soreness that hurts becomes a **Pain Report**.
+_Avoid_: questionnaire, survey, wellness log, daily check
 
 **Perceived Effort**:
 How hard the **Athlete** says an **Activity** felt, from 1, very easy, to 10, the hardest they could, kept as their own view apart from what was measured.

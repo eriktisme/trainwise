@@ -210,6 +210,14 @@ describe('erasing an account', () => {
          select id, athlete_id, '{cut-short}', current_date, 'on-purpose', now() from training.activities where athlete_id = $1 limit 1`,
         [athleteId]
       )
+    // A Check-in asked and answered; check-ins.integration.spec.ts asks one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into wellness.check_ins (athlete_id, day, questions, doubts, answers, engine_version, decided_at)
+         values ($1, current_date - 1, '["energy"]', '[]', '[{"question":"energy","answer":"worse"}]', '0', now())`,
+        [athleteId]
+      )
     // A Conversation with the Coach; coach.integration.spec.ts asks it for real.
     for (const athleteId of [erased, kept])
       await asOwner(

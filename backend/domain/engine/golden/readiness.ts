@@ -2,6 +2,7 @@ import {
   formBetween,
   judgeReadiness,
   type Readiness,
+  type ReadinessInput,
   type ReadinessPart,
   type WellnessMeasure,
   type WellnessReading,
@@ -58,16 +59,26 @@ const renderDay = (readiness: Readiness): string =>
     .filter((text) => text !== '')
     .join(' | ')
 
-interface FrozenSeason {
+export interface FrozenSeason {
   readonly wellness: readonly {
     readonly day: string
     readonly measures: Partial<Record<WellnessMeasure, number>>
   }[]
   readonly loads: readonly { day: string; trainingLoad: number }[]
+  /** Each simulated session's day and the kind of Workout it stands for. */
+  readonly workouts: readonly {
+    readonly day: string
+    readonly kind: 'easy' | 'long' | 'hard' | 'strength'
+  }[]
 }
 
-// A Synthetic Athlete's Readiness on every morning of their season, as their own wellness and Training Load set it.
-const syntheticSeason = ({ wellness, loads }: FrozenSeason): string[] => {
+export const FROZEN_SEASONS = frozen as Readonly<Record<string, FrozenSeason>>
+
+/** What each morning of a Synthetic Athlete's season judges Readiness from. */
+export const readinessInputsOf = ({
+  wellness,
+  loads,
+}: FrozenSeason): ReadinessInput[] => {
   const readings: WellnessReading[] = wellness.flatMap(({ day, measures }) =>
     Object.entries(measures).map(([measure, value]) => ({
       day,
@@ -81,21 +92,23 @@ const syntheticSeason = ({ wellness, loads }: FrozenSeason): string[] => {
   const last = dayNumber(wellness.at(-1)?.day ?? '2027-01-04')
   return Array.from({ length: last - first + 1 }, (_, i) => {
     const today = first + i
-    return renderDay(
-      judgeReadiness({
-        today: dayOf(today),
-        wellness: readings.filter(({ day }) => {
-          const n = dayNumber(day)
-          return n <= today && n >= today - 42
-        }),
-        form: formBetween(loads, dayOf(today - 43), dayOf(today - 1)),
-      })
-    )
+    return {
+      today: dayOf(today),
+      wellness: readings.filter(({ day }) => {
+        const n = dayNumber(day)
+        return n <= today && n >= today - 42
+      }),
+      form: formBetween(loads, dayOf(today - 43), dayOf(today - 1)),
+    }
   })
 }
 
+// A Synthetic Athlete's Readiness on every morning of their season, as their own wellness and Training Load set it.
+const syntheticSeason = (season: FrozenSeason): string[] =>
+  readinessInputsOf(season).map((input) => renderDay(judgeReadiness(input)))
+
 /** Each Synthetic Athlete's Readiness through their season, as text, for the golden file. */
 export const renderReadinessSeasons = (): string =>
-  Object.entries(frozen as Readonly<Record<string, FrozenSeason>>)
+  Object.entries(FROZEN_SEASONS)
     .map(([key, season]) => [key, ...syntheticSeason(season)].join('\n'))
     .join('\n\n') + '\n'

@@ -8,6 +8,13 @@ export {
 } from './activities'
 export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
 export {
+  CheckIn,
+  CheckInAnswer,
+  CheckInQuestion,
+  CheckInRefusal,
+  RecordCheckIn,
+} from './check-ins'
+export {
   AskCoach,
   COACH_MESSAGE_LIMIT,
   COACH_TURNS_PER_PAGE,
@@ -142,7 +149,7 @@ export {
   ZoneChange,
 } from './thresholds'
 export { FuellingStep, MOST_RACE_WEEKS, Pacing, RaceWeek } from './race-weeks'
-export { TIME_ZONE_HEADER, UpdatePage } from './updates'
+export { FOREGROUND_PARAMETER, TIME_ZONE_HEADER, UpdatePage } from './updates'
 export {
   ChooseWorkoutOption,
   WorkoutOption,

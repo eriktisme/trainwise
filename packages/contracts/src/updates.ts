@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { Activity } from './activities'
 import { GoalEvent } from './goal-events'
 import { Availability } from './availability'
+import { CheckIn } from './check-ins'
 import { ChosenSports } from './chosen-sports'
 import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
@@ -17,6 +18,9 @@ import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
 import { ThresholdProposal, Thresholds } from './thresholds'
 import { WorkoutOptions } from './workout-options'
+
+/** The query parameter, `?foreground=1`, an Update carries only while the app is in front, so it may decide today's Check-in before the night has arrived. */
+export const FOREGROUND_PARAMETER = 'foreground'
 
 /** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
 export const TIME_ZONE_HEADER = 'Time-Zone'
@@ -122,6 +126,13 @@ export const UpdatePage = z.object({
    * other pages and from an older API.
    */
   wellness: z.array(WellnessDay).max(31).optional(),
+  /**
+   * Today's Check-in while it waits, with the Athlete's answers so far,
+   * whole on an Update's last page; null when none is asked today, and
+   * absent from other pages and from an older API, which leave what the
+   * phone has.
+   */
+  checkIn: CheckIn.nullable().optional(),
   /**
    * The Pain Reports of the last four weeks, whole on every page, so the
    * phone says what to do about new pain with the stricter rule of any

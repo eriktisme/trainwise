@@ -2,9 +2,9 @@
 
 What an Athlete's body says each morning about how they recovered: how long and how well they slept, their resting heart rate and their heart-rate variability (HRV).
 TrainWise keeps one summary per day per measure, so Readiness can set this morning against what is usual for the Athlete, as [`PRODUCT.md`](../../../../PRODUCT.md) section 7 asks.
-It keeps no raw samples, such as a night's heart-rate trace, and nothing the Athlete says about how they feel, which the Check-in asks for itself.
+It keeps no raw samples, such as a night's heart-rate trace.
 
-It also keeps each day's Readiness, the Training Engine's judgement of how ready the Athlete is to train that day, as [Readiness](#readiness) describes.
+It also keeps each day's Readiness, the Training Engine's judgement of how ready the Athlete is to train that day, as [Readiness](#readiness) describes, and each day's Check-in, the one-tap question about how the Athlete feels that TrainWise asks only when the answer could change today, as [Check-ins](#check-ins) describes.
 
 ## What is kept
 
@@ -54,7 +54,7 @@ Seeding gives each Synthetic Athlete a season of it under the Provider `syntheti
 Each morning the Athlete learns how ready they are to train today, and why: one of three words, ready, go easier or easy only, never a score, with each part set against their Usual Range, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it.
 The judgement itself is the Training Engine's `judgeReadiness`, whose rules and numbers [the engine README](../../engine/README.md#readiness) gives; this context gathers its input and keeps what it said.
 
-`readinessToday` works out today's Readiness, in the Athlete's time zone, or with none the day it is furthest east, as the plan counts today, from their Wellness of today and the 42 days before, and from Form at the end of each of the 43 days before today, which it works out with the engine's `formBetween` from 252 more days of Activities read through [`training`](../training/README.md).
+`readinessToday` works out today's Readiness, in the Athlete's time zone, or with none the day it is furthest east, as the plan counts today, from their Wellness of today and the 42 days before, their answers to today's Check-in, and from Form at the end of each of the 43 days before today, which it works out with the engine's `formBetween` from 252 more days of Activities read through [`training`](../training/README.md).
 It stores the answer in `wellness.readiness`, one row per Athlete and day, with the engine version, the input it read and a SHA-256 of that input, so a judgement can always be explained and worked out again.
 It stores again only when the hash or the engine version moved, so reading it again changes nothing, and never loads the input to tell.
 Every reader goes through `readinessToday`, which works the day out afresh before it answers; nothing reads the stored row as it is.
@@ -63,18 +63,45 @@ So two requests that cross, one of which read just before newer Wellness committ
 It runs whenever something may have moved it:
 
 - when a Provider's wellness changes what is stored, in [`providers`](../providers/README.md#wellness), so this morning's is stored the moment the night arrives;
-- on an Update's last page, which also takes in an Activity of an earlier day that arrived since, and a new day with nothing new yet;
+- on an Update's last page, which also takes in an Activity of an earlier day that arrived since, a new day with nothing new yet, and the Athlete's answers to today's Check-in;
 - and when the Coach's `condition` tool reads it.
+
+The first two also decide today's Check-in, as [Check-ins](#check-ins) describes; the Coach never does.
 
 The Update carries today's Readiness and the Wellness of the 7 days up to it, taken from what Readiness read, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
 
+## Check-ins
+
+Most mornings TrainWise asks the Athlete nothing.
+On a morning when how they feel could change what they do, such as a hard session planned while their HRV sits a little low, it asks one short question or a few, about energy, soreness, motivation or how ready they feel, each answered with a tap from a short scale against how they usually feel: worse, as usual or better, and for soreness also that it hurts.
+Whether to ask, and what, is the Training Engine's `checkInFor`, whose rules [the engine README](../../engine/README.md#asking-a-check-in) gives; this context decides when, keeps the decision and the answers, and turns the answers into parts of Readiness.
+
+- **When it is decided.** Once a day, the first time either happens: Readiness is worked out once last night's sleep is in, from [`providers`](../providers/README.md#wellness) or any Update, or the Athlete opens the app in front, an Update with `?foreground=1`, even with no night in yet.
+  The phone's background task never sends that flag, so an Update at 02:00 leaves the day open for the night.
+  A decision made with too little to judge is never kept, so the night arriving later still decides.
+  The decision reads today's Readiness before any answer, and from [`planning`](../planning/README.md) today's Workouts of the approved Season Plan, the Interruptions and the Pain Reports of the last four weeks, through `checkInDayOf`.
+- **Once.** It is kept in `wellness.check_ins`, one row per Athlete and day, with no questions when nothing is asked, so a day is decided once and asked at most once, however often Readiness is worked out, and two requests deciding at once keep the first.
+  A later night or a changed plan never asks again that day.
+- **The Update.** The Update's last page carries today's `checkIn` while it has questions, with the doubts behind them and the answers so far, and null otherwise, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+- **Answers.** The `recordCheckIn` Command gives or changes answers to the Check-in of a day, each question at most once; a question it leaves out keeps its answer, and the same answers again change nothing.
+  Each answer keeps when it was made, so with two phones the one made last wins, and an older one arriving later is skipped.
+  Each answer becomes a part of that day's Readiness the next time it is worked out, which the same Update does, so the Athlete sees their answer move it.
+- **Expiring.** A Check-in waits until the end of its day where the Athlete is.
+  An answer made before then counts when it arrives later, as from a phone offline, since a Command carries when it was made, never later than the server's clock; with no time zone from their phone it counts until the day has ended everywhere.
+  One made after is refused as `check-in expired`, a day with no questions, or another Athlete's, as `check-in not found`, and an answer to a question not asked as `question not asked`, each with a sentence the phone shows.
+  An answer made offline for a day that has passed is kept, but changes no Readiness, since only today's is worked out.
+- **It hurts.** Soreness that hurts carries a Pain Report, as `reportPain` takes one, and the API's Command registry hands it to [planning's pain rule](../planning/README.md#pain) in the same transaction, so it leads to the same Proposal as reporting pain, as an [Activity Question](../training/README.md#activity-questions)'s "it hurt" does.
+  The pain reaches the pain rule even when the Check-in no longer waits, so it is accepted then and only the answer is not kept; the row keeps the ID of the last Pain Report an answer made.
+- **Their own account.** The answers are kept apart from what was measured, as the Athlete's own view, and a closed scale, never their own words, since they may be health data.
+  No question names or asks about an illness.
+
 ## Keeping it the Athlete's own
 
-`wellness.measures`, `wellness.fetches` and `wellness.readiness` carry `athlete_id`, with the API's role holding `SELECT`, `INSERT`, and `UPDATE` of the value's own columns, `DELETE` of a measure, and `UPDATE` of a day's Readiness but never its Athlete or day, each through a policy on `athletes.current_athlete_id()`, as [the backend README](../../../README.md#the-pattern-a-new-context-copies) shows.
+`wellness.measures`, `wellness.fetches`, `wellness.readiness` and `wellness.check_ins` carry `athlete_id`, with the API's role holding `SELECT`, `INSERT`, and `UPDATE` of the value's own columns, `DELETE` of a measure, `UPDATE` of a day's Readiness but never its Athlete or day, and `UPDATE` of a Check-in's answers, Pain Report and when they were given, never what was asked, each through a policy on `athletes.current_athlete_id()`, as [the backend README](../../../README.md#the-pattern-a-new-context-copies) shows.
 No query looks across Athletes, so `trainwise_jobs` holds nothing here.
-[`athletes`' row-level security spec](../athletes/row-level-security.integration.spec.ts) checks the three tables' policies with every other schema's.
+[`athletes`' row-level security spec](../athletes/row-level-security.integration.spec.ts) checks the four tables' policies with every other schema's.
 `wellnessEraser` deletes it when the Athlete erases their account, as [erasing an account](../../erasure/README.md) describes.
 
 ## Entry points
 
-`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `hasMeasure`, `readinessToday`, `readinessLoadsWindow`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording`, `Measure`, `Loads` and `StoredReadiness`.
+`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `hasMeasure`, `readinessToday`, `readinessLoadsWindow`, `recordCheckIn`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording`, `Measure`, `Loads`, `Deciding`, `StoredReadiness`, `StoredCheckIn`, `CheckInGiven`, `CheckInRecorded` and `CheckInRefusal`.

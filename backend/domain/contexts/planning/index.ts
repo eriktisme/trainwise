@@ -1,5 +1,6 @@
 import {
   currentAthlete,
+  interruptionsOf,
   type MirroredThresholds,
   thresholdsOf,
   timeZoneOf,
@@ -12,7 +13,7 @@ import {
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
-import type { Reason, SeasonPlan } from '@/domain/engine'
+import type { CheckInInput, Reason, SeasonPlan } from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import {
@@ -61,6 +62,7 @@ import {
 } from './adapters/threshold-proposals-postgres'
 import type { PainArea, PainSeverity } from './domain/pain'
 import { forecastsOf as storedForecastsOf } from './queries/forecasts'
+import { engineWorkoutsOn } from './queries/workouts'
 import type { WorkoutChange } from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
@@ -290,6 +292,40 @@ export const recentPainReportsOf = async (athlete: AthleteScope) =>
   postgresAthletesPainReports(athlete).since(
     daysBefore(await todayOf(athlete), PAIN_HISTORY_DAYS)
   )
+
+/**
+ * What deciding a Check-in reads of the Athlete's `day` besides Readiness:
+ * the approved plan's Workouts that day, the Interruptions and the Pain
+ * Reports any Restriction of that day could come from.
+ */
+export const checkInDayOf = async (
+  athlete: AthleteScope,
+  day: string
+): Promise<Omit<CheckInInput, 'readiness'>> => ({
+  workouts: (await engineWorkoutsOn(athlete, day)).map(({ kind }) => ({
+    kind,
+  })),
+  interruptions: (await interruptionsOf(athlete)).map(
+    ({ id, type, startsOn, endsOn, restriction }) => ({
+      id,
+      type,
+      startsOn,
+      endsOn,
+      restriction,
+    })
+  ),
+  painReports: (
+    await postgresAthletesPainReports(athlete).since(
+      daysBefore(day, PAIN_HISTORY_DAYS)
+    )
+  ).map(({ id, reportedOn, area, severity, changesMovement }) => ({
+    id,
+    reportedOn,
+    area,
+    severity,
+    changesMovement,
+  })),
+})
 
 /**
  * Answers the Missed Workouts of the Week holding `day` together, in one

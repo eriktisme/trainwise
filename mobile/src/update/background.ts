@@ -1,4 +1,4 @@
-import { UpdatePage } from '@repo/contracts'
+import { FOREGROUND_PARAMETER, UpdatePage } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 import { AppState } from 'react-native'
 
@@ -61,6 +61,10 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
           ...(cursor === null ? {} : { cursor }),
           seasonPlans: held,
           coachTurns: '1',
+          // Only an Update the Athlete opened the app for may decide today's Check-in before the night is in.
+          ...(AppState.currentState === 'active'
+            ? { [FOREGROUND_PARAMETER]: '1' }
+            : {}),
         }).toString()}`,
         UpdatePage
       ),

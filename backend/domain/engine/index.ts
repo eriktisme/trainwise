@@ -48,7 +48,9 @@ export {
   formBetween,
   type LoadedDay,
 } from './condition'
+export { type CheckIn, checkInFor, type DoubtfulPart } from './check-in'
 export {
+  CHECK_IN_QUESTIONS,
   type DataQuality,
   judgeReadiness,
   type Judgement,

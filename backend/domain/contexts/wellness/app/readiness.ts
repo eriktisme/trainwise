@@ -1,4 +1,6 @@
 import {
+  type CheckInInput,
+  checkInFor,
   CONDITION_DAYS,
   ENGINE_VERSION,
   formBetween,
@@ -11,6 +13,7 @@ import {
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import type { WellnessDay } from '../domain/wellness'
+import type { CheckInStore, StoredCheckIn } from './check-ins'
 
 const DAY_MS = 86_400_000
 
@@ -54,7 +57,17 @@ export interface ReadinessPorts {
   readonly wellnessOf: (from: string, to: string) => Promise<WellnessDay[]>
   /** The Activities that started from `from` up to, not including, `until`. */
   readonly loadsBetween: (from: Date, until: Date) => Promise<Loads>
+  readonly checkIns: CheckInStore
+  /** What deciding a Check-in reads of the day besides Readiness, from planning. */
+  readonly checkInDay: (day: string) => Promise<Omit<CheckInInput, 'readiness'>>
 }
+
+/**
+ * Why Readiness is worked out, when that may decide today's Check-in: any
+ * read once the night has arrived, or the Athlete opening the app in the
+ * foreground before it has.
+ */
+export type Deciding = 'night-arrived' | 'app-opened'
 
 /** What today's Readiness needs of the Athlete's Activities: from this start to the end of today. */
 export const readinessLoadsWindow = (
@@ -90,15 +103,23 @@ export const readinessToday = async (
     now,
     timeZone,
     loads,
+    deciding,
   }: {
     readonly now: Date
     /** The Athlete's time zone; with none, the day it is furthest east, as the plan counts today. */
     readonly timeZone: string | null
     /** The Activities of `readinessLoadsWindow`, when the caller read them already. */
     readonly loads?: Loads
+    /** Absent for a reader that never decides a Check-in, such as the Coach. */
+    readonly deciding?: Deciding
   }
-): Promise<{ stored: StoredReadiness; week: WellnessDay[] }> => {
+): Promise<{
+  stored: StoredReadiness
+  week: WellnessDay[]
+  checkIn: StoredCheckIn | undefined
+}> => {
   const today = todayFor(now, timeZone)
+  const checkIn = await ports.checkIns.on(today)
   const days = await ports.wellnessOf(addDays(today, -USUAL_RANGE_DAYS), today)
   const window = readinessLoadsWindow(today)
   const activities =
@@ -125,19 +146,25 @@ export const readinessToday = async (
       addDays(today, -USUAL_RANGE_DAYS - 1),
       addDays(today, -1)
     ),
+    // The Athlete's answers are parts of Readiness too.
+    checkIn: (checkIn?.answers ?? []).map(({ question, answer }) => ({
+      question,
+      answer,
+    })),
   }
   const week = days.filter(
     ({ day }) => day > addDays(today, -WELLNESS_WEEK_DAYS)
   )
   // Built in one fixed key order above, so the same input always gives the same JSON.
   const engineInputHash = await sha256(JSON.stringify(engineInput))
+  const decided = checkIn ?? (await decideCheckIn(ports, engineInput, deciding))
   const stored = await ports.store.storedOn(today)
   if (
     stored !== undefined &&
     stored.engineVersion === ENGINE_VERSION &&
     stored.engineInputHash === engineInputHash
   )
-    return { stored, week }
+    return { stored, week, checkIn: decided }
   const worked = {
     day: today,
     engineVersion: ENGINE_VERSION,
@@ -146,5 +173,37 @@ export const readinessToday = async (
     workedOutAt: now,
   }
   await ports.store.store({ ...worked, engineInput })
-  return { stored: worked, week }
+  return { stored: worked, week, checkIn: decided }
+}
+
+/**
+ * Decides today's Check-in once and keeps it, asked or not: once last
+ * night's sleep is in, or when the Athlete opens the app before it is.
+ * Nothing is answered yet, so the input has no answers.
+ */
+const decideCheckIn = async (
+  ports: ReadinessPorts,
+  readiness: ReadinessInput,
+  deciding: Deciding | undefined
+): Promise<StoredCheckIn | undefined> => {
+  if (deciding === undefined) return undefined
+  const slept = readiness.wellness.some(
+    ({ day, measure, plausible }) =>
+      day === readiness.today && measure === 'sleep duration' && plausible
+  )
+  // Asleep or not yet synced, a background Update must not settle the day before the night is in.
+  if (deciding === 'night-arrived' && !slept) return undefined
+  // Never kept with too little to judge, so the night arriving later still decides.
+  if (judgeReadiness(readiness).judgement === null) return undefined
+  const asked = checkInFor({
+    readiness,
+    ...(await ports.checkInDay(readiness.today)),
+  })
+  return ports.checkIns.decide({
+    day: readiness.today,
+    questions: asked?.questions ?? [],
+    doubts: asked?.doubts ?? [],
+    answers: [],
+    engineVersion: ENGINE_VERSION,
+  })
 }

@@ -1,5 +1,10 @@
 import { byText, type Day, dayNumber, dayOf } from './days'
-import type { ReadinessInput, WellnessMeasure } from './inputs'
+import type {
+  CheckInAnswer,
+  CheckInQuestion,
+  ReadinessInput,
+  WellnessMeasure,
+} from './inputs'
 
 /*
  * Judges how ready the Athlete is to train today, from each part set against
@@ -20,7 +25,20 @@ export const EARLIER_DAYS = 7
 /** How many days in a row a resting heart rate or HRV off its usual range counts as held. */
 export const HELD_DAYS = 3
 
-export type ReadinessPartName = 'sleep' | 'resting-heart-rate' | 'hrv' | 'form'
+export type ReadinessPartName =
+  | 'sleep'
+  | 'resting-heart-rate'
+  | 'hrv'
+  | 'form'
+  | CheckInQuestion
+
+/** The order a Check-in's questions are asked and shown in. */
+export const CHECK_IN_QUESTIONS: readonly CheckInQuestion[] = [
+  'energy',
+  'soreness',
+  'motivation',
+  'perceived-readiness',
+]
 
 interface PartRule {
   readonly part: ReadinessPartName
@@ -103,6 +121,8 @@ export interface ReadinessPart {
   readonly history: number
   /** How many more days of values a usual range needs; 0 once there is one. */
   readonly moreDays: number
+  /** The Athlete's own answer, for a Check-in's part only. */
+  readonly answer?: CheckInAnswer
 }
 
 export type ReadinessCode =
@@ -116,6 +136,8 @@ export type ReadinessCode =
   | 'rest-if-unwell'
   /** No Wellness measured today against a usual range, so nothing is judged. */
   | 'too-little-to-judge'
+  /** The Athlete answered a Check-in's question worse than usual, or that it hurts. */
+  | 'felt-worse'
 
 export interface ReadinessReason {
   readonly code: ReadinessCode
@@ -299,6 +321,31 @@ const sourceOf = (
     : { measure: chosen.measure, provider: chosen.provider }
 }
 
+// Each answer is a part of its own, shown with the answer, judged by `judgeReadiness` as a whole.
+const answerPartsOf = (input: ReadinessInput, today: number): ReadinessPart[] =>
+  CHECK_IN_QUESTIONS.flatMap((question) => {
+    const answered = input.checkIn?.find((each) => each.question === question)
+    return answered === undefined
+      ? []
+      : [
+          {
+            part: question,
+            measure: null,
+            provider: null,
+            value: null,
+            on: dayOf(today),
+            usualRange: null,
+            position: null,
+            quality: 'today' as const,
+            history: 0,
+            moreDays: 0,
+            answer: answered.answer,
+          },
+        ]
+  })
+
+const FELT_WORSE: ReadonlySet<string> = new Set(['worse', 'it-hurts'])
+
 /** How ready the Athlete is to train today, part by part, against their own usual range. */
 export const judgeReadiness = (input: ReadinessInput): Readiness => {
   const today = dayNumber(input.today)
@@ -330,7 +377,8 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     today
   )
   const all = [...wellness, form]
-  const parts = all.map(({ part }) => part)
+  const answers = answerPartsOf(input, today)
+  const parts = [...all.map(({ part }) => part), ...answers]
   if (!wellness.some(({ part }) => part.quality === 'today'))
     return {
       day: input.today,
@@ -338,7 +386,13 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
       reasons: [{ code: 'too-little-to-judge', params: {} }],
       parts,
     }
-  const off = all.filter((judged) => judged.off).length
+  const measuredOff = all.filter((judged) => judged.off).length
+  // Feeling worse, however many answers say so, adds one part off, and only to a part measured off: it never decides alone.
+  const felt =
+    measuredOff > 0
+      ? answers.filter(({ answer }) => FELT_WORSE.has(answer ?? ''))
+      : []
+  const off = measuredOff + (felt.length > 0 ? 1 : 0)
   const far = all.filter((judged) => judged.far).length
   const held = all.some((judged) => judged.held)
   const farAlone = all.some((judged) => judged.far && judged.rule.farAlone)
@@ -353,6 +407,10 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     judgement,
     reasons: [
       ...all.flatMap(({ reasons }) => reasons),
+      ...felt.map(({ part }) => ({
+        code: 'felt-worse' as const,
+        params: { part },
+      })),
       ...(held ? [{ code: 'rest-if-unwell' as const, params: {} }] : []),
     ],
     parts,

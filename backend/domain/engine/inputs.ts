@@ -1,6 +1,6 @@
 import type { DayOfForm } from './condition'
 import type { Day, Weekday } from './days'
-import type { SeasonPlan } from './plan'
+import type { SeasonPlan, Workout } from './plan'
 
 /*
  * The engine's own inputs. Contexts map their records onto these, so the
@@ -234,4 +234,34 @@ export interface ReadinessInput {
   readonly wellness: readonly WellnessReading[]
   /** Form at the end of each of at least the 43 days before today, from `formBetween`; none before the first Activity. */
   readonly form: readonly DayOfForm[]
+  /** The Athlete's answers to today's Check-in; absent from an input stored before engine 1.15.0. */
+  readonly checkIn?: readonly CheckInAnswered[]
+}
+
+/** What a Check-in may ask, each about how the Athlete feels today. */
+export type CheckInQuestion =
+  | 'energy'
+  | 'soreness'
+  | 'motivation'
+  | 'perceived-readiness'
+
+/**
+ * An answer, set against how the Athlete usually feels; soreness may also
+ * hurt, which goes to the pain rule as a Pain Report.
+ */
+export type CheckInAnswer = 'worse' | 'usual' | 'better' | 'it-hurts'
+
+export interface CheckInAnswered {
+  readonly question: CheckInQuestion
+  readonly answer: CheckInAnswer
+}
+
+/** What deciding whether to ask a Check-in reads of today. */
+export interface CheckInInput {
+  /** What today's Readiness is judged from, before any answer. */
+  readonly readiness: ReadinessInput
+  /** Today's Workouts, of the approved Season Plan; none on a rest day. */
+  readonly workouts: readonly { readonly kind: Workout['kind'] }[]
+  readonly interruptions: readonly Interruption[]
+  readonly painReports: readonly PainReport[]
 }

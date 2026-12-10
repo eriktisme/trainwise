@@ -9,6 +9,14 @@ import {
 import type { QueryResultRow } from 'pg'
 import { v7 as uuidv7 } from 'uuid'
 
+import { setAvailability } from '@/domain/contexts/athletes'
+import {
+  addGoalEvent,
+  approveSeasonPlan,
+  draftSeasonPlan,
+} from '@/domain/contexts/planning'
+import { recordActivities } from '@/domain/contexts/training'
+import type { AthleteScope } from '@/domain/db/connection'
 import type { localClerk } from '@/tests/clerk'
 import { asOwner, waitForRows } from '@/tests/jobs'
 
@@ -124,4 +132,66 @@ export const currentVersionOf = async (
     [userId]
   )
   return row?.version_id
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** The day this many days from `day`, as YYYY-MM-DD. */
+export const daysFrom = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+/**
+ * An approved Season Plan starting on `day` whose only training day is
+ * that weekday, after four weeks of running, so `day` holds its long run.
+ */
+export const longRunOn = async (
+  athlete: AthleteScope,
+  day: string
+): Promise<void> => {
+  await setAvailability(athlete, {
+    hoursPerWeek: 6,
+    preferredDays: [
+      {
+        day:
+          (
+            [
+              'sunday',
+              'monday',
+              'tuesday',
+              'wednesday',
+              'thursday',
+              'friday',
+              'saturday',
+            ] as const
+          )[new Date(`${day}T00:00:00Z`).getUTCDay()] ?? 'monday',
+        times: ['morning', 'evening'],
+      },
+    ],
+    doubleDays: [],
+    gymAccess: false,
+  })
+  await recordActivities(
+    athlete,
+    Array.from({ length: 28 }, (_, i) => ({
+      id: uuidv7(),
+      sport: 'running' as const,
+      name: 'Run',
+      startedAt: new Date(`${daysFrom(day, -1 - i)}T07:00:00Z`),
+      durationSeconds: 2400,
+      distanceMeters: null,
+      averageHeartRate: null,
+      averagePower: null,
+      trainingLoad: 30,
+    }))
+  )
+  const plan = uuidv7()
+  await addGoalEvent(
+    athlete,
+    { ...halfMarathon(), date: daysFrom(day, 120) },
+    { id: uuidv7(), createdAt: new Date() }
+  )
+  await draftSeasonPlan(athlete, { id: plan, startsOn: day })
+  await approveSeasonPlan(athlete, { id: plan })
 }
