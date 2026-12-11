@@ -298,7 +298,8 @@ export const addFakeActivities = (
       held += 1
       // Longer than a test's patience, so a test that waits on something else fails before it ends.
       const until = Date.now() + 60_000
-      while (holdingStreams && Date.now() < until) await sleep(20)
+      const isHeld = () => holdingStreams && Date.now() < until
+      while (isHeld()) await sleep(20)
       held -= 1
     }
     if (token === undefined || !isLive(token))
