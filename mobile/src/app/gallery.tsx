@@ -70,7 +70,11 @@ import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
-import { missedLines, workoutReasonLines } from '@/plan/workout-reasons'
+import {
+  missedLines,
+  weekReasonLines,
+  workoutReasonLines,
+} from '@/plan/workout-reasons'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { useSavedConfirmation } from '@/ui/saved'
@@ -180,6 +184,29 @@ const SAMPLE_REASONS: PlannedReason[] = [
   { code: 'long-session-trimmed', params: { least: 90 } },
 ]
 const SAMPLE_FACTS = { goalEvents: [], timeOff: [], today: '2026-12-22' }
+// Why a Week holds what it does: each line the Week screen can show under its totals.
+const SAMPLE_WEEK_NOTES = [
+  ...weekReasonLines({ reasons: [0], workouts: [] }, [
+    {
+      code: 'long-too-short',
+      params: { sport: 'cycling', minutes: 0, least: 90 },
+    },
+  ]),
+  ...weekReasonLines(
+    { reasons: [0], workouts: [{ sport: 'cycling', kind: 'easy' }] },
+    [
+      {
+        code: 'long-too-short',
+        params: { sport: 'cycling', minutes: 70, least: 90 },
+      },
+    ]
+  ),
+  ...weekReasonLines({ reasons: [0, 1, 2], workouts: [] }, [
+    { code: 'strength-no-room', params: {} },
+    { code: 'strength-trimmed', params: { limit: 'load' } },
+    { code: 'strength-trimmed', params: { limit: 'hours' } },
+  ]),
+]
 const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {
   kind: 'hard',
   template: 'sweet-spot-ride',
@@ -1201,6 +1228,14 @@ export default function Gallery() {
               </Section>
             </>
           )}
+
+          <Section title="Week notes">
+            {SAMPLE_WEEK_NOTES.map((note) => (
+              <Text key={note} variant="caption">
+                {note}
+              </Text>
+            ))}
+          </Section>
 
           <Section title="Range bar">
             <RangeBar

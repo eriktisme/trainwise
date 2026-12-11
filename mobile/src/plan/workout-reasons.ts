@@ -448,6 +448,12 @@ const WEEK_WORDS: Readonly<
       ? `${left}, so that time goes to ${own?.easy ?? 'easy workout'}s.`
       : `${left}.`
   },
+  'strength-no-room': () =>
+    'No strength this week: none of your days had room for it.',
+  'strength-trimmed': (params) =>
+    text(params, 'limit') === 'hours'
+      ? 'No strength this week: it was taken out so your week fits the hours you have.'
+      : 'No strength this week: it was taken out so your week stays within its training load limit.',
 }
 
 const isWeekReason = (code: string): code is WeekReasonForPhone =>
