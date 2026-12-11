@@ -54,6 +54,7 @@ It starts no simulator, so the Maestro flows below are on you.
 2. While you work, run only the tests for what you are changing, through the package's own scripts, such as `pnpm --filter backend tests <path>` or `pnpm --filter backend tests:integration:affected`.
 3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
 4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
+   If the change alters what TrainWise does for the athlete, or what is not built yet, the root `README.md` says so under "What works today" in the same pull request.
 5. Push. The pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.
 6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
    Write it to a file and pass it with `gh pr create --body-file`, in plain paragraphs, since GitHub shows every line break.
