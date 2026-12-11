@@ -3,6 +3,7 @@ import { availableParallelism, loadavg } from 'node:os'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
+import { checkSeason } from './checks'
 import { POLICIES } from './policy'
 import { renderSeason } from './report'
 import { fastForward, type Simulation } from './run'
@@ -102,6 +103,25 @@ describe('a fast-forwarded season', () => {
       expect(missed.filter((each) => done.has(each))).toEqual([])
     }
   )
+
+  it('keeps every coaching rule in every season, but for the breach found when the checks were written', () => {
+    const broken = Object.fromEntries(
+      ROSTER.map(({ key }) => [
+        key,
+        checkSeason(seasonOf(key).run).rules.flatMap(({ rule, breaches }) =>
+          breaches.length === 0 ? [] : [rule]
+        ),
+      ])
+    )
+
+    // #255: a redraft on approving rising's first Proposal plans a fourth loading Week in a row.
+    expect(broken).toEqual({
+      'two-event': [],
+      novice: [],
+      'time-crunched': [],
+      rising: ['recovery-week'],
+    })
+  })
 
   it('gives the same report for the same seed, byte for byte, and another for another seed', async () => {
     const rising = syntheticAthlete('rising')
