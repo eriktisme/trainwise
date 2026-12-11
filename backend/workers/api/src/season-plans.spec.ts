@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 
-import { SeasonPlans } from '@repo/contracts'
+import { SeasonPlans, WEEK_REASONS_FOR_PHONE } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -232,7 +232,7 @@ describe('the Season Plan an Update carries', () => {
     }
   )
 
-  it('carries a Week whose long session was left out as too short, and none of its load limits', () => {
+  it('carries why a Week left out its long session or its strength, and none of its load limits', () => {
     const version = versionOf('chosen-sports', CURRENT)
     const { current } = seasonPlansForPhone(
       { current: { ...version, approvedAt: new Date() }, draft: null },
@@ -247,7 +247,9 @@ describe('the Season Plan an Update carries', () => {
     expect(sent).toEqual(
       version.plan.phases.flatMap((phase) =>
         phase.weeks.flatMap((week) =>
-          week.reasons.filter(({ code }) => code === 'long-too-short')
+          week.reasons.filter(({ code }) =>
+            (WEEK_REASONS_FOR_PHONE as readonly string[]).includes(code)
+          )
         )
       )
     )
@@ -255,6 +257,7 @@ describe('the Season Plan an Update carries', () => {
       code: 'long-too-short',
       params: expect.objectContaining({ sport: expect.any(String) }),
     })
+    expect(sent).toContainEqual({ code: 'strength-no-room', params: {} })
   })
 
   it('leaves out the reasons of a Workout an engine before 1.5.0 planned, whose Goal Event reason carried its name', () => {
