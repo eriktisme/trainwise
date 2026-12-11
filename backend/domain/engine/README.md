@@ -701,7 +701,7 @@ All of them are unit tests, with no database.
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.
-  Each has 5 seconds of CPU time, as `process.cpuUsage` counts it, rather than a wall-clock timeout, so a slower engine fails them and a busy machine does not.
+  Each has 5 seconds of CPU time, as `process.threadCpuUsage` counts it, rather than a wall-clock timeout, so a slower engine fails them and a busy machine does not.
   For a wider search now and then, run them with `ENGINE_SEED=random`, or a seed a failure printed, such as `ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts`.
 
 - `purity.spec.ts` checks that the engine's own files import only each other and read no clock, randomness, network or environment.
