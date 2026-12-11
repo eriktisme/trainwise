@@ -24,7 +24,7 @@ import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
-import { COMMAND_ACCEPTS, COMMAND_APPLIES } from './commands'
+import { COMMAND_ACCEPTS, COMMAND_APPLIES, COMMAND_DISCARDS } from './commands'
 import { type AnyApplies, rebuild } from './replay'
 
 type Failure = Extract<ApiResult<unknown>, { ok: false }>
@@ -104,6 +104,7 @@ const storeAnswers = (
         .select({ name: schema.outbox.name, payload: schema.outbox.payload })
         .from(schema.outbox)
         .where(inArray(schema.outbox.id, accepted))
+        .orderBy(asc(schema.outbox.position))
         .all())
         accepts[row.name]?.(tx, row.payload as never)
     }
@@ -190,18 +191,22 @@ export const dismissRefused = (db: PhoneDatabase, id: string): void => {
 export const discardStuck = (
   db: PhoneDatabase,
   id: string,
-  applies: AnyApplies = COMMAND_APPLIES
+  applies: AnyApplies = COMMAND_APPLIES,
+  discards: AnyApplies = COMMAND_DISCARDS
 ): void => {
   db.transaction((tx) => {
-    tx.delete(schema.outbox)
-      .where(
-        and(
-          eq(schema.outbox.id, id),
-          eq(schema.outbox.status, 'waiting'),
-          gte(schema.outbox.failures, STUCK_AFTER)
-        )
-      )
-      .run()
+    const stuck = and(
+      eq(schema.outbox.id, id),
+      eq(schema.outbox.status, 'waiting'),
+      gte(schema.outbox.failures, STUCK_AFTER)
+    )
+    const row = tx
+      .select({ name: schema.outbox.name, payload: schema.outbox.payload })
+      .from(schema.outbox)
+      .where(stuck)
+      .get()
+    if (row !== undefined) discards[row.name]?.(tx, row.payload as never)
+    tx.delete(schema.outbox).where(stuck).run()
     rebuild(tx, applies)
   })
 }

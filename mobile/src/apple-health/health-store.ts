@@ -3,7 +3,7 @@ import {
   clearBackgroundTypes,
   configureBackgroundTypes,
   isHealthDataAvailable,
-  isProtectedDataAvailable,
+  isProtectedDataAvailableAsync,
   queryCategorySamples,
   queryQuantitySamples,
   requestAuthorization,
@@ -60,12 +60,13 @@ export const stopWakingForHealth = async (): Promise<void> => {
 }
 
 /** Whether Apple Health can be read now: iOS seals it while the phone is locked. */
-export const healthReadable = (): boolean => isProtectedDataAvailable()
+export const healthReadable = (): Promise<boolean> =>
+  isProtectedDataAvailableAsync()
 
 /** Whether a failed read only met Apple Health sealed, as on a locked phone, which the next read gets past. */
-export const sealed = (error: unknown): boolean =>
-  !isProtectedDataAvailable() ||
-  (error instanceof Error && /inaccessible/i.test(error.message))
+export const sealed = async (error: unknown): Promise<boolean> =>
+  (error instanceof Error && /inaccessible/i.test(error.message)) ||
+  !(await isProtectedDataAvailableAsync())
 
 /** Calls `changed` whenever Apple Health has new samples of a kind, including those that woke the app. */
 export const watchHealth = (changed: () => void): (() => void) => {

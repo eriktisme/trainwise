@@ -751,8 +751,9 @@ export const appleHealth = sqliteTable(
 )
 
 /**
- * Each daily summary of Apple Health the phone last saved to send as
- * `recordWellness`, so only a new or changed one is sent again.
+ * Each daily summary of Apple Health TrainWise accepted, or the Athlete gave
+ * up sending as a stuck change, so only a new or changed one is sent again;
+ * the screen counts only the accepted ones as received.
  */
 export const appleHealthSent = sqliteTable(
   'apple_health_sent',
@@ -760,6 +761,7 @@ export const appleHealthSent = sqliteTable(
     day: text('day').notNull(),
     measure: text('measure').$type<PhoneMeasure>().notNull(),
     value: real('value').notNull(),
+    accepted: integer('accepted', { mode: 'boolean' }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.day, table.measure] })]
 )

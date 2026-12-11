@@ -20,13 +20,10 @@ import {
   wakeForHealth,
   watchHealth,
 } from './health-store'
-import { saveSummaries } from './sending'
+import { type LastRead, readDue, saveSummaries } from './sending'
 import { HEALTH_DAYS, readFrom, summarise } from './summaries'
 
 const ROW = 1
-
-// The Import's Updates come every few seconds; Apple Health need not be read that often.
-const READ_AT_MOST_EVERY_MS = 30_000
 
 export type AppleHealthState =
   | { readonly status: 'unavailable' }
@@ -54,7 +51,11 @@ const readReceived = (
   db: Database
 ): Partial<Record<PhoneMeasure, Received>> => {
   const newest: Partial<Record<PhoneMeasure, Received>> = {}
-  for (const { day, measure, value } of db.select().from(appleHealthSent).all())
+  for (const { day, measure, value } of db
+    .select()
+    .from(appleHealthSent)
+    .where(eq(appleHealthSent.accepted, true))
+    .all())
     if ((newest[measure]?.day ?? '') < day) newest[measure] = { day, value }
   return newest
 }
@@ -78,7 +79,7 @@ export const useAppleHealth = () => ({
   sending: useLiveQuery(readSending, SENDING_TABLES),
 })
 
-const lastRead = new WeakMap<Database, number>()
+const lastRead = new WeakMap<Database, LastRead>()
 const changed = new WeakSet<Database>()
 const listeners = new WeakMap<Database, () => void>()
 const unwatch = new WeakMap<Database, () => void>()
@@ -86,30 +87,33 @@ const unwatch = new WeakMap<Database, () => void>()
 /**
  * Reads the last 43 days of Apple Health and saves what is new or changed
  * as `recordWellness` Commands, which the outbox sends. Does nothing while it
- * is off, while the phone is locked, and at most every half a minute unless
- * Apple Health said it changed. `opened` says the Athlete opened the app for
- * this read, so the night they woke from is over.
+ * is off, while the phone is locked, or when `readDue` says it is not due.
+ * `opened` says the Athlete opened the app for this read, so the night they
+ * woke from is over.
  */
 export const readAppleHealth = async (
   db: Database,
   { opened }: { readonly opened: boolean }
 ): Promise<void> => {
-  if (!healthAvailable() || !isOn(db) || !healthReadable()) return
+  if (!healthAvailable() || !isOn(db) || !(await healthReadable())) return
   const now = new Date()
-  const last = lastRead.get(db)
+  const wasChanged = changed.has(db)
   if (
-    !changed.has(db) &&
-    last !== undefined &&
-    now.getTime() - last < READ_AT_MOST_EVERY_MS
+    !readDue({
+      last: lastRead.get(db),
+      now: now.getTime(),
+      changed: wasChanged,
+      opened,
+    })
   )
     return
-  lastRead.set(db, now.getTime())
-  const wasChanged = changed.delete(db)
+  lastRead.set(db, { at: now.getTime(), opened })
+  changed.delete(db)
   let samples
   try {
     samples = await readHealth(readFrom(now), now)
   } catch (error) {
-    if (!sealed(error)) throw error
+    if (!(await sealed(error))) throw error
     // Locked meanwhile: not now, and the next read tries again.
     lastRead.delete(db)
     if (wasChanged) changed.add(db)

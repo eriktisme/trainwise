@@ -7,7 +7,7 @@ import type {
 } from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
-import { rememberAccepted } from '@/apple-health/accepted'
+import { rememberAccepted, rememberDiscarded } from '@/apple-health/accepted'
 import * as schema from '@/db/schema'
 import { readCoachSettings } from '@/notifications/coach-settings'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
@@ -27,7 +27,7 @@ import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
 import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
 import type { PhoneDatabase } from '@/update/update'
 
-import type { AnyApplies, Applies } from './replay'
+import type { Applies } from './replay'
 
 const AVAILABILITY_ID = 1
 
@@ -175,6 +175,15 @@ export const COMMAND_APPLIES = {
  * same transaction as the answer, for what no Update brings back. A refused
  * one records nothing, so it is sent again once the Athlete dismisses it.
  */
-export const COMMAND_ACCEPTS: AnyApplies = {
+export const COMMAND_ACCEPTS = {
   recordWellness: rememberAccepted,
-}
+} satisfies Partial<Applies>
+
+/**
+ * What a Command records on the phone when the Athlete discards it as stuck,
+ * in the same transaction, so what the phone makes again on its own, such as
+ * Apple Health's summaries, does not wedge the outbox again.
+ */
+export const COMMAND_DISCARDS = {
+  recordWellness: rememberDiscarded,
+} satisfies Partial<Applies>

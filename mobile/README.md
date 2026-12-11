@@ -228,6 +228,7 @@ iOS decides when that happens, so a night can arrive later than the Athlete wake
 iOS keeps asking to wake the app after it closes, so signing out or erasing the account, which closes the person's database, stops it, and no one's Health data reaches another person's account.
 Apple Health is sealed while the phone is locked, so a read then does nothing, says nothing, and the next one catches up.
 Reading at most every 30 seconds, unless Apple Health said it changed, keeps the Import's Updates every few seconds from reading it each time.
+The Athlete opening the app reads it whatever the last read in the background was, since that read may have held back the night they woke from.
 
 `summarise` in `src/apple-health/summaries.ts` works out each day's value:
 
@@ -246,10 +247,12 @@ Each value belongs to the local day where it was recorded, from the time zone Ap
 A long history goes in Commands of at most `WELLNESS_BATCH_LIMIT` values, oldest day first.
 `apple_health_sent` holds each value TrainWise accepted, written by `COMMAND_ACCEPTS` in `src/outbox/commands.ts` in the same transaction as the answer, since no Update brings it back.
 A value still in the outbox counts as known too, so a read never sends it twice; a refused one counts until the Athlete dismisses it, and is then sent again.
+One the Athlete discards as stuck is kept there, not as accepted, so it is not sent again until it changes, and the screen never counts it as received.
 A day is never later than today on the phone, so TrainWise never refuses it as a day not yet begun.
 
 The library is `@kingstinct/react-native-healthkit`, set up through its config plugin in `app.config.ts` with the words iOS shows when it asks.
 Background delivery needs an entitlement of its own, which a free Apple ID's Personal Team may not sign, so it is on only in a build made with `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY=1`, for a paid Apple Developer team.
+An EAS build reads it as an EAS environment variable, which must be set there for that build, since `mobile/.env` never reaches EAS.
 Without it, the app reads Apple Health when it opens and when the system wakes it for an Update, and never asks iOS for background delivery.
 A simulator has the Health app, so add sample sleep, resting heart rate and HRV there to try it.
 
@@ -917,6 +920,10 @@ When TrainWise answers fewer Commands than were sent, one of them failed with an
 Each failed send, but not having no signal, counts against the first waiting Command, since it holds the rest back.
 After 5, or at once when TrainWise rejects the request, `ChangesNotice` shows it as "A change could not be sent", in place of the count waiting, saying how many changes wait behind it, with Discard to let them go.
 
+A Command can also record something on the phone that no Update brings back.
+`COMMAND_ACCEPTS` in `src/outbox/commands.ts` runs once TrainWise accepts it, in the same transaction as the answer, and `COMMAND_DISCARDS` once the Athlete discards it as stuck, in the same transaction as the discard.
+`recordWellness` uses both, so the phone knows which of Apple Health's summaries TrainWise has, and never makes a discarded one again until it changes, which would wedge the outbox again.
+
 The outbox is a table in the phone database, so it survives the app closing, the phone restarting and an app update, whose migrations keep its rows.
 
 #### What screens show
@@ -945,6 +952,8 @@ For #23, #24 and every screen after them, once the API has the Command, as [the 
      payload: { id: newId(), name, on, priority },
    })
    ```
+
+4. **Optional, what it records once accepted or discarded**, in `COMMAND_ACCEPTS` and `COMMAND_DISCARDS` in `src/outbox/commands.ts`, only when the phone must remember something no Update brings back, as `recordWellness` does.
 
 `newId` makes a UUIDv7 from the phone's secure random source, for any record a Command creates; `saveChange` makes the Command's own ID.
 A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, asks for a Proposal with `draftTestProposal`, and moves the next run or ride, or the next hard or long one, to today with `planTestWorkoutToday`, both local-only too.

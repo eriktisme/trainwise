@@ -7,6 +7,36 @@ import type { PhoneDatabase } from '@/update/update'
 
 import type { Summary } from './summaries'
 
+// The Import's Updates come every few seconds; Apple Health need not be read that often.
+const READ_AT_MOST_EVERY_MS = 30_000
+
+/** When Apple Health was last read, and whether the Athlete had opened the app for it. */
+export interface LastRead {
+  readonly at: number
+  readonly opened: boolean
+}
+
+/**
+ * Whether Apple Health is due a read: at most every half a minute, unless it
+ * said it changed, or the Athlete has just opened the app after a read made
+ * in the background, which may have held back the night they woke from.
+ */
+export const readDue = ({
+  last,
+  now,
+  changed,
+  opened,
+}: {
+  readonly last: LastRead | undefined
+  readonly now: number
+  readonly changed: boolean
+  readonly opened: boolean
+}): boolean =>
+  last === undefined ||
+  changed ||
+  (opened && !last.opened) ||
+  now - last.at >= READ_AT_MOST_EVERY_MS
+
 const keyOf = ({ day, measure }: Pick<Summary, 'day' | 'measure'>) =>
   `${day} ${measure}`
 

@@ -53,6 +53,24 @@ export const readFrom = (now: Date): Date => {
   return from
 }
 
+const formats = new Map<string, Intl.DateTimeFormat>()
+
+// One per zone, since making one is slow and a read files thousands of samples.
+const formatIn = (timeZone: string): Intl.DateTimeFormat => {
+  const known = formats.get(timeZone)
+  if (known !== undefined) return known
+  const format = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  })
+  formats.set(timeZone, format)
+  return format
+}
+
 /** The local day and hour of `at` where it was recorded, or where the phone is when Apple Health does not say. */
 const localOf = (
   at: Date,
@@ -61,14 +79,7 @@ const localOf = (
   if (timeZone !== undefined)
     try {
       const parts = Object.fromEntries(
-        new Intl.DateTimeFormat('en-CA', {
-          timeZone,
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          hourCycle: 'h23',
-        })
+        formatIn(timeZone)
           .formatToParts(at)
           .map(({ type, value }) => [type, value])
       )

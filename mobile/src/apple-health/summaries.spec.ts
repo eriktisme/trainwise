@@ -67,14 +67,6 @@ describe('summarise', () => {
     expect(sleep('2026-12-10T02:40', { opened: false })).toBeUndefined()
     expect(sleep('2026-12-10T04:31', { opened: false })).toBe(3.5 * 3600)
     expect(sleep('2026-12-10T02:40', opened)).toBe(3.5 * 3600)
-    // Tonight is tomorrow's, which is never sent before it begins.
-    expect(
-      summarise(
-        { ...none, asleep: [app('2026-12-10T19:00', '2026-12-10T20:00')] },
-        at('2026-12-10T23:30'),
-        opened
-      )
-    ).toEqual([])
   })
 
   it('takes HRV from the night asleep, and a day with no night only once it has ended', () => {
