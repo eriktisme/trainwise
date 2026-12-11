@@ -55,14 +55,17 @@ Apple Health can be read only on the phone, so the app works out one summary per
 - **Kept beside Intervals.icu's.** Each value is a row of `wellness.measures` under its own Provider, with `phone` as its account, since Apple Health has no account TrainWise can see.
   A day and measure sent again replace only the phone's own value, and leave the row as it was when the value is the same; Intervals.icu's row of that day is never touched.
   The outbox sends a phone's Commands in the order they were made, so a newer summary is never overwritten by an older one from the same phone.
-- **Refused whole.** The phone works these values out itself, so unlike a Provider's answer, which is kept and marked, a value no body produces means the batch is wrong: it is refused as `implausible wellness` and none of it is kept.
-  More than `WELLNESS_BATCH_LIMIT` values, 150, three measures of the 43 days Readiness reads with room, is refused as `too much wellness`, so the phone sends a long history in several.
+- **As sent.** A value no body produces is kept with `plausible` false, as a Provider's is, and the rest of its batch is kept too, so one bad night never costs the phone the others.
+- **Refused.** A day after the Athlete's today, where they are, or with no time zone from their phone, the day it is furthest east, means the phone's clock or its sums are wrong, so the batch is refused as `wellness in the future` and none of it is kept.
+  More than `WELLNESS_BATCH_LIMIT` values, 150, three measures of the 43 days Readiness reads with room, is refused as `invalid payload`, so the phone sends a long history in several.
 - **Readiness.** The Update the phone asks for after sending takes it in, as it does any Wellness, so nothing more runs when it arrives.
 
 Which source Readiness reads, and when the two disagree, is the Training Engine's, as [the engine README](../../engine/README.md#readiness) gives:
 
-- **Intervals.icu wins.** Where both hold a day, Readiness reads Intervals.icu's value, and Apple Health's only where Intervals.icu has none, since section 11 trusts Intervals.icu most and Garmin's data reaching it directly is more complete.
+- **Intervals.icu wins.** When both have this morning, Readiness reads Intervals.icu's, since section 11 trusts Intervals.icu most and Garmin's data reaching it directly is more complete.
   The Athlete cannot choose for now.
+- **Each source its own Usual Range.** A value is judged only against a Usual Range made of its own Provider's days, so a morning only the phone has yet is judged against the phone's range, or reads `short-history` while the phone has fewer than 14 days.
+  Two devices often differ steadily, such as a watch that reads every night 50 minutes shorter, so a mixed range would read a usual morning as off.
   Each part says which Provider its value came from.
 - **A real disagreement is flagged.** When the other source's value of the same day sits more than an hour of sleep or more than 5 beats a minute away, the part carries it as its `disagreement`, a data quality note the app can show, rather than silently choosing.
   A smaller difference is two devices measuring the same night a little differently, and says nothing.

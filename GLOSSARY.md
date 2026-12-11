@@ -230,8 +230,13 @@ How a **Goal Event** will likely go is its **Forecast**, not its **Readiness**.
 _Avoid_: form, recovery score, readiness score
 
 **Usual Range**:
-What is normal for this **Athlete** for one part of **Readiness**, such as their resting heart rate, worked out from their own recent days rather than from other people's.
+What is normal for this **Athlete** for one part of **Readiness**, such as their resting heart rate, worked out from their own recent days rather than from other people's, from one **Provider** only.
 _Avoid_: baseline, normal range, norm
+
+**Disagreement**:
+Two **Providers**' values of the same **Wellness** measure and day that sit too far apart to be two devices measuring the same night a little differently, such as nights more than an hour apart or resting heart rates more than 5 beats apart.
+**Readiness** still reads the first **Provider**'s value and says the other's beside it, rather than silently choosing.
+_Avoid_: conflict, mismatch, discrepancy
 
 ## Coaching
 

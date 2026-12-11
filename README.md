@@ -34,7 +34,7 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
-It also accepts Wellness the phone reads from Apple Health, using it on days Intervals.icu has none and flagging a night where the two truly disagree, though the app does not read Apple Health yet.
+It also accepts Wellness the phone reads from Apple Health, using it on mornings Intervals.icu has none yet, each source against its own Usual Range, and flagging a night's sleep or a resting heart rate where the two truly disagree, though the app does not read Apple Health yet.
 Readiness shows on the phone at Stage 4.
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
