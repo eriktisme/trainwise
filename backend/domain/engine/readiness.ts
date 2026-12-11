@@ -297,9 +297,10 @@ const judgePart = (
 /**
  * The Provider and measure a part reads, so its values and Usual Range come
  * from one source: the one with the newest plausible value; on the same day
- * Intervals.icu first, as the product brief trusts it most, then the one with
- * a Usual Range, the most history, the preferred measure, and the Provider's
- * name last, only so the choice never depends on the input's order.
+ * the one with a Usual Range, so Readiness never goes blank while a source
+ * can judge, then Intervals.icu, as the product brief trusts it most, then
+ * the most history, the preferred measure, and the Provider's name last,
+ * only so the choice never depends on the input's order.
  */
 const sourceOf = (
   readings: ReadinessInput['wellness'],
@@ -336,8 +337,8 @@ const sourceOf = (
   const [chosen] = [...sources.values()].toSorted(
     (a, b) =>
       b.newest - a.newest ||
-      first(b.provider) - first(a.provider) ||
       ranged(b.history) - ranged(a.history) ||
+      first(b.provider) - first(a.provider) ||
       b.history - a.history ||
       measures.indexOf(a.measure) - measures.indexOf(b.measure) ||
       byText(a.provider, b.provider)

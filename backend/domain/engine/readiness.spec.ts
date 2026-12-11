@@ -223,6 +223,30 @@ describe('judging Readiness', () => {
     })
   })
 
+  it('reads the source that can judge when Intervals.icu has too few days', () => {
+    const phone = athlete().wellness.map((each) => ({
+      ...each,
+      provider: 'apple health',
+    }))
+    const recent = athlete({ days: 5 }).wellness
+
+    const readiness = judgeReadiness({
+      ...athlete(),
+      wellness: [...phone, ...recent],
+    })
+
+    expect(readiness.judgement).not.toBeNull()
+    expect(
+      readiness.parts
+        .slice(0, 3)
+        .map(({ provider, quality }) => [provider, quality])
+    ).toEqual([
+      ['apple health', 'today'],
+      ['apple health', 'today'],
+      ['apple health', 'today'],
+    ])
+  })
+
   it('flags two sources of one morning that truly disagree, but not a small difference or two kinds of HRV', () => {
     const phone = (measure: WellnessMeasure, value: number) =>
       reading(0, measure, value, 'apple health')

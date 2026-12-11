@@ -56,13 +56,14 @@ Apple Health can be read only on the phone, so the app works out one summary per
   A day and measure sent again replace only the phone's own value, and leave the row as it was when the value is the same; Intervals.icu's row of that day is never touched.
   The outbox sends a phone's Commands in the order they were made, so a newer summary is never overwritten by an older one from the same phone.
 - **As sent.** A value no body produces is kept with `plausible` false, as a Provider's is, and the rest of its batch is kept too, so one bad night never costs the phone the others.
-- **Refused.** A day after the Athlete's today, where they are, or with no time zone from their phone, the day it is furthest east, means the phone's clock or its sums are wrong, so the batch is refused as `wellness in the future` and none of it is kept.
+- **Refused.** A day that has not begun anywhere yet, after the day it is furthest east, means the phone's clock or its sums are wrong, so the batch is refused as `wellness in the future` and none of it is kept.
+  It never reads the Athlete's stored time zone, which an Update moves only later, so a traveller whose phone sends before its first Update abroad is never refused.
   More than `WELLNESS_BATCH_LIMIT` values, 150, three measures of the 43 days Readiness reads with room, is refused as `invalid payload`, so the phone sends a long history in several.
 - **Readiness.** The Update the phone asks for after sending takes it in, as it does any Wellness, so nothing more runs when it arrives.
 
 Which source Readiness reads, and when the two disagree, is the Training Engine's, as [the engine README](../../engine/README.md#readiness) gives:
 
-- **Intervals.icu wins.** When both have this morning, Readiness reads Intervals.icu's, since section 11 trusts Intervals.icu most and Garmin's data reaching it directly is more complete.
+- **The source that can judge.** When both have this morning, Readiness reads the one with a Usual Range, so it never goes blank while a source can judge, and when both can, Intervals.icu's, since section 11 trusts Intervals.icu most and Garmin's data reaching it directly is more complete.
   The Athlete cannot choose for now.
 - **Each source its own Usual Range.** A value is judged only against a Usual Range made of its own Provider's days, so a morning only the phone has yet is judged against the phone's range, or reads `short-history` while the phone has fewer than 14 days.
   Two devices often differ steadily, such as a watch that reads every night 50 minutes shorter, so a mixed range would read a usual morning as off.

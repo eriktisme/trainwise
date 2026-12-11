@@ -230,7 +230,7 @@ How a **Goal Event** will likely go is its **Forecast**, not its **Readiness**.
 _Avoid_: form, recovery score, readiness score
 
 **Usual Range**:
-What is normal for this **Athlete** for one part of **Readiness**, such as their resting heart rate, worked out from their own recent days rather than from other people's, from one **Provider** only.
+What is normal for this **Athlete** for one part of **Readiness**, such as their resting heart rate, worked out from their own recent days rather than from other people's, from one **Provider** only; when two can each judge a morning, Intervals.icu's is used.
 _Avoid_: baseline, normal range, norm
 
 **Disagreement**:

@@ -138,7 +138,7 @@ export const RecordWellness = z
 export type RecordWellness = z.infer<typeof RecordWellness>
 
 /**
- * Why `recordWellness` was refused: a day after the Athlete's today. A batch
+ * Why `recordWellness` was refused: a day not yet begun anywhere. A batch
  * over the limit is refused as `invalid payload`, and a value no body
  * produces is kept and marked, never refused.
  */

@@ -6,7 +6,7 @@ import { isPlausible, MEASURE_RULES } from '../domain/wellness'
 
 const REFUSALS: Readonly<Record<WellnessRefusal, string>> = {
   'wellness in the future':
-    'Wellness from your phone was for a day that has not come yet, so none of it was kept. Check the date on your phone.',
+    'Wellness from your phone was for a day that has not begun anywhere yet, so none of it was kept. Check the date on your phone.',
 }
 
 export type WellnessRecorded =
@@ -35,24 +35,19 @@ export interface PhoneWellnessStore {
   ) => Promise<void>
 }
 
-export interface RecordWellnessPorts {
-  readonly store: PhoneWellnessStore
-  /** The Athlete's IANA time zone; null when their phone has sent none. */
-  readonly timeZone: string | null
-}
-
 /**
  * Keeps the daily summaries the phone sent beside Intervals.icu's, each as
  * sent, with one no body produces marked rather than dropped, as a
- * Provider's are. A day after the Athlete's today means the phone's clock
- * or its sums are wrong, so none of the batch is kept.
+ * Provider's are. A day that has not begun anywhere yet means the phone's
+ * clock or its sums are wrong, so none of the batch is kept.
  */
 export const recordWellness = async (
-  { store, timeZone }: RecordWellnessPorts,
+  store: PhoneWellnessStore,
   { provider, values }: RecordWellness,
   now: Date
 ): Promise<WellnessRecorded> => {
-  const today = todayFor(now, timeZone)
+  // The furthest-east day, never the stored zone, which lags a traveller until their next Update.
+  const today = todayFor(now, null)
   if (values.some(({ day }) => day > today))
     return {
       status: 'refused',

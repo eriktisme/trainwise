@@ -665,8 +665,8 @@ two-sources
   2026-08-07 not judged | sleep 8.2h needs 5 more days [intervals.icu] disagrees apple health 6.7h, rhr 49 needs 5 more days [intervals.icu], hrv 72 needs 5 more days [intervals.icu], form -27.2 needs 5 more days | too-little-to-judge
   2026-08-08 not judged | sleep 8.8h needs 4 more days [intervals.icu], rhr 46 needs 4 more days [intervals.icu], hrv 67 needs 4 more days [intervals.icu], form -26 needs 4 more days | too-little-to-judge
   2026-08-09 not judged | sleep 6.2h needs 3 more days [intervals.icu], rhr 50 needs 3 more days [intervals.icu], hrv 68 needs 3 more days [intervals.icu], form -31.8 needs 3 more days | too-little-to-judge
-  2026-08-10 not judged | sleep 8.0h needs 2 more days [intervals.icu], rhr 44 needs 2 more days [intervals.icu], hrv 76 needs 2 more days [intervals.icu], form -31.7 needs 2 more days | too-little-to-judge
-  2026-08-11 not judged | sleep 7.8h needs 1 more days [intervals.icu], rhr 44 needs 1 more days [intervals.icu], hrv 78 needs 1 more days [intervals.icu], form -25.9 needs 1 more days | too-little-to-judge
+  2026-08-10 ready | sleep 7.2h within 5.0h..7.9h [apple health], rhr 48 below 49..54 [apple health], hrv 99 within 76.5..104.4 [apple health], form -31.7 needs 2 more days
+  2026-08-11 ready | sleep 6.9h within 5.1h..7.8h [apple health], rhr 48 below 48.4..54 [apple health], hrv 101 within 78..104.2 [apple health], form -25.9 needs 1 more days
   2026-08-12 ready | sleep 5.8h below 6.2h..8.7h [intervals.icu], rhr 48 within 44..50 [intervals.icu], hrv 64 within 58.6..80.4 [intervals.icu], form -28.3 within -30.3..-11.5 | off(sleep)
   2026-08-13 ready | sleep 6.3h within 5.0h..7.8h [apple health], rhr 48 within 48..54 [apple health], hrv 91 within 78.6..103.8 [apple health], form -26.5 within -30.3..-12
   2026-08-14 ready | sleep 6.3h within 5.0h..7.7h from 2026-08-13 [apple health], rhr 46 within 44..50 [intervals.icu], hrv 91 within 79.7..103.6 from 2026-08-13 [apple health], form -28.4 within -30..-12.5

@@ -117,10 +117,7 @@ export const wellnessCommands = {
   // Readiness takes it in on the Update the phone asks for next.
   recordWellness: async (athlete, payload) =>
     receiving.recordWellness(
-      {
-        store: postgresPhoneWellness(athlete),
-        timeZone: (await timeZoneOf(athlete)) ?? null,
-      },
+      postgresPhoneWellness(athlete),
       payload,
       new Date()
     ),
