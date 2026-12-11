@@ -572,6 +572,19 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
               monday < start ? weekdayOf(start) : undefined
             )
           }
+          // A day time off took that strength could otherwise have had makes time off the reason, unless strength found a day and a trim took it.
+          const away = days.some(
+            (n) =>
+              preferred(n) &&
+              input.interruptions.some((each) => covers(each, dayOf(n))) &&
+              !on(n, 'hard', 'long', 'goal-event') &&
+              !(n < monday + 6 && on(n + 1, 'hard', 'goal-event'))
+          )
+          if (away && why !== undefined && why.code !== 'strength-trimmed')
+            expect(
+              ['strength-time-off', 'strength-around-goal-event'],
+              `${week.startsOn} time off first`
+            ).toContain(why.code)
           if (why?.code === 'strength-turned-back')
             expect(
               days.some(
@@ -582,23 +595,38 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
               ),
               `${week.startsOn} turned back`
             ).toBe(true)
-          if (why?.code === 'strength-day-freed')
+          if (why?.code === 'strength-day-freed') {
+            expect(
+              days.some(
+                (n) =>
+                  preferred(n) &&
+                  !input.interruptions.some((each) => covers(each, dayOf(n))) &&
+                  !on(n, 'long', 'goal-event') &&
+                  (on(n, 'hard')
+                    ? double(n)
+                    : !(n < monday + 6 && on(n + 1, 'hard', 'goal-event')))
+              ),
+              `${week.startsOn} day freed`
+            ).toBe(true)
             expect(
               has('hard-share-capped') ||
                 has('trimmed-to-ceiling') ||
                 has('trimmed-to-availability'),
-              `${week.startsOn} day freed`
+              `${week.startsOn} day freed by a cut`
             ).toBe(true)
+          }
           if (why?.code === 'strength-time-off') {
             const id = why.params.interruption ?? why.params.pain
-            const found = input.interruptions.find((each) => each.id === id)
-            expect(found?.type).toBe(why.params.kind)
-            // Inside the Week, or the easy days back after it.
+            // Of its kind, inside the Week or the easy days back after it; shrinking can give two the same id.
             expect(
-              found !== undefined &&
-                dayNumber(found.startsOn) <= monday + 6 &&
-                (found.endsOn === null ||
-                  dayNumber(found.endsOn) >= monday - 28),
+              input.interruptions.some(
+                (each) =>
+                  each.id === id &&
+                  each.type === why.params.kind &&
+                  dayNumber(each.startsOn) <= monday + 6 &&
+                  (each.endsOn === null ||
+                    dayNumber(each.endsOn) >= monday - 28)
+              ),
               `${week.startsOn} time off`
             ).toBe(true)
           }
@@ -612,14 +640,18 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
               `${week.startsOn} around a race`
             ).toBe(true)
           }
-          // Over the load limit when strength went means the Week was over it from the start; over the hours, that it was trimmed at all.
-          if (why?.code === 'strength-trimmed')
+          // Over the load limit when strength went means the Week was over it from the start; over the hours, that it then had more minutes than it may and now fits them.
+          if (why?.code === 'strength-trimmed') {
+            const { limit, minutes, most } = why.params
             expect(
-              why.params.limit === 'load'
+              limit === 'load'
                 ? has('trimmed-to-ceiling')
-                : has('trimmed-to-ceiling') || has('trimmed-to-availability'),
+                : Number(minutes) > Number(most) &&
+                    week.minutes <= Number(most) &&
+                    Number(most) <= input.availability.hoursPerWeek * 60,
               `${week.startsOn} trimmed`
             ).toBe(true)
+          }
         }
       }),
       RUNS

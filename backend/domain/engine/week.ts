@@ -869,9 +869,12 @@ const fillWithout = (
     const hadStrength = drafts.some((d) => d.kind === 'strength')
     if (!trim(drafts)) break
     if (hadStrength && !drafts.some((d) => d.kind === 'strength'))
-      strengthTrimmed = reason('strength-trimmed', {
-        limit: now.load > request.ceiling ? 'load' : 'hours',
-      })
+      strengthTrimmed = reason(
+        'strength-trimmed',
+        now.load > request.ceiling
+          ? { limit: 'load' }
+          : { limit: 'hours', minutes: now.minutes, most: request.mostMinutes }
+      )
     workouts = build()
     now = totals(workouts)
   }
@@ -950,6 +953,14 @@ const whyNoStrength = (
       ? [i]
       : []
   )
+  // Time off or a race that took a day strength could have had is the real cause, whatever else the Week did.
+  const kept = days.flatMap((rule, i) =>
+    rule.preferred && rule.strengthOut !== null && apart(i)
+      ? [rule.strengthOut]
+      : []
+  )
+  const away = kept.find(({ code }) => code === 'strength-time-off') ?? kept[0]
+  if (away !== undefined) return away
   // Filled without strength before a long session, the Week turned it back, since there it cost the Week a long or hard session or some load.
   if (
     !fallback &&
@@ -959,20 +970,11 @@ const whyNoStrength = (
     return reason('strength-turned-back')
   // The hard-share cap or the trim took a session out after strength found no day; #249 places strength there.
   if (could.length > 0) return reason('strength-day-freed')
-  const kept = days.flatMap((rule, i) =>
-    rule.preferred && rule.strengthOut !== null && apart(i)
-      ? [rule.strengthOut]
-      : []
-  )
   // In the Week the plan starts, the days before it are not the Athlete's to fill.
   const from = days.findIndex((rule) => rule.started)
-  return (
-    kept.find(({ code }) => code === 'strength-time-off') ??
-    kept[0] ??
-    reason(
-      'strength-no-room',
-      from > 0 ? { from: WEEKDAYS[from] ?? 'monday' } : {}
-    )
+  return reason(
+    'strength-no-room',
+    from > 0 ? { from: WEEKDAYS[from] ?? 'monday' } : {}
   )
 }
 
