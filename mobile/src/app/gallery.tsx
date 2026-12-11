@@ -1057,6 +1057,12 @@ export default function Gallery() {
               disabled
               onChange={nothing}
             />
+            <SwitchRow
+              label="Check-ins"
+              detail="When TrainWise asks how you feel today. It still waits on Home."
+              value
+              onChange={nothing}
+            />
             <TimeRow
               label="Remind me at"
               value="07:30"

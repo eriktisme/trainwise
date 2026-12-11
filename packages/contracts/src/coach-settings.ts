@@ -15,6 +15,8 @@ export const CoachSettings = z.object({
   notifyProposals: z.boolean(),
   /** Notify when a question after an Activity waits. */
   notifyQuestions: z.boolean(),
+  /** Notify when today's Check-in waits; it still waits on Home with this off. */
+  notifyCheckIns: z.boolean(),
   /** Remind the Athlete of today's Workout at `reminderAt`, on days with one. */
   dailyReminder: z.boolean(),
   reminderAt: ClockTime,
@@ -39,6 +41,7 @@ export type SetCoachSettings = z.infer<typeof SetCoachSettings>
 export const DEFAULT_COACH_SETTINGS: CoachSettings = {
   notifyProposals: true,
   notifyQuestions: true,
+  notifyCheckIns: true,
   dailyReminder: false,
   reminderAt: '07:30',
   quietHours: true,

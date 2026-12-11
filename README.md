@@ -30,7 +30,7 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
 - **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
 - **Notifications** the phone posts itself after an Update: one for each Proposal, each Activity Question and each day's Check-in, and a daily reminder of the day's Workout.
-- **Coach Settings**, where the athlete chooses which Notifications they get, the reminder's time, quiet hours, and what the Coach may do on its own.
+- **Coach Settings**, where the athlete chooses which Notifications they get, for Proposals, Activity Questions, Check-ins and the daily reminder, the reminder's time, quiet hours, and what the Coach may do on its own.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.

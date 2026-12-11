@@ -133,6 +133,22 @@ appId: dev.trainwise.app
       - tapOn:
           id: pain-done
       - assertVisible: '.*it hurts.*'
+# Where Readiness shows, Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
+- scrollUntilVisible:
+    element:
+      id: account
+    direction: UP
+- tapOn:
+    id: account
+- tapOn:
+    id: open-coach-settings
+- extendedWaitUntil:
+    visible:
+      id: notify-check-ins
+    timeout: 15000
+- takeScreenshot: check-in-settings-${THEME || 'default'}
+- tapOn: Back.*
+- tapOn: Back.*
 # Off again, so the other flows still see Stage 2, with the fake's wellness as it was.
 - runFlow: subflows/readiness-switch.yaml
 - runScript:

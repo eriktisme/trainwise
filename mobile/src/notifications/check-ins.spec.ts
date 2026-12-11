@@ -83,7 +83,7 @@ it('notifies once of a Check-in that waits, opening Home, and takes it away once
   expect(dismissed).toEqual(['notification-2026-12-11'])
 })
 
-it('holds it until quiet hours end, and posts nothing where Readiness does not show or notifying is denied', async () => {
+it('holds it until quiet hours end, and posts nothing with Check-ins turned off, where Readiness does not show, or when notifying is denied', async () => {
   const quiet = phone()
   const db = openDatabase()
   await update(db, asked, {
@@ -103,5 +103,12 @@ it('holds it until quiet hours end, and posts nothing where Readiness does not s
   await update(other, asked)
   await tellOfCheckIns(other, hidden.notifier, now, false)
   await tellOfCheckIns(other, denied.notifier, now, true)
-  expect([...hidden.posted, ...denied.posted]).toEqual([])
+  const off = phone()
+  const turnedOff = openDatabase()
+  await update(turnedOff, asked, {
+    ...DEFAULT_COACH_SETTINGS,
+    notifyCheckIns: false,
+  })
+  await tellOfCheckIns(turnedOff, off.notifier, now, true)
+  expect([...hidden.posted, ...denied.posted, ...off.posted]).toEqual([])
 })

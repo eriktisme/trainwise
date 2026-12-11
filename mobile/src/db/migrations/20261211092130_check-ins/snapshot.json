@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "68945f1f-e36a-4afd-a155-36dac9c12fc6",
+  "id": "01bef758-d3e9-42d8-9683-d91e70d58c37",
   "prevIds": [
     "f8a55aec-56dd-4450-9e93-01ea368ca576"
   ],
@@ -532,6 +532,16 @@
     },
     {
       "table": "coach_settings",
+      "name": "notify_check_ins",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "coach_settings",
       "name": "daily_reminder",
       "type": "integer",
       "notNull": true,
@@ -1017,6 +1027,16 @@
       "notNull": true,
       "autoincrement": false,
       "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_coach_settings",
+      "name": "notify_check_ins",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
       "generated": null,
       "entityType": "columns"
     },

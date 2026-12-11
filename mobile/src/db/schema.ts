@@ -304,6 +304,9 @@ const coachSettingsColumns = () => ({
   id: integer('id').primaryKey(),
   notifyProposals: integer('notify_proposals', { mode: 'boolean' }).notNull(),
   notifyQuestions: integer('notify_questions', { mode: 'boolean' }).notNull(),
+  notifyCheckIns: integer('notify_check_ins', { mode: 'boolean' })
+    .notNull()
+    .default(true),
   dailyReminder: integer('daily_reminder', { mode: 'boolean' }).notNull(),
   reminderAt: text('reminder_at').notNull(),
   quietHours: integer('quiet_hours', { mode: 'boolean' }).notNull(),

@@ -2,14 +2,14 @@ import { dayOf } from '@/plan/days'
 import { checkInToday, isWaiting, readCheckIn } from '@/readiness/check-in'
 import type { PhoneDatabase } from '@/update/update'
 
-import { heldUntil, readCoachSettings } from './coach-settings'
+import { heldUntil, notifies, readCoachSettings } from './coach-settings'
 import { type Notice, type Notifier, tell } from './notice'
 
 /**
  * Tells the Athlete once of today's Check-in while a question waits, as
  * `tell` describes, opening Home, where the Readiness card asks it. Once
  * answered on any phone, or once its day has passed, its Notification goes.
- * It follows the Athlete's quiet hours, and comes only where Readiness shows.
+ * It follows the Athlete's Coach Settings, and comes only where Readiness shows.
  */
 export const tellOfCheckIns = (
   db: PhoneDatabase,
@@ -29,12 +29,13 @@ export const tellOfCheckIns = (
           },
         ]
       : []
+  const settings = readCoachSettings(db)
   return tell(
     db,
     notifier,
     'check-in',
     waiting,
     waiting.map(({ id }) => id),
-    { notify: true, heldUntil: heldUntil(readCoachSettings(db), now) }
+    { notify: notifies(settings).checkIn, heldUntil: heldUntil(settings, now) }
   )
 }

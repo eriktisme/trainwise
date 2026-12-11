@@ -92,8 +92,9 @@ Setup asks for them, pre-filled from what the Athlete trained lately, and the ap
 The Athlete decides how the Coach reaches them and what it does unasked, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines Coach Settings and section 5.3 of the [product brief](../../../../PRODUCT.md) asks.
 The app sends only those the Athlete changed with `setCoachSettings`, and every Update carries them back whole, so a second phone follows.
 
-- **What they hold.** Whether Proposals, questions after an Activity and a daily reminder notify, the reminder's time, quiet hours from one time to another, and two things the Coach may do alone: look at Activities and prepare Proposals.
+- **What they hold.** Whether Proposals, questions after an Activity, Check-ins and a daily reminder notify, the reminder's time, quiet hours from one time to another, and two things the Coach may do alone: look at Activities and prepare Proposals.
   Times are `HH:MM` on the phone's own clock, since the phone schedules and holds its own Notifications; the table checks their shape, as the contract does.
+  The Check-ins switch came later, so its column defaults to on, as every Athlete's Check-ins notified before it existed; it changes only the Notification, never whether a Check-in is asked.
 - **Defaults.** Until the Athlete changes one there is no row, the Update carries null, and both sides use `DEFAULT_COACH_SETTINGS` from the contracts: everything TrainWise did before, quiet hours from 22:00 to 07:00, and no reminder.
 - **What the backend follows.** `coachSettingsOf` answers them, or the defaults, and `proposalsOffAtOf` when preparing Proposals was turned off; both read the row `FOR SHARE`, so a change waits for what the Coach does under the settings it read.
   With looking at Activities off, [matching](../training/README.md#activity-questions) asks no new question; with preparing Proposals off, new evidence brings no Proposal for [Missed Workouts](../planning/README.md#missed-workouts) or a [Threshold](../planning/README.md#threshold-proposals), while one already offered stays.

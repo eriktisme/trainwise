@@ -24,6 +24,7 @@ export const readCoachSettings = (db: PhoneDatabase): CoachSettings => {
 export const notifies = (settings: CoachSettings) => ({
   proposal: settings.notifyProposals && settings.prepareProposals,
   question: settings.notifyQuestions && settings.lookAtActivities,
+  checkIn: settings.notifyCheckIns,
 })
 
 const minutesOf = (time: ClockTime): number => {
