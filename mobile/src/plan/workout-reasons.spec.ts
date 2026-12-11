@@ -129,6 +129,17 @@ describe('why a Workout is in the plan, in words', () => {
     expect(run.effort[2]).toMatch(/running goal event/)
   })
 
+  it('says a long workout trimmed under its least is shorter than usual, naming the least', () => {
+    const { trains } = workoutReasonLines(
+      [{ code: 'long-session-trimmed', params: { least: 90 } }],
+      facts,
+      'cycling'
+    )
+
+    expect(trains).toHaveLength(1)
+    expect(trains[0]).toContain(minutesOf(90))
+  })
+
   it('words every reason a changed Workout carries, from an Option, a Missed Workout, pain or Readiness', () => {
     // One of each the backend sends on a Workout a Proposal changes.
     const sent: PlannedReason[] = [

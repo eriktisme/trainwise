@@ -416,7 +416,7 @@ const fillLongs = (request: WeekRequest, fallback: boolean): FilledWeek => {
   let noLong = new Set<EnduranceSport>()
   const tooShort: Reason[] = []
   for (;;) {
-    // A long session once dropped stays dropped, so the loop always ends.
+    // A long session dropped in pass 1 stays dropped on purpose, even if the refill would give it room, so the loop always ends.
     const { droppedLong, ...week } = fillWithout(request, noLong, fallback)
     tooShort.push(...droppedLong)
     if (droppedLong.length === 0) {
@@ -433,7 +433,7 @@ const fillLongs = (request: WeekRequest, fallback: boolean): FilledWeek => {
           // The time left for it is the easy time the Week holds once refilled and trimmed.
           ...tooShort.flatMap(({ params }) => {
             const minutes = easyOf(params.sport)
-            // A refill whose hard sessions changed can hold that much easy time after all, and the reason would then be false.
+            // A refill whose hard and strength sessions changed can hold that much easy time after all, and the reason would then be false.
             return minutes < Number(params.least)
               ? [reason('long-too-short', { ...params, minutes })]
               : []
@@ -549,94 +549,14 @@ const fillWithout = (
     })
     usedSlots[day] = (usedSlots[day] ?? 0) + 1
   })
-  if (drafts.length < request.hardTemplates.length)
+  const hardDays = drafts.map((draft) => draft.day)
+  if (hardDays.length < request.hardTemplates.length)
     reasons.push(
       reason('hard-sessions-reduced', {
         wanted: request.hardTemplates.length,
-        planned: drafts.length,
+        planned: hardDays.length,
       })
     )
-
-  // Each hard session's form and minutes, before strength, so strength never keeps off a day whose hard session the cap below takes away.
-  const sportMinutesEstimate = Object.fromEntries(
-    sports.map((sport) => [sport, estimate * shareOf(sport)])
-  ) as Partial<Record<EnduranceSport, number>>
-  const hardDrafts = () => drafts.filter((d) => d.kind === 'hard')
-  for (const draft of hardDrafts()) {
-    const shape = shapeOf(draft.template)
-    const { capped, ...form } = intervalsOf(
-      shape,
-      request.progress,
-      sportMinutesEstimate[draft.sport as EnduranceSport] ?? 0
-    )
-    drafts[drafts.indexOf(draft)] = {
-      ...draft,
-      form,
-      minutes: hardMinutesOf(draft.template, form),
-      reasons: [
-        ...(request.eventDay === null
-          ? []
-          : [
-              reason('opener', {
-                goalEvent: request.anchor?.id ?? '',
-                days: request.eventDay - draft.day,
-              }),
-            ]),
-        ...(capped
-          ? [reason('work-capped', { share: shape.workShareCap ?? 0 })]
-          : []),
-      ],
-    }
-  }
-  // Most of a Week stays easy: hard sessions hold at most their share of the target, shortened last first, and dropped only if even their shortest form does not fit.
-  const mostHardLoad = HARD_MOST_LOAD_SHARE * request.target
-  const loadOfDraft = (draft: Draft) =>
-    workoutOf(request, draft, []).trainingLoad
-  const hardLoad = () =>
-    hardDrafts().reduce((sum, draft) => sum + loadOfDraft(draft), 0)
-  const shortestLoad = () =>
-    hardDrafts().reduce((sum, draft) => {
-      const form = shortestOf(draft.template)
-      return (
-        sum +
-        loadOfDraft({
-          ...draft,
-          form,
-          minutes: hardMinutesOf(draft.template, form),
-        })
-      )
-    }, 0)
-  const plannedHard = hardDrafts().length
-  while (hardDrafts().length > 0 && shortestLoad() > mostHardLoad) {
-    const last = hardDrafts().at(-1) as Draft
-    drafts.splice(drafts.indexOf(last), 1)
-    usedSlots[last.day] = (usedSlots[last.day] ?? 0) - 1
-  }
-  if (hardDrafts().length < plannedHard)
-    reasons.push(
-      reason('hard-share-capped', {
-        wanted: plannedHard,
-        planned: hardDrafts().length,
-        mostShare: HARD_MOST_LOAD_SHARE,
-      })
-    )
-  const shortened = new Set<Draft>()
-  while (hardLoad() > mostHardLoad) {
-    const longer = hardDrafts().findLast((draft) => shorten(draft))
-    if (longer === undefined) break
-    shortened.add(longer)
-  }
-  for (const draft of shortened)
-    draft.reasons.push(
-      reason('hard-shortened', { mostShare: HARD_MOST_LOAD_SHARE })
-    )
-  // Counted once the cap has taken its sessions away, so a Week never says 1 of 2 with one.
-  if (request.eventDay === null)
-    for (const [i, draft] of hardDrafts().entries())
-      draft.reasons.unshift(
-        reason('hard-session', { number: i + 1, of: hardDrafts().length })
-      )
-  const hardDays = hardDrafts().map((draft) => draft.day)
 
   // Strength on a hard day's second session, or else away from the days that matter.
   if (request.strength !== null) {
@@ -689,6 +609,76 @@ const fillWithout = (
   }
 
   // Minutes: the hard and strength sessions are set; the rest of the target is easy riding and running.
+  const sportMinutesEstimate = Object.fromEntries(
+    sports.map((sport) => [sport, estimate * shareOf(sport)])
+  ) as Partial<Record<EnduranceSport, number>>
+  const hardDrafts = () => drafts.filter((d) => d.kind === 'hard')
+  for (const [i, draft] of hardDrafts().entries()) {
+    const shape = shapeOf(draft.template)
+    const { capped, ...form } = intervalsOf(
+      shape,
+      request.progress,
+      sportMinutesEstimate[draft.sport as EnduranceSport] ?? 0
+    )
+    drafts[drafts.indexOf(draft)] = {
+      ...draft,
+      form,
+      minutes: hardMinutesOf(draft.template, form),
+      reasons: [
+        request.eventDay === null
+          ? reason('hard-session', { number: i + 1, of: hardDays.length })
+          : reason('opener', {
+              goalEvent: request.anchor?.id ?? '',
+              days: request.eventDay - draft.day,
+            }),
+        ...(capped
+          ? [reason('work-capped', { share: shape.workShareCap ?? 0 })]
+          : []),
+      ],
+    }
+  }
+  // Most of a Week stays easy: hard sessions hold at most their share of the target, shortened last first, and dropped only if even their shortest form does not fit.
+  const mostHardLoad = HARD_MOST_LOAD_SHARE * request.target
+  const loadOfDraft = (draft: Draft) =>
+    workoutOf(request, draft, []).trainingLoad
+  const hardLoad = () =>
+    hardDrafts().reduce((sum, draft) => sum + loadOfDraft(draft), 0)
+  const shortestLoad = () =>
+    hardDrafts().reduce((sum, draft) => {
+      const form = shortestOf(draft.template)
+      return (
+        sum +
+        loadOfDraft({
+          ...draft,
+          form,
+          minutes: hardMinutesOf(draft.template, form),
+        })
+      )
+    }, 0)
+  const plannedHard = hardDrafts().length
+  while (hardDrafts().length > 0 && shortestLoad() > mostHardLoad) {
+    const last = hardDrafts().at(-1) as Draft
+    drafts.splice(drafts.indexOf(last), 1)
+    usedSlots[last.day] = (usedSlots[last.day] ?? 0) - 1
+  }
+  if (hardDrafts().length < plannedHard)
+    reasons.push(
+      reason('hard-share-capped', {
+        wanted: plannedHard,
+        planned: hardDrafts().length,
+        mostShare: HARD_MOST_LOAD_SHARE,
+      })
+    )
+  const shortened = new Set<Draft>()
+  while (hardLoad() > mostHardLoad) {
+    const longer = hardDrafts().findLast((draft) => shorten(draft))
+    if (longer === undefined) break
+    shortened.add(longer)
+  }
+  for (const draft of shortened)
+    draft.reasons.push(
+      reason('hard-shortened', { mostShare: HARD_MOST_LOAD_SHARE })
+    )
   let fixedMinutes = 0
   let fixedLoad = 0
   const hardBySport: Partial<Record<EnduranceSport, number>> = {}
@@ -869,20 +859,13 @@ const fillWithout = (
   const before = totals(workouts)
   let now = before
   while (now.load > request.ceiling || now.minutes > request.mostMinutes) {
-    const step = trim(drafts)
-    if (step === undefined) break
-    // A long session the limits leave no room for at its least is too short, as one the first fill finds too short is.
-    if (step?.kind === 'long')
-      droppedLong.push(
-        reason('long-too-short', {
-          sport: step.sport,
-          minutes: 0,
-          least: LONG_LEAST_MINUTES[step.sport as EnduranceSport],
-        })
-      )
+    if (!trim(drafts)) break
     workouts = build()
     now = totals(workouts)
   }
+  // Only the reasons change, so the Workouts stay as filled and trimmed.
+  keepReasonsTrue(drafts)
+  workouts = build()
   if (before.load > request.ceiling)
     reasons.push(
       reason('trimmed-to-ceiling', { from: before.load, to: now.load })
@@ -960,6 +943,58 @@ const placeOf = (
   return reasons
 }
 
+/**
+ * The cap and the trim take sessions away and shorten long ones after their
+ * reasons were set, so each reason is made to say what the Week ends with.
+ */
+const keepReasonsTrue = (drafts: Draft[]): void => {
+  const replace = (
+    draft: Draft,
+    codes: readonly Reason['code'][],
+    to: Reason
+  ) => {
+    const at = draft.reasons.findIndex(({ code }) => codes.includes(code))
+    if (at >= 0) draft.reasons[at] = to
+  }
+  const hard = drafts.filter((d) =>
+    d.reasons.some(({ code }) => code === 'hard-session')
+  )
+  hard.forEach((draft, i) =>
+    replace(
+      draft,
+      ['hard-session'],
+      reason('hard-session', { number: i + 1, of: hard.length })
+    )
+  )
+  const on = (kind: Draft['kind'], day: number) =>
+    drafts.some((d) => d.kind === kind && d.day === day)
+  for (const draft of drafts) {
+    if (draft.kind === 'strength')
+      replace(
+        draft,
+        [
+          'strength-on-hard-day',
+          'strength-away-from-key-days',
+          'strength-before-long-session',
+        ],
+        reason(
+          on('hard', draft.day)
+            ? 'strength-on-hard-day'
+            : on('long', draft.day + 1)
+              ? 'strength-before-long-session'
+              : 'strength-away-from-key-days'
+        )
+      )
+    const least = LONG_LEAST_MINUTES[draft.sport as EnduranceSport]
+    if (draft.kind === 'long' && draft.minutes < least)
+      replace(
+        draft,
+        ['long-session'],
+        reason('long-session-trimmed', { least })
+      )
+  }
+}
+
 const ORDER: Readonly<Record<Draft['kind'], number>> = {
   hard: 0,
   long: 1,
@@ -968,31 +1003,28 @@ const ORDER: Readonly<Record<Draft['kind'], number>> = {
 }
 const order = (draft: Draft): number => ORDER[draft.kind]
 
-/**
- * Takes one small step off the Week: shorter easy and long sessions first, a
- * long one never under its least, then whole sessions, hard ones last. Answers
- * the session it removed, null for a shorter one, or undefined when none is left.
- */
-const trim = (drafts: Draft[]): Draft | null | undefined => {
+/** Takes one small step off the Week: shorter easy and long sessions first, then whole sessions, hard ones last. */
+const trim = (drafts: Draft[]): boolean => {
   const steady = drafts
-    .filter((d) =>
-      d.kind === 'long'
-        ? d.minutes - 5 >= LONG_LEAST_MINUTES[d.sport as EnduranceSport]
-        : d.kind === 'easy' && d.minutes > EASY_LEAST_MINUTES
+    .filter(
+      (d) =>
+        (d.kind === 'easy' || d.kind === 'long') &&
+        d.minutes > EASY_LEAST_MINUTES
     )
     .toSorted((a, b) => b.minutes - a.minutes || b.day - a.day)[0]
   if (steady !== undefined) {
     steady.minutes -= 5
-    return null
+    return true
   }
-  const remove = (kind: Draft['kind']): Draft | undefined => {
+  const remove = (kind: Draft['kind']): boolean => {
     const found = drafts
       .filter((d) => d.kind === kind)
       .toSorted((a, b) => a.minutes - b.minutes || b.day - a.day)[0]
-    if (found !== undefined) drafts.splice(drafts.indexOf(found), 1)
-    return found
+    if (found === undefined) return false
+    drafts.splice(drafts.indexOf(found), 1)
+    return true
   }
   return (
-    remove('easy') ?? remove('long') ?? remove('strength') ?? remove('hard')
+    remove('easy') || remove('long') || remove('strength') || remove('hard')
   )
 }

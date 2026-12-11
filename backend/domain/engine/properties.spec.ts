@@ -403,15 +403,16 @@ describe('whatever the inputs', () => {
     )
   })
 
-  it('keeps every long session at its least, and counts the hard sessions its Week holds', () => {
+  it('calls a long session the long session of its Week only at its least, and counts the hard sessions its Week holds', () => {
     fc.assert(
       fc.property(inputs, (input) => {
         for (const week of weeksOf(planSeason(input))) {
           const hard = week.workouts.filter((w) => w.kind === 'hard')
           for (const w of week.workouts) {
+            const codes = w.reasons.map(({ code }) => code)
             if (w.kind === 'long')
-              expect(w.minutes).toBeGreaterThanOrEqual(
-                LONG_LEAST_MINUTES[w.sport]
+              expect(codes.includes('long-session')).toBe(
+                w.minutes >= LONG_LEAST_MINUTES[w.sport]
               )
             for (const { code, params } of w.reasons)
               if (code === 'hard-session') expect(params.of).toBe(hard.length)
@@ -422,20 +423,33 @@ describe('whatever the inputs', () => {
     )
   })
 
-  it('puts strength before a long session only on the day before one', () => {
+  it('gives strength the reason its day has as the Week ends', () => {
     fc.assert(
       fc.property(inputs, (input) => {
         const workouts = workoutsOf(planSeason(input))
-        const longDays = new Set(
-          workouts.flatMap((w) => (w.kind === 'long' ? [w.date] : []))
-        )
-        for (const w of workouts)
-          if (
-            w.reasons.some(
-              ({ code }) => code === 'strength-before-long-session'
+        const daysOf = (kind: string) =>
+          new Set(
+            workouts.flatMap((w) =>
+              w.kind === kind ? [dayNumber(w.date)] : []
             )
           )
-            expect(longDays.has(dayOf(dayNumber(w.date) + 1))).toBe(true)
+        const hard = daysOf('hard')
+        const long = daysOf('long')
+        const events = daysOf('goal-event')
+        for (const w of workouts) {
+          const day = dayNumber(w.date)
+          const codes = w.reasons.map(({ code }) => code)
+          if (codes.includes('strength-on-hard-day'))
+            expect(hard.has(day)).toBe(true)
+          if (codes.includes('strength-before-long-session'))
+            expect(long.has(day + 1)).toBe(true)
+          if (codes.includes('strength-away-from-key-days'))
+            expect(
+              [hard, long, events].some(
+                (days) => days.has(day) || days.has(day + 1)
+              )
+            ).toBe(false)
+        }
       }),
       RUNS
     )

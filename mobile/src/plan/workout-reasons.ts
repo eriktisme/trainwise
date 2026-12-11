@@ -223,6 +223,11 @@ export const workoutReasonLines = (
         // The engine's aim before any cap, so a capped long workout can fall short of it.
         `The ${own.long} of the week, aiming at about ${percent(count(p, 'share'))} of your ${own.doing} this week.`,
     ],
+    'long-session-trimmed': [
+      'trains',
+      (p) =>
+        `The ${own.long} of the week, shorter than the ${minutesOf(count(p, 'least'))} TrainWise usually plans, so your week stays within its limits.`,
+    ],
     'easy-session': [
       'trains',
       () => 'Easy volume, the base most of your training stands on.',
