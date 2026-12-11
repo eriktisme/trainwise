@@ -156,6 +156,12 @@ describe("Intervals.icu's webhooks", () => {
     await waitForRows(ownerUrl, storedAs('i504'), (rows) =>
       rows.every((row) => row.name === 'Renamed run')
     )
+    // Measuring changes an Activity too, so the Updates wait until it has measured every one of them.
+    await waitForRows(
+      ownerUrl,
+      `select 1 from training.activities where athlete_id = '${first}' and measured_at is null`,
+      (rows) => rows.length === 0
+    )
     const changed = await athletes.updateAfter(
       'user_first_webhooks',
       held.cursor
@@ -168,7 +174,7 @@ describe("Intervals.icu's webhooks", () => {
       changed.cursor
     )
 
-    // Only this Activity: measuring may change the imported ones on the same page.
+    // Only this Activity: measuring changed the others on the same page.
     expect(
       changed.activities.changed.filter((activity) => activity.id === id)
     ).toMatchObject([{ id, name: 'Renamed run' }])

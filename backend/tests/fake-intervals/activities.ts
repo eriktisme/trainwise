@@ -179,6 +179,10 @@ export const addFakeActivities = (
     | undefined
   let failure: Failure | undefined
   let holding = false
+  // The token whose runs' streams to hold instead of pages, so a test catches one Athlete's measuring part-way.
+  let holdingStreamsOf: string | undefined
+  // Every streams request held, by its token, and when the hold began and ended.
+  const heldStreams: { token: string; from: number; until?: number }[] = []
   // How many requests to answer before holding the next.
   let holdAfter = 0
   let held = 0
@@ -287,11 +291,22 @@ export const addFakeActivities = (
   })
 
   // A run's streams, as /api/v1/activity/{id}/streams.json answers them.
-  app.get('/api/v1/activity/:id/streams.json', (c) => {
+  app.get('/api/v1/activity/:id/streams.json', async (c) => {
     const token = /^Bearer (\S+)$/.exec(
       c.req.header('Authorization') ?? ''
     )?.[1]
     streamed.push(c.req.param('id'))
+    if (token !== undefined && token === holdingStreamsOf) {
+      const record: (typeof heldStreams)[number] = { token, from: Date.now() }
+      heldStreams.push(record)
+      held += 1
+      // Longer than a test's patience, so a test that waits on something else fails before it ends.
+      const until = Date.now() + 60_000
+      const isHeld = () => holdingStreamsOf === token && Date.now() < until
+      while (isHeld()) await sleep(20)
+      held -= 1
+      record.until = Date.now()
+    }
     if (token === undefined || !isLive(token))
       return c.json({ error: 'unauthorized' }, 401)
     history ??= fakeHistory(DEFAULT_HISTORY)
@@ -417,12 +432,22 @@ export const addFakeActivities = (
     return c.json(failure)
   })
   app.post('/_fake/activities/hold', async (c) => {
-    holdAfter = (await c.req.json<{ after?: number }>()).after ?? 0
+    const { after, streamsOf } = await c.req.json<{
+      after?: number
+      /** Holds the streams of runs asked for with this token instead of pages. */
+      streamsOf?: string
+    }>()
+    if (streamsOf !== undefined) {
+      holdingStreamsOf = streamsOf
+      return c.json({ holding: true })
+    }
+    holdAfter = after ?? 0
     holding = true
     return c.json({ holding })
   })
   app.post('/_fake/activities/release', (c) => {
     holding = false
+    holdingStreamsOf = undefined
     return c.json({ holding })
   })
   // For the simulator: slows every page, so progress shows on Home.
@@ -431,6 +456,16 @@ export const addFakeActivities = (
     return c.json({ paceMs })
   })
   app.get('/_fake/activities/requests', (c) =>
-    c.json({ listed, held, fetched, streamed })
+    c.json({
+      listed,
+      held,
+      fetched,
+      streamed,
+      // workerd never tells a Worker its caller gave up, so a test reads how long each was held.
+      heldStreams: heldStreams.map(({ token, from, until }) => ({
+        token,
+        heldForMs: (until ?? Date.now()) - from,
+      })),
+    })
   )
 }

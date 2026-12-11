@@ -18,7 +18,9 @@ const HISTORY = 1037
 const noSlowerThan = (aloneMs: number) => aloneMs * 1.5 + 300
 
 let measured: string
-let syncedAlone: number
+let measuredToken: string
+// How long the jobs Worker waits on Intervals.icu before it gives up, TIMEOUT_MS in intervals-activities.ts.
+const GIVES_UP_AFTER_MS = 10_000
 
 const measuredOf = async (athleteId: string): Promise<number> => {
   const [row] = await asOwner(
@@ -36,10 +38,9 @@ const importTookMs = async (userId: string): Promise<number> => {
   return Date.parse(progress.finishedAt) - Date.parse(progress.startedAt)
 }
 
-// From Intervals.icu's webhook about a new run to the run stored for the Athlete.
-const syncTookMs = async (activityId: string, athleteId: string) => {
+// Intervals.icu's webhook about a new run, until the run is stored for the Athlete.
+const synced = async (activityId: string, athleteId: string) => {
   await athletes.fake('/_fake/activities/upload', { id: activityId })
-  const sentAt = performance.now()
   await athletes.fake('/_fake/webhooks/send', {
     to: `${environment.services.api?.url}/providers/intervals/webhook`,
     secret: LOCAL_WEBHOOK_SECRET,
@@ -50,23 +51,37 @@ const syncTookMs = async (activityId: string, athleteId: string) => {
     `select 1 from training.activities where provider_activity_id = '${activityId}' and athlete_id = '${athleteId}'`,
     (rows) => rows.length === 1
   )
-  return performance.now() - sentAt
 }
+
+const requests = async () =>
+  (await athletes.fake('/_fake/activities/requests')) as {
+    streamed: string[]
+    heldStreams: { token: string; heldForMs: number }[]
+  }
 
 // Measuring the imported history is under way once the fake is asked for one of its runs' streams.
 const measuringStarted = async () => {
   const deadline = performance.now() + PATIENCE_MS
   for (;;) {
-    const { streamed } = (await athletes.fake(
-      '/_fake/activities/requests'
-    )) as { streamed: string[] }
+    const { streamed } = await requests()
     if (streamed.some((id) => !id.startsWith('i99'))) return
     if (performance.now() > deadline) throw new Error('Nothing was measured.')
     await new Promise((resolve) => setTimeout(resolve, 20))
   }
 }
 
-// One Athlete's run synced while nothing is measured, then another's long history imported, which measuring then works through.
+// The measured Athlete's measuring is stuck part-way once the fake holds one of their runs' streams.
+const streamsHeld = async () => {
+  const deadline = performance.now() + PATIENCE_MS
+  for (;;) {
+    const { heldStreams } = await requests()
+    if (heldStreams.length > 0) return
+    if (performance.now() > deadline) throw new Error('No streams were held.')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+}
+
+// An Athlete's long history imported, which measuring then works through.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
@@ -74,18 +89,16 @@ beforeAll(async () => {
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
-  await athletes.fake('/_fake/history', { count: 0 })
   // No wellness, whose reads would share the lane a webhook's run takes; wellness.integration.spec.ts covers them.
   await athletes.fake('/_fake/wellness', { days: 0 })
-  const first = await athletes.connectAs('user_synced_first')
-  await athletes.importEnded(first)
-  // The first sync starts the Workers' code paths, so only the second is timed.
-  await syncTookMs('i990001', first.athleteId)
-  syncedAlone = await syncTookMs('i990003', first.athleteId)
   await athletes.fake('/_fake/history', { count: HISTORY })
   const connection = await athletes.connectAs('user_measured')
   await athletes.importEnded(connection)
   measured = connection.athleteId
+  const { issued } = (await athletes.fake('/_fake/tokens')) as {
+    issued: string[]
+  }
+  measuredToken = issued.at(-1) ?? ''
   await measuringStarted()
 })
 
@@ -103,9 +116,21 @@ describe('measuring in the background', () => {
   })
 
   it('never holds back a new run a webhook names, even for the Athlete being measured', async () => {
-    const meanwhile = await syncTookMs('i990002', measured)
+    await athletes.fake('/_fake/activities/hold', { streamsOf: measuredToken })
+    try {
+      await streamsHeld()
 
-    expect(meanwhile).toBeLessThanOrEqual(noSlowerThan(syncedAlone))
-    expect(await measuredOf(measured)).toBeLessThan(HISTORY)
+      await synced('i990002', measured)
+
+      // Stored while this Athlete's measuring still waited on its first held request, before it could give up and let a queue behind it move.
+      const [first, ...retried] = (await requests()).heldStreams
+      expect({ token: first?.token, retried }).toEqual({
+        token: measuredToken,
+        retried: [],
+      })
+      expect(first?.heldForMs).toBeLessThan(GIVES_UP_AFTER_MS)
+    } finally {
+      await athletes.fake('/_fake/activities/release', {})
+    }
   })
 })
