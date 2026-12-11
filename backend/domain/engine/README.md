@@ -577,12 +577,19 @@ A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
 From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
-A Week that would hold strength but has none says why, from engine 1.19.0 judged on the Week as filled and trimmed, so the phone can say it.
-It carries `strength-trimmed`, with its `limit`, when the trim took strength out.
-Otherwise it carries `strength-time-off`, with the `interruption` or `pain` and its `kind`, such as `injury` or `holiday`, when time off is all that keeps strength off a day that would take it, or `strength-around-goal-event`, with the `goalEvent`, when the days around a race are.
-Only when no day of the Week could take strength at all does it carry `strength-no-room`.
-A Week fully off carries none of them, and neither does a Week with a day that could still take strength: one the Week turned back to keep its load, or one the hard-share cap freed after strength was placed, where [#249](https://github.com/eriktisme/trainwise/issues/249) is to place it.
-Before 1.19.0 a Week carried `strength-no-room` whenever strength found no day when it was placed, even where the cap then freed one.
+A Week that would hold strength but has none carries one reason why, from engine 1.19.0, judged on the Week as filled and trimmed, so the phone can say it.
+A Week fully off carries none, since it holds nothing at all.
+
+- `strength-trimmed`, with its `limit`, `load` or `hours`: the trim took strength out.
+  `load` means the Week was still over its load limit when strength went, so it also carries `trimmed-to-ceiling`; `hours` means it was over the Athlete's hours by then.
+- `strength-time-off`, with the `interruption` or `pain` and its `kind`, such as `injury` or `holiday`: time off is all that keeps strength off a day that would otherwise take it.
+- `strength-around-goal-event`, with the `goalEvent`: the days just before and after a race are.
+- `strength-turned-back`: the only days strength could take are the day before a long session, and the Week turned it back from there because it cost the Week a long or hard session or some load.
+- `strength-day-freed`: a day frees up only once the hard-share cap or the trim takes a hard or long session out, after strength has found no day; [#249](https://github.com/eriktisme/trainwise/issues/249) is to place strength there.
+- `strength-no-room`: no day of the Week could take strength at all, each holding a long session, a race or a hard session it cannot share, or coming the day before a hard session or a race.
+  In the Week the plan starts it names, as `from`, the weekday it starts, since the days before it read as free.
+
+Before 1.19.0 a Week carried `strength-no-room` whenever strength found no day when it was placed, even where the cap then freed one, and nothing otherwise.
 A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
@@ -704,7 +711,7 @@ All of them are unit tests, with no database.
   - no long session before a B race in its Week;
   - restart days that stay easy;
   - Workouts only on the Athlete's days, slots and hours;
-  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and a Week without strength saying so only with a true reason: `strength-no-room` only where every day of the Athlete's holds a long or Goal Event, a hard session it cannot share, or comes the day before a hard session or Goal Event, time off or a race only where they fall, and a trim's `limit` of `load` exactly where the Week was trimmed to its load limit, for an Athlete with a gym and one who chose bodyweight strength;
+  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and every Week that would hold strength but has none, unless it is fully off, carrying exactly one reason, and a true one: `strength-no-room` only where every day of the Athlete's holds a long session or Goal Event, a hard session it cannot share, or comes the day before a hard session or Goal Event, `strength-turned-back` only beside a free day before a long session, `strength-day-freed` only in a Week the cap or the trim cut, time off, pain or a race only where they fall, and a trim's `limit` of `load` only in a Week trimmed to its load limit, for an Athlete with a gym, one who chose bodyweight strength, and one with pain;
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.

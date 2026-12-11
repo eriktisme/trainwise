@@ -297,6 +297,14 @@ describe('why a Week holds what it does, in words', () => {
     expect(timeOffLine('sabbatical')).toEqual([expect.any(String)])
   })
 
+  it('counts the days for strength from the day the plan starts, in its first Week', () => {
+    const [line] = weekReasonLines({ reasons: [0], workouts: [EASY_RUN] }, [
+      { code: 'strength-no-room', params: { from: 'friday' } },
+    ])
+
+    expect(line).toContain('Friday')
+  })
+
   it('says nothing for a Week from an API older than its reasons', () => {
     expect(
       weekReasonLines({ workouts: [EASY_RUN] }, [tooShort('running', 40)])

@@ -428,7 +428,7 @@ type WeekWorkouts = {
 
 // Why time off keeps strength out of a Week, by the kind of time off.
 const STRENGTH_TIME_OFF_WORDS: Readonly<Record<string, string>> = {
-  injury: 'No strength this week while you ease back from your injury.',
+  injury: 'No strength this week while you recover from your injury.',
   illness: 'No strength this week while you recover from your illness.',
   surgery: 'No strength this week while you recover from your surgery.',
   pain: 'No strength this week while your pain settles.',
@@ -459,17 +459,28 @@ const WEEK_WORDS: Readonly<
       ? `${left}, so that time goes to ${own?.easy ?? 'easy workout'}s.`
       : `${left}.`
   },
-  'strength-no-room': () =>
-    'No strength this week: none of your days has room for it.',
+  'strength-no-room': (params) => {
+    const everyDay =
+      'each of your training days holds a hard or long workout or a race, or is the day before a hard workout or a race.'
+    // In the Week the plan starts, the days before it read as free, so the line counts from the first.
+    return params.from === undefined
+      ? `No strength this week: ${everyDay}`
+      : `No strength this week: from ${weekday(params, 'from')}, when your plan starts, ${everyDay}`
+  },
   'strength-trimmed': (params) =>
     text(params, 'limit') === 'hours'
       ? 'No strength this week: it is left out so your week fits the hours you have.'
       : 'No strength this week: it is left out so your week does not build load faster than is safe.',
   'strength-time-off': (params) =>
-    STRENGTH_TIME_OFF_WORDS[text(params, 'kind')] ??
-    'No strength this week: your time off takes the days it could go on.',
+    Object.hasOwn(STRENGTH_TIME_OFF_WORDS, text(params, 'kind'))
+      ? (STRENGTH_TIME_OFF_WORDS[text(params, 'kind')] as string)
+      : 'No strength this week: your time off takes the days it could go on.',
   'strength-around-goal-event': () =>
     'No strength this week: it is kept off the days around your race.',
+  'strength-turned-back': () =>
+    'No strength this week: it could only go the day before a long workout, and there it would cost the week some of its training.',
+  'strength-day-freed': () =>
+    'No strength this week: a day only frees up for it once a hard or long workout comes out to keep the week within its limits.',
 }
 
 const isWeekReason = (code: string): code is WeekReasonForPhone =>
