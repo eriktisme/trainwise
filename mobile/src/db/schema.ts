@@ -1,6 +1,7 @@
 import type {
   ActivityMatch,
   ActivityQuestion,
+  CheckIn,
   CoachOutcome,
   ChosenSport,
   ForecastReason,
@@ -703,3 +704,29 @@ export const wellnessDays = sqliteTable('wellness_days', {
     .$type<WellnessDay['values']>()
     .notNull(),
 })
+
+const checkInColumns = () => ({
+  id: integer('id').primaryKey(),
+  /** The Athlete's day it is for, and the last day it may be answered, YYYY-MM-DD. */
+  day: text('day').notNull(),
+  /** In the order they are asked, as TrainWise words them; the phone skips one it has no words for. */
+  questions: text('questions', { mode: 'json' })
+    .$type<CheckIn['questions']>()
+    .notNull(),
+  doubts: text('doubts', { mode: 'json' }).$type<CheckIn['doubts']>().notNull(),
+  answers: text('answers', { mode: 'json' })
+    .$type<CheckIn['answers']>()
+    .notNull(),
+})
+
+/** Today's Check-in while it waits, one row, with the Athlete's unsent answers on top; none on a day nothing is asked. */
+export const checkIns = sqliteTable('check_ins', checkInColumns(), (table) => [
+  check('check_ins_one_row', sql`${table.id} = 1`),
+])
+
+/** The Check-in as TrainWise last sent it, which `check_ins` is rebuilt from. */
+export const confirmedCheckIns = sqliteTable(
+  'confirmed_check_ins',
+  checkInColumns(),
+  (table) => [check('confirmed_check_ins_one_row', sql`${table.id} = 1`)]
+)

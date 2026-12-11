@@ -134,7 +134,7 @@ export interface AnswerView {
   readonly counted: boolean
 }
 
-const isQuestion = (part: string): part is Question =>
+export const isQuestion = (part: string): part is Question =>
   (QUESTIONS as readonly string[]).includes(part)
 
 /** The Athlete's Check-in answers among the parts, in the order asked, each in their own words. */
@@ -364,7 +364,7 @@ const partView = (
   }
 }
 
-const isPart = (part: string): part is PartName =>
+export const isPart = (part: string): part is PartName =>
   (PARTS as readonly string[]).includes(part)
 
 /** Every part the phone knows, in the screen's order. */

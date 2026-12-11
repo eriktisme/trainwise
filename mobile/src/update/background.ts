@@ -5,12 +5,14 @@ import { AppState } from 'react-native'
 import { callApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
 import { forgetClosedAnswers } from '@/activities/question'
+import { tellOfCheckIns } from '@/notifications/check-ins'
 import { NOTIFIER } from '@/notifications/notifier'
 import { tellOfProposals } from '@/notifications/proposals'
 import { tellOfQuestions } from '@/notifications/questions'
 import { scheduleReminders } from '@/notifications/reminder'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
+import { readinessOn } from '@/tabs/dev-settings'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
@@ -86,6 +88,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
     await Promise.all([
       tellOfProposals(db, NOTIFIER, new Date()),
       tellOfQuestions(db, NOTIFIER, new Date()),
+      tellOfCheckIns(db, NOTIFIER, new Date(), readinessOn(db)),
       scheduleReminders(db, NOTIFIER, new Date()),
     ]).catch((error: unknown) => Sentry.captureException(error))
   return updated

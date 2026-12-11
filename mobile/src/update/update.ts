@@ -24,6 +24,7 @@ import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
 import { replaceForecasts } from '@/forecast/rows'
 import { replaceRaceWeeks } from '@/race-week/rows'
+import { replaceCheckIn } from '@/readiness/check-in'
 import { replaceReadiness } from '@/readiness/rows'
 import { dayOf } from '@/time-off/rules'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
@@ -350,6 +351,8 @@ export const storePage = (
     // Both whole on the last page, so the week is replaced with Readiness rather than merged.
     if (page.readiness !== undefined)
       replaceReadiness(tx, page.readiness, page.wellness ?? [])
+    // Null on a day nothing is asked, so yesterday's goes.
+    if (page.checkIn !== undefined) replaceCheckIn(tx, page.checkIn)
     // Absent from an API older than them, which leaves what the phone has.
     if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
     if (!page.hasMore && settled.length > 0)
