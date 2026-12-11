@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from 'node:util'
+
 import * as fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { checkChange } from './check'
 import { dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
@@ -187,7 +189,18 @@ const RUNS = {
     : { seed: seed === undefined ? 25 : Number(seed) }),
 }
 
-describe('whatever the inputs', () => {
+// CPU time, unlike a wall clock, rises only with a slower engine, not a busy machine; the timeout stops a property that never ends.
+const CPU_BUDGET_MS = 5_000
+let cpuAtStart = process.cpuUsage()
+beforeEach(() => {
+  cpuAtStart = process.cpuUsage()
+})
+afterEach(() => {
+  const { user, system } = process.cpuUsage(cpuAtStart)
+  expect((user + system) / 1000).toBeLessThan(CPU_BUDGET_MS)
+})
+
+describe('whatever the inputs', { timeout: 120_000 }, () => {
   it('plans nothing inside an Interruption that stops training, no Goal Event inside any, and only easy, allowed Workouts under a Restriction', () => {
     fc.assert(
       fc.property(inputs, (input) => {
@@ -476,7 +489,10 @@ describe('whatever the inputs', () => {
   it('gives the same plan for the same inputs, in whatever order the lists arrive', () => {
     fc.assert(
       fc.property(reordered, ([input, again]) => {
-        expect(planSeason(again)).toEqual(planSeason(input))
+        const plan = planSeason(input)
+        const replanned = planSeason(again)
+        // toEqual took a third of the run, so it only shows a difference found.
+        if (!isDeepStrictEqual(replanned, plan)) expect(replanned).toEqual(plan)
       }),
       RUNS
     )
