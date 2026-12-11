@@ -21,7 +21,7 @@ export interface SeasonPlanVersion {
    * gives `plan` again; a Version approving a Proposal made keeps those of
    * the Version it changed, since only the Proposal's changes tell them apart,
    * and one approving a Draft made keeps the Draft's, since only the days up
-   * to `keptUntil` and the done Workouts moved off them tell them apart.
+   * to `keptUntil`, and later days holding a done Workout, tell them apart.
    */
   readonly input: PlanInput
   /** The Season Plan, with every reason and trade-off. */
@@ -180,62 +180,45 @@ const sum = (workouts: readonly Workout[], of: (w: Workout) => number) =>
   workouts.reduce((total, w) => total + of(w), 0)
 
 /**
- * The Draft's plan with each day an approved Version already plans, from
- * the Draft's first day up to the Athlete's today, as the Athlete has it,
- * so approving a Draft never takes away or changes a Workout that may be
- * done or matched, and its own plan takes effect from tomorrow. A Workout
- * moved off one of those days onto a later one and done stays there too,
- * since its Activity is matched through the day it was moved from. Each
- * kept Workout keeps its key, so its ID, and each Week's Training Load and
- * minutes move by what it lost and kept, past its ceiling when a kept day
- * holds more. The same plan when nothing differs.
+ * The Draft's plan with each of `days` as the Athlete has it, whole, where
+ * the Draft plans it: approving a Draft keeps the days up to today, which may
+ * be done or matched, and a later day holding a Workout an Activity carried
+ * out, as one moved off today or one an Activity replaced, so it is neither
+ * lost nor asked for twice. Each kept Workout keeps its key, so its ID, and
+ * each Week's Training Load and minutes move by what it lost and kept, past
+ * its ceiling when a kept day holds more. The same plan when nothing differs.
  */
 export const keepingDaysPlanned = (
   plan: SeasonPlan,
-  {
-    days,
-    doneLater,
-    today,
-  }: {
-    readonly days: readonly DayPlanned[]
-    /** Workouts of the approved plan after today that an Activity carried out. */
-    readonly doneLater: readonly KeyedWorkout[]
-    readonly today: string
-  }
+  days: readonly DayPlanned[]
 ): SeasonPlan => {
   const weeks = plan.phases.flatMap((phase) => phase.weeks)
   const inWeek = (startsOn: string, date: string) =>
     startsOn <= date && date <= daysBefore(startsOn, -6)
-  const inPlan = (date: string) =>
-    date >= plan.startsOn && weeks.some((week) => inWeek(week.startsOn, date))
   const drafted = keyedWorkoutsOf(plan).map(keyed)
   const kept = new Map(
     days
-      .filter(({ date }) => date <= today && inPlan(date))
+      .filter(
+        ({ date }) =>
+          date >= plan.startsOn &&
+          weeks.some((week) => inWeek(week.startsOn, date))
+      )
       .map(({ date, workouts }) => [date, workouts.map(keyed)])
   )
-  const later = doneLater
-    .map(keyed)
-    .filter(
-      (w) =>
-        w.date > today &&
-        inPlan(w.date) &&
-        !drafted.some((each) => canonical(each) === canonical(w))
-    )
   const same = [...kept].every(
     ([date, workouts]) =>
       canonical(workouts) === canonical(drafted.filter((w) => w.date === date))
   )
-  if (same && later.length === 0) return plan
+  if (same) return plan
   return {
     ...plan,
     phases: plan.phases.map((phase) => ({
       ...phase,
       weeks: phase.weeks.map((week) => {
         const lost = week.workouts.filter((w) => kept.has(w.date))
-        const back = [...[...kept.values()].flat(), ...later].filter((w) =>
-          inWeek(week.startsOn, w.date)
-        )
+        const back = [...kept]
+          .filter(([date]) => inWeek(week.startsOn, date))
+          .flatMap(([, workouts]) => workouts)
         if (lost.length === 0 && back.length === 0) return week
         return {
           ...week,

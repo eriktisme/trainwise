@@ -12,6 +12,7 @@ import {
   noteMissedWorkout,
   workoutDoneOn,
   workoutsDoneBetween,
+  REPLACES_WITHIN_DAYS,
 } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
@@ -198,13 +199,17 @@ const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
   ...seasonPlanPortsFor(athlete),
   today: () => todayOf(athlete),
   daysPlanned: (from, until) => daysPlannedBetween(athlete, from, until),
-  // A Workout moves at most to the end of its Week, six days on.
-  doneAfter: async (today) => {
-    const [from, until] = [daysBefore(today, -1), daysBefore(today, -6)]
+  daysDoneAfter: async (today) => {
+    const [from, until] = [
+      daysBefore(today, -1),
+      daysBefore(today, -REPLACES_WITHIN_DAYS),
+    ]
     const done = await workoutsDoneBetween(athlete, from, until)
-    return (await daysPlannedBetween(athlete, from, until))
-      .flatMap(({ workouts }) => workouts)
-      .filter(({ key }) => done.has(workoutIdOf(athlete.athleteId, key)))
+    return (await daysPlannedBetween(athlete, from, until)).filter((day) =>
+      day.workouts.some(({ key }) =>
+        done.has(workoutIdOf(athlete.athleteId, key))
+      )
+    )
   },
 })
 
@@ -453,8 +458,19 @@ export const planningCommands = {
     useCases.removeGoalEvent(portsFor(athlete), id),
   draftSeasonPlan: (athlete, payload) =>
     seasonPlans.draftSeasonPlan(seasonPlanPortsFor(athlete), payload),
-  approveSeasonPlan: (athlete, { id }) =>
-    seasonPlans.approveSeasonPlan(approvalPortsFor(athlete), id),
+  approveSeasonPlan: async (athlete, { id }) => {
+    const answer = await seasonPlans.approveSeasonPlan(
+      approvalPortsFor(athlete),
+      id
+    )
+    // The new Version keeps today, so pain eased against the one it replaced is offered again.
+    if (answer.status === 'accepted')
+      await painCases.easePainAgain({
+        ...proposalPortsFor(athlete),
+        painReports: postgresAthletesPainReports(athlete),
+      })
+    return answer
+  },
   approveProposal: (athlete, { id }) =>
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>

@@ -1,5 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { TIME_ZONE_HEADER } from '@repo/contracts'
+import { TIME_ZONE_HEADER, UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -83,9 +83,6 @@ const longRunDone = async (athlete: AthleteScope, today: string) => {
   return { activityId: id, workoutId: run.id }
 }
 
-const matchOf = (activityId: string) =>
-  `select status, workout_id from training.activity_matches where activity_id = '${activityId}'`
-
 // Sends, as an Update does, a zone where it is about noon, so today cannot end mid-test.
 const atNoon = async (userId: string): Promise<string> => {
   const ahead = Math.min(14, Math.max(-12, 12 - new Date().getUTCHours()))
@@ -124,14 +121,30 @@ const matchingSettled = (userId: string) =>
     (rows) => rows.length === 0
   )
 
-const keptOf = async (userId: string, today: string, activityId: string) => ({
-  today: await as(userId, async (athlete) =>
+const workoutIdsOn = (userId: string, today: string) =>
+  as(userId, async (athlete) =>
     (await workoutsPlannedBetween(athlete, today, today)).flatMap((day) =>
       day.workouts.map(({ id }) => id)
     )
+  )
+
+const keptOf = async (userId: string, today: string, activityId: string) => ({
+  today: await workoutIdsOn(userId, today),
+  match: await asOwner(
+    ownerUrl,
+    `select status, workout_id from training.activity_matches where activity_id = '${activityId}'`
   ),
-  match: await asOwner(ownerUrl, matchOf(activityId)),
 })
+
+// The Workout IDs each waiting Proposal changes, as the phone's next Update brings them.
+const proposalsOf = async (userId: string) => {
+  const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+  })
+  return (UpdatePage.parse(await response.json()).proposals ?? []).map(
+    ({ id, changes }) => ({ id, before: changes.map(({ before }) => before) })
+  )
+}
 
 describe('approving a Draft on a day that has begun', () => {
   it("keeps today's Workout and the Activity matched to it", async () => {
@@ -153,6 +166,9 @@ describe('approving a Draft on a day that has begun', () => {
       today: [done.workoutId],
       match: [{ status: 'matched', workout_id: done.workoutId }],
     })
+    // Pain after the run eases only the days after it.
+    const touched = (await proposalsOf(userId)).flatMap(({ before }) => before)
+    expect(touched).not.toContain(done.workoutId)
   })
 
   it('keeps a Workout done today that was not yet matched, so matching still finds it', async () => {
@@ -173,5 +189,25 @@ describe('approving a Draft on a day that has begun', () => {
       today: [done.workoutId],
       match: [{ status: 'matched', workout_id: done.workoutId }],
     })
+  })
+
+  it('offers to take an unstarted run off today for pain, still once a Draft keeping today is approved', async () => {
+    const userId = 'user_eases_today_for_pain'
+    const today = await atNoon(userId)
+    await as(userId, (athlete) => longRunOn(athlete, today))
+    const [run] = await workoutIdsOn(userId, today)
+    await sendCommands(environment, clerk, userId, [
+      command('approveSeasonPlan', { id: await painDraftWaits(userId) }),
+    ])
+
+    const offered = (await proposalsOf(userId)).find(({ before }) =>
+      before.includes(run ?? '')
+    )
+    await sendCommands(environment, clerk, userId, [
+      command('approveProposal', { id: offered?.id ?? '' }),
+    ])
+
+    expect(run).toBeDefined()
+    expect(await workoutIdsOn(userId, today)).toEqual([])
   })
 })

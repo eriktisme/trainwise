@@ -6,6 +6,7 @@ import type { GoalEvent, PlanInput } from '@/domain/engine'
 import { keyedWorkoutsOf } from '../domain/workouts'
 import {
   ACCEPTED,
+  daysBefore,
   keptIdOf,
   type SeasonPlanVersion,
 } from '../domain/season-plan'
@@ -39,6 +40,8 @@ const inputOn = (
   recentActivities: [{ on: '2026-12-29', sport: 'running', trainingLoad: 60 }],
 })
 
+const EMPTY = { engineVersion: '', startsOn: '', phases: [], tradeOffs: [] }
+
 const inMemory = () => {
   const versions: SeasonPlanVersion[] = []
   const approved: string[] = []
@@ -47,6 +50,17 @@ const inMemory = () => {
   let clock = NOW.getTime()
   const current = () =>
     versions.find((each) => each.id === approved.at(-1)) ?? null
+  // Days after today holding a Workout an Activity carried out.
+  const done: string[] = []
+  const daysOf = (dates: readonly string[]) => {
+    const plan = current()?.plan
+    if (plan === undefined) return []
+    const keyed = keyedWorkoutsOf(plan)
+    return dates.map((date) => ({
+      date,
+      workouts: keyed.filter(({ workout }) => workout.date === date),
+    }))
+  }
   const ports: ApprovalPorts = {
     seasonPlans: {
       lock: async () => {},
@@ -65,21 +79,20 @@ const inMemory = () => {
     now: () => new Date((clock += 1000)),
     // Tuesday, the day after the Drafts' first, which the first Season Plan runs on.
     today: async () => '2027-01-05',
-    // The current Version decides the first day and today, as when only it was approved before.
+    // The current Version decides every day, as when only it was approved before.
     daysPlanned: async (from, until) => {
-      const plan = current()?.plan
-      if (plan === undefined) return []
-      return [from, until].map((date) => ({
-        date,
-        workouts: keyedWorkoutsOf(plan).filter((k) => k.workout.date === date),
-      }))
+      const dates = []
+      for (let day = from; day <= until; day = daysBefore(day, -1))
+        dates.push(day)
+      return daysOf(dates)
     },
-    doneAfter: async () => [],
+    daysDoneAfter: async () => daysOf(done),
   }
   return {
     ports,
     versions,
     approved,
+    done,
     setHours: (to: number | null) => {
       hours = to
     },
@@ -236,25 +249,75 @@ describe('approving a Season Plan', () => {
     expect(versions[0]).toEqual(before)
   })
 
-  it('drafts again on top of the Version keeping today when the inputs moved on since the Draft, as pain reported meanwhile does', async () => {
-    const { ports, versions, approved, setHours } = inMemory()
-    const first = draft()
-    await draftSeasonPlan(ports, first)
-    await approveSeasonPlan(ports, first.id)
-    setHours(1)
-    const second = draft()
-    await draftSeasonPlan(ports, second)
-    setHours(2)
+  // A Season Plan of six hours approved, then a Draft of one, which plans nothing on Tuesday the 5th, today.
+  const approveLighter = async (
+    meanwhile: (memory: ReturnType<typeof inMemory>) => void
+  ) => {
+    const memory = inMemory()
+    const [first, second] = [draft(), draft()]
+    await draftSeasonPlan(memory.ports, first)
+    await approveSeasonPlan(memory.ports, first.id)
+    memory.setHours(1)
+    await draftSeasonPlan(memory.ports, second)
+    meanwhile(memory)
+    await approveSeasonPlan(memory.ports, second.id)
+    const again = await approveSeasonPlan(memory.ports, second.id)
+    return { ...memory, first, second, again, newest: memory.versions.at(-1) }
+  }
 
-    await approveSeasonPlan(ports, second.id)
-    const again = await approveSeasonPlan(ports, second.id)
+  it('drafts again on top of the Version keeping today when the inputs moved on since the Draft, as pain reported meanwhile does', async () => {
+    const { approved, first, second, again, newest } = await approveLighter(
+      ({ setHours }) => setHours(2)
+    )
 
     expect(again).toEqual(ACCEPTED)
     expect(approved).toEqual([first.id, keptIdOf(second.id)])
-    expect(versions.at(-1)).toMatchObject({
+    expect(newest).toMatchObject({
       basedOnId: keptIdOf(second.id),
       input: { availability: { hoursPerWeek: 2 } },
     })
+  })
+
+  it("keeps today's Workouts, moving their Week's load and minutes, and drafts nothing more when only days passed", async () => {
+    const { newest, second, versions } = await approveLighter(
+      ({ advanceDays }) => advanceDays(2)
+    )
+    const firstWeek = (at: number) => versions[at]?.plan.phases[0]?.weeks[0]
+    const tuesday = firstWeek(0)?.workouts.find(
+      (w) => w.date === '2027-01-05'
+    ) as { trainingLoad: number; minutes: number }
+
+    expect(newest?.id).toBe(keptIdOf(second.id))
+    expect(firstWeek(2)).toMatchObject({
+      trainingLoad: (firstWeek(1)?.trainingLoad ?? 0) + tuesday.trainingLoad,
+      minutes: (firstWeek(1)?.minutes ?? 0) + tuesday.minutes,
+    })
+  })
+
+  it('approves a Draft whose first day is after today as it is', async () => {
+    const { ports, approved, advanceDays } = inMemory()
+    const [first, later] = [draft(), draft('2027-01-06')]
+    await draftSeasonPlan(ports, first)
+    await approveSeasonPlan(ports, first.id)
+    // So the phone's Wednesday is already today somewhere.
+    advanceDays(2)
+    await draftSeasonPlan(ports, later)
+
+    await approveSeasonPlan(ports, later.id)
+
+    expect(approved).toEqual([first.id, later.id])
+  })
+
+  it('keeps a later day whole when a Workout on it was done, as one an Activity replaced', async () => {
+    const { versions, newest } = await approveLighter(({ done }) =>
+      done.push('2027-01-09')
+    )
+    const saturday = (at: SeasonPlanVersion | undefined) =>
+      keyedWorkoutsOf(at?.plan ?? EMPTY)
+        .filter(({ workout }) => workout.date === '2027-01-09')
+        .map(({ key, workout }) => JSON.stringify({ ...workout, key }))
+
+    expect(saturday(newest)).toEqual(saturday(versions[0]))
   })
 
   it('accepts approving the current Season Plan again and changes nothing', async () => {

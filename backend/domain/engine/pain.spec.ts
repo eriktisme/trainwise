@@ -32,7 +32,10 @@ describe('easing the coming days after pain', () => {
     }
 
     const plan = planSeason(pained)
-    const eased = easePain(pained, planSeason(sore), 'knee', '2027-01-04')
+    const eased = easePain(pained, planSeason(sore), 'knee', {
+      date: '2027-01-04',
+      begun: true,
+    })
 
     const inWindow = workoutsOf(plan).filter(
       (w) => w.date >= '2027-01-05' && w.date <= '2027-01-09'
@@ -140,7 +143,10 @@ describe('easing the coming days after pain', () => {
     const pained = { ...input(), painReports: [report()] }
     const plan = planSeason(input())
 
-    const eased = easePain(pained, plan, 'knee', '2027-01-06')
+    const eased = easePain(pained, plan, 'knee', {
+      date: '2027-01-06',
+      begun: true,
+    })
 
     const dates = (eased?.changes ?? []).map(({ before }) => before.date)
     expect(dates.length).toBeGreaterThan(0)

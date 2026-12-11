@@ -10,7 +10,6 @@ import type { GoalEvent } from '../domain/goal-event'
 import type { PainReport } from '../domain/pain'
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { DayPlanned, SeasonPlanVersion } from '../domain/season-plan'
-import type { KeyedWorkout } from '../domain/workouts'
 import type {
   ThresholdAnswer,
   ThresholdProposal,
@@ -64,8 +63,8 @@ export interface ApprovalPorts extends SeasonPlanPorts {
   readonly today: () => Promise<string>
   /** Each day from `from` to `until`, both included, that an approved Version decides, with its Workouts. */
   readonly daysPlanned: (from: string, until: string) => Promise<DayPlanned[]>
-  /** The approved Workouts on the days after `today` a Workout may be moved to, that an Activity carried out. */
-  readonly doneAfter: (today: string) => Promise<KeyedWorkout[]>
+  /** The days after `today`, as far as an Activity may stand in for a Workout, that an approved Version decides and that hold a Workout an Activity carried out. */
+  readonly daysDoneAfter: (today: string) => Promise<DayPlanned[]>
 }
 
 /** The Athlete's Proposals, which are only ever added, and their answers. */

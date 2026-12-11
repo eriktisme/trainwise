@@ -89,7 +89,8 @@ export const redraftSeasonPlan = async (
  * Makes a Draft the current Season Plan; the Version it replaces stays as it
  * was. A day already planned, up to the Athlete's today, keeps its Workouts,
  * since one may be done or matched: when the Draft plans one differently, the
- * Version approved is the Draft with those days kept, under its own ID. That
+ * Version approved is the Draft with those days kept, under its own ID, and
+ * so is a later day holding a Workout an Activity carried out. That
  * Version is the newest, so when the inputs moved on since the Draft, such as
  * pain reported meanwhile, the Draft is made again on top of it, as no
  * redraft would.
@@ -98,7 +99,7 @@ export const approveSeasonPlan = async (
   ports: ApprovalPorts,
   id: string
 ): Promise<SeasonPlanAnswer> => {
-  const { seasonPlans, today, daysPlanned, doneAfter, now } = ports
+  const { seasonPlans, today, daysPlanned, daysDoneAfter, now } = ports
   await seasonPlans.lock()
   const draft = await seasonPlans.find(id)
   if (draft === null) return refused('season plan not found')
@@ -109,11 +110,10 @@ export const approveSeasonPlan = async (
   const refusal = whyNotApprovable(draft, current?.id ?? null, newest?.id ?? id)
   if (refusal !== null) return refused(refusal)
   const until = await today()
-  const plan = keepingDaysPlanned(draft.plan, {
-    days: await daysPlanned(draft.plan.startsOn, until),
-    doneLater: await doneAfter(until),
-    today: until,
-  })
+  const plan = keepingDaysPlanned(draft.plan, [
+    ...(await daysPlanned(draft.plan.startsOn, until)),
+    ...(await daysDoneAfter(until)),
+  ])
   if (plan === draft.plan) {
     await seasonPlans.approve(id)
     return ACCEPTED
@@ -128,9 +128,11 @@ export const approveSeasonPlan = async (
   }
   await seasonPlans.add(kept)
   await seasonPlans.approve(kept.id)
-  const fresh = await inputAt(ports, redraftFirstDay(draft, now()))
-  if (fresh === null || wouldRepeat(draft, draft.engineVersion, fresh))
+  // Read on the Draft's own first day, so only a change to the inputs counts, never the days passing.
+  const again = await inputAt(ports, draft.input.startsOn)
+  if (again === null || wouldRepeat(draft, draft.engineVersion, again))
     return ACCEPTED
-  await store(ports, draftAfterKeptIdOf(id), fresh)
+  const fresh = await inputAt(ports, redraftFirstDay(draft, now()))
+  if (fresh !== null) await store(ports, draftAfterKeptIdOf(id), fresh)
   return ACCEPTED
 }

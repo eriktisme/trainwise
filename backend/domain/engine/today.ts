@@ -12,8 +12,8 @@ const sizeOf = (w: Workout) =>
     ? { load: 0, minutes: 0 }
     : { load: w.trainingLoad, minutes: w.minutes }
 
-// The same session in place, of its own kind or made easy, never heavier nor longer.
-const noHeavier = (from: Workout, to: Workout) =>
+/** The same session in place, of its own kind or made easy, never heavier nor longer. */
+export const noHeavier = (from: Workout, to: Workout): boolean =>
   from.kind !== 'goal-event' &&
   to.kind !== 'goal-event' &&
   to.sport === from.sport &&
@@ -24,8 +24,8 @@ const noHeavier = (from: Workout, to: Workout) =>
 
 /**
  * Whether changes keep `today`, a day nothing is done on yet, no harder: a
- * Workout of today may only leave for a later day, or be replaced in place
- * by the same session no heavier and no longer; only an easy Workout may
+ * Workout of today may only leave, for a later day or altogether, or be
+ * replaced in place by the same session no heavier and no longer; only an easy Workout may
  * arrive; and today's Training Load and minutes never grow. The planning
  * context lets a change reach today only when this holds, and `easierDay`
  * offers only what it allows, so the two never drift apart.
@@ -37,7 +37,7 @@ export const keepsTodayNoHarder = (
 ): boolean => {
   for (const { from, to } of changes) {
     if (from?.date === today) {
-      if (to === null) return false
+      if (to === null) continue
       if (to.date < today) return false
       if (to.date === today && !noHeavier(from, to)) return false
     } else if (to?.date === today && to.kind !== 'easy') return false
