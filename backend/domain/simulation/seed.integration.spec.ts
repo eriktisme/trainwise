@@ -169,7 +169,8 @@ describe('seeding the Synthetic Athletes', () => {
   const plansOf = (userIds: readonly string[]) =>
     asOwner(
       ownerUrl,
-      `select a.user_id, count(v.id)::int as versions,
+      // A Version keeping today, made once the furthest-east day is tomorrow in UTC, is not one more plan.
+      `select a.user_id, count(v.id) filter (where v.kept_until is null)::int as versions,
               count(p.version_id)::int as approved,
               max(v.engine_input -> 'availability' ->> 'hoursPerWeek') as hours,
               bool_and(v.plan -> 'phases' @> '[{"kind": "taper"}]') as tapers
