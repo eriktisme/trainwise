@@ -16,6 +16,9 @@ appId: dev.trainwise.app
     id: open-time-off
 - assertVisible:
     id: open-intervals
+# Only on a phone with Apple Health, as every iPhone simulator is.
+- assertVisible:
+    id: open-apple-health
 - assertVisible:
     id: sign-out
 - takeScreenshot: account-menu-${THEME || 'default'}
