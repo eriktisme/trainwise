@@ -1,0 +1,244 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import type { SeasonPlanVersion } from '@/domain/contexts/planning'
+import type { PlanInput, SeasonPlan, Week, Workout } from '@/domain/engine'
+
+import { syntheticAthlete } from '../roster'
+import { addDays } from './clock'
+import { checkSeason, type RuleName } from './checks'
+import type { Observation } from './observations'
+import { fastForward, type Simulation } from './run'
+
+let season: Simulation
+
+beforeAll(async () => {
+  season = await fastForward(syntheticAthlete('two-event'), {
+    seed: '1',
+    weeks: 24,
+  })
+}, 60_000)
+
+const breaches = (run: Simulation, rule: RuleName) =>
+  checkSeason(run).rules.find((each) => each.rule === rule)?.breaches ?? []
+
+const changed = (
+  map: (o: Observation) => Observation | readonly Observation[],
+  run: Simulation = season
+): Simulation => ({ ...run, observations: run.observations.flatMap(map) })
+
+// The first Season Plan, as the athlete approved it, changed.
+const withVersion = (
+  change: (version: SeasonPlanVersion) => SeasonPlanVersion
+): Simulation =>
+  changed((o) =>
+    o.kind === 'season plan' && o.current !== null
+      ? { ...o, current: change(o.current) }
+      : o
+  )
+const withPlan = (change: (plan: SeasonPlan) => SeasonPlan) =>
+  withVersion((version) => ({ ...version, plan: change(version.plan) }))
+// What the engine read, in the first Season Plan and every Proposal approved.
+const withInput = (change: (input: PlanInput) => PlanInput) =>
+  changed((o) =>
+    o.kind === 'season plan' && o.current !== null
+      ? { ...o, current: { ...o.current, input: change(o.current.input) } }
+      : o.kind === 'answer'
+        ? { ...o, proposal: { ...o.proposal, input: change(o.proposal.input) } }
+        : o
+  )
+const withWeeks = (change: (week: Week) => Week) =>
+  withPlan((plan) => ({
+    ...plan,
+    phases: plan.phases.map((phase) => ({
+      ...phase,
+      weeks: phase.weeks.map(change),
+    })),
+  }))
+
+const firstHard = () => {
+  const found = season.observations.find(
+    (o) => o.kind === 'workout' && o.workout.kind === 'hard'
+  )
+  if (found?.kind !== 'workout') throw new Error('No hard Workout.')
+  return found
+}
+
+const RACE = '10 km race'
+const raceDay = () =>
+  season.goalEvents.find(({ name }) => name === RACE)?.date ?? ''
+
+describe("a season's scorecard", () => {
+  it('fails a Workout trained that no approved plan holds', () => {
+    const run = changed((o) =>
+      o.kind === 'answer' && o.answer === 'approved' ? [] : o
+    )
+    expect(breaches(run, 'changes-approved').length).toBeGreaterThan(0)
+  })
+
+  it('fails a Week planned past the ramp from the four before it', () => {
+    const run = changed((o) =>
+      o.kind === 'week' && o.startsOn === '2027-02-01'
+        ? { ...o, planned: o.planned * 2 }
+        : o
+    )
+    expect(breaches(run, 'load-ramp')).toMatchObject([
+      {
+        week: '2027-02-01',
+        evidence: expect.stringContaining('over its limit'),
+      },
+    ])
+  })
+
+  it('fails a fourth loading Week in a row', () => {
+    const run = withWeeks((week) => ({ ...week, kind: 'loading' }))
+    expect(breaches(run, 'recovery-week').length).toBeGreaterThan(0)
+  })
+
+  it('fails a Week longer than the hours the athlete has', () => {
+    const { key } = firstHard()
+    const run = changed((o) =>
+      o.kind === 'workout' && o.key === key && o.workout.kind === 'hard'
+        ? { ...o, workout: { ...o.workout, minutes: 900 } }
+        : o
+    )
+    expect(breaches(run, 'within-availability')).toMatchObject([
+      { evidence: expect.stringContaining('minutes planned') },
+    ])
+  })
+
+  it('fails a Workout inside a holiday', () => {
+    const { day } = firstHard()
+    const run = withInput((input) => ({
+      ...input,
+      interruptions: [
+        {
+          id: 'away',
+          type: 'holiday',
+          startsOn: day,
+          endsOn: day,
+          restriction: null,
+        },
+      ],
+    }))
+    expect(breaches(run, 'interruptions')).toContainEqual(
+      expect.objectContaining({ day })
+    )
+  })
+
+  it('fails a hard Workout the day after pain that forbade one, and a race not kept to confirm', () => {
+    const { day } = firstHard()
+    const run = withInput((input) => ({
+      ...input,
+      painReports: [
+        {
+          id: 'knee',
+          reportedOn: addDays(day, -1),
+          area: 'knee',
+          severity: 'moderate',
+          changesMovement: false,
+        },
+        {
+          id: 'calf',
+          reportedOn: addDays(raceDay(), -2),
+          area: 'shin-calf',
+          severity: 'moderate',
+          changesMovement: false,
+        },
+      ],
+    }))
+    const found = breaches(run, 'pain')
+    expect(found).toContainEqual(expect.objectContaining({ day }))
+    expect(found).toContainEqual(
+      expect.objectContaining({
+        day: raceDay(),
+        evidence: expect.stringContaining(
+          'not kept for the athlete to confirm'
+        ),
+      })
+    )
+  })
+
+  it('fails a hard Workout on a morning judged easy-only', () => {
+    const { day } = firstHard()
+    const run = changed((o) =>
+      o.kind === 'readiness' && o.day === day
+        ? { ...o, readiness: { ...o.readiness, judgement: 'easy-only' } }
+        : o
+    )
+    expect(breaches(run, 'readiness')).toMatchObject([{ day }])
+  })
+
+  it('fails answering Missed Workouts with a session added to a later day', async () => {
+    // Two weeks in which time-crunched misses a Workout and approves its Proposal.
+    const missing = await fastForward(syntheticAthlete('time-crunched'), {
+      seed: '5',
+      weeks: 2,
+      startsOn: '2026-01-05',
+    })
+    const run = changed((o) => {
+      if (
+        o.kind !== 'answer' ||
+        o.answer !== 'approved' ||
+        !o.proposal.reasons.some(({ code }) => code === 'missed-workout')
+      )
+        return o
+      const after = o.proposal.changes.find((each) => each.after !== null)
+        ?.after as Workout
+      return {
+        ...o,
+        proposal: {
+          ...o.proposal,
+          changes: [
+            ...o.proposal.changes,
+            { before: null, after: { ...after, key: undefined } },
+          ],
+        },
+      }
+    }, missing)
+    expect(breaches(missing, 'missed-not-piled-up')).toEqual([])
+    expect(breaches(run, 'missed-not-piled-up').length).toBeGreaterThan(0)
+  })
+
+  it("fails an A Goal Event's taper given up", () => {
+    const run = withPlan((plan) => ({
+      ...plan,
+      phases: plan.phases.map((phase) =>
+        phase.kind === 'taper' ? { ...phase, kind: 'peak' } : phase
+      ),
+    }))
+    expect(breaches(run, 'taper')).toContainEqual(
+      expect.objectContaining({ day: raceDay() })
+    )
+  })
+
+  it('fails a run planned the day after a race', () => {
+    const run = withWeeks((week) => {
+      const easy = week.workouts.find(
+        (w) => w.kind === 'easy' && w.sport === 'running'
+      )
+      return week.startsOn === addDays(raceDay(), 1) && easy !== undefined
+        ? { ...week, workouts: [{ ...easy, date: addDays(raceDay(), 1) }] }
+        : week
+    })
+    expect(breaches(run, 'rest-after-race')).toMatchObject([
+      { day: addDays(raceDay(), 1) },
+    ])
+  })
+
+  it('fails hard sessions over their share of a Week', () => {
+    const run = withWeeks((week) => ({ ...week, target: 10 }))
+    expect(breaches(run, 'hard-share').length).toBeGreaterThan(0)
+  })
+
+  it('fails a Week left with strength alone', () => {
+    const run = withWeeks((week) => ({
+      ...week,
+      workouts: week.workouts.filter(({ kind }) => kind === 'strength'),
+    }))
+    expect(breaches(run, 'week-not-empty')).toContainEqual(
+      expect.objectContaining({
+        evidence: expect.stringContaining('holds only strength'),
+      })
+    )
+  })
+})

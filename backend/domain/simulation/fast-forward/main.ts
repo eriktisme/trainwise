@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
+import { checkSeason, kept, renderScorecard } from './checks'
 import { mondayOf } from './clock'
 import { POLICIES, type PolicyName } from './policy'
 import { renderSeason } from './report'
@@ -49,4 +50,7 @@ const run = await fastForward(
     policy: POLICIES[values.policy as PolicyName],
   }
 )
-process.stdout.write(renderSeason(run))
+const scorecard = checkSeason(run)
+process.stdout.write(renderSeason(run) + renderScorecard(scorecard))
+// A broken rule fails the run, so a script or CI stops on it.
+if (!kept(scorecard)) process.exitCode = 1

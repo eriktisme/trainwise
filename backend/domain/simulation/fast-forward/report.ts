@@ -88,7 +88,7 @@ const targetText = (target: GoalEvent['minimumTarget'] | null): string =>
       ? 'finish'
       : clock(target.seconds)
 
-const forecastText = (
+export const forecastText = (
   name: string,
   forecast: Forecast,
   names: Names

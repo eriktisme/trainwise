@@ -40,6 +40,8 @@ export type Observation =
       readonly day: string
       readonly version: SeasonPlanVersion
       readonly answer: 'approved' | 'declined' | 'refused'
+      /** The Version in force once it is approved, which keeps the days already planned up to today; null otherwise. */
+      readonly current: SeasonPlanVersion | null
     }
   | {
       readonly kind: 'readiness'

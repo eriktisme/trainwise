@@ -535,17 +535,20 @@ export const fastForward = async (
         day: today(),
         version: newest,
         answer: 'declined',
+        current: null,
       })
       return true
     }
     const outcome = await approveSeasonPlan(ports, newest.id)
+    const accepted = outcome.status === 'accepted'
     observe({
       kind: 'season plan',
       day: today(),
       version: newest,
-      answer: outcome.status === 'accepted' ? 'approved' : 'refused',
+      answer: accepted ? 'approved' : 'refused',
+      current: accepted ? await seasonPlans.current() : null,
     })
-    if (outcome.status === 'accepted') await afterApproval(newest.id)
+    if (accepted) await afterApproval(newest.id)
     return true
   }
   const answeredDrafts = new Set<string>()
