@@ -189,17 +189,19 @@ const RUNS = {
     : { seed: seed === undefined ? 25 : Number(seed) }),
 }
 
-// CPU time, unlike a wall clock, rises only with a slower engine, not a busy machine; the timeout stops a property that never ends.
+// CPU time, unlike a wall clock, rises only with a slower engine, not a busy machine.
 const CPU_BUDGET_MS = 5_000
-let cpuAtStart = process.cpuUsage()
+// This thread's alone, so the budget holds if Vitest ever runs files as threads of one process.
+let cpuAtStart = process.threadCpuUsage()
 beforeEach(() => {
-  cpuAtStart = process.cpuUsage()
+  cpuAtStart = process.threadCpuUsage()
 })
 afterEach(() => {
-  const { user, system } = process.cpuUsage(cpuAtStart)
+  const { user, system } = process.threadCpuUsage(cpuAtStart)
   expect((user + system) / 1000).toBeLessThan(CPU_BUDGET_MS)
 })
 
+// Vitest cannot interrupt a synchronous property, only fail one that ran longer, so this is set past any load and leaves the budget to CPU time.
 describe('whatever the inputs', { timeout: 120_000 }, () => {
   it('plans nothing inside an Interruption that stops training, no Goal Event inside any, and only easy, allowed Workouts under a Restriction', () => {
     fc.assert(
