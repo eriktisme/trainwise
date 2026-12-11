@@ -35,6 +35,7 @@ import m0031 from './20261210221527_readiness/migration.sql';
 import m0032 from './20261210221759_forecasts/migration.sql';
 import m0033 from './20261211092130_check-ins/migration.sql';
 import m0034 from './20261211193103_step-bands/migration.sql';
+import m0035 from './20261211202444_apple-health/migration.sql';
 
   export default {
     migrations: {
@@ -72,7 +73,8 @@ import m0034 from './20261211193103_step-bands/migration.sql';
 "20261210221527_readiness": m0031,
 "20261210221759_forecasts": m0032,
 "20261211092130_check-ins": m0033,
-"20261211193103_step-bands": m0034
+"20261211193103_step-bands": m0034,
+"20261211202444_apple-health": m0035
 }
   }
   
