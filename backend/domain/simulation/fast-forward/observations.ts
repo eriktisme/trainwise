@@ -81,6 +81,7 @@ export type Observation =
       /** Matching marked a Workout missed, or no longer missed. */
       readonly kind: 'missed'
       readonly day: string
+      readonly workoutId: string
       readonly date: string
       readonly sport: string
       readonly missed: boolean
@@ -90,6 +91,7 @@ export type Observation =
       readonly kind: 'workout'
       readonly day: string
       readonly key: string
+      readonly workoutId: string
       readonly workout: Workout
       readonly done: {
         readonly minutes: number

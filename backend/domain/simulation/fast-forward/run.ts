@@ -415,6 +415,7 @@ export const fastForward = async (
       observe({
         kind: 'missed',
         day: today(),
+        workoutId: workout.workoutId,
         date: workout.date,
         sport: workout.sport,
         missed,
@@ -624,13 +625,27 @@ export const fastForward = async (
     const workouts = await todaysWorkouts(day)
     for (const [index, { key, workout }] of workouts.entries()) {
       if (workout.kind === 'goal-event') {
-        observe({ kind: 'workout', day, key, workout, done: null })
+        observe({
+          kind: 'workout',
+          day,
+          key,
+          workoutId: workoutIdOf(athleteId, key),
+          workout,
+          done: null,
+        })
         continue
       }
       planned += workout.trainingLoad
       const goes = random() < athlete.reliability
       if (!trains || !goes) {
-        observe({ kind: 'workout', day, key, workout, done: null })
+        observe({
+          kind: 'workout',
+          day,
+          key,
+          workoutId: workoutIdOf(athleteId, key),
+          workout,
+          done: null,
+        })
         continue
       }
       const time = preferred?.times[index] ?? preferred?.times[0] ?? 'evening'
@@ -660,6 +675,7 @@ export const fastForward = async (
         kind: 'workout',
         day,
         key,
+        workoutId: workoutIdOf(athleteId, key),
         workout,
         done: {
           minutes: Math.round(activity.durationSeconds / 60),
