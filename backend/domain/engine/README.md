@@ -133,7 +133,7 @@ An Athlete plans only the Sports of their Goal Events and of their recent Activi
 
 Workouts land only on preferred days, at most one a day and two on a double day, and a Week never asks for more than the Athlete's hours, scaled down when time off takes some of their days.
 If rounding leaves a Week over its load limit or its hours, it is trimmed five minutes at a time from the longest easy session, then whole easy, long, strength and finally hard sessions go (`trimmed-to-ceiling`, `trimmed-to-availability`).
-Once the Week is trimmed, its reasons are made to say what it ends with, from engine 1.17.0, without changing a Workout.
+Once the Week is trimmed, its reasons are made to say what it ends with, from engine 1.18.0, without changing a Workout.
 Each `hard-session` counts only the hard sessions the cap and the trim left, a strength session says whether its day is a hard day, the day before a long session or away from both, also across the Sunday into the next Week, and a long session trimmed under its least says so (`long-session-trimmed`) rather than `long-session`.
 
 ## The load limit
@@ -575,7 +575,7 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
-From engine 1.17.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
+From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
 A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
