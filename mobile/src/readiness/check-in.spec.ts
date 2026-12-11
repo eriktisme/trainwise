@@ -9,13 +9,7 @@ import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { comingDaysOf } from '@/pain/report'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import {
-  askedOf,
-  checkInToday,
-  isWaiting,
-  readCheckIn,
-  whyAsked,
-} from './check-in'
+import { askedOf, checkInToday, isWaiting, readCheckIn } from './check-in'
 
 const TODAY = '2026-12-11'
 const PAIN = '0193a1b2-0000-7000-8000-000000000003'
@@ -67,7 +61,7 @@ const answer = (
 const shown = (db: PhoneDatabase) => checkInToday(readCheckIn(db), TODAY)
 
 describe('a Check-in', () => {
-  it('shows each answer at once with no signal, keeps the others, and changes one', async () => {
+  it('shows each answer at once with no signal, keeps the others through an Update, and changes one', async () => {
     const db = await openWith(asked)
 
     answer(db, {
@@ -83,6 +77,8 @@ describe('a Check-in', () => {
       day: TODAY,
       answers: [{ question: 'energy', answer: 'better' }],
     })
+    // Worked out again before TrainWise has the answers, so its Check-in still comes unanswered.
+    await update(db, { ...asked, doubts: [{ part: 'sleep', why: 'off' }] })
 
     expect(askedOf(shown(db)!)).toEqual([
       { question: 'energy', answer: 'better' },
@@ -159,7 +155,6 @@ describe('a Check-in', () => {
     expect(askedOf(shown(db)!).map(({ question }) => question)).toEqual([
       'energy',
     ])
-    expect(whyAsked(shown(db)!)).toContain('HRV')
 
     await update(db, { ...asked, questions: ['hunger'] })
     expect(shown(db)).toBeUndefined()

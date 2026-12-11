@@ -1,13 +1,24 @@
 import type { CheckInAnswer } from '@repo/contracts'
 import { router } from 'expo-router'
-import { type ReactNode, startTransition, useActionState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import {
+  type ComponentRef,
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useCallback,
+} from 'react'
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { saveChange } from '@/outbox/send'
-import { updateNow } from '@/update/background'
+import { retellCheckIn, updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { Icon } from '@/ui/icon'
@@ -46,6 +57,7 @@ const useAnswer = (day: string) => {
       payload: { day, answers: [{ question, answer: value }] },
     })
     confirm()
+    retellCheckIn(db)
     void updateNow(db)
   }
   return { answer, mark }
@@ -93,12 +105,7 @@ export function CheckInQuestions({
       {asked.map(({ question, answer: given }) => {
         const { asked: words, choices } = CHECK_IN_QUESTIONS[question]
         return (
-          <View
-            key={question}
-            accessibilityRole="radiogroup"
-            accessibilityLabel={words}
-            className="gap-2"
-          >
+          <View key={question} accessibilityRole="radiogroup" className="gap-2">
             <Text className="font-semibold">{words}</Text>
             <ChoiceGrid
               items={choices}
@@ -144,17 +151,30 @@ export function CheckInAnswered({
   checkIn,
   sending,
   onChange,
+  focus,
 }: {
   readonly checkIn: CheckInRow
   /** True while an answer has not yet come back from TrainWise. */
   readonly sending: boolean
   readonly onChange: () => void
+  /** True when the Athlete's own answer just folded it, so VoiceOver moves to what they said. */
+  readonly focus?: boolean
 }) {
   const still = useReduceMotion()
   const said = savedWords(checkIn)
+  // Kept the same across renders, so focus moves once, as the card folds.
+  const focusOn = useCallback(
+    (node: ComponentRef<typeof View> | null) => {
+      const tag = node === null || !focus ? null : findNodeHandle(node)
+      if (tag !== null && tag !== undefined)
+        AccessibilityInfo.setAccessibilityFocus(tag)
+    },
+    [focus]
+  )
   return (
     <View testID="check-in-answered" className="items-start gap-1">
       <View
+        ref={focusOn}
         accessible
         accessibilityLabel={`Check-in. ${said.replace(/\.$/, '')}`}
         className="flex-row items-center gap-2"
@@ -173,6 +193,7 @@ export function CheckInAnswered({
         testID="change-check-in"
         variant="plain"
         label="Change"
+        hint="Asks the Check-in again"
         onPress={onChange}
       />
     </View>
@@ -191,10 +212,12 @@ const answersKey = (checkIn: CheckInRow) => JSON.stringify(askedOf(checkIn))
  */
 export function HomeCheckIn({ checkIn }: { readonly checkIn: CheckInRow }) {
   const [changing, change] = useActionState(choose, null)
+  const [answeredHere, answering] = useActionState(() => true, false)
   const sending = useLiveQuery(readAnswerSending, ANSWER_SENDING_TABLES)
   const { answer, mark } = useAnswer(checkIn.day)
   const fold = () => startTransition(() => change(null))
-  const single = askedOf(checkIn).length === 1
+  const asked = askedOf(checkIn)
+  const single = asked.length === 1
   const open =
     changing !== null && (!single || answersKey(checkIn) === changing)
   if (isWaiting(checkIn) || open)
@@ -203,6 +226,16 @@ export function HomeCheckIn({ checkIn }: { readonly checkIn: CheckInRow }) {
         checkIn={checkIn}
         mark={mark}
         onAnswer={(question, value) => {
+          startTransition(answering)
+          // The same answer again sends nothing, and never files a second Pain Report.
+          if (
+            asked.some(
+              (each) => each.question === question && each.answer === value
+            )
+          ) {
+            if (open && single) fold()
+            return
+          }
           answer(question, value)
           // Soreness that hurts folds only once its pain is sent, when the answer changes.
           if (open && single && value !== 'it-hurts') fold()
@@ -214,6 +247,7 @@ export function HomeCheckIn({ checkIn }: { readonly checkIn: CheckInRow }) {
     <CheckInAnswered
       checkIn={checkIn}
       sending={sending}
+      focus={answeredHere}
       onChange={() => startTransition(() => change(answersKey(checkIn)))}
     />
   )

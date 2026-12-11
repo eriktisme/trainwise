@@ -97,10 +97,10 @@ appId: dev.trainwise.app
     visible: Today’s Readiness above takes in what you said.
     timeout: 15000
 - scrollUntilVisible:
-    element: .*you said worse.*
+    element: .*you said lower.*
     direction: UP
 - takeScreenshot: check-in-answered-${THEME || 'default'}
-# Changed, it asks again, and folds once done.
+# Changed, it asks again: energy as usual, and soreness that hurts, which asks where with Something hurts, for the Check-in.
 - scrollUntilVisible:
     element:
       id: change-check-in
@@ -109,16 +109,6 @@ appId: dev.trainwise.app
     id: change-check-in
 - tapOn:
     id: check-in-energy-usual
-- scrollUntilVisible:
-    element:
-      id: check-in-done
-    centerElement: true
-- tapOn:
-    id: check-in-done
-- assertVisible: 'Check-in. Saved: energy as usual.*'
-# Soreness that hurts asks where with Something hurts, for the Check-in, and the card folds once it is sent.
-- tapOn:
-    id: change-check-in
 - scrollUntilVisible:
     element:
       id: check-in-soreness-it-hurts
@@ -156,6 +146,15 @@ appId: dev.trainwise.app
       id: pain-done
 - tapOn:
     id: pain-done
+# It hurts again sends nothing more, so no second Pain Report, and the card folds on Done.
+- scrollUntilVisible:
+    element:
+      id: check-in-soreness-it-hurts
+    centerElement: true
+- tapOn:
+    id: check-in-soreness-it-hurts
+- assertNotVisible:
+    id: pain-form
 - scrollUntilVisible:
     element:
       id: check-in-done
@@ -163,7 +162,7 @@ appId: dev.trainwise.app
 - tapOn:
     id: check-in-done
 - scrollUntilVisible:
-    element: 'Check-in. Saved: .*sore and it hurts.*'
+    element: 'Check-in. Saved: energy as usual, sore and it hurts.*'
     direction: UP
 - takeScreenshot: check-in-hurts-${THEME || 'default'}
 # Where Readiness shows, Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.

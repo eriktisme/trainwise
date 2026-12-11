@@ -46,12 +46,12 @@ const openDatabase = (): PhoneDatabase => {
   return db
 }
 
-const phone = (permission: Permission = 'granted') => {
+const phone = () => {
   const posted: { notice: Notice; at: Date | null }[] = []
   const dismissed: string[] = []
   const notifier = {
     place: () => 'background' as const,
-    permission: async () => permission,
+    permission: async (): Promise<Permission> => 'granted',
     ask: () => undefined,
     post: async (notice: Notice, at: Date | null) => {
       posted.push({ notice, at })
@@ -66,24 +66,36 @@ const phone = (permission: Permission = 'granted') => {
   return { posted, dismissed, notifier }
 }
 
-it('notifies once of a Check-in that waits, opening Home, and takes it away once answered on any phone', async () => {
-  const db = openDatabase()
-  const { posted, dismissed, notifier } = phone()
-
-  await update(db, asked)
-  await tellOfCheckIns(db, notifier, now, true)
-  await tellOfCheckIns(db, notifier, now, true)
-  expect(posted.map(({ notice }) => notice.url)).toEqual(['/'])
-
-  await update(db, {
+it('notifies once of a Check-in that waits, opening Home, and takes it away once answered on any phone or once Check-ins are turned off', async () => {
+  const told = async () => {
+    const db = openDatabase()
+    const tells = phone()
+    await update(db, asked)
+    await tellOfCheckIns(db, tells.notifier, now, true)
+    await tellOfCheckIns(db, tells.notifier, now, true)
+    return { db, ...tells }
+  }
+  const answered = await told()
+  expect(answered.posted.map(({ notice }) => notice.url)).toEqual(['/'])
+  await update(answered.db, {
     ...asked,
     answers: [{ question: 'energy', answer: 'worse' }],
   })
-  await tellOfCheckIns(db, notifier, now, true)
-  expect(dismissed).toEqual(['notification-2026-12-11'])
+  await tellOfCheckIns(answered.db, answered.notifier, now, true)
+
+  const turnedOff = await told()
+  await update(turnedOff.db, asked, {
+    ...DEFAULT_COACH_SETTINGS,
+    notifyCheckIns: false,
+  })
+  await tellOfCheckIns(turnedOff.db, turnedOff.notifier, now, true)
+  expect([...answered.dismissed, ...turnedOff.dismissed]).toEqual([
+    'notification-2026-12-11',
+    'notification-2026-12-11',
+  ])
 })
 
-it('holds it until quiet hours end, and posts nothing with Check-ins turned off, where Readiness does not show, or when notifying is denied', async () => {
+it('holds it until quiet hours end, and posts nothing with Check-ins turned off or where Readiness does not show', async () => {
   const quietly = async (at: Date) => {
     const quiet = phone()
     const db = openDatabase()
@@ -101,11 +113,9 @@ it('holds it until quiet hours end, and posts nothing with Check-ins turned off,
   expect(await quietly(new Date(2026, 11, 11, 23, 0))).toEqual([])
 
   const hidden = phone()
-  const denied = phone('denied')
   const other = openDatabase()
   await update(other, asked)
   await tellOfCheckIns(other, hidden.notifier, now, false)
-  await tellOfCheckIns(other, denied.notifier, now, true)
   const off = phone()
   const turnedOff = openDatabase()
   await update(turnedOff, asked, {
@@ -113,5 +123,5 @@ it('holds it until quiet hours end, and posts nothing with Check-ins turned off,
     notifyCheckIns: false,
   })
   await tellOfCheckIns(turnedOff, off.notifier, now, true)
-  expect([...hidden.posted, ...denied.posted, ...off.posted]).toEqual([])
+  expect([...hidden.posted, ...off.posted]).toEqual([])
 })

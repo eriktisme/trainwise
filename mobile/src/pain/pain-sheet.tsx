@@ -12,7 +12,7 @@ import { newId, saveChange } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 import { PROPOSAL_TABLES, readProposals } from '@/plan/proposals'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
-import { updateNow } from '@/update/background'
+import { retellCheckIn, updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { ChoiceList } from '@/ui/choice-list'
@@ -109,6 +109,7 @@ export function PainSheet({
       AccessibilityInfo.announceForAccessibility(
         [advice.title, advice.urgent].filter(Boolean).join('. ')
       )
+      if (about !== undefined && 'checkInDay' in about) retellCheckIn(db)
       // The Proposal it drafts arrives with an Update.
       void updateNow(db)
       return { ...current, tried: true, sent }

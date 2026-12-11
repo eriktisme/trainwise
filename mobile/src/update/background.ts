@@ -95,6 +95,17 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
 }
 
 /**
+ * Tells of today's Check-in again from what the phone holds, without an
+ * Update, so answering it offline, or turning Check-ins off, takes away a
+ * Notification already scheduled for after quiet hours.
+ */
+export const retellCheckIn = (db: Database): void => {
+  tellOfCheckIns(db, NOTIFIER, new Date(), readinessOn(db)).catch(
+    (error: unknown) => Sentry.captureException(error)
+  )
+}
+
+/**
  * Updates the phone's database now. Asking while an Update is running runs
  * one more right after it, so a change made meanwhile, such as connecting
  * Intervals.icu, is never missed, and a pull to refresh and the app coming to

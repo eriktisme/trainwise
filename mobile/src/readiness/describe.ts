@@ -114,11 +114,29 @@ const SAID: Readonly<Record<Question, Readonly<Record<string, string>>>> = {
   },
 }
 
-const BRIEF: Readonly<Record<string, string>> = {
-  worse: 'you said worse',
-  'it-hurts': 'you said it hurts',
-  usual: 'you said usual',
-  better: 'you said better',
+// Home's words, the same as the Check-in's choices, so one answer reads one way.
+const BRIEF: Readonly<Record<Question, Readonly<Record<string, string>>>> = {
+  energy: {
+    worse: 'you said lower',
+    usual: 'you said as usual',
+    better: 'you said higher',
+  },
+  soreness: {
+    worse: 'you said more sore',
+    'it-hurts': 'you said it hurts',
+    usual: 'you said as usual',
+    better: 'you said less sore',
+  },
+  motivation: {
+    worse: 'you said lower',
+    usual: 'you said as usual',
+    better: 'you said higher',
+  },
+  'perceived-readiness': {
+    worse: 'you said worse',
+    usual: 'you said as usual',
+    better: 'you said better',
+  },
 }
 
 const FELT_WORSE: ReadonlySet<string> = new Set(['worse', 'it-hurts'])
@@ -128,7 +146,7 @@ export interface AnswerView {
   readonly name: string
   /** "You said your energy is lower than usual", as the Athlete answered. */
   readonly said: string
-  /** Home's word for it, such as "you said worse". */
+  /** Home's word for it, such as "you said lower". */
   readonly brief: string
   /** Whether it counted against today, which it does only beside a part measured off. */
   readonly counted: boolean
@@ -154,7 +172,7 @@ export const answerViews = (
         question,
         name: QUESTION_NAMES[question],
         said,
-        brief: BRIEF[answer] ?? 'you said usual',
+        brief: BRIEF[question][answer] ?? 'you said as usual',
         counted: reasons.some(
           ({ code, params }) =>
             code === 'felt-worse' && params.part === question

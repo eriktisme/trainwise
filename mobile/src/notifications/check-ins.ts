@@ -8,8 +8,10 @@ import { type Notice, type Notifier, tell } from './notice'
 /**
  * Tells the Athlete once of today's Check-in while a question waits, as
  * `tell` describes, opening Home, where the Readiness card asks it. Once
- * answered on any phone, or once its day has passed, its Notification goes.
- * It follows the Athlete's Coach Settings, and comes only where Readiness shows.
+ * answered on any phone, or once its day has passed, its Notification goes,
+ * as it does once Check-ins are turned off; so the answer and the switch call
+ * this too. It follows the Athlete's Coach Settings, and comes only where
+ * Readiness shows.
  */
 export const tellOfCheckIns = (
   db: PhoneDatabase,
@@ -33,12 +35,14 @@ export const tellOfCheckIns = (
           },
         ]
       : []
+  const notify = notifies(settings).checkIn
+  // Answered, or with Check-ins turned off, one already scheduled for after quiet hours goes too.
   return tell(
     db,
     notifier,
     'check-in',
     waiting,
-    checkIn !== undefined && isWaiting(checkIn) ? [checkIn.day] : [],
-    { notify: notifies(settings).checkIn, heldUntil: held }
+    notify && checkIn !== undefined && isWaiting(checkIn) ? [checkIn.day] : [],
+    { notify, heldUntil: held }
   )
 }

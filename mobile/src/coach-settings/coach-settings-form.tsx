@@ -21,6 +21,7 @@ import { useNotifyPermission } from '@/notifications/permission'
 import { scheduleReminders } from '@/notifications/reminder'
 import { saveChange } from '@/outbox/send'
 import { useReadinessOn } from '@/tabs/dev-settings'
+import { retellCheckIn } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { stacks } from '@/ui/layout'
@@ -199,6 +200,7 @@ export function CoachSettingsForm() {
     scheduleReminders(db, NOTIFIER, new Date()).catch((error: unknown) =>
       Sentry.captureException(error)
     )
+    if (before.checkIn && !after.checkIn) retellCheckIn(db)
   }
   const markFor = (section: Section) => (saved === section ? mark : null)
   const settleWheel = () => {
