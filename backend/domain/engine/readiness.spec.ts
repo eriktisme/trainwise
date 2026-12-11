@@ -9,7 +9,7 @@ import {
   wellnessReading as reading,
 } from './examples'
 import { dayNumber } from './days'
-import type { CheckInInput, ReadinessInput } from './inputs'
+import type { CheckInInput, ReadinessInput, WellnessMeasure } from './inputs'
 import { judgeReadiness } from './readiness'
 
 const part = (input: ReadinessInput, name: string) =>
@@ -173,6 +173,71 @@ describe('judging Readiness', () => {
       provider: 'intervals.icu',
       quality: 'today',
     })
+  })
+
+  it('reads Intervals.icu where it has the day, and Apple Health only where it has none', () => {
+    const input = athlete({ today: { 'sleep duration': null } })
+    const phone = reading(0, 'sleep duration', 6 * 3600, 'apple health')
+    const both = { ...input, wellness: [...input.wellness, phone] }
+    const onlyPhone = {
+      ...input,
+      wellness: [...input.wellness, { ...phone, day: before(1) }, phone].filter(
+        (each) => !(each.day === before(1) && each.provider === 'intervals.icu')
+      ),
+    }
+
+    expect(part(both, 'sleep')).toMatchObject({
+      provider: 'apple health',
+      value: 6 * 3600,
+      quality: 'today',
+    })
+    expect(
+      part(
+        {
+          ...both,
+          wellness: [...both.wellness, reading(0, 'sleep duration', 7 * 3600)],
+        },
+        'sleep'
+      )
+    ).toMatchObject({ provider: 'intervals.icu', value: 7 * 3600 })
+    expect(part(onlyPhone, 'sleep')?.history).toBe(42)
+  })
+
+  it('flags two sources of one morning that truly disagree, but not a small difference or two kinds of HRV', () => {
+    const phone = (measure: WellnessMeasure, value: number) =>
+      reading(0, measure, value, 'apple health')
+    const input = athlete()
+    const disagreeing = {
+      ...input,
+      wellness: [
+        ...input.wellness,
+        phone('sleep duration', 7 * 3600 + 61 * 60),
+        phone('resting heart rate', 56),
+        phone('hrv sdnn', 20),
+      ],
+    }
+    const close = {
+      ...input,
+      wellness: [
+        ...input.wellness,
+        phone('sleep duration', 7 * 3600 + 59 * 60),
+        phone('resting heart rate', 55),
+      ],
+    }
+
+    expect(part(disagreeing, 'sleep')).toMatchObject({
+      provider: 'intervals.icu',
+      disagreement: { provider: 'apple health', value: 7 * 3600 + 61 * 60 },
+    })
+    expect(part(disagreeing, 'resting-heart-rate')?.disagreement).toEqual({
+      provider: 'apple health',
+      value: 56,
+    })
+    expect(part(disagreeing, 'hrv')).not.toHaveProperty('disagreement')
+    expect(judgeReadiness(disagreeing).judgement).toBe('ready')
+    expect(
+      judgeReadiness(close).parts.filter((each) => 'disagreement' in each)
+    ).toEqual([])
   })
 
   it('takes Form as the Athlete woke, the end of yesterday, counting no day before the first Activity', () => {

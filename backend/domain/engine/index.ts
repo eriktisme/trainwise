@@ -55,6 +55,9 @@ export { type CheckIn, checkInFor, type DoubtfulPart } from './check-in'
 export {
   CHECK_IN_QUESTIONS,
   type DataQuality,
+  DISAGREEING,
+  type Disagreement,
+  FIRST_PROVIDER,
   judgeReadiness,
   type Judgement,
   type Readiness,
