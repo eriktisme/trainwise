@@ -10,6 +10,9 @@ import * as schema from '@/db/schema'
 import type { Apply } from '@/outbox/replay'
 import type { PhoneDatabase } from '@/update/update'
 
+import { dayOf } from './days'
+import { approving } from './kept-days'
+
 export type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
 
 export const SEASON_PLAN_TABLES = [schema.seasonPlanVersions]
@@ -96,10 +99,22 @@ export const heldSeasonPlansOf = (db: PhoneDatabase): string => {
   )
 }
 
+// The Workouts an Activity carried out, matched or named in the Athlete's answer.
+const workoutsDone = (tx: PhoneDatabase): Set<string> =>
+  new Set(
+    tx
+      .select({ workoutId: schema.activities.workoutId })
+      .from(schema.activities)
+      .all()
+      .flatMap(({ workoutId }) => workoutId ?? [])
+  )
+
 /**
  * Makes the Draft the current Season Plan on the phone, by TrainWise's own
  * rule: only the newest Draft, made from the plan that is current now.
- * Anything else TrainWise refuses, so the phone leaves it as it is.
+ * Anything else TrainWise refuses, so the phone leaves it as it is. It keeps
+ * today and every day begun as the current plan has them, as TrainWise does,
+ * so nothing moves when the Update brings the Version it approved.
  */
 export const applyApprove: Apply<'approveSeasonPlan'> = (tx, { id }) => {
   const rows = tx.select().from(schema.seasonPlanVersions).all()
@@ -108,12 +123,19 @@ export const applyApprove: Apply<'approveSeasonPlan'> = (tx, { id }) => {
   const current = rows.find((row) => row.approved)
   if (draft.basedOnId !== (current?.id ?? null)) return
   if (rows.some((row) => row.draftedAt > draft.draftedAt)) return
+  // Dated when applied, as TrainWise reads today when the approval arrives.
+  const approved = approving(
+    draft,
+    current,
+    dayOf(new Date()),
+    workoutsDone(tx)
+  )
   if (current !== undefined)
     tx.delete(schema.seasonPlanVersions)
       .where(eq(schema.seasonPlanVersions.id, current.id))
       .run()
   tx.update(schema.seasonPlanVersions)
-    .set({ approved: true })
+    .set({ ...approved, approved: true })
     .where(eq(schema.seasonPlanVersions.id, id))
     .run()
 }

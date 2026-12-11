@@ -1,5 +1,7 @@
 import {
+  type Activity,
   heldSeasonPlans,
+  type PlannedWorkout,
   type SeasonPlans,
   type SeasonPlanVersion,
 } from '@repo/contracts'
@@ -10,11 +12,12 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { type BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
+import { workout } from './fixtures'
 import {
   heldSeasonPlansOf,
   isDrafting,
@@ -56,13 +59,17 @@ const version = (
 })
 
 let pages = 0
-const update = (db: PhoneDatabase, seasonPlans: SeasonPlans) =>
+const update = (
+  db: PhoneDatabase,
+  seasonPlans: SeasonPlans,
+  activities: Activity[] = []
+) =>
   runUpdate({
     db,
     fetchPage: async () => ({
       ok: true,
       data: {
-        activities: { changed: [], removed: [] },
+        activities: { changed: activities, removed: [] },
         seasonPlans,
         cursor: `cursor-${(pages += 1)}`,
         hasMore: false,
@@ -140,6 +147,201 @@ describe('approving a Draft on the phone', () => {
     save(db, 'approveSeasonPlan', { id: DRAFT })
 
     expect(shownIds(db)).toEqual({ current: CURRENT, draft: DRAFT })
+  })
+})
+
+const TODAY_RUN = '0193a1b2-0000-7000-8000-0000000000a1'
+const TODAY_LIFT = '0193a1b2-0000-7000-8000-0000000000a2'
+const FRIDAY = '0193a1b2-0000-7000-8000-0000000000a3'
+const SATURDAY = '0193a1b2-0000-7000-8000-0000000000a4'
+const KEPT = '0193a1b2-0000-7000-8000-000000000003'
+
+const purpose = (aim: string) => ({ code: 'purpose', params: { aim } })
+const run = (date: string, id: string) =>
+  workout(date, 'running', 50, { id, steps: [0], reasons: [0] })
+const bands = (intensity: string, low: number) => ({
+  sport: 'running' as const,
+  intensity,
+  zone: 2,
+  pace: { low, high: low + 30 },
+})
+const plan = (
+  id: string,
+  startsOn: string,
+  workouts: PlannedWorkout[],
+  parts: Partial<SeasonPlanVersion>
+): SeasonPlanVersion => ({
+  ...version(id, id === DRAFT ? CURRENT : null, null),
+  startsOn,
+  phases: [
+    {
+      kind: 'base',
+      startsOn: '2026-12-07',
+      endsOn: '2026-12-13',
+      weeks: [week(workouts)],
+    },
+  ],
+  ...parts,
+})
+const week = (workouts: PlannedWorkout[]) => ({
+  startsOn: '2026-12-07',
+  kind: 'loading',
+  trainingLoad: workouts.reduce((sum, w) => sum + (w.trainingLoad ?? 0), 0),
+  minutes: workouts.reduce((sum, w) => sum + (w.minutes ?? 0), 0),
+  workouts,
+})
+
+// Today's run done on the watch, and Friday's ride done early, so both stay; Saturday is the Draft's.
+const current = plan(
+  CURRENT,
+  '2026-12-07',
+  [
+    run('2026-12-09', TODAY_RUN),
+    workout('2026-12-11', 'cycling', 90, { id: FRIDAY }),
+    run('2026-12-12', SATURDAY),
+  ],
+  {
+    approvedAt: '2026-12-02T08:00:00Z',
+    steps: [{ kind: 'steady', intensity: 'endurance' }],
+    targets: [bands('endurance', 330)],
+    reasons: [purpose('aerobic')],
+  }
+)
+const draft = plan(
+  DRAFT,
+  '2026-12-09',
+  [
+    workout('2026-12-09', 'strength', 40, {
+      id: TODAY_LIFT,
+      exerciseList: 0,
+      reasons: [1],
+    }),
+    workout('2026-12-11', 'running', 30, { id: FRIDAY, steps: [0] }),
+    workout('2026-12-12', 'running', 70, {
+      id: SATURDAY,
+      steps: [1],
+      reasons: [0],
+    }),
+  ],
+  {
+    exerciseLists: [
+      [
+        {
+          exercise: 'back-squat',
+          sets: 3,
+          reps: 6,
+          seconds: null,
+          eachSide: false,
+          restSeconds: 180,
+          kilograms: null,
+          repsInReserve: 2,
+        },
+      ],
+    ],
+    steps: [
+      { kind: 'steady', intensity: 'recovery' },
+      { kind: 'steady', intensity: 'threshold' },
+    ],
+    targets: [bands('recovery', 380), bands('threshold', 280)],
+    reasons: [purpose('threshold'), purpose('strength')],
+  }
+)
+// As TrainWise sends the Version it approves in the Draft's place.
+const kept = plan(
+  KEPT,
+  '2026-12-09',
+  [
+    run('2026-12-09', TODAY_RUN),
+    workout('2026-12-11', 'cycling', 90, { id: FRIDAY }),
+    workout('2026-12-12', 'running', 70, {
+      id: SATURDAY,
+      steps: [1],
+      reasons: [1],
+    }),
+  ],
+  {
+    basedOnId: CURRENT,
+    approvedAt: '2026-12-09T12:05:00Z',
+    steps: [
+      { kind: 'steady', intensity: 'endurance' },
+      { kind: 'steady', intensity: 'threshold' },
+    ],
+    targets: [bands('endurance', 330), bands('threshold', 280)],
+    reasons: [purpose('aerobic'), purpose('threshold')],
+  }
+)
+const rideDoneEarly: Activity = {
+  id: '0193a1b2-0000-7000-8000-0000000000c1',
+  sport: 'cycling',
+  name: 'Morning ride',
+  startedAt: '2026-12-08T07:00:00Z',
+  durationSeconds: 5400,
+  distanceMeters: 40_000,
+  match: {
+    status: 'matched',
+    workoutId: FRIDAY,
+    workoutDate: '2026-12-11',
+    comparison: {
+      completion: 'completed',
+      time: null,
+      trainingLoad: null,
+      steps: null,
+    },
+  },
+}
+
+// Each Workout as a screen shows it, with the steps, bands, exercises and reasons it names, and its Week's totals.
+const shownWeek = (db: PhoneDatabase) => {
+  const shown = readSeasonPlans(db).current
+  if (shown === undefined) return undefined
+  const [phase] = shown.phases
+  const [days] = phase?.weeks ?? []
+  return {
+    trainingLoad: days?.trainingLoad,
+    minutes: days?.minutes,
+    workouts: days?.workouts.map(
+      ({ steps, exerciseList, reasons, ...rest }) => ({
+        ...rest,
+        steps: steps?.map((at) => {
+          const step = shown.steps[at]
+          return {
+            ...step,
+            bands: shown.targets.find(
+              (each) =>
+                each.sport === rest.sport && each.intensity === step?.intensity
+            ),
+          }
+        }),
+        exercises:
+          exerciseList === undefined
+            ? undefined
+            : shown.exerciseLists[exerciseList],
+        reasons: reasons?.map((at) => shown.reasons?.[at]),
+      })
+    ),
+  }
+}
+
+describe('approving a Draft offline on a day already begun', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps today and a day done early as the current plan has them, so the Update changes nothing', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 9, 12))
+    const db = openDatabase()
+    await update(db, { current, draft }, [rideDoneEarly])
+    const before = shownWeek(db)
+
+    save(db, 'approveSeasonPlan', { id: DRAFT })
+    const offline = shownWeek(db)
+    await update(db, { current: kept, draft: null })
+
+    expect(offline?.workouts?.slice(0, 2)).toEqual(
+      before?.workouts?.slice(0, 2)
+    )
+    expect(offline).toEqual(shownWeek(db))
   })
 })
 

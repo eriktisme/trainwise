@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { whatChanged } from './changes'
 import { phase } from './fixtures'
+import { approving } from './kept-days'
 
 const TODAY = '2026-12-08'
 
@@ -84,6 +85,43 @@ describe('what a Draft changes', () => {
 
   it('says when nothing the Athlete would see changes', () => {
     expect(whatChanged(current, current, TODAY)).toEqual([
+      'The same phases and workouts, made from your latest changes.',
+    ])
+  })
+
+  it('leaves out today, which approving keeps as it is', () => {
+    const row = (phases: typeof current.phases, approved: boolean) => ({
+      id: approved ? 'current' : 'draft',
+      basedOnId: approved ? null : 'current',
+      draftedAt: new Date(),
+      approved,
+      approvedAt: null,
+      startsOn: approved ? '2026-11-30' : TODAY,
+      phases,
+      exerciseLists: [],
+      steps: [],
+      targets: [],
+      reasons: [],
+      tradeOffs: [],
+    })
+    const shorterToday = current.phases.map((each) => ({
+      ...each,
+      weeks: each.weeks.map((week) => ({
+        ...week,
+        workouts: week.workouts.map((workout) =>
+          workout.date === TODAY ? { ...workout, minutes: 45 } : workout
+        ),
+      })),
+    }))
+
+    const approved = approving(
+      row(shorterToday, false),
+      row(current.phases, true),
+      TODAY,
+      new Set()
+    )
+
+    expect(whatChanged(current, approved, TODAY)).toEqual([
       'The same phases and workouts, made from your latest changes.',
     ])
   })

@@ -1,0 +1,203 @@
+import type {
+  PlannedExercise,
+  PlannedReason,
+  PlannedStep,
+  PlannedWorkout,
+  StepTargets,
+} from '@repo/contracts'
+
+import type * as schema from '@/db/schema'
+
+import { addDays } from './days'
+
+type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
+
+/** As far as an Activity may stand in for a Workout, as TrainWise reads it. */
+const REPLACES_WITHIN_DAYS = 7
+
+/**
+ * The days approving a Draft keeps as the current Season Plan has them, by
+ * TrainWise's rule: every day it covers from the Draft's first up to today,
+ * and a later day within a week holding a Workout an Activity carried out.
+ * The phone holds only the current Version, so a day an older one decided
+ * before it began is left to the Draft.
+ */
+export const daysKept = (
+  current: PlanRow,
+  draftStartsOn: string,
+  today: string,
+  done: ReadonlySet<string>
+): Map<string, PlannedWorkout[]> => {
+  const workouts = current.phases.flatMap((phase) =>
+    phase.weeks.flatMap((week) => week.workouts)
+  )
+  const endsOn = current.phases.at(-1)?.endsOn ?? current.startsOn
+  const kept = new Map<string, PlannedWorkout[]>()
+  const keep = (day: string) =>
+    kept.set(
+      day,
+      workouts.filter(({ date }) => date === day)
+    )
+  const first =
+    draftStartsOn > current.startsOn ? draftStartsOn : current.startsOn
+  for (let day = first; day <= today && day <= endsOn; day = addDays(day, 1))
+    keep(day)
+  const last = addDays(today, REPLACES_WITHIN_DAYS)
+  for (const { date, id } of workouts)
+    if (date > today && date <= last && id !== undefined && done.has(id))
+      keep(date)
+  return kept
+}
+
+const sum = (
+  workouts: readonly PlannedWorkout[],
+  of: (workout: PlannedWorkout) => number | null
+) => workouts.reduce((total, workout) => total + (of(workout) ?? 0), 0)
+
+const inWeek = (startsOn: string, date: string) =>
+  startsOn <= date && date <= addDays(startsOn, 6)
+
+const byDate = (a: { date: string }, b: { date: string }) =>
+  a.date < b.date ? -1 : a.date > b.date ? 1 : 0
+
+// Gives each part its place, adding it the first time, as TrainWise sends a Version.
+const placer = <T>() => {
+  const all: T[] = []
+  const places = new Map<string, number>()
+  return {
+    all,
+    placeOf: (part: T): number => {
+      const key = JSON.stringify(part)
+      const known = places.get(key)
+      if (known !== undefined) return known
+      places.set(key, all.length)
+      all.push(part)
+      return all.length - 1
+    },
+  }
+}
+
+/**
+ * The Draft with each kept day as the current Season Plan has it, as
+ * TrainWise approves it: each kept Workout under its ID, each Week's Training
+ * Load and minutes moved by what it lost and kept, and the steps, exercises
+ * and reasons each Workout names placed again in the order TrainWise sends them.
+ */
+export const keepingDays = (
+  draft: PlanRow,
+  current: PlanRow,
+  kept: ReadonlyMap<string, readonly PlannedWorkout[]>
+): PlanRow => {
+  const weeks = draft.phases.flatMap((phase) => phase.weeks)
+  const days = new Map(
+    [...kept].filter(
+      ([date]) =>
+        date >= draft.startsOn &&
+        weeks.some((week) => inWeek(week.startsOn, date))
+    )
+  )
+  if (days.size === 0) return draft
+  const fromCurrent = new Set([...days.values()].flat())
+  const lists = placer<PlannedExercise[]>()
+  const steps = placer<PlannedStep>()
+  const reasons = placer<PlannedReason>()
+  const targets = new Map<string, StepTargets>()
+  const placed = (workout: PlannedWorkout): PlannedWorkout => {
+    const from = fromCurrent.has(workout) ? current : draft
+    const list =
+      workout.exerciseList === undefined
+        ? undefined
+        : from.exerciseLists[workout.exerciseList]
+    return {
+      ...workout,
+      ...(list === undefined ? {} : { exerciseList: lists.placeOf([...list]) }),
+      ...(workout.steps === undefined
+        ? {}
+        : {
+            steps: workout.steps.flatMap((at) => {
+              const step = from.steps[at]
+              if (step === undefined) return []
+              const key = `${workout.sport}:${step.intensity}`
+              const bands = from.targets.find(
+                (each) =>
+                  each.sport === workout.sport &&
+                  each.intensity === step.intensity
+              )
+              if (!targets.has(key) && bands !== undefined)
+                targets.set(key, bands)
+              return [steps.placeOf(step)]
+            }),
+          }),
+      ...(workout.reasons === undefined
+        ? {}
+        : {
+            reasons: workout.reasons.flatMap((at) => {
+              const reason = from.reasons?.[at]
+              return reason === undefined ? [] : [reasons.placeOf(reason)]
+            }),
+          }),
+    }
+  }
+  const phases = draft.phases.map((phase) => ({
+    ...phase,
+    weeks: phase.weeks.map((week) => {
+      const lost = week.workouts.filter((w) => days.has(w.date))
+      const back = [...days]
+        .filter(([date]) => inWeek(week.startsOn, date))
+        .flatMap(([, workouts]) => workouts)
+      // Stable, so each day keeps its Workouts' order.
+      const workouts = [
+        ...week.workouts.filter((w) => !days.has(w.date)),
+        ...back,
+      ]
+      workouts.sort(byDate)
+      return {
+        ...week,
+        trainingLoad:
+          week.trainingLoad -
+          sum(lost, (w) => w.trainingLoad) +
+          sum(back, (w) => w.trainingLoad),
+        minutes:
+          week.minutes -
+          sum(lost, (w) => w.minutes) +
+          sum(back, (w) => w.minutes),
+        workouts: workouts.map(placed),
+        ...(week.reasons === undefined
+          ? {}
+          : {
+              reasons: week.reasons.flatMap((at) => {
+                const reason = draft.reasons?.[at]
+                return reason === undefined ? [] : [reasons.placeOf(reason)]
+              }),
+            }),
+      }
+    }),
+  }))
+  return {
+    ...draft,
+    phases,
+    exerciseLists: lists.all,
+    steps: steps.all,
+    targets: [...targets.values()],
+    reasons: reasons.all,
+  }
+}
+
+/**
+ * The plan approving the Draft makes, as the Draft card shows and describes
+ * it before approval and the phone applies it after: the Draft itself for a
+ * first plan, otherwise with the days `daysKept` names kept.
+ */
+export const approving = (
+  draft: PlanRow,
+  current: PlanRow | undefined,
+  today: string,
+  done: ReadonlySet<string>
+): PlanRow =>
+  current === undefined
+    ? draft
+    : keepingDays(
+        draft,
+        current,
+        daysKept(current, draft.startsOn, today, done)
+      )
