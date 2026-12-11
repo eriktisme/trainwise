@@ -416,6 +416,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   A Version keeps each distinct list of Exercises once, in `exercise_lists`, and `weeksOf` gives each strength Workout its own.
   A phone that held Versions before it could keep Exercises forgets them as it upgrades, in the `exercise-lists` migration, since a Version never changes and the next Update would otherwise never send them again.
   The `step-targets` migration does the same for the steps and bands a Workout's screen shows, kept in `steps` and `targets`.
+  The `step-bands` migration clears the reasons of the Versions a phone already holds, as `week-reasons` does below, so the next Update sends them again with each step's own bands, which a kept day or a Workout a Proposal changed after a new Threshold needs.
   It counts the time already trained that week from the Athlete's Activities.
   Under each Sport's share it says why the Week holds what it does, from the Week's own reasons and `weekReasonLines` in `src/plan/workout-reasons.ts`: a long run or ride left out because the Week's time for it came out shorter than TrainWise plans a long one, with both times.
   The Week's time is "about" so many minutes, because the engine counts it before it fills and trims the Week, and the note says that time goes to easy runs or rides only when the Week holds one; under 30 minutes the engine plans none.

@@ -557,29 +557,48 @@ describe.each([
       reasons: [{ code: 'preferred-day', params: { weekday: 'sunday' } }],
     },
   },
-])('a phone upgraded at $upTo', ({ upTo, keptOffline, brought }) => {
-  it('asks for the Versions it held again, so the next Update brings what they lacked', async () => {
-    const client = new Database(':memory:')
-    const db = drizzle({ client })
-    migratedUpTo(db, upTo)
-    const held = version(DRAFT, null, null)
-    for (const table of [
-      'confirmed_season_plan_versions',
-      'season_plan_versions',
-    ])
-      client
-        .prepare(
-          `insert into ${table} (id, based_on_id, drafted_at, approved, approved_at, starts_on, phases) values (?, null, ?, 0, null, ?, '[]')`
-        )
-        .run(held.id, Date.parse(held.draftedAt), held.startsOn)
+  {
+    upTo: '20261211193103_step-bands',
+    keptOffline: true,
+    // Held with its reasons, as every phone since `workout-reasons` holds a Version.
+    withReasons: true,
+    brought: {
+      steps: [{ kind: 'steady', intensity: 'endurance', targets: 1 }],
+      targets: [
+        bands('endurance', 300),
+        { ...bands('endurance', 330), zone: 3 },
+      ],
+    },
+  },
+])(
+  'a phone upgraded at $upTo',
+  ({ upTo, keptOffline, withReasons, brought }) => {
+    it('asks for the Versions it held again, so the next Update brings what they lacked', async () => {
+      const client = new Database(':memory:')
+      const db = drizzle({ client })
+      migratedUpTo(db, upTo)
+      const held = version(DRAFT, null, null)
+      for (const table of [
+        'confirmed_season_plan_versions',
+        'season_plan_versions',
+      ]) {
+        client
+          .prepare(
+            `insert into ${table} (id, based_on_id, drafted_at, approved, approved_at, starts_on, phases) values (?, null, ?, 0, null, ?, '[]')`
+          )
+          .run(held.id, Date.parse(held.draftedAt), held.startsOn)
+        if (withReasons === true)
+          client.prepare(`update ${table} set reasons = '[]'`).run()
+      }
 
-    migrate(db, { migrationsFolder: MIGRATIONS })
-    const asked = heldSeasonPlansOf(db)
-    const offline = readSeasonPlans(db).draft
-    await update(db, { current: null, draft: { ...held, ...brought } })
+      migrate(db, { migrationsFolder: MIGRATIONS })
+      const asked = heldSeasonPlansOf(db)
+      const offline = readSeasonPlans(db).draft
+      await update(db, { current: null, draft: { ...held, ...brought } })
 
-    expect(asked).toBe(heldSeasonPlans(null, null))
-    expect(offline !== undefined).toBe(keptOffline)
-    expect(readSeasonPlans(db).draft).toMatchObject(brought)
-  })
-})
+      expect(asked).toBe(heldSeasonPlans(null, null))
+      expect(offline !== undefined).toBe(keptOffline)
+      expect(readSeasonPlans(db).draft).toMatchObject(brought)
+    })
+  }
+)

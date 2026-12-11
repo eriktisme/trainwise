@@ -60,8 +60,9 @@ export const PlannedStep = z.object({
   intensity: EngineWord,
   /**
    * Its bands' place in its Version's `targets`, only when they are not the
-   * first there for its Sport and intensity, as a day kept from an earlier
-   * Version's may not be; absent from an older API.
+   * first there for its Sport and intensity, as those of a day kept from an
+   * earlier Version, or of a Workout a Proposal changed, may not be; absent
+   * from an older API.
    */
   targets: z.int().nonnegative().optional(),
 })
@@ -72,8 +73,9 @@ export type PlannedStep = z.infer<typeof PlannedStep>
  * The bands of steps of one Sport at one intensity, which the engine sets
  * from the Athlete's Thresholds alone. The first for each Sport and intensity
  * are those of the Version's last Workouts, so a phone older than a step's
- * own `targets` shows those; a day kept from an earlier Version may add
- * others after them. A band is absent when the Athlete has no Threshold for it.
+ * own `targets` shows those; a day kept from an earlier Version, or a Workout
+ * a Proposal changed after a new Threshold, may add others after them. A band
+ * is absent when the Athlete has no Threshold for it.
  */
 export const StepTargets = z.object({
   sport: Sport,

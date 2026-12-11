@@ -156,10 +156,11 @@ const bandsOf = (sport: Workout['sport'], step: Step): StepTargets => {
 /*
  * A Version has a few hundred steps but a few dozen distinct ones, and nearly
  * all its bands depend only on Sport and intensity, so each is sent once.
- * Only a day kept from an earlier Version can ask for other bands, so the
- * first for each Sport and intensity are its last Workouts', which an older
- * phone, reading only the first, shows, and only a step with other bands
- * names its own.
+ * Some Workouts were planned under older Thresholds, such as a day kept from
+ * an earlier Version, or under newer ones, such as one a Proposal changed, so
+ * the first for each Sport and intensity are its last Workouts', which an
+ * older phone, reading only the first, shows, and only a step with other
+ * bands names its own.
  */
 const sharedParts = (workouts: readonly Workout[]) => {
   const lists: PlannedExercise[][] = []
