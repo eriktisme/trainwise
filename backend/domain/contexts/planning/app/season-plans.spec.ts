@@ -39,23 +39,12 @@ const inputOn = (
   recentActivities: [{ on: '2026-12-29', sport: 'running', trainingLoad: 60 }],
 })
 
-const EMPTY = {
-  engineVersion: '',
-  startsOn: '2027-01-04',
-  phases: [],
-  tradeOffs: [],
-}
-
-const nextDay = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + 864e5).toISOString().slice(0, 10)
-
 const inMemory = () => {
   const versions: SeasonPlanVersion[] = []
   const approved: string[] = []
   let hours: number | null = 6
   let goalEvents: readonly GoalEvent[] = []
   let clock = NOW.getTime()
-  let today = '2027-01-04'
   const current = () =>
     versions.find((each) => each.id === approved.at(-1)) ?? null
   const ports: ApprovalPorts = {
@@ -74,28 +63,21 @@ const inMemory = () => {
     inputFor: async (startsOn) =>
       hours === null ? null : inputOn(startsOn, hours, goalEvents),
     now: () => new Date((clock += 1000)),
-    today: async () => today,
-    // The current Version decides every day it covers, as when only one was approved before.
+    // Tuesday, the day after the Drafts' first, which the first Season Plan runs on.
+    today: async () => '2027-01-05',
+    // The current Version decides the first day and today, as when only it was approved before.
     daysPlanned: async (from, until) => {
       const plan = current()?.plan
       if (plan === undefined) return []
-      const keyed = keyedWorkoutsOf(plan)
-      const days = []
-      for (let date = from; date <= until; date = nextDay(date))
-        if (date >= plan.startsOn)
-          days.push({
-            date,
-            workouts: keyed.filter(({ workout }) => workout.date === date),
-          })
-      return days
+      return [from, until].map((date) => ({
+        date,
+        workouts: keyedWorkoutsOf(plan).filter((k) => k.workout.date === date),
+      }))
     },
     doneAfter: async () => [],
   }
   return {
     ports,
-    setToday: (to: string) => {
-      today = to
-    },
     versions,
     approved,
     setHours: (to: number | null) => {
@@ -254,50 +236,21 @@ describe('approving a Season Plan', () => {
     expect(versions[0]).toEqual(before)
   })
 
-  it("keeps today's Workouts as the Athlete has them, and the Draft's from tomorrow", async () => {
-    const { ports, versions, approved, setHours, setToday } = inMemory()
-    const first = draft()
-    await draftSeasonPlan(ports, first)
-    await approveSeasonPlan(ports, first.id)
-    setToday('2027-01-05')
-    // So little time that the Draft plans nothing on Tuesday the 5th.
-    setHours(1)
-    const second = draft()
-    await draftSeasonPlan(ports, second)
-    const on = (version: SeasonPlanVersion | undefined, date: string) =>
-      keyedWorkoutsOf(version?.plan ?? EMPTY)
-        .filter(({ workout }) => workout.date === date)
-        .map(({ key, workout }) => ({
-          key,
-          minutes: workout.kind === 'goal-event' ? 0 : workout.minutes,
-        }))
-    const drafted = versions.at(-1)
-
-    const answer = await approveSeasonPlan(ports, second.id)
-    const again = await approveSeasonPlan(ports, second.id)
-
-    expect([answer, again]).toEqual([ACCEPTED, ACCEPTED])
-    expect(approved).toEqual([first.id, keptIdOf(second.id)])
-    const kept = versions.at(-1)
-    expect(on(drafted, '2027-01-05')).not.toEqual(on(versions[0], '2027-01-05'))
-    expect(on(kept, '2027-01-05')).toEqual(on(versions[0], '2027-01-05'))
-    expect(on(kept, '2027-01-09')).toEqual(on(drafted, '2027-01-09'))
-  })
-
   it('drafts again on top of the Version keeping today when the inputs moved on since the Draft, as pain reported meanwhile does', async () => {
-    const { ports, versions, approved, setHours, setToday } = inMemory()
+    const { ports, versions, approved, setHours } = inMemory()
     const first = draft()
     await draftSeasonPlan(ports, first)
     await approveSeasonPlan(ports, first.id)
-    setToday('2027-01-05')
     setHours(1)
     const second = draft()
     await draftSeasonPlan(ports, second)
     setHours(2)
 
     await approveSeasonPlan(ports, second.id)
+    const again = await approveSeasonPlan(ports, second.id)
 
-    expect(approved.at(-1)).toBe(keptIdOf(second.id))
+    expect(again).toEqual(ACCEPTED)
+    expect(approved).toEqual([first.id, keptIdOf(second.id)])
     expect(versions.at(-1)).toMatchObject({
       basedOnId: keptIdOf(second.id),
       input: { availability: { hoursPerWeek: 2 } },

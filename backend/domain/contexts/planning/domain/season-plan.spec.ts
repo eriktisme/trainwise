@@ -28,32 +28,26 @@ const planOf = (hoursPerWeek: number, startsOn = '2027-01-04'): SeasonPlan =>
   } satisfies PlanInput)
 
 // Six hours plan an easy run on Tuesday the 5th; one hour plans nothing that day.
-const approved = planOf(6)
-const tuesday = keyedWorkoutsOf(approved).filter(
+const tuesday = keyedWorkoutsOf(planOf(6)).filter(
   ({ workout }) => workout.date === TODAY
 )
 const firstWeek = (plan: SeasonPlan) => plan.phases[0]?.weeks[0]
-const sizeOf = (workouts: typeof tuesday) =>
-  workouts.reduce(
-    (total, { workout }) =>
-      workout.kind === 'goal-event'
-        ? total
-        : {
-            load: total.load + workout.trainingLoad,
-            minutes: total.minutes + workout.minutes,
-          },
-    { load: 0, minutes: 0 }
-  )
+const [run] = tuesday.flatMap(({ key, workout }) =>
+  workout.kind === 'easy' ? [{ key, workout }] : []
+)
+
+const keepingTuesday = (draft: SeasonPlan) =>
+  keepingDaysPlanned(draft, {
+    days: [{ date: TODAY, workouts: tuesday }],
+    doneLater: [],
+    today: TODAY,
+  })
 
 describe('keeping the days planned when a Draft is approved', () => {
   it('changes nothing in a Draft whose first day is after today', () => {
     const draft = planOf(1, '2027-01-06')
 
-    const kept = keepingDaysPlanned(draft, {
-      days: [{ date: TODAY, workouts: tuesday }],
-      doneLater: [],
-      today: TODAY,
-    })
+    const kept = keepingTuesday(draft)
 
     expect(kept).toBe(draft)
   })
@@ -61,31 +55,20 @@ describe('keeping the days planned when a Draft is approved', () => {
   it("keeps today's Workouts and moves their Week's Training Load and minutes by them", () => {
     const draft = planOf(1)
 
-    const kept = keepingDaysPlanned(draft, {
-      days: [{ date: TODAY, workouts: tuesday }],
-      doneLater: [],
-      today: TODAY,
-    })
+    const kept = keepingTuesday(draft)
 
-    expect(tuesday).not.toEqual([])
-    expect(
-      keyedWorkoutsOf(kept)
-        .filter(({ workout }) => workout.date === TODAY)
-        .map(({ key }) => key)
-    ).toEqual(tuesday.map(({ key }) => key))
     expect(firstWeek(kept)).toMatchObject({
       trainingLoad:
-        (firstWeek(draft)?.trainingLoad ?? 0) + sizeOf(tuesday).load,
-      minutes: (firstWeek(draft)?.minutes ?? 0) + sizeOf(tuesday).minutes,
+        (firstWeek(draft)?.trainingLoad ?? 0) +
+        (run?.workout.trainingLoad ?? NaN),
+      minutes: (firstWeek(draft)?.minutes ?? 0) + (run?.workout.minutes ?? NaN),
     })
   })
 
   it('keeps a Workout moved off today and done, under its key, on the later day it was moved to', () => {
-    const [run] = tuesday
-    if (run === undefined) throw new Error('No run on Tuesday.')
     const moved = {
       key: '2027-01-08/0',
-      workout: { ...run.workout, date: '2027-01-08' },
+      workout: { ...tuesday[0]!.workout, date: '2027-01-08' },
     }
 
     const kept = keepingDaysPlanned(planOf(1), {

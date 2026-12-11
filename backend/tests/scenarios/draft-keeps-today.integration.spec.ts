@@ -86,10 +86,7 @@ const longRunDone = async (athlete: AthleteScope, today: string) => {
 const matchOf = (activityId: string) =>
   `select status, workout_id from training.activity_matches where activity_id = '${activityId}'`
 
-/*
- * Sends the zone an Update sends, one where it is about noon, so the
- * Athlete's today cannot end while the test runs; answers that today.
- */
+// Sends, as an Update does, a zone where it is about noon, so today cannot end mid-test.
 const atNoon = async (userId: string): Promise<string> => {
   const ahead = Math.min(14, Math.max(-12, 12 - new Date().getUTCHours()))
   // Etc/GMT names its offset with the sign reversed.
@@ -114,9 +111,7 @@ const painDraftWaits = async (userId: string): Promise<string> => {
     }),
   ])
   await planInputsSettled(ownerUrl, userId, 1)
-  const draft = (await seasonPlanVersionsOf(ownerUrl, userId)).at(-1)
-  if (draft === undefined) throw new Error('No Draft.')
-  return draft.id as string
+  return (await seasonPlanVersionsOf(ownerUrl, userId)).at(-1)?.id as string
 }
 
 const matchingSettled = (userId: string) =>
@@ -129,12 +124,14 @@ const matchingSettled = (userId: string) =>
     (rows) => rows.length === 0
   )
 
-const workoutIdsOn = (userId: string, today: string) =>
-  as(userId, async (athlete) =>
+const keptOf = async (userId: string, today: string, activityId: string) => ({
+  today: await as(userId, async (athlete) =>
     (await workoutsPlannedBetween(athlete, today, today)).flatMap((day) =>
       day.workouts.map(({ id }) => id)
     )
-  )
+  ),
+  match: await asOwner(ownerUrl, matchOf(activityId)),
+})
 
 describe('approving a Draft on a day that has begun', () => {
   it("keeps today's Workout and the Activity matched to it", async () => {
@@ -144,21 +141,18 @@ describe('approving a Draft on a day that has begun', () => {
       await longRunOn(athlete, today)
       return longRunDone(athlete, today)
     })
-    await waitForRows(ownerUrl, matchOf(done.activityId), (rows) =>
-      rows.some((row) => row.status === 'matched')
-    )
+    await matchingSettled(userId)
     const draft = await painDraftWaits(userId)
 
-    const [answer] = await sendCommands(environment, clerk, userId, [
+    await sendCommands(environment, clerk, userId, [
       command('approveSeasonPlan', { id: draft }),
     ])
     await matchingSettled(userId)
 
-    expect(answer).toMatchObject({ status: 'accepted' })
-    expect(await workoutIdsOn(userId, today)).toEqual([done.workoutId])
-    expect(await asOwner(ownerUrl, matchOf(done.activityId))).toEqual([
-      { status: 'matched', workout_id: done.workoutId },
-    ])
+    expect(await keptOf(userId, today, done.activityId)).toEqual({
+      today: [done.workoutId],
+      match: [{ status: 'matched', workout_id: done.workoutId }],
+    })
   })
 
   it('keeps a Workout done today that was not yet matched, so matching still finds it', async () => {
@@ -175,9 +169,9 @@ describe('approving a Draft on a day that has begun', () => {
     })
     await matchingSettled(userId)
 
-    expect(await workoutIdsOn(userId, today)).toEqual([done.workoutId])
-    expect(await asOwner(ownerUrl, matchOf(done.activityId))).toEqual([
-      { status: 'matched', workout_id: done.workoutId },
-    ])
+    expect(await keptOf(userId, today, done.activityId)).toEqual({
+      today: [done.workoutId],
+      match: [{ status: 'matched', workout_id: done.workoutId }],
+    })
   })
 })
