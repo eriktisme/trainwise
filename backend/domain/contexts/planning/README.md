@@ -79,7 +79,7 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   This runs in a savepoint and only logs `pain not eased again` on a failure, so it never undoes the approval.
   An [easier day](#easier-days) for Readiness is offered against whichever Version is current at the next Update.
   A day no approved Version plans, such as every day of a first Season Plan, is the Draft's.
-  The phone, approving offline, shows the Draft's today until the next Update brings this Version.
+  The phone, approving offline, keeps the same days by the same rule from the current Version it holds, as [the app's README](../../../../mobile/README.md#the-season-plan) describes.
 - **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
   A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
   Each refusal carries one sentence the app shows.
