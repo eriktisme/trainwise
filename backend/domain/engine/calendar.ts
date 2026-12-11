@@ -26,6 +26,8 @@ export interface DayRule {
   readonly hard: boolean
   readonly long: boolean
   readonly strength: boolean
+  /** On or after the day the plan starts. */
+  readonly started: boolean
   /** One of the Athlete's days within the plan, whatever time off or a Goal Event does to it. */
   readonly preferred: boolean
   /** Why time off or a Goal Event keeps strength off this day, which a Week without strength names; null when nothing does. */
@@ -219,6 +221,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     hard: hard && !off,
     long: long && !off,
     strength: strength && !off,
+    started: n >= input.startsOn,
     preferred: n >= input.startsOn && preferred,
     strengthOut,
     mostMinutes,

@@ -162,6 +162,15 @@ const reordered = inputs.chain((input) =>
     ])
 )
 
+const STRENGTH_LEFT_OUT = [
+  'strength-no-room',
+  'strength-trimmed',
+  'strength-time-off',
+  'strength-around-goal-event',
+  'strength-turned-back',
+  'strength-day-freed',
+]
+
 const covers = (each: Interruption, date: string) =>
   each.startsOn <= date && (each.endsOn === null || date <= each.endsOn)
 
@@ -478,20 +487,32 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('says why a Week that would hold strength has none only with a reason that is true', () => {
-    // Bodyweight strength the Athlete chose, as well as strength a gym brings.
+  it('says why a Week that would hold strength has none, with one reason that is true, unless it is fully off', () => {
+    // Bodyweight strength the Athlete chose as well as strength a gym brings, and pain as well as time off.
     const chosen = inputs.chain((input) =>
       fc
-        .option(
-          fc.constantFrom<PlanInput['sports']>(
-            ['running', 'strength'],
-            ['cycling', 'strength'],
-            ['running', 'cycling', 'strength'],
-            ['running']
+        .record({
+          sports: fc.option(
+            fc.constantFrom<PlanInput['sports']>(
+              ['running', 'strength'],
+              ['cycling', 'strength'],
+              ['running', 'cycling', 'strength'],
+              ['running']
+            ),
+            { nil: undefined }
           ),
-          { nil: undefined }
-        )
-        .map((sports) => (sports === undefined ? input : { ...input, sports }))
+          pain: fc.array(fc.boolean(), {
+            minLength: input.interruptions.length,
+            maxLength: input.interruptions.length,
+          }),
+        })
+        .map(({ sports, pain }) => ({
+          ...input,
+          ...(sports === undefined ? {} : { sports }),
+          interruptions: input.interruptions.map((each, i) =>
+            pain[i] === true ? { ...each, type: 'pain' as const } : each
+          ),
+        }))
     )
     fc.assert(
       fc.property(chosen, (input) => {
@@ -499,65 +520,106 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           input.sports === undefined
             ? input.availability.gymAccess
             : input.sports.includes('strength')
+        const start = dayNumber(input.startsOn)
         const weekdayOf = (n: number) => WEEKDAYS[weekdayIndex(n)]
         const preferred = (n: number) =>
-          n >= dayNumber(input.startsOn) &&
+          n >= start &&
           input.availability.preferredDays.some(
             ({ day }) => day === weekdayOf(n)
           )
         const double = (n: number) =>
           input.availability.doubleDays.some((day) => day === weekdayOf(n))
+        const off = (n: number) =>
+          input.interruptions.some(
+            (each) =>
+              covers(each, dayOf(n)) &&
+              (each.endsOn === null ||
+                each.restriction === null ||
+                each.restriction === 'no-training')
+          )
         for (const week of weeksOf(planSeason(input))) {
           const monday = dayNumber(week.startsOn)
+          const days = [0, 1, 2, 3, 4, 5, 6].map((i) => monday + i)
           const on = (n: number, ...kinds: string[]) =>
             week.workouts.some(
               (w) => dayNumber(w.date) === n && kinds.includes(w.kind)
             )
+          const has = (code: string) =>
+            week.reasons.some((each) => each.code === code)
           const left = week.reasons.filter(({ code }) =>
-            [
-              'strength-no-room',
-              'strength-trimmed',
-              'strength-time-off',
-              'strength-around-goal-event',
-            ].includes(code)
+            STRENGTH_LEFT_OUT.includes(code)
           )
-          const held = week.workouts.some((w) => w.kind === 'strength')
-          expect(left.length).toBeLessThanOrEqual(
-            held || !plansStrength ? 0 : 1
+          const wouldHold =
+            plansStrength &&
+            week.kind !== 'event' &&
+            week.kind !== 'after-event' &&
+            !week.workouts.some((w) => w.kind === 'strength') &&
+            !days.every((n) => !preferred(n) || off(n))
+          expect(left.length, `${week.startsOn} reasons`).toBe(
+            wouldHold ? 1 : 0
           )
           const [why] = left
-          if (why?.code === 'strength-no-room')
-            for (let n = monday; n < monday + 7; n += 1)
+          if (why?.code === 'strength-no-room') {
+            for (const n of days)
               if (preferred(n))
                 expect(
                   on(n, 'long', 'goal-event') ||
                     (on(n, 'hard') && !double(n)) ||
-                    (n < monday + 6 && on(n + 1, 'hard', 'goal-event'))
+                    (n < monday + 6 && on(n + 1, 'hard', 'goal-event')),
+                  `${week.startsOn} no room on ${dayOf(n)}`
                 ).toBe(true)
-          if (why?.code === 'strength-time-off') {
-            const off = input.interruptions.find(
-              ({ id }) => id === why.params.interruption
+            expect(why.params.from, `${week.startsOn} from`).toBe(
+              monday < start ? weekdayOf(start) : undefined
             )
-            expect(off?.type).toBe(why.params.kind)
+          }
+          if (why?.code === 'strength-turned-back')
+            expect(
+              days.some(
+                (n) =>
+                  preferred(n) &&
+                  !on(n, 'hard', 'long', 'goal-event') &&
+                  on(n + 1, 'long')
+              ),
+              `${week.startsOn} turned back`
+            ).toBe(true)
+          if (why?.code === 'strength-day-freed')
+            expect(
+              has('hard-share-capped') ||
+                has('trimmed-to-ceiling') ||
+                has('trimmed-to-availability'),
+              `${week.startsOn} day freed`
+            ).toBe(true)
+          if (why?.code === 'strength-time-off') {
+            const id = why.params.interruption ?? why.params.pain
+            const found = input.interruptions.find((each) => each.id === id)
+            expect(found?.type).toBe(why.params.kind)
             // Inside the Week, or the easy days back after it.
             expect(
-              off !== undefined &&
-                dayNumber(off.startsOn) <= monday + 6 &&
-                (off.endsOn === null || dayNumber(off.endsOn) >= monday - 28)
+              found !== undefined &&
+                dayNumber(found.startsOn) <= monday + 6 &&
+                (found.endsOn === null ||
+                  dayNumber(found.endsOn) >= monday - 28),
+              `${week.startsOn} time off`
             ).toBe(true)
           }
           if (why?.code === 'strength-around-goal-event') {
             const event = input.goalEvents.find(
               ({ id }) => id === why.params.goalEvent
             )
-            expect(event).toBeDefined()
             const date = dayNumber(event?.date ?? '')
-            expect(date >= monday - 3 && date <= monday + 7).toBe(true)
+            expect(
+              date >= monday - 3 && date <= monday + 7,
+              `${week.startsOn} around a race`
+            ).toBe(true)
           }
+          // Over the load limit when strength went means the Week was over it from the start; over the hours, that it was trimmed at all.
           if (why?.code === 'strength-trimmed')
-            expect(why.params.limit === 'load').toBe(
-              week.reasons.some(({ code }) => code === 'trimmed-to-ceiling')
-            )
+            expect(
+              why.params.limit === 'load'
+                ? has('trimmed-to-ceiling')
+                : has('trimmed-to-ceiling') || has('trimmed-to-availability'),
+              `${week.startsOn} trimmed`
+            ).toBe(true)
         }
       }),
       RUNS

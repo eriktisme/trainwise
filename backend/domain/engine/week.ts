@@ -880,7 +880,7 @@ const fillWithout = (
     request.strength !== null &&
     !drafts.some((d) => d.kind === 'strength')
   ) {
-    const why = whyNoStrength(request.days, drafts)
+    const why = whyNoStrength(request.days, drafts, fallback)
     if (why !== null) reasons.push(why)
   }
   // Only the reasons change, so the Workouts stay as filled and trimmed.
@@ -925,13 +925,12 @@ const fillWithout = (
 
 /**
  * Why a Week that would hold strength ends without it, judged on the Week as
- * filled and trimmed; null for a Week fully off, and for one where a day could
- * still take it: turned back to keep the Week's load, or freed by the
- * hard-share cap after strength was placed, which #249 is to fill.
+ * filled and trimmed; null for a Week fully off.
  */
 const whyNoStrength = (
   days: readonly DayRule[],
-  drafts: readonly Draft[]
+  drafts: readonly Draft[],
+  fallback: boolean
 ): Reason | null => {
   if (days.every((rule) => !rule.preferred || rule.off)) return null
   const on = (i: number, ...kinds: Draft['kind'][]) =>
@@ -944,22 +943,36 @@ const whyNoStrength = (
   // Away from hard and long sessions and Goal Events, and never the day before a hard one or a Goal Event.
   const apart = (i: number) =>
     !on(i, 'hard', 'long') && !event(i) && !on(i + 1, 'hard') && !event(i + 1)
-  const could = days.some(
-    (rule, i) =>
-      rule.strength &&
-      free(rule, i) &&
-      ((on(i, 'hard') && rule.slots >= 2) || apart(i))
+  const could = days.flatMap((rule, i) =>
+    rule.strength &&
+    free(rule, i) &&
+    ((on(i, 'hard') && rule.slots >= 2) || apart(i))
+      ? [i]
+      : []
   )
-  if (could) return null
+  // Filled without strength before a long session, the Week turned it back, since there it cost the Week a long or hard session or some load.
+  if (
+    !fallback &&
+    could.length > 0 &&
+    could.every((i) => on(i + 1, 'long') && !on(i, 'hard'))
+  )
+    return reason('strength-turned-back')
+  // The hard-share cap or the trim took a session out after strength found no day; #249 places strength there.
+  if (could.length > 0) return reason('strength-day-freed')
   const kept = days.flatMap((rule, i) =>
     rule.preferred && rule.strengthOut !== null && apart(i)
       ? [rule.strengthOut]
       : []
   )
+  // In the Week the plan starts, the days before it are not the Athlete's to fill.
+  const from = days.findIndex((rule) => rule.started)
   return (
     kept.find(({ code }) => code === 'strength-time-off') ??
     kept[0] ??
-    reason('strength-no-room')
+    reason(
+      'strength-no-room',
+      from > 0 ? { from: WEEKDAYS[from] ?? 'monday' } : {}
+    )
   )
 }
 
