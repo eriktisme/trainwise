@@ -179,6 +179,8 @@ export const addFakeActivities = (
     | undefined
   let failure: Failure | undefined
   let holding = false
+  // Holds runs' streams instead of pages, so a test catches measuring part-way.
+  let holdingStreams = false
   // How many requests to answer before holding the next.
   let holdAfter = 0
   let held = 0
@@ -287,11 +289,18 @@ export const addFakeActivities = (
   })
 
   // A run's streams, as /api/v1/activity/{id}/streams.json answers them.
-  app.get('/api/v1/activity/:id/streams.json', (c) => {
+  app.get('/api/v1/activity/:id/streams.json', async (c) => {
     const token = /^Bearer (\S+)$/.exec(
       c.req.header('Authorization') ?? ''
     )?.[1]
     streamed.push(c.req.param('id'))
+    if (holdingStreams) {
+      held += 1
+      // Longer than a test's patience, so a test that waits on something else fails before it ends.
+      const until = Date.now() + 60_000
+      while (holdingStreams && Date.now() < until) await sleep(20)
+      held -= 1
+    }
     if (token === undefined || !isLive(token))
       return c.json({ error: 'unauthorized' }, 401)
     history ??= fakeHistory(DEFAULT_HISTORY)
@@ -417,12 +426,21 @@ export const addFakeActivities = (
     return c.json(failure)
   })
   app.post('/_fake/activities/hold', async (c) => {
-    holdAfter = (await c.req.json<{ after?: number }>()).after ?? 0
+    const { after, streams } = await c.req.json<{
+      after?: number
+      streams?: boolean
+    }>()
+    if (streams === true) {
+      holdingStreams = true
+      return c.json({ holding: true })
+    }
+    holdAfter = after ?? 0
     holding = true
     return c.json({ holding })
   })
   app.post('/_fake/activities/release', (c) => {
     holding = false
+    holdingStreams = false
     return c.json({ holding })
   })
   // For the simulator: slows every page, so progress shows on Home.
