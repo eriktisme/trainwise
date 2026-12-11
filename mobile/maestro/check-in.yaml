@@ -1,0 +1,141 @@
+# On a hard or long day whose night was short, TrainWise asks a Check-in: on Home's Readiness card, the Athlete answers each question in a tap,
+# sees the card fold to what they said, changes an answer, and says their soreness hurts, which opens Something hurts for the Check-in.
+# A day's Check-in is decided once, so run it on a fresh local backend, `pnpm env:reset backend`, with `pnpm --filter mobile e2e maestro/check-in.yaml`, which passes API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+# No wellness yet, so nothing decides today's Check-in before today's Workout is planned.
+- runScript:
+    file: scripts/wellness.js
+    env:
+      DAYS: '0'
+# Signs in, sets when the Athlete can train, and approves a plan.
+- runFlow: plan.yaml
+- openLink: trainwise://changes
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000
+- tapOn:
+    id: plan-test-workout-today
+- tapOn: Back to Home
+- runFlow: subflows/readiness-switch.yaml
+# Two months of nights, and a short one last night, which the next Update brings.
+- runScript:
+    file: scripts/wellness.js
+    env:
+      DAYS: '60'
+      SLEEP_HOURS: '5'
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: check-in
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: last-updated
+          direction: UP
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: check-in
+- assertVisible: Check-in
+- takeScreenshot: check-in-${THEME || 'default'}
+# One tap saves each answer; once every question has one, the card folds to what was said.
+- tapOn:
+    id: check-in-energy-worse
+- runFlow:
+    when:
+      visible:
+        id: check-in-(soreness|motivation|perceived-readiness)-usual
+    commands:
+      - tapOn:
+          id: check-in-(soreness|motivation|perceived-readiness)-usual
+          index: 0
+- runFlow:
+    when:
+      visible:
+        id: check-in-(soreness|motivation|perceived-readiness)-usual
+    commands:
+      - tapOn:
+          id: check-in-(soreness|motivation|perceived-readiness)-usual
+          index: 0
+- extendedWaitUntil:
+    visible:
+      id: check-in-answered
+    timeout: 5000
+- assertVisible: 'Check-in. Saved: energy lower.*'
+# Today's Readiness takes the answer in once the Update after it brings it back.
+- extendedWaitUntil:
+    visible: Today’s Readiness above takes in what you said.
+    timeout: 15000
+- assertVisible: .*you said worse.*
+- takeScreenshot: check-in-answered-${THEME || 'default'}
+# Changed, it asks again, and folds once done.
+- tapOn:
+    id: change-check-in
+- tapOn:
+    id: check-in-energy-usual
+- runFlow:
+    when:
+      visible:
+        id: check-in-done
+    commands:
+      - tapOn:
+          id: check-in-done
+- assertVisible: 'Check-in. Saved: energy as usual.*'
+# Soreness is asked only on a day Form is off; when it is, soreness that hurts asks where with Something hurts, for the Check-in.
+- tapOn:
+    id: change-check-in
+- runFlow:
+    when:
+      visible:
+        id: check-in-soreness-it-hurts
+    commands:
+      - tapOn:
+          id: check-in-soreness-it-hurts
+      - extendedWaitUntil:
+          visible:
+            id: pain-form
+          timeout: 5000
+      - assertVisible: From today’s Check-in
+      - tapOn:
+          id: pain-area-knee
+      - scrollUntilVisible:
+          element:
+            id: pain-severity-mild
+      - tapOn:
+          id: pain-severity-mild
+      - scrollUntilVisible:
+          element:
+            id: pain-moves-as-usual
+      - tapOn:
+          id: pain-moves-as-usual
+      - scrollUntilVisible:
+          element:
+            id: tell-trainwise
+      - tapOn:
+          id: tell-trainwise
+      - extendedWaitUntil:
+          visible:
+            id: pain-answer
+          timeout: 5000
+      - scrollUntilVisible:
+          element:
+            id: pain-done
+      - tapOn:
+          id: pain-done
+      - assertVisible: '.*it hurts.*'
+# Off again, so the other flows still see Stage 2, with the fake's wellness as it was.
+- runFlow: subflows/readiness-switch.yaml
+- runScript:
+    file: scripts/wellness.js
+    env:
+      DAYS: '60'
