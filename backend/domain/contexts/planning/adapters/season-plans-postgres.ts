@@ -14,6 +14,7 @@ const toVersion = (row: Row): SeasonPlanVersion => ({
   engineVersion: row.engineVersion,
   input: row.engineInput,
   plan: row.plan,
+  ...(row.keptUntil === null ? {} : { keptUntil: row.keptUntil }),
   draftedAt: row.draftedAt,
 })
 
@@ -72,6 +73,7 @@ export const postgresAthletesSeasonPlans = ({
         engineVersion: version.engineVersion,
         engineInput: version.input,
         plan: version.plan,
+        keptUntil: version.keptUntil ?? null,
         draftedAt: sql`clock_timestamp()`,
       })
     },

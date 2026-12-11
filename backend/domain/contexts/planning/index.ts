@@ -11,6 +11,7 @@ import {
   missedWorkoutsOf,
   noteMissedWorkout,
   workoutDoneOn,
+  workoutsDoneBetween,
 } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
@@ -197,6 +198,14 @@ const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
   ...seasonPlanPortsFor(athlete),
   today: () => todayOf(athlete),
   daysPlanned: (from, until) => daysPlannedBetween(athlete, from, until),
+  // A Workout moves at most to the end of its Week, six days on.
+  doneAfter: async (today) => {
+    const [from, until] = [daysBefore(today, -1), daysBefore(today, -6)]
+    const done = await workoutsDoneBetween(athlete, from, until)
+    return (await daysPlannedBetween(athlete, from, until))
+      .flatMap(({ workouts }) => workouts)
+      .filter(({ key }) => done.has(workoutIdOf(athlete.athleteId, key)))
+  },
 })
 
 /** Drafts the Season Plan again after something it plans from changed, unless the newest Version already holds the change. */

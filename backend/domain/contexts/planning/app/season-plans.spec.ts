@@ -89,6 +89,7 @@ const inMemory = () => {
           })
       return days
     },
+    doneAfter: async () => [],
   }
   return {
     ports,
@@ -281,6 +282,26 @@ describe('approving a Season Plan', () => {
     expect(on(drafted, '2027-01-05')).not.toEqual(on(versions[0], '2027-01-05'))
     expect(on(kept, '2027-01-05')).toEqual(on(versions[0], '2027-01-05'))
     expect(on(kept, '2027-01-09')).toEqual(on(drafted, '2027-01-09'))
+  })
+
+  it('drafts again on top of the Version keeping today when the inputs moved on since the Draft, as pain reported meanwhile does', async () => {
+    const { ports, versions, approved, setHours, setToday } = inMemory()
+    const first = draft()
+    await draftSeasonPlan(ports, first)
+    await approveSeasonPlan(ports, first.id)
+    setToday('2027-01-05')
+    setHours(1)
+    const second = draft()
+    await draftSeasonPlan(ports, second)
+    setHours(2)
+
+    await approveSeasonPlan(ports, second.id)
+
+    expect(approved.at(-1)).toBe(keptIdOf(second.id))
+    expect(versions.at(-1)).toMatchObject({
+      basedOnId: keptIdOf(second.id),
+      input: { availability: { hoursPerWeek: 2 } },
+    })
   })
 
   it('accepts approving the current Season Plan again and changes nothing', async () => {

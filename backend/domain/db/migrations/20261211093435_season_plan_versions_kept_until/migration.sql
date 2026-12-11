@@ -1,0 +1,1 @@
+ALTER TABLE "planning"."season_plan_versions" ADD COLUMN "kept_until" date;

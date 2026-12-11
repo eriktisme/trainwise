@@ -59,13 +59,22 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
 - **Approving.** `approveSeasonPlan` makes a Draft the current Season Plan by adding an approval; the Version it replaces stays as it was.
   The current Season Plan is the Version approved last.
   Approving the current one again, as a repeated Command does, changes nothing.
-- **A begun day stays.** Approving a Draft never changes a day an approved Version already plans, from the Draft's first day up to the Athlete's today, in the time zone their phone last sent.
-  A Workout there may already be done, matched or not yet synced from the watch, so taking it away would leave the Athlete's session unmatched, asked "What was it?", and their Home empty.
-  When the Draft plans one of those days differently, `keepingDaysPlanned` in `domain/season-plan.ts` makes the Draft's plan with those days as the Athlete has them, each Workout under the key it had, and each Week's Training Load and minutes moved by what it lost and kept.
-  That plan is stored as a Version of its own, `keptIdOf` the Draft's ID, with the Draft's input, and approved in its place, so the Draft's own plan takes effect from tomorrow; approving the Draft again finds it current and changes nothing.
-  A day no approved Version plans, such as every day of a first Season Plan, is the Draft's.
   A real Athlete's approval records a `deliver workouts` message in the same transaction, so the new plan's next seven days reach their watch, as [`providers`](../providers/README.md#sending-workouts-to-the-watch) describes.
   It records a `match activities` message too, so their Activities are [matched](../training/README.md#matching-activities-to-workouts) to the new plan's Workouts.
+- **A begun day stays.** Approving a Draft never changes a day an approved Version already plans, from the Draft's first day up to the Athlete's today.
+  Today is in the time zone their phone last sent, or with none the day it is furthest east, as for Proposals.
+  A Workout there may already be done, matched or not yet synced from the watch, so taking it away would leave the Athlete's session unmatched, asked "What was it?", and their Home empty.
+  This holds for a Workout not yet started too, since TrainWise cannot tell it from one done and not yet synced.
+  A Workout moved off one of those days onto a later one, by a Workout Option or for Readiness, stays on its later day when an Activity carried it out, since that Activity is matched through the day it was moved from.
+  When the Draft plans any of these differently, `keepingDaysPlanned` in `domain/season-plan.ts` makes the Draft's plan with them as the Athlete has them, each Workout under the key it had, so under its ID, and each Week's Training Load and minutes moved by what it lost and kept.
+  That plan is stored as a Version of its own, `keptIdOf` the Draft's ID, and approved in its place, so the Draft's own plan takes effect from tomorrow; approving the Draft again finds it current and changes nothing.
+  It is not what the engine made of its input: it holds the Draft's input and engine version, and `kept_until` names the today up to which its days are the Athlete's, which may come from several earlier Versions.
+  A kept day may push its Week past the ceiling the engine set, and the approval is not refused for it, since that load is planned or done already; a later Proposal is checked against this Version, so it may make that Week no heavier.
+  This Version is the newest, so a redraft waiting for a change made since the Draft, such as pain reported meanwhile, would find it and draft nothing; approving drafts again on top of it instead, as approving a Proposal does.
+  A pain Proposal drafted against the Version it replaced is stale then, but the Draft on top holds the pain's Restriction, and pain never eases today, which may already be done.
+  An [easier day](#easier-days) for Readiness is offered against whichever Version is current at the next Update, so a kept today that has not begun can still be eased.
+  A day no approved Version plans, such as every day of a first Season Plan, is the Draft's.
+  The phone, approving offline, shows the Draft's today until the next Update brings this Version.
 - **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
   A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
   Each refusal carries one sentence the app shows.
