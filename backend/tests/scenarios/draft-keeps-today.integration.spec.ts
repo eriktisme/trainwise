@@ -1,0 +1,175 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { TIME_ZONE_HEADER } from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { signIn } from '@/domain/contexts/athletes'
+import {
+  approveSeasonPlan,
+  workoutsPlannedBetween,
+} from '@/domain/contexts/planning'
+import { recordActivities } from '@/domain/contexts/training'
+import {
+  type AthleteScope,
+  connect,
+  type Connection,
+} from '@/domain/db/connection'
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import {
+  command,
+  longRunOn,
+  planInputsSettled,
+  seasonPlanVersionsOf,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
+
+const clerk = await localClerk()
+let environment: TestEnvironment
+let worker: Connection
+let ownerUrl: string
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: ['intervals'],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  const database = await migratedDatabase(environment)
+  worker = await connect(database.workerUrl)
+  ownerUrl = database.ownerUrl
+})
+
+afterAll(async () => {
+  await worker.close()
+})
+
+// The relay's hourly run, which sends what this file's own connection recorded.
+const RELAY = '0 * * * *'
+
+const as = async <T>(
+  userId: string,
+  work: (athlete: AthleteScope) => Promise<T>
+): Promise<T> => {
+  const done = await worker.asUser(userId, async (user) =>
+    work(await signIn(user))
+  )
+  await runCron(environment, RELAY)
+  return done
+}
+
+// Today's long run, done this morning for as long as it was planned.
+const longRunDone = async (athlete: AthleteScope) => {
+  const [day] = await workoutsPlannedBetween(athlete, today(), today())
+  const run = day?.workouts.find((each) => each.sport === 'running')
+  if (run === undefined || run.seconds === null)
+    throw new Error('No long run today.')
+  const id = uuidv7()
+  await recordActivities(athlete, [
+    {
+      id,
+      sport: 'running',
+      name: 'Long run',
+      startedAt: new Date(`${today()}T00:05:00Z`),
+      durationSeconds: run.seconds,
+      distanceMeters: null,
+      averageHeartRate: null,
+      averagePower: null,
+      trainingLoad: run.trainingLoad ?? 0,
+    },
+  ])
+  return { activityId: id, workoutId: run.id }
+}
+
+const matchOf = (activityId: string) =>
+  `select status, workout_id from training.activity_matches where activity_id = '${activityId}'`
+
+// The phone sends its zone with every Update, so today is the Athlete's own.
+const inUtc = async (userId: string) => {
+  await fetch(`${environment.services.api?.url}/v1/updates`, {
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      [TIME_ZONE_HEADER]: 'UTC',
+    },
+  })
+}
+
+// Severe knee pain drafts the Season Plan again without running today.
+const painDraftWaits = async (userId: string): Promise<string> => {
+  await sendCommands(environment, clerk, userId, [
+    command('reportPain', {
+      id: uuidv7(),
+      area: 'knee',
+      severity: 'severe',
+      changesMovement: false,
+    }),
+  ])
+  await planInputsSettled(ownerUrl, userId, 1)
+  const draft = (await seasonPlanVersionsOf(ownerUrl, userId)).at(-1)
+  if (draft === undefined) throw new Error('No Draft.')
+  return draft.id as string
+}
+
+const matchingSettled = (userId: string) =>
+  waitForRows(
+    ownerUrl,
+    `select m.id from outbox.messages m
+     join athletes.athletes a on a.id = m.athlete_id
+     left join outbox.handled_messages h on h.message_id = m.id
+     where a.user_id = '${userId}' and m.type = 'match activities' and h.message_id is null`,
+    (rows) => rows.length === 0
+  )
+
+const workoutIdsToday = (userId: string) =>
+  as(userId, async (athlete) =>
+    (await workoutsPlannedBetween(athlete, today(), today())).flatMap((day) =>
+      day.workouts.map(({ id }) => id)
+    )
+  )
+
+describe('approving a Draft on a day that has begun', () => {
+  it("keeps today's Workout and the Activity matched to it", async () => {
+    const userId = 'user_keeps_matched_today'
+    await inUtc(userId)
+    const done = await as(userId, async (athlete) => {
+      await longRunOn(athlete, today())
+      return longRunDone(athlete)
+    })
+    await waitForRows(ownerUrl, matchOf(done.activityId), (rows) =>
+      rows.some((row) => row.status === 'matched')
+    )
+    const draft = await painDraftWaits(userId)
+
+    const [answer] = await sendCommands(environment, clerk, userId, [
+      command('approveSeasonPlan', { id: draft }),
+    ])
+    await matchingSettled(userId)
+
+    expect(answer).toMatchObject({ status: 'accepted' })
+    expect(await workoutIdsToday(userId)).toEqual([done.workoutId])
+    expect(await asOwner(ownerUrl, matchOf(done.activityId))).toEqual([
+      { status: 'matched', workout_id: done.workoutId },
+    ])
+  })
+
+  it('keeps a Workout done today that was not yet matched, so matching still finds it', async () => {
+    const userId = 'user_keeps_unmatched_today'
+    await inUtc(userId)
+    await as(userId, (athlete) => longRunOn(athlete, today()))
+    const draft = await painDraftWaits(userId)
+
+    // One transaction, so matching cannot run before the approval.
+    const done = await as(userId, async (athlete) => {
+      const recorded = await longRunDone(athlete)
+      await approveSeasonPlan(athlete, { id: draft })
+      return recorded
+    })
+    await matchingSettled(userId)
+
+    expect(await workoutIdsToday(userId)).toEqual([done.workoutId])
+    expect(await asOwner(ownerUrl, matchOf(done.activityId))).toEqual([
+      { status: 'matched', workout_id: done.workoutId },
+    ])
+  })
+})

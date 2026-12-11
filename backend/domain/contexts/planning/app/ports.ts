@@ -9,7 +9,7 @@ import type {
 import type { GoalEvent } from '../domain/goal-event'
 import type { PainReport } from '../domain/pain'
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
-import type { SeasonPlanVersion } from '../domain/season-plan'
+import type { DayPlanned, SeasonPlanVersion } from '../domain/season-plan'
 import type {
   ThresholdAnswer,
   ThresholdProposal,
@@ -56,6 +56,13 @@ export interface SeasonPlanPorts {
   /** What the Training Engine plans from, starting on a day; null while the Athlete has no Availability. */
   readonly inputFor: (startsOn: string) => Promise<PlanInput | null>
   readonly now: () => Date
+}
+
+export interface ApprovalPorts extends SeasonPlanPorts {
+  /** The Athlete's today, up to which approving a Draft keeps every day as it was. */
+  readonly today: () => Promise<string>
+  /** Each day from `from` to `until`, both included, that an approved Version decides, with its Workouts. */
+  readonly daysPlanned: (from: string, until: string) => Promise<DayPlanned[]>
 }
 
 /** The Athlete's Proposals, which are only ever added, and their answers. */

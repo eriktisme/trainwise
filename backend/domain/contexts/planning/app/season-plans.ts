@@ -3,6 +3,8 @@ import { ENGINE_VERSION, type PlanInput, planSeason } from '@/domain/engine'
 import {
   ACCEPTED,
   firstDayOf,
+  keepingDaysPlanned,
+  keptIdOf,
   redraftFirstDay,
   refused,
   type SeasonPlanAnswer,
@@ -10,7 +12,7 @@ import {
   withinReach,
   wouldRepeat,
 } from '../domain/season-plan'
-import type { SeasonPlanPorts } from './ports'
+import type { ApprovalPorts, SeasonPlanPorts } from './ports'
 
 const store = async (
   { seasonPlans }: SeasonPlanPorts,
@@ -82,9 +84,14 @@ export const redraftSeasonPlan = async (
   return store(ports, id, input)
 }
 
-/** Makes a Draft the current Season Plan; the Version it replaces stays as it was. */
+/**
+ * Makes a Draft the current Season Plan; the Version it replaces stays as it
+ * was. A day already planned, up to the Athlete's today, keeps its Workouts,
+ * since one may be done or matched: when the Draft plans one differently, the
+ * Version approved is the Draft with those days kept, under its own ID.
+ */
 export const approveSeasonPlan = async (
-  { seasonPlans }: SeasonPlanPorts,
+  { seasonPlans, today, daysPlanned }: ApprovalPorts,
   id: string
 ): Promise<SeasonPlanAnswer> => {
   await seasonPlans.lock()
@@ -92,10 +99,27 @@ export const approveSeasonPlan = async (
   if (draft === null) return refused('season plan not found')
   const current = await seasonPlans.current()
   // Approving the current one again, as a repeated Command does, changes nothing.
-  if (current?.id === id) return ACCEPTED
+  if (current?.id === id || current?.id === keptIdOf(id)) return ACCEPTED
   const newest = await seasonPlans.newest()
   const refusal = whyNotApprovable(draft, current?.id ?? null, newest?.id ?? id)
   if (refusal !== null) return refused(refusal)
-  await seasonPlans.approve(id)
+  const until = await today()
+  const plan = keepingDaysPlanned(
+    draft.plan,
+    await daysPlanned(draft.plan.startsOn, until),
+    until
+  )
+  if (plan === draft.plan) {
+    await seasonPlans.approve(id)
+    return ACCEPTED
+  }
+  await seasonPlans.add({
+    id: keptIdOf(id),
+    basedOnId: draft.basedOnId,
+    engineVersion: draft.engineVersion,
+    input: draft.input,
+    plan,
+  })
+  await seasonPlans.approve(keptIdOf(id))
   return ACCEPTED
 }

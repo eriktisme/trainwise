@@ -5,6 +5,7 @@ import type { AthleteScope, Transaction } from '@/domain/db/connection'
 import type { SeasonPlan, Workout } from '@/domain/engine'
 
 import { seasonPlanApprovals, seasonPlanVersions } from '../adapters/tables'
+import type { DayPlanned } from '../domain/season-plan'
 import {
   daysDecidedBy,
   keyedWorkoutsOf,
@@ -39,6 +40,25 @@ export const engineWorkoutsOn = async (
     keyedWorkoutsOf(plan)
       .map(({ workout }) => workout)
       .filter((workout) => workout.date === day)
+  )
+
+/** The days from `from` to `until`, both included, that an approved Season Plan covers, each with its Workouts as the engine planned them and their keys. */
+export const daysPlannedBetween = async (
+  athlete: AthleteScope,
+  from: string,
+  until: string
+): Promise<DayPlanned[]> =>
+  (await plansDeciding(athlete, from, until)).flatMap(
+    ({ plan, from: first, until: last }) => {
+      const keyed = keyedWorkoutsOf(plan)
+      // The days the plan covers, rest days included, as plannedDaysOf reads them.
+      return plannedDaysOf(athlete.athleteId, plan, first, last).map(
+        ({ date }) => ({
+          date,
+          workouts: keyed.filter(({ workout }) => workout.date === date),
+        })
+      )
+    }
   )
 
 // Each approved Version that decides some of the days, with the days it decides.

@@ -1,7 +1,10 @@
-import type { PlanInput, SeasonPlan } from '@/domain/engine'
+import { v5 as uuidv5 } from 'uuid'
+
+import type { PlanInput, SeasonPlan, Workout } from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
 
 import { furthestDate } from './goal-event'
+import { type KeyedWorkout, keyedWorkoutsOf } from './workouts'
 
 /**
  * One Version of the Athlete's Season Plan, as the Training Engine made it.
@@ -16,7 +19,9 @@ export interface SeasonPlanVersion {
   /**
    * Everything the engine read, so planSeason(input) under engineVersion
    * gives `plan` again; a Version approving a Proposal made keeps those of
-   * the Version it changed, since only the Proposal's changes tell them apart.
+   * the Version it changed, since only the Proposal's changes tell them apart,
+   * and one approving a Draft made keeps the Draft's, since only the days it
+   * kept up to the Athlete's today tell them apart.
    */
   readonly input: PlanInput
   /** The Season Plan, with every reason and trade-off. */
@@ -152,3 +157,88 @@ export const withinReach = (input: PlanInput, now: Date): PlanInput => {
     goalEvents: input.goalEvents.filter((event) => event.date <= furthest),
   }
 }
+
+/** A day an approved Season Plan decides, with its Workouts as the Athlete has them. */
+export interface DayPlanned {
+  readonly date: string
+  readonly workouts: readonly KeyedWorkout[]
+}
+
+// Named by the key it has, so it keeps its ID in whichever plan holds it.
+const keyed = ({ key, workout }: KeyedWorkout): Workout =>
+  workout.kind === 'goal-event' ? workout : { ...workout, key }
+
+const loadOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.trainingLoad)
+const minutesOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.minutes)
+const sum = (workouts: readonly Workout[], of: (w: Workout) => number) =>
+  workouts.reduce((total, w) => total + of(w), 0)
+
+/**
+ * The Draft's plan with each day an approved Version already plans, from
+ * the Draft's first day up to the Athlete's today, as the Athlete has it,
+ * so approving a Draft never takes away or changes a Workout that may be
+ * done or matched, and its own plan takes effect from tomorrow. Each kept
+ * Workout keeps its key, so its ID, and each Week's Training Load and
+ * minutes move by what it lost and kept. The same plan when nothing differs.
+ */
+export const keepingDaysPlanned = (
+  plan: SeasonPlan,
+  days: readonly DayPlanned[],
+  today: string
+): SeasonPlan => {
+  const weeks = plan.phases.flatMap((phase) => phase.weeks)
+  const inWeek = (startsOn: string, date: string) =>
+    startsOn <= date && date <= daysBefore(startsOn, -6)
+  const kept = new Map(
+    days
+      .filter(
+        ({ date }) =>
+          date >= plan.startsOn &&
+          date <= today &&
+          weeks.some((week) => inWeek(week.startsOn, date))
+      )
+      .map(({ date, workouts }) => [date, workouts.map(keyed)])
+  )
+  const drafted = keyedWorkoutsOf(plan)
+  const same = [...kept].every(
+    ([date, workouts]) =>
+      canonical(workouts) ===
+      canonical(
+        drafted.filter(({ workout }) => workout.date === date).map(keyed)
+      )
+  )
+  if (same) return plan
+  return {
+    ...plan,
+    phases: plan.phases.map((phase) => ({
+      ...phase,
+      weeks: phase.weeks.map((week) => {
+        const lost = week.workouts.filter((w) => kept.has(w.date))
+        const back = [...kept]
+          .filter(([date]) => inWeek(week.startsOn, date))
+          .flatMap(([, workouts]) => workouts)
+        if (lost.length === 0 && back.length === 0) return week
+        return {
+          ...week,
+          // Stable, so each day keeps its Workouts' order.
+          workouts: [
+            ...week.workouts.filter((w) => !kept.has(w.date)),
+            ...back,
+          ].toSorted((a, b) =>
+            a.date < b.date ? -1 : a.date > b.date ? 1 : 0
+          ),
+          trainingLoad:
+            week.trainingLoad - sum(lost, loadOf) + sum(back, loadOf),
+          minutes: week.minutes - sum(lost, minutesOf) + sum(back, minutesOf),
+        }
+      }),
+    })),
+  }
+}
+
+// Fixed, so approving the same Draft always names the same Version.
+const KEPT_NAMESPACE = '3d8a6f2e-91c4-4b7a-a5d0-6e2f9c1b8a47'
+
+/** The ID of the Version approving a Draft makes when it keeps days the Draft planned differently. */
+export const keptIdOf = (draftId: string): string =>
+  uuidv5(draftId, KEPT_NAMESPACE)
