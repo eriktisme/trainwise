@@ -18,6 +18,9 @@ const HISTORY = 1037
 const noSlowerThan = (aloneMs: number) => aloneMs * 1.5 + 300
 
 let measured: string
+let measuredToken: string
+// How long the jobs Worker waits on Intervals.icu before it gives up, TIMEOUT_MS in intervals-activities.ts.
+const GIVES_UP_AFTER_MS = 10_000
 
 const measuredOf = async (athleteId: string): Promise<number> => {
   const [row] = await asOwner(
@@ -52,8 +55,8 @@ const synced = async (activityId: string, athleteId: string) => {
 
 const requests = async () =>
   (await athletes.fake('/_fake/activities/requests')) as {
-    held: number
     streamed: string[]
+    heldStreams: { token: string; heldForMs: number }[]
   }
 
 // Measuring the imported history is under way once the fake is asked for one of its runs' streams.
@@ -67,12 +70,12 @@ const measuringStarted = async () => {
   }
 }
 
-// Measuring is stuck part-way once the fake holds a run's streams; answers how many it was asked for by then.
+// The measured Athlete's measuring is stuck part-way once the fake holds one of their runs' streams.
 const streamsHeld = async () => {
   const deadline = performance.now() + PATIENCE_MS
   for (;;) {
-    const { held, streamed } = await requests()
-    if (held === 1) return streamed.length
+    const { heldStreams } = await requests()
+    if (heldStreams.length > 0) return
     if (performance.now() > deadline) throw new Error('No streams were held.')
     await new Promise((resolve) => setTimeout(resolve, 20))
   }
@@ -92,6 +95,10 @@ beforeAll(async () => {
   const connection = await athletes.connectAs('user_measured')
   await athletes.importEnded(connection)
   measured = connection.athleteId
+  const { issued } = (await athletes.fake('/_fake/tokens')) as {
+    issued: string[]
+  }
+  measuredToken = issued.at(-1) ?? ''
   await measuringStarted()
 })
 
@@ -109,15 +116,19 @@ describe('measuring in the background', () => {
   })
 
   it('never holds back a new run a webhook names, even for the Athlete being measured', async () => {
-    await athletes.fake('/_fake/activities/hold', { streams: true })
+    await athletes.fake('/_fake/activities/hold', { streamsOf: measuredToken })
     try {
-      const asked = await streamsHeld()
+      await streamsHeld()
 
       await synced('i990002', measured)
 
-      // Still the request measuring was held on: the run never waited for it to give up after 10 seconds.
-      const { held, streamed } = await requests()
-      expect({ held, asked: streamed.length }).toEqual({ held: 1, asked })
+      // Stored while this Athlete's measuring still waited on its first held request, before it could give up and let a queue behind it move.
+      const [first, ...retried] = (await requests()).heldStreams
+      expect({ token: first?.token, retried }).toEqual({
+        token: measuredToken,
+        retried: [],
+      })
+      expect(first?.heldForMs).toBeLessThan(GIVES_UP_AFTER_MS)
     } finally {
       await athletes.fake('/_fake/activities/release', {})
     }
