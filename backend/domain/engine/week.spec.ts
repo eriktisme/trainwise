@@ -229,6 +229,93 @@ describe('filling a Week', () => {
     expect(beforeLong).toBeGreaterThan(0)
   })
 
+  it('never calls a long session too short when the Week, filled again, holds its least in easy time', () => {
+    const monday = dayNumber('2028-01-24')
+    const calendar = {
+      startsOn: monday,
+      availability: {
+        hoursPerWeek: 4.5,
+        preferredDays: (['tuesday', 'thursday'] as const).map((day) => ({
+          day,
+          times: ['morning' as const],
+        })),
+        doubleDays: ['tuesday' as const, 'thursday' as const],
+        gymAccess: false,
+      },
+      interruptions: [],
+      goalEvents: [],
+      sports: ['running', 'cycling'] as const,
+      strength: false,
+    }
+    const week = fillWeek({
+      days: WEEKDAYS.map((_, i) => dayRule(calendar, monday + i)),
+      anchorSport: 'cycling',
+      shares: { cycling: 0.6, running: 0.4 },
+      anchor: goalEvent({ date: '2028-02-14', sport: 'cycling' }),
+      longSessions: true,
+      hardTemplates: ['threshold-ride', 'threshold-run'],
+      strength: null,
+      progress: 1,
+      target: 250,
+      ceiling: 257,
+      mostMinutes: 270,
+      keyDayBefore: false,
+      eventDay: null,
+      bRace: null,
+      thresholds: THRESHOLDS,
+      strengthHistory: [],
+      purpose: reason('purpose', { phase: 'build', weekKind: 'loading' }),
+      share: 1.07,
+    })
+
+    for (const { code, params } of week.reasons)
+      if (code === 'long-too-short')
+        expect(params.minutes).toBeLessThan(Number(params.least))
+  })
+
+  it('numbers the hard sessions of a Week in the order of their days', () => {
+    const plan = planSeason(
+      input({
+        startsOn: '2027-03-28',
+        goalEvents: [
+          goalEvent({
+            id: 'b',
+            date: '2027-04-13',
+            distanceMeters: 42_195,
+            priority: 'B',
+          }),
+          goalEvent({ id: 'a', date: '2027-04-28', distanceMeters: 5_000 }),
+        ],
+        availability: {
+          hoursPerWeek: 5,
+          preferredDays: (
+            ['tuesday', 'wednesday', 'saturday', 'sunday'] as const
+          ).map((day) => ({ day, times: ['morning' as const] })),
+          doubleDays: [],
+          gymAccess: false,
+        },
+        // A ride with no load still makes cycling one of the Sports, so the Week holds a hard ride and a hard run.
+        recentActivities: [
+          ...[182, 66, 94, 134, 205, 5, 160].map((trainingLoad) => ({
+            on: '2027-03-21',
+            sport: 'running' as const,
+            trainingLoad,
+          })),
+          { on: '2027-03-27', sport: 'cycling', trainingLoad: 0 },
+        ],
+      })
+    )
+
+    for (const week of weeksOf(plan)) {
+      const numbers = week.workouts.flatMap((w) =>
+        w.reasons.flatMap(({ code, params }) =>
+          code === 'hard-session' ? [params.number] : []
+        )
+      )
+      expect(numbers).toEqual(numbers.map((_, i) => i + 1))
+    }
+  })
+
   it('holds no day for a long session too short to plan, so strength never waits on one', () => {
     const workouts = trainingOf(planSeason(SCENARIOS['two-event'] as PlanInput))
     const beforeLong = workouts.filter(
@@ -246,6 +333,62 @@ describe('filling a Week', () => {
             w.kind === 'long'
         )
       ).toBe(true)
+  })
+
+  it('stops saying strength is before a long session once trimming to the load limit takes that long session away', () => {
+    const monday = dayNumber('2027-05-17')
+    const calendar = {
+      startsOn: monday,
+      availability: {
+        hoursPerWeek: 10,
+        preferredDays: (['tuesday', 'saturday', 'sunday'] as const).map(
+          (day) => ({ day, times: ['morning' as const] })
+        ),
+        doubleDays: [],
+        gymAccess: true,
+      },
+      interruptions: [],
+      goalEvents: [],
+      sports: ['running'] as const,
+      strength: true,
+    }
+    let strengthWithoutLong = 0
+
+    for (let ceiling = 60; ceiling <= 140; ceiling += 2) {
+      const { workouts } = fillWeek({
+        days: WEEKDAYS.map((_, i) => dayRule(calendar, monday + i)),
+        anchorSport: 'running',
+        shares: { running: 1 },
+        anchor: null,
+        longSessions: true,
+        hardTemplates: ['vo2max-run'],
+        strength: 'strength-maintenance',
+        progress: 0.5,
+        target: 250,
+        ceiling,
+        mostMinutes: 600,
+        keyDayBefore: false,
+        eventDay: null,
+        bRace: null,
+        thresholds: THRESHOLDS,
+        strengthHistory: [],
+        purpose: reason('purpose', { phase: 'base', weekKind: 'loading' }),
+        share: 1,
+      })
+      const strength = workouts.find((w) => w.kind === 'strength')
+      if (strength === undefined) continue
+      const longNext = workouts.some(
+        (w) =>
+          w.kind === 'long' &&
+          dayNumber(w.date) === dayNumber(strength.date) + 1
+      )
+      if (!longNext) strengthWithoutLong += 1
+
+      expect(
+        codesOf(strength.reasons).includes('strength-before-long-session')
+      ).toBe(longNext)
+    }
+    expect(strengthWithoutLong).toBeGreaterThan(0)
   })
 
   it('plans a long session that shows as its least minutes, rather than dropping one a minute short of them', () => {

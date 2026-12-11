@@ -23,6 +23,7 @@ import {
   restartDays,
 } from './rules'
 import { targetsFor } from './targets'
+import { noHeavier } from './today'
 
 /*
  * A Pain Report becomes a Restriction on the coming days by a fixed rule, so
@@ -234,16 +235,18 @@ const easyOf = (
 
 /**
  * The changes that keep the plan within a Pain Report's Restriction and the
- * easy days after it, on days after `today`, which may already be done: each
- * Workout a day no longer allows made easy and short enough, as a ride where
- * running is out, or taken out where nothing fits, one a day. Null for a
- * report the input does not hold.
+ * easy days after it, from `today` while nothing today is done, and from the
+ * day after once something is: each Workout a day no longer allows made easy
+ * and short enough, as a ride where running is out, or taken out where
+ * nothing fits, one a day. Today's Workout is only ever eased in place, as
+ * `keepsTodayNoHarder` allows, or taken out. Null for a report the input
+ * does not hold.
  */
 export const easePain = (
   input: PlanInput,
   plan: SeasonPlan,
   pain: string,
-  today: Day
+  today: { readonly date: Day; readonly begun: boolean }
 ): EasedPain | null => {
   const easing = painEasings(input.painReports ?? []).find(
     (each) => each.pain === pain
@@ -255,7 +258,8 @@ export const easePain = (
   const start = dayNumber(easing.from)
   const end = dayNumber(easing.until)
   const restart = restartDays(own, end - start + 1)
-  const first = Math.max(start, dayNumber(today) + 1)
+  const todayNumber = dayNumber(today.date)
+  const first = Math.max(start, todayNumber + (today.begun ? 1 : 0))
   const kept = new Set<number>()
   const changes: PainChange[] = []
   const workouts = plan.phases.flatMap((phase) =>
@@ -270,8 +274,17 @@ export const easePain = (
       restarting: n > end,
       medical: isMedical(own),
     })
-    if (after !== null) kept.add(n)
-    if (after !== workout) changes.push({ before: workout, after })
+    // A session the Athlete may be about to start is never swapped for another, and today's race always stays.
+    const fit =
+      n !== todayNumber || after === workout
+        ? after
+        : workout.kind === 'goal-event'
+          ? (after ?? workout)
+          : after !== null && !noHeavier(workout, after)
+            ? null
+            : after
+    if (fit !== null) kept.add(n)
+    if (fit !== workout) changes.push({ before: workout, after: fit })
   }
   return {
     easing,

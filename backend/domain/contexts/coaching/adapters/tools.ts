@@ -203,7 +203,7 @@ export const coachTools = (
   betaZodTool({
     name: 'condition',
     description:
-      'The athlete’s Fitness, Fatigue and Form at the end of today, worked out from the Training Load of their Activities, and today’s Readiness as the Training Engine judged it: ready, go-easier or easy-only, or null with too little to judge, its reasons, and each part, such as sleep, resting heart rate, HRV and Form as they woke, against their usual range, with its Provider and how far it can be trusted. A part named for a Check-in question, energy, soreness, motivation or perceived-readiness, is the athlete’s own answer to today’s Check-in, worse, usual, better or it-hurts, not a measurement; soreness that hurts has already reached the pain rule as a Pain Report, so never report that pain again. Readiness never names an illness.',
+      'The athlete’s Fitness, Fatigue and Form at the end of today, worked out from the Training Load of their Activities, and today’s Readiness as the Training Engine judged it: ready, go-easier or easy-only, or null with too little to judge, its reasons, and each part, such as sleep, resting heart rate, HRV and Form as they woke, against their usual range, with its Provider and how far it can be trusted, and another Provider’s value of the same day when the two truly disagree, which the judgement does not use. A part named for a Check-in question, energy, soreness, motivation or perceived-readiness, is the athlete’s own answer to today’s Check-in, worse, usual, better or it-hurts, not a measurement; soreness that hurts has already reached the pain rule as a Pain Report, so never report that pain again. Readiness never names an illness.',
     inputSchema: z.object({}),
     run: async () =>
       json(

@@ -15,6 +15,8 @@ export interface SeasonOptions {
   readonly endsOn: Date
   // Monday to Sunday, the last being the week `endsOn` is in.
   readonly weeks: number
+  // The whole season's weeks when these only open it, as before a fast-forwarded season; `weeks` when absent.
+  readonly ofWeeks?: number
 }
 
 const mondayOf = (moment: Date): number => {
@@ -33,8 +35,8 @@ const idFor = (startedAt: Date, random: Random): string =>
     random: Uint8Array.from({ length: 16 }, () => Math.floor(random() * 256)),
   })
 
-// Training Load as hours times intensity squared times 100, the scale Intervals.icu uses.
-const recorded = (
+/** What a device records of a session done with this body, drawn from `random`; Training Load is hours times intensity squared times 100, the scale Intervals.icu uses. */
+export const recorded = (
   session: Session,
   body: Body,
   startedAt: Date,
@@ -98,8 +100,8 @@ const recorded = (
   }
 }
 
-// The body of one week, as fit as their gain has made them by then.
-const bodyIn = (
+/** The body of one week, as fit as their gain has made them by then. */
+export const bodyIn = (
   athlete: SyntheticAthlete,
   week: number,
   weeks: number
@@ -124,15 +126,15 @@ export const wellnessRandom = (seed: string, athlete: SyntheticAthlete) =>
 
 export const simulateSeason = (
   athlete: SyntheticAthlete,
-  { seed, endsOn, weeks }: SeasonOptions
+  { seed, endsOn, weeks, ofWeeks = weeks }: SeasonOptions
 ): Season => {
   const random = seededRandom(`${seed}:${athlete.key}`)
   const firstMonday = mondayOf(endsOn) - (weeks - 1) * 7 * DAY
   const season: NewActivity[] = []
   for (let week = 0; week < weeks; week++) {
     const monday = firstMonday + week * 7 * DAY
-    const body = bodyIn(athlete, week, weeks)
-    for (const session of athlete.weekOf(week, weeks, random)) {
+    const body = bodyIn(athlete, week, ofWeeks)
+    for (const session of athlete.weekOf(week, ofWeeks, random)) {
       const startedAt = new Date(
         monday +
           session.day * DAY +
@@ -146,7 +148,7 @@ export const simulateSeason = (
   const wellness = simulateWellness(athlete, season, {
     firstDay: firstMonday,
     endsOn,
-    weeks,
+    weeks: ofWeeks,
     random: wellnessRandom(seed, athlete),
   })
   return { activities: season, wellness }

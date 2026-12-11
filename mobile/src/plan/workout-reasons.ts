@@ -223,6 +223,11 @@ export const workoutReasonLines = (
         // The engine's aim before any cap, so a capped long workout can fall short of it.
         `The ${own.long} of the week, aiming at about ${percent(count(p, 'share'))} of your ${own.doing} this week.`,
     ],
+    'long-session-trimmed': [
+      'trains',
+      (p) =>
+        `The ${own.long} of the week, shorter than the ${minutesOf(count(p, 'least'))} TrainWise usually plans, so your week stays within its limits.`,
+    ],
     'easy-session': [
       'trains',
       () => 'Easy volume, the base most of your training stands on.',
@@ -433,7 +438,7 @@ const WEEK_WORDS: Readonly<
     const plans = `TrainWise plans a ${long} at ${minutesOf(count(params, 'least'))} or more`
     if (minutes <= 0)
       return `No ${long} this week: your week leaves no time for it, and ${plans}.`
-    // The engine counts these minutes before it fills and trims the Week, so they are near, not exact.
+    // From engine 1.18.0 these are the Week's easy minutes of the Sport; Versions from before count them before the Week is filled and trimmed.
     const left = `No ${long} this week: your week leaves about ${minutesOf(minutes)} for it, and ${plans}`
     // Under the least easy session, the time is dropped, not given to one.
     const easy = week.workouts.some(

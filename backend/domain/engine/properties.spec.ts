@@ -7,7 +7,7 @@ import { THRESHOLDS, trainingOf, weeksOf, workoutsOf } from './examples'
 import type { GoalEvent, Interruption, PlanInput } from './inputs'
 import type { SeasonPlan, Week } from './plan'
 import { historyLoads, planSeason } from './plan-season'
-import { EASY_MOST_MINUTES, FLOOR_LOAD } from './rules'
+import { EASY_MOST_MINUTES, FLOOR_LOAD, LONG_LEAST_MINUTES } from './rules'
 
 // Leap days and the weeks clocks change in Europe and the United States, which a calendar bug would trip on.
 const AWKWARD_DAYS = [
@@ -375,6 +375,88 @@ describe('whatever the inputs', () => {
           expect(count).toBeLessThanOrEqual(
             availability.doubleDays.some((d) => d === weekday) ? 2 : 1
           )
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('says a long session was too short with the easy time the Week holds for its Sport, which is under its least', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        for (const week of weeksOf(planSeason(input)))
+          for (const { code, params } of week.reasons)
+            if (code === 'long-too-short') {
+              expect(params.minutes).toBeLessThan(Number(params.least))
+              expect(params.minutes).toBe(
+                week.workouts.reduce(
+                  (sum, w) =>
+                    w.kind === 'easy' && w.sport === params.sport
+                      ? sum + w.minutes
+                      : sum,
+                  0
+                )
+              )
+            }
+      }),
+      RUNS
+    )
+  })
+
+  it('calls a long session the long session of its Week only at its least, and counts the hard sessions its Week holds in day order', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        for (const week of weeksOf(planSeason(input))) {
+          const hard = week.workouts.filter((w) => w.kind === 'hard')
+          for (const w of week.workouts) {
+            const codes = w.reasons.map(({ code }) => code)
+            if (w.kind === 'long') {
+              const least = LONG_LEAST_MINUTES[w.sport]
+              expect(codes.includes('long-session')).toBe(w.minutes >= least)
+              if (w.minutes < least)
+                expect(
+                  w.reasons.find(({ code }) => code === 'long-session-trimmed')
+                    ?.params.least
+                ).toBe(least)
+            }
+            for (const { code, params } of w.reasons)
+              if (code === 'hard-session') {
+                expect(params.of).toBe(hard.length)
+                expect(params.number).toBe(hard.indexOf(w) + 1)
+              }
+          }
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('gives strength the reason its day has as the Week ends', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const workouts = workoutsOf(planSeason(input))
+        const daysOf = (kind: string) =>
+          new Set(
+            workouts.flatMap((w) =>
+              w.kind === kind ? [dayNumber(w.date)] : []
+            )
+          )
+        const hard = daysOf('hard')
+        const long = daysOf('long')
+        const events = daysOf('goal-event')
+        for (const w of workouts) {
+          const day = dayNumber(w.date)
+          const codes = w.reasons.map(({ code }) => code)
+          if (codes.includes('strength-on-hard-day'))
+            expect(hard.has(day)).toBe(true)
+          if (codes.includes('strength-before-long-session'))
+            expect(long.has(day + 1)).toBe(true)
+          if (codes.includes('strength-away-from-key-days'))
+            expect(
+              [hard, long, events].some(
+                (days) => days.has(day) || days.has(day + 1)
+              )
+            ).toBe(false)
         }
       }),
       RUNS

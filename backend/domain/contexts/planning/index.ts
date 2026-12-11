@@ -11,6 +11,8 @@ import {
   missedWorkoutsOf,
   noteMissedWorkout,
   workoutDoneOn,
+  workoutsDoneBetween,
+  REPLACES_WITHIN_DAYS,
 } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
@@ -38,6 +40,7 @@ import type {
   GoalEventPorts,
   ProposalPorts,
   SeasonPlanPorts,
+  ApprovalPorts,
   ThresholdProposalPorts,
 } from './app/ports'
 import * as easierDayCases from './app/easier-day'
@@ -71,7 +74,7 @@ import {
 } from './adapters/threshold-proposals-postgres'
 import type { PainArea, PainSeverity } from './domain/pain'
 import { forecastsOf as storedForecastsOf } from './queries/forecasts'
-import { engineWorkoutsOn } from './queries/workouts'
+import { daysPlannedBetween, engineWorkoutsOn } from './queries/workouts'
 import { easierDayIdOf, type WorkoutChange } from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
@@ -192,6 +195,24 @@ const seasonPlanPortsFor = (athlete: AthleteScope): SeasonPlanPorts => ({
   now: () => new Date(),
 })
 
+const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
+  ...seasonPlanPortsFor(athlete),
+  today: () => todayOf(athlete),
+  daysPlanned: (from, until) => daysPlannedBetween(athlete, from, until),
+  daysDoneAfter: async (today) => {
+    const [from, until] = [
+      daysBefore(today, -1),
+      daysBefore(today, -REPLACES_WITHIN_DAYS),
+    ]
+    const done = await workoutsDoneBetween(athlete, from, until)
+    return (await daysPlannedBetween(athlete, from, until)).filter((day) =>
+      day.workouts.some(({ key }) =>
+        done.has(workoutIdOf(athlete.athleteId, key))
+      )
+    )
+  },
+})
+
 /** Drafts the Season Plan again after something it plans from changed, unless the newest Version already holds the change. */
 export const redraftSeasonPlan = (
   athlete: AthleteScope,
@@ -201,8 +222,7 @@ export const redraftSeasonPlan = (
 
 const proposalPortsFor = (athlete: AthleteScope): ProposalPorts => {
   const ports = seasonPlanPortsFor(athlete)
-  // The Athlete's today, from the time zone their phone last sent.
-  const today = async () => todayFor(ports.now(), await timeZoneOf(athlete))
+  const today = () => todayOf(athlete)
   return {
     ...ports,
     proposals: postgresAthletesProposals(athlete),
@@ -272,6 +292,30 @@ export const offerEasierDay = async (
       reason: errorIdentity(error),
     })
     return null
+  }
+}
+
+/**
+ * Offers again, against the Version a Draft's approval made current, pain
+ * Proposals the one it replaced left stale, since that Version keeps today.
+ * It runs in a savepoint and only logs a failure, so it never undoes the
+ * approval.
+ */
+const easePainAgain = async (athlete: AthleteScope): Promise<void> => {
+  try {
+    await athlete.tx.transaction((tx) => {
+      const inner = { ...athlete, tx }
+      return painCases.easePainAgain({
+        ...proposalPortsFor(inner),
+        painReports: postgresAthletesPainReports(inner),
+      })
+    })
+  } catch (error) {
+    log({
+      service: 'api',
+      event: 'pain not eased again',
+      reason: errorIdentity(error),
+    })
   }
 }
 
@@ -438,8 +482,14 @@ export const planningCommands = {
     useCases.removeGoalEvent(portsFor(athlete), id),
   draftSeasonPlan: (athlete, payload) =>
     seasonPlans.draftSeasonPlan(seasonPlanPortsFor(athlete), payload),
-  approveSeasonPlan: (athlete, { id }) =>
-    seasonPlans.approveSeasonPlan(seasonPlanPortsFor(athlete), id),
+  approveSeasonPlan: async (athlete, { id }) => {
+    const answer = await seasonPlans.approveSeasonPlan(
+      approvalPortsFor(athlete),
+      id
+    )
+    if (answer.status === 'accepted') await easePainAgain(athlete)
+    return answer
+  },
   approveProposal: (athlete, { id }) =>
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>

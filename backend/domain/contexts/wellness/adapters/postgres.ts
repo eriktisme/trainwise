@@ -13,6 +13,7 @@ import {
   type WellnessSource,
   type WellnessWindow,
 } from '../domain/wellness'
+import type { PhoneWellnessStore } from '../app/record-wellness'
 import { fetches, measures } from './tables'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -140,3 +141,44 @@ export const removeWellnessOfOtherAccounts = async (
       )
     )
 }
+
+// Apple Health has no account TrainWise can see; the phone that read it is the Athlete's own.
+const PHONE_ACCOUNT = 'phone'
+
+/** Keeps what the phone sent, each value replacing only the one kept from the same Provider, day and measure. */
+export const postgresPhoneWellness = ({
+  tx,
+  athleteId,
+}: AthleteScope): PhoneWellnessStore => ({
+  keep: async (provider, values) => {
+    await tx
+      .insert(measures)
+      .values(
+        values.map(({ day, measure, value, unit, plausible }) => ({
+          athleteId,
+          provider,
+          account: PHONE_ACCOUNT,
+          day,
+          measure,
+          value,
+          unit,
+          plausible,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: [
+          measures.athleteId,
+          measures.provider,
+          measures.day,
+          measures.measure,
+        ],
+        set: {
+          value: sql`excluded.value`,
+          plausible: sql`excluded.plausible`,
+          changedAt: sql`now()`,
+        },
+        // Sent again unchanged, it keeps its row as it was.
+        setWhere: sql`${measures.value} is distinct from excluded.value`,
+      })
+  },
+})

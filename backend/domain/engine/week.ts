@@ -419,8 +419,28 @@ const fillLongs = (request: WeekRequest, fallback: boolean): FilledWeek => {
     // A long session dropped in pass 1 stays dropped on purpose, even if the refill would give it room, so the loop always ends.
     const { droppedLong, ...week } = fillWithout(request, noLong, fallback)
     tooShort.push(...droppedLong)
-    if (droppedLong.length === 0)
-      return { ...week, reasons: [...week.reasons, ...tooShort] }
+    if (droppedLong.length === 0) {
+      const easyOf = (sport: string | number | undefined) =>
+        week.workouts.reduce(
+          (sum, w) =>
+            w.kind === 'easy' && w.sport === sport ? sum + w.minutes : sum,
+          0
+        )
+      return {
+        ...week,
+        reasons: [
+          ...week.reasons,
+          // The time left for it is the easy time the Week holds once refilled and trimmed.
+          ...tooShort.flatMap(({ params }) => {
+            const minutes = easyOf(params.sport)
+            // A refill whose hard and strength sessions changed can hold that much easy time after all, and the reason would then be false.
+            return minutes < Number(params.least)
+              ? [reason('long-too-short', { ...params, minutes })]
+              : []
+          }),
+        ],
+      }
+    }
     noLong = new Set([
       ...noLong,
       ...droppedLong.map(({ params }) => params.sport as EnduranceSport),
@@ -843,6 +863,9 @@ const fillWithout = (
     workouts = build()
     now = totals(workouts)
   }
+  // Only the reasons change, so the Workouts stay as filled and trimmed.
+  keepReasonsTrue(drafts)
+  workouts = build()
   if (before.load > request.ceiling)
     reasons.push(
       reason('trimmed-to-ceiling', { from: before.load, to: now.load })
@@ -918,6 +941,59 @@ const placeOf = (
       )
   }
   return reasons
+}
+
+/**
+ * The cap and the trim take sessions away and shorten long ones after their
+ * reasons were set, so each reason is made to say what the Week ends with.
+ */
+const keepReasonsTrue = (drafts: Draft[]): void => {
+  const replace = (
+    draft: Draft,
+    codes: readonly Reason['code'][],
+    to: Reason
+  ) => {
+    const at = draft.reasons.findIndex(({ code }) => codes.includes(code))
+    if (at >= 0) draft.reasons[at] = to
+  }
+  // Numbered by day, as the Athlete meets them.
+  const hard = drafts
+    .filter((d) => d.reasons.some(({ code }) => code === 'hard-session'))
+    .toSorted((a, b) => a.day - b.day)
+  hard.forEach((draft, i) =>
+    replace(
+      draft,
+      ['hard-session'],
+      reason('hard-session', { number: i + 1, of: hard.length })
+    )
+  )
+  const on = (kind: Draft['kind'], day: number) =>
+    drafts.some((d) => d.kind === kind && d.day === day)
+  for (const draft of drafts) {
+    if (draft.kind === 'strength')
+      replace(
+        draft,
+        [
+          'strength-on-hard-day',
+          'strength-away-from-key-days',
+          'strength-before-long-session',
+        ],
+        reason(
+          on('hard', draft.day)
+            ? 'strength-on-hard-day'
+            : on('long', draft.day + 1)
+              ? 'strength-before-long-session'
+              : 'strength-away-from-key-days'
+        )
+      )
+    const least = LONG_LEAST_MINUTES[draft.sport as EnduranceSport]
+    if (draft.kind === 'long' && draft.minutes < least)
+      replace(
+        draft,
+        ['long-session'],
+        reason('long-session-trimmed', { least })
+      )
+  }
 }
 
 const ORDER: Readonly<Record<Draft['kind'], number>> = {

@@ -177,6 +177,7 @@ const SAMPLE_REASONS: PlannedReason[] = [
   { code: 'intervals-grow', params: { repeats: 3, workMinutes: 15 } },
   { code: 'strength-on-hard-day', params: {} },
   { code: 'double-day', params: { weekday: 'wednesday' } },
+  { code: 'long-session-trimmed', params: { least: 90 } },
 ]
 const SAMPLE_FACTS = { goalEvents: [], timeOff: [], today: '2026-12-22' }
 const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {

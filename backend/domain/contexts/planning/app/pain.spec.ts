@@ -10,13 +10,13 @@ import {
   type PainReport,
   proposalIdOf,
 } from '../domain/pain'
-import type { Proposal } from '../domain/proposal'
+import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import {
   daysBefore,
   RECENT_DAYS,
   type SeasonPlanVersion,
 } from '../domain/season-plan'
-import { reportPain } from './pain'
+import { easePainAgain, reportPain } from './pain'
 import type { PainPorts } from './ports'
 
 // A hard run and strength on the Wednesday after the report, as the golden pain cases have.
@@ -33,6 +33,8 @@ const inMemory = (approved = true, season = twoEvent) => {
   }
   const reports: PainReport[] = []
   const proposals: Proposal[] = []
+  const answers = new Map<string, ProposalAnswer>()
+  let current = first
   // As the adapter reads them: from a day on, by the day each was made.
   const since = (day: string) =>
     reports.filter((each) => each.reportedOn >= day)
@@ -46,16 +48,18 @@ const inMemory = (approved = true, season = twoEvent) => {
     todayDone: async () => false,
     seasonPlans: {
       lock: async () => {},
-      find: async () => first,
-      current: async () => (approved ? first : null),
-      newest: async () => first,
+      find: async () => current,
+      current: async () => (approved ? current : null),
+      newest: async () => current,
       add: async () => {},
       approve: async () => {},
     },
     proposals: {
       find: async (id) => {
         const found = proposals.find((each) => each.id === id)
-        return found === undefined ? null : { ...found, answer: null }
+        return found === undefined
+          ? null
+          : { ...found, answer: answers.get(id) ?? null }
       },
       add: async (proposal) => {
         proposals.push({ ...proposal, draftedAt: new Date(0) })
@@ -71,7 +75,16 @@ const inMemory = (approved = true, season = twoEvent) => {
       since: async (day) => since(day),
     },
   }
-  return { ports, reports, proposals }
+  return {
+    ports,
+    reports,
+    proposals,
+    answers,
+    // A Draft approved, which leaves the plan as it was under another ID.
+    approve: (id: string) => {
+      current = { ...first, id }
+    },
+  }
 }
 
 const pain = (overrides: Partial<PainReport> = {}): PainReport => ({
@@ -169,5 +182,21 @@ describe('reporting pain', () => {
     const eased = await reportPain(ports, pain({ severity: 'severe' }))
 
     expect(eased.proposal).toEqual({ status: 'drafted' })
+  })
+
+  it('offers a report again after a Draft is approved, never once a Proposal for it was declined', async () => {
+    const { ports, proposals, answers, approve } = inMemory()
+    await reportPain(ports, pain())
+
+    approve('second')
+    await easePainAgain(ports)
+    answers.set(proposals.at(-1)?.id ?? '', 'declined')
+    approve('third')
+    await easePainAgain(ports)
+
+    expect(proposals.map(({ draftedAgainstId }) => draftedAgainstId)).toEqual([
+      'first',
+      'second',
+    ])
   })
 })

@@ -29,6 +29,14 @@ export const ReadinessPart = z.object({
   moreDays: z.int().nonnegative(),
   /** The Athlete's own answer, such as `worse`, for a Check-in's part only. */
   answer: EngineWord.optional(),
+  /**
+   * Another Provider's value of the same measure and day, when the two truly
+   * disagree, such as nights more than an hour apart; absent otherwise and
+   * from an older API. The part still reads its own `provider`'s value.
+   */
+  disagreement: z
+    .object({ provider: z.string().max(64), value: z.number() })
+    .optional(),
 })
 
 export type ReadinessPart = z.infer<typeof ReadinessPart>
@@ -80,3 +88,60 @@ export const WellnessDay = z.object({
 })
 
 export type WellnessDay = z.infer<typeof WellnessDay>
+
+/** A store on the phone the app reads Wellness from and sends, as `recordWellness`. */
+export const PhoneProvider = z.enum(['apple health'])
+
+export type PhoneProvider = z.infer<typeof PhoneProvider>
+
+/** The measures the phone sends; Apple Health's HRV is SDNN, never RMSSD. */
+export const PhoneMeasure = z.enum([
+  'sleep duration',
+  'resting heart rate',
+  'hrv sdnn',
+])
+
+export type PhoneMeasure = z.infer<typeof PhoneMeasure>
+
+/** The most daily summaries one `recordWellness` may carry: three measures of the Usual Range's 42 days and today, with room. */
+export const WELLNESS_BATCH_LIMIT = 150
+
+/**
+ * The payload of `recordWellness`: daily summaries the phone worked out
+ * from `provider`, each one day's value of one measure, never raw samples.
+ * Seconds of sleep, filed under the Athlete's local day they woke on,
+ * beats per minute, or milliseconds of HRV. A day and measure sent again
+ * replace the value kept from the phone, never Intervals.icu's. At most
+ * `WELLNESS_BATCH_LIMIT`, so the phone sends a long history in several.
+ */
+export const RecordWellness = z
+  .object({
+    provider: PhoneProvider,
+    values: z
+      .array(
+        z.object({
+          day: z.iso.date(),
+          measure: PhoneMeasure,
+          value: z.number(),
+        })
+      )
+      .min(1)
+      .max(WELLNESS_BATCH_LIMIT),
+  })
+  .refine(
+    ({ values }) =>
+      new Set(values.map(({ day, measure }) => `${day} ${measure}`)).size ===
+      values.length,
+    { message: 'Each day sends each measure once.' }
+  )
+
+export type RecordWellness = z.infer<typeof RecordWellness>
+
+/**
+ * Why `recordWellness` was refused: a day not yet begun anywhere. A batch
+ * over the limit is refused as `invalid payload`, and a value no body
+ * produces is kept and marked, never refused.
+ */
+export const WellnessRefusal = z.enum(['wellness in the future'])
+
+export type WellnessRefusal = z.infer<typeof WellnessRefusal>

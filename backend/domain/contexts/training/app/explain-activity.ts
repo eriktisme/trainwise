@@ -19,7 +19,7 @@ export type Explanation =
   | { readonly activityId: string; readonly answer: 'extra' | 'not-training' }
 
 // A Workout moved by a few days is still that Workout; one further off is another week's.
-const REPLACES_WITHIN_DAYS = 7
+export const REPLACES_WITHIN_DAYS = 7
 
 /*
  * Files an Activity that matched no Workout as the Athlete says: done in

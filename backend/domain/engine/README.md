@@ -133,6 +133,8 @@ An Athlete plans only the Sports of their Goal Events and of their recent Activi
 
 Workouts land only on preferred days, at most one a day and two on a double day, and a Week never asks for more than the Athlete's hours, scaled down when time off takes some of their days.
 If rounding leaves a Week over its load limit or its hours, it is trimmed five minutes at a time from the longest easy session, then whole easy, long, strength and finally hard sessions go (`trimmed-to-ceiling`, `trimmed-to-availability`).
+Once the Week is trimmed, its reasons are made to say what it ends with, from engine 1.18.0, without changing a Workout.
+Each `hard-session` counts only the hard sessions the cap and the trim left, a strength session says whether its day is a hard day, the day before a long session or away from both, also across the Sunday into the next Week, and a long session trimmed under its least says so (`long-session-trimmed`) rather than `long-session`.
 
 ## The load limit
 
@@ -186,7 +188,8 @@ A Pain Report, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, is where it hu
   `checkPlan` accepts a Goal Event inside pain alone; any other Interruption still takes it out.
   Its reasons name it as `pain` rather than `interruption`, so the app never looks for time off the Athlete never added.
 - **The easy days after.** After `no-training` the next 7 days are easy without long sessions or strength, as after an injury; after the others the next 3 days hold no hard session, as after a holiday.
-- **The Proposal.** `easePain(input, plan, pain, today)` drafts the changes that keep the plan inside the Restriction and its easy days, from the day after `today`, since today's Workout may already be done: each Workout a day no longer allows becomes an easy run or ride as long as the day allows, a ride where running is out, strength or a second session that day is taken out, and a Goal Event stays, marked `confirm-race`.
+- **The Proposal.** `easePain(input, plan, pain, today)` drafts the changes that keep the plan inside the Restriction and its easy days, from `today.date` while `today.begun` is false, and from the day after once something today is done, since a Workout done today cannot be undone: each Workout a day no longer allows becomes an easy run or ride as long as the day allows, a ride where running is out, strength or a second session that day is taken out, and a Goal Event stays, marked `confirm-race`.
+  Today's own Workout is only ever eased in place, the same session no heavier and no longer, or taken out, never swapped for a ride, and a Goal Event today always stays, at most marked `confirm-race`, so the change keeps today no harder as `keepsTodayNoHarder` asks; from engine 1.16.0, before which pain never reached today.
   Its reasons are `pain-eased`, with the place, severity, Restriction and days, `pain-lengthened` when it carries an earlier one on, and `see-a-professional` whenever the Restriction is `no-training`.
   The app words them, in fixed words that name no condition.
 
@@ -461,10 +464,13 @@ The [`wellness`](../contexts/wellness/README.md#readiness) context stores each R
 
 - **The parts.** Last night's sleep, this morning's resting heart rate and HRV, and Form as the Athlete woke, which is Form at the end of yesterday.
   Each answer to today's [Check-in](#asking-a-check-in) joins them as a part of its own, named for its question, with the answer and no value.
-- **One source a part.** A part's values all come from one Provider and one measure, so HRV's RMSSD and SDNN, or Intervals.icu and the phone's own health data, are never mixed in one range.
-  It reads the source with the newest plausible value; on the same day, the one with a Usual Range, then the one with the most history, then RMSSD over SDNN, and the Provider's name only last, so the choice never depends on the input's order.
+- **One source a part.** A part's values all come from one Provider and one measure, so HRV's RMSSD and SDNN, or Intervals.icu and the phone's own health data, are never mixed in one range: two devices often differ steadily, and a mixed range would read a usual morning as off.
+  It reads the source with the newest plausible value; on the same day, the one with a Usual Range, so Readiness never goes blank while a source can judge, then Intervals.icu, as section 11 of the [product brief](../../../PRODUCT.md) trusts it most, then the one with the most history, then RMSSD over SDNN, and the Provider's name only last, so the choice never depends on the input's order.
+  So Intervals.icu wins a morning both can judge, and a morning only the phone has yet is judged against the phone's own Usual Range, or reads `short-history` while the phone has too few days for one.
   A Provider can itself merge devices, as Intervals.icu does when an Athlete wears two, and Readiness cannot tell them apart.
   A value no body produces, `plausible` false, is left out.
+- **Disagreeing.** When another Provider's value of the day a part shows sits more than an hour of sleep or more than 5 beats a minute from the one read, the part carries it as its `disagreement`, a data quality note, and the judgement still reads the first.
+  HRV has no such threshold: RMSSD and SDNN are never compared, and neither are two sources of SDNN, for want of a default.
 - **The Usual Range.** The middle 80% of the part's values of the 42 days before today, from the 10th to the 90th percentile, shown once at least 14 of those days have a value.
   It is widened around its middle to at least 30 minutes of sleep, 4 beats a minute, 5 ms of HRV or 5 of Form, so a very steady part, such as a resting heart rate of 49 to 51 that a watch reports in whole beats, never reads one beat more as off; the range shown is the widened one.
 - **How far it can be trusted.** Each part says `today` when measured today against a Usual Range; `short-history` when measured today with too few days for one, with how many more it needs; `earlier` when its newest value is from one of the 7 days before, which is shown with its day but never judged; and `missing` when there is none.
@@ -512,7 +518,7 @@ The planning context offers it as a Proposal, as [`planning`](../contexts/planni
 - **Each hard or long Workout of today** is changed by the first of these that keeps today no harder, builds back gradually and breaks no rule `checkChange` knows: made easier, as a [Workout Option](#changing-a-workout-by-hand) eases it but never longer than it was, shortened as one shortens it, or, as a last resort, swapped with the nearest later easy Workout of its Week on a day whose Availability and rules may hold that session, so it still happens later.
   A long session has no easier version, so it is shortened.
   Under `easy-only`, a hard session shortened stays hard, so that way is skipped.
-- **Today no harder.** `keepsTodayNoHarder(plan, changes, today)` is the one rule both this and the planning context's `applyChanges` keep: today's Workouts may only leave for a later day, or be replaced in place by the same session, of its own kind or made easy, no heavier and no longer; only an easy Workout may arrive; and today's Training Load and minutes never grow.
+- **Today no harder.** `keepsTodayNoHarder(plan, changes, today)` is the one rule both this and the planning context's `applyChanges` keep: a Goal Event of today stays, its reasons aside; any other Workout of today may only leave, for a later day or altogether, or be replaced in place by the same session, of its own kind or made easy, no heavier and no longer; only an easy Workout may arrive; and today's Training Load and minutes never grow.
 - **Its reasons** are `readiness` with the `judgement` and the `day`, Readiness's own reasons as they are, and an `easier-day` for each Workout it changes: `change`, `eased`, `shortened` or `swapped`, the Workout's `sport` and `kind`, and its `minutes` after, with `from` for one shortened, and `to`, `withSport` and `withKind` for the day and Workout it swaps with; then a `trimmed` one, with the `date`, `from` and `minutes`, for each later long session building back shortens.
   The changed Workouts carry `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the `judgement`, in place of the Option's own code; a Workout moved again keeps only its newest move.
 - **Its swaps** name both Workouts of each, the one moved off today and the easy one brought onto it, so the planning context can store which one the other replaced.
@@ -537,6 +543,7 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 | `hard-session`                 | `number`, `of`                                    | One of the Week's hard sessions                                                                                                                               |
 | `opener`                       | `goalEvent`, `days`                               | The short hard session that opens the legs, this many days before the Goal Event                                                                              |
 | `long-session`                 | `share`                                           | The Week's long session, aiming at this share of the Sport's minutes before limits and trimming                                                               |
+| `long-session-trimmed`         | `least`                                           | The Week's long session, which the Week's limits trimmed under its least                                                                                      |
 | `easy-session`                 |                                                   | Easy volume                                                                                                                                                   |
 | `cross-training`               | `sport`                                           | A Sport the Athlete has no history in, which a Restriction leaves them                                                                                        |
 | `preferred-day`                | `weekday`                                         | One of the Athlete's training days, from their Availability                                                                                                   |
@@ -568,6 +575,7 @@ Each reason is one of these codes, `purpose` first, and the golden scenarios che
 A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
+From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
 A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
@@ -622,6 +630,7 @@ They stand until the owner revisits them, and any change goes through the [golde
 | Estimated speeds                             | 25 km/h for a ride and 2.5 m/s for a run, only where no time Target or threshold pace says                                                                                                                                                                               | Our choice                                                                                                                                                         |
 | Carbohydrate                                 | Carbohydrate-rich meals for 2 days before past 90 minutes; breakfast 3 hours before; 30 to 60 g an hour during past 60 minutes, and 60 to 90 past 150 up to what has been practised, every 20 minutes                                                                    | Thomas, Erdman and Burke (2016); Jeukendrup (2014)                                                                                                                 |
 | Readiness's Usual Range                      | The middle 80% of the 42 days before today, at least 30 minutes, 4 bpm, 5 ms or 5 of Form wide, shown from 14 days of values; a value up to 7 days old shown as from an earlier day, never judged                                                                        | The owner's recommended default in #170; 42 days, as Fitness counts                                                                                                |
+| Readiness's sources                          | The source with the newest value, on the same day the one that can judge, then Intervals.icu, each against its own Usual Range; a disagreement is more than 60 minutes of sleep or 5 beats a minute apart                                                                | The owner's recommended default in #178, as section 11 of the product brief trusts Intervals.icu                                                                   |
 | Readiness's judgement                        | Off outside the Usual Range on the worse side, far off past half its width; go easier with two off, or a resting heart rate, HRV or Form far off, never one short night alone, easy only with three off, two far off, or a resting heart rate or HRV off 3 days in a row | Our conservative choice, and the owner's that a short night alone is not enough; Plews and others (2013) on reading HRV against the Athlete's own rolling baseline |
 | Fluid and electrolytes                       | Drinking with breakfast; 400 to 800 ml an hour during past 60 minutes, to thirst; electrolytes past 120 minutes                                                                                                                                                          | Sawka and others (2007)                                                                                                                                            |
 
@@ -649,6 +658,7 @@ The fingerprint covers it like a plan.
 The fingerprint covers it like a plan, since a stored answer names the engine version it was worked out under.
 
 `golden/readiness.ts` renders each Synthetic Athlete's Readiness on every morning of the 24 Weeks before the golden scenarios' first day into `golden/plans/readiness.txt`, from their own simulated Wellness and Training Load, which `golden/freeze-readiness.ts` froze into `golden/inputs/readiness.json`; run it again only to change the frozen data on purpose.
+`two-sources` is `two-event` wearing a second watch that reaches Apple Health, reading a steady 50 minutes less sleep and 4 beats more, with HRV as SDNN, while Intervals.icu misses every seventh day and ten days in the middle: each part names its Provider in brackets and any `disagrees`, so a change to which source is read, or when two disagree, fails until approved.
 `two-event` goes easier and then easy only, with `rest-if-unwell`, in the days around its two weeks off ill; `novice` is judged without HRV, which its device never records; and every Synthetic Athlete is ready on most mornings, going easier on a few, such as a resting heart rate and HRV both off the morning after a hard day.
 The fingerprint covers it like a plan, since a stored Readiness names the engine version it was worked out under.
 
@@ -687,6 +697,7 @@ All of them are unit tests, with no database.
   - no long session before a B race in its Week;
   - restart days that stay easy;
   - Workouts only on the Athlete's days, slots and hours;
+  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, and each strength reason true of its day and the day after;
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.

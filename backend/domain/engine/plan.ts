@@ -56,6 +56,7 @@ export type ReasonCode =
   | 'hard-session'
   | 'opener'
   | 'long-session'
+  | 'long-session-trimmed'
   | 'easy-session'
   | 'cross-training'
   // A Workout: why that day

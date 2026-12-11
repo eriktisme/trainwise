@@ -26,7 +26,7 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
 - **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
-- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
+- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
 - **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
 - **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
 - **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, and a daily reminder of the day's Workout; once Readiness shows, also one on a morning a Check-in is asked.
@@ -34,6 +34,7 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
+It also accepts Wellness the phone reads from Apple Health, using it on mornings Intervals.icu has none yet, each source against its own Usual Range, and flagging a night's sleep or a resting heart rate where the two truly disagree, though the app does not read Apple Health yet.
 Readiness shows on the phone at Stage 4.
 From then, on a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
 
@@ -41,7 +42,7 @@ The Coach, which answers questions about the plan on Claude Opus 5.5, runs in pr
 Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
 Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.
 
-Not built yet: Notifications sent from the server rather than posted by the phone, Apple Health and Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
+Not built yet: Notifications sent from the server rather than posted by the phone, reading Apple Health on the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.
 TrainWise serves individual people: each person owns their own data, and there are no organizations.
 
@@ -98,7 +99,7 @@ A person deploys the backend by starting the Deploy workflow on GitHub; [`backen
 | `mobile/`                    | The Expo app, with its Maestro flows in `mobile/maestro/`                                             |
 | `backend/domain/contexts/`   | The bounded contexts: athletes, coaching, planning, providers, sync, training and wellness            |
 | `backend/domain/engine/`     | The Training Engine, which builds and adjusts Season Plans                                            |
-| `backend/domain/simulation/` | Synthetic Athletes with a realistic season, so nothing is built or tested on real data                |
+| `backend/domain/simulation/` | Synthetic Athletes and seasons fast-forwarded through the engine, so nothing is tested on real data   |
 | `backend/domain/`            | Also the database, erasure, the outbox and the platform code: logging, sign-in, errors and time zones |
 | `backend/workers/`           | The API and jobs Workers                                                                              |
 | `backend/tests/`             | The end-to-end scenarios, a fake Intervals.icu, Hevy and Claude, and the Coach's scores               |

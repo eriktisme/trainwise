@@ -73,12 +73,10 @@ const plan = planSeason(base)
 export const renderPainCases = (): string =>
   PAIN_CASES.map(({ name, reports }) => {
     const today = reports.at(-1)?.reportedOn ?? base.startsOn
-    const eased = easePain(
-      { ...base, painReports: reports },
-      plan,
-      'pain',
-      today
-    )
+    const eased = easePain({ ...base, painReports: reports }, plan, 'pain', {
+      date: today,
+      begun: false,
+    })
     if (eased === null) return `${name}: not eased`
     return [
       `${name}, reported ${today}`,

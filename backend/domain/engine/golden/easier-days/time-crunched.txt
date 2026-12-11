@@ -7,7 +7,7 @@
 2027-04-19 easy-only: no Proposal, nothing hard or long
 2027-05-02 easy-only: no Proposal, nothing hard or long
 2027-05-03 go-easier: [readiness(judgement=go-easier day=2027-05-03), off(part=resting-heart-rate position=above), off(part=form position=below), easier-day(change=eased sport=cycling kind=hard minutes=60)]
-  - Mon 2027-05-03  cycling  vo2max-ride           61' load  68  wu 15' endurance 134-180 W 135-149 bpm Z2 | 5x(4' vo2max 254-288 W 167-177 bpm Z5 / 4' recovery 108-132 W 117-134 bpm Z1) | cd 10' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=peak weekKind=peak week=1 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), hard-session(number=1 of=2), preferred-day(weekday=monday), intensity(intensity=vo2max zone=5 by=power), intervals-grow(repeats=5 workMinutes=4 progress=1)]
+  - Mon 2027-05-03  cycling  vo2max-ride           61' load  68  wu 15' endurance 134-180 W 135-149 bpm Z2 | 5x(4' vo2max 254-288 W 167-177 bpm Z5 / 4' recovery 108-132 W 117-134 bpm Z1) | cd 10' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=peak weekKind=peak week=1 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), hard-session(number=1 of=1), preferred-day(weekday=monday), intensity(intensity=vo2max zone=5 by=power), intervals-grow(repeats=5 workMinutes=4 progress=1)]
   + Mon 2027-05-03  cycling  endurance-ride        60' load  46  60' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=peak weekKind=peak week=1 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), preferred-day(weekday=monday), eased-for-readiness(from=vo2max-ride judgement=go-easier), intensity(intensity=endurance zone=2 by=power)]
 2027-05-06 go-easier: no Proposal, nothing hard or long
 2027-05-19 go-easier: no Proposal, nothing hard or long
