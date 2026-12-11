@@ -161,4 +161,6 @@ export const COMMAND_APPLIES = {
   recordCheckIn: () => undefined,
   approveThresholdProposal: applyApproveThresholdProposal,
   declineThresholdProposal: applyDeclineThresholdProposal,
+  // The phone keeps no Wellness of its own, so Readiness from it arrives with an Update.
+  recordWellness: () => undefined,
 } satisfies Applies

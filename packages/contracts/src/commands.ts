@@ -15,6 +15,7 @@ import {
 } from './interruptions'
 import { ExplainActivity } from './matches'
 import { ReportPain } from './pain'
+import { RecordWellness } from './readiness'
 import { AnswerActivityQuestion } from './questions'
 import { ApproveProposal, DeclineProposal } from './proposals'
 import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
@@ -60,6 +61,7 @@ export const COMMAND_PAYLOADS = {
   approveThresholdProposal: ApproveThresholdProposal,
   declineThresholdProposal: DeclineThresholdProposal,
   setCoachSettings: SetCoachSettings,
+  recordWellness: RecordWellness,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS
