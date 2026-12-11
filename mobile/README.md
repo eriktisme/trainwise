@@ -898,7 +898,7 @@ Each piece meets the same bar, so a screen built from them does too:
 - Nothing is said by colour alone: a Sport shows its name, a Zone its number, and an error an icon and words.
 - Text grows with the phone's text size and wraps rather than being cut off; rows of tiles give way to fewer columns, as `src/ui/layout.ts` decides.
 - An `Icon` grows with the text too, up to twice its size, and given the role of the text beside it, or its line height in points for text set in another size, centres on that text's first line however far it wraps.
-- A name such as Intervals.icu stays on one line in `Text` and `Button`, where iOS would otherwise hyphenate it at the largest text sizes.
+- A name such as Intervals.icu stays on one line in `Text` and `Button`, where at the largest text sizes iOS could otherwise break it at the dot or cut it mid-word.
 - Motion is short and has a reason, as [How the app feels](#how-the-app-feels) describes, and all of it stops under Reduce Motion.
 
 A new piece joins the gallery in the same change.

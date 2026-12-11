@@ -9,9 +9,9 @@ const BETWEEN = /(?<=[\p{L}\p{M}\p{N}.])(?=[\p{L}\p{N}.])/gu
 
 /**
  * The text with each name such as Intervals.icu held together. At the
- * accessibility text sizes iOS hyphenates long words on its own, and would
- * show "Interval-" above "s.icu", so word joiners between its letters keep
- * it on one line at every size, unchanged to read and to VoiceOver.
+ * accessibility text sizes iOS breaks a word too long for the line at
+ * whatever letter reaches the edge, so word joiners between its letters keep
+ * a name on one line at every size, unchanged to read and to VoiceOver.
  */
 export const holdNames = (text: string): string =>
   text.replace(NAME, (name) => name.replace(BETWEEN, WORD_JOINER))
