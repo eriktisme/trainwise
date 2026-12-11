@@ -52,23 +52,21 @@ const seasonOf = (key: SyntheticAthlete['key']) => {
 
 describe('a fast-forwarded season', () => {
   it.each(ROSTER.map(({ key }) => key))(
-    'takes %s through 24 weeks to their first Goal Event in under 10 seconds',
+    'takes %s through 24 weeks to their first Goal Event and on to their last, racing each, in under 10 seconds',
     (key) => {
       const { run, ms } = seasonOf(key)
-      const first = run.goalEvents.toSorted((a, b) =>
-        a.date < b.date ? -1 : 1
-      )[0]
+      const raced = run.observations.flatMap((each) =>
+        each.kind === 'workout' &&
+        each.workout.kind === 'goal-event' &&
+        each.done !== null
+          ? [`${each.workout.goalEventId} ${each.day}`]
+          : []
+      )
 
       withinBudget(key, ms)
-      expect(
-        run.observations.some(
-          (each) =>
-            each.kind === 'workout' &&
-            each.workout.kind === 'goal-event' &&
-            each.workout.goalEventId === first?.id &&
-            each.day === first.date
-        )
-      ).toBe(true)
+      expect(raced.toSorted()).toEqual(
+        run.goalEvents.map(({ id, date }) => `${id} ${date}`).toSorted()
+      )
     }
   )
 
@@ -123,22 +121,25 @@ describe('a fast-forwarded season', () => {
     })
   })
 
-  it("proposes a running Threshold once a faster runner's threshold runs show it", async () => {
-    // Two-event plans threshold runs in Build, so one who gains 8% shows a faster pace at threshold heart rate.
-    const faster = await fastForward(
-      { ...syntheticAthlete('two-event'), gain: 0.08 },
-      { seed: '1', weeks: WEEKS }
+  it("proposes rising's running Threshold once its race and threshold runs show it, and no one else's", () => {
+    // Its 10 km and the Build after it hold its pace at threshold heart rate, which Base's tempo runs never reach.
+    const running = Object.fromEntries(
+      ROSTER.map(({ key }) => [
+        key,
+        seasonOf(key).run.observations.filter(
+          (each) =>
+            each.kind === 'threshold' && each.proposal.sport === 'running'
+        ).length,
+      ])
     )
 
-    expect(
-      faster.observations.filter(
-        (each) =>
-          each.kind === 'threshold' &&
-          each.proposal.sport === 'running' &&
-          each.proposal.likely > each.proposal.current
-      )
-    ).not.toEqual([])
-  }, 30_000)
+    expect(running).toEqual({
+      'two-event': 0,
+      novice: 0,
+      'time-crunched': 0,
+      rising: 1,
+    })
+  })
 
   it('gives the same report for the same seed, byte for byte, and another for another seed', async () => {
     const rising = syntheticAthlete('rising')

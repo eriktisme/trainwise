@@ -180,7 +180,7 @@ const lineOf = (observation: Observation, names: Names): string[] => {
       const { workout, done } = observation
       if (workout.kind === 'goal-event')
         return [
-          `  ${dayText(observation.day)}  race day: ${names.get(workout.goalEventId) ?? workout.goalEventId}`,
+          `  ${dayText(observation.day)}  race day: ${names.get(workout.goalEventId) ?? workout.goalEventId}${done === null ? '' : `, raced ${done.minutes}' load ${done.trainingLoad}`}`,
         ]
       const changed = workout.reasons.filter(({ code }) =>
         CHANGE_CODES.has(code)
@@ -200,7 +200,7 @@ export const renderSeason = (run: Simulation): string => {
   const names: Names = new Map(run.goalEvents.map(({ id, name }) => [id, name]))
   const lines = [
     `Fast-forwarded season of ${run.athlete.key}: ${run.athlete.description}`,
-    `Seed ${run.seed}, ${run.weeks} weeks from ${run.startsOn} in ${run.athlete.timeZone}, engine ${run.engineVersion}, policy ${run.policy}, does ${Math.round(run.athlete.reliability * 100)}% of planned sessions`,
+    `Seed ${run.seed}, ${run.weeks} weeks from ${run.startsOn} to the first Goal Event and on to the last, in ${run.athlete.timeZone}, engine ${run.engineVersion}, policy ${run.policy}, does ${Math.round(run.athlete.reliability * 100)}% of planned sessions`,
     ...run.goalEvents.map(
       (event) =>
         `Goal Event ${event.name}: ${event.priority} ${event.sport} ${event.distanceMeters / 1000} km on ${dayText(event.date)}, minimum ${targetText(event.minimumTarget)}, stretch ${targetText(event.stretchTarget)}`

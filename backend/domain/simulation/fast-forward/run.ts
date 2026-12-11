@@ -74,7 +74,13 @@ import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import { seededRandom } from '../random'
 import type { SyntheticAthlete } from '../roster'
-import { bodyIn, recorded, simulateSeason, wellnessRandom } from '../season'
+import {
+  bodyIn,
+  raced,
+  recorded,
+  simulateSeason,
+  wellnessRandom,
+} from '../season'
 import { syntheticThresholds } from '../thresholds'
 import { simulateWellness } from '../wellness'
 import { addDays, momentAt, mondayOf, wallClockOf } from './clock'
@@ -133,9 +139,12 @@ export interface SeasonEvent {
 
 export interface FastForward {
   readonly seed: string
+  /** The weeks up to the first Goal Event, on the last day of them; the season goes on to the last Goal Event. */
   readonly weeks: number
   /** The Monday the season starts, in the athlete's time zone. */
   readonly startsOn?: string
+  /** The season's last day, the last Goal Event's unless given. */
+  readonly through?: string
   readonly policy?: Policy
   /** The Athlete's ID, which every Workout's ID comes from. */
   readonly athleteId?: string
@@ -158,7 +167,7 @@ export interface Simulation {
   readonly observations: readonly Observation[]
 }
 
-/** The roster's Goal Events, spaced as it spaces them, the first on the season's last day. */
+/** The roster's Goal Events, spaced as it spaces them, the first on the last day of `weeks`. */
 export const goalEventsFor = (
   athlete: SyntheticAthlete,
   startsOn: string,
@@ -764,13 +773,38 @@ export const fastForward = async (
     let session = 0
     for (const { key, workout } of workouts) {
       if (workout.kind === 'goal-event') {
+        const event = goalEvents.find(({ id }) => id === workout.goalEventId)
+        // Raced on the day, as a watch records it; matching pairs it with its Goal Event.
+        const race =
+          trains && event !== undefined
+            ? raced(
+                event,
+                body,
+                momentAt(
+                  day,
+                  STARTS.morning + Math.floor(random() * 30),
+                  timeZone
+                ),
+                random
+              )
+            : null
+        if (race !== null) {
+          keep(race)
+          done += race.trainingLoad
+        }
         observe({
           kind: 'workout',
           day,
           key,
           workoutId: workoutIdOf(athleteId, key),
           workout,
-          done: null,
+          done:
+            race === null
+              ? null
+              : {
+                  minutes: Math.round(race.durationSeconds / 60),
+                  trainingLoad: race.trainingLoad,
+                },
         })
         continue
       }
@@ -855,7 +889,16 @@ export const fastForward = async (
     workouts: 0,
     workoutsDone: 0,
   }
-  for (let index = 0; index < weeks * 7; index++) {
+  // On to the last Goal Event, so the season holds every race and the training after the first.
+  const lastDay =
+    options.through ??
+    goalEvents
+      .map(({ date }) => date)
+      .reduce(
+        (last, date) => (date > last ? date : last),
+        addDays(startsOn, weeks * 7 - 1)
+      )
+  for (let index = 0; addDays(startsOn, index) <= lastDay; index++) {
     const day = addDays(startsOn, index)
     now = momentAt(day, 0, timeZone)
     let trains = true
@@ -893,7 +936,7 @@ export const fastForward = async (
       workouts: week.workouts + trained.workouts,
       workoutsDone: week.workoutsDone + trained.workoutsDone,
     }
-    if (index % 7 === 6)
+    if (index % 7 === 6 || day === lastDay)
       observe({
         kind: 'week',
         ...week,

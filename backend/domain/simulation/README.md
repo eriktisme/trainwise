@@ -79,11 +79,12 @@ The same athlete, seed, weeks and engine give the same report, byte for byte, an
 So a season needs no Docker, and `fast-forward/run.integration.spec.ts` runs two weeks with the Season Plans and Proposals in Postgres instead, to show the two make the same decisions.
 It reaches past each context's `index.ts` to its use cases, since `index.ts` binds them to Postgres and the real clock; nothing outside this folder and the tests does.
 
-The season starts on a Monday and the athlete's first Goal Event is its last day, with the roster's other Goal Events as far after it as the roster has them.
+The season starts on a Monday, `--weeks` later comes the athlete's first Goal Event, and the season goes on to their last, with the roster's other Goal Events as far after the first as the roster has them, so it holds every race and the training between them.
 Before it come 18 weeks of their usual pattern from [A season](#a-season), so the first plan starts from their history and Readiness has a usual range.
 Their Thresholds start as Intervals.icu last set them, 40 days before the season, from the body they had then, so a Threshold Proposal can catch up with what they gained.
-A run's work at threshold heart rate moves its pace, as a ride's best 20 minutes moves its power, so a faster runner gets a running Threshold Proposal once three threshold runs show it.
-`rising` still gets none: its season ends on its 10 km, still in Base, whose hard runs are tempo runs, and a tempo run's work sits about 10 beats below threshold heart rate.
+An athlete with a `gain` keeps gaining at the same rate after their first Goal Event, so `rising` is 8% faster by its 10 km and about 10% by its half marathon.
+A run's work at threshold heart rate moves its pace, as a ride's best 20 minutes moves its power, so a faster runner gets a running Threshold Proposal once three days show it.
+`rising`'s Base has only tempo runs, whose work sits about 10 beats below threshold heart rate, so its running Threshold moves only after its 10 km, raced near threshold, and the threshold runs of the Build after it.
 On the first day the athlete asks for a Draft and approves it, as setting up does.
 
 Each day runs on a simulated clock in the athlete's own time zone, from the roster, so today, the night and a begun day are theirs:
@@ -94,6 +95,7 @@ Each day runs on a simulated clock in the athlete's own time zone, from the rost
    After an approval, matching runs and the open Missed Workouts are answered again, as after a real one.
    Then the policy answers each Threshold Proposal; an approved one is set at Intervals.icu, so the next plan and Forecast read it, as a mirrored copy would.
 4. The athlete does each of today's Workouts as reliably as the roster says, 95% of them for `two-event`, 90% for `novice`, 75% for `time-crunched` and 97% for `rising`, at the time of day their Availability gives it, with what a device would record following from their body, as `recorded` makes it.
+   A Goal Event is raced on its day, from 07:30, as `raced` makes it: its whole distance at an even effort, the threshold for a run up to 10 km, 95% of it to a half marathon, 88% to a marathon and 80% beyond, and 80% of it for a ride up to 100 km and 72% beyond, so matching pairs it with its Goal Event as it would a real race.
 
 The athlete is healthy throughout: `two-event`'s weeks off ill, and anything else life does, wait for scenarios to inject them.
 `eventsOn` is where they will go, a list of events for each day, applied at the athlete's midnight before anything else, and `observe` hears every Observation as it happens, for a check of the season.
