@@ -172,16 +172,3 @@
   --radius-2xl: 16px;
   --radius-3xl: 20px;
 }
-
-/*
- * `flex-1` shrinks as well as grows, as on the web. React Native's own
- * `flex: 1` never shrinks, and when the text size changes with the app open,
- * iOS can lay a row out with a `flex-1` part still as wide as it was while the
- * row was stacked, pushing what sits beside it, such as a chevron, off the
- * screen until the screen opens again. Starting from no width, a part that
- * fits loses nothing.
- */
-@utility flex-1 {
-  flex: 1;
-  flex-shrink: 1;
-}

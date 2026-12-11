@@ -24,5 +24,6 @@ These are the rules that cost the most when missed.
   Never write a table a Command changes any other way: screens show it rebuilt from the confirmed copy plus the outbox, so a direct write is lost at the next rebuild; `README.md`, under Sending changes, shows how.
 - Lint refuses `useState`, effect hooks and lint-disable comments.
   Use the phone database or `use()` for data, `useActionState` for what a person does, `useSyncExternalStore` for outside sources, a ref callback for native views, and render for derived values, as `README.md` explains under State and effects.
+- Switch a layout at the accessibility text sizes only inside `Stacking`, never with `stacks` by hand: it starts the part afresh when the size flips, or the part keeps its old layout's widths until the screen reopens.
 - Logic a person would notice lives in plain TypeScript with a Vitest spec, and every journey has a Maestro flow.
   Vitest does not render components here.
