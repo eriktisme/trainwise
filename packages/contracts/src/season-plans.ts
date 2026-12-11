@@ -47,8 +47,9 @@ const Band = z.object({ low: z.number(), high: z.number() })
 
 /**
  * One step of a Workout as the engine planned it, which any number of its
- * Version's Workouts can share. Its bands are its Version's `targets` for the
- * Workout's Sport and the step's `intensity`.
+ * Version's Workouts can share. Its bands are its Version's `targets` at its
+ * own `targets`, or else the first there for the Workout's Sport and the
+ * step's `intensity`.
  */
 export const PlannedStep = z.object({
   /** `warm-up`, `work`, `recovery`, `cool-down` or `steady`. */
@@ -57,14 +58,24 @@ export const PlannedStep = z.object({
   minutes: z.number().positive().optional(),
   /** Such as `endurance` or `threshold`, which reads as an effort when there is no band. */
   intensity: EngineWord,
+  /**
+   * Its bands' place in its Version's `targets`, only when they are not the
+   * first there for its Sport and intensity, as those of a day kept from an
+   * earlier Version, or of a Workout a Proposal changed, may not be; absent
+   * from an older API.
+   */
+  targets: z.int().nonnegative().optional(),
 })
 
 export type PlannedStep = z.infer<typeof PlannedStep>
 
 /**
- * The bands of every step of one Sport at one intensity, the same all through
- * a Version, since the engine sets them from the Athlete's Thresholds alone.
- * A band is absent when the Athlete has no Threshold for it.
+ * The bands of steps of one Sport at one intensity, which the engine sets
+ * from the Athlete's Thresholds alone. The first for each Sport and intensity
+ * are those of the Version's last Workouts, so a phone older than a step's
+ * own `targets` shows those; a day kept from an earlier Version, or a Workout
+ * a Proposal changed after a new Threshold, may add others after them. A band
+ * is absent when the Athlete has no Threshold for it.
  */
 export const StepTargets = z.object({
   sport: Sport,
@@ -198,7 +209,7 @@ export const SeasonPlanVersion = z.object({
   exerciseLists: z.array(z.array(PlannedExercise).max(30)).max(200).optional(),
   /** Each distinct step its Workouts take, once, since hundreds of steps share a few dozen; absent from an older API. */
   steps: z.array(PlannedStep).max(500).optional(),
-  /** The bands its steps ask for, once for each Sport and intensity; absent from an older API. */
+  /** Each distinct set of bands its steps ask for, once; absent from an older API. */
   targets: z.array(StepTargets).max(100).optional(),
   /** Each distinct reason its Workouts and Weeks give, once, since hundreds of Workouts share a few hundred; absent from an older API. */
   reasons: z.array(PlannedReason).max(2000).optional(),

@@ -9,6 +9,7 @@ import type {
 import type * as schema from '@/db/schema'
 
 import { addDays } from './days'
+import { bandsOf } from './workout-detail'
 
 type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
 
@@ -98,12 +99,30 @@ export const keepingDays = (
   )
   if (days.size === 0) return draft
   const fromCurrent = new Set([...days.values()].flat())
+  const sourceOf = (workout: PlannedWorkout) =>
+    fromCurrent.has(workout) ? current : draft
   const lists = placer<PlannedExercise[]>()
   const steps = placer<PlannedStep>()
   const reasons = placer<PlannedReason>()
-  const targets = new Map<string, StepTargets>()
+  const targets = placer<StepTargets>()
+  const first = new Map<string, number>()
+  const targetsOf = (bands: StepTargets): number => {
+    const at = targets.placeOf(bands)
+    const kind = `${bands.sport}:${bands.intensity}`
+    if (!first.has(kind)) first.set(kind, at)
+    return at
+  }
+  const ownSteps = (workout: PlannedWorkout) => {
+    const from = sourceOf(workout)
+    return (workout.steps ?? []).flatMap((at) => {
+      const step = from.steps[at]
+      return step === undefined
+        ? []
+        : [{ step, bands: bandsOf(workout.sport, step, from.targets) }]
+    })
+  }
   const placed = (workout: PlannedWorkout): PlannedWorkout => {
-    const from = fromCurrent.has(workout) ? current : draft
+    const from = sourceOf(workout)
     const list =
       workout.exerciseList === undefined
         ? undefined
@@ -114,18 +133,15 @@ export const keepingDays = (
       ...(workout.steps === undefined
         ? {}
         : {
-            steps: workout.steps.flatMap((at) => {
-              const step = from.steps[at]
-              if (step === undefined) return []
-              const key = `${workout.sport}:${step.intensity}`
-              const bands = from.targets.find(
-                (each) =>
-                  each.sport === workout.sport &&
-                  each.intensity === step.intensity
+            steps: ownSteps(workout).map(({ step, bands }) => {
+              const { targets: _, ...shared } = step
+              const own = bands === undefined ? undefined : targetsOf(bands)
+              return steps.placeOf(
+                own === undefined ||
+                  own === first.get(`${workout.sport}:${step.intensity}`)
+                  ? shared
+                  : { ...shared, targets: own }
               )
-              if (!targets.has(key) && bands !== undefined)
-                targets.set(key, bands)
-              return [steps.placeOf(step)]
             }),
           }),
       ...(workout.reasons === undefined
@@ -138,9 +154,9 @@ export const keepingDays = (
           }),
     }
   }
-  const phases = draft.phases.map((phase) => ({
-    ...phase,
-    weeks: phase.weeks.map((week) => {
+  const laidOut = draft.phases.map((phase) => ({
+    phase,
+    rebuilt: phase.weeks.map((week) => {
       const lost = week.workouts.filter((w) => days.has(w.date))
       const back = [...days]
         .filter(([date]) => inWeek(week.startsOn, date))
@@ -151,34 +167,48 @@ export const keepingDays = (
         ...back,
       ]
       workouts.sort(byDate)
-      return {
-        ...week,
-        trainingLoad:
-          week.trainingLoad -
-          sum(lost, (w) => w.trainingLoad) +
-          sum(back, (w) => w.trainingLoad),
-        minutes:
-          week.minutes -
-          sum(lost, (w) => w.minutes) +
-          sum(back, (w) => w.minutes),
-        workouts: workouts.map(placed),
-        ...(week.reasons === undefined
-          ? {}
-          : {
-              reasons: week.reasons.flatMap((at) => {
-                const reason = draft.reasons?.[at]
-                return reason === undefined ? [] : [reasons.placeOf(reason)]
-              }),
-            }),
-      }
+      return { week, lost, back, workouts }
     }),
+  }))
+  // As TrainWise sends a Version, the first bands for each Sport and intensity are its last Workouts', read from the end, as Hermes has no toReversed.
+  const all = laidOut.flatMap(({ rebuilt }) =>
+    rebuilt.flatMap(({ workouts }) => workouts)
+  )
+  for (let at = all.length - 1; at >= 0; at -= 1) {
+    const workout = all[at]
+    if (workout !== undefined)
+      for (const { bands } of ownSteps(workout))
+        if (bands !== undefined) targetsOf(bands)
+  }
+  const phases = laidOut.map(({ phase, rebuilt }) => ({
+    ...phase,
+    weeks: rebuilt.map(({ week, lost, back, workouts }) => ({
+      ...week,
+      trainingLoad:
+        week.trainingLoad -
+        sum(lost, (w) => w.trainingLoad) +
+        sum(back, (w) => w.trainingLoad),
+      minutes:
+        week.minutes -
+        sum(lost, (w) => w.minutes) +
+        sum(back, (w) => w.minutes),
+      workouts: workouts.map(placed),
+      ...(week.reasons === undefined
+        ? {}
+        : {
+            reasons: week.reasons.flatMap((at) => {
+              const reason = draft.reasons?.[at]
+              return reason === undefined ? [] : [reasons.placeOf(reason)]
+            }),
+          }),
+    })),
   }))
   return {
     ...draft,
     phases,
     exerciseLists: lists.all,
     steps: steps.all,
-    targets: [...targets.values()],
+    targets: targets.all,
     reasons: reasons.all,
   }
 }

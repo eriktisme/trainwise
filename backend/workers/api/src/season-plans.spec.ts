@@ -208,6 +208,95 @@ describe('the Season Plan an Update carries', () => {
     }
   )
 
+  it('gives a run kept from a Version with an older Threshold its own paces, and an older phone the new ones of every later run', () => {
+    const input = SEASONS['two-event'] as PlanInput
+    const older = planSeason(input)
+    const newer = planSeason({
+      ...input,
+      thresholds: input.thresholds.map((each) =>
+        each.thresholdPace === null
+          ? each
+          : { ...each, thresholdPace: each.thresholdPace * 1.05 }
+      ),
+    })
+    const workoutsOf = (plan: typeof older) =>
+      plan.phases.flatMap((phase) =>
+        phase.weeks.flatMap((week) => week.workouts)
+      )
+    const firstRun = workoutsOf(older).find(
+      (each) => each.sport === 'running' && each.kind !== 'goal-event'
+    )
+    // As approving on a begun day keeps that day from the earlier Version.
+    const plan = {
+      ...newer,
+      phases: newer.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) => ({
+          ...week,
+          workouts: week.workouts.map((each) =>
+            each.date === firstRun?.date && each.sport === 'running'
+              ? firstRun
+              : each
+          ),
+        })),
+      })),
+    }
+    const { current } = seasonPlansForPhone(
+      {
+        current: {
+          ...versionOf('two-event', CURRENT),
+          plan,
+          approvedAt: new Date(),
+        },
+        draft: null,
+      },
+      ATHLETE
+    )
+    const sent =
+      current?.phases.flatMap((phase) =>
+        phase.weeks.flatMap((week) => week.workouts)
+      ) ?? []
+    // Each Workout's steps' paces, as a phone reads them: by a step's own `targets`, or as an older one does, the first for its Sport and intensity.
+    const read = (own: boolean) =>
+      sent.map(({ sport, steps }) =>
+        (steps ?? []).map((at) => {
+          const step = current?.steps?.[at]
+          return own && step?.targets !== undefined
+            ? current?.targets?.[step.targets]?.pace
+            : current?.targets?.find(
+                (each) =>
+                  each.sport === sport && each.intensity === step?.intensity
+              )?.pace
+        })
+      )
+    const planned = workoutsOf(plan).map((workout) =>
+      workout.kind === 'strength' || workout.kind === 'goal-event'
+        ? []
+        : [
+            workout.warmUp,
+            ...('repeats' in workout.main
+              ? [
+                  workout.main.work,
+                  ...(workout.main.recovery === null || workout.main.repeats < 2
+                    ? []
+                    : [workout.main.recovery]),
+                ]
+              : [workout.main]),
+            workout.coolDown,
+          ].flatMap((step) =>
+            step === null ? [] : [step.targets.pace ?? undefined]
+          )
+    )
+    const kept = sent.findIndex(
+      ({ date, sport }) => date === firstRun?.date && sport === 'running'
+    )
+    const others = (paces: unknown[]) => paces.filter((_, at) => at !== kept)
+
+    expect(read(true)).toEqual(planned)
+    expect(others(read(false))).toEqual(others(planned))
+    expect(read(false)[kept]).not.toEqual(planned[kept])
+  })
+
   it.each(Object.keys(SCENARIOS))(
     "reads back every Workout's reasons of the %s season as the engine recorded them",
     (scenario) => {

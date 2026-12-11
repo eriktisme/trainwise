@@ -114,7 +114,13 @@ A strength Workout drafted before Exercises were structured, or from an older AP
 In the same way a season has a few hundred steps but a few dozen distinct ones, so a Version carries each distinct step once, a `PlannedStep` in `steps`, and a run or ride names its own in order by their places there.
 A step is its kind, its intensity and its minutes, left out when the step is the whole Workout, so steady Workouts of any length share one.
 A set's repeats are the Workout's `intervals`: its work step is done that many times, and the recovery after it once fewer.
-A step's bands in the Athlete's own numbers depend only on the Sport and the intensity, since the Training Engine sets them from the Athlete's Thresholds, so a Version carries each Sport's and intensity's once, a `StepTargets` in `targets`.
+A step's bands in the Athlete's own numbers come from the Sport, the intensity and the Athlete's Thresholds, so a Version carries each distinct set once, a `StepTargets` in `targets`.
+Nearly always there is one for each Sport and intensity, and a step reads the first there for its Workout's Sport and its intensity.
+A Workout planned under other Thresholds than the rest keeps its own bands: a day kept from an earlier Version when a Draft is approved on a day already begun, or a Workout a Proposal changed after a new Threshold while the rest of the Version keeps the old one.
+Such a step names its own by their place in `targets`, the step's own `targets`.
+The first for each Sport and intensity are those of the Version's last Workouts, so a phone older than a step's own `targets` shows every Workout with the same bands as the last ones as the watch gets it, and is wrong only for the others.
+Without such a Workout the Update is the same size as before.
+With the two-event season's first run kept from a plan made before a 5% faster running Threshold, as current plan and Draft, it grows from 134,609 bytes, 19,650 gzipped, to 135,523, 19,764 gzipped.
 An API older than steps leaves them out, and the Workout screen then shows the main set alone.
 A Version's `tradeOffs` are what the season gives up and why, each a `PlannedTradeOff`: the engine's reason code, such as `goal-event-sport-added`, and the IDs and numbers it names, which the phone puts into words.
 The code is open text, so a phone skips a trade-off it has no words for, and an API older than trade-offs leaves them out.

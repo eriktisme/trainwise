@@ -376,7 +376,7 @@ const seasonPlanColumns = () => ({
     .$type<PlannedStep[]>()
     .notNull()
     .default(sql`'[]'`),
-  /** The bands of its steps, once for each Sport and intensity. */
+  /** Each distinct set of bands its steps ask for, once; a step names its own when they are not the first for its Sport and intensity. */
   targets: text('targets', { mode: 'json' })
     .$type<StepTargets[]>()
     .notNull()
