@@ -403,19 +403,27 @@ describe('whatever the inputs', () => {
     )
   })
 
-  it('calls a long session the long session of its Week only at its least, and counts the hard sessions its Week holds', () => {
+  it('calls a long session the long session of its Week only at its least, and counts the hard sessions its Week holds in day order', () => {
     fc.assert(
       fc.property(inputs, (input) => {
         for (const week of weeksOf(planSeason(input))) {
           const hard = week.workouts.filter((w) => w.kind === 'hard')
           for (const w of week.workouts) {
             const codes = w.reasons.map(({ code }) => code)
-            if (w.kind === 'long')
-              expect(codes.includes('long-session')).toBe(
-                w.minutes >= LONG_LEAST_MINUTES[w.sport]
-              )
+            if (w.kind === 'long') {
+              const least = LONG_LEAST_MINUTES[w.sport]
+              expect(codes.includes('long-session')).toBe(w.minutes >= least)
+              if (w.minutes < least)
+                expect(
+                  w.reasons.find(({ code }) => code === 'long-session-trimmed')
+                    ?.params.least
+                ).toBe(least)
+            }
             for (const { code, params } of w.reasons)
-              if (code === 'hard-session') expect(params.of).toBe(hard.length)
+              if (code === 'hard-session') {
+                expect(params.of).toBe(hard.length)
+                expect(params.number).toBe(hard.indexOf(w) + 1)
+              }
           }
         }
       }),

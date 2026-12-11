@@ -956,9 +956,10 @@ const keepReasonsTrue = (drafts: Draft[]): void => {
     const at = draft.reasons.findIndex(({ code }) => codes.includes(code))
     if (at >= 0) draft.reasons[at] = to
   }
-  const hard = drafts.filter((d) =>
-    d.reasons.some(({ code }) => code === 'hard-session')
-  )
+  // Numbered by day, as the Athlete meets them.
+  const hard = drafts
+    .filter((d) => d.reasons.some(({ code }) => code === 'hard-session'))
+    .toSorted((a, b) => a.day - b.day)
   hard.forEach((draft, i) =>
     replace(
       draft,

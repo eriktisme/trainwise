@@ -273,6 +273,49 @@ describe('filling a Week', () => {
         expect(params.minutes).toBeLessThan(Number(params.least))
   })
 
+  it('numbers the hard sessions of a Week in the order of their days', () => {
+    const plan = planSeason(
+      input({
+        startsOn: '2027-03-28',
+        goalEvents: [
+          goalEvent({
+            id: 'b',
+            date: '2027-04-13',
+            distanceMeters: 42_195,
+            priority: 'B',
+          }),
+          goalEvent({ id: 'a', date: '2027-04-28', distanceMeters: 5_000 }),
+        ],
+        availability: {
+          hoursPerWeek: 5,
+          preferredDays: (
+            ['tuesday', 'wednesday', 'saturday', 'sunday'] as const
+          ).map((day) => ({ day, times: ['morning' as const] })),
+          doubleDays: [],
+          gymAccess: false,
+        },
+        // A ride with no load still makes cycling one of the Sports, so the Week holds a hard ride and a hard run.
+        recentActivities: [
+          ...[182, 66, 94, 134, 205, 5, 160].map((trainingLoad) => ({
+            on: '2027-03-21',
+            sport: 'running' as const,
+            trainingLoad,
+          })),
+          { on: '2027-03-27', sport: 'cycling', trainingLoad: 0 },
+        ],
+      })
+    )
+
+    for (const week of weeksOf(plan)) {
+      const numbers = week.workouts.flatMap((w) =>
+        w.reasons.flatMap(({ code, params }) =>
+          code === 'hard-session' ? [params.number] : []
+        )
+      )
+      expect(numbers).toEqual(numbers.map((_, i) => i + 1))
+    }
+  })
+
   it('holds no day for a long session too short to plan, so strength never waits on one', () => {
     const workouts = trainingOf(planSeason(SCENARIOS['two-event'] as PlanInput))
     const beforeLong = workouts.filter(
