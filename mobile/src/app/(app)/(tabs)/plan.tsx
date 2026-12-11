@@ -19,6 +19,7 @@ import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
 import { DraftCard } from '@/plan/draft-card'
+import { approving } from '@/plan/kept-days'
 import { Proposals } from '@/plan/proposal-card'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { tradeOffLines } from '@/plan/trade-offs'
@@ -109,13 +110,17 @@ const statusOf = (
 export default function Plan() {
   const db = useDatabase()
   const today = useToday()
-  const { current, draft } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  const plans = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  const { current } = plans
   const drafting = useLiveQuery(isDrafting, DRAFTING_TABLES)
   const sent = useLiveQuery(readSentApprovals, OUTBOX_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
+  // As approving makes it, so the card and Look at the draft show only what approving changes.
+  const draft =
+    plans.draft && approving(plans.draft, current, today, doneOf(trained))
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const options = useLiveQuery(readWorkoutOptions, WORKOUT_OPTION_TABLES)

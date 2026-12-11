@@ -182,3 +182,22 @@ export const keepingDays = (
     reasons: reasons.all,
   }
 }
+
+/**
+ * The plan approving the Draft makes, as the Draft card shows and describes
+ * it before approval and the phone applies it after: the Draft itself for a
+ * first plan, otherwise with the days `daysKept` names kept.
+ */
+export const approving = (
+  draft: PlanRow,
+  current: PlanRow | undefined,
+  today: string,
+  done: ReadonlySet<string>
+): PlanRow =>
+  current === undefined
+    ? draft
+    : keepingDays(
+        draft,
+        current,
+        daysKept(current, draft.startsOn, today, done)
+      )

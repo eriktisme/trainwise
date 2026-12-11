@@ -11,7 +11,7 @@ import type { Apply } from '@/outbox/replay'
 import type { PhoneDatabase } from '@/update/update'
 
 import { dayOf } from './days'
-import { daysKept, keepingDays } from './kept-days'
+import { approving } from './kept-days'
 
 export type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
 
@@ -103,14 +103,10 @@ export const heldSeasonPlansOf = (db: PhoneDatabase): string => {
 const workoutsDone = (tx: PhoneDatabase): Set<string> =>
   new Set(
     tx
-      .select({ match: schema.activities.match })
+      .select({ workoutId: schema.activities.workoutId })
       .from(schema.activities)
       .all()
-      .flatMap(({ match }) =>
-        match?.status === 'matched' || match?.status === 'replaced'
-          ? [match.workoutId]
-          : []
-      )
+      .flatMap(({ workoutId }) => workoutId ?? [])
   )
 
 /**
@@ -128,14 +124,12 @@ export const applyApprove: Apply<'approveSeasonPlan'> = (tx, { id }) => {
   if (draft.basedOnId !== (current?.id ?? null)) return
   if (rows.some((row) => row.draftedAt > draft.draftedAt)) return
   // Dated when applied, as TrainWise reads today when the approval arrives.
-  const approved =
-    current === undefined
-      ? draft
-      : keepingDays(
-          draft,
-          current,
-          daysKept(current, draft.startsOn, dayOf(new Date()), workoutsDone(tx))
-        )
+  const approved = approving(
+    draft,
+    current,
+    dayOf(new Date()),
+    workoutsDone(tx)
+  )
   if (current !== undefined)
     tx.delete(schema.seasonPlanVersions)
       .where(eq(schema.seasonPlanVersions.id, current.id))
