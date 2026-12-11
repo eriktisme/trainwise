@@ -7,12 +7,7 @@ import {
   useActionState,
   useCallback,
 } from 'react'
-import {
-  AccessibilityInfo,
-  findNodeHandle,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { AccessibilityInfo, findNodeHandle, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { useDatabase } from '@/db/context'
@@ -22,7 +17,7 @@ import { retellCheckIn, updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { useSavedConfirmation } from '@/ui/saved'
 import { Text } from '@/ui/text'
@@ -78,28 +73,31 @@ export function CheckInQuestions({
   readonly onDone?: () => void
 }) {
   const still = useReduceMotion()
-  const stacked = stacks(useWindowDimensions().fontScale)
   const asked = askedOf(checkIn)
   return (
     <Animated.View testID="check-in" style={fadeIn(still)} className="gap-4">
       <View className="gap-1">
         {/* At the accessibility text sizes the check sits under the heading, so the heading keeps the card's width. */}
-        <View
-          className={
-            stacked
-              ? 'items-start gap-1'
-              : 'flex-row items-start justify-between gap-2'
-          }
-        >
-          <Text
-            variant="heading"
-            accessibilityRole="header"
-            className={stacked ? '' : 'flex-1'}
-          >
-            Check-in
-          </Text>
-          {mark}
-        </View>
+        <Stacking>
+          {(stacked) => (
+            <View
+              className={
+                stacked
+                  ? 'items-start gap-1'
+                  : 'flex-row items-start justify-between gap-2'
+              }
+            >
+              <Text
+                variant="heading"
+                accessibilityRole="header"
+                className={stacked ? '' : 'flex-1'}
+              >
+                Check-in
+              </Text>
+              {mark}
+            </View>
+          )}
+        </Stacking>
         <Text>{whyAsked(checkIn)}</Text>
       </View>
       {asked.map(({ question, answer: given }) => {

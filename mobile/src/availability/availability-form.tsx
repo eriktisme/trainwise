@@ -1,6 +1,6 @@
 import type { Availability } from '@repo/contracts'
 import { type ReactNode, startTransition, useActionState } from 'react'
-import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
@@ -11,7 +11,7 @@ import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { refused } from '@/ui/haptics'
 import { Choice, ChoiceGrid } from '@/ui/choice'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { FieldProblem } from '@/ui/field-problem'
 import { Stepper } from '@/ui/stepper'
 import { SwitchRow } from '@/ui/switch-row'
@@ -99,7 +99,6 @@ function AvailabilityFields({
   saved,
 }: AvailabilityFormProps & { readonly held: Availability | undefined }) {
   const db = useDatabase()
-  const { fontScale } = useWindowDimensions()
   const [draft, edit] = useActionState(editAvailability, {
     availability: held ?? STARTING_AVAILABILITY,
     tried: false,
@@ -140,35 +139,36 @@ function AvailabilityFields({
       >
         <View className="gap-3">
           {WEEKDAYS.map((day) => (
-            <View
-              key={day}
-              accessibilityRole="list"
-              accessibilityLabel={DAY_NAMES[day]}
-              className={`gap-1.5 ${stacks(fontScale) ? '' : 'flex-row items-center'}`}
-            >
-              <Text
-                className={`font-medium ${stacks(fontScale) ? '' : 'w-24'}`}
-              >
-                {DAY_NAMES[day]}
-              </Text>
-              <View className="flex-1">
-                <ChoiceGrid
-                  items={TIMES_OF_DAY}
-                  columns={3}
-                  keyOf={(time) => time}
-                  render={(time) => (
-                    <Choice
-                      testID={`${day}-${time}`}
-                      kind="checkbox"
-                      label={TIME_NAMES[time]}
-                      accessibilityLabel={`${DAY_NAMES[day]} ${time}`}
-                      selected={timesOn(day).includes(time)}
-                      onPress={() => change({ kind: 'time', day, time })}
+            <Stacking key={day}>
+              {(stacked) => (
+                <View
+                  accessibilityRole="list"
+                  accessibilityLabel={DAY_NAMES[day]}
+                  className={`gap-1.5 ${stacked ? '' : 'flex-row items-center'}`}
+                >
+                  <Text className={`font-medium ${stacked ? '' : 'w-24'}`}>
+                    {DAY_NAMES[day]}
+                  </Text>
+                  <View className="flex-1">
+                    <ChoiceGrid
+                      items={TIMES_OF_DAY}
+                      columns={3}
+                      keyOf={(time) => time}
+                      render={(time) => (
+                        <Choice
+                          testID={`${day}-${time}`}
+                          kind="checkbox"
+                          label={TIME_NAMES[time]}
+                          accessibilityLabel={`${DAY_NAMES[day]} ${time}`}
+                          selected={timesOn(day).includes(time)}
+                          onPress={() => change({ kind: 'time', day, time })}
+                        />
+                      )}
                     />
-                  )}
-                />
-              </View>
-            </View>
+                  </View>
+                </View>
+              )}
+            </Stacking>
           ))}
         </View>
       </Section>

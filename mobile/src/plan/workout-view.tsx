@@ -1,8 +1,8 @@
 import type { PlannedWorkout } from '@repo/contracts'
-import { Text as NativeText, useWindowDimensions, View } from 'react-native'
+import { Text as NativeText, View } from 'react-native'
 
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { SPORT_FILLS } from '@/ui/sport'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
@@ -54,32 +54,35 @@ export function Watch({ line }: { readonly line: WatchLine }) {
 }
 
 function Missed({ lines }: { readonly lines: readonly string[] }) {
-  // At the accessibility text sizes the mark goes above, so the words keep the width.
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <View
-      testID="workout-missed"
-      accessible
-      accessibilityLabel={['Missed', ...lines].join('. ')}
-      className={stacked ? 'gap-1' : 'flex-row items-start gap-2'}
-    >
-      <Icon
-        name="caution"
-        size={16}
-        line="label"
-        colorClassName="accent-caution"
-      />
-      <View className="flex-1 gap-0.5">
-        <Text variant="label" tone="caution">
-          Missed
-        </Text>
-        {lines.map((line) => (
-          <Text key={line} variant="caption" tone="foreground">
-            {line}
-          </Text>
-        ))}
-      </View>
-    </View>
+    // At the accessibility text sizes the mark goes above, so the words keep the width.
+    <Stacking>
+      {(stacked) => (
+        <View
+          testID="workout-missed"
+          accessible
+          accessibilityLabel={['Missed', ...lines].join('. ')}
+          className={stacked ? 'gap-1' : 'flex-row items-start gap-2'}
+        >
+          <Icon
+            name="caution"
+            size={16}
+            line="label"
+            colorClassName="accent-caution"
+          />
+          <View className="flex-1 gap-0.5">
+            <Text variant="label" tone="caution">
+              Missed
+            </Text>
+            {lines.map((line) => (
+              <Text key={line} variant="caption" tone="foreground">
+                {line}
+              </Text>
+            ))}
+          </View>
+        </View>
+      )}
+    </Stacking>
   )
 }
 
@@ -124,47 +127,47 @@ function Steps({
   readonly workout: PlannedWorkout
   readonly steps: readonly WorkoutStep[] | undefined
 }) {
-  const { fontScale } = useWindowDimensions()
-  const stacked = stacks(fontScale)
   return (
-    <View testID="workout-steps">
-      {steps !== undefined && steps.length > 0 && noThreshold(steps) ? (
-        <Text variant="caption" className="pb-1">
-          {noThresholdWords(workout.sport)}.
-        </Text>
-      ) : null}
-      {stepRows(workout, steps).map((row) => (
-        <View
-          key={row.key}
-          accessible
-          accessibilityLabel={row.spoken}
-          className={`gap-x-3 gap-y-1 border-b border-border py-3 ${stacked ? '' : 'flex-row'}`}
-        >
-          {stacked && row.time === '' ? null : (
-            <Text
-              className={`font-semibold tabular-nums ${stacked ? '' : 'w-16'}`}
-            >
-              {row.time}
+    <Stacking>
+      {(stacked) => (
+        <View testID="workout-steps">
+          {steps !== undefined && steps.length > 0 && noThreshold(steps) ? (
+            <Text variant="caption" className="pb-1">
+              {noThresholdWords(workout.sport)}.
             </Text>
-          )}
-          <View className="flex-1 gap-0.5">
-            <Text className="font-medium">{row.name}</Text>
-            {row.target === '' ? null : (
-              <Text variant="caption">{row.target}</Text>
-            )}
-          </View>
-          {row.zone === null ? null : (
-            <ZoneChip shade={row.zone} badge={`Z${row.zone}`} />
-          )}
+          ) : null}
+          {stepRows(workout, steps).map((row) => (
+            <View
+              key={row.key}
+              accessible
+              accessibilityLabel={row.spoken}
+              className={`gap-x-3 gap-y-1 border-b border-border py-3 ${stacked ? '' : 'flex-row'}`}
+            >
+              {stacked && row.time === '' ? null : (
+                <Text
+                  className={`font-semibold tabular-nums ${stacked ? '' : 'w-16'}`}
+                >
+                  {row.time}
+                </Text>
+              )}
+              <View className="flex-1 gap-0.5">
+                <Text className="font-medium">{row.name}</Text>
+                {row.target === '' ? null : (
+                  <Text variant="caption">{row.target}</Text>
+                )}
+              </View>
+              {row.zone === null ? null : (
+                <ZoneChip shade={row.zone} badge={`Z${row.zone}`} />
+              )}
+            </View>
+          ))}
         </View>
-      ))}
-    </View>
+      )}
+    </Stacking>
   )
 }
 
 function Exercises({ workout }: { readonly workout: WeekWorkout }) {
-  const { fontScale } = useWindowDimensions()
-  const stacked = stacks(fontScale)
   const rows = exerciseRows(workout.exercises)
   if (rows.length === 0)
     return (
@@ -174,35 +177,39 @@ function Exercises({ workout }: { readonly workout: WeekWorkout }) {
       </Text>
     )
   return (
-    <View testID="workout-exercises">
-      {rows.map((row, index) => {
-        const how = [row.load, row.rest].filter((part) => part !== null)
-        return (
-          <View
-            key={row.key}
-            accessible
-            accessibilityLabel={spokenDetail(
-              [row.name, row.sets, ...how].join(', ')
-            )}
-            className={`gap-x-3 gap-y-0.5 border-b border-border py-3 ${stacked ? '' : 'flex-row items-baseline'}`}
-          >
-            {stacked ? null : (
-              <Text variant="caption" className="w-6 font-semibold">
-                {String(index + 1)}
-              </Text>
-            )}
-            <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
-              <Text className="font-medium">{row.name}</Text>
-              {how.length === 0 ? null : (
-                // The dot keeps to the part before it, so a wrapped line never starts with one.
-                <Text variant="caption">{how.join('\u00a0· ')}</Text>
-              )}
-            </View>
-            <Text className="font-semibold tabular-nums">{row.sets}</Text>
-          </View>
-        )
-      })}
-    </View>
+    <Stacking>
+      {(stacked) => (
+        <View testID="workout-exercises">
+          {rows.map((row, index) => {
+            const how = [row.load, row.rest].filter((part) => part !== null)
+            return (
+              <View
+                key={row.key}
+                accessible
+                accessibilityLabel={spokenDetail(
+                  [row.name, row.sets, ...how].join(', ')
+                )}
+                className={`gap-x-3 gap-y-0.5 border-b border-border py-3 ${stacked ? '' : 'flex-row items-baseline'}`}
+              >
+                {stacked ? null : (
+                  <Text variant="caption" className="w-6 font-semibold">
+                    {String(index + 1)}
+                  </Text>
+                )}
+                <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
+                  <Text className="font-medium">{row.name}</Text>
+                  {how.length === 0 ? null : (
+                    // The dot keeps to the part before it, so a wrapped line never starts with one.
+                    <Text variant="caption">{how.join('\u00a0· ')}</Text>
+                  )}
+                </View>
+                <Text className="font-semibold tabular-nums">{row.sets}</Text>
+              </View>
+            )
+          })}
+        </View>
+      )}
+    </Stacking>
   )
 }
 

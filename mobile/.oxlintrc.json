@@ -22,6 +22,16 @@
               "useInsertionEffect"
             ],
             "message": "Use the phone database, use(), useActionState, useSyncExternalStore or a ref callback, not effects."
+          },
+          {
+            "name": "@/ui/layout",
+            "importNames": ["stacks"],
+            "message": "Lay out by text size with Stacking from @/ui/stacking, which starts the parts afresh when the size crosses into the accessibility sizes."
+          },
+          {
+            "name": "./layout",
+            "importNames": ["stacks"],
+            "message": "Lay out by text size with Stacking from @/ui/stacking, which starts the parts afresh when the size crosses into the accessibility sizes."
           }
         ]
       }
@@ -52,5 +62,12 @@
       "error",
       { "terms": ["oxlint-disable", "eslint-disable"], "location": "start" }
     ]
-  }
+  },
+  "overrides": [
+    {
+      // Stacking is the one place that reads it, so the remount cannot be forgotten.
+      "files": ["src/ui/stacking.tsx", "src/ui/layout.spec.ts"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
 }

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
 import { connectionLabel } from '@/providers/remembered'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 
@@ -22,7 +22,7 @@ export default function AccountSheet() {
   const { state } = useIntervals()
   const hevy = useHevy().state
   const name = useAccountName()
-  const { fontScale, height } = useWindowDimensions()
+  const { height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
 
   return (
@@ -33,17 +33,19 @@ export default function AccountSheet() {
       className="overflow-hidden rounded-t-[50px]"
       contentContainerClassName="gap-4 bg-sheet px-4 pt-6 pb-4"
     >
-      <View
-        className={`gap-3 ${stacks(fontScale) ? '' : 'flex-row items-center'}`}
-      >
-        <AccountAvatar />
-        <View className="flex-1 gap-0.5">
-          <Text variant="heading">{name.title}</Text>
-          {name.detail === undefined ? null : (
-            <Text variant="caption">{name.detail}</Text>
-          )}
-        </View>
-      </View>
+      <Stacking>
+        {(stacked) => (
+          <View className={`gap-3 ${stacked ? '' : 'flex-row items-center'}`}>
+            <AccountAvatar />
+            <View className="flex-1 gap-0.5">
+              <Text variant="heading">{name.title}</Text>
+              {name.detail === undefined ? null : (
+                <Text variant="caption">{name.detail}</Text>
+              )}
+            </View>
+          </View>
+        )}
+      </Stacking>
       <View>
         <ListRow
           testID="open-profile"

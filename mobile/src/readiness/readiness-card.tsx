@@ -1,17 +1,12 @@
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
-import {
-  Text as NativeText,
-  Pressable,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { Text as NativeText, Pressable, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
 import { dayOf } from '@/plan/days'
 import { useReadinessOn } from '@/tabs/dev-settings'
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
 import { CHECK_IN_TABLES, checkInToday, readCheckIn } from './check-in'
@@ -119,7 +114,6 @@ export function ReadinessCard({
   readonly children?: ReactNode
 }) {
   const view = describeReadiness(readiness, today)
-  const stacked = stacks(useWindowDimensions().fontScale)
   const earlier = readiness.day < today
   const day = readinessDay(readiness.day, today)
   const { title, body } = lead(view, earlier, morningOf(readiness.day, today))
@@ -202,13 +196,19 @@ export function ReadinessCard({
         </View>
         {view.kind === 'judged' && !earlier ? (
           // At the accessibility text sizes each part takes the card's width, so no word breaks beside another.
-          <View
-            className={stacked ? 'gap-2' : 'flex-row flex-wrap gap-x-3 gap-y-2'}
-          >
-            {briefs.map((part) => (
-              <PartBrief key={part.name} part={part} />
-            ))}
-          </View>
+          <Stacking>
+            {(stacked) => (
+              <View
+                className={
+                  stacked ? 'gap-2' : 'flex-row flex-wrap gap-x-3 gap-y-2'
+                }
+              >
+                {briefs.map((part) => (
+                  <PartBrief key={part.name} part={part} />
+                ))}
+              </View>
+            )}
+          </Stacking>
         ) : null}
         <View className="min-h-11 flex-row items-center gap-1">
           <NativeText className="font-sans text-md font-semibold text-accent">

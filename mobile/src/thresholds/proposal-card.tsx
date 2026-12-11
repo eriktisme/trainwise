@@ -1,11 +1,6 @@
 import { inArray } from 'drizzle-orm'
 import { router } from 'expo-router'
-import {
-  AccessibilityInfo,
-  Text as NativeText,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { AccessibilityInfo, Text as NativeText, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import type { Database } from '@/db/database'
@@ -22,7 +17,7 @@ import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { planApproved } from '@/ui/haptics'
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
@@ -246,38 +241,44 @@ export function OneStepLeft({
 }: {
   readonly reminder: ThresholdReminderView
 }) {
-  const stacked = stacks(useWindowDimensions().fontScale)
-  const row = stacked ? 'gap-1.5' : 'flex-row gap-2.5'
   return (
-    <View accessibilityRole="list" className="gap-3">
-      <View
-        accessible
-        accessibilityLabel="Step 1, done: Approved in TrainWise"
-        className={row}
-      >
-        <StepNumber n={1} state="done" />
-        <Text tone="muted" className="flex-1">
-          Approved in TrainWise
-        </Text>
-      </View>
-      <View
-        accessible
-        accessibilityLabel={`Step 2, next: ${reminder.step}. ${reminder.where}`}
-        className={row}
-      >
-        <StepNumber n={2} state="next" />
-        <View className="flex-1 gap-0.5">
-          <Text className="font-semibold">{reminder.step}</Text>
-          <Text variant="caption">{reminder.where}</Text>
+    <Stacking>
+      {(stacked) => (
+        <View accessibilityRole="list" className="gap-3">
+          <View
+            accessible
+            accessibilityLabel="Step 1, done: Approved in TrainWise"
+            className={stacked ? 'gap-1.5' : 'flex-row gap-2.5'}
+          >
+            <StepNumber n={1} state="done" />
+            <Text tone="muted" className="flex-1">
+              Approved in TrainWise
+            </Text>
+          </View>
+          <View
+            accessible
+            accessibilityLabel={`Step 2, next: ${reminder.step}. ${reminder.where}`}
+            className={stacked ? 'gap-1.5' : 'flex-row gap-2.5'}
+          >
+            <StepNumber n={2} state="next" />
+            <View className="flex-1 gap-0.5">
+              <Text className="font-semibold">{reminder.step}</Text>
+              <Text variant="caption">{reminder.where}</Text>
+            </View>
+          </View>
+          <View
+            accessible
+            accessibilityLabel={`Step 3: ${LATER}`}
+            className={stacked ? 'gap-1.5' : 'flex-row gap-2.5'}
+          >
+            <StepNumber n={3} state="later" />
+            <Text tone="muted" className="flex-1">
+              {LATER}
+            </Text>
+          </View>
         </View>
-      </View>
-      <View accessible accessibilityLabel={`Step 3: ${LATER}`} className={row}>
-        <StepNumber n={3} state="later" />
-        <Text tone="muted" className="flex-1">
-          {LATER}
-        </Text>
-      </View>
-    </View>
+      )}
+    </Stacking>
   )
 }
 
@@ -288,35 +289,38 @@ export function ThresholdReminderCard({
   readonly reminder: ThresholdReminderView
 }) {
   const still = useReduceMotion()
-  // At the accessibility sizes the frame gives its width to the text, so "Intervals.icu" never breaks mid-word.
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <Animated.View
-      testID="threshold-reminder"
-      style={fadeIn(still)}
-      className={`gap-3 border-border ${stacked ? 'border-y py-4' : 'rounded-2xl border p-4'}`}
-    >
-      <View className="flex-row gap-2.5">
-        <Animated.View style={settleIn(still)}>
-          <Icon
-            name="check"
-            size={20}
-            line="heading"
-            colorClassName="accent-positive"
+    // At the accessibility sizes the frame gives its width to the text, so "Intervals.icu" never breaks mid-word.
+    <Stacking>
+      {(stacked) => (
+        <Animated.View
+          testID="threshold-reminder"
+          style={fadeIn(still)}
+          className={`gap-3 border-border ${stacked ? 'border-y py-4' : 'rounded-2xl border p-4'}`}
+        >
+          <View className="flex-row gap-2.5">
+            <Animated.View style={settleIn(still)}>
+              <Icon
+                name="check"
+                size={20}
+                line="heading"
+                colorClassName="accent-positive"
+              />
+            </Animated.View>
+            <View className="flex-1 gap-0.5">
+              <Text variant="heading">Approved. One step left.</Text>
+              <Text variant="caption">{keepTogether(reminder.change)}</Text>
+            </View>
+          </View>
+          <OneStepLeft reminder={reminder} />
+          <Button
+            testID="open-intervals-threshold"
+            label="Open Intervals.icu"
+            onPress={openIntervalsSettings}
           />
         </Animated.View>
-        <View className="flex-1 gap-0.5">
-          <Text variant="heading">Approved. One step left.</Text>
-          <Text variant="caption">{keepTogether(reminder.change)}</Text>
-        </View>
-      </View>
-      <OneStepLeft reminder={reminder} />
-      <Button
-        testID="open-intervals-threshold"
-        label="Open Intervals.icu"
-        onPress={openIntervalsSettings}
-      />
-    </Animated.View>
+      )}
+    </Stacking>
   )
 }
 
@@ -412,28 +416,31 @@ export function ZoneChangeRow({
   readonly zone: ZoneLine
   readonly last: boolean
 }) {
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <View
-      accessible
-      accessibilityLabel={zone.spoken}
-      className={`min-h-9 py-1.5 ${stacked ? 'gap-1' : 'flex-row items-center gap-2.5'} ${last ? '' : 'border-b border-border'}`}
-    >
-      <ZoneChip shade={zone.shade} badge={zone.badge} />
-      <Text className={stacked ? '' : 'flex-1'}>{zone.name ?? ''}</Text>
-      <View className="flex-row flex-wrap gap-x-2.5">
-        <Text
-          tone="muted"
-          className={`tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
+    <Stacking>
+      {(stacked) => (
+        <View
+          accessible
+          accessibilityLabel={zone.spoken}
+          className={`min-h-9 py-1.5 ${stacked ? 'gap-1' : 'flex-row items-center gap-2.5'} ${last ? '' : 'border-b border-border'}`}
         >
-          {zone.before}
-        </Text>
-        <Text
-          className={`font-semibold tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
-        >
-          {stacked ? `→ ${zone.after}` : zone.after}
-        </Text>
-      </View>
-    </View>
+          <ZoneChip shade={zone.shade} badge={zone.badge} />
+          <Text className={stacked ? '' : 'flex-1'}>{zone.name ?? ''}</Text>
+          <View className="flex-row flex-wrap gap-x-2.5">
+            <Text
+              tone="muted"
+              className={`tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
+            >
+              {zone.before}
+            </Text>
+            <Text
+              className={`font-semibold tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
+            >
+              {stacked ? `→ ${zone.after}` : zone.after}
+            </Text>
+          </View>
+        </View>
+      )}
+    </Stacking>
   )
 }

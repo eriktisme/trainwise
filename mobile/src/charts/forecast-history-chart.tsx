@@ -1,4 +1,4 @@
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import Svg, {
   Circle,
   Line,
@@ -9,7 +9,7 @@ import Svg, {
 
 import type { historyChart } from '@/forecast/describe'
 import type { RangeMark } from '@/ui/forecast-range'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
 import { useChartColors } from './colors'
@@ -31,19 +31,31 @@ type Drawing = NonNullable<ReturnType<typeof historyChart>>
  * Target as a dashed line named at its start. VoiceOver reads `label`; the
  * table view has every week's range.
  */
-export function ForecastHistoryChart({
-  drawing,
-  marks,
-  sport,
-  label,
-}: {
+export function ForecastHistoryChart(props: ForecastHistoryChartProps) {
+  return (
+    <Stacking>
+      {(stacked) => (
+        <ForecastHistoryChartContent {...props} stacked={stacked} />
+      )}
+    </Stacking>
+  )
+}
+
+interface ForecastHistoryChartProps {
   readonly drawing: Drawing
   readonly marks: readonly RangeMark[]
   readonly sport: 'running' | 'cycling'
   readonly label: string
-}) {
+}
+
+function ForecastHistoryChartContent({
+  drawing,
+  marks,
+  sport,
+  label,
+  stacked,
+}: ForecastHistoryChartProps & { readonly stacked: boolean }) {
   const colors = useChartColors()
-  const { fontScale } = useWindowDimensions()
   const { points, axis } = drawing
   const last = points.at(-1)
   if (last === undefined) return null
@@ -63,7 +75,7 @@ export function ForecastHistoryChart({
   ].join(' ')
   const color = sport === 'cycling' ? colors.ride : colors.run
   // At the accessibility text sizes the 10-point ticks cannot grow, so the table carries the values instead.
-  const ticks = !stacks(fontScale)
+  const ticks = !stacked
   const shown = marks.filter(
     (mark) => mark.seconds >= axis.lo && mark.seconds <= axis.hi
   )

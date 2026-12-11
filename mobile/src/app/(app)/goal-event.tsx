@@ -1,7 +1,7 @@
 import type { GoalEvent, Priority } from '@repo/contracts'
 import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState, useMemo } from 'react'
-import { Alert, useWindowDimensions, View } from 'react-native'
+import { Alert, View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -30,7 +30,7 @@ import { Button } from '@/ui/button'
 import { ChoiceList } from '@/ui/choice-list'
 import { DateField } from '@/ui/date-field'
 import { FieldProblem } from '@/ui/field-problem'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { EmptyState } from '@/ui/states'
@@ -121,7 +121,6 @@ function GoalEventForm({
   readonly opener: string | undefined
 }) {
   const db = useDatabase()
-  const { fontScale } = useWindowDimensions()
   const start = event === null ? EMPTY_INPUT : inputOf(event)
   const [state, dispatch] = useActionState(
     goalEventFormReducer({
@@ -236,32 +235,37 @@ function GoalEventForm({
             finish.
           </Text>
           <AboveKeyboard className="gap-2">
-            <View className={stacks(fontScale) ? 'gap-4' : 'flex-row gap-2'}>
-              <View className={stacks(fontScale) ? '' : 'flex-1'}>
-                <TextField
-                  testID="goal-event-minimum"
-                  label="Happy with"
-                  defaultValue={start.minimum}
-                  onChangeText={(minimum) => edit({ minimum })}
-                  placeholder="e.g. 1:45"
-                  keyboardType="numbers-and-punctuation"
-                  hint={timeReading(input.minimum) ?? undefined}
-                  problem={problems.minimum}
-                />
-              </View>
-              <View className={stacks(fontScale) ? '' : 'flex-1'}>
-                <TextField
-                  testID="goal-event-stretch"
-                  label="Stretch"
-                  defaultValue={start.stretch}
-                  onChangeText={(stretch) => edit({ stretch })}
-                  placeholder="e.g. 1:40"
-                  keyboardType="numbers-and-punctuation"
-                  hint={timeReading(input.stretch) ?? undefined}
-                  problem={problems.stretch}
-                />
-              </View>
-            </View>
+            <Stacking>
+              {(stacked) => (
+                <View className={stacked ? 'gap-4' : 'flex-row gap-2'}>
+                  <View className={stacked ? '' : 'flex-1'}>
+                    <TextField
+                      testID="goal-event-minimum"
+                      label="Happy with"
+                      // From the draft, so they keep what was typed when the text size flips how they sit.
+                      defaultValue={input.minimum}
+                      onChangeText={(minimum) => edit({ minimum })}
+                      placeholder="e.g. 1:45"
+                      keyboardType="numbers-and-punctuation"
+                      hint={timeReading(input.minimum) ?? undefined}
+                      problem={problems.minimum}
+                    />
+                  </View>
+                  <View className={stacked ? '' : 'flex-1'}>
+                    <TextField
+                      testID="goal-event-stretch"
+                      label="Stretch"
+                      defaultValue={input.stretch}
+                      onChangeText={(stretch) => edit({ stretch })}
+                      placeholder="e.g. 1:40"
+                      keyboardType="numbers-and-punctuation"
+                      hint={timeReading(input.stretch) ?? undefined}
+                      problem={problems.stretch}
+                    />
+                  </View>
+                </View>
+              )}
+            </Stacking>
             {warning === null ? null : <FieldProblem message={warning} />}
           </AboveKeyboard>
         </View>

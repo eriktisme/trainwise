@@ -1,9 +1,9 @@
-import { Text, useWindowDimensions, View } from 'react-native'
+import { Text, View } from 'react-native'
 import Svg, { Line, Path, Rect, Text as SvgText } from 'react-native-svg'
 
 import { SPORTS, type WeekHours, weekReadout } from '@/analytics/hours'
 import { formatDay } from '@/format/format'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import type { Sport } from '@/ui/sport'
 
 import { type ChartColors, useChartColors } from './colors'
@@ -56,20 +56,30 @@ const segment = (
  * to; VoiceOver reads `label`, then that week, and swipes up and down a week
  * at a time.
  */
-export function HoursChart({
-  weeks,
-  label,
-  today,
-  sports,
-}: {
+export function HoursChart(props: HoursChartProps) {
+  return (
+    <Stacking>
+      {(stacked) => <HoursChartContent {...props} stacked={stacked} />}
+    </Stacking>
+  )
+}
+
+interface HoursChartProps {
   readonly weeks: readonly WeekHours[]
   readonly label: string
   readonly today: Date
   /** The Sports the readout names, those trained in the range. */
   readonly sports: readonly Sport[]
-}) {
+}
+
+function HoursChartContent({
+  weeks,
+  label,
+  today,
+  sports,
+  stacked,
+}: HoursChartProps & { readonly stacked: boolean }) {
   const colors = useChartColors()
-  const { fontScale } = useWindowDimensions()
   const fills = colorOf(colors)
   const slot = (RIGHT - LEFT) / Math.max(weeks.length, 1)
   const { index, touch, adjustable } = useScrub({
@@ -87,7 +97,7 @@ export function HoursChart({
   const y = (value: number) =>
     BOTTOM - ((BOTTOM - TOP) * (value - axis.lo)) / (axis.hi - axis.lo)
   const readout = weekReadout(chosen, today, sports)
-  const ticks = !stacks(fontScale)
+  const ticks = !stacked
 
   return (
     <View

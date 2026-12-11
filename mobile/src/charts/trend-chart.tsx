@@ -1,10 +1,10 @@
-import { Text, useWindowDimensions, View } from 'react-native'
+import { Text, View } from 'react-native'
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg'
 
 import type { Condition } from '@/condition/condition'
 import { dayReadout } from '@/condition/describe'
 import { formatCount, formatMonth } from '@/format/format'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 
 import { useChartColors } from './colors'
 import { niceAxis } from './scale'
@@ -24,17 +24,27 @@ const BOTTOM = 126
  * presses and drags to; VoiceOver reads `label`, then that day, and swipes
  * up and down a week at a time. The table view has every week's values.
  */
-export function TrendChart({
-  days,
-  label,
-  today,
-}: {
+export function TrendChart(props: TrendChartProps) {
+  return (
+    <Stacking>
+      {(stacked) => <TrendChartContent {...props} stacked={stacked} />}
+    </Stacking>
+  )
+}
+
+interface TrendChartProps {
   readonly days: readonly Condition[]
   readonly label: string
   readonly today: Date
-}) {
+}
+
+function TrendChartContent({
+  days,
+  label,
+  today,
+  stacked,
+}: TrendChartProps & { readonly stacked: boolean }) {
   const colors = useChartColors()
-  const { fontScale } = useWindowDimensions()
   const x = (index: number) =>
     days.length === 1
       ? RIGHT
@@ -59,7 +69,7 @@ export function TrendChart({
       .join(' ')
   const readout = dayReadout(chosen, today)
   // At the accessibility text sizes the 10-point ticks cannot grow, so the table carries the values instead.
-  const ticks = !stacks(fontScale)
+  const ticks = !stacked
 
   return (
     <View

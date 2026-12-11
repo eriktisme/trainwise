@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { Pressable, Text, useWindowDimensions, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 
-import { rows, stacks } from './layout'
+import { rows } from './layout'
+import { Stacking } from './stacking'
 
 interface ChoiceProps {
   readonly label: string
@@ -62,23 +63,28 @@ export function ChoiceGrid<T>({
   render,
   keyOf,
 }: ChoiceGridProps<T>) {
-  const { fontScale } = useWindowDimensions()
-  const perRow = stacks(fontScale) ? 1 : columns
   return (
-    <View className="gap-1.5">
-      {rows(items, perRow).map((row) => (
-        <View key={row.map(keyOf).join()} className="flex-row gap-1.5">
-          {row.map((item) => (
-            <View key={keyOf(item)} className="flex-1 flex-row">
-              {render(item)}
+    <Stacking>
+      {(stacked) => (
+        <View className="gap-1.5">
+          {rows(items, stacked ? 1 : columns).map((row) => (
+            <View key={row.map(keyOf).join()} className="flex-row gap-1.5">
+              {row.map((item) => (
+                <View key={keyOf(item)} className="flex-1 flex-row">
+                  {render(item)}
+                </View>
+              ))}
+              {/* Fills the last row, so its tiles keep the width of the ones above. */}
+              {Array.from(
+                { length: (stacked ? 1 : columns) - row.length },
+                (_, index) => (
+                  <View key={`gap-${index}`} className="flex-1" />
+                )
+              )}
             </View>
           ))}
-          {/* Fills the last row, so its tiles keep the width of the ones above. */}
-          {Array.from({ length: perRow - row.length }, (_, index) => (
-            <View key={`gap-${index}`} className="flex-1" />
-          ))}
         </View>
-      ))}
-    </View>
+      )}
+    </Stacking>
   )
 }

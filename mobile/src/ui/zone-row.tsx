@@ -1,8 +1,8 @@
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 
 import type { ZoneBand } from '@/thresholds/describe'
 
-import { stacks } from './layout'
+import { Stacking } from './stacking'
 import { Text } from './text'
 import { ZoneChip } from './zone-chip'
 
@@ -18,23 +18,25 @@ interface ZoneRowProps {
  * text sizes the chip, name and band each take a line.
  */
 export function ZoneRow({ band, last = false }: ZoneRowProps) {
-  const { fontScale } = useWindowDimensions()
-  const stacked = stacks(fontScale)
   return (
-    <View
-      accessible
-      accessibilityLabel={`${band.spokenName}, ${band.spokenRange}`}
-      className={`min-h-9 py-1.5 ${stacked ? 'gap-1' : 'flex-row items-center gap-2.5'} ${last ? '' : 'border-b border-border'}`}
-    >
-      <ZoneChip shade={band.shade} badge={band.badge} />
-      {band.name === null ? null : (
-        <Text className={stacked ? '' : 'flex-1'}>{band.name}</Text>
+    <Stacking>
+      {(stacked) => (
+        <View
+          accessible
+          accessibilityLabel={`${band.spokenName}, ${band.spokenRange}`}
+          className={`min-h-9 py-1.5 ${stacked ? 'gap-1' : 'flex-row items-center gap-2.5'} ${last ? '' : 'border-b border-border'}`}
+        >
+          <ZoneChip shade={band.shade} badge={band.badge} />
+          {band.name === null ? null : (
+            <Text className={stacked ? '' : 'flex-1'}>{band.name}</Text>
+          )}
+          <Text
+            className={`font-semibold tabular-nums ${stacked || band.name !== null ? '' : 'ml-auto'}`}
+          >
+            {band.range}
+          </Text>
+        </View>
       )}
-      <Text
-        className={`font-semibold tabular-nums ${stacked || band.name !== null ? '' : 'ml-auto'}`}
-      >
-        {band.range}
-      </Text>
-    </View>
+    </Stacking>
   )
 }

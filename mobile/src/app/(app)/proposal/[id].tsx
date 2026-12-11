@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
@@ -18,7 +18,7 @@ import type { ProposalChange, ProposalSide } from '@/plan/proposal-view'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
 import { SPORT_FILLS } from '@/ui/sport'
@@ -200,40 +200,43 @@ function Side({
   readonly muted?: boolean
 }) {
   const tone = muted ? 'muted' : 'foreground'
-  // At the accessibility text sizes the label goes above, so neither column is squeezed letter by letter.
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <View className={`gap-2.5 py-2.5 ${stacked ? '' : 'flex-row'}`}>
-      <Text
-        variant="caption"
-        tone={tone}
-        className={`font-semibold ${stacked ? '' : 'w-14'}`}
-      >
-        {label}
-      </Text>
-      {side === undefined ? (
-        <Text
-          tone={tone}
-          className={`text-md font-medium ${stacked ? '' : 'flex-1'}`}
-        >
-          {none}
-        </Text>
-      ) : (
-        <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
-          <View className="flex-row items-center gap-1.5">
-            <View
-              className={`size-2 rounded-full ${SPORT_FILLS[side.sport]} ${muted ? 'opacity-60' : ''}`}
-            />
-            <Text tone={tone} className="flex-1 text-md font-semibold">
-              {side.title}
-            </Text>
-          </View>
-          <Text variant="caption" tone={tone}>
-            {keepTogether(side.detail)}
+    // At the accessibility text sizes the label goes above, so neither column is squeezed letter by letter.
+    <Stacking>
+      {(stacked) => (
+        <View className={`gap-2.5 py-2.5 ${stacked ? '' : 'flex-row'}`}>
+          <Text
+            variant="caption"
+            tone={tone}
+            className={`font-semibold ${stacked ? '' : 'w-14'}`}
+          >
+            {label}
           </Text>
+          {side === undefined ? (
+            <Text
+              tone={tone}
+              className={`text-md font-medium ${stacked ? '' : 'flex-1'}`}
+            >
+              {none}
+            </Text>
+          ) : (
+            <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
+              <View className="flex-row items-center gap-1.5">
+                <View
+                  className={`size-2 rounded-full ${SPORT_FILLS[side.sport]} ${muted ? 'opacity-60' : ''}`}
+                />
+                <Text tone={tone} className="flex-1 text-md font-semibold">
+                  {side.title}
+                </Text>
+              </View>
+              <Text variant="caption" tone={tone}>
+                {keepTogether(side.detail)}
+              </Text>
+            </View>
+          )}
         </View>
       )}
-    </View>
+    </Stacking>
   )
 }
 
