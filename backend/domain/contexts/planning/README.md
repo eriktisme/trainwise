@@ -71,7 +71,8 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   That plan is stored as a Version of its own, `keptIdOf` the Draft's ID, and approved in its place, so the Draft's own plan takes effect from tomorrow; approving the Draft again finds it current and changes nothing.
   It is not what the engine made of its input: it holds the Draft's input and engine version, and `kept_until` names the today up to which its days are the Athlete's, which may come from several earlier Versions.
   A kept day may push its Week past the ceiling the engine set, and the approval is not refused for it, since that load is planned or done already; a later Proposal is checked against this Version, so it may make that Week no heavier.
-  It holds the Draft's input, so when the inputs moved on since the Draft, such as pain reported meanwhile, approving drafts again on top of it, as approving a Proposal does, rather than leave the change to a redraft that may already have run.
+  It holds the Draft's input, so when the inputs moved on since the Draft, such as pain reported meanwhile, the change's own redraft would draft on top of it too.
+  Approving drafts again on top of it at once instead, as approving a Proposal does, so the Athlete does not wait out the redraft's delay.
   Whether the inputs moved is decided as the jobs Worker decides it, under [Drafts after a change](#drafts-after-a-change), so a Draft approved days after it was made is not drafted again for the days passing alone.
   A kept today with no Activity matched to any of its Workouts can still be eased, until one is matched, in two ways.
   Approving a Draft offers again, against this Version, each [pain](#pain) Proposal of the last seven days the Athlete has not answered, since the one drafted against the replaced Version is stale, and a pain Proposal eases or drops today's Workout.

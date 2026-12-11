@@ -100,13 +100,19 @@ export const whyNotApprovable = (
  * Its Activities stand: no change announces one, and every Draft reads them
  * afresh, so an Activity synced since never drafts on its own. Neither does
  * a new engine version, since only a change to the inputs drafts.
+ * Anything Activities feed is left out the same way, `strengthHistory`
+ * included once a Provider fills it (#84).
  */
 export const inputsMoved = (
   version: SeasonPlanVersion,
   input: PlanInput
 ): boolean =>
   canonical(version.input) !==
-  canonical({ ...input, recentActivities: version.input.recentActivities })
+  canonical({
+    ...input,
+    recentActivities: version.input.recentActivities,
+    strengthHistory: version.input.strengthHistory,
+  })
 
 const DAY_MS = 24 * 60 * 60 * 1000
 // Every time zone is within 12 hours behind and 14 hours ahead of UTC.

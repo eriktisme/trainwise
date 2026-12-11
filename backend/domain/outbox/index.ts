@@ -90,19 +90,19 @@ export const recordMessage = async (
 const RELAY_BATCH = 100
 
 /**
- * When a message was recorded, by the database's clock, and whether a later
- * one of the same type for the same Athlete waits or was handled, so a burst
- * of changes is handled once, by its last message. A dead one does not count,
- * since it will never be handled. IDs from recordMessage are UUIDv7s, which
- * order by when they were made. Null once the message is forgotten.
+ * Whether a later message of the same type for the same Athlete waits or was
+ * handled, so a burst of changes is handled once, by its last message. A
+ * dead one does not count, since it will never be handled. IDs from
+ * recordMessage are UUIDv7s, which order by when they were made. Null once
+ * the message is forgotten, so it is only marked handled.
  */
 export const whenRecorded = (
   connection: AnyConnection,
   message: QueuedMessage
-): Promise<{ readonly recordedAt: Date; readonly hasLater: boolean } | null> =>
+): Promise<{ readonly hasLater: boolean } | null> =>
   connection.asRelay(async (tx) => {
     const [own] = await tx
-      .select({ createdAt: messages.createdAt })
+      .select({ id: messages.id })
       .from(messages)
       .where(eq(messages.id, message.id))
     if (own === undefined) return null
@@ -118,7 +118,7 @@ export const whenRecorded = (
         )
       )
       .limit(1)
-    return { recordedAt: own.createdAt, hasLater: later !== undefined }
+    return { hasLater: later !== undefined }
   })
 
 /** When the newest message of a type kept was recorded, for any Athlete, by the database's clock; null when none is kept. */

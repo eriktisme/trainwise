@@ -92,9 +92,9 @@ export const redraftSeasonPlan = async (
  * since one may be done or matched: when the Draft plans one differently, the
  * Version approved is the Draft with those days kept, under its own ID, and
  * so is a later day holding a Workout an Activity carried out. That
- * Version is the newest, so when the inputs moved on since the Draft, such as
- * pain reported meanwhile, the Draft is made again on top of it, as no
- * redraft would.
+ * Version holds the Draft's input, so when the inputs moved on since the
+ * Draft, such as pain reported meanwhile, the change's own redraft would
+ * draft on top of it too; drafting here only spares the Athlete its delay.
  */
 export const approveSeasonPlan = async (
   ports: ApprovalPorts,

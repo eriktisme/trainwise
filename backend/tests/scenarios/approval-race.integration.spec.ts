@@ -51,11 +51,18 @@ const withVersionsHeld = async (meanwhile: () => Promise<void>) => {
   }
 }
 
-const waitingToStoreAVersion = () =>
+// The backend holding the Athlete's season plan lock, as only their approval does, waits on the table.
+const approvalWaitsToStoreAVersion = (userId: string) =>
   waitForRows(
     ownerUrl,
-    `select 1 from pg_locks
-     where relation = 'planning.season_plan_versions'::regclass and not granted`,
+    `select 1 from pg_locks waiting
+     join pg_locks held on held.pid = waiting.pid
+     join athletes.athletes a on a.user_id = '${userId}'
+     where waiting.relation = 'planning.season_plan_versions'::regclass
+       and not waiting.granted
+       and held.locktype = 'advisory' and held.granted
+       and held.classid = 26
+       and held.objid::bigint = (hashtext(a.id::text)::bigint & 4294967295)`,
     (rows) => rows.length > 0
   )
 
@@ -72,17 +79,22 @@ describe('a change committed while an approval is under way', () => {
     ])
     await planInputsSettled(ownerUrl, 'user_changes_mid_approval', 2)
 
-    let approving: ReturnType<typeof send> | undefined
+    let approving: Promise<Awaited<ReturnType<typeof send>> | Error> | undefined
     await withVersionsHeld(async () => {
       approving = send('user_changes_mid_approval', [
         command('approveProposal', { id: proposal }),
-      ])
-      await waitingToStoreAVersion()
+      ]).catch(
+        (error: unknown) =>
+          new Error('Approving the Proposal failed.', { cause: error })
+      )
+      await approvalWaitsToStoreAVersion('user_changes_mid_approval')
       await send('user_changes_mid_approval', [
         command('setAvailability', { ...AVAILABILITY, hoursPerWeek: 8 }),
       ])
     })
-    const [answer] = (await approving) ?? []
+    const approved = await approving
+    if (approved instanceof Error) throw approved
+    const [answer] = approved ?? []
     await planInputsSettled(ownerUrl, 'user_changes_mid_approval', 3)
     const versions = await seasonPlanVersionsOf(
       ownerUrl,
