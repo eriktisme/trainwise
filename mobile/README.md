@@ -139,14 +139,15 @@ Both use the same app identifier, so installing one replaces the other on the ph
 
 The app reads these at build time, from the environment or `mobile/.env`, which git ignores:
 
-| Variable                            | What it is                                                                          |
-| ----------------------------------- | ----------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` | The Clerk instance people sign in to; required, the app will not start without it   |
-| `EXPO_PUBLIC_API_URL`               | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API |
-| `EXPO_PUBLIC_SENTRY_DSN`            | Where crashes are reported; without it, nothing is sent                             |
-| `SENTRY_ORG`                        | The Sentry organization an EAS build uploads source maps to                         |
-| `SENTRY_PROJECT`                    | The Sentry project an EAS build uploads source maps to                              |
-| `SENTRY_AUTH_TOKEN`                 | The token for that upload, kept as an EAS secret, never committed                   |
+| Variable                                 | What it is                                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`      | The Clerk instance people sign in to; required, the app will not start without it   |
+| `EXPO_PUBLIC_API_URL`                    | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API |
+| `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                             |
+| `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team    |
+| `SENTRY_ORG`                             | The Sentry organization an EAS build uploads source maps to                         |
+| `SENTRY_PROJECT`                         | The Sentry project an EAS build uploads source maps to                              |
+| `SENTRY_AUTH_TOKEN`                      | The token for that upload, kept as an EAS secret, never committed                   |
 
 ## Signing in
 
@@ -206,10 +207,13 @@ Apple Health can be read only on the phone, so the app reads it and sends TrainW
 The account menu's Apple Health row opens `trainwise://apple-health`, which shows only on a phone that has Apple Health.
 Nothing asks for it at sign-in: iOS's own sheet asks for sleep, resting heart rate and heart-rate variability, read only, the moment the Athlete taps Turn on Apple Health.
 The screen says why TrainWise wants each one, and which source Readiness uses: Intervals.icu when both have a morning, unless only Apple Health has the two weeks a Usual Range needs, as [the engine README](../backend/domain/engine/README.md#readiness) decides.
-Readiness's card and screen offer it too, on an iPhone where it is off and Readiness has no wellness at all.
+Readiness's card and screen lead to it on an iPhone when Readiness has no wellness at all: to turn it on, or, when it is on, to see what has arrived.
+The screen says that what the phone reads goes to the account signed in on it.
 
-- **What arrived, not what was refused.** iOS never tells an app which kinds the Athlete refused, so once on, the screen shows the newest day sent of each, and for a kind with nothing yet, that the watch may not record it or TrainWise may not be allowed, with where in the Health app to allow it.
-- **Off.** Turning it off stops reading and sending at once, and says that what TrainWise already received stays and still counts for the days it covers.
+- **What arrived, not what was refused.** iOS never tells an app which kinds the Athlete refused, so once on, the screen shows the newest day TrainWise accepted of each, and for a kind with nothing yet, that the watch may not record it or TrainWise may not be allowed, with where in the Health app to allow it.
+  While summaries wait to go, such as with no signal, it says they are on their way instead.
+  Turning it on stays busy until the first read has been sent, so it never says nothing arrived while it goes.
+- **Off.** Turning it off stops iOS waking the app for it, and only then reading and sending, and says that what TrainWise already received stays and still counts for the days it covers.
   Only the Health app can take away TrainWise's access itself.
   Turning it on again sends the whole window again, so nothing missed while it was off stays missing.
 
@@ -221,24 +225,32 @@ Readiness's card and screen offer it too, on an iPhone where it is off and Readi
 That is when the app opens or comes to the front, on a pull to refresh, when the system wakes it for an Update, and when Apple Health says it has something new.
 For that, `wakeForHealth` asks iOS for background delivery of the three kinds, which lets iOS wake the app even after it was closed.
 iOS decides when that happens, so a night can arrive later than the Athlete wakes; opening the app always reads it.
-Apple Health cannot be read while the phone is locked, so a read then fails quietly and the next one catches up.
+iOS keeps asking to wake the app after it closes, so signing out or erasing the account, which closes the person's database, stops it, and no one's Health data reaches another person's account.
+Apple Health is sealed while the phone is locked, so a read then does nothing, says nothing, and the next one catches up.
 Reading at most every 30 seconds, unless Apple Health said it changed, keeps the Import's Updates every few seconds from reading it each time.
 
 `summarise` in `src/apple-health/summaries.ts` works out each day's value:
 
-- **Sleep**, the seconds asleep, from any watch or app, with stretches two sources recorded at once counted once.
-  A night belongs to the morning the Athlete woke on, so sleep that ends from 18:00 on counts towards the next morning, as an evening nap before bed does.
-  Apple Health holds a stretch of sleep only once it has ended, and tonight's belongs to tomorrow, which is never sent before it begins, so a night is never sent half-slept.
+- **Sleep**, the seconds asleep of the night, read from one source, so one source's moments awake are never filled with another's sleep: an Apple Watch first, else the source that recorded the most.
+  Stretches of that source less than two hours apart are one night, and only the main night counts, the longest for that morning, never a nap during the day, so a nap never changes a morning already judged.
+  A night belongs to the morning the Athlete woke on, so sleep that ends from 18:00 on counts towards the next morning.
+  An app can write a night in parts, so this morning's night is sent only on an Update the Athlete opened the app for, as the API's `foreground` Update decides today's Check-in, or two hours after its last stretch ended.
+  So a wake at 02:40 after a stretch that ended at 02:30 sends nothing, and today's Check-in is never decided on half a night.
 - **Resting heart rate**, the mean of the day's, in beats per minute.
 - **HRV**, the mean of the SDNN readings taken asleep that night, in milliseconds; on a day with no night, the mean of the whole day's, once the day has ended.
   Apple Health measures SDNN and Intervals.icu usually RMSSD, which give different numbers, so the two are sent and judged as different measures and never compared.
 
-`saveSummaries` in `src/apple-health/sending.ts` then saves only what is new or changed since the last read as `recordWellness` Commands, through the outbox like any change, so it waits with no signal and is sent again after a failure.
-A long history goes in Commands of at most `WELLNESS_BATCH_LIMIT` values, oldest day first, and `apple_health_sent` remembers each value saved, so the next read sends nothing it already sent.
+Each value belongs to the local day where it was recorded, from the time zone Apple Health keeps with most samples, or where the phone is without one, so travelling never moves the days already sent.
+
+`saveSummaries` in `src/apple-health/sending.ts` then saves only what TrainWise does not have yet as `recordWellness` Commands, through the outbox like any change, so it waits with no signal and is sent again after a failure.
+A long history goes in Commands of at most `WELLNESS_BATCH_LIMIT` values, oldest day first.
+`apple_health_sent` holds each value TrainWise accepted, written by `COMMAND_ACCEPTS` in `src/outbox/commands.ts` in the same transaction as the answer, since no Update brings it back.
+A value still in the outbox counts as known too, so a read never sends it twice; a refused one counts until the Athlete dismisses it, and is then sent again.
 A day is never later than today on the phone, so TrainWise never refuses it as a day not yet begun.
 
-The library is `@kingstinct/react-native-healthkit`, set up through its config plugin in `app.config.ts` with the words iOS shows when it asks, and background delivery on.
-Background delivery needs its own entitlement, which the plugin adds; check that a free Apple ID's Personal Team signs it before relying on it on a phone.
+The library is `@kingstinct/react-native-healthkit`, set up through its config plugin in `app.config.ts` with the words iOS shows when it asks.
+Background delivery needs an entitlement of its own, which a free Apple ID's Personal Team may not sign, so it is on only in a build made with `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY=1`, for a paid Apple Developer team.
+Without it, the app reads Apple Health when it opens and when the system wakes it for an Update, and never asks iOS for background delivery.
 A simulator has the Health app, so add sample sleep, resting heart rate and HRV there to try it.
 
 ## Thresholds and Zones

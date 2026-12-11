@@ -118,14 +118,15 @@ export default (): ExpoConfig => ({
     ],
     // Lets the system wake the app to update while it is closed, when it chooses.
     'expo-background-task',
-    // Reads sleep, resting heart rate and HRV only, and lets iOS wake the app when new ones arrive.
+    // Reads sleep, resting heart rate and HRV only.
+    // Waking the app for new ones needs an entitlement a free Apple ID's Personal Team may not sign, so only a paid team's build asks for it.
     [
       '@kingstinct/react-native-healthkit',
       {
         NSHealthShareUsageDescription:
           'TrainWise reads your sleep, resting heart rate and heart-rate variability to see how well you recovered each night, so it can say each morning whether to train as planned or ease off. It never writes to Apple Health.',
         NSHealthUpdateUsageDescription: false,
-        background: true,
+        background: process.env.EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY === '1',
       },
     ],
     // Uploads source maps only with SENTRY_AUTH_TOKEN, which only EAS has, so a local Release build still succeeds.

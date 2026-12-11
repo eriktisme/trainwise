@@ -29,7 +29,7 @@ type Action = 'on' | 'off'
 
 /** What TrainWise does with Apple Health, said once on the screen that turns it on. */
 const HEALTH_ACCESS =
-  'TrainWise only reads, never writes, and sends one summary a day of each, never the measurements themselves. It reads when you open the app and when iOS wakes it for something new, which iOS decides, so it can be later.'
+  'TrainWise only reads, never writes, and sends one summary a day of each, never the measurements themselves, to the account signed in here. It reads when you open the app and when iOS lets it update in the background, which iOS decides, so it can be later.'
 
 /** Which source Readiness takes, as the Training Engine chooses it. */
 const WHICH_WINS =
@@ -38,7 +38,7 @@ const WHICH_WINS =
 /** Whether this phone reads Apple Health, what has arrived from it, and the way to turn it on or off. */
 export default function AppleHealthScreen() {
   const db = useDatabase()
-  const { state, received } = useAppleHealth()
+  const { state, received, sending } = useAppleHealth()
   const [failed, act, busy] = useActionState(
     async (_: boolean, action: Action) => {
       try {
@@ -80,6 +80,7 @@ export default function AppleHealthScreen() {
         <Source
           state={state}
           received={received}
+          sending={sending}
           busy={busy}
           turnOn={() => startTransition(() => act('on'))}
           turnOff={confirmOff}
@@ -98,12 +99,14 @@ export default function AppleHealthScreen() {
 function Source({
   state,
   received,
+  sending,
   busy,
   turnOn,
   turnOff,
 }: {
   readonly state: AppleHealthState
   readonly received: Partial<Record<PhoneMeasure, Received>>
+  readonly sending: boolean
   readonly busy: boolean
   readonly turnOn: () => void
   readonly turnOff: () => void
@@ -121,7 +124,7 @@ function Source({
     )
 
   const on = state.status === 'on'
-  const note = on ? missingNote(received) : undefined
+  const note = on && !busy ? missingNote(received, sending) : undefined
   return (
     <Card>
       <View className="gap-1">

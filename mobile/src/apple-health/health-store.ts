@@ -3,6 +3,7 @@ import {
   clearBackgroundTypes,
   configureBackgroundTypes,
   isHealthDataAvailable,
+  isProtectedDataAvailable,
   queryCategorySamples,
   queryQuantitySamples,
   requestAuthorization,
@@ -11,7 +12,7 @@ import {
 } from '@kingstinct/react-native-healthkit'
 import { Platform } from 'react-native'
 
-import type { HealthSamples } from './summaries'
+import type { HealthSamples, Reading } from './summaries'
 
 const SLEEP = 'HKCategoryTypeIdentifierSleepAnalysis'
 const RESTING = 'HKQuantityTypeIdentifierRestingHeartRate'
@@ -39,12 +40,32 @@ export const askForHealth = async (): Promise<void> => {
   await requestAuthorization({ toRead: KINDS })
 }
 
-/** Lets iOS wake the app when a new sample of a kind arrives, even after it was closed, as often as iOS allows. */
-export const wakeForHealth = (): Promise<boolean> =>
-  configureBackgroundTypes([...KINDS], UpdateFrequency.immediate)
+/*
+ * Background delivery needs its own entitlement, which a free Apple ID's
+ * Personal Team may not sign, so it is on only in a build for a paid team,
+ * as app.config.ts decides from the same variable.
+ */
+const BACKGROUND_DELIVERY =
+  process.env.EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY === '1'
 
-export const stopWakingForHealth = (): Promise<boolean> =>
-  clearBackgroundTypes()
+/** Lets iOS wake the app when a new sample of a kind arrives, even after it was closed, in a build that may. */
+export const wakeForHealth = async (): Promise<void> => {
+  if (BACKGROUND_DELIVERY)
+    await configureBackgroundTypes([...KINDS], UpdateFrequency.immediate)
+}
+
+/** Stops iOS waking the app for Apple Health, which it would otherwise go on doing after sign-out. */
+export const stopWakingForHealth = async (): Promise<void> => {
+  if (BACKGROUND_DELIVERY) await clearBackgroundTypes()
+}
+
+/** Whether Apple Health can be read now: iOS seals it while the phone is locked. */
+export const healthReadable = (): boolean => isProtectedDataAvailable()
+
+/** Whether a failed read only met Apple Health sealed, as on a locked phone, which the next read gets past. */
+export const sealed = (error: unknown): boolean =>
+  !isProtectedDataAvailable() ||
+  (error instanceof Error && /inaccessible/i.test(error.message))
 
 /** Calls `changed` whenever Apple Health has new samples of a kind, including those that woke the app. */
 export const watchHealth = (changed: () => void): (() => void) => {
@@ -53,6 +74,23 @@ export const watchHealth = (changed: () => void): (() => void) => {
     for (const subscription of subscriptions) subscription.remove()
   }
 }
+
+// Where a sample was recorded, which Apple Health keeps for most watches' samples.
+const zoneOf = (metadata: unknown): string | undefined => {
+  const zone = (metadata as { readonly HKTimeZone?: unknown } | undefined)
+    ?.HKTimeZone
+  return typeof zone === 'string' ? zone : undefined
+}
+
+const readingOf = (sample: {
+  readonly startDate: Date
+  readonly quantity: number
+  readonly metadata: unknown
+}): Reading => ({
+  at: sample.startDate,
+  value: sample.quantity,
+  timeZone: zoneOf(sample.metadata),
+})
 
 /** Every sample of the three kinds from `from` until `to`, as plain values. */
 export const readHealth = async (
@@ -68,14 +106,16 @@ export const readHealth = async (
   return {
     asleep: sleep
       .filter(({ value }) => ASLEEP.has(value))
-      .map(({ startDate, endDate }) => ({ start: startDate, end: endDate })),
-    restingHeartRate: resting.map(({ startDate, quantity }) => ({
-      at: startDate,
-      value: quantity,
-    })),
-    hrvSdnn: hrv.map(({ startDate, quantity }) => ({
-      at: startDate,
-      value: quantity,
-    })),
+      .map((sample) => ({
+        start: sample.startDate,
+        end: sample.endDate,
+        source: sample.sourceRevision.source.bundleIdentifier,
+        watch:
+          sample.device?.model === 'Watch' ||
+          (sample.sourceRevision.productType?.startsWith('Watch') ?? false),
+        timeZone: zoneOf(sample.metadata),
+      })),
+    restingHeartRate: resting.map(readingOf),
+    hrvSdnn: hrv.map(readingOf),
   }
 }

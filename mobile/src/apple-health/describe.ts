@@ -63,12 +63,15 @@ export const receivedLine = (
  * rather than guessing.
  */
 export const missingNote = (
-  received: Partial<Record<PhoneMeasure, Received>>
+  received: Partial<Record<PhoneMeasure, Received>>,
+  sending: boolean
 ): string | undefined => {
   const missing = HEALTH_MEASURES.filter(
     ({ measure }) => received[measure] === undefined
   )
   if (missing.length === 0) return undefined
+  if (sending)
+    return 'Sending what Apple Health holds. It shows here once TrainWise has it, which needs signal.'
   if (missing.length === HEALTH_MEASURES.length)
     return `Nothing has arrived from Apple Health yet. It needs a watch or app that records your nights, and TrainWise allowed to read them. ${WHERE_TO_ALLOW}`
   const names = missing.map(({ name }) => name.toLowerCase()).join(' or ')

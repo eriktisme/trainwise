@@ -6,20 +6,26 @@ const received = { day: '2026-12-10', value: 48 }
 
 describe('missingNote', () => {
   it('names only the kinds nothing arrived for, since iOS never says what was refused', () => {
-    const note = missingNote({
-      'sleep duration': received,
-      'resting heart rate': received,
-    })
+    const note = missingNote(
+      {
+        'sleep duration': received,
+        'resting heart rate': received,
+      },
+      false
+    )
 
     expect(note).toContain('heart-rate variability')
     expect(note).not.toContain('sleep')
-    expect(missingNote({})).toBeDefined()
+    expect(missingNote({}, false)).toBeDefined()
     expect(
-      missingNote({
-        'sleep duration': received,
-        'resting heart rate': received,
-        'hrv sdnn': received,
-      })
+      missingNote(
+        {
+          'sleep duration': received,
+          'resting heart rate': received,
+          'hrv sdnn': received,
+        },
+        false
+      )
     ).toBeUndefined()
   })
 })

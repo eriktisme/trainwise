@@ -24,7 +24,7 @@ import type { ApiResult } from '@/api/client'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
-import { COMMAND_APPLIES } from './commands'
+import { COMMAND_ACCEPTS, COMMAND_APPLIES } from './commands'
 import { type AnyApplies, rebuild } from './replay'
 
 type Failure = Extract<ApiResult<unknown>, { ok: false }>
@@ -87,18 +87,26 @@ const waiting = (db: PhoneDatabase): Command[] =>
 const storeAnswers = (
   db: PhoneDatabase,
   answers: readonly CommandAnswer[],
-  applies: AnyApplies
+  applies: AnyApplies,
+  accepts: AnyApplies
 ): void => {
   db.transaction((tx) => {
     const accepted = answers.flatMap((answer) =>
       answer.status === 'accepted' ? [answer.id] : []
     )
     // Kept, and still applied, until an Update brings what TrainWise made of it.
-    if (accepted.length > 0)
+    if (accepted.length > 0) {
       tx.update(schema.outbox)
         .set({ status: 'accepted' })
         .where(inArray(schema.outbox.id, accepted))
         .run()
+      for (const row of tx
+        .select({ name: schema.outbox.name, payload: schema.outbox.payload })
+        .from(schema.outbox)
+        .where(inArray(schema.outbox.id, accepted))
+        .all())
+        accepts[row.name]?.(tx, row.payload as never)
+    }
     for (const answer of answers)
       if (answer.status === 'refused')
         tx.update(schema.outbox)
@@ -143,9 +151,11 @@ export const sendWaiting = async ({
   db,
   post,
   applies = COMMAND_APPLIES,
+  accepts = COMMAND_ACCEPTS,
 }: {
   readonly db: PhoneDatabase
   readonly applies?: AnyApplies
+  readonly accepts?: AnyApplies
   readonly post: (
     commands: readonly Command[]
   ) => Promise<ApiResult<CommandAnswers>>
@@ -160,7 +170,7 @@ export const sendWaiting = async ({
     }
     const sent = new Set(batch.map(({ id }) => id))
     const answers = result.data.answers.filter(({ id }) => sent.has(id))
-    storeAnswers(db, answers, applies)
+    storeAnswers(db, answers, applies, accepts)
     if (answers.length < batch.length) {
       const failed = { ok: false, reason: 'failed' } as const
       countFailure(db, failed)

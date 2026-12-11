@@ -1,11 +1,11 @@
 import type { PhoneMeasure } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
-import { lt } from 'drizzle-orm'
+import { and, eq, lt } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
 import { type Database, onClose } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { appleHealth, appleHealthSent } from '@/db/schema'
+import { appleHealth, appleHealthSent, outbox } from '@/db/schema'
 import { newId } from '@/outbox/send'
 import { addDays, dayOf } from '@/plan/days'
 import type { PhoneDatabase } from '@/update/update'
@@ -13,7 +13,9 @@ import type { PhoneDatabase } from '@/update/update'
 import {
   askForHealth,
   healthAvailable,
+  healthReadable,
   readHealth,
+  sealed,
   stopWakingForHealth,
   wakeForHealth,
   watchHealth,
@@ -31,7 +33,7 @@ export type AppleHealthState =
   | { readonly status: 'not asked' }
   | { readonly status: 'on' | 'off'; readonly since: Date }
 
-/** The newest day TrainWise was sent of a measure, and its value. */
+/** The newest day TrainWise accepted of a measure, and its value. */
 export interface Received {
   readonly day: string
   readonly value: number
@@ -57,13 +59,23 @@ const readReceived = (
   return newest
 }
 
+// Whether summaries wait in the outbox, such as with no signal, so the screen says they are on their way.
+const readSending = (db: Database): boolean =>
+  db
+    .select({ id: outbox.id })
+    .from(outbox)
+    .where(and(eq(outbox.name, 'recordWellness'), eq(outbox.status, 'waiting')))
+    .get() !== undefined
+
 const STATE_TABLES = [appleHealth]
 const RECEIVED_TABLES = [appleHealthSent]
+const SENDING_TABLES = [outbox]
 
-/** Whether this phone reads Apple Health, and the newest day sent of each measure, read live. */
+/** Whether this phone reads Apple Health, the newest day TrainWise accepted of each measure, and whether more waits to go, read live. */
 export const useAppleHealth = () => ({
   state: useLiveQuery(readState, STATE_TABLES),
   received: useLiveQuery(readReceived, RECEIVED_TABLES),
+  sending: useLiveQuery(readSending, SENDING_TABLES),
 })
 
 const lastRead = new WeakMap<Database, number>()
@@ -74,10 +86,15 @@ const unwatch = new WeakMap<Database, () => void>()
 /**
  * Reads the last 43 days of Apple Health and saves what is new or changed
  * as `recordWellness` Commands, which the outbox sends. Does nothing while it
- * is off, and at most every half a minute unless Apple Health said it changed.
+ * is off, while the phone is locked, and at most every half a minute unless
+ * Apple Health said it changed. `opened` says the Athlete opened the app for
+ * this read, so the night they woke from is over.
  */
-export const readAppleHealth = async (db: Database): Promise<void> => {
-  if (!healthAvailable() || !isOn(db)) return
+export const readAppleHealth = async (
+  db: Database,
+  { opened }: { readonly opened: boolean }
+): Promise<void> => {
+  if (!healthAvailable() || !isOn(db) || !healthReadable()) return
   const now = new Date()
   const last = lastRead.get(db)
   if (
@@ -87,11 +104,20 @@ export const readAppleHealth = async (db: Database): Promise<void> => {
   )
     return
   lastRead.set(db, now.getTime())
-  changed.delete(db)
-  const samples = await readHealth(readFrom(now), now)
+  const wasChanged = changed.delete(db)
+  let samples
+  try {
+    samples = await readHealth(readFrom(now), now)
+  } catch (error) {
+    if (!sealed(error)) throw error
+    // Locked meanwhile: not now, and the next read tries again.
+    lastRead.delete(db)
+    if (wasChanged) changed.add(db)
+    return
+  }
   // Turned off while reading: nothing more is sent.
   if (!isOn(db)) return
-  saveSummaries(db, summarise(samples, now), { newId, now })
+  saveSummaries(db, summarise(samples, now, { opened }), { newId, now })
   db.delete(appleHealthSent)
     .where(lt(appleHealthSent.day, addDays(dayOf(now), -HEALTH_DAYS)))
     .run()
@@ -116,14 +142,23 @@ const stopWatching = (db: Database) => {
 
 /**
  * Calls `update` whenever Apple Health has something new while it is on,
- * including when iOS wakes the app for it, until the database closes.
+ * including when iOS wakes the app for it, until the database closes. Then,
+ * as on signing out or erasing the account, iOS stops waking the app for it,
+ * so no one else's Health data reaches this person's account.
  */
 export const updateOnHealthChanges = (db: Database, update: () => void) => {
   listeners.set(db, update)
-  if (healthAvailable() && isOn(db)) watch(db)
+  if (healthAvailable() && isOn(db)) {
+    watch(db)
+    wakeForHealth().catch((error: unknown) => Sentry.captureException(error))
+  }
   onClose(db, () => {
     stopWatching(db)
     listeners.delete(db)
+    if (healthAvailable())
+      stopWakingForHealth().catch((error: unknown) =>
+        Sentry.captureException(error)
+      )
   })
 }
 
@@ -151,9 +186,9 @@ export const turnOnAppleHealth = async (db: Database): Promise<void> => {
   wakeForHealth().catch((error: unknown) => Sentry.captureException(error))
 }
 
-/** Stops reading and sending; what TrainWise already has stays. */
+/** Stops reading and sending, and only then says it is off; what TrainWise already has stays. */
 export const turnOffAppleHealth = async (db: Database): Promise<void> => {
-  setOn(db, false)
-  stopWatching(db)
   await stopWakingForHealth()
+  stopWatching(db)
+  setOn(db, false)
 }

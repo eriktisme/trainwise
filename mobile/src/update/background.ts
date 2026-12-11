@@ -56,9 +56,9 @@ const followImport = (db: Database, outcome: UpdateOutcome): void => {
 
 const update = async (db: Database): Promise<UpdateOutcome> => {
   // Apple Health is read first, so what it holds goes with this send; failing to read it never stops the Update.
-  await readAppleHealth(db).catch((error: unknown) =>
-    Sentry.captureException(error)
-  )
+  await readAppleHealth(db, {
+    opened: AppState.currentState === 'active',
+  }).catch((error: unknown) => Sentry.captureException(error))
   // The outbox goes first, so this Update already brings what TrainWise made of the changes just sent.
   const sent = await sendNow(db)
   const updated = await runUpdate({

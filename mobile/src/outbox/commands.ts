@@ -7,6 +7,7 @@ import type {
 } from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
+import { rememberAccepted } from '@/apple-health/accepted'
 import * as schema from '@/db/schema'
 import { readCoachSettings } from '@/notifications/coach-settings'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
@@ -26,7 +27,7 @@ import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
 import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
 import type { PhoneDatabase } from '@/update/update'
 
-import type { Applies } from './replay'
+import type { AnyApplies, Applies } from './replay'
 
 const AVAILABILITY_ID = 1
 
@@ -168,3 +169,12 @@ export const COMMAND_APPLIES = {
   // The phone keeps no Wellness of its own, so Readiness from it arrives with an Update.
   recordWellness: () => undefined,
 } satisfies Applies
+
+/**
+ * What a Command records on the phone once TrainWise accepts it, in the
+ * same transaction as the answer, for what no Update brings back. A refused
+ * one records nothing, so it is sent again once the Athlete dismisses it.
+ */
+export const COMMAND_ACCEPTS: AnyApplies = {
+  recordWellness: rememberAccepted,
+}
