@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/react-native'
 import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
+import { readAppleHealth } from '@/apple-health/apple-health'
 import { type Database, onClose } from '@/db/database'
 import { forgetClosedAnswers } from '@/activities/question'
 import { tellOfCheckIns } from '@/notifications/check-ins'
@@ -54,6 +55,10 @@ const followImport = (db: Database, outcome: UpdateOutcome): void => {
 }
 
 const update = async (db: Database): Promise<UpdateOutcome> => {
+  // Apple Health is read first, so what it holds goes with this send; failing to read it never stops the Update.
+  await readAppleHealth(db, {
+    opened: AppState.currentState === 'active',
+  }).catch((error: unknown) => Sentry.captureException(error))
   // The outbox goes first, so this Update already brings what TrainWise made of the changes just sent.
   const sent = await sendNow(db)
   const updated = await runUpdate({

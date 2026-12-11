@@ -2,6 +2,10 @@ import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
+import {
+  type AppleHealthState,
+  useAppleHealth,
+} from '@/apple-health/apple-health'
 import { useLiveQuery } from '@/db/live-query'
 import { dayOf } from '@/plan/days'
 import { useReadinessOn } from '@/tabs/dev-settings'
@@ -23,6 +27,7 @@ import { READINESS_TABLES, readReadiness, type ReadinessRow } from './rows'
 /** Today's Readiness on Home, above today's Workout, once its Stage is on. */
 export function HomeReadiness({ today }: { readonly today: Date }) {
   const on = useReadinessOn()
+  const status = useAppleHealth().state.status
   const readiness = useLiveQuery(readReadiness, READINESS_TABLES)
   const checkIn = checkInToday(
     useLiveQuery(readCheckIn, CHECK_IN_TABLES),
@@ -33,6 +38,7 @@ export function HomeReadiness({ today }: { readonly today: Date }) {
     <ReadinessCard
       readiness={readiness}
       today={shownToday(readiness.day, dayOf(today))}
+      health={healthOf(status)}
     >
       {checkIn === undefined ? null : (
         <HomeCheckIn key={checkIn.day} checkIn={checkIn} />
@@ -76,11 +82,28 @@ function PartBrief({
   )
 }
 
-const lead = (view: ReadinessView, earlier: boolean, morning: string) => {
+/** Apple Health on an iPhone, off or on, for a card with no wellness to lead to; undefined where there is none. */
+export type HealthLead = 'off' | 'on' | undefined
+
+export const healthOf = (status: AppleHealthState['status']): HealthLead =>
+  status === 'unavailable' ? undefined : status === 'on' ? 'on' : 'off'
+
+/** What Readiness with no wellness at all says to do, with Apple Health where the phone has it. */
+export const wellnessAdvice = (health: HealthLead): string =>
+  health === 'on'
+    ? 'Apple Health is on, but nothing from it has reached TrainWise yet. Wear your watch overnight, or let it share wellness with Intervals.icu.'
+    : `Wear your watch overnight and let it share wellness with Intervals.icu${health === 'off' ? ', or turn on Apple Health' : ''}.`
+
+const lead = (
+  view: ReadinessView,
+  earlier: boolean,
+  morning: string,
+  health: HealthLead
+) => {
   if (view.kind === 'needs-wellness')
     return {
       title: 'Readiness needs your sleep, resting heart rate or HRV',
-      body: 'Wear your watch overnight and let it share wellness with Intervals.icu. After two weeks, TrainWise can say each morning how ready you are.',
+      body: `${wellnessAdvice(health)} After two weeks, TrainWise can say each morning how ready you are.`,
     }
   if (view.kind === 'too-little')
     return {
@@ -106,29 +129,42 @@ const lead = (view: ReadinessView, earlier: boolean, morning: string) => {
 export function ReadinessCard({
   readiness,
   today,
+  health,
   children,
 }: {
   readonly readiness: ReadinessRow
   readonly today: string
+  /** Apple Health, where the phone has it, for the wellness Readiness lacks. */
+  readonly health?: HealthLead
   /** Today's Check-in, below the parts it may change. */
   readonly children?: ReactNode
 }) {
   const view = describeReadiness(readiness, today)
   const earlier = readiness.day < today
   const day = readinessDay(readiness.day, today)
-  const { title, body } = lead(view, earlier, morningOf(readiness.day, today))
+  const { title, body } = lead(
+    view,
+    earlier,
+    morningOf(readiness.day, today),
+    health
+  )
   const heading =
     view.kind === 'judged' && earlier
       ? `${capitalised(day)}: ${title.toLowerCase()}`
       : title
   const needs = view.kind === 'needs-wellness'
-  const link = needs
-    ? 'Wellness in Intervals.icu'
-    : earlier
-      ? `${capitalised(day)}’s parts`
-      : view.kind === 'judged'
-        ? 'Why'
-        : 'What it has so far'
+  const toHealth = needs && health !== undefined
+  const link = toHealth
+    ? health === 'off'
+      ? 'Turn on Apple Health'
+      : 'Apple Health'
+    : needs
+      ? 'Wellness in Intervals.icu'
+      : earlier
+        ? `${capitalised(day)}’s parts`
+        : view.kind === 'judged'
+          ? 'Why'
+          : 'What it has so far'
   const briefs =
     view.kind === 'judged' && !earlier
       ? [
@@ -158,11 +194,17 @@ export function ReadinessCard({
           .map((line) => line.replace(/\.$/, ''))
           .join('. ')}
         accessibilityHint={
-          needs
-            ? 'Opens Intervals.icu in TrainWise'
-            : 'Opens Readiness, part by part'
+          toHealth
+            ? 'Opens Apple Health in TrainWise'
+            : needs
+              ? 'Opens Intervals.icu in TrainWise'
+              : 'Opens Readiness, part by part'
         }
-        onPress={() => router.push(needs ? '/intervals' : '/readiness')}
+        onPress={() =>
+          router.push(
+            toHealth ? '/apple-health' : needs ? '/intervals' : '/readiness'
+          )
+        }
         className="gap-3 rounded-2xl p-4 active:opacity-70"
       >
         <Text variant="caption">

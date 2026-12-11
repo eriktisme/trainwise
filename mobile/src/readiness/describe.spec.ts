@@ -54,6 +54,31 @@ describe('Readiness in words', () => {
     expect(names(groups(shown).against)).toEqual(['sleep'])
   })
 
+  it('says where another source recorded a night far from the one counted', () => {
+    const ready = SAMPLES.ready
+    const shown = describeReadiness(
+      {
+        ...ready,
+        parts: ready.parts.map((part) =>
+          part.part === 'sleep'
+            ? {
+                ...part,
+                disagreement: { provider: 'apple health', value: 6 * 3600 },
+              }
+            : part
+        ),
+      },
+      TODAY
+    )
+    const sleep = shown.parts.find(({ part }) => part === 'sleep')
+    expect(sleep?.source).toContain('Apple Health')
+    expect(sleep?.source).toContain('6 h 00')
+    const others = shown.parts.filter(({ part }) => part !== 'sleep')
+    expect(others.some(({ source }) => source.includes('Apple Health'))).toBe(
+      false
+    )
+  })
+
   it('shows a value from an earlier day with its day, and a missing HRV, neither counted', () => {
     const { notCounted } = groups(view('novice'))
     expect(notCounted).toMatchObject([

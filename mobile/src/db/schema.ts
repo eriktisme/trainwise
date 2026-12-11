@@ -13,6 +13,7 @@ import type {
   Pacing,
   PainArea,
   PainSeverity,
+  PhoneMeasure,
   RaceWeek,
   ResultRange,
   PlannedExercise,
@@ -732,4 +733,35 @@ export const confirmedCheckIns = sqliteTable(
   'confirmed_check_ins',
   checkInColumns(),
   (table) => [check('confirmed_check_ins_one_row', sql`${table.id} = 1`)]
+)
+
+/**
+ * Whether this phone reads Apple Health, in one row: none until the Athlete
+ * first turns it on, then on or off since when. Only the phone knows, since
+ * iOS asks on the phone alone.
+ */
+export const appleHealth = sqliteTable(
+  'apple_health',
+  {
+    id: integer('id').primaryKey(),
+    on: integer('on', { mode: 'boolean' }).notNull(),
+    since: integer('since', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [check('apple_health_one_row', sql`${table.id} = 1`)]
+)
+
+/**
+ * Each daily summary of Apple Health TrainWise accepted, or the Athlete gave
+ * up sending as a stuck change, so only a new or changed one is sent again;
+ * the screen counts only the accepted ones as received.
+ */
+export const appleHealthSent = sqliteTable(
+  'apple_health_sent',
+  {
+    day: text('day').notNull(),
+    measure: text('measure').$type<PhoneMeasure>().notNull(),
+    value: real('value').notNull(),
+    accepted: integer('accepted', { mode: 'boolean' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.measure] })]
 )

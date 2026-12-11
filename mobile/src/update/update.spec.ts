@@ -502,7 +502,7 @@ describe('Forecasts on the phone', () => {
 
     await runUpdate({ db, fetchPage })
     await runUpdate({ db, fetchPage })
-    expect(heldForecasts(db).toSorted()).toEqual([TEN_K_ID, HALF_ID].toSorted())
+    expect(new Set(heldForecasts(db))).toEqual(new Set([TEN_K_ID, HALF_ID]))
     await runUpdate({ db, fetchPage })
 
     expect(heldForecasts(db)).toEqual([HALF_ID])

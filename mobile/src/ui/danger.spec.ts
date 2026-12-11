@@ -22,10 +22,8 @@ const luminance = (hex: string) => {
 }
 
 const contrast = (one: string, other: string) => {
-  const [lighter, darker] = [luminance(one), luminance(other)].toSorted(
-    (a, b) => b - a
-  )
-  return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05)
+  const [a, b] = [luminance(one), luminance(other)]
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
 // The destructive button's label is the background colour on danger, so it must read in both themes.

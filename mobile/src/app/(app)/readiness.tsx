@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 
+import { useAppleHealth } from '@/apple-health/apple-health'
 import { conditionOf } from '@/condition/condition'
 import { readTraining, TRAINING_TABLES } from '@/condition/training'
 import type { Database } from '@/db/database'
@@ -9,6 +10,7 @@ import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
 import { shownToday } from '@/readiness/describe'
+import { healthOf } from '@/readiness/readiness-card'
 import { ReadinessDetail } from '@/readiness/readiness-view'
 import {
   READINESS_TABLES,
@@ -34,6 +36,7 @@ export default function ReadinessScreen() {
   const training = useLiveQuery(readTraining, TRAINING_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const today = useToday()
+  const status = useAppleHealth().state.status
   if (readiness === undefined) {
     const retry = () => void updateNow(db)
     const state = screenState(false, update)
@@ -72,6 +75,7 @@ export default function ReadinessScreen() {
         wellness={wellness}
         conditions={conditionOf(training, today)}
         today={shownToday(readiness.day, dayOf(today))}
+        health={healthOf(status)}
       />
     </Screen>
   )

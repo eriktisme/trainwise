@@ -265,10 +265,16 @@ const sourceOf = (
   if (name === 'form')
     return 'Worked out by TrainWise from your Activities, as you woke'
   const from = `From ${providerName(part.provider ?? '')}`
+  // Two sources far apart is said, never settled silently, as PRODUCT.md section 11 asks.
+  const other = part.disagreement
+  const differs =
+    other === undefined
+      ? ''
+      : `. ${providerName(other.provider)} recorded ${formatPartValue(name, other.value)}, quite different`
   if (part.quality === 'earlier' && part.on !== null)
-    return `${from}, ${recentDay(part.on, today)}`
-  if (day !== today) return `${from}, for ${morningOf(day, today)}`
-  return `${from}, ${name === 'sleep' ? 'last night' : 'this morning'}`
+    return `${from}, ${recentDay(part.on, today)}${differs}`
+  if (day !== today) return `${from}, for ${morningOf(day, today)}${differs}`
+  return `${from}, ${name === 'sleep' ? 'last night' : 'this morning'}${differs}`
 }
 
 const partView = (
