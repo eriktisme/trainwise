@@ -67,6 +67,18 @@ export default function TryAChange() {
           return updateNow(db)
         }}
       />
+      <Button
+        testID="plan-test-hard-workout-today"
+        label="Plan a hard or long run or ride today"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'planTestWorkoutToday',
+            payload: { id: newId(), hardOrLong: true },
+          })
+          return updateNow(db)
+        }}
+      />
       <ChangesNotice />
       <SwitchRow
         testID="coach-switch"

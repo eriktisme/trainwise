@@ -411,7 +411,7 @@ function ReadinessSamples() {
             readiness={sampleRow(READINESS_SAMPLES['go-easier'])}
             today={READINESS_TODAY}
           >
-            <CheckInQuestions checkIn={checkIn} />
+            <CheckInQuestions checkIn={checkIn} onAnswer={nothing} />
           </ReadinessCard>
         </View>
       ))}

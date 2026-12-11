@@ -880,7 +880,7 @@ For #23, #24 and every screen after them, once the API has the Command, as [the 
    ```
 
 `newId` makes a UUIDv7 from the phone's secure random source, for any record a Command creates; `saveChange` makes the Command's own ID.
-A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, asks for a Proposal with `draftTestProposal`, and moves the next run or ride to today with `planTestWorkoutToday`, both local-only too.
+A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, asks for a Proposal with `draftTestProposal`, and moves the next run or ride, or the next hard or long one, to today with `planTestWorkoutToday`, both local-only too.
 
 ### Changing the tables
 

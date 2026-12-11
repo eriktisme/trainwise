@@ -52,8 +52,11 @@ export const COMMAND_PAYLOADS = {
   declineProposal: DeclineProposal,
   /** Drafts a Proposal as a drafter will, for the app's end-to-end flows; only the local API accepts it. */
   draftTestProposal: z.object({ id: z.uuid() }),
-  /** Moves the next run or ride to today, for the app's end-to-end flows; only the local API accepts it. */
-  planTestWorkoutToday: z.object({ id: z.uuid() }),
+  /** Moves the next run or ride to today, or the next hard or long one, for the app's end-to-end flows; only the local API accepts it. */
+  planTestWorkoutToday: z.object({
+    id: z.uuid(),
+    hardOrLong: z.boolean().optional(),
+  }),
   chooseWorkoutOption: ChooseWorkoutOption,
   reportPain: ReportPain,
   recordCheckIn: RecordCheckIn,

@@ -191,6 +191,10 @@ const isRunOrRide = ({ workout }: KeyedWorkout): boolean =>
   workout.kind !== 'strength' &&
   (workout.sport === 'running' || workout.sport === 'cycling')
 
+// A Check-in is asked only on a day with one of these, so the app's Check-in flow asks for one.
+const isHardOrLong = ({ workout }: KeyedWorkout): boolean =>
+  workout.kind === 'hard' || workout.kind === 'long'
+
 /** What asking for a run or ride today came to; only 'planned' leaves one there. */
 export type TestWorkoutToday =
   | 'planned'
@@ -202,14 +206,16 @@ export type TestWorkoutToday =
 /**
  * Moves the next run or ride to today and approves the Version that makes,
  * so the app's flow for the question after an Activity has a session planned
- * today, whatever the day. It skips the rules and the begun day every
+ * today, whatever the day; with `hardOrLong`, the next hard or long one, so
+ * the Check-in flow has a day TrainWise may ask on. It skips the rules and the begun day every
  * Proposal keeps, which is why only the local API runs it. Sent again, or on
  * a day that already has one, it changes nothing; with a Draft waiting, it
  * refuses rather than push the Draft aside.
  */
 export const planTestWorkoutToday = async (
   ports: ProposalPorts,
-  id: string
+  id: string,
+  hardOrLong = false
 ): Promise<TestWorkoutToday> => {
   const { seasonPlans } = ports
   await seasonPlans.lock()
@@ -218,7 +224,9 @@ export const planTestWorkoutToday = async (
   const current = await seasonPlans.current()
   if (current === null) return 'no season plan'
   const today = await ports.today()
-  const keyed = keyedWorkoutsOf(current.plan).filter(isRunOrRide)
+  const keyed = keyedWorkoutsOf(current.plan).filter(
+    (keyed) => isRunOrRide(keyed) && (!hardOrLong || isHardOrLong(keyed))
+  )
   if (keyed.some(({ workout }) => workout.date === today)) return 'planned'
   // A Version on top would push a waiting Draft aside unseen, so the Athlete answers it first.
   if ((await seasonPlans.newest())?.id !== current.id) return 'draft waiting'

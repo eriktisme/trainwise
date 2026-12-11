@@ -8,6 +8,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { formatWeekday } from '@/format/format'
 import { type PainAbout, PainSheet } from '@/pain/pain-sheet'
+import { CHECK_IN_TABLES, readCheckIn } from '@/readiness/check-in'
 
 const TABLES = [activities]
 
@@ -29,17 +30,21 @@ const readerOf = (id: string) => {
 }
 const nothing = () => undefined
 
+// Only the day of the Check-in the phone holds, so a link with any other never reaches the outbox.
 const aboutOf = (
   activity: string | undefined,
   words: string | undefined,
-  checkIn: string | undefined
+  checkIn: string | undefined,
+  held: string | undefined
 ): PainAbout | undefined => {
   if (activity !== undefined)
     return words === undefined ? undefined : { activityId: activity, words }
-  if (checkIn !== undefined)
+  if (checkIn !== undefined && checkIn === held)
     return { checkInDay: checkIn, words: 'From today’s Check-in' }
   return undefined
 }
+
+const readCheckInDay = (db: Database) => readCheckIn(db)?.day
 
 /** Something hurts, a sheet over Home, a Workout, an Activity whose question was answered "it hurt", or a Check-in whose soreness hurts. */
 export default function PainScreen() {
@@ -57,6 +62,7 @@ export default function PainScreen() {
     activity === undefined ? nothing : readerOf(activity),
     TABLES
   )
+  const checkInDay = useLiveQuery(readCheckInDay, CHECK_IN_TABLES)
   return (
     // It stops at the status bar and scrolls, clipped to the sheet's rounded top, which the sheet leaves unclipped.
     <ScrollView
@@ -66,7 +72,7 @@ export default function PainScreen() {
     >
       <PainSheet
         from={from ?? 'Home'}
-        about={aboutOf(activity, words, checkIn)}
+        about={aboutOf(activity, words, checkIn, checkInDay)}
       />
     </ScrollView>
   )

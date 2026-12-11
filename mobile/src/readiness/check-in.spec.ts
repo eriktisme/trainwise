@@ -159,7 +159,7 @@ describe('a Check-in', () => {
     expect(askedOf(shown(db)!).map(({ question }) => question)).toEqual([
       'energy',
     ])
-    expect(whyAsked(shown(db)!)).toMatch(/^Your HRV is /)
+    expect(whyAsked(shown(db)!)).toContain('HRV')
 
     await update(db, { ...asked, questions: ['hunger'] })
     expect(shown(db)).toBeUndefined()

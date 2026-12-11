@@ -1,6 +1,6 @@
 import type { CheckInAnswer } from '@repo/contracts'
 import { router } from 'expo-router'
-import { startTransition, useActionState } from 'react'
+import { type ReactNode, startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
@@ -50,20 +50,21 @@ const useAnswer = (day: string) => {
   return { answer, mark }
 }
 
-/** The questions, each a row of answers against how the Athlete usually feels. */
+/** The questions, each a row of answers against how the Athlete usually feels; it saves nothing itself. */
 export function CheckInQuestions({
   checkIn,
   onAnswer,
+  mark,
   onDone,
 }: {
   readonly checkIn: CheckInRow
-  /** Called after each answer, such as to fold the card. */
-  readonly onAnswer?: () => void
+  readonly onAnswer: (question: Question, value: CheckInAnswer) => void
+  /** The brief Saved check beside the heading, once an answer saves. */
+  readonly mark?: ReactNode
   /** Shown while changing more than one answer, to fold the card. */
   readonly onDone?: () => void
 }) {
   const still = useReduceMotion()
-  const { answer, mark } = useAnswer(checkIn.day)
   const asked = askedOf(checkIn)
   return (
     <Animated.View testID="check-in" style={fadeIn(still)} className="gap-4">
@@ -101,10 +102,7 @@ export function CheckInQuestions({
                       : label
                   }
                   selected={given === value}
-                  onPress={() => {
-                    answer(question, value)
-                    onAnswer?.()
-                  }}
+                  onPress={() => onAnswer(question, value)}
                 />
               )}
             />
@@ -168,7 +166,10 @@ export function CheckInAnswered({
   )
 }
 
-const choose = (_: boolean, next: boolean): boolean => next
+// The answers when Change was tapped, so a single question folds once its answer changes, as soreness that hurts does once its pain is sent.
+type Changing = string | null
+const choose = (_: Changing, next: Changing): Changing => next
+const answersKey = (checkIn: CheckInRow) => JSON.stringify(askedOf(checkIn))
 
 /**
  * Today's Check-in on the Home Readiness card: asked while a question
@@ -176,22 +177,31 @@ const choose = (_: boolean, next: boolean): boolean => next
  * Readiness only once TrainWise has worked it out again.
  */
 export function HomeCheckIn({ checkIn }: { readonly checkIn: CheckInRow }) {
-  const [changing, change] = useActionState(choose, false)
+  const [changing, change] = useActionState(choose, null)
   const sending = useLiveQuery(readAnswerSending, ANSWER_SENDING_TABLES)
-  const fold = () => startTransition(() => change(false))
-  if (isWaiting(checkIn) || changing)
+  const { answer, mark } = useAnswer(checkIn.day)
+  const fold = () => startTransition(() => change(null))
+  const single = askedOf(checkIn).length === 1
+  const open =
+    changing !== null && (!single || answersKey(checkIn) === changing)
+  if (isWaiting(checkIn) || open)
     return (
       <CheckInQuestions
         checkIn={checkIn}
-        onAnswer={changing && askedOf(checkIn).length === 1 ? fold : undefined}
-        onDone={changing && askedOf(checkIn).length > 1 ? fold : undefined}
+        mark={mark}
+        onAnswer={(question, value) => {
+          answer(question, value)
+          // Soreness that hurts folds only once its pain is sent, when the answer changes.
+          if (open && single && value !== 'it-hurts') fold()
+        }}
+        onDone={open && !single ? fold : undefined}
       />
     )
   return (
     <CheckInAnswered
       checkIn={checkIn}
       sending={sending}
-      onChange={() => startTransition(() => change(true))}
+      onChange={() => startTransition(() => change(answersKey(checkIn)))}
     />
   )
 }

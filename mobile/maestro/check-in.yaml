@@ -1,4 +1,4 @@
-# On a hard or long day whose night was short, TrainWise asks a Check-in: on Home's Readiness card, the Athlete answers each question in a tap,
+# On a long day after a long run and a short night, TrainWise asks a Check-in: on Home's Readiness card, the Athlete answers each question in a tap,
 # sees the card fold to what they said, changes an answer, and says their soreness hurts, which opens Something hurts for the Check-in.
 # A day's Check-in is decided once, so run it on a fresh local backend, `pnpm env:reset backend`, with `pnpm --filter mobile e2e maestro/check-in.yaml`, which passes API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
@@ -20,9 +20,18 @@ appId: dev.trainwise.app
     visible: Try a change
     timeout: 15000
 - tapOn:
-    id: plan-test-workout-today
+    id: plan-test-hard-workout-today
 - tapOn: Back to Home
 - runFlow: subflows/readiness-switch.yaml
+# A long run yesterday leaves today's Form off, so soreness and motivation are asked too.
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-check-in
+      TYPE: Run
+      NAME: E2E long run
+      HOURS_AGO: '24'
+      MOVING: '9000'
 # Two months of nights, and a short one last night, which the next Update brings.
 - runScript:
     file: scripts/wellness.js
@@ -51,28 +60,23 @@ appId: dev.trainwise.app
 # One tap saves each answer; once every question has one, the card folds to what was said.
 - tapOn:
     id: check-in-energy-worse
+- tapOn:
+    id: check-in-soreness-usual
+- tapOn:
+    id: check-in-motivation-usual
 - runFlow:
     when:
       visible:
-        id: check-in-(soreness|motivation|perceived-readiness)-usual
+        id: check-in-perceived-readiness-usual
     commands:
       - tapOn:
-          id: check-in-(soreness|motivation|perceived-readiness)-usual
-          index: 0
-- runFlow:
-    when:
-      visible:
-        id: check-in-(soreness|motivation|perceived-readiness)-usual
-    commands:
-      - tapOn:
-          id: check-in-(soreness|motivation|perceived-readiness)-usual
-          index: 0
+          id: check-in-perceived-readiness-usual
 - extendedWaitUntil:
     visible:
       id: check-in-answered
     timeout: 5000
 - assertVisible: 'Check-in. Saved: energy lower.*'
-# Today's Readiness takes the answer in once the Update after it brings it back.
+# Today's Readiness takes the answers in once the Update after them brings it back.
 - extendedWaitUntil:
     visible: Today’s Readiness above takes in what you said.
     timeout: 15000
@@ -83,56 +87,51 @@ appId: dev.trainwise.app
     id: change-check-in
 - tapOn:
     id: check-in-energy-usual
-- runFlow:
-    when:
-      visible:
-        id: check-in-done
-    commands:
-      - tapOn:
-          id: check-in-done
+- tapOn:
+    id: check-in-done
 - assertVisible: 'Check-in. Saved: energy as usual.*'
-# Soreness is asked only on a day Form is off; when it is, soreness that hurts asks where with Something hurts, for the Check-in.
+# Soreness that hurts asks where with Something hurts, for the Check-in, and the card folds once it is sent.
 - tapOn:
     id: change-check-in
-- runFlow:
-    when:
-      visible:
-        id: check-in-soreness-it-hurts
-    commands:
-      - tapOn:
-          id: check-in-soreness-it-hurts
-      - extendedWaitUntil:
-          visible:
-            id: pain-form
-          timeout: 5000
-      - assertVisible: From today’s Check-in
-      - tapOn:
-          id: pain-area-knee
-      - scrollUntilVisible:
-          element:
-            id: pain-severity-mild
-      - tapOn:
-          id: pain-severity-mild
-      - scrollUntilVisible:
-          element:
-            id: pain-moves-as-usual
-      - tapOn:
-          id: pain-moves-as-usual
-      - scrollUntilVisible:
-          element:
-            id: tell-trainwise
-      - tapOn:
-          id: tell-trainwise
-      - extendedWaitUntil:
-          visible:
-            id: pain-answer
-          timeout: 5000
-      - scrollUntilVisible:
-          element:
-            id: pain-done
-      - tapOn:
-          id: pain-done
-      - assertVisible: '.*it hurts.*'
+- tapOn:
+    id: check-in-soreness-it-hurts
+- extendedWaitUntil:
+    visible:
+      id: pain-form
+    timeout: 5000
+- assertVisible: From today’s Check-in
+- tapOn:
+    id: pain-area-knee
+- scrollUntilVisible:
+    element:
+      id: pain-severity-mild
+- tapOn:
+    id: pain-severity-mild
+- scrollUntilVisible:
+    element:
+      id: pain-moves-as-usual
+- tapOn:
+    id: pain-moves-as-usual
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+- extendedWaitUntil:
+    visible:
+      id: pain-answer
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: pain-done
+- tapOn:
+    id: pain-done
+- tapOn:
+    id: check-in-done
+- assertVisible:
+    id: check-in-answered
+- assertVisible: 'Check-in. Saved: .*it hurts.*'
+- takeScreenshot: check-in-hurts-${THEME || 'default'}
 # Where Readiness shows, Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
 - scrollUntilVisible:
     element:

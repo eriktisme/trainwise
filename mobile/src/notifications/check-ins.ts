@@ -18,8 +18,12 @@ export const tellOfCheckIns = (
   readinessShows: boolean
 ): Promise<void> => {
   const checkIn = checkInToday(readCheckIn(db), dayOf(now))
+  const settings = readCoachSettings(db)
+  const held = heldUntil(settings, now)
+  // Quiet hours that end on a later day would bring it once it can no longer be answered.
+  const inTime = held === null || dayOf(held) === checkIn?.day
   const waiting: Notice[] =
-    readinessShows && checkIn !== undefined && isWaiting(checkIn)
+    readinessShows && checkIn !== undefined && isWaiting(checkIn) && inTime
       ? [
           {
             id: checkIn.day,
@@ -29,13 +33,12 @@ export const tellOfCheckIns = (
           },
         ]
       : []
-  const settings = readCoachSettings(db)
   return tell(
     db,
     notifier,
     'check-in',
     waiting,
-    waiting.map(({ id }) => id),
-    { notify: notifies(settings).checkIn, heldUntil: heldUntil(settings, now) }
+    checkIn !== undefined && isWaiting(checkIn) ? [checkIn.day] : [],
+    { notify: notifies(settings).checkIn, heldUntil: held }
   )
 }

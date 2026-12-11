@@ -457,10 +457,11 @@ export const planningCommands = {
           message: 'TrainWise found no change to propose to this plan.',
         }
   },
-  planTestWorkoutToday: async (athlete, { id }) => {
+  planTestWorkoutToday: async (athlete, { id, hardOrLong }) => {
     const outcome = await proposalCases.planTestWorkoutToday(
       proposalPortsFor(athlete),
-      id
+      id,
+      hardOrLong
     )
     return outcome === 'planned'
       ? { status: 'accepted' }

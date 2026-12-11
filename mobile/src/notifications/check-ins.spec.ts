@@ -84,18 +84,21 @@ it('notifies once of a Check-in that waits, opening Home, and takes it away once
 })
 
 it('holds it until quiet hours end, and posts nothing with Check-ins turned off, where Readiness does not show, or when notifying is denied', async () => {
-  const quiet = phone()
-  const db = openDatabase()
-  await update(db, asked, {
-    ...DEFAULT_COACH_SETTINGS,
-    quietHours: true,
-    quietFrom: '22:00',
-    quietUntil: '09:00',
-  })
-  await tellOfCheckIns(db, quiet.notifier, now, true)
-  expect(quiet.posted.map(({ at }) => at)).toEqual([
-    new Date(2026, 11, 11, 9, 0),
-  ])
+  const quietly = async (at: Date) => {
+    const quiet = phone()
+    const db = openDatabase()
+    await update(db, asked, {
+      ...DEFAULT_COACH_SETTINGS,
+      quietHours: true,
+      quietFrom: '22:00',
+      quietUntil: '09:00',
+    })
+    await tellOfCheckIns(db, quiet.notifier, at, true)
+    return quiet.posted.map(({ at: when }) => when)
+  }
+  expect(await quietly(now)).toEqual([new Date(2026, 11, 11, 9, 0)])
+  // Quiet hours ending after the Check-in's day would bring it once it can no longer be answered.
+  expect(await quietly(new Date(2026, 11, 11, 23, 0))).toEqual([])
 
   const hidden = phone()
   const denied = phone('denied')
