@@ -58,6 +58,10 @@ appId: dev.trainwise.app
 - takeScreenshot: check-in-${THEME || 'default'}
 # One tap saves each answer; once every question has one, the card folds to what was said.
 # Each lower answer is brought to the middle first, since one under the tab bar still counts as on screen.
+- scrollUntilVisible:
+    element:
+      id: check-in-energy-worse
+    centerElement: true
 - tapOn:
     id: check-in-energy-worse
 - scrollUntilVisible:
