@@ -175,7 +175,7 @@ function Ending({
         <Icon
           name="clock"
           size={20}
-          line="body"
+          line={20}
           colorClassName="accent-foreground"
         />
         <View className="flex-1 gap-0.5">
@@ -196,7 +196,7 @@ function Ending({
           <Icon
             name={unanswered.icon}
             size={18}
-            line="body"
+            line={20}
             colorClassName="accent-foreground"
           />
           <Text className="flex-1 text-md font-medium">{unanswered.words}</Text>

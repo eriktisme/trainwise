@@ -36,7 +36,7 @@ function Unavailable({
       <Icon
         name={offline ? 'offline' : 'clock'}
         size={20}
-        line="body"
+        line={20}
         colorClassName="accent-muted"
       />
       <View className="flex-1 gap-0.5">

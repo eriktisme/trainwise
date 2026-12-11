@@ -2,7 +2,7 @@ import { useWindowDimensions, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { withUniwind } from 'uniwind'
 
-import { markSize } from './layout'
+import { lineHeight, markSize } from './layout'
 import { firstLineHeight, type TextVariant } from './text'
 
 // Lets `colorClassName`, such as `accent-muted`, set the colour the strokes draw in.
@@ -45,8 +45,11 @@ interface IconProps {
   readonly size: number
   /** The colour, as an accent class such as `accent-muted`. */
   readonly colorClassName: string
-  /** The role of the text beside it, so it centres on that text's first line however many lines follow. */
-  readonly line?: TextVariant
+  /**
+   * The role of the text beside it, or for text set in another size its line
+   * height in points, so it centres on that text's first line however many lines follow.
+   */
+  readonly line?: TextVariant | number
   /** How many times it may grow, when the words beside it stop growing sooner, such as a tab's label. */
   readonly most?: number
 }
@@ -59,8 +62,13 @@ interface IconProps {
 export function Icon({ name, size, colorClassName, line, most }: IconProps) {
   const { fontScale } = useWindowDimensions()
   const side = markSize(size, fontScale, most)
-  const box =
-    line === undefined ? side : Math.max(side, firstLineHeight(line, fontScale))
+  const first =
+    typeof line === 'number'
+      ? lineHeight(line, fontScale)
+      : line === undefined
+        ? 0
+        : firstLineHeight(line, fontScale)
+  const box = Math.max(side, first)
   return (
     <View
       accessibilityElementsHidden
