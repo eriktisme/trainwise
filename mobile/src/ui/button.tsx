@@ -1,16 +1,10 @@
 import { startTransition, useActionState, useRef } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { createGuard } from './guard'
-import { breakable } from './hyphenate'
 import { pressIn, useReduceMotion } from './motion'
+import { holdNames } from './names'
 import { useWaitStage } from './use-wait-stage'
 
 /*
@@ -63,7 +57,6 @@ export function Button({
   testID,
 }: ButtonProps) {
   const style = VARIANTS[variant]
-  const { fontScale } = useWindowDimensions()
   const still = useReduceMotion()
   // Kept outside render state, so a second tap before the next render is ignored too.
   const guard = useRef(createGuard())
@@ -100,7 +93,7 @@ export function Button({
             <Text
               className={`font-sans ${style.label} ${working ? 'opacity-0' : ''}`}
             >
-              {breakable(label, fontScale)}
+              {holdNames(label)}
             </Text>
             {working ? (
               <View className="absolute inset-0 items-center justify-center">

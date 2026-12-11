@@ -1,11 +1,10 @@
 import {
   Text as NativeText,
   type TextProps as NativeTextProps,
-  useWindowDimensions,
 } from 'react-native'
 
-import { breakable } from './hyphenate'
 import { lineHeight } from './layout'
+import { holdNames } from './names'
 
 /*
  * The text roles a screen is written in. React Native has no default font,
@@ -87,14 +86,13 @@ export function Text({
   children,
   ...props
 }: TextProps) {
-  const { fontScale } = useWindowDimensions()
   const isHeader = variant === 'title' || variant === 'heading'
   const words = typeof children === 'string' ? children : undefined
-  const shown = words === undefined ? children : breakable(words, fontScale)
+  const shown = words === undefined ? children : holdNames(words)
   return (
     <NativeText
       accessibilityRole={isHeader ? 'header' : undefined}
-      // VoiceOver and Maestro read the words as written, without soft hyphens.
+      // VoiceOver and Maestro read the words as written, without word joiners.
       accessibilityLabel={shown === words ? undefined : words}
       maxFontSizeMultiplier={MAX_SCALE[variant]}
       {...props}
