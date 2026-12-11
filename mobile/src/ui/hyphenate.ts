@@ -5,11 +5,14 @@ import { stacks } from './layout'
 // Words of up to eight letters fit a line even at the largest text size, so they never break.
 const SHORTEST_BROKEN = 9
 
-const SOFT_HYPHEN = '­'
-const WORD_JOINER = '⁠'
+const WORD_JOINER = '\u2060'
 
-// A name with a dot or an @ between letters, such as Intervals.icu or an email address.
-const ADDRESS = /\S*\p{L}[.@]\p{L}\S*/gu
+// A name of words joined by dots, such as Intervals.icu: never an abbreviation, part of a web or email address, or the full stop after it.
+const NAME =
+  /(?<![\p{L}\p{M}\p{N}.@/])\p{L}[\p{L}\p{M}\p{N}]*(?:\.[\p{L}\p{M}\p{N}]{2,})+(?![\p{L}\p{M}\p{N}@/]|\.[\p{L}\p{N}])/gu
+
+// Between two characters of a name, but never before an accent written apart from its letter.
+const BETWEEN = /(?<=[\p{L}\p{M}\p{N}.])(?=[\p{L}\p{N}.])/gu
 
 /**
  * Words as iOS may break them at this text size. At the accessibility sizes
@@ -19,10 +22,9 @@ const ADDRESS = /\S*\p{L}[.@]\p{L}\S*/gu
  * on its own too, and would show "Interval-" above "s.icu", so word joiners
  * hold it together at every size.
  */
-export const breakable = (text: string, fontScale: number): string =>
-  (stacks(fontScale)
-    ? hyphenateSync(text, { minWordLength: SHORTEST_BROKEN })
-    : text
-  ).replace(ADDRESS, (name) =>
-    name.replaceAll(SOFT_HYPHEN, '').replace(/(.)(?=.)/gu, `$1${WORD_JOINER}`)
-  )
+export const breakable = (text: string, fontScale: number): string => {
+  const held = text.replace(NAME, (name) => name.replace(BETWEEN, WORD_JOINER))
+  return stacks(fontScale)
+    ? hyphenateSync(held, { minWordLength: SHORTEST_BROKEN })
+    : held
+}

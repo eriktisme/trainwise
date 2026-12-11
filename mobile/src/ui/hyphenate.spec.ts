@@ -27,12 +27,33 @@ describe('breakable', () => {
     expect(breakable(ADVICE, DEFAULT)).toBe(ADVICE)
   })
 
+  const HELD = 'Intervals.icu'.split('').join(WORD_JOINER)
+
   it('holds a name such as Intervals.icu together at any size', () => {
-    const held = 'Intervals.icu'.split('').join(WORD_JOINER)
     for (const fontScale of [DEFAULT, LARGEST]) {
       expect(breakable('Synced from Intervals.icu daily', fontScale)).toBe(
-        `Synced from ${held} daily`
+        `Synced from ${HELD} daily`
       )
     }
+  })
+
+  it('leaves the full stop after a name free to end the sentence', () => {
+    expect(breakable('These come from Intervals.icu.', DEFAULT)).toBe(
+      `These come from ${HELD}.`
+    )
+  })
+
+  it('leaves a web or email address free to break, as held whole it would be cut off', () => {
+    const addresses =
+      'Open intervals.icu/settings or write to help@intervals.icu'
+    expect(breakable(addresses, DEFAULT)).toBe(addresses)
+  })
+
+  it('never puts a joiner inside a letter written with its accent apart', () => {
+    const held = breakable('Synced from Cafe\u0301s.icu daily', DEFAULT)
+    expect(held).not.toContain(`e${WORD_JOINER}\u0301`)
+    expect(held.replaceAll(WORD_JOINER, '')).toBe(
+      'Synced from Cafe\u0301s.icu daily'
+    )
   })
 })
