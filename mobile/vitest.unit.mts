@@ -17,6 +17,7 @@ export default defineConfig({
   test: {
     ...unitConfig.test,
     include: ['src/**/*.spec.ts'],
+    setupFiles: ['./vitest.hermes.ts'],
     passWithNoTests: true,
   },
 })

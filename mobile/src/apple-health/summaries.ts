@@ -118,18 +118,18 @@ const groupBy = <T>(items: readonly T[], key: (item: T) => string) => {
 
 /** One source's stretches as nights: overlapping stretches merged, and those close together kept as one night. */
 const nightsOf = (spans: readonly Span[]): Night[] => {
-  const merged = spans
-    .filter(({ start, end }) => end > start)
-    .toSorted((a, b) => a.start.getTime() - b.start.getTime())
-    .reduce<Span[]>((all, span) => {
-      const last = all.at(-1)
-      return last !== undefined && span.start <= last.end
-        ? [
-            ...all.slice(0, -1),
-            { ...last, end: span.end > last.end ? span.end : last.end },
-          ]
-        : [...all, span]
-    }, [])
+  // Hermes has no toSorted, so a copy is sorted in place.
+  const ordered = spans.filter(({ start, end }) => end > start)
+  ordered.sort((a, b) => a.start.getTime() - b.start.getTime())
+  const merged = ordered.reduce<Span[]>((all, span) => {
+    const last = all.at(-1)
+    return last !== undefined && span.start <= last.end
+      ? [
+          ...all.slice(0, -1),
+          { ...last, end: span.end > last.end ? span.end : last.end },
+        ]
+      : [...all, span]
+  }, [])
   const groups = merged.reduce<Span[][]>((all, span) => {
     const last = all.at(-1)
     const previous = last?.at(-1)
@@ -253,11 +253,14 @@ export const summarise = (
     value,
   }))
 
-  return [...sleep, ...resting, ...hrv].toSorted((a, b) =>
+  // Hermes has no toSorted, so a copy is sorted in place.
+  const all = [...sleep, ...resting, ...hrv]
+  all.sort((a, b) =>
     a.day === b.day
       ? a.measure.localeCompare(b.measure)
       : a.day < b.day
         ? -1
         : 1
   )
+  return all
 }

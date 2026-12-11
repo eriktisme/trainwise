@@ -76,9 +76,11 @@ export const saveSummaries = (
   { newId, now }: { readonly newId: () => string; readonly now: Date }
 ): number => {
   const has = known(db)
-  const changed = summaries
-    .filter((summary) => has.get(keyOf(summary)) !== summary.value)
-    .toSorted((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
+  // Hermes has no toSorted, so a copy is sorted in place.
+  const changed = summaries.filter(
+    (summary) => has.get(keyOf(summary)) !== summary.value
+  )
+  changed.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
   if (changed.length === 0) return 0
   db.transaction((tx) => {
     for (let at = 0; at < changed.length; at += WELLNESS_BATCH_LIMIT)

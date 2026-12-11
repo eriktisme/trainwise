@@ -60,11 +60,9 @@ describe('the goal event form', () => {
   })
 
   it('asks for every field an empty form leaves out', () => {
-    expect(Object.keys(problemsOf(EMPTY_INPUT)).toSorted()).toEqual([
-      'date',
-      'distance',
-      'name',
-    ])
+    expect(new Set(Object.keys(problemsOf(EMPTY_INPUT)))).toEqual(
+      new Set(['date', 'distance', 'name'])
+    )
   })
 
   it.each([
