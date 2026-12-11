@@ -649,3 +649,166 @@ rising
   2027-01-01 ready | sleep 7.0h within 6.7h..8.7h, rhr 53 within 49..53, hrv 60 within 53..71.4, form -2.5 within -7.2..2.4
   2027-01-02 ready | sleep 8.7h above 6.7h..8.7h, rhr 50 within 49..53, hrv 56 within 53..71.4, form 3.2 above -7.2..2.4
   2027-01-03 ready | sleep 7.4h within 6.7h..8.7h, rhr 52 within 49..53, hrv 58 within 53..70.2, form -4.6 within -7.2..2.6
+
+two-sources
+  2026-07-27 not judged | sleep 6.4h needs 14 more days [intervals.icu] disagrees apple health 4.9h, rhr 48 needs 14 more days [intervals.icu], hrv 72 needs 14 more days [intervals.icu], form missing | too-little-to-judge
+  2026-07-28 not judged | sleep 8.5h needs 13 more days [intervals.icu], rhr 45 needs 13 more days [intervals.icu], hrv 78 needs 13 more days [intervals.icu], form missing | too-little-to-judge
+  2026-07-29 not judged | sleep 6.2h needs 12 more days [intervals.icu], rhr 49 needs 12 more days [intervals.icu], hrv 69 needs 12 more days [intervals.icu], form -7.7 needs 14 more days | too-little-to-judge
+  2026-07-30 not judged | sleep 6.0h needs 11 more days [apple health], rhr 49 needs 11 more days [apple health], hrv 99 needs 11 more days [apple health], form -9.9 needs 13 more days | too-little-to-judge
+  2026-07-31 not judged | sleep 5.2h needs 11 more days [intervals.icu], rhr 47 needs 11 more days [intervals.icu], hrv 81 needs 11 more days [intervals.icu], form -15.2 needs 12 more days | too-little-to-judge
+  2026-08-01 not judged | sleep 7.5h needs 10 more days [intervals.icu], rhr 45 needs 10 more days [intervals.icu], hrv 79 needs 10 more days [intervals.icu], form -16.7 needs 11 more days | too-little-to-judge
+  2026-08-02 not judged | sleep 9.2h needs 9 more days [intervals.icu], rhr 51 needs 9 more days [intervals.icu], hrv 52 needs 9 more days [intervals.icu], form -24.5 needs 10 more days | too-little-to-judge
+  2026-08-03 not judged | sleep 7.2h needs 8 more days [intervals.icu], rhr 44 needs 8 more days [intervals.icu], hrv 86 needs 8 more days [intervals.icu], form -26.5 needs 9 more days | too-little-to-judge
+  2026-08-04 not judged | sleep 7.1h needs 7 more days [intervals.icu], rhr 45 needs 7 more days [intervals.icu], hrv 76 needs 7 more days [intervals.icu], form -22.2 needs 8 more days | too-little-to-judge
+  2026-08-05 not judged | sleep 6.9h needs 6 more days [intervals.icu], rhr 50 needs 6 more days [intervals.icu], hrv 55 needs 6 more days [intervals.icu], form -25.4 needs 7 more days | too-little-to-judge
+  2026-08-06 not judged | sleep 6.9h needs 4 more days [apple health], rhr 49 needs 4 more days [apple health], hrv 98 needs 4 more days [apple health], form -24.5 needs 6 more days | too-little-to-judge
+  2026-08-07 not judged | sleep 8.2h needs 5 more days [intervals.icu] disagrees apple health 6.7h, rhr 49 needs 5 more days [intervals.icu], hrv 72 needs 5 more days [intervals.icu], form -27.2 needs 5 more days | too-little-to-judge
+  2026-08-08 not judged | sleep 8.8h needs 4 more days [intervals.icu], rhr 46 needs 4 more days [intervals.icu], hrv 67 needs 4 more days [intervals.icu], form -26 needs 4 more days | too-little-to-judge
+  2026-08-09 not judged | sleep 6.2h needs 3 more days [intervals.icu], rhr 50 needs 3 more days [intervals.icu], hrv 68 needs 3 more days [intervals.icu], form -31.8 needs 3 more days | too-little-to-judge
+  2026-08-10 not judged | sleep 8.0h needs 2 more days [intervals.icu], rhr 44 needs 2 more days [intervals.icu], hrv 76 needs 2 more days [intervals.icu], form -31.7 needs 2 more days | too-little-to-judge
+  2026-08-11 not judged | sleep 7.8h needs 1 more days [intervals.icu], rhr 44 needs 1 more days [intervals.icu], hrv 78 needs 1 more days [intervals.icu], form -25.9 needs 1 more days | too-little-to-judge
+  2026-08-12 ready | sleep 5.8h below 6.2h..8.7h [intervals.icu], rhr 48 within 44..50 [intervals.icu], hrv 64 within 58.6..80.4 [intervals.icu], form -28.3 within -30.3..-11.5 | off(sleep)
+  2026-08-13 ready | sleep 6.3h within 5.0h..7.8h [apple health], rhr 48 within 48..54 [apple health], hrv 91 within 78.6..103.8 [apple health], form -26.5 within -30.3..-12
+  2026-08-14 ready | sleep 6.3h within 5.0h..7.7h from 2026-08-13 [apple health], rhr 46 within 44..50 [intervals.icu], hrv 91 within 79.7..103.6 from 2026-08-13 [apple health], form -28.4 within -30..-12.5
+  2026-08-15 ready | sleep 8.1h within 6.0h..8.7h [intervals.icu], rhr 45 within 44..50 [intervals.icu], hrv 80 within 58.6..80.2 [intervals.icu], form -26.3 within -29.7..-13.1
+  2026-08-16 ready | sleep 8.8h above 6.0h..8.6h [intervals.icu], rhr 48 within 44..50 [intervals.icu], hrv 67 within 59.5..80.5 [intervals.icu], form -31.4 below -29.4..-13.6 | off(form)
+  2026-08-17 ready | sleep 8.1h within 6.1h..8.8h [intervals.icu], rhr 43 below 44..50 [intervals.icu], hrv 94 above 60.4..80.4 [intervals.icu], form -31 within -31.5..-14.1
+  2026-08-18 ready | sleep 7.8h within 6.1h..8.8h [intervals.icu] disagrees apple health 6.3h, rhr 47 within 44..50 [intervals.icu], hrv 65 within 61.3..82.5 [intervals.icu], form -24.7 within -31.4..-14.7
+  2026-08-19 ready | sleep 8.0h within 6.1h..8.8h [intervals.icu], rhr 46 within 44..50 [intervals.icu], hrv 66 within 62.2..82 [intervals.icu], form -26.3 within -31.4..-15.2
+  2026-08-20 ready | sleep 6.9h within 5.1h..7.9h [apple health], rhr 50 within 48..53.7 [apple health], hrv 105 above 83.4..104.8 [apple health], form -24.2 within -31.4..-15.3
+  2026-08-21 ready | sleep 8.0h within 6.2h..8.8h [intervals.icu], rhr 48 within 44..50 [intervals.icu], hrv 63 below 63.1..81.5 [intervals.icu], form -26 within -31.3..-15.5 | off(hrv)
+  2026-08-22 ready | sleep 8.1h within 6.2h..8.8h [intervals.icu], rhr 46 within 44..49.9 [intervals.icu], hrv 73 within 63..81 [intervals.icu], form -24.1 within -31.3..-15.7
+  2026-08-23 ready | sleep 7.1h within 6.2h..8.7h [intervals.icu], rhr 47 within 44..49.8 [intervals.icu], hrv 72 within 63.1..80.9 [intervals.icu], form -29.1 within -31.2..-15.8
+  2026-08-24 ready | sleep 7.2h within 6.2h..8.7h [intervals.icu], rhr 46 within 44..49.7 [intervals.icu], hrv 66 within 63.2..80.8 [intervals.icu], form -28.7 within -31.2..-15.9
+  2026-08-25 ready | sleep 7.7h within 6.2h..8.7h [intervals.icu], rhr 49 within 44..49.6 [intervals.icu], hrv 71 within 63.3..80.7 [intervals.icu], form -22.2 within -31.2..-16.1
+  2026-08-26 ready | sleep 8.2h within 6.2h..8.7h [intervals.icu], rhr 47 within 44..49.5 [intervals.icu], hrv 63 below 63.4..80.6 [intervals.icu], form -23.6 within -31.1..-16.2 | off(hrv)
+  2026-08-27 ready | sleep 6.1h within 5.3h..7.7h [apple health], rhr 48 within 48..53 [apple health], hrv 88 within 82..105 [apple health], form -21.4 within -31.1..-16.4
+  2026-08-28 ready | sleep 6.9h within 6.2h..8.6h [intervals.icu], rhr 47 within 44..49.4 [intervals.icu], hrv 64 within 63..80.5 [intervals.icu], form -23.5 within -31..-16.5
+  2026-08-29 go-easier | sleep 4.4h below 6.2h..8.6h [intervals.icu] disagrees apple health 2.9h, rhr 49 within 44..49.3 [intervals.icu], hrv 57 below 63..80.4 [intervals.icu], form -21.5 within -31..-16.7 | far-off(sleep) off(hrv)
+  2026-08-30 ready | sleep 8.8h above 6.1h..8.6h [intervals.icu], rhr 47 within 44..49.2 [intervals.icu], hrv 73 within 61.2..80.3 [intervals.icu], form -26.5 within -30.8..-17.2
+  2026-08-31 ready | sleep 7.3h within 6.1h..8.8h [intervals.icu], rhr 45 within 44..49.1 [intervals.icu], hrv 71 within 61.8..80.2 [intervals.icu], form -25.9 within -30.6..-17.6
+  2026-09-01 ready | sleep 7.2h within 6.2h..8.8h [intervals.icu], rhr 45 within 44..49 [intervals.icu], hrv 69 within 62.4..80.1 [intervals.icu], form -19.3 within -30.4..-18.1
+  2026-09-02 ready | sleep 6.5h within 6.2h..8.8h [intervals.icu], rhr 46 within 44.1..49 [intervals.icu], hrv 71 within 63..80 [intervals.icu], form -20.6 within -30.2..-17.7
+  2026-09-03 not judged | sleep 6.5h within 6.2h..8.7h from 2026-09-02 [intervals.icu], rhr 46 within 44.2..49 from 2026-09-02 [intervals.icu], hrv 71 within 63..79.9 from 2026-09-02 [intervals.icu], form -18.3 within -30..-18 | too-little-to-judge
+  2026-09-04 not judged | sleep 6.5h within 6.2h..8.7h from 2026-09-02 [intervals.icu], rhr 46 within 44.2..49 from 2026-09-02 [intervals.icu], hrv 71 within 63..79.9 from 2026-09-02 [intervals.icu], form -20.3 within -29.9..-17.7 | too-little-to-judge
+  2026-09-05 not judged | sleep 6.5h within 6.2h..8.7h from 2026-09-02 [intervals.icu], rhr 46 within 44.2..49 from 2026-09-02 [intervals.icu], hrv 71 within 63..79.9 from 2026-09-02 [intervals.icu], form -17.9 within -29.7..-17.8 | too-little-to-judge
+  2026-09-06 not judged | sleep 6.5h within 6.2h..8.7h from 2026-09-02 [intervals.icu], rhr 46 within 44.2..49 from 2026-09-02 [intervals.icu], hrv 71 within 63..79.9 from 2026-09-02 [intervals.icu], form -22.5 within -29.5..-17.7 | too-little-to-judge
+  2026-09-07 ready | sleep 6.9h within 5.2h..7.8h [apple health], rhr 51 within 48..53 [apple health], hrv 92 within 82..104.4 [apple health], form -22.2 within -29.3..-17.8
+  2026-09-08 ready | sleep 7.2h within 6.2h..8.8h [intervals.icu], rhr 46 within 44.1..49 [intervals.icu], hrv 64 within 63..80 [intervals.icu], form -15.8 above -29.1..-17.9
+  2026-09-09 ready | sleep 7.1h within 6.2h..8.8h [intervals.icu], rhr 49 within 44.1..49 [intervals.icu], hrv 64 within 63..80 [intervals.icu], form -18.5 within -29.1..-16.8
+  2026-09-10 ready | sleep 6.2h below 6.2h..8.8h [intervals.icu], rhr 47 within 44.1..49 [intervals.icu], hrv 66 within 63..80 [intervals.icu], form -16.2 above -29.1..-17.9 | off(sleep)
+  2026-09-11 ready | sleep 7.0h within 6.2h..8.7h [intervals.icu], rhr 49 within 44.2..49 [intervals.icu], hrv 73 within 63..79.9 [intervals.icu], form -18.4 within -29.1..-17.9
+  2026-09-12 ready | sleep 6.0h below 6.3h..8.7h [intervals.icu], rhr 45 within 44.2..49 [intervals.icu], hrv 67 within 63..78.9 [intervals.icu], form -16.3 above -29.1..-18.3 | off(sleep)
+  2026-09-13 ready | sleep 7.3h within 6.2h..8.7h [intervals.icu] disagrees apple health 5.8h, rhr 46 within 44.2..49 [intervals.icu], hrv 69 within 63..77.8 [intervals.icu], form -21.5 within -29.1..-18.3
+  2026-09-14 ready | sleep 6.0h within 5.4h..7.3h [apple health], rhr 51 within 48..53 [apple health], hrv 73 below 82.6..102.2 [apple health], form -21 within -29.1..-18.3 | off(hrv)
+  2026-09-15 ready | sleep 7.2h within 6.2h..8.2h [intervals.icu], rhr 46 within 45..49 [intervals.icu], hrv 74 within 63..76 [intervals.icu], form -14.3 above -29.1..-18.3
+  2026-09-16 go-easier | sleep 7.8h within 6.2h..8.2h [intervals.icu], rhr 50 above 45..49 [intervals.icu], hrv 59 below 63..76 [intervals.icu], form -16.8 above -29.1..-17.9 | off(resting-heart-rate) off(hrv)
+  2026-09-17 ready | sleep 6.4h within 6.2h..8.2h [intervals.icu], rhr 48 within 45..49 [intervals.icu], hrv 58 below 63..76 [intervals.icu], form -14 above -29.1..-16.9 | off(hrv)
+  2026-09-18 ready | sleep 7.2h within 6.2h..8.2h [intervals.icu], rhr 47 within 45..49 [intervals.icu], hrv 66 within 63..75.8 [intervals.icu], form -16.3 within -29.1..-16.3
+  2026-09-19 ready | sleep 7.2h within 6.2h..8.2h [intervals.icu], rhr 44 below 45..49 [intervals.icu], hrv 69 within 63..75.8 [intervals.icu], form -14 above -29.1..-16.3
+  2026-09-20 ready | sleep 8.3h above 6.2h..8.1h [intervals.icu], rhr 46 within 44.2..49 [intervals.icu], hrv 63 within 63..75.8 [intervals.icu], form -18.8 within -29.1..-16.2
+  2026-09-21 ready | sleep 6.8h within 5.5h..7.3h [apple health], rhr 48 within 48..53 [apple health], hrv 100 above 80..99.8 [apple health], form -18.9 within -28.7..-16.2
+  2026-09-22 ready | sleep 7.7h within 6.2h..8.2h [intervals.icu], rhr 47 within 45..49 [intervals.icu], hrv 70 within 63..74 [intervals.icu], form -12.2 above -28.4..-16.2
+  2026-09-23 go-easier | sleep 7.8h within 6.2h..8.2h [intervals.icu], rhr 48 within 45..49 [intervals.icu], hrv 57 below 63..73 [intervals.icu], form -13.4 above -28.4..-15.8 | far-off(hrv)
+  2026-09-24 ready | sleep 7.0h within 6.4h..8.2h [intervals.icu] disagrees apple health 5.5h, rhr 46 within 45..49 [intervals.icu], hrv 80 above 59..73 [intervals.icu], form -11 above -28.2..-14.4
+  2026-09-25 ready | sleep 6.3h below 6.4h..8.2h [intervals.icu], rhr 46 within 45..49 [intervals.icu], hrv 80 above 59.4..73.9 [intervals.icu], form -12.1 above -28.2..-14 | off(sleep)
+  2026-09-26 ready | sleep 7.7h within 6.3h..8.2h [intervals.icu], rhr 45 within 45..49 [intervals.icu], hrv 89 above 59.8..78.8 [intervals.icu], form -10.2 above -26.5..-14
+  2026-09-27 go-easier | sleep 9.3h above 6.3h..8.2h [intervals.icu], rhr 51 above 45..49 [intervals.icu], hrv 52 below 59.8..78.8 [intervals.icu], form -15.7 within -26.5..-13.5 | off(resting-heart-rate) off(hrv)
+  2026-09-28 ready | sleep 6.3h within 5.5h..7.3h [apple health], rhr 49 within 48.7..53 [apple health], hrv 92 within 74.7..104 [apple health], form -15 within -26.3..-13.5
+  2026-09-29 ready | sleep 4.3h below 6.3h..8.2h [intervals.icu], rhr 45 within 45..49 [intervals.icu], hrv 86 above 58.1..73.9 [intervals.icu], form -8.6 above -26..-13.5 | far-off(sleep)
+  2026-09-30 ready | sleep 6.5h within 6.2h..8.2h [intervals.icu], rhr 47 within 45..49 [intervals.icu], hrv 69 within 58.1..79.4 [intervals.icu], form -11.2 above -26..-12.3
+  2026-10-01 ready | sleep 6.4h within 6.2h..8.2h [intervals.icu], rhr 46 within 45..49 [intervals.icu], hrv 77 within 58.1..79.4 [intervals.icu], form -8.6 above -25.7..-12.1
+  2026-10-02 ready | sleep 7.3h within 6.2h..8.2h [intervals.icu], rhr 46 within 45..49 [intervals.icu], hrv 73 within 58.2..79.4 [intervals.icu], form -11.1 above -25.7..-11.3
+  2026-10-03 ready | sleep 8.5h above 6.2h..8.2h [intervals.icu], rhr 45 within 45..49 [intervals.icu], hrv 67 within 58.2..79.4 [intervals.icu], form -9.2 above -24..-11.1
+  2026-10-04 ready | sleep 8.5h above 6.2h..8.2h from 2026-10-03 [intervals.icu], rhr 49 within 45..49 [intervals.icu], hrv 67 within 58.2..79.4 from 2026-10-03 [intervals.icu], form -15.5 within -23.6..-11
+  2026-10-05 ready | sleep 5.5h within 5.4h..7.4h [apple health], rhr 49 within 49..53 [apple health], hrv 112 above 74.6..101.6 [apple health], form -15.3 within -23.4..-11
+  2026-10-06 ready | sleep 7.0h within 6.2h..8.3h [intervals.icu], rhr 49 within 45..49 [intervals.icu], hrv 74 within 58..80 [intervals.icu], form -8.6 above -22.5..-11
+  2026-10-07 ready | sleep 7.4h within 6.2h..8.3h [intervals.icu], rhr 49 within 45..49 [intervals.icu], hrv 73 within 58..80 [intervals.icu], form -11.5 within -22.5..-10.3
+  2026-10-08 ready | sleep 6.4h within 6.2h..8.3h [intervals.icu], rhr 49 within 45..49 [intervals.icu], hrv 72 within 58..80 [intervals.icu], form -9 above -22.1..-10.3
+  2026-10-09 ready | sleep 7.6h within 6.2h..8.2h [intervals.icu], rhr 47 within 45..49 [intervals.icu], hrv 73 within 58.1..79.7 [intervals.icu], form -12.1 within -22.1..-9.3
+  2026-10-10 ready | sleep 8.3h above 6.2h..8.2h [intervals.icu], rhr 45 within 45..49 [intervals.icu], hrv 81 above 58.1..79.7 [intervals.icu], form -10.2 within -21.5..-9.3
+  2026-10-11 go-easier | sleep 7.4h within 6.3h..8.3h [intervals.icu], rhr 54 above 45..49 [intervals.icu], hrv 54 below 59.4..80 [intervals.icu], form -16.2 within -21.4..-9.3 | far-off(resting-heart-rate) off(hrv)
+  2026-10-12 ready | sleep 5.2h below 5.5h..7.1h [apple health], rhr 50 within 49..53 [apple health], hrv 95 within 74.6..104.4 [apple health], form -16 within -21..-9.3 | off(sleep)
+  2026-10-13 ready | sleep 7.1h within 6.3h..8.3h [intervals.icu], rhr 47 within 45..49 [intervals.icu], hrv 61 within 58..80 [intervals.icu], form -9 above -20.6..-9.3
+  2026-10-14 ready | sleep 7.1h within 6.3h..8.3h [intervals.icu], rhr 49 within 45..49 [intervals.icu], hrv 51 below 58..80 [intervals.icu], form -9.9 within -20.6..-9 | off(hrv)
+  2026-10-15 ready | sleep 8.0h within 6.3h..8.3h [intervals.icu], rhr 46 within 45..49 [intervals.icu], hrv 68 within 57..80 [intervals.icu], form -7.4 above -20.2..-9
+  2026-10-16 go-easier | sleep 6.7h within 6.3h..8.2h [intervals.icu] disagrees apple health 5.2h, rhr 50 above 45..49 [intervals.icu], hrv 57 below 57.1..80 [intervals.icu], form -8.7 above -20.2..-9 | off(resting-heart-rate) off(hrv)
+  2026-10-17 go-easier | sleep 8.2h above 6.3h..8.2h [intervals.icu], rhr 54 above 45..49.7 [intervals.icu], hrv 54 below 57..80 [intervals.icu], form -6.3 above -18.9..-8.7 | far-off(resting-heart-rate) off(hrv)
+  2026-10-18 go-easier | sleep 8.3h above 6.3h..8.2h [intervals.icu], rhr 56 above 45..50 [intervals.icu], hrv 44 below 54.9..80 [intervals.icu], form -11 within -18.9..-8.6 | far-off(resting-heart-rate) off(hrv)
+  2026-10-19 easy-only | sleep 7.0h within 5.4h..7.4h [apple health], rhr 59 above 49..54 [apple health], hrv 60 below 70..104 [apple health], form -10.2 within -18.8..-8.6 | far-off(resting-heart-rate) held-off(resting-heart-rate) off(hrv) rest-if-unwell
+  2026-10-20 easy-only | sleep 7.1h within 5.4h..7.4h [apple health], rhr 57 above 49..54.9 [apple health], hrv 59 below 70..104 [apple health], form -3.9 above -18.5..-8.6 | off(resting-heart-rate) held-off(resting-heart-rate) off(hrv) held-off(hrv) rest-if-unwell
+  2026-10-21 ready | sleep 5.4h within 5.4h..7.4h [apple health], rhr 56 within 49..56.8 [apple health], hrv 72 within 68..104 [apple health], form 1.5 above -18.5..-8.6
+  2026-10-22 go-easier | sleep 6.6h within 5.4h..7.4h [apple health], rhr 58 above 49..56.9 [apple health], hrv 59 below 68..104 [apple health], form 6.1 above -18.2..-8.6 | off(resting-heart-rate) off(hrv)
+  2026-10-23 go-easier | sleep 6.4h within 5.4h..7.4h [apple health], rhr 58 above 49..57.9 [apple health], hrv 55 below 66..104 [apple health], form 9.9 above -18.2..-7.5 | off(resting-heart-rate) off(hrv)
+  2026-10-24 ready | sleep 7.5h above 5.4h..7.4h [apple health], rhr 56 within 49..58 [apple health], hrv 79 within 60..104 [apple health], form 13.2 above -16.7..-6.4
+  2026-10-25 ready | sleep 8.6h above 5.5h..7.5h [apple health], rhr 55 within 49..58 [apple health], hrv 72 within 60..104 [apple health], form 15.9 above -16.7..-4.1
+  2026-10-26 ready | sleep 6.6h within 5.5h..7.5h [apple health], rhr 57 within 49..58 [apple health], hrv 68 within 60..104 [apple health], form 18.1 above -16.3..1
+  2026-10-27 ready | sleep 5.2h below 5.5h..7.5h [apple health], rhr 55 within 49..58 [apple health], hrv 73 within 60..104 [apple health], form 19.9 above -16.2..5.6 | off(sleep)
+  2026-10-28 ready | sleep 6.6h within 5.4h..7.5h [apple health], rhr 53 within 49..58 [apple health], hrv 70 within 60..104 [apple health], form 21.4 above -16.2..9.5
+  2026-10-29 ready | sleep 6.6h within 6.4h..8.3h [intervals.icu], rhr 50 within 45..51.9 [intervals.icu], hrv 70 within 53.2..80.4 [intervals.icu], form 22.6 above -16..12.9
+  2026-10-30 ready | sleep 8.0h within 6.4h..8.3h [intervals.icu], rhr 49 within 45..51.9 [intervals.icu], hrv 68 within 53.2..80.4 [intervals.icu], form 23.5 above -16..15.6
+  2026-10-31 ready | sleep 8.2h within 6.4h..8.3h [intervals.icu], rhr 47 within 45..51.9 [intervals.icu], hrv 67 within 53.2..80.4 [intervals.icu], form 24.3 above -15.7..17.9
+  2026-11-01 ready | sleep 6.8h within 6.4h..8.3h [intervals.icu], rhr 50 within 45..51.9 [intervals.icu], hrv 55 within 53.2..80.4 [intervals.icu], form 24.8 above -15.7..19.7
+  2026-11-02 ready | sleep 8.0h above 5.4h..7.5h [apple health], rhr 49 within 49..58 [apple health], hrv 85 within 60..104 [apple health], form 25.2 above -15.5..21.2
+  2026-11-03 ready | sleep 4.5h below 6.4h..8.3h [intervals.icu], rhr 46 within 45..51.9 [intervals.icu], hrv 84 above 53.2..80.4 [intervals.icu], form 25.4 above -15.3..22.5 | far-off(sleep)
+  2026-11-04 ready | sleep 7.5h within 6.3h..8.3h [intervals.icu], rhr 46 within 45..51.9 [intervals.icu], hrv 71 within 53.2..82.2 [intervals.icu], form 17.8 within -15.3..23.4
+  2026-11-05 ready | sleep 8.3h within 6.3h..8.3h [intervals.icu], rhr 44 below 45..51.9 [intervals.icu], hrv 78 within 53.2..82.2 [intervals.icu], form 15.5 within -15.3..23.4
+  2026-11-06 ready | sleep 4.1h below 6.3h..8.3h [intervals.icu], rhr 47 within 45..51.9 [intervals.icu], hrv 64 within 53.2..82.2 [intervals.icu], form 9.7 within -15.3..23.4 | far-off(sleep)
+  2026-11-07 ready | sleep 8.8h above 5.6h..8.3h [intervals.icu] disagrees apple health 7.3h, rhr 43 below 45..51.9 [intervals.icu], hrv 82 within 53.2..82.2 [intervals.icu], form 8.4 within -15.3..23.4
+  2026-11-08 ready | sleep 8.1h within 5.6h..8.4h [intervals.icu], rhr 47 within 45..51.9 [intervals.icu], hrv 73 within 53.2..81.4 [intervals.icu], form 0.5 within -15.3..23.4
+  2026-11-09 ready | sleep 6.7h within 5.2h..7.5h [apple health], rhr 50 within 49..58 [apple health], hrv 91 within 60..105 [apple health], form -2 within -14.7..23.4
+  2026-11-10 ready | sleep 8.2h within 5.6h..8.3h [intervals.icu], rhr 42 below 45..51.2 [intervals.icu], hrv 85 above 54..81.4 [intervals.icu], form 2.2 within -12..23.4
+  2026-11-11 ready | sleep 6.7h within 6.4h..8.3h [intervals.icu], rhr 46 within 44.7..51.2 [intervals.icu], hrv 67 within 54..81.4 [intervals.icu], form -3.5 within -12..23.4
+  2026-11-12 ready | sleep 8.2h within 6.4h..8.3h [intervals.icu], rhr 47 within 44.7..51.2 [intervals.icu], hrv 74 within 54..81.4 [intervals.icu], form -2.5 within -12..23.4
+  2026-11-13 ready | sleep 6.4h below 6.5h..8.3h [intervals.icu], rhr 47 within 44.7..51.2 [intervals.icu], hrv 65 within 54..81.4 [intervals.icu], form -7.4 within -12..23.4 | off(sleep)
+  2026-11-14 ready | sleep 5.6h below 6.4h..8.3h [intervals.icu], rhr 48 within 44.7..51.2 [intervals.icu], hrv 61 within 54..81.4 [intervals.icu], form -6.9 within -12..23.4 | off(sleep)
+  2026-11-15 ready | sleep 8.0h within 6.1h..8.3h [intervals.icu], rhr 48 within 44.7..51.2 [intervals.icu], hrv 57 within 54..81.4 [intervals.icu], form -14.6 below -12..23.4 | off(form)
+  2026-11-16 ready | sleep 6.8h within 5.2h..7.5h [apple health], rhr 50 within 49..58 [apple health], hrv 77 within 60.6..104.6 [apple health], form -16.3 below -12..23.4 | off(form)
+  2026-11-17 ready | sleep 8.0h within 6.1h..8.3h [intervals.icu], rhr 47 within 44.7..51.2 [intervals.icu], hrv 68 within 54..81.3 [intervals.icu], form -9.8 within -12..23.4
+  2026-11-18 ready | sleep 7.7h within 6.1h..8.3h [intervals.icu] disagrees apple health 6.2h, rhr 50 within 44.7..51.2 [intervals.icu], hrv 60 within 54..81.3 [intervals.icu], form -13.7 below -12..23.4 | off(form)
+  2026-11-19 ready | sleep 7.1h within 6.1h..8.3h [intervals.icu], rhr 46 within 44.7..51.2 [intervals.icu], hrv 59 within 54..81.3 [intervals.icu], form -11 within -13.5..23.4
+  2026-11-20 ready | sleep 8.2h within 6.2h..8.3h [intervals.icu], rhr 46 within 44.7..51.2 [intervals.icu], hrv 73 within 54..81.3 [intervals.icu], form -14.9 below -13.5..23.4 | off(form)
+  2026-11-21 ready | sleep 8.4h above 6.2h..8.3h [intervals.icu], rhr 47 within 44.7..51.2 [intervals.icu], hrv 60 within 54..81.3 [intervals.icu], form -13.1 within -14.5..23.4
+  2026-11-22 easy-only | sleep 5.1h below 6.2h..8.3h [intervals.icu], rhr 53 above 45.4..51.2 [intervals.icu], hrv 61 within 54..79.2 [intervals.icu], form -21.4 below -14.5..23.4 | far-off(sleep) off(resting-heart-rate) off(form)
+  2026-11-23 go-easier | sleep 3.4h below 5.2h..7.5h [apple health], rhr 52 within 50..57.9 [apple health], hrv 87 within 60.6..95.9 [apple health], form -21.8 below -14.5..23.4 | far-off(sleep) off(form)
+  2026-11-24 ready | sleep 7.4h within 5.5h..8.3h [intervals.icu], rhr 48 within 45.4..50.9 [intervals.icu], hrv 62 within 54.7..79.2 [intervals.icu], form -14.1 within -14.5..23.4
+  2026-11-25 ready | sleep 7.4h within 5.5h..8.3h [intervals.icu], rhr 48 within 45.4..50.9 [intervals.icu], hrv 57 within 54.7..79.2 [intervals.icu], form -15.8 below -14.5..23.4 | off(form)
+  2026-11-26 ready | sleep 7.7h within 5.5h..8.3h [intervals.icu], rhr 50 within 45.4..50.9 [intervals.icu], hrv 63 within 56.4..79.2 [intervals.icu], form -12.1 within -14.9..23.4
+  2026-11-27 ready | sleep 6.3h within 5.5h..8.3h [intervals.icu], rhr 48 within 45.4..50.9 [intervals.icu], hrv 65 within 56.4..79.2 [intervals.icu], form -13.6 within -14.9..23.4
+  2026-11-28 ready | sleep 8.6h above 5.5h..8.3h [intervals.icu], rhr 48 within 45.4..50.9 [intervals.icu], hrv 54 below 56.4..79.2 [intervals.icu], form -10.7 within -14.9..23.4 | off(hrv)
+  2026-11-29 go-easier | sleep 8.6h above 5.5h..8.3h [intervals.icu] disagrees apple health 7.1h, rhr 50 within 45.4..50 [intervals.icu], hrv 49 below 56.4..79.2 [intervals.icu], form -16.2 below -14.9..23.4 | off(hrv) off(form)
+  2026-11-30 ready | sleep 7.1h within 4.8h..7.5h [apple health], rhr 51 within 50..57 [apple health], hrv 75 within 64.4..95.9 [apple health], form -15.9 below -15.7..23.4 | off(form)
+  2026-12-01 ready | sleep 8.2h within 5.5h..8.4h [intervals.icu], rhr 49 within 45.4..50 [intervals.icu], hrv 64 within 56.4..79.2 [intervals.icu], form -8.8 within -15.9..23.4
+  2026-12-02 ready | sleep 7.3h within 5.5h..8.4h [intervals.icu], rhr 50 within 45.6..50 [intervals.icu], hrv 70 within 56.6..78.8 [intervals.icu], form -13 within -15.9..23.4
+  2026-12-03 ready | sleep 5.7h within 5.6h..8.4h [intervals.icu], rhr 47 within 45.8..50 [intervals.icu], hrv 62 within 56.8..78.4 [intervals.icu], form -9.9 within -15.9..23.4
+  2026-12-04 ready | sleep 7.4h within 5.6h..8.4h [intervals.icu], rhr 51 above 46..50 [intervals.icu], hrv 58 within 57..78 [intervals.icu], form -13.3 within -15.9..23.4 | off(resting-heart-rate)
+  2026-12-05 ready | sleep 8.1h within 5.6h..8.4h [intervals.icu], rhr 48 within 46..50 [intervals.icu], hrv 69 within 57..77.6 [intervals.icu], form -11.4 within -15.9..23.4
+  2026-12-06 easy-only | sleep 8.1h within 5.6h..8.3h [intervals.icu], rhr 53 above 46..50 [intervals.icu], hrv 55 below 57..77.2 [intervals.icu], form -19.1 below -15.9..23.4 | far-off(resting-heart-rate) off(hrv) off(form)
+  2026-12-07 ready | sleep 7.5h above 4.8h..7.4h [apple health], rhr 51 within 50..54.9 [apple health], hrv 98 above 72..95.9 [apple health], form -19.4 below -16.2..23.4 | off(form)
+  2026-12-08 ready | sleep 8.7h above 5.6h..8.3h [intervals.icu], rhr 47 within 46..50 [intervals.icu], hrv 73 within 55.6..76.8 [intervals.icu], form -11.4 within -16.3..23.4
+  2026-12-09 ready | sleep 7.4h within 5.6h..8.5h [intervals.icu], rhr 50 within 46..50 [intervals.icu], hrv 65 within 55.8..76.4 [intervals.icu], form -15 within -16.3..23.4
+  2026-12-10 ready | sleep 6.7h within 5.7h..8.5h [intervals.icu] disagrees apple health 5.2h, rhr 48 within 46..50 [intervals.icu], hrv 65 within 56..76 [intervals.icu], form -11.2 within -16.3..23.4
+  2026-12-11 ready | sleep 7.5h within 5.7h..8.5h [intervals.icu], rhr 51 above 46..50 [intervals.icu], hrv 62 within 56..76 [intervals.icu], form -14.2 within -16.3..22.9 | off(resting-heart-rate)
+  2026-12-12 ready | sleep 6.8h within 5.7h..8.5h [intervals.icu], rhr 48 within 46..50.5 [intervals.icu], hrv 67 within 56..76 [intervals.icu], form -12 within -16.3..17.6
+  2026-12-13 ready | sleep 9.5h above 5.7h..8.5h [intervals.icu], rhr 50 within 46..50.5 [intervals.icu], hrv 58 within 56..76 [intervals.icu], form -18.9 below -16.3..14.9 | off(form)
+  2026-12-14 ready | sleep 6.5h within 4.8h..7.5h [apple health], rhr 52 within 50..54 [apple health], hrv 75 within 74.1..97.8 [apple health], form -19.2 below -18.6..9.6 | off(form)
+  2026-12-15 ready | sleep 6.9h within 5.7h..8.6h [intervals.icu], rhr 45 below 46..50.5 [intervals.icu], hrv 66 within 57..76 [intervals.icu], form -11 within -19.1..7.8
+  2026-12-16 ready | sleep 7.2h within 6.0h..8.6h [intervals.icu], rhr 50 within 45.5..50.5 [intervals.icu], hrv 61 within 57..73.5 [intervals.icu], form -12.6 within -19.1..2
+  2026-12-17 ready | sleep 8.3h within 6.0h..8.6h [intervals.icu], rhr 47 within 45.5..50.5 [intervals.icu], hrv 67 within 57..73.5 [intervals.icu], form -8.6 within -19.1..0.2
+  2026-12-18 ready | sleep 6.9h within 6.0h..8.6h [intervals.icu], rhr 47 within 46..50.5 [intervals.icu], hrv 73 within 57..73 [intervals.icu], form -10.3 within -19.1..-2.1
+  2026-12-19 ready | sleep 8.2h within 6.4h..8.6h [intervals.icu], rhr 45 below 46..50.5 [intervals.icu], hrv 73 within 57..73 [intervals.icu], form -7.6 within -19.1..-2.6
+  2026-12-20 go-easier | sleep 7.0h within 6.4h..8.5h [intervals.icu], rhr 52 above 46..50.5 [intervals.icu], hrv 48 below 57..73 [intervals.icu], form -13.3 within -19.1..-3.8 | off(resting-heart-rate) far-off(hrv)
+  2026-12-21 ready | sleep 5.5h within 5.2h..7.4h [apple health], rhr 51 within 50..54.9 [apple health], hrv 77 within 74..95 [apple health], form -12.5 within -19.1..-6.9
+  2026-12-22 ready | sleep 8.6h above 6.4h..8.5h [intervals.icu], rhr 45 below 46..51 [intervals.icu], hrv 75 above 56..73 [intervals.icu], form -5 above -19.1..-7.4
+  2026-12-23 ready | sleep 7.7h within 6.4h..8.6h [intervals.icu], rhr 48 within 46..51 [intervals.icu], hrv 71 within 56..73 [intervals.icu], form -8.3 within -19.1..-7.4
+  2026-12-24 ready | sleep 8.4h within 6.4h..8.6h [intervals.icu], rhr 48 within 46..51 [intervals.icu], hrv 76 above 56..73 [intervals.icu], form -4.8 above -19.1..-7.7
+  2026-12-25 ready | sleep 7.5h within 6.4h..8.6h [intervals.icu], rhr 47 within 46..51 [intervals.icu], hrv 66 within 56..73 [intervals.icu], form -8.1 within -19.1..-7.7
+  2026-12-26 ready | sleep 8.2h within 6.5h..8.6h [intervals.icu], rhr 48 within 46..51 [intervals.icu], hrv 74 above 56..73 [intervals.icu], form -6.2 above -19.1..-8.1
+  2026-12-27 ready | sleep 8.8h above 6.8h..8.6h [intervals.icu], rhr 52 above 46..51 [intervals.icu], hrv 61 within 56..73 [intervals.icu], form -15.1 within -19.1..-8.1 | off(resting-heart-rate)
+  2026-12-28 ready | sleep 7.3h within 5.5h..7.7h [apple health], rhr 52 within 50..55 [apple health], hrv 98 above 74.1..95 [apple health], form -15.1 within -19.1..-8.1
+  2026-12-29 ready | sleep 7.0h within 6.8h..8.6h [intervals.icu], rhr 49 within 46..51.5 [intervals.icu], hrv 70 within 56..73 [intervals.icu], form -7.1 above -19.1..-8.1
+  2026-12-30 ready | sleep 7.4h within 6.8h..8.6h [intervals.icu], rhr 51 within 46..51.5 [intervals.icu], hrv 59 within 56..73 [intervals.icu], form -10.1 within -19.1..-7.7
+  2026-12-31 ready | sleep 8.3h within 6.8h..8.6h [intervals.icu], rhr 45 below 46..51.5 [intervals.icu], hrv 66 within 56..73 [intervals.icu], form -6.4 above -19.1..-7.7
+  2027-01-01 ready | sleep 7.0h within 6.8h..8.6h [intervals.icu] disagrees apple health 5.5h, rhr 47 within 45.5..51.5 [intervals.icu], hrv 64 within 56..73 [intervals.icu], form -9.2 within -19.1..-7.2
+  2027-01-02 ready | sleep 9.0h above 6.8h..8.6h [intervals.icu], rhr 44 below 46..51.5 [intervals.icu], hrv 81 above 56..73 [intervals.icu], form -7 above -19.1..-7.2
+  2027-01-03 ready | sleep 8.2h within 6.8h..8.7h [intervals.icu], rhr 50 within 45..51.5 [intervals.icu], hrv 57 within 56..73.5 [intervals.icu], form -14.3 within -19.1..-7
