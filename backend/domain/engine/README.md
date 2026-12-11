@@ -124,7 +124,7 @@ Then the Week is filled, in this order:
    When no day passes that, it goes on an easy day before a long session, but still never before a hard session or a Goal Event (`strength-before-long-session`).
    It goes there only when the Week keeps every long and hard session it would have without it and at least 95% of its Training Load, or all of it in a loading Week, whose load sets the training level every later Week aims from; otherwise the Week is filled without it.
    Rønnestad and Mujika protect the hard sessions, which strength the day before would blunt; keeping it off the day before a long session was only the engine's own caution, and the owner chose to give that up before giving up strength.
-   Without even such a day the Week has none (`strength-no-room`).
+   Without even such a day the Week has none.
 6. **Easy sessions** on the remaining preferred days, spread as far from the busy days as they go, then on the second half of double days.
    Easy runs last 30 to 75 minutes and easy rides 30 to 120.
 
@@ -135,6 +135,7 @@ Workouts land only on preferred days, at most one a day and two on a double day,
 If rounding leaves a Week over its load limit or its hours, it is trimmed five minutes at a time from the longest easy session, then whole easy, long, strength and finally hard sessions go (`trimmed-to-ceiling`, `trimmed-to-availability`).
 Once the Week is trimmed, its reasons are made to say what it ends with, from engine 1.18.0, without changing a Workout.
 Each `hard-session` counts only the hard sessions the cap and the trim left, a strength session says whether its day is a hard day, the day before a long session or away from both, also across the Sunday into the next Week, and a long session trimmed under its least says so (`long-session-trimmed`) rather than `long-session`.
+From engine 1.19.0 a Week whose strength session the trim took out says so (`strength-trimmed`), with the `limit`, `load` or `hours`, it was over when it went.
 
 ## The load limit
 
@@ -576,6 +577,22 @@ A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
 From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
+A Week that would hold strength but has none carries one reason why, from engine 1.19.0, judged on the Week as filled and trimmed, so the phone can say it.
+A Week fully off carries none, since it holds nothing at all.
+
+- `strength-trimmed`, with its `limit`, `load` or `hours`: the trim took strength out.
+  `load` means the Week was still over its load limit when strength went, so it also carries `trimmed-to-ceiling`; `hours` means it was over the Athlete's hours by then, and it carries the `minutes` the Week held then and the `most` it may hold.
+- `strength-time-off`, with the `interruption` or `pain` and its `kind`, such as `injury` or `holiday`: time off is all that keeps strength off a day that would otherwise take it.
+- `strength-around-goal-event`, with the `goalEvent`: the days just before and after a race are.
+- `strength-turned-back`: the only days strength could take are the day before a long session, and the Week turned it back from there because it cost the Week a long or hard session or some load.
+- `strength-day-freed`: a day frees up only once the hard-share cap or the trim takes a hard or long session out, after strength has found no day.
+  The phone does not get it, so such a Week says nothing for now; [#249](https://github.com/eriktisme/trainwise/issues/249) is to place strength on that day, and can use this reason to find those Weeks.
+- `strength-no-room`: no day of the Week could take strength at all, each holding a long session, a race or a hard session it cannot share, or coming the day before a hard session or a race.
+  In the Week the plan starts it names, as `from`, the weekday it starts, since the days before it read as free.
+
+The real cause comes first: a trim that took strength out after it found a day, then time off or a race that took a day strength could otherwise have had, then a turned-back or freed day, and only then no room.
+
+Before 1.19.0 a Week carried `strength-no-room` whenever strength found no day when it was placed, even where the cap then freed one, and nothing otherwise.
 A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
@@ -697,7 +714,7 @@ All of them are unit tests, with no database.
   - no long session before a B race in its Week;
   - restart days that stay easy;
   - Workouts only on the Athlete's days, slots and hours;
-  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, and each strength reason true of its day and the day after;
+  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and every Week that would hold strength but has none, unless it is fully off, carrying exactly one reason, and a true one: `strength-no-room` only where every day of the Athlete's holds a long session or Goal Event, a hard session it cannot share, or comes the day before a hard session or Goal Event, `strength-turned-back` only beside a free day before a long session, `strength-day-freed` only in a Week the cap or the trim cut that has a free day, time off, pain or a race only where they fall, and named ahead of a turned-back or freed day wherever time off took a free day, a trim's `limit` of `load` only in a Week trimmed to its load limit, and of `hours` only in one that was over its minutes then and fits them now, for an Athlete with a gym, one who chose bodyweight strength, and one with pain;
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.

@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 
-import { SeasonPlans } from '@repo/contracts'
+import { SeasonPlans, WEEK_REASONS_FOR_PHONE } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -321,7 +321,7 @@ describe('the Season Plan an Update carries', () => {
     }
   )
 
-  it('carries a Week whose long session was left out as too short, and none of its load limits', () => {
+  it('carries why a Week left out its long session or its strength, and none of its load limits', () => {
     const version = versionOf('chosen-sports', CURRENT)
     const { current } = seasonPlansForPhone(
       { current: { ...version, approvedAt: new Date() }, draft: null },
@@ -336,7 +336,9 @@ describe('the Season Plan an Update carries', () => {
     expect(sent).toEqual(
       version.plan.phases.flatMap((phase) =>
         phase.weeks.flatMap((week) =>
-          week.reasons.filter(({ code }) => code === 'long-too-short')
+          week.reasons.filter(({ code }) =>
+            (WEEK_REASONS_FOR_PHONE as readonly string[]).includes(code)
+          )
         )
       )
     )
@@ -344,6 +346,38 @@ describe('the Season Plan an Update carries', () => {
       code: 'long-too-short',
       params: expect.objectContaining({ sport: expect.any(String) }),
     })
+    expect(sent).toContainEqual({
+      code: 'strength-time-off',
+      params: expect.objectContaining({ kind: 'illness' }),
+    })
+  })
+
+  it('leaves out why a Week holds no strength from an engine before 1.19.0, which often said so falsely, and keeps its other Week reasons', () => {
+    const sentFrom = (engineVersion: string) => {
+      const version = { ...versionOf('chosen-sports', CURRENT), engineVersion }
+      const { current } = seasonPlansForPhone(
+        { current: { ...version, approvedAt: new Date() }, draft: null },
+        ATHLETE
+      )
+      return (
+        current?.phases.flatMap((phase) =>
+          phase.weeks.flatMap((week) =>
+            (week.reasons ?? []).map((at) => current.reasons?.[at]?.code)
+          )
+        ) ?? []
+      )
+    }
+
+    expect(sentFrom('1.18.0')).toContain('long-too-short')
+    expect(
+      sentFrom('1.18.0').some((code) => code?.startsWith('strength-'))
+    ).toBe(false)
+    expect(
+      sentFrom('1.9.0').some((code) => code?.startsWith('strength-'))
+    ).toBe(false)
+    expect(sentFrom('1.19.0')).toContain('strength-time-off')
+    expect(sentFrom('1.20.0')).toContain('strength-time-off')
+    expect(sentFrom('2.0.0')).toContain('strength-time-off')
   })
 
   it('leaves out the reasons of a Workout an engine before 1.5.0 planned, whose Goal Event reason carried its name', () => {

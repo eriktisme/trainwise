@@ -160,7 +160,14 @@ export type PlannedWorkout = z.infer<typeof PlannedWorkout>
  * as each Week's load limit, stay on the server. A code added here needs words
  * on the phone, which its type checker asks for.
  */
-export const WEEK_REASONS_FOR_PHONE = ['long-too-short'] as const
+export const WEEK_REASONS_FOR_PHONE = [
+  'long-too-short',
+  'strength-no-room',
+  'strength-trimmed',
+  'strength-time-off',
+  'strength-around-goal-event',
+  'strength-turned-back',
+] as const
 
 export type WeekReasonForPhone = (typeof WEEK_REASONS_FOR_PHONE)[number]
 

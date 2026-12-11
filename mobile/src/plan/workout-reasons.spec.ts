@@ -230,6 +230,17 @@ const tooShort = (sport: string, minutes: number): PlannedReason => ({
 const EASY_RUN = { sport: 'running', kind: 'easy' } as const
 const EASY_RIDE = { sport: 'cycling', kind: 'easy' } as const
 
+const timeOffLine = (kind: string) =>
+  weekReasonLines({ reasons: [0], workouts: [EASY_RUN] }, [
+    { code: 'strength-time-off', params: { interruption: 'x', kind } },
+  ])
+
+const strengthLines = (limit: string) =>
+  weekReasonLines({ reasons: [0, 1], workouts: [EASY_RUN] }, [
+    { code: 'strength-no-room', params: {} },
+    { code: 'strength-trimmed', params: { limit } },
+  ])
+
 describe('why a Week holds what it does, in words', () => {
   it('says the long session was left out, with the time it had and the least it needs, and skips one it has no words for', () => {
     const version = [
@@ -274,6 +285,24 @@ describe('why a Week holds what it does, in words', () => {
 
     expect(line).toContain('long run')
     expect(line).not.toMatch(/\b0\smin/)
+  })
+
+  it('says strength was left out, naming the limit that took it out', () => {
+    expect(strengthLines('hours')).toHaveLength(2)
+    expect(strengthLines('hours')[1]).not.toEqual(strengthLines('load')[1])
+  })
+
+  it('says which time off keeps strength out, and still says why for a kind it has no words for', () => {
+    expect(timeOffLine('injury')).not.toEqual(timeOffLine('holiday'))
+    expect(timeOffLine('sabbatical')).toEqual([expect.any(String)])
+  })
+
+  it('counts the days for strength from the day the plan starts, in its first Week', () => {
+    const [line] = weekReasonLines({ reasons: [0], workouts: [EASY_RUN] }, [
+      { code: 'strength-no-room', params: { from: 'friday' } },
+    ])
+
+    expect(line).toContain('Friday')
   })
 
   it('says nothing for a Week from an API older than its reasons', () => {
