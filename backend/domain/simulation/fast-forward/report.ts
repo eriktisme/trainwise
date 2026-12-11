@@ -3,7 +3,7 @@ import type { Forecast, Workout } from '@/domain/engine'
 
 import { mondayOf, weekdayOf } from './clock'
 import { type Observation, proposalFor } from './observations'
-import type { SeasonRun } from './run'
+import type { Simulation } from './run'
 
 /*
  * The season as plain text, Week by Week, one decision to a line, so a
@@ -186,7 +186,7 @@ const lineOf = (observation: Observation, names: Names): string[] => {
 }
 
 /** The season as the report a reviewer reads, from what the run observed. */
-export const renderSeason = (run: SeasonRun): string => {
+export const renderSeason = (run: Simulation): string => {
   const names: Names = new Map(run.goalEvents.map(({ id, name }) => [id, name]))
   const lines = [
     `Fast-forwarded season of ${run.athlete.key}: ${run.athlete.description}`,

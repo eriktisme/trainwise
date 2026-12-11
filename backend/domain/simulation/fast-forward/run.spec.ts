@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
 import { POLICIES } from './policy'
 import { renderSeason } from './report'
-import { fastForward, type SeasonRun } from './run'
+import { fastForward, type Simulation } from './run'
 
 const WEEKS = 24
 
@@ -16,7 +16,7 @@ const CHANGED = new Set([
 
 const seasons = new Map<
   SyntheticAthlete['key'],
-  { readonly run: SeasonRun; readonly ms: number }
+  { readonly run: Simulation; readonly ms: number }
 >()
 
 beforeAll(async () => {
@@ -103,7 +103,7 @@ describe('a fast-forwarded season', () => {
       policy: POLICIES['decline-all'],
     })
     // A Workout a Proposal changed says so in its reasons.
-    const changed = ({ observations }: SeasonRun) =>
+    const changed = ({ observations }: Simulation) =>
       observations.filter(
         (each) =>
           each.kind === 'workout' &&

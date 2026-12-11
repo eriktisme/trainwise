@@ -97,7 +97,7 @@ A person deploys the backend by starting the Deploy workflow on GitHub; [`backen
 | `mobile/`                    | The Expo app, with its Maestro flows in `mobile/maestro/`                                             |
 | `backend/domain/contexts/`   | The bounded contexts: athletes, coaching, planning, providers, sync, training and wellness            |
 | `backend/domain/engine/`     | The Training Engine, which builds and adjusts Season Plans                                            |
-| `backend/domain/simulation/` | Synthetic Athletes with a realistic season, so nothing is built or tested on real data                |
+| `backend/domain/simulation/` | Synthetic Athletes and seasons fast-forwarded through the engine, so nothing is tested on real data   |
 | `backend/domain/`            | Also the database, erasure, the outbox and the platform code: logging, sign-in, errors and time zones |
 | `backend/workers/`           | The API and jobs Workers                                                                              |
 | `backend/tests/`             | The end-to-end scenarios, a fake Intervals.icu, Hevy and Claude, and the Coach's scores               |

@@ -128,7 +128,7 @@ export interface FastForward {
   readonly observe?: (observation: Observation) => void
 }
 
-export interface SeasonRun {
+export interface Simulation {
   readonly athlete: SyntheticAthlete
   readonly seed: string
   readonly weeks: number
@@ -181,7 +181,7 @@ const loadOf = (workout: { readonly kind: string }) =>
 export const fastForward = async (
   athlete: SyntheticAthlete,
   options: FastForward
-): Promise<SeasonRun> => {
+): Promise<Simulation> => {
   const {
     seed,
     weeks,
