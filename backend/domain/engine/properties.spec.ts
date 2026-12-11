@@ -381,6 +381,45 @@ describe('whatever the inputs', () => {
     )
   })
 
+  it('says a long session was too short with the easy time the Week holds for its Sport', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        for (const week of weeksOf(planSeason(input)))
+          for (const { code, params } of week.reasons)
+            if (code === 'long-too-short')
+              expect(params.minutes).toBe(
+                week.workouts.reduce(
+                  (sum, w) =>
+                    w.kind === 'easy' && w.sport === params.sport
+                      ? sum + w.minutes
+                      : sum,
+                  0
+                )
+              )
+      }),
+      RUNS
+    )
+  })
+
+  it('puts strength before a long session only on the day before one', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const workouts = workoutsOf(planSeason(input))
+        const longDays = new Set(
+          workouts.flatMap((w) => (w.kind === 'long' ? [w.date] : []))
+        )
+        for (const w of workouts)
+          if (
+            w.reasons.some(
+              ({ code }) => code === 'strength-before-long-session'
+            )
+          )
+            expect(longDays.has(dayOf(dayNumber(w.date) + 1))).toBe(true)
+      }),
+      RUNS
+    )
+  })
+
   it('makes a plan its own checks find nothing wrong with, so a change is judged only by what it breaks', () => {
     fc.assert(
       fc.property(inputs, (input) => {

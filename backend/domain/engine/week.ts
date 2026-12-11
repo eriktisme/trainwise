@@ -420,7 +420,25 @@ const fillLongs = (request: WeekRequest, fallback: boolean): FilledWeek => {
     const { droppedLong, ...week } = fillWithout(request, noLong, fallback)
     tooShort.push(...droppedLong)
     if (droppedLong.length === 0)
-      return { ...week, reasons: [...week.reasons, ...tooShort] }
+      return {
+        ...week,
+        reasons: [
+          ...week.reasons,
+          // The time left for it is the easy time the Week holds once refilled and trimmed.
+          ...tooShort.map(({ params }) =>
+            reason('long-too-short', {
+              ...params,
+              minutes: week.workouts.reduce(
+                (sum, w) =>
+                  w.kind === 'easy' && w.sport === params.sport
+                    ? sum + w.minutes
+                    : sum,
+                0
+              ),
+            })
+          ),
+        ],
+      }
     noLong = new Set([
       ...noLong,
       ...droppedLong.map(({ params }) => params.sport as EnduranceSport),
@@ -941,15 +959,22 @@ const trim = (drafts: Draft[]): boolean => {
     steady.minutes -= 5
     return true
   }
-  const remove = (kind: Draft['kind']): boolean => {
+  const remove = (kind: Draft['kind']): Draft | undefined => {
     const found = drafts
       .filter((d) => d.kind === kind)
       .toSorted((a, b) => a.minutes - b.minutes || b.day - a.day)[0]
-    if (found === undefined) return false
-    drafts.splice(drafts.indexOf(found), 1)
-    return true
+    if (found !== undefined) drafts.splice(drafts.indexOf(found), 1)
+    return found
   }
-  return (
-    remove('easy') || remove('long') || remove('strength') || remove('hard')
-  )
+  const removed =
+    remove('easy') ?? remove('long') ?? remove('strength') ?? remove('hard')
+  if (removed?.kind === 'long')
+    for (const strength of drafts)
+      if (strength.kind === 'strength' && strength.day === removed.day - 1)
+        strength.reasons.forEach((each, i) => {
+          // It was kept only off hard days and Goal Events, so with the long session gone it is away from every key day.
+          if (each.code === 'strength-before-long-session')
+            strength.reasons[i] = reason('strength-away-from-key-days')
+        })
+  return removed !== undefined
 }

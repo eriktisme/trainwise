@@ -433,7 +433,7 @@ const WEEK_WORDS: Readonly<
     const plans = `TrainWise plans a ${long} at ${minutesOf(count(params, 'least'))} or more`
     if (minutes <= 0)
       return `No ${long} this week: your week leaves no time for it, and ${plans}.`
-    // The engine counts these minutes before it fills and trims the Week, so they are near, not exact.
+    // From engine 1.16.0 these are the Week's easy minutes of the Sport; Versions from before count them before the Week is filled and trimmed.
     const left = `No ${long} this week: your week leaves about ${minutesOf(minutes)} for it, and ${plans}`
     // Under the least easy session, the time is dropped, not given to one.
     const easy = week.workouts.some(

@@ -248,6 +248,62 @@ describe('filling a Week', () => {
       ).toBe(true)
   })
 
+  it('stops saying strength is before a long session once trimming to the load limit takes that long session away', () => {
+    const monday = dayNumber('2027-05-17')
+    const calendar = {
+      startsOn: monday,
+      availability: {
+        hoursPerWeek: 10,
+        preferredDays: (['tuesday', 'saturday', 'sunday'] as const).map(
+          (day) => ({ day, times: ['morning' as const] })
+        ),
+        doubleDays: [],
+        gymAccess: true,
+      },
+      interruptions: [],
+      goalEvents: [],
+      sports: ['running'] as const,
+      strength: true,
+    }
+    let strengthWithoutLong = 0
+
+    for (let ceiling = 60; ceiling <= 140; ceiling += 2) {
+      const { workouts } = fillWeek({
+        days: WEEKDAYS.map((_, i) => dayRule(calendar, monday + i)),
+        anchorSport: 'running',
+        shares: { running: 1 },
+        anchor: null,
+        longSessions: true,
+        hardTemplates: ['vo2max-run'],
+        strength: 'strength-maintenance',
+        progress: 0.5,
+        target: 250,
+        ceiling,
+        mostMinutes: 600,
+        keyDayBefore: false,
+        eventDay: null,
+        bRace: null,
+        thresholds: THRESHOLDS,
+        strengthHistory: [],
+        purpose: reason('purpose', { phase: 'base', weekKind: 'loading' }),
+        share: 1,
+      })
+      const strength = workouts.find((w) => w.kind === 'strength')
+      if (strength === undefined) continue
+      const longNext = workouts.some(
+        (w) =>
+          w.kind === 'long' &&
+          dayNumber(w.date) === dayNumber(strength.date) + 1
+      )
+      if (!longNext) strengthWithoutLong += 1
+
+      expect(
+        codesOf(strength.reasons).includes('strength-before-long-session')
+      ).toBe(longNext)
+    }
+    expect(strengthWithoutLong).toBeGreaterThan(0)
+  })
+
   it('plans a long session that shows as its least minutes, rather than dropping one a minute short of them', () => {
     const scenario = SCENARIOS['two-event'] as PlanInput
     const plan = planSeason({
