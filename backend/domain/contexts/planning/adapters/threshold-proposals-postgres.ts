@@ -11,7 +11,10 @@ import {
 
 import type { AthletesThresholdAnswers } from '../app/ports'
 import { daysBefore } from '../domain/season-plan'
-import { evidenceThroughOf } from '../domain/threshold-proposal'
+import {
+  engineThresholdsOf,
+  evidenceThroughOf,
+} from '../domain/threshold-proposal'
 import { thresholdProposalAnswers } from './tables'
 
 // Filters by Athlete even though row-level security would too, so either alone holds.
@@ -57,24 +60,6 @@ export const postgresAthletesThresholdAnswers = ({
 })
 
 const dayOf = (moment: Date) => moment.toISOString().slice(0, 10)
-
-/** The Thresholds and Zones, field by field, with the day each was last set at the Provider. */
-export const engineThresholdsOf = (
-  thresholds: MirroredThresholds
-): ThresholdsInput['thresholds'] =>
-  thresholds.sports.map((each) => ({
-    sport: each.sport,
-    thresholdPace: each.thresholdPace,
-    thresholdPower: each.thresholdPower,
-    thresholdHeartRate: each.thresholdHeartRate,
-    paceZones: each.paceZones.map(({ name, upTo }) => ({ name, upTo })),
-    powerZones: each.powerZones.map(({ name, upTo }) => ({ name, upTo })),
-    heartRateZones: each.heartRateZones.map(({ name, upTo }) => ({
-      name,
-      upTo,
-    })),
-    setOn: each.setAt === null ? null : dayOf(each.setAt),
-  }))
 
 /*
  * Copies the Thresholds and the measured runs and rides of the last six

@@ -10,6 +10,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx domain/db/migrate-local.ts",
     "lint": "oxlint .",
+    "sim:season": "tsx domain/simulation/fast-forward/main.ts",
     "tests": "vitest run --config vitest.unit.ts",
     "tests:integration": "vitest run --config vitest.integration.ts",
     "tests:integration:affected": "dev-env affected backend",

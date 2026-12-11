@@ -1,14 +1,25 @@
 // An IANA name such as Europe/Amsterdam or UTC; offsets such as +02:00 are not a place, so they are refused.
 const IANA_NAME = /^[A-Za-z][\w+-]*(?:\/[\w+-]+){0,2}$/
 
-/** The calendar day, as YYYY-MM-DD, that it is at `at` in `timeZone`. */
-export const dayIn = (at: Date, timeZone: string): string => {
-  const parts = new Intl.DateTimeFormat('en', {
+// One formatter per zone, since making one costs far more than using it; a runtime knows a few hundred zones at most.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+const formatterFor = (timeZone: string): Intl.DateTimeFormat => {
+  const known = formatters.get(timeZone)
+  if (known !== undefined) return known
+  const made = new Intl.DateTimeFormat('en', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).formatToParts(at)
+  })
+  formatters.set(timeZone, made)
+  return made
+}
+
+/** The calendar day, as YYYY-MM-DD, that it is at `at` in `timeZone`. */
+export const dayIn = (at: Date, timeZone: string): string => {
+  const parts = formatterFor(timeZone).formatToParts(at)
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((each) => each.type === type)?.value ?? ''
   return `${part('year')}-${part('month')}-${part('day')}`

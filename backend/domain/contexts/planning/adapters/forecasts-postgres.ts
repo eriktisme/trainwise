@@ -18,7 +18,7 @@ import { currentSeasonPlanOf } from '../queries/season-plans'
 import type { GoalEvent } from '../domain/goal-event'
 import { toGoalEvent } from './rows'
 import { forecasts, goalEvents } from './tables'
-import { engineThresholdsOf } from './threshold-proposals-postgres'
+import { engineThresholdsOf } from '../domain/threshold-proposal'
 
 // Filters by Athlete even though row-level security would too, so either alone holds.
 export const postgresAthletesForecasts = ({

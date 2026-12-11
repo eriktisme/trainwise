@@ -5,7 +5,7 @@ Made-up athletes with a realistic season of training, so every screen can be bui
 A Synthetic Athlete is an Athlete flagged as made up from the moment it is made, and never shown as a real one.
 Each comes from the roster with a body (a threshold pace, power and heart rate, a maximum and resting heart rate, a usual HRV and night's sleep) and a weekly pattern of sessions, and `simulateSeason` turns that into a season of Activities and the Wellness of each morning.
 `syntheticThresholds` turns the body into the Thresholds and Zones of their Athlete Profile, with Intervals.icu's default seven Zones, so their profile reads like a connected Athlete's.
-It is the first part of the simulation laboratory the [product brief](../../../PRODUCT.md) describes in section 15; fast-forwarding seasons against the Training Engine comes later.
+It is the first part of the simulation laboratory the [product brief](../../../PRODUCT.md) describes in section 15, and [Fast-forwarding a season](#fast-forwarding-a-season) runs one of them through the Training Engine day by day.
 
 ## The roster
 
@@ -58,6 +58,64 @@ On some nights the watch is not worn, so there is no sleep or HRV that morning, 
 The tables in `wellness/` show each athlete's season week by week, and `wellness.spec.ts` fails when they move.
 The numbers only need to move the right way by roughly the right amount: this tests coaching decisions, not physiology.
 Wellness draws from a random source of its own, so a change to it never moves an Activity.
+
+## Fast-forwarding a season
+
+A developer can run a Synthetic Athlete's whole season through the Training Engine in seconds and read what TrainWise decided and why, so an engine change is reviewed against a season in which the plan meets what the athlete did, not only a plan made on one day.
+
+```bash
+pnpm --filter backend sim:season two-event --seed 1 --weeks 24
+```
+
+It prints the report; `--policy decline-all` answers every change no, and `--starts-on` moves the first Monday from 2027-01-04.
+The same athlete, seed, weeks and engine give the same report, byte for byte, and a different seed gives a different one.
+
+### How a season runs
+
+`fastForward`, in `fast-forward/run.ts`, runs the planning context's own use cases, `draftSeasonPlan`, `approveProposal`, `answerMissedWorkouts`, `offerEasierDay` and the rest, against in-memory adapters of its ports, with the training context's matching and the wellness context's Readiness and Check-ins the same way.
+So a season needs no Docker, and `fast-forward/run.integration.spec.ts` runs two weeks with the Season Plans and Proposals in Postgres instead, to show the two make the same decisions.
+It reaches past each context's `index.ts` to its use cases, since `index.ts` binds them to Postgres and the real clock; nothing outside this folder and the tests does.
+
+The season starts on a Monday and the athlete's first Goal Event is its last day, with the roster's other Goal Events as far after it as the roster has them.
+Before it come 18 weeks of their usual pattern from [A season](#a-season), so the first plan starts from their history and Readiness has a usual range.
+Their Thresholds start as Intervals.icu last set them, 40 days before the season, from the body they had then, so a Threshold Proposal can catch up with what they gained.
+Only rides move them for now: a synthetic run records one heart-rate band, its average, which seldom sits at threshold heart rate long enough to show a run's pace.
+On the first day the athlete asks for a Draft and approves it, as setting up does.
+
+Each day runs on a simulated clock in the athlete's own time zone, from the roster, so today, the night and a begun day are theirs:
+
+1. At 04:00 matching pairs yesterday's Activities with their Workouts and marks the rest missed, and each Missed Workout is answered as the jobs Worker would, then each Goal Event's Forecast is worked out.
+2. At 07:00 the night arrives, [Wellness](#wellness) worked out from every session before it; Readiness is judged, a Check-in asked is answered `usual` for every question, and an easier day is offered when Readiness says to go easier.
+3. The athlete opens the app, and the policy answers each waiting Proposal, then a waiting Draft.
+   After an approval, matching runs and the open Missed Workouts are answered again, as after a real one.
+   Then the policy answers each Threshold Proposal; an approved one is set at Intervals.icu, so the next plan and Forecast read it, as a mirrored copy would.
+4. The athlete does each of today's Workouts as reliably as the roster says, 95% of them for `two-event`, 90% for `novice`, 75% for `time-crunched` and 97% for `rising`, at the time of day their Availability gives it, with what a device would record following from their body, as `recorded` makes it.
+
+The athlete is healthy throughout: `two-event`'s weeks off ill, and anything else life does, wait for scenarios to inject them.
+`eventsOn` is where they will go, a list of events for each day, applied at the athlete's midnight before anything else, and `observe` hears every Observation as it happens, for a check of the season.
+
+### Reading the report
+
+The header names the athlete, the seed, the engine version, the policy and each Goal Event with its Targets.
+Then each Week has one line and then one line for each thing that happened, in order:
+
+```text
+Week 10 from 2027-03-08: planned load 352 at its start, 341 as each day began, done 341; 7 of 7 Workouts done; Fitness 44.5, Fatigue 49.8, Form -5.3
+  Wed 2027-03-10  Readiness go-easier [far-off(part=resting-heart-rate position=above), off(part=hrv position=below)]; Check-in perceived-readiness=usual, then go-easier
+  Wed 2027-03-10  easier day Proposal drafted [readiness(day=2027-03-10 judgement=go-easier), ..., easier-day(change=eased kind=hard minutes=50 sport=running)]
+      2027-03-10/0 -> Wed 2027-03-10 running easy easy-run 50' load 39 [eased-for-readiness(from=tempo-run judgement=go-easier)]
+  Wed 2027-03-10  approved the easier day Proposal: accepted
+  Wed 2027-03-10  running easy easy-run 50' load 39 [eased-for-readiness(from=tempo-run judgement=go-easier)]: done 52' load 40
+```
+
+- The Week's line has the Training Load the plan held for it the morning it began, then the load of what was planned as each day began, after any change approved that morning, and what was done, with Fitness, Fatigue and Form at its end.
+- Each Workout says what was planned, any change a Proposal made to it, and what was done, or `not done`.
+- Each decision carries the engine's reason codes, as `code(param=value)`, with a Goal Event by its name and a Workout's ID left out; a Proposal lists its changes under it, each the Workout's key before and the Workout after.
+- A ready morning with no Check-in is left out, and so is a Missed Workout Proposal already waiting or with nothing to answer.
+- Each Week ends with each Goal Event's Forecast that day: the likely time on the day, the range, how sure it is and each Target's outlook.
+- The end of the season repeats the last Forecasts with what each rests on, and counts the Season Plans approved, the Proposals drafted, approved and declined, and the Workouts marked missed.
+
+A healthy season mostly adapts through easier days and Missed Workouts: nothing drafts the whole plan again unless something it plans from changes, so its later Weeks keep the load they were planned with.
 
 ## In the local environment
 

@@ -37,6 +37,10 @@ export interface SyntheticGoalEvent extends Omit<GoalEvent, 'id' | 'date'> {
 export interface SyntheticAthlete {
   readonly key: 'two-event' | 'novice' | 'time-crunched' | 'rising'
   readonly description: string
+  /** Where they live, so a fast-forwarded season's today, night and begun day are theirs. */
+  readonly timeZone: string
+  /** The share of planned sessions they do when a fast-forwarded season gives them a plan to follow. */
+  readonly reliability: number
   /** At the season's start, which their Thresholds are set from. */
   readonly body: Body
   /** How much faster and stronger they are by the season's end, as a share; their Thresholds stay as set. */
@@ -62,6 +66,8 @@ const twoEvent: SyntheticAthlete = {
   key: 'two-event',
   description:
     'A 10 km race and a 180 km sportive about 10 weeks apart, on 6 to 9 hours a week, with two weeks off ill',
+  timeZone: 'Europe/Amsterdam',
+  reliability: 0.95,
   body: {
     thresholdPaceSecondsPerKm: 255,
     thresholdPowerWatts: 290,
@@ -172,6 +178,8 @@ const novice: SyntheticAthlete = {
   key: 'novice',
   description:
     'A first half marathon on 3 to 4 hours a week, running easy days too hard',
+  timeZone: 'Europe/London',
+  reliability: 0.9,
   body: {
     thresholdPaceSecondsPerKm: 345,
     thresholdPowerWatts: 170,
@@ -247,6 +255,8 @@ const timeCrunched: SyntheticAthlete = {
   key: 'time-crunched',
   description:
     'Free time that changes every week, from 3 to 9 hours, missing about 1 in 4 sessions, towards a 10 km and a 100 km sportive',
+  timeZone: 'America/New_York',
+  reliability: 0.75,
   body: {
     thresholdPaceSecondsPerKm: 300,
     thresholdPowerWatts: 240,
@@ -342,6 +352,8 @@ const rising: SyntheticAthlete = {
   key: 'rising',
   description:
     'A runner and rider getting 8% faster and stronger over the season, with a threshold run and a hard ride each week, racing a 10 km within the week and a half marathon in 12 weeks',
+  timeZone: 'Australia/Sydney',
+  reliability: 0.97,
   body: {
     thresholdPaceSecondsPerKm: 270,
     thresholdPowerWatts: 260,

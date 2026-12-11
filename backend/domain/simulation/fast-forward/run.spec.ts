@@ -1,0 +1,132 @@
+import { availableParallelism, loadavg } from 'node:os'
+
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
+import { POLICIES } from './policy'
+import { renderSeason } from './report'
+import { fastForward, type Simulation } from './run'
+
+const WEEKS = 24
+
+const CHANGED = new Set([
+  'eased-for-readiness',
+  'shortened-for-readiness',
+  'swapped-for-readiness',
+  'rescheduled',
+])
+
+const seasons = new Map<
+  SyntheticAthlete['key'],
+  { readonly run: Simulation; readonly ms: number }
+>()
+
+beforeAll(async () => {
+  for (const athlete of ROSTER) {
+    const started = performance.now()
+    const run = await fastForward(athlete, { seed: '1', weeks: WEEKS })
+    seasons.set(athlete.key, { run, ms: performance.now() - started })
+  }
+}, 120_000)
+
+const BUDGET_MS = 10_000
+
+// As tests/scenarios/budget.ts does: on a machine busy with other work, only CI's time decides.
+const withinBudget = (key: string, ms: number) => {
+  const load = (loadavg()[0] ?? 0) / availableParallelism()
+  if (ms >= BUDGET_MS && process.env.CI !== 'true' && load > 1) {
+    process.stdout.write(
+      `${key}'s season took ${(ms / 1000).toFixed(1)} s, over its ${BUDGET_MS / 1000} s budget. Not failed: the machine ran ${load.toFixed(1)} tasks per core, so CI decides.\n`
+    )
+    return
+  }
+  expect(ms).toBeLessThan(BUDGET_MS)
+}
+
+const seasonOf = (key: SyntheticAthlete['key']) => {
+  const season = seasons.get(key)
+  if (season === undefined) throw new Error(`No season for ${key}.`)
+  return season
+}
+
+describe('a fast-forwarded season', () => {
+  it.each(ROSTER.map(({ key }) => key))(
+    'takes %s through 24 weeks to their first Goal Event in under 10 seconds',
+    (key) => {
+      const { run, ms } = seasonOf(key)
+      const first = run.goalEvents.toSorted((a, b) =>
+        a.date < b.date ? -1 : 1
+      )[0]
+
+      withinBudget(key, ms)
+      expect(
+        run.observations.some(
+          (each) =>
+            each.kind === 'workout' &&
+            each.workout.kind === 'goal-event' &&
+            each.workout.goalEventId === first?.id &&
+            each.day === first.date
+        )
+      ).toBe(true)
+    }
+  )
+
+  it.each(ROSTER.map(({ key }) => key))(
+    'answers what %s missed or how they woke, so the plan follows what they did',
+    (key) => {
+      const { observations } = seasonOf(key).run
+
+      expect(
+        observations.filter(
+          (each) =>
+            each.kind === 'skipped' ||
+            (each.kind === 'answer' && each.outcome === 'accepted')
+        ).length
+      ).toBeGreaterThan(0)
+    }
+  )
+
+  it.each(ROSTER.map(({ key }) => key))(
+    'never marks missed a Workout %s did, on their own day in their own time zone',
+    (key) => {
+      const { observations } = seasonOf(key).run
+      const done = new Set(
+        observations.flatMap((each) =>
+          each.kind === 'workout' && each.done !== null ? [each.workoutId] : []
+        )
+      )
+      const missed = observations.flatMap((each) =>
+        each.kind === 'missed' && each.missed ? [each.workoutId] : []
+      )
+
+      expect(missed.filter((each) => done.has(each))).toEqual([])
+    }
+  )
+
+  it('gives the same report for the same seed, byte for byte, and another for another seed', async () => {
+    const rising = syntheticAthlete('rising')
+    const again = await fastForward(rising, { seed: '1', weeks: WEEKS })
+    const other = await fastForward(rising, { seed: '2', weeks: WEEKS })
+
+    expect(renderSeason(again)).toBe(renderSeason(seasonOf('rising').run))
+    expect(renderSeason(other)).not.toBe(renderSeason(again))
+  }, 30_000)
+
+  it('changes no Workout when the policy declines every Proposal', async () => {
+    const declining = await fastForward(syntheticAthlete('rising'), {
+      seed: '1',
+      weeks: WEEKS,
+      policy: POLICIES['decline-all'],
+    })
+    // A Workout a Proposal changed says so in its reasons.
+    const changed = ({ observations }: Simulation) =>
+      observations.filter(
+        (each) =>
+          each.kind === 'workout' &&
+          each.workout.reasons.some(({ code }) => CHANGED.has(code))
+      ).length
+
+    expect(changed(seasonOf('rising').run)).toBeGreaterThan(0)
+    expect(changed(declining)).toBe(0)
+  }, 30_000)
+})
