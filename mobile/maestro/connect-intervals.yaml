@@ -32,12 +32,10 @@ appId: dev.trainwise.app
     timeout: 30000
 - runFlow: subflows/disconnect-intervals.yaml
 # Disconnected, Home and its tabs stay closed: opening Home lands on the connect screen.
-- openLink: trainwise://
 - runFlow:
-    when:
-      visible: Open in .TrainWise.\?
-    commands:
-      - tapOn: Open
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://
 - extendedWaitUntil:
     visible:
       id: connect-intervals

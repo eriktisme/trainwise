@@ -10,12 +10,10 @@ appId: dev.trainwise.app
       DAYS: '0'
 # Signs in, sets when the Athlete can train, and approves a plan.
 - runFlow: plan.yaml
-- openLink: trainwise://changes
 - runFlow:
-    when:
-      visible: Open in .TrainWise.\?
-    commands:
-      - tapOn: Open
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://changes
 - extendedWaitUntil:
     visible: Try a change
     timeout: 15000
@@ -23,7 +21,7 @@ appId: dev.trainwise.app
     id: plan-test-hard-workout-today
 - tapOn: Back to Home
 - runFlow: subflows/readiness-switch.yaml
-# A long run yesterday leaves today's Form off, so soreness and motivation are asked too.
+# A long, hard run yesterday leaves today's Form below its usual range but not far, so soreness and motivation are asked too.
 - runScript:
     file: scripts/watch-sync.js
     env:
@@ -32,7 +30,8 @@ appId: dev.trainwise.app
       NAME: E2E long run
       HOURS_AGO: '24'
       MOVING: '9000'
-# Two months of nights, and a short one last night, which the next Update brings.
+      LOAD: '115'
+# Two months of nights, and a short one last night, which the watch's webhook brings.
 - runScript:
     file: scripts/wellness.js
     env:
@@ -58,10 +57,19 @@ appId: dev.trainwise.app
 - assertVisible: Check-in
 - takeScreenshot: check-in-${THEME || 'default'}
 # One tap saves each answer; once every question has one, the card folds to what was said.
+# Each lower answer is brought to the middle first, since one under the tab bar still counts as on screen.
 - tapOn:
     id: check-in-energy-worse
+- scrollUntilVisible:
+    element:
+      id: check-in-soreness-usual
+    centerElement: true
 - tapOn:
     id: check-in-soreness-usual
+- scrollUntilVisible:
+    element:
+      id: check-in-motivation-usual
+    centerElement: true
 - tapOn:
     id: check-in-motivation-usual
 - runFlow:
@@ -69,6 +77,10 @@ appId: dev.trainwise.app
       visible:
         id: check-in-perceived-readiness-usual
     commands:
+      - scrollUntilVisible:
+          element:
+            id: check-in-perceived-readiness-usual
+          centerElement: true
       - tapOn:
           id: check-in-perceived-readiness-usual
 - extendedWaitUntil:
@@ -80,19 +92,33 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible: Today’s Readiness above takes in what you said.
     timeout: 15000
-- assertVisible: .*you said worse.*
+- scrollUntilVisible:
+    element: .*you said worse.*
+    direction: UP
 - takeScreenshot: check-in-answered-${THEME || 'default'}
 # Changed, it asks again, and folds once done.
+- scrollUntilVisible:
+    element:
+      id: change-check-in
+    centerElement: true
 - tapOn:
     id: change-check-in
 - tapOn:
     id: check-in-energy-usual
+- scrollUntilVisible:
+    element:
+      id: check-in-done
+    centerElement: true
 - tapOn:
     id: check-in-done
 - assertVisible: 'Check-in. Saved: energy as usual.*'
 # Soreness that hurts asks where with Something hurts, for the Check-in, and the card folds once it is sent.
 - tapOn:
     id: change-check-in
+- scrollUntilVisible:
+    element:
+      id: check-in-soreness-it-hurts
+    centerElement: true
 - tapOn:
     id: check-in-soreness-it-hurts
 - extendedWaitUntil:
@@ -126,11 +152,15 @@ appId: dev.trainwise.app
       id: pain-done
 - tapOn:
     id: pain-done
+- scrollUntilVisible:
+    element:
+      id: check-in-done
+    centerElement: true
 - tapOn:
     id: check-in-done
-- assertVisible:
-    id: check-in-answered
-- assertVisible: 'Check-in. Saved: .*it hurts.*'
+- scrollUntilVisible:
+    element: 'Check-in. Saved: .*sore and it hurts.*'
+    direction: UP
 - takeScreenshot: check-in-hurts-${THEME || 'default'}
 # Where Readiness shows, Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
 - scrollUntilVisible:
@@ -146,9 +176,7 @@ appId: dev.trainwise.app
       id: notify-check-ins
     timeout: 15000
 - takeScreenshot: check-in-settings-${THEME || 'default'}
-- tapOn: Back.*
-- tapOn: Back.*
-# Off again, so the other flows still see Stage 2, with the fake's wellness as it was.
+# Off again, through /changes, which opens over any screen, so the other flows still see Stage 2, with the fake's wellness as it was.
 - runFlow: subflows/readiness-switch.yaml
 - runScript:
     file: scripts/wellness.js

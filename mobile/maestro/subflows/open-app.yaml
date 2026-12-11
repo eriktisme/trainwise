@@ -12,21 +12,21 @@ appId: dev.trainwise.app
     commands:
       # The same flags `expo run:ios` passes: no first-run introduction and no floating menu button over the app.
       # `-e BUNDLER_PORT=8082` points it at a bundler on another port, such as a second checkout's.
-      - openLink: exp+trainwise://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${BUNDLER_PORT || 8081}&__expo_disable_onboarding=1&__expo_disable_fab=1
-      # iOS sometimes asks before an app opens its own link.
       - runFlow:
-          when:
-            visible: Open in .TrainWise.\?
-          commands:
-            - tapOn: Open
+          file: open-link.yaml
+          env:
+            LINK: exp+trainwise://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${BUNDLER_PORT || 8081}&__expo_disable_onboarding=1&__expo_disable_fab=1
 # ...and opens its development menu over the app on the first launch after that, once the bundle has loaded.
 - extendedWaitUntil:
     visible: Reload
     timeout: 30000
     optional: true
-- runFlow:
-    when:
+# A tap while the menu still slides in can miss, so it closes it until it is gone.
+- repeat:
+    times: 3
+    while:
       # Its Reload button, whose name still shows at the largest text size, unlike the menu's lower items.
       visible: Reload
     commands:
       - tapOn: Close
+      - waitForAnimationToEnd

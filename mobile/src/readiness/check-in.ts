@@ -60,7 +60,7 @@ const SAVED: Readonly<Record<Question, Readonly<Record<string, string>>>> = {
     worse: 'more sore',
     usual: 'as sore as usual',
     better: 'less sore',
-    'it-hurts': 'it hurts',
+    'it-hurts': 'sore and it hurts',
   },
   motivation: {
     worse: 'less motivated',

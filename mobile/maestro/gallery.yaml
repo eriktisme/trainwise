@@ -8,13 +8,10 @@ appId: dev.trainwise.app
     visible:
       id: sign-in
     timeout: 30000
-- openLink: trainwise://gallery
-# iOS sometimes asks before an app opens its own link.
 - runFlow:
-    when:
-      visible: Open in .TrainWise.\?
-    commands:
-      - tapOn: Open
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://gallery
 - extendedWaitUntil:
     visible:
       id: gallery

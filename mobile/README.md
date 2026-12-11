@@ -673,6 +673,8 @@ The HealthCheckIn board could not be read when it was built, so it follows the q
 - **Refused.** An answer that reaches TrainWise after its day has ended is refused and taken off the card, and Home's list of changes not saved says why.
 
 `maestro/check-in.yaml` walks it: the Check-in on the card, an answer, Change, and soreness that hurts.
+It plans a hard or long Workout today first, then makes yesterday a long run with enough load to put Form below its usual range, and last night short, through the fake Intervals.icu's webhooks, so the Check-in asks every question it can.
+A day's Check-in is decided once, so it runs on a backend reset with `pnpm env:reset backend`.
 
 ## The Coach
 
