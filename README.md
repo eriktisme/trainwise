@@ -1,7 +1,7 @@
 # TrainWise
 
 TrainWise is a personal training coach on your phone for endurance athletes who run, ride and lift.
-It tells you what to train today and why, brings in what you actually did from Intervals.icu, and adjusts the plan when life gets in the way.
+It tells you what to train today and why, brings in what you actually did from Intervals.icu and Hevy, and adjusts the plan when life gets in the way.
 Running, cycling, strength and recovery count as one body's training, not four separate logs.
 
 It is built first for one athlete preparing for a marathon and a long cycling event less than two weeks apart.
@@ -12,8 +12,37 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 - **The product brief**, [`PRODUCT.md`](PRODUCT.md): what TrainWise is for, who it serves first, what is in and out of scope, and what it must never do.
 - **The glossary**, [`GLOSSARY.md`](GLOSSARY.md): the one meaning of each word TrainWise uses for its own ideas, such as Workout, Activity and Season Plan.
 - **A mobile app**, in `mobile/`: Expo and React Native, with Expo Router for screens and Uniwind for Tailwind styling.
-- **A backend**, in `backend/`: an API on Cloudflare Workers, Postgres on Neon behind Hyperdrive, and the Alchemy stack that deploys them.
+- **A backend**, in `backend/`: an API and a jobs Worker on Cloudflare Workers, Postgres on Neon behind Hyperdrive, the Training Engine that builds each Season Plan, and the Alchemy stack that deploys them.
 - **Shared packages**, in `packages/`: the TypeScript and Vitest settings every workspace extends with the repository's own checks, and the contract, the shapes the app and the API send each other.
+
+## What works today
+
+The app turns its tabs and some other parts on in numbered Stages, as each is ready, set in [`mobile/src/tabs/tabs.ts`](mobile/src/tabs/tabs.ts).
+It is at Stage 2, so the Home, Plan and Analytics tabs show.
+
+- **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
+- **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone.
+- **What was done**, imported from Intervals.icu and Hevy and matched to the planned Workouts, with planned and done side by side.
+- **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu.
+- **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
+- **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
+- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
+- **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
+- **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
+- **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, and a daily reminder of the day's Workout.
+- **Coach Settings**, where the athlete chooses which Notifications they get, the reminder's time, quiet hours, and what the Coach may do on its own.
+- **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
+
+The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
+Readiness shows on the phone at Stage 4.
+
+The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
+Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
+Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.
+
+Not built yet: the Check-in screen on the phone, Notifications sent from the server rather than posted by the phone, Apple Health and Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
+Each arrives with the first feature that needs it.
+TrainWise serves individual people: each person owns their own data, and there are no organizations.
 
 ## The stack, and why
 
@@ -22,31 +51,33 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 | Expo and React Native                                  | One TypeScript codebase for iOS and Android that shares types with the backend, with native modules such as Apple Health.                                 |
 | Offline-first: SQLite on the phone, synced to Postgres | Today's workout, the plan and the workout player must work out on a run or ride with no signal, and a check-in or an approval never waits on the network. |
 | Cloudflare Workers, Hono, Neon Postgres, Drizzle       | The API answers near the person, and Postgres keeps the data relational.                                                                                  |
+| Claude, through Cloudflare AI Gateway                  | The Coach answers in plain language from what the Training Engine recorded, and the gateway holds the Anthropic key so no Worker does.                    |
 | Alchemy                                                | The cloud set-up is TypeScript, in the same repository and type-checked with the code it deploys.                                                         |
-| Clerk                                                  | Sign in with Apple and Google on the phone, verified on the Worker.                                                                                       |
+| Clerk                                                  | Sign in with Apple, Google or email on the phone, verified on the Worker.                                                                                 |
 | Sentry                                                 | Crashes and errors from the phone and the Workers in one place.                                                                                           |
+| Turborepo, oxlint and oxfmt                            | One command runs each check across every workspace, only where a change reaches.                                                                          |
 | Vitest and Maestro                                     | Vitest for logic, on both sides; Maestro flows for the app on a simulator.                                                                                |
-
-Sign-in is in place. The foundation does not yet include sync, the Intervals.icu connection, Apple Health or Health Connect, push notifications, Live Activities or wearable integrations.
-They are decided, and each arrives with the first feature that needs it.
-TrainWise serves individual people: each person owns their own data, and there are no organizations.
 
 ## Running it
 
-You need Node 24, pnpm and Docker.
+You need Node 24, pnpm 12 and Docker.
 For the app on a simulator, Xcode or Android Studio too.
 
 ```bash
 pnpm install
-pnpm env:start backend   # Postgres and the API, on ports of their own
+pnpm env:start backend   # Postgres, the API, the jobs Worker and a fake Intervals.icu, on ports of their own
 pnpm env:info --json     # where each service is running
 pnpm --filter mobile ios # builds the app and opens it in the iOS simulator
+pnpm --filter mobile e2e # the app's Maestro flows, with the simulator running
 pnpm env:stop
 ```
 
 Each checkout gets its own ports, through [`@evandam93/dev-env`](https://github.com/eriktisme/dev-env), so several can run side by side.
+The fake Intervals.icu's Worker also serves a fake Hevy, Clerk and Claude.
+Locally the Coach talks to the fake Claude by default, so running it spends nothing.
 
 CI checks every pull request: formatting, keys, boundaries, lint, types, unit tests and the backend integration tests the change reaches, and a pull request merges once every check is green.
+It starts no simulator, so the Maestro flows are run by whoever changes the app.
 A pre-push hook checks the files you changed before they leave your machine.
 While working, run only the tests for what you change:
 
@@ -55,21 +86,25 @@ pnpm --filter backend tests        # one package's unit tests
 pnpm tests:integration:affected    # the backend scenarios your change reaches, in Docker
 ```
 
-To deploy the backend, follow [`backend/README.md`](backend/README.md#deploying).
+A person deploys the backend by starting the Deploy workflow on GitHub; [`backend/README.md`](backend/README.md#deploying) says how, and [`backend/first_deploy.md`](backend/first_deploy.md) sets up a new account.
 
 ## How it is laid out
 
-| Path                     | What it holds                                                        |
-| ------------------------ | -------------------------------------------------------------------- |
-| `PRODUCT.md`             | The product brief                                                    |
-| `GLOSSARY.md`            | The meaning of each word in TrainWise's own language                 |
-| `mobile/`                | The Expo app                                                         |
-| `backend/domain/`        | The heart of the backend: its bounded contexts, database and logging |
-| `backend/workers/`       | Every Worker                                                         |
-| `backend/tests/`         | The end-to-end scenarios                                             |
-| `backend/alchemy.run.ts` | The cloud set-up                                                     |
-| `packages/config/`       | Shared TypeScript and Vitest settings, and the repository's checks   |
-| `packages/contracts/`    | The request and response shapes the app and the API share            |
-| `.claude/skills/`        | How agents working here design screens, write docs and name things   |
+| Path                         | What it holds                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `PRODUCT.md`                 | The product brief                                                                                     |
+| `GLOSSARY.md`                | The meaning of each word in TrainWise's own language                                                  |
+| `mobile/`                    | The Expo app, with its Maestro flows in `mobile/maestro/`                                             |
+| `backend/domain/contexts/`   | The bounded contexts: athletes, coaching, planning, providers, sync, training and wellness            |
+| `backend/domain/engine/`     | The Training Engine, which builds and adjusts Season Plans                                            |
+| `backend/domain/simulation/` | Synthetic Athletes with a realistic season, so nothing is built or tested on real data                |
+| `backend/domain/`            | Also the database, erasure, the outbox and the platform code: logging, sign-in, errors and time zones |
+| `backend/workers/`           | The API and jobs Workers                                                                              |
+| `backend/tests/`             | The end-to-end scenarios, a fake Intervals.icu, Hevy and Claude, and the Coach's scores               |
+| `backend/alchemy.run.ts`     | The cloud set-up                                                                                      |
+| `packages/config/`           | Shared TypeScript and Vitest settings, and the repository's checks                                    |
+| `packages/contracts/`        | The request and response shapes the app and the API share                                             |
+| `.github/workflows/`         | CI on every pull request, and the Deploy workflow a person starts                                     |
+| `.claude/skills/`            | How agents working here design screens, write docs and name things                                    |
 
-The owner also keeps private notes, such as their personal goals and the build plan, in a `.private/` folder that git ignores, so it is not in this repository.
+The owner also keeps private notes, such as their personal goals and the build plan, in a `.private/` folder kept out of git, so it is not in this repository.
