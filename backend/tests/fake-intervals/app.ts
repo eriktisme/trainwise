@@ -6,7 +6,7 @@ import { addFakeCalendar } from './calendar'
 import { addSportSettings } from './sport-settings'
 import { addFakeWellness } from './wellness'
 
-// Keeps codes and tokens in memory, so nothing local or in a test ever reaches Intervals.icu.
+// Stands in for Intervals.icu, so nothing local or in a test ever reaches it.
 export const FAKE_CLIENT = {
   clientId: 'trainwise-local',
   clientSecret: 'local-only-client-secret',
@@ -31,6 +31,36 @@ const base64url = (bytes: Uint8Array): string =>
 
 const randomId = () => base64url(crypto.getRandomValues(new Uint8Array(24)))
 
+// A token carries the account and scope it was granted, so it keeps working after the local backend restarts.
+interface Holder {
+  readonly athleteId: string
+  readonly scope: string
+}
+
+const tokenFor = (holder: Holder) =>
+  `fake-token-${base64url(
+    new TextEncoder().encode(JSON.stringify({ ...holder, nonce: randomId() }))
+  )}`
+
+const holderIn = (token: string): Holder | undefined => {
+  const encoded = /^fake-token-([\w-]+)$/.exec(token)?.[1]
+  if (encoded === undefined) return undefined
+  try {
+    const bytes = Uint8Array.from(
+      atob(encoded.replaceAll('-', '+').replaceAll('_', '/')),
+      (char) => char.charCodeAt(0)
+    )
+    const { athleteId, scope } = JSON.parse(
+      new TextDecoder().decode(bytes)
+    ) as Partial<Holder>
+    return typeof athleteId === 'string' && typeof scope === 'string'
+      ? { athleteId, scope }
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const challengeOf = async (verifier: string) =>
   base64url(
     new Uint8Array(
@@ -40,14 +70,14 @@ const challengeOf = async (verifier: string) =>
 
 export const fakeIntervals = () => {
   const grants = new Map<string, Grant>()
-  // Each live token, and the Intervals.icu Athlete it reads.
-  const tokens = new Map<string, string>()
-  // What each live token was granted.
-  const scopes = new Map<string, string>()
   // The account the next approval connects, which a test may switch to another.
   let nextAthleteId: string = FAKE_ATHLETE.id
   const issued: string[] = []
+  // Kept in memory only: the backend never uses a token again once it is revoked.
   const revoked: string[] = []
+  const holderOf = (token: string) =>
+    revoked.includes(token) ? undefined : holderIn(token)
+  const athleteOf = (token: string) => holderOf(token)?.athleteId
   const app = new Hono()
 
   app.get('/health', (c) => c.json({ status: 'ok' }))
@@ -164,9 +194,10 @@ export const fakeIntervals = () => {
       (await challengeOf(form('code_verifier') ?? '')) !== grant.challenge
     )
       return c.json({ error: 'invalid_grant' }, 400)
-    const accessToken = `fake-token-${randomId()}`
-    tokens.set(accessToken, nextAthleteId)
-    scopes.set(accessToken, grant.scope)
+    const accessToken = tokenFor({
+      athleteId: nextAthleteId,
+      scope: grant.scope,
+    })
     issued.push(accessToken)
     return c.json({
       token_type: 'Bearer',
@@ -186,13 +217,13 @@ export const fakeIntervals = () => {
     const token = /^Bearer (\S+)$/.exec(
       c.req.header('Authorization') ?? ''
     )?.[1]
-    if (token === undefined || !tokens.delete(token))
+    if (token === undefined || holderOf(token) === undefined)
       return c.json({ error: 'unauthorized' }, 401)
     revoked.push(token)
     return c.json({})
   })
 
-  addSportSettings(app, FAKE_ATHLETE.name, (token) => tokens.get(token))
+  addSportSettings(app, FAKE_ATHLETE.name, athleteOf)
 
   // For tests: the next approval connects this Intervals.icu account, as an Athlete signed in to another one would.
   app.post('/_fake/athlete', async (c) => {
@@ -213,16 +244,11 @@ export const fakeIntervals = () => {
     return c.json({ failing: failingRevocations.length })
   })
 
-  addFakeActivities(app, (token) => tokens.get(token))
+  addFakeActivities(app, athleteOf)
 
-  addFakeWellness(app, (token) => tokens.get(token))
+  addFakeWellness(app, athleteOf)
 
-  addFakeCalendar(app, (token) => {
-    const athleteId = tokens.get(token)
-    return athleteId === undefined
-      ? undefined
-      : { athleteId, scope: scopes.get(token) ?? '' }
-  })
+  addFakeCalendar(app, holderOf)
 
   /*
    * Sends a webhook as Intervals.icu does, to the app's webhook URL with the
