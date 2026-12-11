@@ -1,5 +1,9 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { type CommandPayload, UpdatePage } from '@repo/contracts'
+import {
+  type CommandPayload,
+  TIME_ZONE_HEADER,
+  UpdatePage,
+} from '@repo/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
@@ -15,13 +19,14 @@ const clerk = await localClerk()
 let environment: TestEnvironment
 let worker: Connection
 
-// No Time-Zone header, so the Athlete's day is the UTC day.
+// In UTC, since with no zone the Athlete's today is the furthest east, a day ahead after 10:00 UTC.
 const updateOf = async (userId: string) =>
   UpdatePage.parse(
     await (
       await fetch(`${environment.services.api?.url}/v1/updates`, {
         headers: {
           Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+          [TIME_ZONE_HEADER]: 'UTC',
         },
       })
     ).json()
