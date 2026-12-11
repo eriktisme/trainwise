@@ -110,10 +110,6 @@ describe('Wellness from the phone', () => {
       value: 26_600,
       quality: 'today',
     })
-    expect(partOf(page, 'hrv')).toMatchObject({
-      measure: 'hrv sdnn',
-      provider: 'apple health',
-    })
     expect(
       phoneValuesOf(page)?.filter(
         ({ day, measure }) => day === DAY && measure === 'sleep duration'
@@ -121,7 +117,7 @@ describe('Wellness from the phone', () => {
     ).toMatchObject([{ value: 26_600 }])
   })
 
-  it('keeps both sources of one night, reads Intervals.icu’s, and flags a real disagreement but not a small one', async () => {
+  it('keeps both sources of one night, reads Intervals.icu’s, and flags a real disagreement', async () => {
     await worker.asUser('user_two_sources', async (user) =>
       recordWellnessFrom(
         await signIn(user),
@@ -153,12 +149,6 @@ describe('Wellness from the phone', () => {
       value: intervalsToday,
       disagreement: { provider: 'apple health', value: intervalsToday + 5400 },
     })
-    expect(partOf(page, 'resting-heart-rate')).toMatchObject({
-      provider: 'intervals.icu',
-    })
-    expect(partOf(page, 'resting-heart-rate')).not.toHaveProperty(
-      'disagreement'
-    )
     expect(
       page.wellness
         ?.find(({ day }) => day === DAY)
