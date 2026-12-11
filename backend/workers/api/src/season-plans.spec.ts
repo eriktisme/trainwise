@@ -257,7 +257,10 @@ describe('the Season Plan an Update carries', () => {
       code: 'long-too-short',
       params: expect.objectContaining({ sport: expect.any(String) }),
     })
-    expect(sent).toContainEqual({ code: 'strength-no-room', params: {} })
+    expect(sent).toContainEqual({
+      code: 'strength-time-off',
+      params: expect.objectContaining({ kind: 'illness' }),
+    })
   })
 
   it('leaves out the reasons of a Workout an engine before 1.5.0 planned, whose Goal Event reason carried its name', () => {

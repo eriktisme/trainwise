@@ -393,9 +393,9 @@ const FALLBACK_LEAST_LOAD_SHARE = 0.95
  * or none in a loading Week, whose load sets every later Week's target.
  */
 export const fillWeek = (request: WeekRequest): FilledWeek => {
-  const without = fillLongs(request, false)
-  if (!codesOf(without.reasons).includes('strength-no-room')) return without
-  const withFallback = fillLongs(request, true)
+  const { noRoom, ...without } = fillLongs(request, false)
+  if (!noRoom) return without
+  const { noRoom: _, ...withFallback } = fillLongs(request, true)
   const count = (week: FilledWeek, kind: Workout['kind']) =>
     week.workouts.filter((w) => w.kind === kind).length
   return count(withFallback, 'long') >= count(without, 'long') &&
@@ -409,10 +409,11 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
     : without
 }
 
-const codesOf = (reasons: readonly Reason[]) => reasons.map(({ code }) => code)
-
 /** A Week whose long sessions turned out too short is filled again without them, so an empty long day keeps no other session away. */
-const fillLongs = (request: WeekRequest, fallback: boolean): FilledWeek => {
+const fillLongs = (
+  request: WeekRequest,
+  fallback: boolean
+): FilledWeek & { readonly noRoom: boolean } => {
   let noLong = new Set<EnduranceSport>()
   const tooShort: Reason[] = []
   for (;;) {
@@ -452,7 +453,11 @@ const fillWithout = (
   request: WeekRequest,
   noLong: ReadonlySet<EnduranceSport>,
   fallback: boolean
-): FilledWeek & { readonly droppedLong: readonly Reason[] } => {
+): FilledWeek & {
+  readonly droppedLong: readonly Reason[]
+  /** Strength found no day when it was placed, before the hard-share cap and the trim. */
+  readonly noRoom: boolean
+} => {
   const { days, shares, anchorSport } = request
   const reasons: Reason[] = []
   const droppedLong: Reason[] = []
@@ -559,6 +564,7 @@ const fillWithout = (
     )
 
   // Strength on a hard day's second session, or else away from the days that matter.
+  let noRoom = false
   if (request.strength !== null) {
     const hardDouble = hardDays.find((day) => {
       const rule = days[day]
@@ -587,7 +593,7 @@ const fillWithout = (
         ? easyDayWhere((next) => !hardOrEventDays.includes(next))
         : undefined
     const day = hardDouble ?? easyDay ?? beforeLong
-    if (day === undefined) reasons.push(reason('strength-no-room'))
+    if (day === undefined) noRoom = true
     else {
       drafts.push({
         day,
@@ -870,6 +876,13 @@ const fillWithout = (
     now = totals(workouts)
   }
   if (strengthTrimmed !== null) reasons.push(strengthTrimmed)
+  else if (
+    request.strength !== null &&
+    !drafts.some((d) => d.kind === 'strength')
+  ) {
+    const why = whyNoStrength(request.days, drafts)
+    if (why !== null) reasons.push(why)
+  }
   // Only the reasons change, so the Workouts stay as filled and trimmed.
   keepReasonsTrue(drafts)
   workouts = build()
@@ -906,7 +919,48 @@ const fillWithout = (
     minutes: now.minutes,
     reasons,
     droppedLong,
+    noRoom,
   }
+}
+
+/**
+ * Why a Week that would hold strength ends without it, judged on the Week as
+ * filled and trimmed; null for a Week fully off, and for one where a day could
+ * still take it: turned back to keep the Week's load, or freed by the
+ * hard-share cap after strength was placed, which #249 is to fill.
+ */
+const whyNoStrength = (
+  days: readonly DayRule[],
+  drafts: readonly Draft[]
+): Reason | null => {
+  if (days.every((rule) => !rule.preferred || rule.off)) return null
+  const on = (i: number, ...kinds: Draft['kind'][]) =>
+    drafts.some((d) => d.day === i && kinds.includes(d.kind))
+  const event = (i: number) => (days[i]?.events.length ?? 0) > 0
+  // Strength is placed before easy sessions, so only hard and long ones take its slot.
+  const free = (rule: DayRule, i: number) =>
+    rule.slots - drafts.filter((d) => d.day === i && d.kind !== 'easy').length >
+    0
+  // Away from hard and long sessions and Goal Events, and never the day before a hard one or a Goal Event.
+  const apart = (i: number) =>
+    !on(i, 'hard', 'long') && !event(i) && !on(i + 1, 'hard') && !event(i + 1)
+  const could = days.some(
+    (rule, i) =>
+      rule.strength &&
+      free(rule, i) &&
+      ((on(i, 'hard') && rule.slots >= 2) || apart(i))
+  )
+  if (could) return null
+  const kept = days.flatMap((rule, i) =>
+    rule.preferred && rule.strengthOut !== null && apart(i)
+      ? [rule.strengthOut]
+      : []
+  )
+  return (
+    kept.find(({ code }) => code === 'strength-time-off') ??
+    kept[0] ??
+    reason('strength-no-room')
+  )
 }
 
 /** Why a session sits on its day: one of the Athlete's days, and for a long or hard one, where the Week put it. */

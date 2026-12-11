@@ -478,20 +478,86 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('says why a Week that would hold strength has none, and only then', () => {
+  it('says why a Week that would hold strength has none only with a reason that is true', () => {
+    // Bodyweight strength the Athlete chose, as well as strength a gym brings.
+    const chosen = inputs.chain((input) =>
+      fc
+        .option(
+          fc.constantFrom<PlanInput['sports']>(
+            ['running', 'strength'],
+            ['cycling', 'strength'],
+            ['running', 'cycling', 'strength'],
+            ['running']
+          ),
+          { nil: undefined }
+        )
+        .map((sports) => (sports === undefined ? input : { ...input, sports }))
+    )
     fc.assert(
-      fc.property(inputs, (input) => {
-        for (const week of weeksOf(planSeason(input))) {
-          const leftOut = week.reasons.filter(
-            ({ code }) =>
-              code === 'strength-no-room' || code === 'strength-trimmed'
+      fc.property(chosen, (input) => {
+        const plansStrength =
+          input.sports === undefined
+            ? input.availability.gymAccess
+            : input.sports.includes('strength')
+        const weekdayOf = (n: number) => WEEKDAYS[weekdayIndex(n)]
+        const preferred = (n: number) =>
+          n >= dayNumber(input.startsOn) &&
+          input.availability.preferredDays.some(
+            ({ day }) => day === weekdayOf(n)
           )
-          const wouldHold =
-            input.availability.gymAccess &&
-            week.kind !== 'event' &&
-            week.kind !== 'after-event'
+        const double = (n: number) =>
+          input.availability.doubleDays.some((day) => day === weekdayOf(n))
+        for (const week of weeksOf(planSeason(input))) {
+          const monday = dayNumber(week.startsOn)
+          const on = (n: number, ...kinds: string[]) =>
+            week.workouts.some(
+              (w) => dayNumber(w.date) === n && kinds.includes(w.kind)
+            )
+          const left = week.reasons.filter(({ code }) =>
+            [
+              'strength-no-room',
+              'strength-trimmed',
+              'strength-time-off',
+              'strength-around-goal-event',
+            ].includes(code)
+          )
           const held = week.workouts.some((w) => w.kind === 'strength')
-          expect(leftOut).toHaveLength(wouldHold && !held ? 1 : 0)
+          expect(left.length).toBeLessThanOrEqual(
+            held || !plansStrength ? 0 : 1
+          )
+          const [why] = left
+          if (why?.code === 'strength-no-room')
+            for (let n = monday; n < monday + 7; n += 1)
+              if (preferred(n))
+                expect(
+                  on(n, 'long', 'goal-event') ||
+                    (on(n, 'hard') && !double(n)) ||
+                    (n < monday + 6 && on(n + 1, 'hard', 'goal-event'))
+                ).toBe(true)
+          if (why?.code === 'strength-time-off') {
+            const off = input.interruptions.find(
+              ({ id }) => id === why.params.interruption
+            )
+            expect(off?.type).toBe(why.params.kind)
+            // Inside the Week, or the easy days back after it.
+            expect(
+              off !== undefined &&
+                dayNumber(off.startsOn) <= monday + 6 &&
+                (off.endsOn === null || dayNumber(off.endsOn) >= monday - 28)
+            ).toBe(true)
+          }
+          if (why?.code === 'strength-around-goal-event') {
+            const event = input.goalEvents.find(
+              ({ id }) => id === why.params.goalEvent
+            )
+            expect(event).toBeDefined()
+            const date = dayNumber(event?.date ?? '')
+            expect(date >= monday - 3 && date <= monday + 7).toBe(true)
+          }
+          if (why?.code === 'strength-trimmed')
+            expect(why.params.limit === 'load').toBe(
+              week.reasons.some(({ code }) => code === 'trimmed-to-ceiling')
+            )
         }
       }),
       RUNS

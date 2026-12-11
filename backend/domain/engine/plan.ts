@@ -47,6 +47,8 @@ export type ReasonCode =
   | 'already-done'
   | 'strength-no-room'
   | 'strength-trimmed'
+  | 'strength-time-off'
+  | 'strength-around-goal-event'
   | 'long-too-short'
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'

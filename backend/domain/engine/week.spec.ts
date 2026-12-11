@@ -113,7 +113,7 @@ describe('filling a Week', () => {
     }
   })
 
-  it('puts strength before a long session when no other day is free, leaving it out only where that would cost the Week', () => {
+  it('puts strength before a long session when no other day is free, and never says a Week that turned it back had no room', () => {
     for (const scenario of ['two-event', 'chosen-sports']) {
       const athlete = SCENARIOS[scenario] as PlanInput
       const { preferredDays, doubleDays } = athlete.availability
@@ -148,14 +148,15 @@ describe('filling a Week', () => {
       )
 
       expect(beforeLong.length).toBeGreaterThan(3)
+      // A day strength turned back from is still a day it could take, so the Week never says it had no room.
       for (const week of weeks)
         if (codesOf(week.reasons).includes('strength-no-room'))
           expect({
             week: week.startsOn,
-            turnedBack: fallbackDay(week),
+            couldTake: fallbackDay(week),
           }).toEqual({
             week: week.startsOn,
-            turnedBack: true,
+            couldTake: false,
           })
     }
   })
