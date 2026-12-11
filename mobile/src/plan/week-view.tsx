@@ -350,106 +350,106 @@ export function WeekView({
   const span = weekSpan(week, today)
   const place = `${week.phase} · week ${week.number} of ${week.of}`
   return (
-    <Stacking>
-      {(stacked) => (
-        <View testID="plan-week" className="gap-4">
-          <View className="gap-1">
-            <View className="flex-row items-center justify-between">
-              <Step
-                label="Previous week"
-                icon="back"
-                disabled={isFirst}
-                onPress={() => onStep('previous')}
-              />
-              <View
-                accessible
-                accessibilityRole="header"
-                accessibilityLabel={`${span}. ${place}`}
-                className="flex-1 items-center"
-              >
-                <Text testID="week-span" className="text-center font-semibold">
-                  {span}
-                </Text>
-                <Text variant="caption" className="text-center">
-                  {place}
-                </Text>
-              </View>
-              <Step
-                label="Next week"
-                icon="forward"
-                disabled={isLast}
-                onPress={() => onStep('next')}
-              />
-            </View>
-            {isThisWeek ? null : (
-              <View className="items-center">
-                <Button
-                  testID="this-week"
-                  variant="plain"
-                  label={BACK_LABELS[seasonPlace(season, today)]}
-                  onPress={() => onStep('today')}
-                />
-              </View>
-            )}
+    <View testID="plan-week" className="gap-4">
+      <View className="gap-1">
+        <View className="flex-row items-center justify-between">
+          <Step
+            label="Previous week"
+            icon="back"
+            disabled={isFirst}
+            onPress={() => onStep('previous')}
+          />
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={`${span}. ${place}`}
+            className="flex-1 items-center"
+          >
+            <Text testID="week-span" className="text-center font-semibold">
+              {span}
+            </Text>
+            <Text variant="caption" className="text-center">
+              {place}
+            </Text>
           </View>
-
-          <View testID="week-load" className="gap-1.5">
-            <View className="flex-row flex-wrap justify-between gap-x-2">
-              <Text className="font-semibold">{weekTotals(week)}</Text>
-              {hasBegun(week, today) ? (
-                <Text variant="caption">{`${formatDuration(done)} done`}</Text>
-              ) : null}
-            </View>
-            {shares.length === 0 ? null : (
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                className="h-2 flex-row gap-0.5 overflow-hidden rounded-full"
-              >
-                {shares.map(({ sport, percent }) => (
-                  <View
-                    key={sport}
-                    className={SPORT_FILLS[sport]}
-                    style={{ flex: percent }}
-                  />
-                ))}
-              </View>
-            )}
-            <Text variant="caption">{describeShares(shares)}</Text>
-            {notes.map((note) => (
-              <Text key={note} testID="week-note" variant="caption">
-                {note}
-              </Text>
-            ))}
+          <Step
+            label="Next week"
+            icon="forward"
+            disabled={isLast}
+            onPress={() => onStep('next')}
+          />
+        </View>
+        {isThisWeek ? null : (
+          <View className="items-center">
+            <Button
+              testID="this-week"
+              variant="plain"
+              label={BACK_LABELS[seasonPlace(season, today)]}
+              onPress={() => onStep('today')}
+            />
           </View>
+        )}
+      </View>
 
-          <View>
-            {daysOf(week, goalEvents, today, season, track).map((day) => (
-              <Day
-                key={day.day}
-                day={day}
-                versionId={versionId}
-                changeable={changeable}
+      <View testID="week-load" className="gap-1.5">
+        <View className="flex-row flex-wrap justify-between gap-x-2">
+          <Text className="font-semibold">{weekTotals(week)}</Text>
+          {hasBegun(week, today) ? (
+            <Text variant="caption">{`${formatDuration(done)} done`}</Text>
+          ) : null}
+        </View>
+        {shares.length === 0 ? null : (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="h-2 flex-row gap-0.5 overflow-hidden rounded-full"
+          >
+            {shares.map(({ sport, percent }) => (
+              <View
+                key={sport}
+                className={SPORT_FILLS[sport]}
+                style={{ flex: percent }}
               />
             ))}
           </View>
+        )}
+        <Text variant="caption">{describeShares(shares)}</Text>
+        {notes.map((note) => (
+          <Text key={note} testID="week-note" variant="caption">
+            {note}
+          </Text>
+        ))}
+      </View>
 
-          {watch === undefined ? null : (
-            <Pressable
-              testID="open-watch"
-              accessibilityRole="button"
-              accessibilityLabel={`On your watch, ${watch}`}
-              onPress={() => router.push('/watch')}
-              className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
-            >
-              <View className="flex-1 gap-0.5">
-                <Text className="font-semibold">On your watch</Text>
-                <Text variant="caption">{watch}</Text>
-              </View>
-              <Icon name="forward" size={18} colorClassName="accent-muted" />
-            </Pressable>
-          )}
+      <View>
+        {daysOf(week, goalEvents, today, season, track).map((day) => (
+          <Day
+            key={day.day}
+            day={day}
+            versionId={versionId}
+            changeable={changeable}
+          />
+        ))}
+      </View>
 
+      {watch === undefined ? null : (
+        <Pressable
+          testID="open-watch"
+          accessibilityRole="button"
+          accessibilityLabel={`On your watch, ${watch}`}
+          onPress={() => router.push('/watch')}
+          className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
+        >
+          <View className="flex-1 gap-0.5">
+            <Text className="font-semibold">On your watch</Text>
+            <Text variant="caption">{watch}</Text>
+          </View>
+          <Icon name="forward" size={18} colorClassName="accent-muted" />
+        </Pressable>
+      )}
+
+      <Stacking>
+        {(stacked) => (
           <Pressable
             testID="edit-availability"
             accessibilityRole="button"
@@ -470,8 +470,8 @@ export function WeekView({
               Edit
             </NativeText>
           </Pressable>
-        </View>
-      )}
-    </Stacking>
+        )}
+      </Stacking>
+    </View>
   )
 }

@@ -77,68 +77,68 @@ export default function CheckThresholdsScreen() {
   )
 
   return (
-    // At the accessibility sizes a pinned button would leave the list no room, so it scrolls with it.
-    <Stacking>
-      {(stacked) => (
-        <View
-          testID="check-thresholds"
-          className="flex-1 bg-background pt-safe pb-safe"
+    <View
+      testID="check-thresholds"
+      className="flex-1 bg-background pt-safe pb-safe"
+    >
+      <ScrollView contentContainerClassName="gap-4 px-4 pt-5 pb-4">
+        <StepProgress step={2} of={4} />
+        <ImportNotice />
+        <Text variant="title">Check your thresholds</Text>
+        <Text variant="caption">
+          These come from Intervals.icu. Every zone is set from them, so a wrong
+          one makes each workout too easy or too hard.
+        </Text>
+        <Waiting
+          waiting={thresholds === undefined}
+          placeholder={<ThresholdsPlaceholder />}
+          longer="This is taking longer than usual. Your thresholds appear here as soon as Intervals.icu sends them, or carry on and check them later in Your profile."
         >
-          <ScrollView contentContainerClassName="gap-4 px-4 pt-5 pb-4">
-            <StepProgress step={2} of={4} />
-            <ImportNotice />
-            <Text variant="title">Check your thresholds</Text>
-            <Text variant="caption">
-              These come from Intervals.icu. Every zone is set from them, so a
-              wrong one makes each workout too easy or too hard.
-            </Text>
-            <Waiting
-              waiting={thresholds === undefined}
-              placeholder={<ThresholdsPlaceholder />}
-              longer="This is taking longer than usual. Your thresholds appear here as soon as Intervals.icu sends them, or carry on and check them later in Your profile."
+          {lines.length === 0 ? (
+            <EmptyState
+              title="No thresholds in Intervals.icu yet"
+              message="Set your threshold pace, power and heart rate in Intervals.icu, and they appear here."
+              action={{
+                label: 'Open Intervals.icu',
+                onPress: () => void openIntervalsSettings(),
+              }}
+            />
+          ) : (
+            <View
+              accessibilityRole="list"
+              accessibilityLabel="Thresholds"
+              className="rounded-2xl border border-border px-3.5"
             >
-              {lines.length === 0 ? (
-                <EmptyState
-                  title="No thresholds in Intervals.icu yet"
-                  message="Set your threshold pace, power and heart rate in Intervals.icu, and they appear here."
-                  action={{
-                    label: 'Open Intervals.icu',
-                    onPress: () => void openIntervalsSettings(),
-                  }}
+              {lines.map((line, index) => (
+                <ListRow
+                  key={line.key}
+                  testID={`threshold-${line.key}`}
+                  title={line.label}
+                  value={line.value}
+                  strong
+                  hint="Opens Intervals.icu, where you can change it"
+                  onPress={() => void openIntervalsSettings()}
+                  ends="elsewhere"
+                  last={index === lines.length - 1}
                 />
-              ) : (
-                <View
-                  accessibilityRole="list"
-                  accessibilityLabel="Thresholds"
-                  className="rounded-2xl border border-border px-3.5"
-                >
-                  {lines.map((line, index) => (
-                    <ListRow
-                      key={line.key}
-                      testID={`threshold-${line.key}`}
-                      title={line.label}
-                      value={line.value}
-                      strong
-                      hint="Opens Intervals.icu, where you can change it"
-                      onPress={() => void openIntervalsSettings()}
-                      ends="elsewhere"
-                      last={index === lines.length - 1}
-                    />
-                  ))}
-                </View>
-              )}
-            </Waiting>
-            {lines.length === 0 ? null : (
-              <Text variant="caption">
-                Tap one to change it in Intervals.icu. TrainWise copies them
-                from Intervals.icu each night.
-              </Text>
-            )}
-            {stacked ? done : null}
-          </ScrollView>
-          {stacked ? null : <View className="px-4 pt-2 pb-4">{done}</View>}
-        </View>
-      )}
-    </Stacking>
+              ))}
+            </View>
+          )}
+        </Waiting>
+        {lines.length === 0 ? null : (
+          <Text variant="caption">
+            Tap one to change it in Intervals.icu. TrainWise copies them from
+            Intervals.icu each night.
+          </Text>
+        )}
+        {/* At the accessibility sizes a pinned button would leave the list no room, so it scrolls with it. */}
+        <Stacking>{(stacked) => (stacked ? done : null)}</Stacking>
+      </ScrollView>
+      <Stacking>
+        {(stacked) =>
+          stacked ? null : <View className="px-4 pt-2 pb-4">{done}</View>
+        }
+      </Stacking>
+    </View>
   )
 }

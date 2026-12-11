@@ -56,29 +56,18 @@ const segment = (
  * to; VoiceOver reads `label`, then that week, and swipes up and down a week
  * at a time.
  */
-export function HoursChart(props: HoursChartProps) {
-  return (
-    <Stacking>
-      {(stacked) => <HoursChartContent {...props} stacked={stacked} />}
-    </Stacking>
-  )
-}
-
-interface HoursChartProps {
+export function HoursChart({
+  weeks,
+  label,
+  today,
+  sports,
+}: {
   readonly weeks: readonly WeekHours[]
   readonly label: string
   readonly today: Date
   /** The Sports the readout names, those trained in the range. */
   readonly sports: readonly Sport[]
-}
-
-function HoursChartContent({
-  weeks,
-  label,
-  today,
-  sports,
-  stacked,
-}: HoursChartProps & { readonly stacked: boolean }) {
+}) {
   const colors = useChartColors()
   const fills = colorOf(colors)
   const slot = (RIGHT - LEFT) / Math.max(weeks.length, 1)
@@ -97,7 +86,6 @@ function HoursChartContent({
   const y = (value: number) =>
     BOTTOM - ((BOTTOM - TOP) * (value - axis.lo)) / (axis.hi - axis.lo)
   const readout = weekReadout(chosen, today, sports)
-  const ticks = !stacked
 
   return (
     <View
@@ -141,20 +129,25 @@ function HoursChartContent({
                 strokeWidth={1}
               />
             ))}
-            {ticks
-              ? axis.ticks.map((tick) => (
-                  <SvgText
-                    key={`tick-${tick}`}
-                    x={0}
-                    y={y(tick) + 3.5}
-                    fontSize={10}
-                    fontFamily="Inter"
-                    fill={colors.muted}
-                  >
-                    {`${tick} h`}
-                  </SvgText>
-                ))
-              : null}
+            {/* At the accessibility text sizes the 10-point ticks cannot grow, so the table carries the values instead. */}
+            <Stacking>
+              {(stacked) =>
+                stacked
+                  ? null
+                  : axis.ticks.map((tick) => (
+                      <SvgText
+                        key={`tick-${tick}`}
+                        x={0}
+                        y={y(tick) + 3.5}
+                        fontSize={10}
+                        fontFamily="Inter"
+                        fill={colors.muted}
+                      >
+                        {`${tick} h`}
+                      </SvgText>
+                    ))
+              }
+            </Stacking>
             {weeks.map((week, at) => {
               const left = LEFT + slot * at + (slot - bar) / 2
               const parts = SPORTS.filter((sport) => week.seconds[sport] > 0)
@@ -199,11 +192,15 @@ function HoursChartContent({
           </Svg>
         </View>
       </View>
-      {ticks ? null : (
-        <Text className="font-sans text-xs text-muted">
-          Every value is in the table.
-        </Text>
-      )}
+      <Stacking>
+        {(stacked) =>
+          stacked ? (
+            <Text className="font-sans text-xs text-muted">
+              Every value is in the table.
+            </Text>
+          ) : null
+        }
+      </Stacking>
     </View>
   )
 }

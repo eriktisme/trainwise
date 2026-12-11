@@ -290,37 +290,37 @@ export function ThresholdReminderCard({
 }) {
   const still = useReduceMotion()
   return (
-    // At the accessibility sizes the frame gives its width to the text, so "Intervals.icu" never breaks mid-word.
-    <Stacking>
-      {(stacked) => (
-        <Animated.View
-          testID="threshold-reminder"
-          style={fadeIn(still)}
-          className={`gap-3 border-border ${stacked ? 'border-y py-4' : 'rounded-2xl border p-4'}`}
-        >
-          <View className="flex-row gap-2.5">
-            <Animated.View style={settleIn(still)}>
-              <Icon
-                name="check"
-                size={20}
-                line="heading"
-                colorClassName="accent-positive"
-              />
-            </Animated.View>
-            <View className="flex-1 gap-0.5">
-              <Text variant="heading">Approved. One step left.</Text>
-              <Text variant="caption">{keepTogether(reminder.change)}</Text>
+    <Animated.View testID="threshold-reminder" style={fadeIn(still)}>
+      {/* At the accessibility sizes the frame gives its width to the text, so "Intervals.icu" never breaks mid-word. */}
+      <Stacking>
+        {(stacked) => (
+          <View
+            className={`gap-3 border-border ${stacked ? 'border-y py-4' : 'rounded-2xl border p-4'}`}
+          >
+            <View className="flex-row gap-2.5">
+              <Animated.View style={settleIn(still)}>
+                <Icon
+                  name="check"
+                  size={20}
+                  line="heading"
+                  colorClassName="accent-positive"
+                />
+              </Animated.View>
+              <View className="flex-1 gap-0.5">
+                <Text variant="heading">Approved. One step left.</Text>
+                <Text variant="caption">{keepTogether(reminder.change)}</Text>
+              </View>
             </View>
+            <OneStepLeft reminder={reminder} />
+            <Button
+              testID="open-intervals-threshold"
+              label="Open Intervals.icu"
+              onPress={openIntervalsSettings}
+            />
           </View>
-          <OneStepLeft reminder={reminder} />
-          <Button
-            testID="open-intervals-threshold"
-            label="Open Intervals.icu"
-            onPress={openIntervalsSettings}
-          />
-        </Animated.View>
-      )}
-    </Stacking>
+        )}
+      </Stacking>
+    </Animated.View>
   )
 }
 
