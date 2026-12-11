@@ -1,15 +1,12 @@
-import {
-  type RecordWellness,
-  WELLNESS_BATCH_LIMIT,
-  type WellnessRefusal,
-} from '@repo/contracts'
+import type { RecordWellness, WellnessRefusal } from '@repo/contracts'
+
+import { todayFor } from '@/domain/platform/time-zone'
 
 import { isPlausible, MEASURE_RULES } from '../domain/wellness'
 
 const REFUSALS: Readonly<Record<WellnessRefusal, string>> = {
-  'too much wellness': `Wellness arrives at most ${WELLNESS_BATCH_LIMIT} values at a time, so none of these were kept.`,
-  'implausible wellness':
-    'A value from your phone is one no body produces, so none of these were kept.',
+  'wellness in the future':
+    'Wellness from your phone was for a day that has not come yet, so none of it was kept. Check the date on your phone.',
 }
 
 export type WellnessRecorded =
@@ -26,6 +23,8 @@ export interface PhoneWellnessValue {
   readonly measure: RecordWellness['values'][number]['measure']
   readonly value: number
   readonly unit: string
+  /** False for a value no body produces, which is kept as sent and left out of Readiness. */
+  readonly plausible: boolean
 }
 
 export interface PhoneWellnessStore {
@@ -36,25 +35,30 @@ export interface PhoneWellnessStore {
   ) => Promise<void>
 }
 
-const refusal = (reason: WellnessRefusal): WellnessRecorded => ({
-  status: 'refused',
-  reason,
-  message: REFUSALS[reason],
-})
+export interface RecordWellnessPorts {
+  readonly store: PhoneWellnessStore
+  /** The Athlete's IANA time zone; null when their phone has sent none. */
+  readonly timeZone: string | null
+}
 
 /**
- * Keeps the daily summaries the phone sent beside Intervals.icu's. Unlike a
- * Provider's answer, which is kept as sent and marked, the phone worked
- * these out itself, so one no body produces means the batch is wrong and
- * none of it is kept.
+ * Keeps the daily summaries the phone sent beside Intervals.icu's, each as
+ * sent, with one no body produces marked rather than dropped, as a
+ * Provider's are. A day after the Athlete's today means the phone's clock
+ * or its sums are wrong, so none of the batch is kept.
  */
 export const recordWellness = async (
-  store: PhoneWellnessStore,
-  { provider, values }: RecordWellness
+  { store, timeZone }: RecordWellnessPorts,
+  { provider, values }: RecordWellness,
+  now: Date
 ): Promise<WellnessRecorded> => {
-  if (values.length > WELLNESS_BATCH_LIMIT) return refusal('too much wellness')
-  if (values.some(({ measure, value }) => !isPlausible(measure, value)))
-    return refusal('implausible wellness')
+  const today = todayFor(now, timeZone)
+  if (values.some(({ day }) => day > today))
+    return {
+      status: 'refused',
+      reason: 'wellness in the future',
+      message: REFUSALS['wellness in the future'],
+    }
   await store.keep(
     provider,
     values.map(({ day, measure, value }) => ({
@@ -62,6 +66,7 @@ export const recordWellness = async (
       measure,
       value,
       unit: MEASURE_RULES[measure].unit,
+      plausible: isPlausible(measure, value),
     }))
   )
   return { status: 'accepted' }

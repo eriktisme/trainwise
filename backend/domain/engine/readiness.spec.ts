@@ -175,32 +175,52 @@ describe('judging Readiness', () => {
     })
   })
 
-  it('reads Intervals.icu where it has the day, and Apple Health only where it has none', () => {
-    const input = athlete({ today: { 'sleep duration': null } })
-    const phone = reading(0, 'sleep duration', 6 * 3600, 'apple health')
-    const both = { ...input, wellness: [...input.wellness, phone] }
-    const onlyPhone = {
+  it('reads Intervals.icu when both have today, and a phone-only morning against the phone’s own usual range', () => {
+    const input = athlete({
+      today: { 'sleep duration': null, 'resting heart rate': null },
+    })
+    // The phone reads a steady 50 minutes less sleep and 4 beats higher, each under its threshold.
+    const phone = input.wellness
+      .filter(({ measure }) => measure !== 'hrv rmssd')
+      .map((each) => ({
+        ...each,
+        provider: 'apple health',
+        value: each.value + (each.measure === 'sleep duration' ? -50 * 60 : 4),
+      }))
+    const phoneMorning = [
+      reading(0, 'sleep duration', 7 * 3600 - 50 * 60, 'apple health'),
+      reading(0, 'resting heart rate', 54, 'apple health'),
+    ]
+    const phoneFirst = {
       ...input,
-      wellness: [...input.wellness, { ...phone, day: before(1) }, phone].filter(
-        (each) => !(each.day === before(1) && each.provider === 'intervals.icu')
-      ),
+      wellness: [...input.wellness, ...phone, ...phoneMorning],
+    }
+    const bothIn = {
+      ...phoneFirst,
+      wellness: [
+        ...phoneFirst.wellness,
+        reading(0, 'sleep duration', 7 * 3600),
+      ],
+    }
+    const shortPhone = {
+      ...input,
+      wellness: [...input.wellness, ...phone.slice(0, 2), ...phoneMorning],
     }
 
-    expect(part(both, 'sleep')).toMatchObject({
+    expect(judgeReadiness(phoneFirst).judgement).toBe('ready')
+    expect(part(phoneFirst, 'sleep')).toMatchObject({
       provider: 'apple health',
-      value: 6 * 3600,
-      quality: 'today',
+      position: 'within',
+      history: 42,
     })
-    expect(
-      part(
-        {
-          ...both,
-          wellness: [...both.wellness, reading(0, 'sleep duration', 7 * 3600)],
-        },
-        'sleep'
-      )
-    ).toMatchObject({ provider: 'intervals.icu', value: 7 * 3600 })
-    expect(part(onlyPhone, 'sleep')?.history).toBe(42)
+    expect(part(bothIn, 'sleep')).toMatchObject({
+      provider: 'intervals.icu',
+      value: 7 * 3600,
+    })
+    expect(part(shortPhone, 'sleep')).toMatchObject({
+      provider: 'apple health',
+      quality: 'short-history',
+    })
   })
 
   it('flags two sources of one morning that truly disagree, but not a small difference or two kinds of HRV', () => {

@@ -78,14 +78,25 @@ afterAll(async () => {
 })
 
 describe('Wellness from the phone', () => {
-  it('gives an Athlete with only Apple Health a Readiness that names it, once however often it is sent, and only theirs', async () => {
-    const batch = phoneWeeks()
+  it('gives an Athlete with only Apple Health a Readiness that names it, keeps a repeat once and a correction over it, and stays theirs', async () => {
+    const first = command('recordWellness', {
+      ...phoneWeeks(),
+      values: [
+        ...phoneWeeks().values,
+        { day: daysFrom(DAY, -22), measure: 'resting heart rate', value: 4 },
+      ],
+    })
+    const corrected = command('recordWellness', {
+      provider: 'apple health',
+      values: [{ day: DAY, measure: 'sleep duration', value: 26_600 }],
+    })
 
-    const answers = [
-      ...(await send('user_phone_only', batch)),
-      ...(await send('user_phone_only', batch)),
-      ...(await send('user_phone_other', phoneWeeks(20_000))),
-    ]
+    const answers = await sendCommands(environment, clerk, 'user_phone_only', [
+      first,
+      first,
+      corrected,
+    ])
+    await send('user_phone_other', phoneWeeks(20_000))
     const page = await updateOf('user_phone_only')
 
     expect(answers.map(({ status }) => status)).toEqual([
@@ -96,7 +107,7 @@ describe('Wellness from the phone', () => {
     expect(page.readiness?.judgement).not.toBeNull()
     expect(partOf(page, 'sleep')).toMatchObject({
       provider: 'apple health',
-      value: 26_000,
+      value: 26_600,
       quality: 'today',
     })
     expect(partOf(page, 'hrv')).toMatchObject({
@@ -107,7 +118,7 @@ describe('Wellness from the phone', () => {
       phoneValuesOf(page)?.filter(
         ({ day, measure }) => day === DAY && measure === 'sleep duration'
       )
-    ).toMatchObject([{ value: 26_000 }])
+    ).toMatchObject([{ value: 26_600 }])
   })
 
   it('keeps both sources of one night, reads Intervals.icu’s, and flags a real disagreement but not a small one', async () => {
@@ -157,18 +168,18 @@ describe('Wellness from the phone', () => {
     ).toEqual(['apple health', 'intervals.icu'])
   })
 
-  it('refuses a value no body produces, and keeps none of its batch', async () => {
-    const answers = await send('user_phone_wrong', {
+  it('refuses a day after the Athlete’s today, and keeps none of its batch', async () => {
+    const answers = await send('user_phone_ahead', {
       provider: 'apple health',
       values: [
         { day: DAY, measure: 'sleep duration', value: 25_000 },
-        { day: DAY, measure: 'resting heart rate', value: 4 },
+        { day: daysFrom(DAY, 2), measure: 'sleep duration', value: 25_000 },
       ],
     })
 
     expect(answers).toMatchObject([
-      { status: 'refused', reason: 'implausible wellness' },
+      { status: 'refused', reason: 'wellness in the future' },
     ])
-    expect(phoneValuesOf(await updateOf('user_phone_wrong'))).toEqual([])
+    expect(phoneValuesOf(await updateOf('user_phone_ahead'))).toEqual([])
   })
 })

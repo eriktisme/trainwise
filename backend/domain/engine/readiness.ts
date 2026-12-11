@@ -24,14 +24,14 @@ const HIGH_SHARE = 0.9
 export const EARLIER_DAYS = 7
 /** How many days in a row a resting heart rate or HRV off its usual range counts as held. */
 export const HELD_DAYS = 3
-/** The Provider a part reads first when another has the same day, as the product brief trusts it most. */
-export const FIRST_PROVIDER = 'intervals.icu'
+/** The Provider a part reads first when another has a value of the same day, as the product brief trusts it most. */
+const FIRST_PROVIDER = 'intervals.icu'
 /**
  * How far apart two Providers' values of one day may be before they truly
  * disagree. HRV has none: Apple Health's is SDNN and Intervals.icu's RMSSD,
  * which are never compared, and two sources of one kind have no default yet.
  */
-export const DISAGREEING: Readonly<Partial<Record<WellnessMeasure, number>>> = {
+const DISAGREEING: Readonly<Partial<Record<WellnessMeasure, number>>> = {
   'sleep duration': 60 * 60,
   'resting heart rate': 5,
 }
@@ -138,7 +138,7 @@ export interface ReadinessPart {
   readonly disagreement?: Disagreement
 }
 
-export interface Disagreement {
+interface Disagreement {
   readonly provider: string
   readonly value: number
 }
@@ -173,8 +173,6 @@ export interface Readiness {
 interface Value {
   readonly day: number
   readonly value: number
-  /** Null for Form, which TrainWise works out. */
-  readonly provider: string | null
   /** Another Provider's value of the same day that truly disagrees with this one. */
   readonly disagreement?: Disagreement
 }
@@ -228,7 +226,7 @@ interface Judged {
 /** One part, from its values of the window, each on its own day. */
 const judgePart = (
   rule: PartRule,
-  measure: WellnessMeasure | null,
+  source: { measure: WellnessMeasure; provider: string } | null,
   values: readonly Value[],
   today: number
 ): Judged => {
@@ -238,10 +236,9 @@ const judgePart = (
     .map(({ value }) => value)
     .toSorted((a, b) => a - b)
   const usualRange = usualRangeOf(history, rule)
-  const newestFirst = values
-    .filter(({ day }) => day <= today)
-    .toSorted((a, b) => b.day - a.day)
-  const latest = newestFirst.find(({ day }) => day >= today - EARLIER_DAYS)
+  const latest = values
+    .filter(({ day }) => day <= today && day >= today - EARLIER_DAYS)
+    .toSorted((a, b) => b.day - a.day)[0]
   const quality: DataQuality =
     latest === undefined
       ? 'missing'
@@ -252,9 +249,8 @@ const judgePart = (
           : 'today'
   const part: ReadinessPart = {
     part: rule.part,
-    measure,
-    // A part missing for a week still names where its older values came from.
-    provider: newestFirst[0]?.provider ?? null,
+    measure: source?.measure ?? null,
+    provider: source?.provider ?? null,
     value: latest?.value ?? null,
     on: latest === undefined ? null : dayOf(latest.day),
     usualRange: latest === undefined ? null : usualRange,
@@ -298,76 +294,91 @@ const judgePart = (
   return { part, reasons, off: by !== null, far, held, rule }
 }
 
-const byProvider = (a: string, b: string) =>
-  Number(b === FIRST_PROVIDER) - Number(a === FIRST_PROVIDER) || byText(a, b)
-
 /**
- * One measure's value of each day: Intervals.icu's where it has the day,
- * another Provider's where only it has one, with the first other value that
- * truly disagrees with the one read.
+ * The Provider and measure a part reads, so its values and Usual Range come
+ * from one source: the one with the newest plausible value; on the same day
+ * Intervals.icu first, as the product brief trusts it most, then the one with
+ * a Usual Range, the most history, the preferred measure, and the Provider's
+ * name last, only so the choice never depends on the input's order.
  */
-const valuesOf = (
-  readings: ReadinessInput['wellness'],
-  measure: WellnessMeasure
-): Value[] => {
-  const byDay = new Map<number, { value: number; provider: string }[]>()
-  for (const reading of readings) {
-    if (reading.measure !== measure) continue
-    const n = dayNumber(reading.day)
-    byDay.set(n, [...(byDay.get(n) ?? []), reading])
-  }
-  const apart = DISAGREEING[measure]
-  return [...byDay].map(([day, sent]) => {
-    const [read, ...others] = sent.toSorted((a, b) =>
-      byProvider(a.provider, b.provider)
-    )
-    const other =
-      read === undefined || apart === undefined
-        ? undefined
-        : others.find(({ value }) => Math.abs(value - read.value) > apart)
-    return {
-      day,
-      value: read?.value ?? 0,
-      provider: read?.provider ?? null,
-      ...(other === undefined
-        ? {}
-        : { disagreement: { provider: other.provider, value: other.value } }),
-    }
-  })
-}
-
-/**
- * The measure a part reads, so two kinds of HRV are never mixed: the one
- * with the newest plausible value; on the same day the one with a Usual
- * Range, then the most history, then the preferred measure.
- */
-const measureOf = (
+const sourceOf = (
   readings: ReadinessInput['wellness'],
   measures: readonly WellnessMeasure[],
   today: number
-): { measure: WellnessMeasure; values: Value[] } | null => {
-  const ranged = (history: number) => (history >= LEAST_USUAL_DAYS ? 1 : 0)
-  const [chosen] = measures
-    .map((measure) => {
-      const values = valuesOf(readings, measure)
-      return {
-        measure,
-        values,
-        newest: Math.max(...values.map(({ day }) => day)),
-        history: values.filter(({ day }) => day < today).length,
-      }
+) => {
+  const sources = new Map<
+    string,
+    {
+      measure: WellnessMeasure
+      provider: string
+      newest: number
+      history: number
+    }
+  >()
+  for (const { day, measure, provider } of readings) {
+    if (!measures.includes(measure)) continue
+    const key = `${provider}\n${measure}`
+    const n = dayNumber(day)
+    const source = sources.get(key) ?? {
+      measure,
+      provider,
+      newest: n,
+      history: 0,
+    }
+    sources.set(key, {
+      ...source,
+      newest: Math.max(source.newest, n),
+      history: source.history + (n < today ? 1 : 0),
     })
-    .filter(({ values }) => values.length > 0)
-    .toSorted(
-      (a, b) =>
-        b.newest - a.newest ||
-        ranged(b.history) - ranged(a.history) ||
-        b.history - a.history ||
-        measures.indexOf(a.measure) - measures.indexOf(b.measure)
-    )
+  }
+  const ranged = (history: number) => (history >= LEAST_USUAL_DAYS ? 1 : 0)
+  const first = (provider: string) => (provider === FIRST_PROVIDER ? 1 : 0)
+  const [chosen] = [...sources.values()].toSorted(
+    (a, b) =>
+      b.newest - a.newest ||
+      first(b.provider) - first(a.provider) ||
+      ranged(b.history) - ranged(a.history) ||
+      b.history - a.history ||
+      measures.indexOf(a.measure) - measures.indexOf(b.measure) ||
+      byText(a.provider, b.provider)
+  )
   return chosen === undefined
     ? null
-    : { measure: chosen.measure, values: chosen.values }
+    : { measure: chosen.measure, provider: chosen.provider }
+}
+
+/**
+ * The source's values, each with the first other Provider's value of the
+ * same measure and day that truly disagrees with it; HRV has no threshold.
+ */
+const valuesOf = (
+  readings: ReadinessInput['wellness'],
+  source: { measure: WellnessMeasure; provider: string }
+): Value[] => {
+  const apart = DISAGREEING[source.measure]
+  const same = readings.filter(({ measure }) => measure === source.measure)
+  return same
+    .filter(({ provider }) => provider === source.provider)
+    .map(({ day, value }) => {
+      const other =
+        apart === undefined
+          ? undefined
+          : same
+              .filter(
+                (each) =>
+                  each.day === day &&
+                  each.provider !== source.provider &&
+                  Math.abs(each.value - value) > apart
+              )
+              .toSorted((a, b) => byText(a.provider, b.provider))[0]
+      return {
+        day: dayNumber(day),
+        value,
+        ...(other === undefined
+          ? {}
+          : { disagreement: { provider: other.provider, value: other.value } }),
+      }
+    })
 }
 
 // Each answer is a part of its own, shown with the answer, judged by `judgeReadiness` as a whole.
@@ -403,8 +414,13 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     return plausible && n <= today && n >= today - USUAL_RANGE_DAYS
   })
   const wellness = WELLNESS_PARTS.map((rule) => {
-    const read = measureOf(inWindow, rule.measures, today)
-    return judgePart(rule, read?.measure ?? null, read?.values ?? [], today)
+    const source = sourceOf(inWindow, rule.measures, today)
+    return judgePart(
+      rule,
+      source,
+      source === null ? [] : valuesOf(inWindow, source),
+      today
+    )
   })
   // Form at the end of a day is what the Athlete wakes into the next.
   const form = judgePart(
@@ -413,7 +429,6 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
     input.form.map((each) => ({
       day: dayNumber(each.day) + 1,
       value: each.form,
-      provider: null,
     })),
     today
   )

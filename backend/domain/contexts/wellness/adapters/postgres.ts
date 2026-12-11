@@ -154,7 +154,7 @@ export const postgresPhoneWellness = ({
     await tx
       .insert(measures)
       .values(
-        values.map(({ day, measure, value, unit }) => ({
+        values.map(({ day, measure, value, unit, plausible }) => ({
           athleteId,
           provider,
           account: PHONE_ACCOUNT,
@@ -162,7 +162,7 @@ export const postgresPhoneWellness = ({
           measure,
           value,
           unit,
-          plausible: true,
+          plausible,
         }))
       )
       .onConflictDoUpdate({
@@ -172,7 +172,11 @@ export const postgresPhoneWellness = ({
           measures.day,
           measures.measure,
         ],
-        set: { value: sql`excluded.value`, changedAt: sql`now()` },
+        set: {
+          value: sql`excluded.value`,
+          plausible: sql`excluded.plausible`,
+          changedAt: sql`now()`,
+        },
         // Sent again unchanged, it keeps its row as it was.
         setWhere: sql`${measures.value} is distinct from excluded.value`,
       })

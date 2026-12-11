@@ -109,11 +109,10 @@ export const WELLNESS_BATCH_LIMIT = 150
 /**
  * The payload of `recordWellness`: daily summaries the phone worked out
  * from `provider`, each one day's value of one measure, never raw samples.
- * Seconds of sleep, filed under the day the Athlete woke, beats per minute,
- * or milliseconds of HRV. A day and measure sent again replace the value
- * kept from the phone, never Intervals.icu's. More than
- * `WELLNESS_BATCH_LIMIT` is refused, so the phone sends a long history in
- * several.
+ * Seconds of sleep, filed under the Athlete's local day they woke on,
+ * beats per minute, or milliseconds of HRV. A day and measure sent again
+ * replace the value kept from the phone, never Intervals.icu's. At most
+ * `WELLNESS_BATCH_LIMIT`, so the phone sends a long history in several.
  */
 export const RecordWellness = z
   .object({
@@ -126,7 +125,8 @@ export const RecordWellness = z
           value: z.number(),
         })
       )
-      .min(1),
+      .min(1)
+      .max(WELLNESS_BATCH_LIMIT),
   })
   .refine(
     ({ values }) =>
@@ -137,10 +137,11 @@ export const RecordWellness = z
 
 export type RecordWellness = z.infer<typeof RecordWellness>
 
-/** Why `recordWellness` was refused. */
-export const WellnessRefusal = z.enum([
-  'too much wellness',
-  'implausible wellness',
-])
+/**
+ * Why `recordWellness` was refused: a day after the Athlete's today. A batch
+ * over the limit is refused as `invalid payload`, and a value no body
+ * produces is kept and marked, never refused.
+ */
+export const WellnessRefusal = z.enum(['wellness in the future'])
 
 export type WellnessRefusal = z.infer<typeof WellnessRefusal>
