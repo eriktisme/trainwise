@@ -68,12 +68,11 @@ const exerciseForPhone = ({
   repsInReserve: weight?.kind === 'reps-in-reserve' ? weight.reps : null,
 })
 
-// Gives a step its place in the Version's `steps`, adding it the first time, and records its bands in `targets`.
+// Gives a step its place in the Version's `steps`, adding it the first time, with its bands' place in `targets` when they are not the first for its Sport and intensity.
 type StepOf = (workout: EnduranceWorkout, step: Step) => number
 
 // Repeats are left to the Workout's `intervals`, so the steps of every set share one work step and one recovery.
-const stepsForPhone = (workout: EnduranceWorkout, stepOf: StepOf): number[] => {
-  const { warmUp, main, coolDown } = workout
+const stepsOf = ({ warmUp, main, coolDown }: EnduranceWorkout): Step[] => {
   const middle =
     'repeats' in main
       ? [
@@ -83,10 +82,11 @@ const stepsForPhone = (workout: EnduranceWorkout, stepOf: StepOf): number[] => {
             : [main.recovery]),
         ]
       : [main]
-  return [warmUp, ...middle, coolDown]
-    .filter((step) => step !== null)
-    .map((step) => stepOf(workout, step))
+  return [warmUp, ...middle, coolDown].filter((step) => step !== null)
 }
+
+const stepsForPhone = (workout: EnduranceWorkout, stepOf: StepOf): number[] =>
+  stepsOf(workout).map((step) => stepOf(workout, step))
 
 const workoutForPhone = (
   workout: Workout,
@@ -141,8 +141,27 @@ const workoutForPhone = (
     : { ...shared, intervals: null, zone: zoneOf(main), steps }
 }
 
-// A Version has a few hundred steps but a few dozen distinct ones, and its bands depend only on Sport and intensity, so each is sent once.
-const sharedParts = () => {
+const bandsOf = (sport: Workout['sport'], step: Step): StepTargets => {
+  const { power, pace, heartRate } = step.targets
+  return {
+    sport,
+    intensity: step.intensity,
+    zone: zoneOf(step),
+    ...(power === null ? {} : { power }),
+    ...(pace === null ? {} : { pace }),
+    ...(heartRate === null ? {} : { heartRate }),
+  }
+}
+
+/*
+ * A Version has a few hundred steps but a few dozen distinct ones, and nearly
+ * all its bands depend only on Sport and intensity, so each is sent once.
+ * Only a day kept from an earlier Version can ask for other bands, so the
+ * first for each Sport and intensity are its last Workouts', which an older
+ * phone, reading only the first, shows, and only a step with other bands
+ * names its own.
+ */
+const sharedParts = (workouts: readonly Workout[]) => {
   const lists: PlannedExercise[][] = []
   const listIndex = new Map<string, number>()
   const listOf = (exercises: readonly Exercise[]): number => {
@@ -154,27 +173,35 @@ const sharedParts = () => {
     lists.push(list)
     return lists.length - 1
   }
+  const targets: StepTargets[] = []
+  const targetsIndex = new Map<string, number>()
+  const firstTargets = new Map<string, number>()
+  const targetsOf = (bands: StepTargets): number => {
+    const key = JSON.stringify(bands)
+    const known = targetsIndex.get(key)
+    if (known !== undefined) return known
+    targetsIndex.set(key, targets.length)
+    const kind = `${bands.sport}:${bands.intensity}`
+    if (!firstTargets.has(kind)) firstTargets.set(kind, targets.length)
+    targets.push(bands)
+    return targets.length - 1
+  }
+  for (const workout of workouts.toReversed())
+    if (workout.kind !== 'strength' && workout.kind !== 'goal-event')
+      for (const step of stepsOf(workout))
+        targetsOf(bandsOf(workout.sport, step))
   const steps: PlannedStep[] = []
   const stepIndex = new Map<string, number>()
-  const targets = new Map<string, StepTargets>()
   const stepOf: StepOf = ({ sport, minutes }, step) => {
-    const targetsKey = `${sport}:${step.intensity}`
-    if (!targets.has(targetsKey)) {
-      const { power, pace, heartRate } = step.targets
-      targets.set(targetsKey, {
-        sport,
-        intensity: step.intensity,
-        zone: zoneOf(step),
-        ...(power === null ? {} : { power }),
-        ...(pace === null ? {} : { pace }),
-        ...(heartRate === null ? {} : { heartRate }),
-      })
-    }
+    const own = targetsOf(bandsOf(sport, step))
     // A step that is the whole Workout leaves its minutes to it, so steady Workouts of any length share one.
     const sent: PlannedStep = {
       kind: step.kind,
       ...(step.minutes === minutes ? {} : { minutes: step.minutes }),
       intensity: step.intensity,
+      ...(own === firstTargets.get(`${sport}:${step.intensity}`)
+        ? {}
+        : { targets: own }),
     }
     const key = JSON.stringify(sent)
     const known = stepIndex.get(key)
@@ -202,7 +229,7 @@ const sharedParts = () => {
     parts: () => ({
       exerciseLists: lists,
       steps,
-      targets: [...targets.values()],
+      targets,
       reasons,
     }),
   }
@@ -225,11 +252,10 @@ const versionForPhone = (
   athleteId: string
 ): PhoneVersion => {
   // In the same order the phases, weeks and workouts below walk them.
-  const ids = keyedWorkoutsOf(version.plan).map(({ key }) =>
-    workoutIdOf(athleteId, key)
-  )
+  const keyed = keyedWorkoutsOf(version.plan)
+  const ids = keyed.map(({ key }) => workoutIdOf(athleteId, key))
   let next = 0
-  const shared = sharedParts()
+  const shared = sharedParts(keyed.map(({ workout }) => workout))
   const phases = version.plan.phases.map((phase) => ({
     kind: phase.kind,
     startsOn: phase.startsOn,
@@ -275,7 +301,9 @@ export const proposalsForPhone = (
   athleteId: string
 ): PhoneProposal[] =>
   waiting.flatMap(({ proposal, changes }) => {
-    const shared = sharedParts()
+    const shared = sharedParts(
+      changes.flatMap(({ after }) => (after === null ? [] : [after.workout]))
+    )
     const sent = {
       id: proposal.id,
       seasonPlanId: proposal.draftedAgainstId,

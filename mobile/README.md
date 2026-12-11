@@ -428,7 +428,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   For the current plan, On your watch leads to the watch screen, below.
 - **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, Look at the draft, which shows it in place of the current one, and Approve.
   Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal, with the plan-approved haptic; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
-  Like TrainWise, it keeps today and every begun day as the current plan has them, and a later day within a week whose Workout an Activity already carried out, from `approving` in `src/plan/kept-days.ts`, so in the usual case nothing on Home or the Week moves when the Update brings the Version TrainWise approved.
+  Like TrainWise, it keeps today and every begun day as the current plan has them, each step with the bands it was planned with, and a later day within a week whose Workout an Activity already carried out, from `approving` in `src/plan/kept-days.ts`, so in the usual case nothing on Home or the Week moves when the Update brings the Version TrainWise approved.
   The Draft card's changes and Look at the draft show the Draft the same way, so they list only what approving changes.
   Something can still move in four cases.
   Today is read when the approval is applied, and nothing applies it again at midnight, so an approval still unsent past midnight keeps the day before until the next Update.
@@ -536,7 +536,7 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
 
 - **Missed**, under its time, once TrainWise marked a Workout of the current plan missed and no Activity has carried it out since, with how TrainWise answered it, as on the Week.
 - **Steps** in the Athlete's own numbers, as the Training Engine set them from their Thresholds: pace on a run, with heart rate as the other way to judge it, and power on a ride.
-  `stepsOf` reads them from the Version, which holds each distinct step and each Sport's bands once, as [the contracts' README](../packages/contracts/README.md#updates) explains.
+  `stepsOf` reads them from the Version, which holds each distinct step and each distinct set of bands once, through `bandsOf`, so a day kept from an earlier Version shows the bands it was planned with, as [the contracts' README](../packages/contracts/README.md#updates) explains.
   Without a Threshold for the Sport a step reads as an effort out of 10 and how it feels, and the screen says why; an intensity the app does not know yet gives no effort at all.
   A set of intervals reads once, with its repeats and the easy part between each one.
   A ride set in watts also says how to ride it without a power meter.

@@ -114,7 +114,11 @@ A strength Workout drafted before Exercises were structured, or from an older AP
 In the same way a season has a few hundred steps but a few dozen distinct ones, so a Version carries each distinct step once, a `PlannedStep` in `steps`, and a run or ride names its own in order by their places there.
 A step is its kind, its intensity and its minutes, left out when the step is the whole Workout, so steady Workouts of any length share one.
 A set's repeats are the Workout's `intervals`: its work step is done that many times, and the recovery after it once fewer.
-A step's bands in the Athlete's own numbers depend only on the Sport and the intensity, since the Training Engine sets them from the Athlete's Thresholds, so a Version carries each Sport's and intensity's once, a `StepTargets` in `targets`.
+A step's bands in the Athlete's own numbers come from the Sport, the intensity and the Athlete's Thresholds, so a Version carries each distinct set once, a `StepTargets` in `targets`.
+Nearly always there is one for each Sport and intensity, and a step reads the first there for its Workout's Sport and its intensity.
+A day kept from an earlier Version when a Draft is approved on a day already begun keeps the bands it was planned with, which a new Threshold may have changed since, so such a step names its own by their place in `targets`, the step's own `targets`.
+The first for each Sport and intensity are those of the Version's last Workouts, so a phone older than a step's own `targets` shows every later Workout's bands as the watch gets them, and only a kept day's as the Draft would have set them.
+Without a kept day the Update is the same size as before; keeping today after a 5% faster Threshold adds 372 bytes, 41 gzipped, to the two-event season as both the current plan and the Draft, and keeping three days 1,376, 155 gzipped.
 An API older than steps leaves them out, and the Workout screen then shows the main set alone.
 A Version's `tradeOffs` are what the season gives up and why, each a `PlannedTradeOff`: the engine's reason code, such as `goal-event-sport-added`, and the IDs and numbers it names, which the phone puts into words.
 The code is open text, so a phone skips a trade-off it has no words for, and an API older than trade-offs leaves them out.

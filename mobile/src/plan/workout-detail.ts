@@ -62,7 +62,7 @@ export const findWorkout = (
 
 /**
  * A step as the screen shows it: its Version's shared step, with the
- * Workout's minutes and repeats and the bands of its Sport filled in.
+ * Workout's minutes and repeats and its own bands filled in.
  */
 export interface WorkoutStep extends Omit<StepTargets, 'sport'> {
   readonly kind: string
@@ -75,6 +75,21 @@ export interface SharedSteps {
   readonly steps?: readonly PlannedStep[]
   readonly targets?: readonly StepTargets[]
 }
+
+/**
+ * A step's bands: those at its own place in its Version's `targets`, or else
+ * the first there for its Workout's Sport and its intensity.
+ */
+export const bandsOf = (
+  sport: string,
+  step: PlannedStep,
+  targets: readonly StepTargets[] | undefined
+): StepTargets | undefined =>
+  step.targets === undefined
+    ? targets?.find(
+        (each) => each.sport === sport && each.intensity === step.intensity
+      )
+    : targets?.[step.targets]
 
 /**
  * A run's or ride's steps, read from its Version: a set's work step repeats
@@ -93,10 +108,7 @@ export const stepsOf = (
     if (step === undefined) return []
     const minutes = step.minutes ?? workout.minutes
     if (minutes === null) return []
-    const bands = targets?.find(
-      (each) =>
-        each.sport === workout.sport && each.intensity === step.intensity
-    )
+    const bands = bandsOf(workout.sport, step, targets)
     return [
       {
         kind: step.kind,
