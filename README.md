@@ -34,13 +34,14 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
+It also accepts Wellness the phone reads from Apple Health, using it on days Intervals.icu has none and flagging a night where the two truly disagree, though the app does not read Apple Health yet.
 Readiness shows on the phone at Stage 4.
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
 Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.
 
-Not built yet: the Check-in screen on the phone, Notifications sent from the server rather than posted by the phone, Apple Health and Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
+Not built yet: the Check-in screen on the phone, Notifications sent from the server rather than posted by the phone, reading Apple Health on the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.
 TrainWise serves individual people: each person owns their own data, and there are no organizations.
 
