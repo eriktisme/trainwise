@@ -210,12 +210,26 @@ const sharedParts = () => {
 
 const WEEK_REASONS: ReadonlySet<string> = new Set(WEEK_REASONS_FOR_PHONE)
 
+const atLeast = (version: string, least: readonly number[]): boolean => {
+  const parts = version.split('.').map(Number)
+  const at = least.findIndex((each, i) => (parts[i] ?? 0) !== each)
+  return at === -1 || (parts[at] ?? 0) > (least[at] ?? 0)
+}
+
+// Before engine 1.19.0 a Week said it had no room for strength even when time off, a race or the hard-share cap kept it out, so its strength reasons stay on the server.
+const STRENGTH_REASONS_FROM = [1, 19, 0]
+
 // Only what the screens show: the engine's input, and the reasons of each Phase and the other reasons of each Week, stay on the server.
 const weekReasonsForPhone = (
   reasons: readonly Reason[],
-  reasonOf: ReasonOf
+  reasonOf: ReasonOf,
+  engineVersion: string
 ): { reasons?: number[] } => {
-  const shown = reasons.filter(({ code }) => WEEK_REASONS.has(code))
+  const strength = atLeast(engineVersion, STRENGTH_REASONS_FROM)
+  const shown = reasons.filter(
+    ({ code }) =>
+      WEEK_REASONS.has(code) && (strength || !code.startsWith('strength-'))
+  )
   return shown.length === 0 ? {} : { reasons: shown.map(reasonOf) }
 }
 
@@ -242,7 +256,11 @@ const versionForPhone = (
       workouts: week.workouts.map((workout) =>
         shared.workout(workout, ids[next++] ?? '')
       ),
-      ...weekReasonsForPhone(week.reasons, shared.reason),
+      ...weekReasonsForPhone(
+        week.reasons,
+        shared.reason,
+        version.engineVersion
+      ),
     })),
   }))
   return {

@@ -201,7 +201,7 @@ const SAMPLE_WEEK_NOTES = [
       },
     ]
   ),
-  ...weekReasonLines({ reasons: [0, 1, 2, 3, 4, 5, 6, 7, 8], workouts: [] }, [
+  ...weekReasonLines({ reasons: [0, 1, 2, 3, 4, 5, 6, 7], workouts: [] }, [
     { code: 'strength-no-room', params: {} },
     { code: 'strength-no-room', params: { from: 'friday' } },
     { code: 'strength-trimmed', params: { limit: 'load' } },
@@ -210,7 +210,6 @@ const SAMPLE_WEEK_NOTES = [
     { code: 'strength-time-off', params: { kind: 'holiday' } },
     { code: 'strength-around-goal-event', params: { goalEvent: 'race' } },
     { code: 'strength-turned-back', params: {} },
-    { code: 'strength-day-freed', params: {} },
   ]),
 ]
 const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {

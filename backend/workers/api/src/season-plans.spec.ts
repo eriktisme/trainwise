@@ -263,6 +263,34 @@ describe('the Season Plan an Update carries', () => {
     })
   })
 
+  it('leaves out why a Week holds no strength from an engine before 1.19.0, which often said so falsely, and keeps its other Week reasons', () => {
+    const sentFrom = (engineVersion: string) => {
+      const version = { ...versionOf('chosen-sports', CURRENT), engineVersion }
+      const { current } = seasonPlansForPhone(
+        { current: { ...version, approvedAt: new Date() }, draft: null },
+        ATHLETE
+      )
+      return (
+        current?.phases.flatMap((phase) =>
+          phase.weeks.flatMap((week) =>
+            (week.reasons ?? []).map((at) => current.reasons?.[at]?.code)
+          )
+        ) ?? []
+      )
+    }
+
+    expect(sentFrom('1.18.0')).toContain('long-too-short')
+    expect(
+      sentFrom('1.18.0').some((code) => code?.startsWith('strength-'))
+    ).toBe(false)
+    expect(
+      sentFrom('1.9.0').some((code) => code?.startsWith('strength-'))
+    ).toBe(false)
+    expect(sentFrom('1.19.0')).toContain('strength-time-off')
+    expect(sentFrom('1.20.0')).toContain('strength-time-off')
+    expect(sentFrom('2.0.0')).toContain('strength-time-off')
+  })
+
   it('leaves out the reasons of a Workout an engine before 1.5.0 planned, whose Goal Event reason carried its name', () => {
     const version = versionOf('two-event', CURRENT)
     const older = {

@@ -461,7 +461,7 @@ const WEEK_WORDS: Readonly<
   },
   'strength-no-room': (params) => {
     const everyDay =
-      'each of your training days holds a hard or long workout or a race, or is the day before a hard workout or a race.'
+      'every training day has a hard or long workout or a race, or comes the day before one.'
     // In the Week the plan starts, the days before it read as free, so the line counts from the first.
     return params.from === undefined
       ? `No strength this week: ${everyDay}`
@@ -479,8 +479,6 @@ const WEEK_WORDS: Readonly<
     'No strength this week: it is kept off the days around your race.',
   'strength-turned-back': () =>
     'No strength this week: it could only go the day before a long workout, and there it would cost the week some of its training.',
-  'strength-day-freed': () =>
-    'No strength this week: a day only frees up for it once a hard or long workout comes out to keep the week within its limits.',
 }
 
 const isWeekReason = (code: string): code is WeekReasonForPhone =>
