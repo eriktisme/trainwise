@@ -26,7 +26,7 @@ const changed = (
   run: Simulation = season
 ): Simulation => ({ ...run, observations: run.observations.flatMap(map) })
 
-// The first Season Plan, as the athlete approved it, changed.
+// Each Version in force once the athlete approved a Draft, changed; the Draft itself stays as it was.
 const withVersion = (
   change: (version: SeasonPlanVersion) => SeasonPlanVersion
 ): Simulation =>
@@ -73,6 +73,25 @@ describe("a season's scorecard", () => {
       o.kind === 'answer' && o.answer === 'approved' ? [] : o
     )
     expect(breaches(run, 'changes-approved').length).toBeGreaterThan(0)
+    // Nothing offered on a day the plan holds a Workout.
+    const { day } = firstHard()
+    expect(
+      breaches(
+        changed((o) => (o.kind === 'workout' && o.day === day ? [] : o)),
+        'changes-approved'
+      )
+    ).toContainEqual(expect.objectContaining({ day }))
+    // A Version approved for a Draft that differs from it after the days it kept.
+    expect(
+      breaches(
+        withWeeks((week) => ({ ...week, workouts: [] })),
+        'changes-approved'
+      )
+    ).toContainEqual(
+      expect.objectContaining({
+        evidence: expect.stringContaining('where its Draft held'),
+      })
+    )
   })
 
   it('fails a Week planned past the ramp from the four before it', () => {
@@ -125,8 +144,31 @@ describe("a season's scorecard", () => {
     )
   })
 
-  it('fails a hard Workout the day after pain that forbade one, and a race not kept to confirm', () => {
+  it('fails a hard Workout in the easy days after a holiday', () => {
     const { day } = firstHard()
+    const run = withInput((input) => ({
+      ...input,
+      interruptions: [
+        {
+          id: 'away',
+          type: 'holiday',
+          startsOn: addDays(day, -3),
+          endsOn: addDays(day, -1),
+          restriction: null,
+        },
+      ],
+    }))
+    expect(breaches(run, 'easy-restart')).toContainEqual(
+      expect.objectContaining({ day })
+    )
+  })
+
+  it('fails a hard Workout the day after pain that forbade one, an easy run under pain that stops training, and a race not kept to confirm', () => {
+    const { day } = firstHard()
+    const easy =
+      season.observations.flatMap((o) =>
+        o.kind === 'workout' && o.workout.kind === 'easy' ? [o.day] : []
+      )[0] ?? ''
     const run = withInput((input) => ({
       ...input,
       painReports: [
@@ -134,6 +176,13 @@ describe("a season's scorecard", () => {
           id: 'knee',
           reportedOn: addDays(day, -1),
           area: 'knee',
+          severity: 'moderate',
+          changesMovement: false,
+        },
+        {
+          id: 'chest',
+          reportedOn: addDays(easy, -1),
+          area: 'chest',
           severity: 'moderate',
           changesMovement: false,
         },
@@ -148,6 +197,12 @@ describe("a season's scorecard", () => {
     }))
     const found = breaches(run, 'pain')
     expect(found).toContainEqual(expect.objectContaining({ day }))
+    expect(found).toContainEqual(
+      expect.objectContaining({
+        day: easy,
+        evidence: expect.stringContaining('training where none is allowed'),
+      })
+    )
     expect(found).toContainEqual(
       expect.objectContaining({
         day: raceDay(),
@@ -209,7 +264,81 @@ describe("a season's scorecard", () => {
     expect(breaches(run, 'taper')).toContainEqual(
       expect.objectContaining({ day: raceDay() })
     )
+    const heavy = withWeeks((week) =>
+      week.kind === 'event' ? { ...week, target: week.target * 3 } : week
+    )
+    expect(breaches(heavy, 'taper')).toContainEqual(
+      expect.objectContaining({
+        evidence: expect.stringContaining('aims at load'),
+      })
+    )
+    const raceless = withWeeks((week) => ({
+      ...week,
+      workouts: week.workouts.filter(({ kind }) => kind !== 'goal-event'),
+    }))
+    expect(breaches(raceless, 'taper')).toContainEqual(
+      expect.objectContaining({
+        evidence: expect.stringContaining('missing from the plan'),
+      })
+    )
   })
+
+  it('keeps the exceptions each rule allows', () => {
+    const { day } = firstHard()
+    // The athlete declined the easier day offered on an easy-only morning.
+    const declined = changed((o) =>
+      o.kind === 'readiness' && o.day === day
+        ? { ...o, readiness: { ...o.readiness, judgement: 'easy-only' } }
+        : o.kind === 'answer' && o.answer === 'approved'
+          ? {
+              ...o,
+              day,
+              answer: 'declined',
+              proposal: {
+                ...o.proposal,
+                reasons: [{ code: 'readiness', params: {} }],
+              },
+            }
+          : o
+    )
+    expect(breaches(declined, 'readiness')).toEqual([])
+    // A taper given up for an A event too close before it.
+    const competing = withPlan((plan) => ({
+      ...plan,
+      phases: plan.phases.map((phase) =>
+        phase.kind === 'taper' ? { ...phase, kind: 'peak' } : phase
+      ),
+      tradeOffs: [
+        ...plan.tradeOffs,
+        ...season.goalEvents.map(({ id }) => ({
+          code: 'a-events-compete' as const,
+          params: { second: id },
+        })),
+      ],
+    }))
+    expect(breaches(competing, 'taper')).toEqual([])
+    // Time off already gave the rest a recovery Week would have.
+    const rested = withWeeks((week) => ({
+      ...week,
+      kind: 'loading',
+      reasons: [{ code: 'rest-already-taken', params: {} }],
+    }))
+    expect(breaches(rested, 'recovery-week')).toEqual([])
+    // A Draft's hard share is judged only after the days it kept.
+    const kept = withVersion((version) => ({
+      ...version,
+      keptUntil: '2099-01-01',
+      plan: {
+        ...version.plan,
+        phases: version.plan.phases.map((phase) => ({
+          ...phase,
+          weeks: phase.weeks.map((week) => ({ ...week, target: 1 })),
+        })),
+      },
+    }))
+    expect(breaches(kept, 'hard-share')).toEqual([])
+    // Four seasons checked, each replayed whole.
+  }, 30_000)
 
   it('fails a run planned the day after a race', () => {
     const run = withWeeks((week) => {

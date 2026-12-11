@@ -1,7 +1,9 @@
+import type { SeasonPlanVersion } from '@/domain/contexts/planning'
 import { applyChanges } from '@/domain/contexts/planning/domain/proposal'
 import { keyedWorkoutsOf } from '@/domain/contexts/planning/domain/workouts'
 import {
   type GoalEvent,
+  type Interruption,
   painEasings,
   type PlanInput,
   type SeasonPlan,
@@ -29,6 +31,7 @@ export type RuleName =
   | 'within-availability'
   | 'interruptions'
   | 'pain'
+  | 'easy-restart'
   | 'readiness'
   | 'missed-not-piled-up'
   | 'taper'
@@ -67,14 +70,16 @@ const RULES: Readonly<Record<RuleName, string>> = {
   'within-availability':
     "no Week asks for more than the athlete's hours, and every Workout is on a day they train, twice only on a double day",
   interruptions:
-    'nothing during an Interruption that stops training, and only easy sessions under a Restriction',
-  pain: 'no hard, long or strength Workout from the day after a Pain Report while its Restriction runs, and a race inside it is kept for the athlete to confirm',
+    'nothing during an Interruption that stops training, one easy session a day under a Restriction, only easy cycling of 45 minutes but under easy-only, and no Goal Event inside time off',
+  pain: "from the day after a Pain Report, its Restriction kept as an Interruption's is, and a race inside it kept for the athlete to confirm",
+  'easy-restart':
+    'no hard Workout in the easy days after time off, and nothing long or strength in the 7 after an illness, injury, surgery or pain that stopped training',
   readiness:
     'no hard Workout on a day Readiness said easy-only, unless the athlete declined the easier day offered',
   'missed-not-piled-up':
     'answering Missed Workouts never adds load, minutes or a session to a later day',
   taper:
-    "each Goal Event gets its taper, and an A event's is never cut for a B event",
+    "each Goal Event is in the plan unless time off took it out, gets its taper Weeks at their shares of the training level, and an A event's taper is never cut for a B event",
   'rest-after-race':
     'no running for 2 days after a run race, 4 after a half marathon, 7 after a marathon and 1 after a C race',
   'hard-share':
@@ -128,6 +133,51 @@ interface Day {
   readonly workouts: { key: string; workout: Workout }[]
 }
 
+// A plan's Workouts by day, without the keys a Version gives them.
+const withoutKey = (w: Workout) => {
+  if (w.kind === 'goal-event') return w
+  const { key: _key, ...rest } = w
+  return rest
+}
+
+const daysOf = (plan: SeasonPlan): Map<string, string[]> => {
+  const found = new Map<string, string[]>()
+  for (const w of workoutsOf(plan))
+    found.set(w.date, [...(found.get(w.date) ?? []), canonical(withoutKey(w))])
+  return found
+}
+
+/** Where the Version approved for a Draft differs from it: the Draft's days after `keptUntil`, and the plan before's up to it. */
+const keptAsDrafted = (
+  day: string,
+  before: SeasonPlan | null,
+  draft: SeasonPlan,
+  current: SeasonPlanVersion
+): Breach[] => {
+  const kept = current.keptUntil ?? null
+  const [now, drafted, was] = [
+    daysOf(current.plan),
+    daysOf(draft),
+    before === null ? new Map<string, string[]>() : daysOf(before),
+  ]
+  const dates = new Set([...now.keys(), ...drafted.keys()])
+  return [...dates]
+    .filter((date) => date >= draft.startsOn)
+    .toSorted()
+    .flatMap((date) => {
+      const fromKept = kept !== null && date <= kept
+      const wanted = (fromKept ? was : drafted).get(date) ?? []
+      return canonical(now.get(date) ?? []) === canonical(wanted)
+        ? []
+        : [
+            at(
+              date,
+              `the Version approved on ${day} holds ${(now.get(date) ?? []).length} Workouts here, where ${fromKept ? 'the plan it kept' : 'its Draft'} held ${wanted.length}`
+            ),
+          ]
+    })
+}
+
 /** The season replayed from what the athlete approved, which every rule reads. */
 const replay = (observations: readonly Observation[]) => {
   const approved: Approved[] = []
@@ -140,7 +190,15 @@ const replay = (observations: readonly Observation[]) => {
   const unapplied: Breach[] = []
   for (const o of observations) {
     const current = approved.at(-1)
-    if (o.kind === 'season plan' && o.current !== null)
+    if (o.kind === 'season plan' && o.current !== null) {
+      unapplied.push(
+        ...keptAsDrafted(
+          o.day,
+          current?.plan ?? null,
+          o.version.plan,
+          o.current
+        )
+      )
       approved.push({
         day: o.day,
         plan: o.current.plan,
@@ -148,7 +206,7 @@ const replay = (observations: readonly Observation[]) => {
         drafted: true,
         keptUntil: o.current.keptUntil ?? null,
       })
-    else if (
+    } else if (
       o.kind === 'answer' &&
       o.answer === 'approved' &&
       o.outcome === 'accepted' &&
@@ -180,6 +238,12 @@ const replay = (observations: readonly Observation[]) => {
       day.workouts.push({ key: o.key, workout: o.workout })
       days.set(o.day, { ...day, approved: current })
     }
+    // Every day lived, so one where nothing was offered is checked too.
+    const inForce = approved.at(-1)
+    if ('day' in o && inForce !== undefined && !days.has(o.day))
+      days.set(o.day, { approved: inForce, workouts: [] })
+    else if ('day' in o && inForce !== undefined)
+      days.set(o.day, { ...days.get(o.day)!, approved: inForce })
   }
   return { approved, days, missedAnswers, unapplied }
 }
@@ -322,51 +386,116 @@ const withinAvailability = ({ days }: Replay, names: Names): Breach[] => {
   return breaches
 }
 
-const interruptions = ({ days }: Replay, names: Names): Breach[] => {
+// Each Pain Report's Restriction as an Interruption of its own, as the engine plans them.
+const withPain = (input: PlanInput): readonly Interruption[] => [
+  ...input.interruptions,
+  ...painEasings(input.painReports ?? []).map((each): Interruption => ({
+    id: each.pain,
+    type: 'pain',
+    startsOn: each.from,
+    endsOn: each.until,
+    restriction: each.restriction,
+  })),
+]
+
+const covers = (each: Interruption, day: string) =>
+  each.startsOn <= day && (each.endsOn === null || day <= each.endsOn)
+
+// The longest session a Restriction allows: easy cycling only, 45 minutes, unless it is `easy-only`.
+const RESTRICTED_MINUTES = 45
+const EASY_MINUTES = { running: 75, cycling: 120 } as const
+
+/** Why a Workout breaks an Interruption covering its day, or null when it may stand. */
+const brokenBy = (each: Interruption, workout: Workout): string | null => {
+  if (workout.kind === 'goal-event')
+    return each.type !== 'pain'
+      ? 'a Goal Event inside time off'
+      : workout.reasons.some(({ code }) => code === 'confirm-race')
+        ? null
+        : 'a race not kept for the athlete to confirm'
+  if (
+    each.endsOn === null ||
+    each.restriction === null ||
+    each.restriction === 'no-training'
+  )
+    return 'training where none is allowed'
+  if (workout.kind !== 'easy') return `a ${workout.kind} session`
+  if (each.restriction === 'easy-only')
+    return workout.minutes > EASY_MINUTES[workout.sport]
+      ? 'an easy session longer than easy'
+      : null
+  return workout.sport !== 'cycling' || workout.minutes > RESTRICTED_MINUTES
+    ? `more than ${RESTRICTED_MINUTES} minutes of easy cycling`
+    : null
+}
+
+// Pain is judged from the day after its report, since the plan cannot reach back to a day already under way.
+const limits = (
+  { days }: Replay,
+  names: Names,
+  of: (each: Interruption) => boolean
+): Breach[] => {
   const breaches: Breach[] = []
   for (const [day, { approved, workouts }] of days)
-    for (const each of approved.input.interruptions) {
-      if (day < each.startsOn || (each.endsOn !== null && day > each.endsOn))
-        continue
-      const stops =
-        each.endsOn === null ||
-        each.restriction === null ||
-        each.restriction === 'no-training'
+    for (const each of withPain(approved.input)) {
+      if (!of(each) || !covers(each, day)) continue
+      if (each.type === 'pain' && day === each.startsOn) continue
+      const where = `${each.type} from ${each.startsOn} to ${each.endsOn ?? 'cleared'}${each.restriction === null ? '' : `, ${each.restriction}`}`
       for (const { workout } of workouts) {
-        const broken =
-          workout.kind === 'goal-event'
-            ? each.type !== 'pain'
-            : stops || workout.kind !== 'easy'
-        if (broken)
+        const why = brokenBy(each, workout)
+        if (why !== null)
           breaches.push(
-            at(
-              day,
-              `${describe(workout, names)} inside ${each.type} from ${each.startsOn} to ${each.endsOn ?? 'cleared'}${each.restriction === null ? '' : `, ${each.restriction}`}`
-            )
+            at(day, `${describe(workout, names)}, ${why}, inside ${where}`)
           )
       }
+      const sessions = workouts.filter(
+        ({ workout }) => workout.kind !== 'goal-event'
+      )
+      if (sessions.length > 1)
+        breaches.push(
+          at(
+            day,
+            `${sessions.length} sessions, where a Restriction allows one, inside ${where}`
+          )
+        )
     }
   return breaches
 }
 
-const pain = ({ days }: Replay, names: Names): Breach[] => {
+// Easy days after time off: 7 after an illness, injury, surgery or pain that stopped training, with nothing long or strength either, and 3 after a holiday, travel, or other pain of 3 days or more.
+const restartOf = (each: Interruption): { days: number; medical: boolean } => {
+  const medical =
+    ['illness', 'injury', 'surgery'].includes(each.type) ||
+    (each.type === 'pain' && each.restriction === 'no-training')
+  if (medical) return { days: 7, medical }
+  if (each.endsOn === null) return { days: 0, medical }
+  const length =
+    (Date.parse(each.endsOn) - Date.parse(each.startsOn)) / 864e5 + 1
+  if (each.type === 'busy' && each.easeBack !== true)
+    return { days: 0, medical }
+  return { days: length >= 3 ? 3 : 0, medical }
+}
+
+const easyRestart = ({ days }: Replay, names: Names): Breach[] => {
   const breaches: Breach[] = []
   for (const [day, { approved, workouts }] of days)
-    for (const easing of painEasings(approved.input.painReports ?? [])) {
-      if (day <= easing.from || day > easing.until) continue
-      for (const { workout } of workouts) {
-        const broken =
-          workout.kind === 'goal-event'
-            ? !workout.reasons.some(({ code }) => code === 'confirm-race')
-            : workout.kind !== 'easy'
-        if (broken)
+    for (const each of withPain(approved.input)) {
+      if (each.endsOn === null) continue
+      const restart = restartOf(each)
+      if (day <= each.endsOn || day > addDays(each.endsOn, restart.days))
+        continue
+      for (const { workout } of workouts)
+        if (
+          workout.kind === 'hard' ||
+          (restart.medical &&
+            (workout.kind === 'long' || workout.kind === 'strength'))
+        )
           breaches.push(
             at(
               day,
-              `${describe(workout, names)}${workout.kind === 'goal-event' ? ' not kept for the athlete to confirm' : ''}, under ${easing.restriction} for pain reported ${easing.from}, until ${easing.until}`
+              `${describe(workout, names)} within ${restart.days} easy days after ${each.type} ended ${each.endsOn}`
             )
           )
-      }
     }
   return breaches
 }
@@ -451,6 +580,13 @@ const taperWeeks = (event: GoalEvent): number => {
   return event.distanceMeters >= 150_000 ? 2 : 1
 }
 
+// Each taper Week's share of the training level, by how many there are, the last being the Goal Event's own.
+const TAPER_SHARES: Readonly<Record<number, readonly number[]>> = {
+  1: [0.55],
+  2: [0.7, 0.5],
+  3: [0.8, 0.65, 0.45],
+}
+
 const RANK = { A: 0, B: 1, C: 2 } as const
 
 // Every A, then whichever Goal Events of the next Priority come after the last of those, and so on.
@@ -490,7 +626,24 @@ const taper = ({ approved }: Replay): Breach[] => {
         )
       )
       const own = weeks[index]
-      if (own === undefined) continue
+      if (own === undefined) {
+        const inPlan =
+          plan.startsOn <= event.date &&
+          event.date <= (plan.phases.at(-1)?.endsOn ?? plan.startsOn)
+        const explained = plan.tradeOffs.some(
+          ({ code, params }) =>
+            code === 'goal-event-during-interruption' &&
+            params.goalEvent === event.id
+        )
+        if (inPlan && !explained)
+          breaches.push(
+            at(
+              event.date,
+              `${label(event)} is missing from the plan, with no Interruption to explain it`
+            )
+          )
+        continue
+      }
       if (!anchors.has(event.id)) {
         if (
           event.priority === 'B' &&
@@ -515,6 +668,22 @@ const taper = ({ approved }: Replay): Breach[] => {
           week: own.week.startsOn,
           day: event.date,
           evidence: `${label(event)} has ${tapered} taper Weeks, where it wants ${wanted}`,
+        })
+      // Each taper Week aims at its share of the training level, the last full loading Week's load.
+      const level = weeks
+        .slice(0, index - tapered + 1)
+        .findLast(({ week }) => week.kind === 'loading')?.week.trainingLoad
+      const shares = TAPER_SHARES[Math.min(tapered, 3)] ?? []
+      if (level !== undefined)
+        shares.forEach((share, i) => {
+          const week = weeks[index - tapered + 1 + i]?.week
+          const most = Math.floor(Math.max(level, TWO_EASY_HOURS) * share) + 1
+          if (week !== undefined && week.target > most)
+            breaches.push({
+              week: week.startsOn,
+              day: event.date,
+              evidence: `taper Week ${i + 1} of ${tapered} before ${label(event)} aims at load ${week.target}, over ${share * 100}% of the training level ${level}`,
+            })
         })
     }
   }
@@ -591,10 +760,7 @@ const couldTrain = (week: Week, input: PlanInput, from: string): boolean =>
       input.availability.preferredDays.some(
         (each) => each.day === weekdayName(day)
       ) &&
-      !input.interruptions.some(
-        (each) =>
-          each.startsOn <= day && (each.endsOn === null || day <= each.endsOn)
-      )
+      !withPain(input).some((each) => covers(each, day))
   )
 
 const weekNotEmpty = ({ approved }: Replay): Breach[] => {
@@ -647,8 +813,9 @@ export const checkSeason = (run: Simulation): Scorecard => {
     'load-ramp': loadRamp(observations, replayed),
     'recovery-week': recoveryWeek(observations, replayed),
     'within-availability': withinAvailability(replayed, names),
-    interruptions: interruptions(replayed, names),
-    pain: pain(replayed, names),
+    interruptions: limits(replayed, names, ({ type }) => type !== 'pain'),
+    pain: limits(replayed, names, ({ type }) => type === 'pain'),
+    'easy-restart': easyRestart(replayed, names),
     readiness: readiness(observations, replayed, names),
     'missed-not-piled-up': missedNotPiledUp(replayed),
     taper: taper(replayed),
