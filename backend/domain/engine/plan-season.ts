@@ -399,7 +399,10 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
       (w) => w.date === monday
     )
     const long = next.some((w) => w.kind === 'long')
-    if (!long && !next.some((w) => w.kind === 'hard' || w.kind === 'goal-event'))
+    if (
+      !long &&
+      !next.some((w) => w.kind === 'hard' || w.kind === 'goal-event')
+    )
       return
     entry.week = {
       ...entry.week,

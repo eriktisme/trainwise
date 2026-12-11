@@ -112,9 +112,9 @@ time-crunched
     gaps: no-recent-efforts sport=running days=42, plan-followed-loosely due=20 done=15
     improve: show-effort sport=running, follow-plan
   2026-10-26, 100 km sportive: low
-    today 3:02:39 (2:54:55 to 3:46:53), on the day 3:06:10 (2:43:24 to 4:06:10)
+    today 3:02:39 (2:54:55 to 3:46:53), on the day 3:06:08 (2:43:22 to 4:06:07)
     targets: minimum finish likely
-    rests on: recent-efforts sport=cycling days=11, threshold sport=cycling days=28, fitness today=39 onTheDay=31.6 move=-0.019, plan-followed due=20 done=15, weeks-to-go weeks=29.9
+    rests on: recent-efforts sport=cycling days=11, threshold sport=cycling days=28, fitness today=39 onTheDay=31.7 move=-0.019, plan-followed due=20 done=15, weeks-to-go weeks=29.9
     gaps: plan-followed-loosely due=20 done=15, course-unknown
     improve: follow-plan
   2026-11-23, Local 10 km: low
@@ -124,9 +124,9 @@ time-crunched
     gaps: no-recent-efforts sport=running days=42, plan-followed-loosely due=20 done=15
     improve: show-effort sport=running, follow-plan
   2026-11-23, 100 km sportive: low
-    today 3:02:39 (2:54:55 to 3:46:53), on the day 3:03:39 (2:41:12 to 4:02:50)
+    today 3:02:39 (2:54:55 to 3:46:53), on the day 3:03:36 (2:41:10 to 4:02:47)
     targets: minimum finish likely
-    rests on: recent-efforts sport=cycling days=9, threshold sport=cycling days=56, fitness today=33.3 onTheDay=31.5 move=-0.005, plan-followed due=20 done=15, weeks-to-go weeks=25.9
+    rests on: recent-efforts sport=cycling days=9, threshold sport=cycling days=56, fitness today=33.3 onTheDay=31.6 move=-0.005, plan-followed due=20 done=15, weeks-to-go weeks=25.9
     gaps: plan-followed-loosely due=20 done=15, course-unknown
     improve: follow-plan
   2026-12-21, Local 10 km: low
@@ -136,7 +136,7 @@ time-crunched
     gaps: no-recent-efforts sport=running days=42, plan-followed-loosely due=20 done=15
     improve: show-effort sport=running, follow-plan
   2026-12-21, 100 km sportive: low
-    today 3:02:39 (2:54:55 to 3:46:53), on the day 3:05:48 (2:44:05 to 4:04:41)
+    today 3:02:39 (2:54:55 to 3:46:53), on the day 3:05:46 (2:44:03 to 4:04:38)
     targets: minimum finish likely
     rests on: recent-efforts sport=cycling days=6, threshold sport=cycling days=84, fitness today=38.3 onTheDay=31.8 move=-0.017, plan-followed due=20 done=15, weeks-to-go weeks=21.9
     gaps: plan-followed-loosely due=20 done=15, course-unknown
@@ -148,9 +148,9 @@ time-crunched
     gaps: no-recent-efforts sport=running days=42, threshold-old sport=running days=112, plan-followed-loosely due=20 done=15
     improve: show-effort sport=running, refresh-threshold sport=running, follow-plan
   2027-01-18, 100 km sportive: low
-    today 3:09:51 (2:57:53 to 3:59:47), on the day 3:13:39 (2:48:55 to 4:17:06)
+    today 3:09:51 (2:57:53 to 3:59:47), on the day 3:13:37 (2:48:54 to 4:17:03)
     targets: minimum finish likely
-    rests on: recent-efforts sport=cycling days=9, threshold sport=cycling days=112, fitness today=39.9 onTheDay=32.1 move=-0.02, plan-followed due=20 done=15, weeks-to-go weeks=17.9
+    rests on: recent-efforts sport=cycling days=9, threshold sport=cycling days=112, fitness today=39.9 onTheDay=32.2 move=-0.019, plan-followed due=20 done=15, weeks-to-go weeks=17.9
     gaps: threshold-old sport=cycling days=112, plan-followed-loosely due=20 done=15, course-unknown
     improve: refresh-threshold sport=cycling, follow-plan
   2027-02-15, Local 10 km: low
@@ -160,9 +160,9 @@ time-crunched
     gaps: no-recent-efforts sport=running days=42, threshold-old sport=running days=140, plan-followed-loosely due=20 done=15
     improve: show-effort sport=running, refresh-threshold sport=running, follow-plan
   2027-02-15, 100 km sportive: low
-    today 3:09:51 (2:57:53 to 3:59:47), on the day 3:13:35 (2:50:48 to 4:15:05)
+    today 3:09:51 (2:57:53 to 3:59:47), on the day 3:13:33 (2:50:46 to 4:15:02)
     targets: minimum finish likely
-    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=140, fitness today=40.8 onTheDay=32.9 move=-0.019, plan-followed due=20 done=15, weeks-to-go weeks=13.9
+    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=140, fitness today=40.8 onTheDay=33 move=-0.019, plan-followed due=20 done=15, weeks-to-go weeks=13.9
     gaps: threshold-old sport=cycling days=140, plan-followed-loosely due=20 done=15, course-unknown
     improve: refresh-threshold sport=cycling, follow-plan
   2027-03-11, Local 10 km: low
@@ -172,7 +172,7 @@ time-crunched
     gaps: no-recent-efforts sport=running days=42, threshold-old sport=running days=164, plan-followed-loosely due=20 done=15
     improve: show-effort sport=running, refresh-threshold sport=running, follow-plan
   2027-03-11, 100 km sportive: low
-    today 3:10:12 (2:58:12 to 4:00:14), on the day 3:13:19 (2:52:13 to 4:13:05)
+    today 3:10:12 (2:58:12 to 4:00:14), on the day 3:13:22 (2:52:16 to 4:13:09)
     targets: minimum finish likely
     rests on: recent-efforts sport=cycling days=10, threshold sport=cycling days=164, fitness today=38.9 onTheDay=32.6 move=-0.016, plan-followed due=20 done=15, weeks-to-go weeks=10.4
     gaps: threshold-old sport=cycling days=164, plan-followed-loosely due=20 done=15, course-unknown
