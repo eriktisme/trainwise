@@ -16,7 +16,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/activities`, how an Activity reads on screen, in a list and on its own screen, `trainwise://activity/<id>`.
 - `src/goal-events`, the Athlete's Goal Events on the phone: their applies, the form's checks and what each of its actions does, and how one reads on screen, described under [Goal Events](#goal-events).
 - `src/home`, what Home shows: today in the Season Plan, the week at a glance and the training done, described under [Home](#home).
-- `src/readiness`, today's Readiness on Home and its own screen, part by part against the Usual Range, described under [Readiness](#readiness).
+- `src/readiness`, today's Readiness on Home and its own screen, part by part against the Usual Range, and today's Check-in on its card, described under [Readiness](#readiness).
 - `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
 - `src/availability`, when and how much the Athlete can usually train, and its form, described under [What and when you train, and time off](#what-and-when-you-train-and-time-off).
@@ -656,6 +656,23 @@ Its last 7 days open behind a tap, as a chart and as a table: a Wellness part fr
 The gallery shows the range bar and the card and screen for seven made-up Athletes from `src/readiness/fixtures.ts`.
 `maestro/readiness.yaml` walks it: turning Readiness on, the card on Home, the screen, a part's week and back.
 
+### The Check-in
+
+On a morning when how the Athlete feels could change today, TrainWise asks a Check-in, as [`GLOSSARY.md`](../GLOSSARY.md) names it, and the Athlete answers it in a tap on Home's Readiness card.
+The server decides whether to ask and what, as the [wellness context](../backend/domain/contexts/wellness/README.md) describes; the phone only asks and keeps the answers.
+The HealthCheckIn board could not be read when it was built, so it follows the question after an Activity: one card, a row of answers with words for each question, folding to what was said with Change.
+
+- **Keeping it.** An Update's last page brings today's Check-in, or null on a day nothing is asked, and the phone replaces `check_ins` and its confirmed copy with it, so yesterday's never lingers.
+  `src/readiness/check-in.ts` holds the questions' words and their answers, worse first, as usual, then better, and for soreness also It hurts.
+  A question the phone has no words for is skipped, and a Check-in for another day than the phone's own is not shown.
+- **Answering.** Each tap saves a `recordCheckIn` Command with that one answer, so it shows at once with or without signal, with the saved-form haptic and Saved for VoiceOver.
+  Once every question is answered, the card folds to what was said, with Change, which asks them again.
+  Today's Readiness takes in the answers only once TrainWise has worked it out again, so until an Update brings it the folded card says so.
+- **It hurts.** Soreness that hurts opens `trainwise://pain` for the Check-in, which says "From today's Check-in" above Something hurts, and its Tell TrainWise sends the Pain Report inside `recordCheckIn`, so it reaches the same pain rule and Proposal.
+- **Refused.** An answer that reaches TrainWise after its day has ended is refused and taken off the card, and Home's list of changes not saved says why.
+
+`maestro/check-in.yaml` walks it: the Check-in on the card, an answer, Change, and soreness that hurts.
+
 ## The Coach
 
 The Coach tab is where the Athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, from option A of the Coach tab design canvas, waiting first with a new Conversation per question.
@@ -760,6 +777,7 @@ A Notification here is local: the app posts it itself after an Update, because r
   So a Notification can come hours after TrainWise drafted the Proposal, and opening the app is still the surest way to see one.
   On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
 - **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` posts a Notification for each one not yet in `told_notices`, then records it there under the kind `proposal`, with the Notification's identifier.
+  `tellOfCheckIns` in `src/notifications/check-ins.ts` does the same for today's [Check-in](#the-check-in) while a question waits, under the kind `check-in`, opening Home, where the Readiness card asks it; it follows quiet hours, has no switch of its own, and comes only where Readiness shows.
   `tellOfQuestions` in `src/notifications/questions.ts` does the same for each question about an Activity, under the kind `question`, as [The question after an Activity](#the-question-after-an-activity) describes; another kind adds its own kind, its words and the screen it opens the same way, and shares the permission, the background task and the tap.
   A question counts as held only while it waits, so one answered or past its last day loses its record and its Notification.
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
