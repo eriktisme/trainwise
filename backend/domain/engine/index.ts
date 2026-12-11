@@ -37,6 +37,7 @@ export {
   type ForecastReason,
   forecastGoalEvent,
   type NoForecast,
+  RIEGEL_EXPONENT,
   type RangeForecast,
   type ResultRange,
   type TargetForecast,

@@ -2,6 +2,7 @@ import { v7 as uuidv7 } from 'uuid'
 
 import type { NewActivity } from '@/domain/contexts/training'
 import type { ProviderWellnessDay } from '@/domain/contexts/wellness'
+import { RIEGEL_EXPONENT } from '@/domain/engine'
 
 import { between, type Random, seededRandom } from './random'
 import type { Body, Session, SyntheticAthlete } from './roster'
@@ -42,33 +43,15 @@ const heartRateAt = (body: Body, intensity: number): number =>
 const bpmAt = (body: Body, intensity: number): number =>
   Math.round(heartRateAt(body, intensity) / 5) * 5
 
-/*
- * A run's pace at each heart rate, as a watch records it. A structured one
- * gives each step, warm-up, work, recovery and cool-down, a band at its own
- * heart rate, steps alike in one band; any other gives one band after a
- * 10-minute warm-up, at its average.
- */
-const paceBands = (
+// A run's distance at each heart rate: a structured one's steps, warm-up, work, recovery and cool-down, each at its own effort and pace, steps alike in one band.
+const stepBands = (
   session: Session,
   body: Body,
   durationSeconds: number,
-  distanceMeters: number,
   intensity: number
 ) => {
   const { steps } = session
-  if (steps === undefined) {
-    const afterWarmUp = durationSeconds - 600
-    return afterWarmUp >= 120
-      ? [
-          {
-            bpm: bpmAt(body, intensity),
-            seconds: afterWarmUp,
-            metersPerSecond:
-              Math.round((distanceMeters / durationSeconds) * 1000) / 1000,
-          },
-        ]
-      : null
-  }
+  if (steps === undefined) return null
   // Each step drifts with the session's own draw, in time and in effort.
   const scale = durationSeconds / (session.minutes * 60)
   const drift = intensity / session.intensity
@@ -85,7 +68,35 @@ const paceBands = (
         (seconds * effort * 1000) / body.thresholdPaceSecondsPerKm,
     })
   }
-  return [...bands].map(([bpm, { seconds, meters }]) => ({
+  return [...bands]
+}
+
+/*
+ * A run's pace at each heart rate, as a watch records it: a structured one's
+ * step bands, and any other one band after a 10-minute warm-up, at its
+ * average.
+ */
+const paceBands = (
+  bands: ReturnType<typeof stepBands>,
+  body: Body,
+  durationSeconds: number,
+  distanceMeters: number,
+  intensity: number
+) => {
+  if (bands === null) {
+    const afterWarmUp = durationSeconds - 600
+    return afterWarmUp >= 120
+      ? [
+          {
+            bpm: bpmAt(body, intensity),
+            seconds: afterWarmUp,
+            metersPerSecond:
+              Math.round((distanceMeters / durationSeconds) * 1000) / 1000,
+          },
+        ]
+      : null
+  }
+  return bands.map(([bpm, { seconds, meters }]) => ({
     bpm,
     seconds: Math.round(seconds),
     metersPerSecond: Math.round((meters / seconds) * 1000) / 1000,
@@ -117,11 +128,18 @@ const measured = (
 ): NewActivity => {
   const hours = durationSeconds / 3600
   const endurance = session.sport === 'running' || session.sport === 'cycling'
+  const bands =
+    session.sport === 'running'
+      ? stepBands(session, body, durationSeconds, intensity)
+      : null
+  // A structured run covers what its steps do, so its bands add up to its whole distance.
   const distanceMeters =
     session.sport === 'running'
       ? Math.round(
-          (durationSeconds / (body.thresholdPaceSecondsPerKm / intensity)) *
-            1000
+          bands === null
+            ? (durationSeconds / (body.thresholdPaceSecondsPerKm / intensity)) *
+                1000
+            : bands.reduce((sum, [, { meters }]) => sum + meters, 0)
         )
       : session.sport === 'cycling'
         ? Math.round(hours * (14 + 18 * intensity) * 1000)
@@ -153,21 +171,26 @@ const measured = (
     paceByHeartRate:
       session.sport === 'running' && distanceMeters !== null
         ? // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
-          paceBands(session, body, durationSeconds, distanceMeters, intensity)
+          paceBands(bands, body, durationSeconds, distanceMeters, intensity)
         : null,
   }
 }
 
-// A race's effort, as a share of the Threshold, by how far it is: about what can be held for that long.
-const raceEffort = ({ sport, distanceMeters }: RacedEvent): number =>
+/*
+ * A race's effort, as a share of the Threshold. A run's threshold pace is
+ * about what can be held for an hour, so its speed over another distance
+ * follows Riegel's relation, the one the engine's Forecast scales a time by.
+ * A ride's share is a rough one for its length; its speed comes from the
+ * same 14 + 18 x intensity km/h as a training ride, not the engine's power
+ * physics.
+ */
+const raceEffort = (
+  { sport, distanceMeters }: RacedEvent,
+  body: Body
+): number =>
   sport === 'running'
-    ? distanceMeters <= 10_000
-      ? 1
-      : distanceMeters <= 21_100
-        ? 0.95
-        : distanceMeters <= 42_200
-          ? 0.88
-          : 0.8
+    ? ((3600 * 1000) / body.thresholdPaceSecondsPerKm / distanceMeters) **
+      (RIEGEL_EXPONENT - 1)
     : distanceMeters <= 100_000
       ? 0.8
       : 0.72
@@ -185,7 +208,7 @@ export const raced = (
   startedAt: Date,
   random: Random
 ): NewActivity => {
-  const intensity = raceEffort(event) * between(random, 0.98, 1.02)
+  const intensity = raceEffort(event, body) * between(random, 0.98, 1.02)
   const metersPerSecond =
     event.sport === 'running'
       ? (1000 / body.thresholdPaceSecondsPerKm) * intensity

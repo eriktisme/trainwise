@@ -30,6 +30,7 @@ What a device would record follows from the body: pace and power rise with a ses
 A run also records its pace at each heart rate, as a watch does, in bands 5 beats a minute wide, which is how the engine [spots a moved running Threshold](../engine/README.md#spotting-a-moved-threshold).
 A run of the roster's own pattern gives one band, its average after a 10-minute warm-up.
 A run done from a planned Workout gives each of its steps a band at that step's own heart rate, the warm-up, the work, the recoveries and the cool-down, with steps alike in one band, so a threshold run's work shows its pace at threshold heart rate.
+Such a run covers what its steps do, so its bands add up to its whole distance.
 That tests software and coaching decisions, not physiology, as the brief says.
 
 An athlete with a `gain` gets faster and stronger week by week, by that share by the season's end, while their Thresholds stay as set from the body they started with.
@@ -95,7 +96,9 @@ Each day runs on a simulated clock in the athlete's own time zone, from the rost
    After an approval, matching runs and the open Missed Workouts are answered again, as after a real one.
    Then the policy answers each Threshold Proposal; an approved one is set at Intervals.icu, so the next plan and Forecast read it, as a mirrored copy would.
 4. The athlete does each of today's Workouts as reliably as the roster says, 95% of them for `two-event`, 90% for `novice`, 75% for `time-crunched` and 97% for `rising`, at the time of day their Availability gives it, with what a device would record following from their body, as `recorded` makes it.
-   A Goal Event is raced on its day, from 07:30, as `raced` makes it: its whole distance at an even effort, the threshold for a run up to 10 km, 95% of it to a half marathon, 88% to a marathon and 80% beyond, and 80% of it for a ride up to 100 km and 72% beyond, so matching pairs it with its Goal Event as it would a real race.
+   A Goal Event is raced on its day, from 07:30, as `raced` makes it: its whole distance at an even effort, so matching pairs it with its Goal Event as it would a real race.
+   A run's threshold pace is about what can be held for an hour, so its race pace follows the same Riegel relation the engine's [Forecast](../engine/README.md#forecasting-a-goal-event) scales a time by: about 102% of threshold pace for an athlete who runs a 10 km in 40 minutes, 98% for their half marathon and 94% for their marathon.
+   A ride is raced at 80% of threshold power up to 100 km and 72% beyond, at the training rides' speed of 14 + 18 x intensity km/h, so its time differs from the engine's power physics.
 
 The athlete is healthy throughout: `two-event`'s weeks off ill, and anything else life does, wait for scenarios to inject them.
 `eventsOn` is where they will go, a list of events for each day, applied at the athlete's midnight before anything else, and `observe` hears every Observation as it happens, for a check of the season.
@@ -115,11 +118,13 @@ Week 10 from 2027-03-08: planned load 352 at its start, 341 as each day began, d
 ```
 
 - The Week's line has the Training Load the plan held for it the morning it began, then the load of what was planned as each day began, after any change approved that morning, and what was done, with Fitness, Fatigue and Form at its end.
+  A race's load counts in what was done but not in what was planned, since a Goal Event's Workout carries no load, so a race Week is done above its plan.
+  The season ends on its last Goal Event, so its last Week stops there, marked `cut short on race day`.
 - Each Workout says what was planned, any change a Proposal made to it, and what was done, or `not done`.
 - Each decision carries the engine's reason codes, as `code(param=value)`, with a Goal Event by its name and a Workout's ID left out; a Proposal lists its changes under it, each the Workout's key before and the Workout after.
 - A ready morning with no Check-in is left out, and so is a Missed Workout Proposal already waiting or with nothing to answer.
 - Each Week ends with each Goal Event's Forecast that day: the likely time on the day, the range, how sure it is and each Target's outlook.
-- The end of the season repeats the last Forecasts with what each rests on, and counts the Season Plans approved, the Proposals drafted, approved and declined, and the Workouts marked missed.
+- The end of the season repeats each Goal Event's last Forecast before it was raced, with what it rests on and the minutes the race took, and counts the Season Plans approved, the Proposals drafted, approved and declined, and the Workouts marked missed.
 
 A healthy season mostly adapts through easier days and Missed Workouts: nothing drafts the whole plan again unless something it plans from changes, so its later Weeks keep the load they were planned with.
 

@@ -1,7 +1,7 @@
 import type { GoalEvent, Proposal } from '@/domain/contexts/planning'
 import type { Forecast, Workout } from '@/domain/engine'
 
-import { mondayOf, weekdayOf } from './clock'
+import { addDays, mondayOf, weekdayOf } from './clock'
 import { type Observation, proposalFor } from './observations'
 import type { Simulation } from './run'
 
@@ -214,7 +214,6 @@ export const renderSeason = (run: Simulation): string => {
     byWeek.set(monday, [...(byWeek.get(monday) ?? []), observation])
   }
   let number = 0
-  let lastForecasts: Observation[] = []
   for (const [monday, observations] of byWeek) {
     number += 1
     const week = observations.find((each) => each.kind === 'week')
@@ -224,8 +223,15 @@ export const renderSeason = (run: Simulation): string => {
         week.condition === null
           ? ''
           : `; Fitness ${oneDecimal(week.condition.fitness)}, Fatigue ${oneDecimal(week.condition.fatigue)}, Form ${oneDecimal(week.condition.form)}`
+      // The season ends on its last day, often a race day before the Week's Sunday.
+      const cut =
+        week.endsOn === addDays(monday, 6)
+          ? ''
+          : run.goalEvents.some(({ date }) => date === week.endsOn)
+            ? ` to ${week.endsOn}, cut short on race day`
+            : ` to ${week.endsOn}, cut short`
       lines.push(
-        `Week ${number} from ${monday}: planned load ${week.plannedAtStart} at its start, ${week.planned} as each day began, done ${week.done}; ${week.workoutsDone} of ${week.workouts} Workouts done${condition}`
+        `Week ${number} from ${monday}${cut}: planned load ${week.plannedAtStart} at its start, ${week.planned} as each day began, done ${week.done}; ${week.workoutsDone} of ${week.workouts} Workouts done${condition}`
       )
     } else lines.push(`Week ${number} from ${monday}`)
     for (const observation of observations)
@@ -243,14 +249,32 @@ export const renderSeason = (run: Simulation): string => {
         lines.push(
           `  Forecast ${forecastText(names.get(each.goalEventId) ?? each.goalEventId, each.forecast, names)}`
         )
-    if (ended.length > 0) lastForecasts = ended
   }
   lines.push('', 'At the end of the season')
-  for (const each of lastForecasts)
-    if (each.kind === 'forecast')
-      lines.push(
-        `  Forecast ${forecastText(names.get(each.goalEventId) ?? each.goalEventId, each.forecast, names)}${reasonsText(each.forecast.factors, names)}`
-      )
+  // Each Goal Event's last Forecast before it was raced, beside how the race went.
+  for (const event of run.goalEvents) {
+    const forecast = run.observations.findLast(
+      (each) =>
+        each.kind === 'forecast' &&
+        each.goalEventId === event.id &&
+        each.day <= event.date
+    )
+    const race = run.observations.find(
+      (each) =>
+        each.kind === 'workout' &&
+        each.workout.kind === 'goal-event' &&
+        each.workout.goalEventId === event.id
+    )
+    const raced =
+      race?.kind === 'workout' && race.done !== null
+        ? `; raced ${race.done.minutes}'`
+        : '; not raced'
+    lines.push(
+      forecast?.kind === 'forecast'
+        ? `  Forecast on race day ${forecastText(event.name, forecast.forecast, names)}${reasonsText(forecast.forecast.factors, names)}${raced}`
+        : `  ${event.name}: no Forecast before race day${raced}`
+    )
+  }
   const count = (
     kind: Observation['kind'],
     test: (o: Observation) => boolean
