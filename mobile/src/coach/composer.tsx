@@ -33,13 +33,12 @@ function Unavailable({
       accessibilityRole="text"
       className="flex-row items-start gap-2.5 py-1"
     >
-      <View className="pt-0.5">
-        <Icon
-          name={offline ? 'offline' : 'clock'}
-          className="size-5"
-          colorClassName="accent-muted"
-        />
-      </View>
+      <Icon
+        name={offline ? 'offline' : 'clock'}
+        size={20}
+        line={20}
+        colorClassName="accent-muted"
+      />
       <View className="flex-1 gap-0.5">
         <Text className="text-md font-medium">
           {offline
@@ -105,9 +104,11 @@ export function Composer({
           onPress={send}
           className={`size-11 items-center justify-center rounded-full active:opacity-70 ${ready ? 'bg-accent' : 'bg-surface'}`}
         >
+          {/* The button keeps its size, so its arrow grows only a little inside it. */}
           <Icon
             name="send"
-            className="size-5"
+            size={20}
+            most={1.2}
             colorClassName={ready ? 'accent-accent-foreground' : 'accent-muted'}
           />
         </Pressable>

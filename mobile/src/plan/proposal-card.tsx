@@ -103,7 +103,8 @@ export function ProposalAnswered({
       <Animated.View style={settleIn(still)}>
         <Icon
           name={approved ? 'check' : 'cross'}
-          className="size-5"
+          size={20}
+          line="body"
           colorClassName={approved ? 'accent-positive' : 'accent-muted'}
         />
       </Animated.View>
@@ -126,13 +127,12 @@ export function Care({ line }: { readonly line: string }) {
       testID="proposal-care"
       className={stacked ? 'gap-1' : 'flex-row items-start gap-2'}
     >
-      <View className="pt-1">
-        <Icon
-          name="caution"
-          className="size-4"
-          colorClassName="accent-caution"
-        />
-      </View>
+      <Icon
+        name="caution"
+        size={16}
+        line="body"
+        colorClassName="accent-caution"
+      />
       <Text className="flex-1 font-semibold">{line}</Text>
     </View>
   )

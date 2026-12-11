@@ -47,7 +47,8 @@ export function TabBar({ tabs, current, onSelect }: TabBarProps) {
             >
               <Icon
                 name={icon}
-                className="size-5.5"
+                size={22}
+                most={1.2}
                 colorClassName={selected ? 'accent-accent' : 'accent-muted'}
               />
               <Text

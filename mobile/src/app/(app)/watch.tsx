@@ -102,11 +102,7 @@ function Row({
         </View>
         <View className="flex-row items-center gap-1">
           {status.icon === undefined ? null : (
-            <Icon
-              name={status.icon}
-              className="size-3.5"
-              colorClassName={status.accent}
-            />
+            <Icon name={status.icon} size={14} colorClassName={status.accent} />
           )}
           <NativeText
             className={`font-sans text-xs font-semibold ${status.tone}`}
@@ -190,7 +186,8 @@ export default function WatchScreen() {
           <View className="flex-row gap-2">
             <Icon
               name="caution"
-              className="size-5"
+              size={20}
+              line="body"
               colorClassName="accent-caution"
             />
             <View className="flex-1 gap-1">

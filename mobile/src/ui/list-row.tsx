@@ -67,7 +67,7 @@ export function ListRow({
       {onPress === undefined || ends === 'action' ? null : (
         <Icon
           name={ends === 'elsewhere' ? 'external' : 'forward'}
-          className="size-4.5"
+          size={18}
           colorClassName="accent-muted"
         />
       )}

@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated'
 
 import { createGuard } from './guard'
 import { pressIn, useReduceMotion } from './motion'
+import { holdNames } from './names'
 import { useWaitStage } from './use-wait-stage'
 
 /*
@@ -92,7 +93,7 @@ export function Button({
             <Text
               className={`font-sans ${style.label} ${working ? 'opacity-0' : ''}`}
             >
-              {label}
+              {holdNames(label)}
             </Text>
             {working ? (
               <View className="absolute inset-0 items-center justify-center">

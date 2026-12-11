@@ -28,11 +28,7 @@ export function Stat({ label, value, detail, onPress, hint }: StatProps) {
       <View className="flex-row items-start gap-1">
         <Text className="flex-1 font-sans text-xs text-muted">{label}</Text>
         {onPress === undefined ? null : (
-          <Icon
-            name="external"
-            className="size-4"
-            colorClassName="accent-muted"
-          />
+          <Icon name="external" size={16} colorClassName="accent-muted" />
         )}
       </View>
       <Text className="font-sans text-xl font-semibold text-foreground tabular-nums">

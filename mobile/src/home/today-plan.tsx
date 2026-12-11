@@ -233,11 +233,7 @@ export function TodayPlan({
             <Text className="font-semibold">A new draft waits for you</Text>
             <Text variant="caption">Look at it and approve it</Text>
           </View>
-          <Icon
-            name="forward"
-            className="size-4.5"
-            colorClassName="accent-foreground"
-          />
+          <Icon name="forward" size={18} colorClassName="accent-foreground" />
         </Pressable>
       ) : null}
     </View>
@@ -352,11 +348,7 @@ function WorkoutCard({
               testID={`home-today-${workout.status}`}
               className="flex-row items-center gap-1.5"
             >
-              <Icon
-                name={mark.icon}
-                className="size-4"
-                colorClassName={mark.color}
-              />
+              <Icon name={mark.icon} size={16} colorClassName={mark.color} />
               <NativeText
                 className={`font-sans text-sm font-semibold ${mark.tone}`}
               >

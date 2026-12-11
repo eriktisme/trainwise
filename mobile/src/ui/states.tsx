@@ -81,7 +81,8 @@ export function ErrorState({
       <View className="flex-row gap-2">
         <Icon
           name="caution"
-          className="size-5"
+          size={20}
+          line="body"
           colorClassName="accent-caution"
         />
         <View className="flex-1 gap-1">

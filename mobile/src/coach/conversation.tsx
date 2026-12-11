@@ -29,7 +29,7 @@ function BackToCoach() {
       }
       className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
     >
-      <Icon name="back" className="size-4.5" colorClassName="accent-accent" />
+      <Icon name="back" size={18} most={1.5} colorClassName="accent-accent" />
       <NativeText
         maxFontSizeMultiplier={1.5}
         className="font-sans text-base text-accent"

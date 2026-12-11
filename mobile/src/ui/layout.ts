@@ -36,9 +36,29 @@ export function rowWidth(windowWidth: number, inCard: boolean): number {
  */
 const MOST_MARK_SCALE = 2
 
-/** The size of a mark that is `points` big at the default text size. */
-export function markSize(points: number, fontScale: number): number {
-  return points * Math.min(Math.max(fontScale, 1), MOST_MARK_SCALE)
+/**
+ * The size of a mark that is `points` big at the default text size, growing
+ * no more than `most` times, such as beside words that stop growing sooner.
+ */
+export function markSize(
+  points: number,
+  fontScale: number,
+  most = MOST_MARK_SCALE
+): number {
+  return points * Math.min(Math.max(fontScale, 1), most)
+}
+
+/**
+ * How tall one line of text is that is `lineHeight` points tall at the
+ * default text size and grows no more than `most` times, as iOS grows a
+ * line's height in step with its type.
+ */
+export function lineHeight(
+  points: number,
+  fontScale: number,
+  most = Infinity
+): number {
+  return points * Math.min(fontScale, most)
 }
 
 /** Whether side-by-side parts, such as a label and its value, should stack instead. */

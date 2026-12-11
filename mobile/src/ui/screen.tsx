@@ -72,7 +72,8 @@ export function Screen({
           >
             <Icon
               name="back"
-              className="size-4.5"
+              size={18}
+              most={1.5}
               colorClassName="accent-accent"
             />
             <NativeText

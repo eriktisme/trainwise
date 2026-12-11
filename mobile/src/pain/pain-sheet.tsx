@@ -217,7 +217,8 @@ function PainAnswer({
           {advice.stop ? (
             <Icon
               name="caution"
-              className="mt-1 size-5"
+              size={20}
+              line="title"
               colorClassName="accent-caution"
             />
           ) : null}

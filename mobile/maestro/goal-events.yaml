@@ -4,9 +4,11 @@ appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
 # Home's Goal events sit below its Fitness and fatigue, so the link may be further down.
+# Centred, as at the bottom of the screen the tab bar covers it and takes the tap.
 - scrollUntilVisible:
     element:
       id: goal-events-link
+    centerElement: true
 - tapOn:
     id: goal-events-link
 - extendedWaitUntil:

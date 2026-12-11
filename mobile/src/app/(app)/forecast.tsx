@@ -163,7 +163,8 @@ export default function ForecastScreen() {
           >
             <Icon
               name="clock"
-              className="mt-0.5 size-4"
+              size={16}
+              line="caption"
               colorClassName="accent-muted"
             />
             <Text variant="caption" className="flex-1">

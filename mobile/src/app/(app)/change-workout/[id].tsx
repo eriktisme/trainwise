@@ -152,13 +152,12 @@ export default function ChangeWorkoutScreen() {
           accessible
           className="flex-row gap-2.5 rounded-2xl bg-surface p-4"
         >
-          <View className="pt-0.5">
-            <Icon
-              name="caution"
-              className="size-4.5"
-              colorClassName="accent-muted"
-            />
-          </View>
+          <Icon
+            name="caution"
+            size={18}
+            line="body"
+            colorClassName="accent-muted"
+          />
           <View className="flex-1 gap-0.5">
             <Text className="font-semibold">No signal</Text>
             <Text variant="caption" tone="foreground">
@@ -198,11 +197,7 @@ export default function ChangeWorkoutScreen() {
                   {row.effect}
                 </Text>
               </View>
-              <Icon
-                name="forward"
-                className="size-4"
-                colorClassName="accent-muted"
-              />
+              <Icon name="forward" size={16} colorClassName="accent-muted" />
             </Pressable>
           ))}
         </View>

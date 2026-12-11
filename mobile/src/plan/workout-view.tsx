@@ -37,13 +37,12 @@ export function Watch({ line }: { readonly line: WatchLine }) {
   return (
     <View testID="workout-watch" className="flex-row items-start gap-2">
       {icon === undefined ? null : (
-        <View className="pt-0.5">
-          <Icon
-            name={icon.name}
-            className="size-4"
-            colorClassName={icon.color}
-          />
-        </View>
+        <Icon
+          name={icon.name}
+          size={16}
+          line="caption"
+          colorClassName={icon.color}
+        />
       )}
       <NativeText
         className={`flex-1 font-sans text-sm ${WATCH_TONES[line.tone]}`}
@@ -64,13 +63,12 @@ function Missed({ lines }: { readonly lines: readonly string[] }) {
       accessibilityLabel={['Missed', ...lines].join('. ')}
       className={stacked ? 'gap-1' : 'flex-row items-start gap-2'}
     >
-      <View className="pt-0.5">
-        <Icon
-          name="caution"
-          className="size-4"
-          colorClassName="accent-caution"
-        />
-      </View>
+      <Icon
+        name="caution"
+        size={16}
+        line="label"
+        colorClassName="accent-caution"
+      />
       <View className="flex-1 gap-0.5">
         <Text variant="label" tone="caution">
           Missed

@@ -9,7 +9,8 @@ export function FieldProblem({ message }: { readonly message: string }) {
     <View className="flex-row gap-1.5">
       <Icon
         name="caution"
-        className="mt-0.5 size-4"
+        size={16}
+        line="caption"
         colorClassName="accent-caution"
       />
       <Text variant="caption" tone="foreground" className="flex-1">

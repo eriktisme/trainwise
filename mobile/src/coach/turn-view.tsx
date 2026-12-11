@@ -73,7 +73,8 @@ function Working({ tools }: { readonly tools: readonly string[] }) {
           ) : (
             <Icon
               name="check"
-              className="size-4"
+              size={16}
+              line="caption"
               colorClassName="accent-muted"
             />
           )}
@@ -171,13 +172,12 @@ function Ending({
         accessible
         className="flex-row items-start gap-2.5 rounded-xl bg-surface p-3"
       >
-        <View className="pt-0.5">
-          <Icon
-            name="clock"
-            className="size-5"
-            colorClassName="accent-foreground"
-          />
-        </View>
+        <Icon
+          name="clock"
+          size={20}
+          line={20}
+          colorClassName="accent-foreground"
+        />
         <View className="flex-1 gap-0.5">
           <Text className="text-md font-medium">
             The Coach has reached this month’s limit
@@ -193,13 +193,12 @@ function Ending({
     return (
       <View testID="coach-dropped" className="gap-2 rounded-xl bg-surface p-3">
         <View className="flex-row items-start gap-2">
-          <View className="pt-0.5">
-            <Icon
-              name={unanswered.icon}
-              className="size-4.5"
-              colorClassName="accent-foreground"
-            />
-          </View>
+          <Icon
+            name={unanswered.icon}
+            size={18}
+            line={20}
+            colorClassName="accent-foreground"
+          />
           <Text className="flex-1 text-md font-medium">{unanswered.words}</Text>
         </View>
         <View className="self-start">
@@ -228,13 +227,12 @@ export function TurnView({
       {answering ? <Working tools={turn.tools} /> : null}
       {!answering && brief !== undefined ? (
         <View className="flex-row items-start gap-1.5">
-          <View className="pt-0.5">
-            <Icon
-              name="check"
-              className="size-4"
-              colorClassName="accent-muted"
-            />
-          </View>
+          <Icon
+            name="check"
+            size={16}
+            line="caption"
+            colorClassName="accent-muted"
+          />
           <Text variant="caption" className="flex-1">
             {brief}
           </Text>

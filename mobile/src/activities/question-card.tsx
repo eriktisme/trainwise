@@ -183,11 +183,7 @@ function Answered({
         className="flex-row items-center gap-2"
       >
         <Animated.View style={settleIn(still)}>
-          <Icon
-            name="check"
-            className="size-5"
-            colorClassName="accent-positive"
-          />
+          <Icon name="check" size={20} colorClassName="accent-positive" />
         </Animated.View>
         <Text className="font-medium">{`Saved: ${labelOf(answer).toLowerCase()}.`}</Text>
       </View>

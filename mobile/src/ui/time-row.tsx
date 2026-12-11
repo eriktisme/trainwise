@@ -77,7 +77,7 @@ export function TimeRow({
             {value}
           </Text>
         </View>
-        <Icon name="clock" className="size-4.5" colorClassName="accent-muted" />
+        <Icon name="clock" size={18} colorClassName="accent-muted" />
       </Pressable>
       {open ? (
         <DateTimePicker
