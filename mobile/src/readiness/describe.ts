@@ -190,9 +190,11 @@ export const formatUsualRange = (
 const providerName = (provider: string): string =>
   provider === 'intervals.icu'
     ? 'Intervals.icu'
-    : provider === 'synthetic'
-      ? 'the simulated season'
-      : provider
+    : provider === 'apple health'
+      ? 'Apple Health'
+      : provider === 'synthetic'
+        ? 'the simulated season'
+        : provider
 
 export interface PartView {
   readonly part: PartName

@@ -36,6 +36,8 @@ const renderPart = ({
   quality,
   on,
   moreDays,
+  provider,
+  disagreement,
 }: ReadinessPart): string => {
   const name = SHORT[part]
   if (value === null) return `${name} ${quality}`
@@ -43,7 +45,14 @@ const renderPart = ({
     usualRange === null
       ? `needs ${moreDays} more days`
       : `${position} ${shown(usualRange.low, part)}..${shown(usualRange.high, part)}`
-  return `${name} ${shown(value, part)} ${range}${quality === 'earlier' ? ` from ${on}` : ''}`
+  // Only the two-source season names its Providers, so the single-source seasons read as before.
+  const source =
+    provider === null || provider === 'synthetic' ? '' : ` [${provider}]`
+  const disagrees =
+    disagreement === undefined
+      ? ''
+      : ` disagrees ${disagreement.provider} ${shown(disagreement.value, part)}`
+  return `${name} ${shown(value, part)} ${range}${quality === 'earlier' ? ` from ${on}` : ''}${source}${disagrees}`
 }
 
 const renderDay = (readiness: Readiness): string =>
@@ -74,12 +83,10 @@ export interface FrozenSeason {
 
 export const FROZEN_SEASONS = frozen as Readonly<Record<string, FrozenSeason>>
 
-/** What each morning of a Synthetic Athlete's season judges Readiness from. */
-export const readinessInputsOf = ({
-  wellness,
-  loads,
-}: FrozenSeason): ReadinessInput[] => {
-  const readings: WellnessReading[] = wellness.flatMap(({ day, measures }) =>
+const syntheticReadings = (
+  wellness: FrozenSeason['wellness']
+): WellnessReading[] =>
+  wellness.flatMap(({ day, measures }) =>
     Object.entries(measures).map(([measure, value]) => ({
       day,
       measure: measure as WellnessMeasure,
@@ -88,6 +95,56 @@ export const readinessInputsOf = ({
       plausible: true,
     }))
   )
+
+/*
+ * The two-event Athlete wearing a Garmin that reaches Intervals.icu and an
+ * Apple Watch that writes to Apple Health: the phone reads a steady 50
+ * minutes less sleep, 4 beats more and HRV as SDNN, every eleventh night 90
+ * minutes less, and Intervals.icu misses every seventh day and ten days in
+ * the middle, so its mornings show each source judged against its own range.
+ */
+const twoSourceReadings = (
+  wellness: FrozenSeason['wellness']
+): WellnessReading[] =>
+  wellness.flatMap(({ day, measures }, i) => {
+    const intervals =
+      i % 7 === 3 || (i >= 80 && i < 90)
+        ? []
+        : Object.entries(measures).map(([measure, value]) => ({
+            day,
+            measure: measure as WellnessMeasure,
+            value,
+            provider: 'intervals.icu',
+            plausible: true,
+          }))
+    const sleep = measures['sleep duration']
+    const rhr = measures['resting heart rate']
+    const hrv = measures['hrv rmssd']
+    const phone = (measure: WellnessMeasure, value: number) => ({
+      day,
+      measure,
+      value,
+      provider: 'apple health',
+      plausible: true,
+    })
+    return [
+      ...intervals,
+      ...(sleep === undefined
+        ? []
+        : [phone('sleep duration', sleep - (i % 11 === 0 ? 90 : 50) * 60)]),
+      ...(rhr === undefined ? [] : [phone('resting heart rate', rhr + 4)]),
+      ...(hrv === undefined ? [] : [phone('hrv sdnn', Math.round(hrv * 1.3))]),
+    ]
+  })
+
+/** What each morning of a Synthetic Athlete's season judges Readiness from. */
+export const readinessInputsOf = (
+  { wellness, loads }: FrozenSeason,
+  readingsOf: (
+    wellness: FrozenSeason['wellness']
+  ) => WellnessReading[] = syntheticReadings
+): ReadinessInput[] => {
+  const readings = readingsOf(wellness)
   const first = dayNumber(wellness[0]?.day ?? '2027-01-04')
   const last = dayNumber(wellness.at(-1)?.day ?? '2027-01-04')
   return Array.from({ length: last - first + 1 }, (_, i) => {
@@ -117,7 +174,22 @@ export const readinessSeasons = (): readonly (readonly [
   )
 
 /** Each Synthetic Athlete's Readiness through their season, as text, for the golden file. */
-export const renderReadinessSeasons = (): string =>
-  readinessSeasons()
-    .map(([key, season]) => [key, ...season.map(renderDay)].join('\n'))
-    .join('\n\n') + '\n'
+export const renderReadinessSeasons = (): string => {
+  const twoEvent = FROZEN_SEASONS['two-event']
+  const twoSources =
+    twoEvent === undefined
+      ? []
+      : [
+          [
+            'two-sources',
+            readinessInputsOf(twoEvent, twoSourceReadings).map((input) =>
+              judgeReadiness(input)
+            ),
+          ] as const,
+        ]
+  return (
+    [...readinessSeasons(), ...twoSources]
+      .map(([key, season]) => [key, ...season.map(renderDay)].join('\n'))
+      .join('\n\n') + '\n'
+  )
+}

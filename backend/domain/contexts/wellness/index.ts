@@ -1,11 +1,13 @@
 import { timeZoneOf } from '@/domain/contexts/athletes'
 import { checkInDayOf } from '@/domain/contexts/planning'
+import type { CommandHandlers } from '@/domain/contexts/sync'
 import { trainingLoadsBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 
 import { postgresCheckIns } from './adapters/check-ins-postgres'
 import { checkIns, fetches, measures, readiness } from './adapters/tables'
+import { postgresPhoneWellness } from './adapters/postgres'
 import { postgresReadiness } from './adapters/readiness-postgres'
 import * as asking from './app/check-ins'
 import type {
@@ -14,6 +16,7 @@ import type {
   StoredCheckIn,
 } from './app/check-ins'
 import * as judging from './app/readiness'
+import * as receiving from './app/record-wellness'
 import type { Deciding, Loads, StoredReadiness } from './app/readiness'
 import type { WellnessDay } from './domain/wellness'
 import { wellnessOf } from './queries/wellness'
@@ -108,6 +111,17 @@ export const recordCheckIn = async <Pain extends { readonly id: string }>(
     // The phone's clock, never ahead of the server's.
     new Date(Math.min(createdAt.getTime(), Date.now()))
   )
+
+/** The Commands this context owns besides `recordCheckIn`, which the API joins to the pain rule. */
+export const wellnessCommands = {
+  // Readiness takes it in on the Update the phone asks for next.
+  recordWellness: async (athlete, payload) =>
+    receiving.recordWellness(
+      postgresPhoneWellness(athlete),
+      payload,
+      new Date()
+    ),
+} satisfies CommandHandlers<AthleteScope>
 
 /** Deletes every day of Wellness, Readiness and Check-ins of an Athlete whose account is erased. */
 export const wellnessEraser = eraserOf(measures, fetches, readiness, checkIns)

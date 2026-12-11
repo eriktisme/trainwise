@@ -20,7 +20,8 @@ Each value is a row of `wellness.measures`: the Athlete, the Provider and the At
 | `hrv sdnn`           | milliseconds                       | 5 to 300        |
 
 - **Two kinds of HRV.** RMSSD and SDNN are worked out differently from the same heartbeats and give different numbers, so each is a measure of its own and is never compared with the other.
-  A later Provider, such as the phone's own health store, which reports SDNN, adds rows of its own `provider` beside these, so a night's HRV from two places is kept twice, each with where it came from.
+  Apple Health reports SDNN and Intervals.icu usually RMSSD, so the two are never set against each other, and each keeps its own Usual Range.
+- **Two sources.** Each row keeps its `provider`, so a night from Intervals.icu and from the phone is kept twice, each with where it came from, and neither is ever written over the other, as [Wellness from the phone](#wellness-from-the-phone) describes.
 - **The day.** Each value belongs to the Athlete's local date the Provider filed it under; a night's sleep belongs to the morning the Athlete woke on, as Intervals.icu files it.
 - **As sent.** A value is never rounded, clamped or dropped.
   One no body produces, such as a resting heart rate of 4, is kept with `plausible` false, so a reader can leave it out and a person can still see what arrived.
@@ -43,6 +44,33 @@ Two reads of the same days can cross, so the later one to commit is not always t
 
 [`providers`](../providers/README.md#wellness) brings it in from Intervals.icu: once with the Import, then each morning when the phone asks for an Update, until the night is in, and every night.
 Seeding gives each Synthetic Athlete a season of it under the Provider `synthetic`, as [the simulation](../../simulation/README.md#wellness) describes.
+
+## Wellness from the phone
+
+An Athlete whose watch does not reach Intervals.icu, such as an Apple Watch, still gets Readiness from the Wellness their iPhone holds.
+Apple Health can be read only on the phone, so the app works out one summary per day per measure there and sends it, as section 11 of [`PRODUCT.md`](../../../../PRODUCT.md) describes; the app's side is #180.
+
+- **The Command.** `recordWellness` carries a batch of daily summaries from one phone Provider, `apple health`, each a day, a measure and a value: seconds of sleep filed under the morning the Athlete woke, a resting heart rate in beats per minute, or HRV as SDNN in milliseconds, as [`@repo/contracts`](../../../../packages/contracts/README.md#what-you-will-find) shapes it.
+  It is a [Command](../sync/README.md), so its ID, made on the phone, means sending it again changes nothing.
+- **Kept beside Intervals.icu's.** Each value is a row of `wellness.measures` under its own Provider, with `phone` as its account, since Apple Health has no account TrainWise can see.
+  A day and measure sent again replace only the phone's own value, and leave the row as it was when the value is the same; Intervals.icu's row of that day is never touched.
+  The outbox sends a phone's Commands in the order they were made, so a newer summary is never overwritten by an older one from the same phone.
+- **As sent.** A value no body produces is kept with `plausible` false, as a Provider's is, and the rest of its batch is kept too, so one bad night never costs the phone the others.
+- **Refused.** A day that has not begun anywhere yet, after the day it is furthest east, means the phone's clock or its sums are wrong, so the batch is refused as `wellness in the future` and none of it is kept.
+  It never reads the Athlete's stored time zone, which an Update moves only later, so a traveller whose phone sends before its first Update abroad is never refused.
+  More than `WELLNESS_BATCH_LIMIT` values, 150, three measures of the 43 days Readiness reads with room, is refused as `invalid payload`, so the phone sends a long history in several.
+- **Readiness.** The Update the phone asks for after sending takes it in, as it does any Wellness, so nothing more runs when it arrives.
+
+Which source Readiness reads, and when the two disagree, is the Training Engine's, as [the engine README](../../engine/README.md#readiness) gives:
+
+- **The source that can judge.** When both have this morning, Readiness reads the one with a Usual Range, so it never goes blank while a source can judge, and when both can, Intervals.icu's, since section 11 trusts Intervals.icu most and Garmin's data reaching it directly is more complete.
+  The Athlete cannot choose for now.
+- **Each source its own Usual Range.** A value is judged only against a Usual Range made of its own Provider's days, so a morning only the phone has yet is judged against the phone's range, or reads `short-history` while the phone has fewer than 14 days.
+  Two devices often differ steadily, such as a watch that reads every night 50 minutes shorter, so a mixed range would read a usual morning as off.
+  Each part says which Provider its value came from.
+- **A real disagreement is flagged.** When the other source's value of the same day sits more than an hour of sleep or more than 5 beats a minute away, the part carries it as its `disagreement`, a data quality note the app can show, rather than silently choosing.
+  A smaller difference is two devices measuring the same night a little differently, and says nothing.
+  The judgement still reads only Intervals.icu's value.
 
 ## Reading it
 
@@ -105,4 +133,4 @@ No query looks across Athletes, so `trainwise_jobs` holds nothing here.
 
 ## Entry points
 
-`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `hasMeasure`, `readinessToday`, `readinessLoadsWindow`, `recordCheckIn`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording`, `Measure`, `Loads`, `Deciding`, `StoredReadiness`, `StoredCheckIn`, `CheckInGiven`, `CheckInRecorded` and `CheckInRefusal`.
+`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `hasMeasure`, `readinessToday`, `readinessLoadsWindow`, `recordCheckIn`, `wellnessCommands`, with `recordWellness`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording`, `Measure`, `Loads`, `Deciding`, `StoredReadiness`, `StoredCheckIn`, `CheckInGiven`, `CheckInRecorded` and `CheckInRefusal`.

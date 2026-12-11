@@ -9,7 +9,7 @@ import {
   wellnessReading as reading,
 } from './examples'
 import { dayNumber } from './days'
-import type { CheckInInput, ReadinessInput } from './inputs'
+import type { CheckInInput, ReadinessInput, WellnessMeasure } from './inputs'
 import { judgeReadiness } from './readiness'
 
 const part = (input: ReadinessInput, name: string) =>
@@ -173,6 +173,115 @@ describe('judging Readiness', () => {
       provider: 'intervals.icu',
       quality: 'today',
     })
+  })
+
+  it('reads Intervals.icu when both have today, and a phone-only morning against the phone’s own usual range', () => {
+    const input = athlete({
+      today: { 'sleep duration': null, 'resting heart rate': null },
+    })
+    // The phone reads a steady 50 minutes less sleep and 4 beats higher, each under its threshold.
+    const phone = input.wellness
+      .filter(({ measure }) => measure !== 'hrv rmssd')
+      .map((each) => ({
+        ...each,
+        provider: 'apple health',
+        value: each.value + (each.measure === 'sleep duration' ? -50 * 60 : 4),
+      }))
+    const phoneMorning = [
+      reading(0, 'sleep duration', 7 * 3600 - 50 * 60, 'apple health'),
+      reading(0, 'resting heart rate', 54, 'apple health'),
+    ]
+    const phoneFirst = {
+      ...input,
+      wellness: [...input.wellness, ...phone, ...phoneMorning],
+    }
+    const bothIn = {
+      ...phoneFirst,
+      wellness: [
+        ...phoneFirst.wellness,
+        reading(0, 'sleep duration', 7 * 3600),
+      ],
+    }
+    const shortPhone = {
+      ...input,
+      wellness: [...input.wellness, ...phone.slice(0, 2), ...phoneMorning],
+    }
+
+    expect(judgeReadiness(phoneFirst).judgement).toBe('ready')
+    expect(part(phoneFirst, 'sleep')).toMatchObject({
+      provider: 'apple health',
+      position: 'within',
+      history: 42,
+    })
+    expect(part(bothIn, 'sleep')).toMatchObject({
+      provider: 'intervals.icu',
+      value: 7 * 3600,
+    })
+    expect(part(shortPhone, 'sleep')).toMatchObject({
+      provider: 'apple health',
+      quality: 'short-history',
+    })
+  })
+
+  it('reads the source that can judge when Intervals.icu has too few days', () => {
+    const phone = athlete().wellness.map((each) => ({
+      ...each,
+      provider: 'apple health',
+    }))
+    const recent = athlete({ days: 5 }).wellness
+
+    const readiness = judgeReadiness({
+      ...athlete(),
+      wellness: [...phone, ...recent],
+    })
+
+    expect(readiness.judgement).not.toBeNull()
+    expect(
+      readiness.parts
+        .slice(0, 3)
+        .map(({ provider, quality }) => [provider, quality])
+    ).toEqual([
+      ['apple health', 'today'],
+      ['apple health', 'today'],
+      ['apple health', 'today'],
+    ])
+  })
+
+  it('flags two sources of one morning that truly disagree, but not a small difference or two kinds of HRV', () => {
+    const phone = (measure: WellnessMeasure, value: number) =>
+      reading(0, measure, value, 'apple health')
+    const input = athlete()
+    const disagreeing = {
+      ...input,
+      wellness: [
+        ...input.wellness,
+        phone('sleep duration', 7 * 3600 + 61 * 60),
+        phone('resting heart rate', 56),
+        phone('hrv sdnn', 20),
+      ],
+    }
+    const close = {
+      ...input,
+      wellness: [
+        ...input.wellness,
+        phone('sleep duration', 7 * 3600 + 59 * 60),
+        phone('resting heart rate', 55),
+      ],
+    }
+
+    expect(part(disagreeing, 'sleep')).toMatchObject({
+      provider: 'intervals.icu',
+      disagreement: { provider: 'apple health', value: 7 * 3600 + 61 * 60 },
+    })
+    expect(part(disagreeing, 'resting-heart-rate')?.disagreement).toEqual({
+      provider: 'apple health',
+      value: 56,
+    })
+    expect(part(disagreeing, 'hrv')).not.toHaveProperty('disagreement')
+    expect(judgeReadiness(disagreeing).judgement).toBe('ready')
+    expect(
+      judgeReadiness(close).parts.filter((each) => 'disagreement' in each)
+    ).toEqual([])
   })
 
   it('takes Form as the Athlete woke, the end of yesterday, counting no day before the first Activity', () => {
