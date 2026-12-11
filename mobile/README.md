@@ -16,6 +16,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/activities`, how an Activity reads on screen, in a list and on its own screen, `trainwise://activity/<id>`.
 - `src/goal-events`, the Athlete's Goal Events on the phone: their applies, the form's checks and what each of its actions does, and how one reads on screen, described under [Goal Events](#goal-events).
 - `src/home`, what Home shows: today in the Season Plan, the week at a glance and the training done, described under [Home](#home).
+- `src/apple-health`, reading sleep, resting heart rate and HRV from Apple Health and sending a summary of each day, described under [Apple Health](#apple-health).
 - `src/readiness`, today's Readiness on Home and its own screen, part by part against the Usual Range, and today's Check-in on its card, described under [Readiness](#readiness).
 - `src/condition` and `src/analytics`, Fitness, Fatigue and Form, and hours by Sport, worked out on the phone, described under [Fitness and Fatigue](#fitness-and-fatigue).
 - `src/charts`, the charts, drawn with react-native-svg, described under [Charts](#charts).
@@ -196,6 +197,49 @@ Hevy is optional, so no step of setup asks for it.
 A strength Workout's screen and today's card say where it stands with Hevy, from its Delivery in `workout_deliveries`: In Hevy, Waiting to go to Hevy, or Not in Hevy with why, such as a free account already holding its 4 routines.
 Without a Delivery, such as when Hevy is not connected or the Workout is not one of the next two, it stays in the app.
 `maestro/connect-hevy.yaml` connects with a wrong key, then the fake Hevy's, and disconnects.
+
+## Apple Health
+
+An Athlete whose watch does not reach Intervals.icu, such as an Apple Watch, still gets Readiness from what their iPhone holds.
+Apple Health can be read only on the phone, so the app reads it and sends TrainWise one summary a day of each measure, never the raw samples, as [the `wellness` context](../backend/domain/contexts/wellness/README.md#wellness-from-the-phone) takes them.
+
+The account menu's Apple Health row opens `trainwise://apple-health`, which shows only on a phone that has Apple Health.
+Nothing asks for it at sign-in: iOS's own sheet asks for sleep, resting heart rate and heart-rate variability, read only, the moment the Athlete taps Turn on Apple Health.
+The screen says why TrainWise wants each one, and which source Readiness uses: Intervals.icu when both have a morning, unless only Apple Health has the two weeks a Usual Range needs, as [the engine README](../backend/domain/engine/README.md#readiness) decides.
+Readiness's card and screen offer it too, on an iPhone where it is off and Readiness has no wellness at all.
+
+- **What arrived, not what was refused.** iOS never tells an app which kinds the Athlete refused, so once on, the screen shows the newest day sent of each, and for a kind with nothing yet, that the watch may not record it or TrainWise may not be allowed, with where in the Health app to allow it.
+- **Off.** Turning it off stops reading and sending at once, and says that what TrainWise already received stays and still counts for the days it covers.
+  Only the Health app can take away TrainWise's access itself.
+  Turning it on again sends the whole window again, so nothing missed while it was off stays missing.
+
+`apple_health` keeps whether it is on and since when, a row only this phone holds, since iOS asks on the phone alone.
+
+### Reading and sending
+
+`readAppleHealth` in `src/apple-health/apple-health.ts` reads the 43 days Readiness reads, today and the 42 before, at the start of every Update, so what it found goes with that Update's send.
+That is when the app opens or comes to the front, on a pull to refresh, when the system wakes it for an Update, and when Apple Health says it has something new.
+For that, `wakeForHealth` asks iOS for background delivery of the three kinds, which lets iOS wake the app even after it was closed.
+iOS decides when that happens, so a night can arrive later than the Athlete wakes; opening the app always reads it.
+Apple Health cannot be read while the phone is locked, so a read then fails quietly and the next one catches up.
+Reading at most every 30 seconds, unless Apple Health said it changed, keeps the Import's Updates every few seconds from reading it each time.
+
+`summarise` in `src/apple-health/summaries.ts` works out each day's value:
+
+- **Sleep**, the seconds asleep, from any watch or app, with stretches two sources recorded at once counted once.
+  A night belongs to the morning the Athlete woke on, so sleep that ends from 18:00 on counts towards the next morning, as an evening nap before bed does.
+  Apple Health holds a stretch of sleep only once it has ended, and tonight's belongs to tomorrow, which is never sent before it begins, so a night is never sent half-slept.
+- **Resting heart rate**, the mean of the day's, in beats per minute.
+- **HRV**, the mean of the SDNN readings taken asleep that night, in milliseconds; on a day with no night, the mean of the whole day's, once the day has ended.
+  Apple Health measures SDNN and Intervals.icu usually RMSSD, which give different numbers, so the two are sent and judged as different measures and never compared.
+
+`saveSummaries` in `src/apple-health/sending.ts` then saves only what is new or changed since the last read as `recordWellness` Commands, through the outbox like any change, so it waits with no signal and is sent again after a failure.
+A long history goes in Commands of at most `WELLNESS_BATCH_LIMIT` values, oldest day first, and `apple_health_sent` remembers each value saved, so the next read sends nothing it already sent.
+A day is never later than today on the phone, so TrainWise never refuses it as a day not yet begun.
+
+The library is `@kingstinct/react-native-healthkit`, set up through its config plugin in `app.config.ts` with the words iOS shows when it asks, and background delivery on.
+Background delivery needs its own entitlement, which the plugin adds; check that a free Apple ID's Personal Team signs it before relying on it on a phone.
+A simulator has the Health app, so add sample sleep, resting heart rate and HRV there to try it.
 
 ## Thresholds and Zones
 
@@ -648,10 +692,11 @@ Both are read only, so they have no confirmed copy, and every screen reads them 
 - **The judgement** as its word, an icon of its own shape, what to do, and a sentence for each reason; one far-off part held for 3 days says so in one sentence.
   A held part also says to ease off and take time off if the Athlete feels unwell, and nothing ever names an illness.
   A ready day with one part off says that one sign alone does not change the day.
-- **Each part**, sleep, resting heart rate, HRV and Form, with its value, its Usual Range and where it sits, in words with an arrow.
+- **Each part**, sleep, resting heart rate, HRV and Form, with its value, its Usual Range and where it sits, in words with an arrow, and the source it came from.
+  Where another source recorded the same morning far from it, such as a night more than an hour apart, it says what that source recorded, rather than settling it silently.
   Only the side that means less recovered counts against today, and only that side takes the caution colour; a long night, a high HRV or fresh Form never does.
 - **What cannot be judged** says why instead of drawing an empty bar: a value from an earlier day, with its day, drawn as a ring and not counted; a part with too short a history, with how many more days its range needs; and a missing part, such as HRV from a watch that does not measure it.
-- **Too little to judge**: with no sleep, resting heart rate or HRV at all, the card says what Readiness needs and leads to Intervals.icu; in the first weeks it says how many more days the soonest Usual Range needs.
+- **Too little to judge**: with no sleep, resting heart rate or HRV at all, the card says what Readiness needs and leads to Intervals.icu, or on an iPhone where Apple Health is off, to [Apple Health](#apple-health); in the first weeks it says how many more days the soonest Usual Range needs.
 - **An earlier day's Readiness**, such as yesterday's while the phone has no signal, is shown as that day's, in grey, never as today's.
 - **With no judgement, nothing counts**: a part measured off, such as Form before the watch has synced the night, stands with the others under Measured this morning, never in the caution colour.
 - **The Athlete's own Check-in answers** read as what they said, such as "You said your energy is lower than usual", never as a measurement, under What you said; feeling worse counts once, and only beside a part measured off, as `felt-worse` says.

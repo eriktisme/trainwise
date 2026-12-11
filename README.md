@@ -23,7 +23,7 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone.
 - **What was done**, imported from Intervals.icu and Hevy and matched to the planned Workouts, with planned and done side by side.
-- **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu.
+- **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu, and on an iPhone read from Apple Health once the athlete turns it on, as one summary a day.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
 - **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
 - **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
@@ -34,7 +34,7 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
-It also accepts Wellness the phone reads from Apple Health, using it on mornings Intervals.icu has none yet, each source against its own Usual Range, and flagging a night's sleep or a resting heart rate where the two truly disagree, though the app does not read Apple Health yet.
+It uses the Wellness from Apple Health on mornings Intervals.icu has none, each source against its own Usual Range, and flags a night's sleep or a resting heart rate where the two truly disagree, which the Readiness screen says.
 Readiness shows on the phone at Stage 4.
 From then, on a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
 
@@ -42,7 +42,7 @@ The Coach, which answers questions about the plan on Claude Opus 5.5, runs in pr
 Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
 Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.
 
-Not built yet: Notifications sent from the server rather than posted by the phone, reading Apple Health on the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
+Not built yet: Notifications sent from the server rather than posted by the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.
 TrainWise serves individual people: each person owns their own data, and there are no organizations.
 
