@@ -131,6 +131,7 @@ Locally and in tests `INTERVALS_WEBHOOK_SECRET` is a fixed local value, `LOCAL_W
 The jobs Worker gets the same `PROVIDER_TOKEN_KEY`, to open a token for the [Import](domain/contexts/providers/README.md#importing-history), and Intervals.icu's address, but never the client ID or secret.
 
 Locally the API talks to a fake Intervals.icu, the `intervals` Worker that `pnpm env:start backend` starts from `tests/fake-intervals`, so a phone connects with no app registered.
+Each token the fake hands out carries the account and scope it was granted, so a phone stays connected after the backend restarts, while what the fake was sent, such as uploaded Activities, starts empty again.
 It stays on the fake one even when `backend/.env` holds `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET` for a deploy, so a copied `.env` never sends local work to the real Intervals.icu.
 To use the real one locally, also add `INTERVALS=real` to `backend/.env` and restart the backend.
 A test environment always uses the fake one, whatever `backend/.env` says, because the manifest's `testSettings` mark it as a test.
