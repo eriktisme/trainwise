@@ -478,6 +478,26 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
+  it('says why a Week that would hold strength has none, and only then', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        for (const week of weeksOf(planSeason(input))) {
+          const leftOut = week.reasons.filter(
+            ({ code }) =>
+              code === 'strength-no-room' || code === 'strength-trimmed'
+          )
+          const wouldHold =
+            input.availability.gymAccess &&
+            week.kind !== 'event' &&
+            week.kind !== 'after-event'
+          const held = week.workouts.some((w) => w.kind === 'strength')
+          expect(leftOut).toHaveLength(wouldHold && !held ? 1 : 0)
+        }
+      }),
+      RUNS
+    )
+  })
+
   it('makes a plan its own checks find nothing wrong with, so a change is judged only by what it breaks', () => {
     fc.assert(
       fc.property(inputs, (input) => {

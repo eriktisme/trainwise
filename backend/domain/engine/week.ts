@@ -858,11 +858,18 @@ const fillWithout = (
   let workouts = build()
   const before = totals(workouts)
   let now = before
+  let strengthTrimmed: Reason | null = null
   while (now.load > request.ceiling || now.minutes > request.mostMinutes) {
+    const hadStrength = drafts.some((d) => d.kind === 'strength')
     if (!trim(drafts)) break
+    if (hadStrength && !drafts.some((d) => d.kind === 'strength'))
+      strengthTrimmed = reason('strength-trimmed', {
+        limit: now.load > request.ceiling ? 'load' : 'hours',
+      })
     workouts = build()
     now = totals(workouts)
   }
+  if (strengthTrimmed !== null) reasons.push(strengthTrimmed)
   // Only the reasons change, so the Workouts stay as filled and trimmed.
   keepReasonsTrue(drafts)
   workouts = build()

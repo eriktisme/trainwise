@@ -135,6 +135,7 @@ Workouts land only on preferred days, at most one a day and two on a double day,
 If rounding leaves a Week over its load limit or its hours, it is trimmed five minutes at a time from the longest easy session, then whole easy, long, strength and finally hard sessions go (`trimmed-to-ceiling`, `trimmed-to-availability`).
 Once the Week is trimmed, its reasons are made to say what it ends with, from engine 1.18.0, without changing a Workout.
 Each `hard-session` counts only the hard sessions the cap and the trim left, a strength session says whether its day is a hard day, the day before a long session or away from both, also across the Sunday into the next Week, and a long session trimmed under its least says so (`long-session-trimmed`) rather than `long-session`.
+From engine 1.19.0 a Week whose strength session the trim took out says so (`strength-trimmed`), with the `limit`, `load` or `hours`, it was over when it went, so the phone can say why the Week holds no strength, as it does for `strength-no-room`.
 
 ## The load limit
 
@@ -576,6 +577,7 @@ A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
 From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
+A Week that would hold strength but has none carries one reason why: `strength-no-room` when no day had room for it, or from engine 1.19.0 `strength-trimmed`, with the `limit` it was trimmed to, `load` or `hours`.
 A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
@@ -697,7 +699,7 @@ All of them are unit tests, with no database.
   - no long session before a B race in its Week;
   - restart days that stay easy;
   - Workouts only on the Athlete's days, slots and hours;
-  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, and each strength reason true of its day and the day after;
+  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and one `strength-no-room` or `strength-trimmed` exactly when a Week that would hold strength has none;
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.
