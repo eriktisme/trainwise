@@ -114,7 +114,7 @@ describe('a fast-forwarded season', () => {
       ])
     )
 
-    // A redraft on approving rising's first Proposal plans a fourth loading Week in a row, reported with the checks.
+    // #255: a redraft on approving rising's first Proposal plans a fourth loading Week in a row.
     expect(broken).toEqual({
       'two-event': [],
       novice: [],
