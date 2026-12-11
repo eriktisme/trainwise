@@ -1,0 +1,1 @@
+ALTER TABLE "athletes"."coach_settings" ADD COLUMN "notify_check_ins" boolean DEFAULT true NOT NULL;

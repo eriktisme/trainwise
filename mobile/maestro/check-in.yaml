@@ -1,0 +1,187 @@
+# On a long day after a long run and a short night, TrainWise asks a Check-in: on Home's Readiness card, the Athlete answers each question in a tap,
+# sees the card fold to what they said, changes an answer, and says their soreness hurts, which opens Something hurts for the Check-in.
+# A day's Check-in is decided once, so run it on a fresh local backend, `pnpm env:reset backend`, with `pnpm --filter mobile e2e maestro/check-in.yaml`, which passes API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+# No wellness yet, so nothing decides today's Check-in before today's Workout is planned.
+- runScript:
+    file: scripts/wellness.js
+    env:
+      DAYS: '0'
+# Signs in, sets when the Athlete can train, and approves a plan.
+- runFlow: plan.yaml
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://changes
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000
+- tapOn:
+    id: plan-test-hard-workout-today
+- tapOn: Back to Home
+- runFlow: subflows/readiness-switch.yaml
+# A long, hard run yesterday leaves today's Form below its usual range but not far, so soreness and motivation are asked too.
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-check-in
+      TYPE: Run
+      NAME: E2E long run
+      HOURS_AGO: '24'
+      MOVING: '9000'
+      LOAD: '115'
+# Two months of nights, and a short one last night, which the watch's webhook brings.
+- runScript:
+    file: scripts/wellness.js
+    env:
+      DAYS: '60'
+      SLEEP_HOURS: '5'
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: check-in
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: last-updated
+          direction: UP
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: check-in
+- assertVisible: Check-in
+- takeScreenshot: check-in-${THEME || 'default'}
+# One tap saves each answer; once every question has one, the card folds to what was said.
+# Each lower answer is brought to the middle first, since one under the tab bar still counts as on screen.
+- scrollUntilVisible:
+    element:
+      id: check-in-energy-worse
+    centerElement: true
+- tapOn:
+    id: check-in-energy-worse
+- scrollUntilVisible:
+    element:
+      id: check-in-soreness-usual
+    centerElement: true
+- tapOn:
+    id: check-in-soreness-usual
+- scrollUntilVisible:
+    element:
+      id: check-in-motivation-usual
+    centerElement: true
+- tapOn:
+    id: check-in-motivation-usual
+- runFlow:
+    when:
+      visible:
+        id: check-in-perceived-readiness-usual
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: check-in-perceived-readiness-usual
+          centerElement: true
+      - tapOn:
+          id: check-in-perceived-readiness-usual
+- extendedWaitUntil:
+    visible:
+      id: check-in-answered
+    timeout: 5000
+- assertVisible: 'Check-in. Saved: energy lower.*'
+# Today's Readiness takes the answers in once the Update after them brings it back.
+- extendedWaitUntil:
+    visible: Today’s Readiness above takes in what you said.
+    timeout: 15000
+- scrollUntilVisible:
+    element: .*you said lower.*
+    direction: UP
+- takeScreenshot: check-in-answered-${THEME || 'default'}
+# Changed, it asks again: energy as usual, and soreness that hurts, which asks where with Something hurts, for the Check-in.
+- scrollUntilVisible:
+    element:
+      id: change-check-in
+    centerElement: true
+- tapOn:
+    id: change-check-in
+- tapOn:
+    id: check-in-energy-usual
+- scrollUntilVisible:
+    element:
+      id: check-in-soreness-it-hurts
+    centerElement: true
+- tapOn:
+    id: check-in-soreness-it-hurts
+- extendedWaitUntil:
+    visible:
+      id: pain-form
+    timeout: 5000
+- assertVisible: From today’s Check-in
+- tapOn:
+    id: pain-area-knee
+- scrollUntilVisible:
+    element:
+      id: pain-severity-mild
+- tapOn:
+    id: pain-severity-mild
+- scrollUntilVisible:
+    element:
+      id: pain-moves-as-usual
+- tapOn:
+    id: pain-moves-as-usual
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+- extendedWaitUntil:
+    visible:
+      id: pain-answer
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: pain-done
+- tapOn:
+    id: pain-done
+# It hurts again sends nothing more, so no second Pain Report, and the card folds on Done.
+- scrollUntilVisible:
+    element:
+      id: check-in-soreness-it-hurts
+    centerElement: true
+- tapOn:
+    id: check-in-soreness-it-hurts
+- assertNotVisible:
+    id: pain-form
+- scrollUntilVisible:
+    element:
+      id: check-in-done
+    centerElement: true
+- tapOn:
+    id: check-in-done
+- scrollUntilVisible:
+    element: 'Check-in. Saved: energy as usual, sore and it hurts.*'
+    direction: UP
+- takeScreenshot: check-in-hurts-${THEME || 'default'}
+# Where Readiness shows, Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
+- scrollUntilVisible:
+    element:
+      id: account
+    direction: UP
+- tapOn:
+    id: account
+- tapOn:
+    id: open-coach-settings
+- extendedWaitUntil:
+    visible:
+      id: notify-check-ins
+    timeout: 15000
+- takeScreenshot: check-in-settings-${THEME || 'default'}
+# Off again, through /changes, which opens over any screen, so the other flows still see Stage 2, with the fake's wellness as it was.
+- runFlow: subflows/readiness-switch.yaml
+- runScript:
+    file: scripts/wellness.js
+    env:
+      DAYS: '60'

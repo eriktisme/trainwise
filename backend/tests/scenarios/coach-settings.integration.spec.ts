@@ -36,10 +36,12 @@ describe('The setCoachSettings Command', () => {
     const answers = await send('user_sets_coach', [
       command('setCoachSettings', { quietFrom: '21:30' }),
       command('setCoachSettings', { prepareProposals: false }),
+      command('setCoachSettings', { notifyCheckIns: false }),
     ])
     const page = await firstPage('user_sets_coach')
 
     expect(answers.map(({ status }) => status)).toEqual([
+      'accepted',
       'accepted',
       'accepted',
     ])
@@ -47,6 +49,7 @@ describe('The setCoachSettings Command', () => {
       ...DEFAULT_COACH_SETTINGS,
       quietFrom: '21:30',
       prepareProposals: false,
+      notifyCheckIns: false,
     })
   })
 

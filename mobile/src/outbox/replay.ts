@@ -46,6 +46,7 @@ const REPLAYED: readonly {
     confirmed: schema.confirmedThresholdProposals,
   },
   { shown: schema.painReports, confirmed: schema.confirmedPainReports },
+  { shown: schema.checkIns, confirmed: schema.confirmedCheckIns },
 ]
 
 const columnsOf = (table: SQLiteTable) =>

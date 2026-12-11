@@ -1,0 +1,14 @@
+# Opens one of the app's own links, such as trainwise://changes, passed as LINK.
+# iOS sometimes asks before an app opens its own link, and the question can come a few seconds after it, so it is waited for.
+appId: dev.trainwise.app
+---
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible: Open in .TrainWise.\?
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Open

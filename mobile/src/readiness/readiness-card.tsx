@@ -1,12 +1,21 @@
 import { router } from 'expo-router'
-import { Text as NativeText, Pressable, View } from 'react-native'
+import type { ReactNode } from 'react'
+import {
+  Text as NativeText,
+  Pressable,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
 import { dayOf } from '@/plan/days'
 import { useReadinessOn } from '@/tabs/dev-settings'
 import { Icon } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
 import { Text } from '@/ui/text'
 
+import { CHECK_IN_TABLES, checkInToday, readCheckIn } from './check-in'
+import { HomeCheckIn } from './check-in-card'
 import {
   describeReadiness,
   morningOf,
@@ -20,12 +29,20 @@ import { READINESS_TABLES, readReadiness, type ReadinessRow } from './rows'
 export function HomeReadiness({ today }: { readonly today: Date }) {
   const on = useReadinessOn()
   const readiness = useLiveQuery(readReadiness, READINESS_TABLES)
+  const checkIn = checkInToday(
+    useLiveQuery(readCheckIn, CHECK_IN_TABLES),
+    dayOf(today)
+  )
   if (!on || readiness === undefined) return null
   return (
     <ReadinessCard
       readiness={readiness}
       today={shownToday(readiness.day, dayOf(today))}
-    />
+    >
+      {checkIn === undefined ? null : (
+        <HomeCheckIn key={checkIn.day} checkIn={checkIn} />
+      )}
+    </ReadinessCard>
   )
 }
 
@@ -94,11 +111,15 @@ const lead = (view: ReadinessView, earlier: boolean, morning: string) => {
 export function ReadinessCard({
   readiness,
   today,
+  children,
 }: {
   readonly readiness: ReadinessRow
   readonly today: string
+  /** Today's Check-in, below the parts it may change. */
+  readonly children?: ReactNode
 }) {
   const view = describeReadiness(readiness, today)
+  const stacked = stacks(useWindowDimensions().fontScale)
   const earlier = readiness.day < today
   const day = readinessDay(readiness.day, today)
   const { title, body } = lead(view, earlier, morningOf(readiness.day, today))
@@ -134,63 +155,73 @@ export function ReadinessCard({
     )
     .join('. ')
   return (
-    <Pressable
-      testID="home-readiness"
-      accessibilityRole="button"
-      accessibilityLabel={[`Readiness, ${day}`, heading, body, parts]
-        .filter(Boolean)
-        .map((line) => line.replace(/\.$/, ''))
-        .join('. ')}
-      accessibilityHint={
-        needs
-          ? 'Opens Intervals.icu in TrainWise'
-          : 'Opens Readiness, part by part'
-      }
-      onPress={() => router.push(needs ? '/intervals' : '/readiness')}
-      className="gap-3 rounded-2xl border border-border p-4 active:opacity-70"
-    >
-      <Text variant="caption">
-        {needs ? 'Readiness' : `Readiness · ${day}`}
-      </Text>
-      <View className="gap-1">
-        {view.kind === 'judged' ? (
-          <View className="flex-row items-center gap-2">
-            <Icon
-              name={view.judgement}
-              size={24}
-              colorClassName={earlier ? 'accent-muted' : 'accent-foreground'}
-            />
-            <NativeText
-              testID="home-readiness-word"
-              className={`flex-1 font-sans font-bold ${earlier ? 'text-lg text-muted' : 'text-2xl text-foreground'}`}
-            >
+    <View className="rounded-2xl border border-border">
+      <Pressable
+        testID="home-readiness"
+        accessibilityRole="button"
+        accessibilityLabel={[`Readiness, ${day}`, heading, body, parts]
+          .filter(Boolean)
+          .map((line) => line.replace(/\.$/, ''))
+          .join('. ')}
+        accessibilityHint={
+          needs
+            ? 'Opens Intervals.icu in TrainWise'
+            : 'Opens Readiness, part by part'
+        }
+        onPress={() => router.push(needs ? '/intervals' : '/readiness')}
+        className="gap-3 rounded-2xl p-4 active:opacity-70"
+      >
+        <Text variant="caption">
+          {needs ? 'Readiness' : `Readiness · ${day}`}
+        </Text>
+        <View className="gap-1">
+          {view.kind === 'judged' ? (
+            <View className="flex-row items-center gap-2">
+              <Icon
+                name={view.judgement}
+                size={24}
+                colorClassName={earlier ? 'accent-muted' : 'accent-foreground'}
+              />
+              <NativeText
+                testID="home-readiness-word"
+                className={`flex-1 font-sans font-bold ${earlier ? 'text-lg text-muted' : 'text-2xl text-foreground'}`}
+              >
+                {heading}
+              </NativeText>
+            </View>
+          ) : (
+            <NativeText className="font-sans text-lg font-semibold text-foreground">
               {heading}
             </NativeText>
-          </View>
-        ) : (
-          <NativeText className="font-sans text-lg font-semibold text-foreground">
-            {heading}
-          </NativeText>
-        )}
-        <Text
-          tone={view.kind === 'judged' && !earlier ? 'foreground' : 'muted'}
-        >
-          {body}
-        </Text>
-      </View>
-      {view.kind === 'judged' && !earlier ? (
-        <View className="flex-row flex-wrap gap-x-3 gap-y-2">
-          {briefs.map((part) => (
-            <PartBrief key={part.name} part={part} />
-          ))}
+          )}
+          <Text
+            tone={view.kind === 'judged' && !earlier ? 'foreground' : 'muted'}
+          >
+            {body}
+          </Text>
         </View>
-      ) : null}
-      <View className="min-h-11 flex-row items-center gap-1">
-        <NativeText className="font-sans text-md font-semibold text-accent">
-          {link}
-        </NativeText>
-        <Icon name="forward" size={16} colorClassName="accent-accent" />
-      </View>
-    </Pressable>
+        {view.kind === 'judged' && !earlier ? (
+          // At the accessibility text sizes each part takes the card's width, so no word breaks beside another.
+          <View
+            className={stacked ? 'gap-2' : 'flex-row flex-wrap gap-x-3 gap-y-2'}
+          >
+            {briefs.map((part) => (
+              <PartBrief key={part.name} part={part} />
+            ))}
+          </View>
+        ) : null}
+        <View className="min-h-11 flex-row items-center gap-1">
+          <NativeText className="font-sans text-md font-semibold text-accent">
+            {link}
+          </NativeText>
+          <Icon name="forward" size={16} colorClassName="accent-accent" />
+        </View>
+      </Pressable>
+      {children == null ? null : (
+        <View className="mx-4 border-t border-border pt-4 pb-1">
+          {children}
+        </View>
+      )}
+    </View>
   )
 }

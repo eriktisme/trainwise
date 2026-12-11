@@ -20,6 +20,8 @@ import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { scheduleReminders } from '@/notifications/reminder'
 import { saveChange } from '@/outbox/send'
+import { useReadinessOn } from '@/tabs/dev-settings'
+import { retellCheckIn } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { stacks } from '@/ui/layout'
@@ -180,6 +182,7 @@ export function CoachSettingsForm() {
     readonly settle: () => void
   } | null>(null)
   const shown = notifies(settings)
+  const readiness = useReadinessOn()
 
   const save = (section: Section, change: Partial<CoachSettings>) => {
     const next = { ...settings, ...change }
@@ -191,11 +194,13 @@ export function CoachSettingsForm() {
     const turnedOn =
       (after.proposal && !before.proposal) ||
       (after.question && !before.question) ||
+      (after.checkIn && !before.checkIn) ||
       (next.dailyReminder && !settings.dailyReminder)
     if (turnedOn && permission === 'undetermined') NOTIFIER.ask()
     scheduleReminders(db, NOTIFIER, new Date()).catch((error: unknown) =>
       Sentry.captureException(error)
     )
+    if (before.checkIn && !after.checkIn) retellCheckIn(db)
   }
   const markFor = (section: Section) => (saved === section ? mark : null)
   const settleWheel = () => {
@@ -284,6 +289,20 @@ export function CoachSettingsForm() {
             save('notifications', { notifyQuestions: value })
           }
         />
+        {readiness ? (
+          <>
+            <View className="border-b border-border" />
+            <SwitchRow
+              testID="notify-check-ins"
+              label="Check-ins"
+              detail="When TrainWise asks how you feel today. It still waits on Home."
+              value={shown.checkIn}
+              onChange={(value) =>
+                save('notifications', { notifyCheckIns: value })
+              }
+            />
+          </>
+        ) : null}
         <View className="border-b border-border" />
         <SwitchRow
           testID="daily-reminder"

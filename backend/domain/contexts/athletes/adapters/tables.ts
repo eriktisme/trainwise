@@ -109,6 +109,8 @@ export const coachSettings = athletesSchema
         .references(() => athletes.id),
       notifyProposals: boolean('notify_proposals').notNull(),
       notifyQuestions: boolean('notify_questions').notNull(),
+      // Defaults to on, as every Athlete's Check-ins notified before the switch existed.
+      notifyCheckIns: boolean('notify_check_ins').notNull().default(true),
       dailyReminder: boolean('daily_reminder').notNull(),
       reminderAt: text('reminder_at').notNull(),
       quietHours: boolean('quiet_hours').notNull(),

@@ -91,11 +91,11 @@ const namesPain = (payload: unknown, painId: string) =>
   'id' in payload &&
   payload.id === painId
 
-// "It hurt" carries its Pain Report, so it is sent as the answer to an Activity's question.
+// "It hurt" after an Activity, and soreness that hurts in a Check-in, carry their Pain Report inside their answer.
 const carriesPain = (name: string, payload: unknown, painId: string) =>
   name === 'reportPain'
     ? namesPain(payload, painId)
-    : name === 'answerActivityQuestion' &&
+    : (name === 'answerActivityQuestion' || name === 'recordCheckIn') &&
       typeof payload === 'object' &&
       payload !== null &&
       'pain' in payload &&

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { DEFAULT_COACH_SETTINGS } from './coach-settings'
 import { UpdatePage } from './updates'
 
 const page = (interruption: Record<string, unknown>) => ({
@@ -33,5 +34,19 @@ describe('the time off an Update carries', () => {
       'startsOn',
       'type',
     ])
+  })
+})
+
+describe('the Coach Settings an Update carries', () => {
+  it('reads Check-ins as on from an API that does not know the switch yet', () => {
+    const { notifyCheckIns: _, ...older } = DEFAULT_COACH_SETTINGS
+    const parsed = UpdatePage.parse({
+      activities: { changed: [], removed: [] },
+      coachSettings: older,
+      cursor: 'cursor',
+      hasMore: false,
+    })
+
+    expect(parsed.coachSettings?.notifyCheckIns).toBe(true)
   })
 })

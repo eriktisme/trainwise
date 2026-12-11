@@ -32,6 +32,13 @@ export const setCoachSwitch = (db: Database, on: boolean): void => {
 const readReadinessSwitch = (db: Database): boolean =>
   db.select().from(devSettings).get()?.readiness ?? false
 
+/** Whether Readiness shows on this phone, read once, for work outside a screen such as a Notification. */
+export const readinessOn = (db: Database): boolean =>
+  isPieceOn('readiness', {
+    development: __DEV__,
+    devSwitch: readReadinessSwitch(db),
+  })
+
 /** Whether Readiness shows on this phone: by its Stage, or by a development build's switch. */
 export const useReadinessOn = (): boolean =>
   isPieceOn('readiness', {

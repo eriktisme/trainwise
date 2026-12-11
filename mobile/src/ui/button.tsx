@@ -48,6 +48,8 @@ interface ButtonProps {
   readonly variant?: keyof typeof VARIANTS
   /** Names the button for the Maestro flows, where its words appear elsewhere on the screen too. */
   readonly testID?: string
+  /** What happens on a tap, for VoiceOver, when the label alone does not say. */
+  readonly hint?: string
 }
 
 export function Button({
@@ -55,6 +57,7 @@ export function Button({
   onPress,
   variant = 'filled',
   testID,
+  hint,
 }: ButtonProps) {
   const style = VARIANTS[variant]
   const still = useReduceMotion()
@@ -79,6 +82,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ busy: pending, disabled: pending }}
       testID={testID}
       onPress={press}

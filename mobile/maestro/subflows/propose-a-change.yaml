@@ -1,12 +1,10 @@
 # Asks the local API for a Proposal from the development build's /changes screen, and waits on Home until it arrives.
 appId: dev.trainwise.app
 ---
-- openLink: trainwise://changes
 - runFlow:
-    when:
-      visible: Open in .TrainWise.\?
-    commands:
-      - tapOn: Open
+    file: open-link.yaml
+    env:
+      LINK: trainwise://changes
 - extendedWaitUntil:
     visible: Try a change
     timeout: 15000

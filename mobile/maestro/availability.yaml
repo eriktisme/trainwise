@@ -3,12 +3,10 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-- openLink: trainwise://setup-availability
 - runFlow:
-    when:
-      visible: Open in .TrainWise.\?
-    commands:
-      - tapOn: Open
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://setup-availability
 - extendedWaitUntil:
     visible:
       id: setup-availability

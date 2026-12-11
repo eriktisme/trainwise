@@ -1,4 +1,4 @@
-import { startTransition, useActionState } from 'react'
+import { startTransition, useActionState, useRef } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
@@ -47,22 +47,40 @@ export function SavedMark() {
   )
 }
 
-const count = (saves: number) => saves + 1
+interface Shown {
+  readonly saves: number
+  readonly shown: boolean
+}
+
+// Each save shows its own mark; a later save's mark outlives an earlier save's timer.
+const showing = (current: Shown, next: Shown): Shown =>
+  next.shown || next.saves === current.saves ? next : current
 
 /**
  * The confirmation a form gives once it saves, with no toast: `confirm` taps
  * a light haptic and tells VoiceOver, and `mark` is the check to show beside
- * the saved value, anew on each save, or null before the first.
+ * the saved value, anew on each save, or null before the first and once it
+ * has faded, so it holds no space after it goes.
  */
 export const useSavedConfirmation = () => {
-  const [saves, countSave] = useActionState(count, 0)
+  const [{ saves, shown }, show] = useActionState(showing, {
+    saves: 0,
+    shown: false,
+  })
+  const counted = useRef(0)
   const confirm = () => {
     saved()
     AccessibilityInfo.announceForAccessibility('Saved')
-    startTransition(countSave)
+    counted.current += 1
+    const save = counted.current
+    startTransition(() => show({ saves: save, shown: true }))
+    setTimeout(
+      () => startTransition(() => show({ saves: save, shown: false })),
+      SHOWN_MS
+    )
   }
   return {
     confirm,
-    mark: saves === 0 ? null : <SavedMark key={saves} />,
+    mark: shown ? <SavedMark key={saves} /> : null,
   }
 }

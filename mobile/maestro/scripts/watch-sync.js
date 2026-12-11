@@ -21,6 +21,12 @@ http.post(`${INTERVALS_URL}/_fake/activities/upload`, {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(activity),
 })
+// Its training load, as Intervals.icu works it out, when the fake's usual one is not enough to move Form.
+if (typeof LOAD !== 'undefined')
+  http.post(`${INTERVALS_URL}/_fake/activities/${id}/change`, {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ icu_training_load: Number(LOAD) }),
+  })
 http.post(`${INTERVALS_URL}/_fake/webhooks/send`, {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({

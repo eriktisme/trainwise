@@ -2,7 +2,7 @@ import type { ActivityQuestion, QuestionAnswer } from '@repo/contracts'
 import { and, eq } from 'drizzle-orm'
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import type { Database } from '@/db/database'
@@ -17,6 +17,7 @@ import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { Icon } from '@/ui/icon'
+import { stacks } from '@/ui/layout'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { useSavedConfirmation } from '@/ui/saved'
 import { Text } from '@/ui/text'
@@ -76,6 +77,7 @@ export function QuestionCard({
   readonly onAnswer?: () => void
 }) {
   const still = useReduceMotion()
+  const stacked = stacks(useWindowDimensions().fontScale)
   const { answer, mark } = useAnswer(activity.id, from)
   const gap = gapOf(question, comparisonOf(activity), activity.sport)
   const asked = `${gap} Why?`
@@ -89,8 +91,19 @@ export function QuestionCard({
         <Text variant="caption" tone="foreground">
           {`${formatWeekday(activity.startedAt)} · ${activity.name} · ${untilWords(question.expiresOn, today)}`}
         </Text>
-        <View className="flex-row items-start justify-between gap-2">
-          <Text variant="heading" accessibilityRole="header" className="flex-1">
+        {/* At the accessibility text sizes the check sits under the heading, so the heading keeps the card's width. */}
+        <View
+          className={
+            stacked
+              ? 'items-start gap-1'
+              : 'flex-row items-start justify-between gap-2'
+          }
+        >
+          <Text
+            variant="heading"
+            accessibilityRole="header"
+            className={stacked ? '' : 'flex-1'}
+          >
             {asked}
           </Text>
           {mark}

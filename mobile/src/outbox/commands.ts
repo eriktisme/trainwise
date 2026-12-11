@@ -14,6 +14,7 @@ import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
 import { setAnswer } from '@/activities/question'
 import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
+import { applyRecordCheckIn } from '@/readiness/check-in'
 import { dayOf } from '@/plan/days'
 import { applyApprove } from '@/plan/rows'
 import {
@@ -157,8 +158,11 @@ export const COMMAND_APPLIES = {
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
   reportPain,
-  // The phone keeps no Check-in until its screen is built (#176).
-  recordCheckIn: () => undefined,
+  // Soreness that hurts carries a Pain Report, kept as `reportPain` keeps one.
+  recordCheckIn: (tx, recorded) => {
+    if (recorded.pain !== undefined) reportPain(tx, recorded.pain)
+    applyRecordCheckIn(tx, recorded)
+  },
   approveThresholdProposal: applyApproveThresholdProposal,
   declineThresholdProposal: applyDeclineThresholdProposal,
   // The phone keeps no Wellness of its own, so Readiness from it arrives with an Update.

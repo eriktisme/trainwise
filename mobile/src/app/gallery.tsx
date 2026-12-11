@@ -48,6 +48,7 @@ import {
   type SampleName,
   sampleWellness,
 } from '@/readiness/fixtures'
+import { CheckInAnswered, CheckInQuestions } from '@/readiness/check-in-card'
 import { ReadinessCard } from '@/readiness/readiness-card'
 import { ReadinessDetail } from '@/readiness/readiness-view'
 import { weekOf } from '@/readiness/week'
@@ -358,6 +359,35 @@ const READINESS_ATHLETES: readonly { name: SampleName; label: string }[] = [
 ]
 const READINESS_WELLNESS = sampleWellness(weekOf(READINESS_TODAY))
 
+const SAMPLE_CHECK_IN = {
+  id: 1,
+  day: READINESS_TODAY,
+  questions: ['energy', 'soreness', 'motivation'],
+  doubts: [
+    { part: 'sleep', why: 'off' },
+    { part: 'form', why: 'off' },
+  ],
+  answers: [],
+}
+const ANSWERED_CHECK_IN = {
+  ...SAMPLE_CHECK_IN,
+  answers: [
+    { question: 'energy', answer: 'worse' },
+    { question: 'soreness', answer: 'usual' },
+    { question: 'motivation', answer: 'better' },
+  ],
+}
+const CHECK_INS = [
+  { label: 'Go easier, with a Check-in', checkIn: SAMPLE_CHECK_IN },
+  {
+    label: 'One answered',
+    checkIn: {
+      ...SAMPLE_CHECK_IN,
+      answers: ANSWERED_CHECK_IN.answers.slice(0, 1),
+    },
+  },
+] as const
+
 function ReadinessSamples() {
   const [shown, pick] = useActionState(
     choose<SampleName>,
@@ -373,6 +403,34 @@ function ReadinessSamples() {
             readiness={sampleRow(READINESS_SAMPLES[name])}
             today={READINESS_TODAY}
           />
+        </View>
+      ))}
+      {CHECK_INS.map(({ label, checkIn }) => (
+        <View key={label} className="gap-1">
+          <Text variant="caption">{label}</Text>
+          <ReadinessCard
+            readiness={sampleRow(READINESS_SAMPLES['go-easier'])}
+            today={READINESS_TODAY}
+          >
+            <CheckInQuestions checkIn={checkIn} onAnswer={nothing} />
+          </ReadinessCard>
+        </View>
+      ))}
+      {[true, false].map((sending) => (
+        <View key={String(sending)} className="gap-1">
+          <Text variant="caption">
+            {sending ? 'Checked in, offline' : 'Checked in'}
+          </Text>
+          <ReadinessCard
+            readiness={sampleRow(READINESS_SAMPLES['checked-in'])}
+            today={READINESS_TODAY}
+          >
+            <CheckInAnswered
+              checkIn={ANSWERED_CHECK_IN}
+              sending={sending}
+              onChange={() => undefined}
+            />
+          </ReadinessCard>
         </View>
       ))}
       <View className="gap-1">
@@ -998,6 +1056,12 @@ export default function Gallery() {
               detail="Off while the Coach prepares no Proposals"
               value={false}
               disabled
+              onChange={nothing}
+            />
+            <SwitchRow
+              label="Check-ins"
+              detail="When TrainWise asks how you feel today. It still waits on Home."
+              value
               onChange={nothing}
             />
             <TimeRow

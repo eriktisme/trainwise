@@ -12,7 +12,7 @@ import { newId, saveChange } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 import { PROPOSAL_TABLES, readProposals } from '@/plan/proposals'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
-import { updateNow } from '@/update/background'
+import { retellCheckIn, updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { ChoiceList } from '@/ui/choice-list'
@@ -45,6 +45,12 @@ const MOVEMENT_CHOICES = [
   },
 ] as const
 
+/** What a report answers, with the line saying so above Something hurts, such as "From Tuesday's Easy run". */
+export type PainAbout = { readonly words: string } & (
+  | { readonly activityId: string }
+  | { readonly checkInDay: string }
+)
+
 type PainEdit =
   | { readonly area: PainArea }
   | { readonly severity: PainSeverity }
@@ -61,8 +67,8 @@ export function PainSheet({
   about,
 }: {
   readonly from: string
-  /** The Activity whose question was answered "it hurt", which this report answers. */
-  readonly about?: { readonly id: string; readonly words: string }
+  /** What this report answers: an Activity's question answered "it hurt", or a Check-in's soreness that hurts. */
+  readonly about?: PainAbout
 }) {
   const db = useDatabase()
   const [draft, edit] = useActionState(
@@ -78,14 +84,23 @@ export function PainSheet({
         db,
         about === undefined
           ? { name: 'reportPain', payload }
-          : {
-              name: 'answerActivityQuestion',
-              payload: {
-                activityId: about.id,
-                answer: 'it-hurt',
-                pain: payload,
-              },
-            }
+          : 'activityId' in about
+            ? {
+                name: 'answerActivityQuestion',
+                payload: {
+                  activityId: about.activityId,
+                  answer: 'it-hurt',
+                  pain: payload,
+                },
+              }
+            : {
+                name: 'recordCheckIn',
+                payload: {
+                  day: about.checkInDay,
+                  answers: [{ question: 'soreness', answer: 'it-hurts' }],
+                  pain: payload,
+                },
+              }
       )
       const sent = { ...payload, reportedOn: dayOf(new Date()) }
       // Reporting pain is not a refusal, so it is the saved-form tap, never the warning.
@@ -94,6 +109,7 @@ export function PainSheet({
       AccessibilityInfo.announceForAccessibility(
         [advice.title, advice.urgent].filter(Boolean).join('. ')
       )
+      if (about !== undefined && 'checkInDay' in about) retellCheckIn(db)
       // The Proposal it drafts arrives with an Update.
       void updateNow(db)
       return { ...current, tried: true, sent }

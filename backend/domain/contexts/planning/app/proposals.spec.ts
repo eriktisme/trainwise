@@ -287,6 +287,20 @@ describe('a Proposal', () => {
     expect(versions).toHaveLength(2)
   })
 
+  it('for the app’s Check-in flow, moves the next hard or long run or ride to a today with only an easy one', async () => {
+    const { ports, first, versions, approved, days } = inMemory()
+    days.today = '2027-01-06'
+
+    await planTestWorkoutToday(ports, 'today', true)
+
+    const today = keyedWorkoutsOf(
+      versions.find(({ id }) => id === approved.at(-1))?.plan ?? first.plan
+    ).filter(({ workout }) => workout.date === '2027-01-06')
+    expect(today.map(({ workout }) => workout.kind)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^(hard|long)$/)])
+    )
+  })
+
   it('for the app’s flows, says when today falls before the plan starts', async () => {
     const { ports, days } = inMemory()
     days.today = '2027-01-01'

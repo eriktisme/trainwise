@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "06b42b5c-707a-4c15-b77d-f1cea082b799",
+  "prevIds": [
+    "bada7add-131b-411e-a343-878dbb229453"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "coach_settings",
+        "notify_check_ins"
+      ],
+      "writes": [
+        "s|col|athletes.coach_settings.notify_check_ins",
+        "n|col|athletes.coach_settings.notify_check_ins",
+        "e|col|athletes.coach_settings.notify_check_ins"
+      ],
+      "reads": [
+        "n|tbl|athletes.coach_settings",
+        "n|sch|athletes"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "coach_settings",
+        "name": "notify_check_ins",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
