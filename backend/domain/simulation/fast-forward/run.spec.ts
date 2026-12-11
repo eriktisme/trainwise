@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
 import { checkSeason } from './checks'
+import { addDays } from './clock'
 import { POLICIES } from './policy'
 import { renderSeason } from './report'
 import { fastForward, type Simulation } from './run'
@@ -52,23 +53,21 @@ const seasonOf = (key: SyntheticAthlete['key']) => {
 
 describe('a fast-forwarded season', () => {
   it.each(ROSTER.map(({ key }) => key))(
-    'takes %s through 24 weeks to their first Goal Event in under 10 seconds',
+    'takes %s through 24 weeks to their first Goal Event and on to their last, racing each, in under 10 seconds',
     (key) => {
       const { run, ms } = seasonOf(key)
-      const first = run.goalEvents.toSorted((a, b) =>
-        a.date < b.date ? -1 : 1
-      )[0]
+      const raced = run.observations.flatMap((each) =>
+        each.kind === 'workout' &&
+        each.workout.kind === 'goal-event' &&
+        each.done !== null
+          ? [`${each.workout.goalEventId} ${each.day}`]
+          : []
+      )
 
       withinBudget(key, ms)
-      expect(
-        run.observations.some(
-          (each) =>
-            each.kind === 'workout' &&
-            each.workout.kind === 'goal-event' &&
-            each.workout.goalEventId === first?.id &&
-            each.day === first.date
-        )
-      ).toBe(true)
+      expect(raced.toSorted()).toEqual(
+        run.goalEvents.map(({ id, date }) => `${id} ${date}`).toSorted()
+      )
     }
   )
 
@@ -122,6 +121,68 @@ describe('a fast-forwarded season', () => {
       rising: ['recovery-week'],
     })
   })
+
+  it("proposes rising's running Threshold from its 10 km and the threshold runs after it, and no one else's", () => {
+    // Base's tempo runs never reach threshold heart rate; the race and Build's threshold runs do.
+    const running = ROSTER.map(({ key }) => ({
+      key,
+      proposals: seasonOf(key).run.observations.flatMap((each) =>
+        each.kind === 'threshold' && each.proposal.sport === 'running'
+          ? [each.proposal]
+          : []
+      ),
+    }))
+    const tenK = seasonOf('rising').run.goalEvents.find(
+      ({ distanceMeters }) => distanceMeters === 10_000
+    )
+    // Evidence is dated in UTC for now, which in Sydney is the day before a morning race.
+    const raceDays = [tenK?.date, tenK && addDays(tenK.date, -1)]
+
+    expect(
+      Object.fromEntries(
+        running.map(({ key, proposals }) => [key, proposals.length])
+      )
+    ).toEqual({ 'two-event': 0, novice: 0, 'time-crunched': 0, rising: 1 })
+    expect(
+      running
+        .find(({ key }) => key === 'rising')
+        ?.proposals[0]?.evidence.some(({ on }) => raceDays.includes(on))
+    ).toBe(true)
+  })
+
+  it.each(ROSTER.map(({ key }) => key))(
+    "counts each of %s's races in the load done in the Week it was raced",
+    (key) => {
+      const { observations } = seasonOf(key).run
+      const weeks = observations.flatMap((week) =>
+        week.kind === 'week' &&
+        observations.some(
+          (each) =>
+            each.kind === 'workout' &&
+            each.workout.kind === 'goal-event' &&
+            each.day >= week.startsOn &&
+            each.day <= week.endsOn
+        )
+          ? [week]
+          : []
+      )
+
+      expect(weeks).not.toEqual([])
+      for (const week of weeks)
+        expect(week.done).toBe(
+          observations.reduce(
+            (sum, each) =>
+              each.kind === 'workout' &&
+              each.done !== null &&
+              each.day >= week.startsOn &&
+              each.day <= week.endsOn
+                ? sum + each.done.trainingLoad
+                : sum,
+            0
+          )
+        )
+    }
+  )
 
   it('gives the same report for the same seed, byte for byte, and another for another seed', async () => {
     const rising = syntheticAthlete('rising')

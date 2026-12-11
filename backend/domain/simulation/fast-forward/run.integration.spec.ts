@@ -27,7 +27,12 @@ afterAll(async () => {
 })
 
 // Two weeks in which time-crunched gets an easier day, a Proposal for what they missed and a quiet skip.
-const SEASON = { seed: '5', weeks: 2, startsOn: '2026-01-05' } as const
+const SEASON = {
+  seed: '5',
+  weeks: 2,
+  startsOn: '2026-01-05',
+  through: '2026-01-18',
+} as const
 
 const throughPostgres = (user: string) =>
   connection.asUser(user, async (scope) => {
