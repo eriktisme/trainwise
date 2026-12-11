@@ -1,4 +1,8 @@
-import type { Proposal, SeasonPlanVersion } from '@/domain/contexts/planning'
+import type {
+  Proposal,
+  SeasonPlanVersion,
+  ThresholdProposal,
+} from '@/domain/contexts/planning'
 
 import type { ProposalFor } from './observations'
 
@@ -10,6 +14,7 @@ export type Offer =
       readonly proposal: Proposal
     }
   | { readonly kind: 'draft'; readonly version: SeasonPlanVersion }
+  | { readonly kind: 'threshold'; readonly proposal: ThresholdProposal }
 
 /** How the Synthetic Athlete answers what TrainWise offers; their first Season Plan is always approved, as setting up does. */
 export interface Policy {

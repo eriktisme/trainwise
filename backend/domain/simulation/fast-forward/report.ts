@@ -104,6 +104,10 @@ const forecastText = (
 
 const oneDecimal = (value: number): string => value.toFixed(1)
 
+// Power in watts; pace, held in metres per second, as a run reads it, per kilometre.
+const thresholdText = (measure: string, value: number): string =>
+  measure === 'power' ? `${Math.round(value)} W` : `${clock(1000 / value)}/km`
+
 const lineOf = (observation: Observation, names: Names): string[] => {
   switch (observation.kind) {
     case 'event':
@@ -158,6 +162,12 @@ const lineOf = (observation: Observation, names: Names): string[] => {
       return [
         `  ${dayText(observation.day)}  ${observation.answer} the ${proposalFor(observation.proposal)} Proposal: ${observation.outcome}`,
       ]
+    case 'threshold': {
+      const { proposal } = observation
+      return [
+        `  ${dayText(observation.day)}  Threshold Proposal ${proposal.sport} ${proposal.measure} ${thresholdText(proposal.measure, proposal.current)} to ${thresholdText(proposal.measure, proposal.likely)}, ${proposal.confidence}, from ${proposal.evidence.length} Activities: ${observation.answer}, ${observation.outcome}`,
+      ]
+    }
     case 'skipped':
       return [
         `  ${dayText(observation.day)}  Missed Workout answered without a Proposal: ${observation.sport} of ${observation.date}${reasonsText(observation.reasons, names)}`,

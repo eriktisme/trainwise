@@ -1,5 +1,7 @@
 import { v5 as uuidv5 } from 'uuid'
 
+import type { MirroredThresholds } from '@/domain/contexts/athletes'
+
 import {
   AGREEING_DAYS,
   type Day,
@@ -8,6 +10,7 @@ import {
   type SeasonPlan,
   type Step,
   type ThresholdMeasure,
+  type ThresholdsInput,
 } from '@/domain/engine'
 
 import { keyedWorkoutsOf } from './workouts'
@@ -82,3 +85,21 @@ export const workoutsSetBy = (
       ? [key]
       : []
   )
+
+/** The Thresholds and Zones, field by field, with the day each was last set at the Provider. */
+export const engineThresholdsOf = (
+  thresholds: MirroredThresholds
+): ThresholdsInput['thresholds'] =>
+  thresholds.sports.map((each) => ({
+    sport: each.sport,
+    thresholdPace: each.thresholdPace,
+    thresholdPower: each.thresholdPower,
+    thresholdHeartRate: each.thresholdHeartRate,
+    paceZones: each.paceZones.map(({ name, upTo }) => ({ name, upTo })),
+    powerZones: each.powerZones.map(({ name, upTo }) => ({ name, upTo })),
+    heartRateZones: each.heartRateZones.map(({ name, upTo }) => ({
+      name,
+      upTo,
+    })),
+    setOn: each.setAt === null ? null : each.setAt.toISOString().slice(0, 10),
+  }))

@@ -1,4 +1,4 @@
-import { type Proposal, plannedDaysOf } from '@/domain/contexts/planning'
+import type { Proposal } from '@/domain/contexts/planning'
 import type {
   AthletesSeasonPlans,
   MissedWorkoutPorts,
@@ -7,7 +7,10 @@ import type { AthletesForecasts } from '@/domain/contexts/planning/app/forecasts
 import type { StoredForecast } from '@/domain/contexts/planning/domain/forecast'
 import type { ProposalAnswer } from '@/domain/contexts/planning/domain/proposal'
 import type { SeasonPlanVersion } from '@/domain/contexts/planning/domain/season-plan'
-import { daysDecidedBy } from '@/domain/contexts/planning/domain/workouts'
+import {
+  daysDecidedBy,
+  plannedDaysOf,
+} from '@/domain/contexts/planning/domain/workouts'
 import type {
   AthletesMatches,
   AthletesQuestions,
@@ -37,12 +40,22 @@ export interface PlanningStore {
   readonly workoutsPlanned: WorkoutsPlanned
 }
 
+// UUIDs and ISO dates order as plain text, whatever the locale.
+const order = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
 const byDraftedAt = (
   a: { readonly draftedAt: Date; readonly id: string },
   b: { readonly draftedAt: Date; readonly id: string }
-) => a.draftedAt.getTime() - b.draftedAt.getTime() || a.id.localeCompare(b.id)
+) => a.draftedAt.getTime() - b.draftedAt.getTime() || order(a.id, b.id)
 
-/** The planning context's ports kept in memory; `stamp` dates each row, as the database's clock does, always later than the last. */
+/**
+ * The planning context's ports kept in memory; `stamp` dates each row,
+ * always later than the last. It is the simulated clock, where Postgres
+ * stamps `clock_timestamp()`, the real one, so `draftedAt` and
+ * `draftedSince` agree with Postgres on order, not on the day. The two
+ * agree only because each use case narrows `draftedSince` by the days its
+ * Proposals' reasons name; one that trusted the stamped day alone would not.
+ */
 export const inMemoryPlanning = (
   athleteId: string,
   stamp: () => Date
@@ -142,7 +155,7 @@ export const inMemoryPlanning = (
                 ({ date }) => decided.from <= date && date <= decided.until
               )
         })
-        .toSorted((a, b) => a.date.localeCompare(b.date))
+        .toSorted((a, b) => order(a.date, b.date))
     },
   }
 }
@@ -237,9 +250,7 @@ export const inMemoryMatching = () => {
       [...missed.values()]
         .filter(({ date }) => from <= date && date <= until)
         .toSorted(
-          (a, b) =>
-            a.date.localeCompare(b.date) ||
-            a.workoutId.localeCompare(b.workoutId)
+          (a, b) => order(a.date, b.date) || order(a.workoutId, b.workoutId)
         ),
     noteMissed: (workoutId: string, reasons: readonly MissedReason[]) => {
       const workout = missed.get(workoutId)

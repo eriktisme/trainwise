@@ -1,20 +1,28 @@
 import { v5 as uuidv5 } from 'uuid'
 
 import type { TimeOfDay, Weekday } from '@/domain/contexts/athletes'
+import type { GoalEvent } from '@/domain/contexts/planning'
 import {
-  type GoalEvent,
   type KeyedWorkout,
   keyedWorkoutsOf,
   workoutIdOf,
-} from '@/domain/contexts/planning'
-import { engineThresholdsOf } from '@/domain/contexts/planning/adapters/threshold-proposals-postgres'
+} from '@/domain/contexts/planning/domain/workouts'
+import {
+  engineThresholdsOf,
+  evidenceThroughOf,
+  type ThresholdAnswer,
+  thresholdProposalIdOf,
+} from '@/domain/contexts/planning/domain/threshold-proposal'
 import { offerEasierDay } from '@/domain/contexts/planning/app/easier-day'
 import { updateForecasts } from '@/domain/contexts/planning/app/forecasts'
 import {
   answerMissedWorkouts,
   answerOpenMissedWorkouts,
 } from '@/domain/contexts/planning/app/missed-workouts'
-import type { MissedWorkoutPorts } from '@/domain/contexts/planning/app/ports'
+import type {
+  MissedWorkoutPorts,
+  ThresholdProposalPorts,
+} from '@/domain/contexts/planning/app/ports'
 import {
   approveProposal,
   declineProposal,
@@ -25,6 +33,10 @@ import {
   approveSeasonPlan,
   draftSeasonPlan,
 } from '@/domain/contexts/planning/app/season-plans'
+import {
+  answerThresholdProposal,
+  thresholdProposals,
+} from '@/domain/contexts/planning/app/threshold-proposals'
 import { easierDayIdOf } from '@/domain/contexts/planning/domain/proposal'
 import {
   RECENT_DAYS,
@@ -50,6 +62,7 @@ import {
   type Readiness,
   type Reason,
   type SeasonPlan,
+  THRESHOLD_WINDOW_DAYS,
 } from '@/domain/engine'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
@@ -191,9 +204,11 @@ export const fastForward = async (
   if (mondayOf(startsOn) !== startsOn)
     throw new Error(`A season starts on a Monday, not ${startsOn}.`)
   const { timeZone } = athlete
+  const athleteId =
+    options.athleteId ?? uuidv5(`${seed}:${athlete.key}`, NAMESPACE)
+  // From the Athlete and the season too, so two seasons stored for different Athletes, or one twice, never share an ID.
   const idOf = (name: string) =>
-    uuidv5(`${seed}:${athlete.key}:${name}`, NAMESPACE)
-  const athleteId = options.athleteId ?? idOf('athlete')
+    uuidv5(`${athleteId}:${seed}:${athlete.key}:${startsOn}:${name}`, NAMESPACE)
   const observations: Observation[] = []
   const observe = (observation: Observation) => {
     observations.push(observation)
@@ -211,9 +226,12 @@ export const fastForward = async (
 
   const totalWeeks = HISTORY_WEEKS + weeks
   const goalEvents = goalEventsFor(athlete, startsOn, weeks, idOf)
-  // As Intervals.icu last set them before the season, from the body they started it with.
-  const thresholds = {
-    ...syntheticThresholds(athlete.body, momentAt(startsOn, 0, timeZone)),
+  // As Intervals.icu last set them, some weeks before the season, from the body they had then.
+  let thresholds = {
+    ...syntheticThresholds(
+      bodyIn(athlete, HISTORY_WEEKS - 6, totalWeeks),
+      momentAt(startsOn, 0, timeZone)
+    ),
     mirroredAt: momentAt(startsOn, 0, timeZone),
   }
   const history = simulateSeason(athlete, {
@@ -554,6 +572,85 @@ export const fastForward = async (
     }
   }
 
+  const thresholdAnswers: ThresholdAnswer[] = []
+  const thresholdPorts: ThresholdProposalPorts = {
+    answers: {
+      all: async () => thresholdAnswers,
+      add: async (proposal, answer) => {
+        thresholdAnswers.push({
+          proposalId: proposal.id,
+          sport: proposal.sport,
+          measure: proposal.measure,
+          evidenceThrough: evidenceThroughOf(proposal),
+          answer,
+        })
+      },
+    },
+    // As the Postgres adapter reads them: the measured runs and rides of the window up to today.
+    inputFor: async (day) => {
+      const from = addDays(day, -THRESHOLD_WINDOW_DAYS)
+      return {
+        today: day,
+        thresholds: engineThresholdsOf(thresholds),
+        activities: activities.flatMap(({ id, sport, startedAt, ...rest }) => {
+          const on = startedAt.toISOString().slice(0, 10)
+          return (sport === 'running' || sport === 'cycling') &&
+            from <= on &&
+            on <= day
+            ? [
+                {
+                  id,
+                  on,
+                  sport,
+                  best20MinutePower: rest.best20MinutePower ?? null,
+                  paceByHeartRate: rest.paceByHeartRate ?? null,
+                },
+              ]
+            : []
+        }),
+      }
+    },
+    currentPlan: async () => (await seasonPlans.current())?.plan ?? null,
+    today: async () => today(),
+    idOf: (likely) => thresholdProposalIdOf(athleteId, likely),
+    proposalsOffSince: async () => null,
+  }
+
+  // An approved Threshold is one the athlete sets at Intervals.icu, which the next copy mirrors back.
+  const answerThresholds = async () => {
+    for (const proposal of await thresholdProposals(thresholdPorts)) {
+      const answer = policy.answer({ kind: 'threshold', proposal })
+      const outcome = await answerThresholdProposal(
+        thresholdPorts,
+        proposal.id,
+        answer === 'approve' ? 'approved' : 'declined'
+      )
+      observe({
+        kind: 'threshold',
+        day: today(),
+        proposal,
+        answer: answer === 'approve' ? 'approved' : 'declined',
+        outcome: outcome.status === 'accepted' ? 'accepted' : outcome.reason,
+      })
+      if (answer !== 'approve' || outcome.status !== 'accepted') continue
+      thresholds = {
+        ...thresholds,
+        mirroredAt: now,
+        sports: thresholds.sports.map((each) =>
+          each.sport !== proposal.sport
+            ? each
+            : {
+                ...each,
+                ...(proposal.measure === 'power'
+                  ? { thresholdPower: proposal.likely }
+                  : { thresholdPace: proposal.likely }),
+                setAt: now,
+              }
+        ),
+      }
+    }
+  }
+
   const morning = async () => {
     nightArrives()
     const first = await readinessToday(readinessPorts, {
@@ -611,6 +708,7 @@ export const fastForward = async (
     })
     await observeDrafted('easier day', id, offered)
     await answerWaiting()
+    await answerThresholds()
   }
 
   // Each of today's Workouts, done as reliably as the roster says, at the time of day their Availability gives it.
@@ -623,7 +721,10 @@ export const fastForward = async (
     let done = 0
     let count = 0
     const workouts = await todaysWorkouts(day)
-    for (const [index, { key, workout }] of workouts.entries()) {
+    const times = preferred?.times ?? []
+    // Each session takes the next time of day the Availability gives; past the last, each starts 90 minutes after the one before.
+    let session = 0
+    for (const { key, workout } of workouts) {
       if (workout.kind === 'goal-event') {
         observe({
           kind: 'workout',
@@ -636,6 +737,8 @@ export const fastForward = async (
         continue
       }
       planned += workout.trainingLoad
+      const slot = session
+      session += 1
       const goes = random() < athlete.reliability
       if (!trains || !goes) {
         observe({
@@ -648,10 +751,11 @@ export const fastForward = async (
         })
         continue
       }
-      const time = preferred?.times[index] ?? preferred?.times[0] ?? 'evening'
+      const time = times[slot] ?? times.at(-1) ?? 'evening'
+      const later = Math.max(0, slot - Math.max(0, times.length - 1))
       const startedAt = momentAt(
         day,
-        STARTS[time] + 90 * index + Math.floor(random() * 30),
+        STARTS[time] + 90 * later + Math.floor(random() * 30),
         timeZone
       )
       const hours = workout.minutes / 60

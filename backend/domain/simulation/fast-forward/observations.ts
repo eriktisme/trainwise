@@ -1,4 +1,8 @@
-import type { Proposal, SeasonPlanVersion } from '@/domain/contexts/planning'
+import type {
+  Proposal,
+  SeasonPlanVersion,
+  ThresholdProposal,
+} from '@/domain/contexts/planning'
 import type {
   CheckInAnswered,
   CheckInQuestion,
@@ -97,6 +101,14 @@ export type Observation =
         readonly minutes: number
         readonly trainingLoad: number
       } | null
+    }
+  | {
+      /** A Threshold Proposal and the athlete's answer; approved, they set it at the Provider. */
+      readonly kind: 'threshold'
+      readonly day: string
+      readonly proposal: ThresholdProposal
+      readonly answer: 'approved' | 'declined'
+      readonly outcome: string
     }
   | {
       readonly kind: 'forecast'

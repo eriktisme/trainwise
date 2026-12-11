@@ -1,3 +1,5 @@
+import { availableParallelism, loadavg } from 'node:os'
+
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
@@ -27,6 +29,20 @@ beforeAll(async () => {
   }
 }, 120_000)
 
+const BUDGET_MS = 10_000
+
+// As tests/scenarios/budget.ts does: on a machine busy with other work, only CI's time decides.
+const withinBudget = (key: string, ms: number) => {
+  const load = (loadavg()[0] ?? 0) / availableParallelism()
+  if (ms >= BUDGET_MS && process.env.CI !== 'true' && load > 1) {
+    process.stdout.write(
+      `${key}'s season took ${(ms / 1000).toFixed(1)} s, over its ${BUDGET_MS / 1000} s budget. Not failed: the machine ran ${load.toFixed(1)} tasks per core, so CI decides.\n`
+    )
+    return
+  }
+  expect(ms).toBeLessThan(BUDGET_MS)
+}
+
 const seasonOf = (key: SyntheticAthlete['key']) => {
   const season = seasons.get(key)
   if (season === undefined) throw new Error(`No season for ${key}.`)
@@ -39,10 +55,10 @@ describe('a fast-forwarded season', () => {
     (key) => {
       const { run, ms } = seasonOf(key)
       const first = run.goalEvents.toSorted((a, b) =>
-        a.date.localeCompare(b.date)
+        a.date < b.date ? -1 : 1
       )[0]
 
-      expect(ms).toBeLessThan(10_000)
+      withinBudget(key, ms)
       expect(
         run.observations.some(
           (each) =>

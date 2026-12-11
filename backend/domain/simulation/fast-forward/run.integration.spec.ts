@@ -28,37 +28,33 @@ afterAll(async () => {
 // Two weeks in which time-crunched gets an easier day, a Proposal for what they missed and a quiet skip.
 const SEASON = { seed: '5', weeks: 2, startsOn: '2026-01-05' } as const
 
-describe('a fast-forwarded season through Postgres', () => {
-  it('makes the same decisions as one kept in memory', async () => {
-    const athlete = syntheticAthlete('time-crunched')
+const throughPostgres = (user: string) =>
+  connection.asUser(user, async (scope) => {
+    const athlete = await signIn(scope)
+    return renderSeason(
+      await fastForward(syntheticAthlete('time-crunched'), {
+        ...SEASON,
+        athleteId: athlete.athleteId,
+        planning: () => ({
+          seasonPlans: postgresAthletesSeasonPlans(athlete),
+          proposals: postgresAthletesProposals(athlete),
+          workoutsPlanned: (from, until) =>
+            workoutsPlannedBetween(athlete, from, until),
+        }),
+      })
+    )
+  })
 
-    const reports = await connection.asUser(
-      'user_fast_forward',
-      async (user) => {
-        const scope = await signIn(user)
-        const inMemory = await fastForward(athlete, {
-          ...SEASON,
-          athleteId: scope.athleteId,
-        })
-        const throughPostgres = await fastForward(athlete, {
-          ...SEASON,
-          athleteId: scope.athleteId,
-          planning: () => ({
-            seasonPlans: postgresAthletesSeasonPlans(scope),
-            proposals: postgresAthletesProposals(scope),
-            workoutsPlanned: (from, until) =>
-              workoutsPlannedBetween(scope, from, until),
-          }),
-        })
-        return {
-          inMemory: renderSeason(inMemory),
-          throughPostgres: renderSeason(throughPostgres),
-        }
-      }
+describe('a fast-forwarded season through Postgres', () => {
+  it('makes the same decisions as one kept in memory, for each Athlete it runs for', async () => {
+    const inMemory = renderSeason(
+      await fastForward(syntheticAthlete('time-crunched'), SEASON)
     )
 
-    expect(reports.inMemory).toContain('easier day Proposal drafted')
-    expect(reports.inMemory).toContain('missed workouts Proposal drafted')
-    expect(reports.throughPostgres).toBe(reports.inMemory)
+    expect(inMemory).toContain('easier day Proposal drafted')
+    expect(inMemory).toContain('missed workouts Proposal drafted')
+    expect(await throughPostgres('user_fast_forward')).toBe(inMemory)
+    // The same season stored for a second Athlete shares no row with the first.
+    expect(await throughPostgres('user_fast_forward_again')).toBe(inMemory)
   })
 })

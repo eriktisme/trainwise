@@ -69,7 +69,6 @@ pnpm --filter backend sim:season two-event --seed 1 --weeks 24
 
 It prints the report; `--policy decline-all` answers every change no, and `--starts-on` moves the first Monday from 2027-01-04.
 The same athlete, seed, weeks and engine give the same report, byte for byte, and a different seed gives a different one.
-Each 24-week season took 0.7 to 2.2 seconds in `fast-forward/run.spec.ts` on a laptop, against a budget of 10.
 
 ### How a season runs
 
@@ -79,6 +78,8 @@ It reaches past each context's `index.ts` to its use cases, since `index.ts` bin
 
 The season starts on a Monday and the athlete's first Goal Event is its last day, with the roster's other Goal Events as far after it as the roster has them.
 Before it come 18 weeks of their usual pattern from [A season](#a-season), so the first plan starts from their history and Readiness has a usual range.
+Their Thresholds start as Intervals.icu last set them, 40 days before the season, from the body they had then, so a Threshold Proposal can catch up with what they gained.
+Only rides move them for now: a synthetic run records one heart-rate band, its average, which seldom sits at threshold heart rate long enough to show a run's pace.
 On the first day the athlete asks for a Draft and approves it, as setting up does.
 
 Each day runs on a simulated clock in the athlete's own time zone, from the roster, so today, the night and a begun day are theirs:
@@ -87,6 +88,7 @@ Each day runs on a simulated clock in the athlete's own time zone, from the rost
 2. At 07:00 the night arrives, [Wellness](#wellness) worked out from every session before it; Readiness is judged, a Check-in asked is answered `usual` for every question, and an easier day is offered when Readiness says to go easier.
 3. The athlete opens the app, and the policy answers each waiting Proposal, then a waiting Draft.
    After an approval, matching runs and the open Missed Workouts are answered again, as after a real one.
+   Then the policy answers each Threshold Proposal; an approved one is set at Intervals.icu, so the next plan and Forecast read it, as a mirrored copy would.
 4. The athlete does each of today's Workouts as reliably as the roster says, 95% of them for `two-event`, 90% for `novice`, 75% for `time-crunched` and 97% for `rising`, at the time of day their Availability gives it, with what a device would record following from their body, as `recorded` makes it.
 
 The athlete is healthy throughout: `two-event`'s weeks off ill, and anything else life does, wait for scenarios to inject them.
