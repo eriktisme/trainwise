@@ -168,11 +168,12 @@ describe("Intervals.icu's webhooks", () => {
       changed.cursor
     )
 
-    // Only this Activity: measuring may change the imported ones on the same page.
-    expect(
-      changed.activities.changed.filter((activity) => activity.id === id)
-    ).toMatchObject([{ id, name: 'Renamed run' }])
-    expect(removed.activities).toEqual({ changed: [], removed: [id] })
+    // Only this Activity: measuring the others, which ends whenever it ends, changes them too.
+    const thisOne = (page: typeof changed) =>
+      page.activities.changed.filter((activity) => activity.id === id)
+    expect(thisOne(changed)).toMatchObject([{ id, name: 'Renamed run' }])
+    expect(thisOne(removed)).toEqual([])
+    expect(removed.activities.removed).toEqual([id])
   })
 
   it('fetch an Activity once for a burst of webhooks about it', async () => {
