@@ -26,7 +26,7 @@ It is at Stage 2, so the Home, Plan and Analytics tabs show.
 - **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
 - **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
-- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
+- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
 - **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
 - **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
 - **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, and a daily reminder of the day's Workout.

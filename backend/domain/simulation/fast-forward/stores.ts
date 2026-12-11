@@ -9,8 +9,10 @@ import type { ProposalAnswer } from '@/domain/contexts/planning/domain/proposal'
 import type { SeasonPlanVersion } from '@/domain/contexts/planning/domain/season-plan'
 import {
   daysDecidedBy,
+  keyedWorkoutsOf,
   plannedDaysOf,
 } from '@/domain/contexts/planning/domain/workouts'
+import type { ApprovalPorts } from '@/domain/contexts/planning/app/ports'
 import type {
   AthletesMatches,
   AthletesQuestions,
@@ -38,6 +40,7 @@ export interface PlanningStore {
   readonly seasonPlans: AthletesSeasonPlans
   readonly proposals: MissedWorkoutPorts['proposals']
   readonly workoutsPlanned: WorkoutsPlanned
+  readonly daysPlanned: ApprovalPorts['daysPlanned']
 }
 
 // UUIDs and ISO dates order as plain text, whatever the locale.
@@ -67,6 +70,40 @@ export const inMemoryPlanning = (
   const answers = new Map<string, ProposalAnswer>()
   const plannedDays = new Map<string, PlannedDay[]>()
   const find = (id: string) => versions.find((each) => each.id === id) ?? null
+  // Every day of a Version, worked out once, since a Version never changes.
+  const daysOf = (version: SeasonPlanVersion) => {
+    const known = plannedDays.get(version.id)
+    if (known !== undefined) return known
+    const made = plannedDaysOf(
+      athleteId,
+      version.plan,
+      version.plan.startsOn,
+      version.plan.phases.at(-1)?.endsOn ?? version.plan.startsOn
+    )
+    plannedDays.set(version.id, made)
+    return made
+  }
+  // Each approved Version that decides some of the days, with the days it decides.
+  const decided = (from: string, until: string) =>
+    daysDecidedBy(
+      approvals.toReversed().flatMap((id) => {
+        const version = find(id)
+        return version === null
+          ? []
+          : [
+              {
+                id,
+                startsOn: version.plan.startsOn,
+                endsOn: version.plan.phases.at(-1)?.endsOn ?? null,
+              },
+            ]
+      }),
+      from,
+      until
+    ).flatMap((each) => {
+      const version = find(each.id)
+      return version === null ? [] : [{ ...each, version }]
+    })
   const withAnswer = (proposal: Proposal) => ({
     ...proposal,
     answer: answers.get(proposal.id) ?? null,
@@ -120,43 +157,23 @@ export const inMemoryPlanning = (
           .toSorted(byDraftedAt)
           .map(withAnswer),
     },
-    workoutsPlanned: async (from, until) => {
-      // Every day of a Version, worked out once, since a Version never changes.
-      const daysOf = (version: SeasonPlanVersion) => {
-        const known = plannedDays.get(version.id)
-        if (known !== undefined) return known
-        const made = plannedDaysOf(
-          athleteId,
-          version.plan,
-          version.plan.startsOn,
-          version.plan.phases.at(-1)?.endsOn ?? version.plan.startsOn
+    workoutsPlanned: async (from, until) =>
+      decided(from, until)
+        .flatMap(({ version, from: first, until: last }) =>
+          daysOf(version).filter(({ date }) => first <= date && date <= last)
         )
-        plannedDays.set(version.id, made)
-        return made
-      }
-      const approved = approvals.toReversed().flatMap((id) => {
-        const version = find(id)
-        return version === null
-          ? []
-          : [
-              {
-                id,
-                startsOn: version.plan.startsOn,
-                endsOn: version.plan.phases.at(-1)?.endsOn ?? null,
-              },
-            ]
-      })
-      return daysDecidedBy(approved, from, until)
-        .flatMap((decided) => {
-          const version = find(decided.id)
-          return version === null
-            ? []
-            : daysOf(version).filter(
-                ({ date }) => decided.from <= date && date <= decided.until
-              )
-        })
-        .toSorted((a, b) => order(a.date, b.date))
-    },
+        .toSorted((a, b) => order(a.date, b.date)),
+    // As the planning context's daysPlannedBetween reads them.
+    daysPlanned: async (from, until) =>
+      decided(from, until).flatMap(({ version, from: first, until: last }) => {
+        const keyed = keyedWorkoutsOf(version.plan)
+        return daysOf(version)
+          .filter(({ date }) => first <= date && date <= last)
+          .map(({ date }) => ({
+            date,
+            workouts: keyed.filter(({ workout }) => workout.date === date),
+          }))
+      }),
   }
 }
 

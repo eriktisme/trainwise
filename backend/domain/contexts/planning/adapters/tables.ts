@@ -90,6 +90,8 @@ export const seasonPlanVersions = planningSchema
       engineVersion: text('engine_version').notNull(),
       engineInput: jsonb('engine_input').$type<PlanInput>().notNull(),
       plan: jsonb('plan').$type<SeasonPlan>().notNull(),
+      // The Athlete's today up to which approving a Draft kept the days planned; null on any other Version.
+      keptUntil: date('kept_until', { mode: 'string' }),
       draftedAt: timestamp('drafted_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

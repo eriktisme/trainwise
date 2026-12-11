@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
 import { workoutsPlannedBetween } from '@/domain/contexts/planning'
+import { daysPlannedBetween } from '@/domain/contexts/planning/queries/workouts'
 import { postgresAthletesProposals } from '@/domain/contexts/planning/adapters/proposals-postgres'
 import { postgresAthletesSeasonPlans } from '@/domain/contexts/planning/adapters/season-plans-postgres'
 import { connect, type Connection } from '@/domain/db/connection'
@@ -40,6 +41,8 @@ const throughPostgres = (user: string) =>
           proposals: postgresAthletesProposals(athlete),
           workoutsPlanned: (from, until) =>
             workoutsPlannedBetween(athlete, from, until),
+          daysPlanned: (from, until) =>
+            daysPlannedBetween(athlete, from, until),
         }),
       })
     )

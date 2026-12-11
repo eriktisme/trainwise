@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bada7add-131b-411e-a343-878dbb229453",
+  "prevIds": [
+    "2c4127af-2ef0-4944-8bab-80a162c86ea0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "planning",
+        "season_plan_versions",
+        "kept_until"
+      ],
+      "writes": [
+        "s|col|planning.season_plan_versions.kept_until",
+        "n|col|planning.season_plan_versions.kept_until",
+        "e|col|planning.season_plan_versions.kept_until"
+      ],
+      "reads": [
+        "n|tbl|planning.season_plan_versions",
+        "n|sch|planning"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "season_plan_versions",
+        "name": "kept_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

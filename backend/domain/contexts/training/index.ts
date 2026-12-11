@@ -62,6 +62,8 @@ export type {
   WorkoutsPlanned,
 } from './domain/workout'
 export type { Explanation } from './app/explain-activity'
+/** How many days from its own an Activity may stand in for a Workout. */
+export { REPLACES_WITHIN_DAYS } from './app/explain-activity'
 export type { QuestionAnswered } from './app/answer-question'
 export type {
   ActivityQuestion,

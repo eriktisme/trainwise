@@ -3,6 +3,9 @@ import { ENGINE_VERSION, type PlanInput, planSeason } from '@/domain/engine'
 import {
   ACCEPTED,
   firstDayOf,
+  draftAfterKeptIdOf,
+  keepingDaysPlanned,
+  keptIdOf,
   redraftFirstDay,
   refused,
   type SeasonPlanAnswer,
@@ -10,7 +13,7 @@ import {
   withinReach,
   wouldRepeat,
 } from '../domain/season-plan'
-import type { SeasonPlanPorts } from './ports'
+import type { ApprovalPorts, SeasonPlanPorts } from './ports'
 
 const store = async (
   { seasonPlans }: SeasonPlanPorts,
@@ -82,20 +85,54 @@ export const redraftSeasonPlan = async (
   return store(ports, id, input)
 }
 
-/** Makes a Draft the current Season Plan; the Version it replaces stays as it was. */
+/**
+ * Makes a Draft the current Season Plan; the Version it replaces stays as it
+ * was. A day already planned, up to the Athlete's today, keeps its Workouts,
+ * since one may be done or matched: when the Draft plans one differently, the
+ * Version approved is the Draft with those days kept, under its own ID, and
+ * so is a later day holding a Workout an Activity carried out. That
+ * Version is the newest, so when the inputs moved on since the Draft, such as
+ * pain reported meanwhile, the Draft is made again on top of it, as no
+ * redraft would.
+ */
 export const approveSeasonPlan = async (
-  { seasonPlans }: SeasonPlanPorts,
+  ports: ApprovalPorts,
   id: string
 ): Promise<SeasonPlanAnswer> => {
+  const { seasonPlans, today, daysPlanned, daysDoneAfter, now } = ports
   await seasonPlans.lock()
   const draft = await seasonPlans.find(id)
   if (draft === null) return refused('season plan not found')
   const current = await seasonPlans.current()
   // Approving the current one again, as a repeated Command does, changes nothing.
-  if (current?.id === id) return ACCEPTED
+  if (current?.id === id || current?.id === keptIdOf(id)) return ACCEPTED
   const newest = await seasonPlans.newest()
   const refusal = whyNotApprovable(draft, current?.id ?? null, newest?.id ?? id)
   if (refusal !== null) return refused(refusal)
-  await seasonPlans.approve(id)
+  const until = await today()
+  const plan = keepingDaysPlanned(draft.plan, [
+    ...(await daysPlanned(draft.plan.startsOn, until)),
+    ...(await daysDoneAfter(until)),
+  ])
+  if (plan === draft.plan) {
+    await seasonPlans.approve(id)
+    return ACCEPTED
+  }
+  const kept = {
+    id: keptIdOf(id),
+    basedOnId: draft.basedOnId,
+    engineVersion: draft.engineVersion,
+    input: draft.input,
+    plan,
+    keptUntil: until,
+  }
+  await seasonPlans.add(kept)
+  await seasonPlans.approve(kept.id)
+  // Read on the Draft's own first day, so only a change to the inputs counts, never the days passing.
+  const again = await inputAt(ports, draft.input.startsOn)
+  if (again === null || wouldRepeat(draft, draft.engineVersion, again))
+    return ACCEPTED
+  const fresh = await inputAt(ports, redraftFirstDay(draft, now()))
+  if (fresh !== null) await store(ports, draftAfterKeptIdOf(id), fresh)
   return ACCEPTED
 }

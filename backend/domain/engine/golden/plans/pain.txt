@@ -7,6 +7,8 @@ foot-ankle mild, reported 2027-01-05
 
 foot-ankle moderate, reported 2027-01-05
     [pain-eased(pain=pain area=foot-ankle severity=moderate movement=unchanged restriction=no-running from=2027-01-05 until=2027-01-09)]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + Tue 2027-01-05  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), preferred-day(weekday=tuesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + Wed 2027-01-06  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), double-day(weekday=wednesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -20,6 +22,8 @@ foot-ankle moderate, reported 2027-01-05
 
 foot-ankle severe, reported 2027-01-05
     [pain-eased(pain=pain area=foot-ankle severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -50,6 +54,8 @@ shin-calf mild, reported 2027-01-05
 
 shin-calf moderate, reported 2027-01-05
     [pain-eased(pain=pain area=shin-calf severity=moderate movement=unchanged restriction=no-running from=2027-01-05 until=2027-01-09)]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + Tue 2027-01-05  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), preferred-day(weekday=tuesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + Wed 2027-01-06  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), double-day(weekday=wednesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -63,6 +69,8 @@ shin-calf moderate, reported 2027-01-05
 
 shin-calf severe, reported 2027-01-05
     [pain-eased(pain=pain area=shin-calf severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -93,6 +101,8 @@ knee mild, reported 2027-01-05
 
 knee moderate, reported 2027-01-05
     [pain-eased(pain=pain area=knee severity=moderate movement=unchanged restriction=no-running from=2027-01-05 until=2027-01-09)]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + Tue 2027-01-05  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), preferred-day(weekday=tuesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + Wed 2027-01-06  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), double-day(weekday=wednesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -106,6 +116,8 @@ knee moderate, reported 2027-01-05
 
 knee severe, reported 2027-01-05
     [pain-eased(pain=pain area=knee severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -136,6 +148,8 @@ thigh mild, reported 2027-01-05
 
 thigh moderate, reported 2027-01-05
     [pain-eased(pain=pain area=thigh severity=moderate movement=unchanged restriction=no-running from=2027-01-05 until=2027-01-09)]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + Tue 2027-01-05  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), preferred-day(weekday=tuesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + Wed 2027-01-06  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), double-day(weekday=wednesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -149,6 +163,8 @@ thigh moderate, reported 2027-01-05
 
 thigh severe, reported 2027-01-05
     [pain-eased(pain=pain area=thigh severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -179,6 +195,8 @@ hip mild, reported 2027-01-05
 
 hip moderate, reported 2027-01-05
     [pain-eased(pain=pain area=hip severity=moderate movement=unchanged restriction=no-running from=2027-01-05 until=2027-01-09)]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + Tue 2027-01-05  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), preferred-day(weekday=tuesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + Wed 2027-01-06  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), double-day(weekday=wednesday), easy-session, restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -192,6 +210,8 @@ hip moderate, reported 2027-01-05
 
 hip severe, reported 2027-01-05
     [pain-eased(pain=pain area=hip severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -231,6 +251,8 @@ back moderate, reported 2027-01-05
 
 back severe, reported 2027-01-05
     [pain-eased(pain=pain area=back severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -270,6 +292,8 @@ upper-body moderate, reported 2027-01-05
 
 upper-body severe, reported 2027-01-05
     [pain-eased(pain=pain area=upper-body severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -293,6 +317,8 @@ upper-body severe, reported 2027-01-05
 
 chest mild, reported 2027-01-05
     [pain-eased(pain=pain area=chest severity=mild movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -316,6 +342,8 @@ chest mild, reported 2027-01-05
 
 chest moderate, reported 2027-01-05
     [pain-eased(pain=pain area=chest severity=moderate movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -339,6 +367,8 @@ chest moderate, reported 2027-01-05
 
 chest severe, reported 2027-01-05
     [pain-eased(pain=pain area=chest severity=severe movement=unchanged restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -362,6 +392,8 @@ chest severe, reported 2027-01-05
 
 knee mild that changes how they move, reported 2027-01-05
     [pain-eased(pain=pain area=knee severity=mild movement=changed restriction=no-training from=2027-01-05 until=2027-01-11), see-a-professional]
+  - Tue 2027-01-05  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
+  + removed
   - Wed 2027-01-06  running  tempo-run             45' load  42  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(20' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=20 progress=0)]
   + removed
   - Wed 2027-01-06  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
@@ -385,6 +417,8 @@ knee mild that changes how they move, reported 2027-01-05
 
 knee moderate, then mild three days later, reported 2027-01-08
     [pain-eased(pain=pain area=knee severity=mild movement=unchanged restriction=no-running from=2027-01-08 until=2027-01-10), pain-lengthened(pain=first)]
+  - Fri 2027-01-08  running  easy-run              55' load  42  55' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=friday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1.07 target=419)]
+  + removed
   - Sat 2027-01-09  cycling  long-ride             90' load  69  90' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), long-session(share=0.4), preferred-day(weekday=saturday), long-day(weekday=saturday wanted=saturday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=419)]
   + Sat 2027-01-09  cycling  endurance-ride        45' load  35  45' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), preferred-day(weekday=saturday), easy-session, restriction(pain=first restriction=no-running), restriction(pain=pain restriction=no-running), intensity(intensity=endurance zone=2 by=power)]
   - Sun 2027-01-10  running  long-run              90' load  69  90' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=1 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), long-session(share=0.4), preferred-day(weekday=sunday), long-day(weekday=sunday wanted=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1.07 target=419), long-capped(most=90 goalEvent=0193a5d0-0000-7000-8000-000000000001)]
@@ -394,6 +428,8 @@ knee moderate, then mild three days later, reported 2027-01-08
 
 back mild, reported again for a week, reported 2027-01-12
     [pain-eased(pain=pain area=back severity=mild movement=unchanged restriction=no-training from=2027-01-12 until=2027-01-18), see-a-professional]
+  - Tue 2027-01-12  cycling  endurance-ride        70' load  54  70' endurance 162-218 W 137-150 bpm Z2  [purpose(phase=base weekKind=loading week=2 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), easy-session, preferred-day(weekday=tuesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=374)]
+  + removed
   - Wed 2027-01-13  running  tempo-run             47' load  45  wu 15' endurance 4:53-5:27/km 141-155 bpm Z2 | 1x(22' tempo 4:31-4:50/km 157-162 bpm Z3) | cd 10' endurance 4:53-5:27/km 141-155 bpm Z2  [purpose(phase=base weekKind=loading week=2 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), hard-session(number=1 of=1), double-day(weekday=wednesday), hard-days-apart(days=3), intensity(intensity=tempo zone=3 by=pace), intervals-grow(repeats=1 workMinutes=22 progress=0.1)]
   + removed
   - Wed 2027-01-13  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=base weekKind=loading week=2 weeks=11 goalEvent=0193a5d0-0000-7000-8000-000000000001), strength-on-hard-day, double-day(weekday=wednesday)]
