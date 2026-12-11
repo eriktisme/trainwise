@@ -201,10 +201,13 @@ const SAMPLE_WEEK_NOTES = [
       },
     ]
   ),
-  ...weekReasonLines({ reasons: [0, 1, 2], workouts: [] }, [
+  ...weekReasonLines({ reasons: [0, 1, 2, 3, 4, 5], workouts: [] }, [
     { code: 'strength-no-room', params: {} },
     { code: 'strength-trimmed', params: { limit: 'load' } },
     { code: 'strength-trimmed', params: { limit: 'hours' } },
+    { code: 'strength-time-off', params: { kind: 'injury' } },
+    { code: 'strength-time-off', params: { kind: 'holiday' } },
+    { code: 'strength-around-goal-event', params: { goalEvent: 'race' } },
   ]),
 ]
 const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {

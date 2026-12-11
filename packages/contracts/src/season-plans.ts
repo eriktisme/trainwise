@@ -153,6 +153,8 @@ export const WEEK_REASONS_FOR_PHONE = [
   'long-too-short',
   'strength-no-room',
   'strength-trimmed',
+  'strength-time-off',
+  'strength-around-goal-event',
 ] as const
 
 export type WeekReasonForPhone = (typeof WEEK_REASONS_FOR_PHONE)[number]

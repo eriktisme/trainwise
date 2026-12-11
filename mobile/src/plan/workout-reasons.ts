@@ -426,6 +426,17 @@ type WeekWorkouts = {
   readonly workouts: readonly Pick<PlannedWorkout, 'sport' | 'kind'>[]
 }
 
+// Why time off keeps strength out of a Week, by the kind of time off.
+const STRENGTH_TIME_OFF_WORDS: Readonly<Record<string, string>> = {
+  injury: 'No strength this week while you ease back from your injury.',
+  illness: 'No strength this week while you recover from your illness.',
+  surgery: 'No strength this week while you recover from your surgery.',
+  pain: 'No strength this week while your pain settles.',
+  holiday: 'No strength this week: your holiday takes the days it could go on.',
+  travel: 'No strength this week: your travel takes the days it could go on.',
+  busy: 'No strength this week: your busy days take the days it could go on.',
+}
+
 // Each Week reason the API sends, in words; a code added to the contract fails type-checking here until it has them.
 const WEEK_WORDS: Readonly<
   Record<WeekReasonForPhone, (params: Params, week: WeekWorkouts) => string>
@@ -449,11 +460,16 @@ const WEEK_WORDS: Readonly<
       : `${left}.`
   },
   'strength-no-room': () =>
-    'No strength this week: none of your days had room for it.',
+    'No strength this week: none of your days has room for it.',
   'strength-trimmed': (params) =>
     text(params, 'limit') === 'hours'
-      ? 'No strength this week: it was taken out so your week fits the hours you have.'
-      : 'No strength this week: it was taken out so your week stays within its training load limit.',
+      ? 'No strength this week: it is left out so your week fits the hours you have.'
+      : 'No strength this week: it is left out so your week does not build load faster than is safe.',
+  'strength-time-off': (params) =>
+    STRENGTH_TIME_OFF_WORDS[text(params, 'kind')] ??
+    'No strength this week: your time off takes the days it could go on.',
+  'strength-around-goal-event': () =>
+    'No strength this week: it is kept off the days around your race.',
 }
 
 const isWeekReason = (code: string): code is WeekReasonForPhone =>
