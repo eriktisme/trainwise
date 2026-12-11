@@ -60,6 +60,7 @@ import {
   type Measure,
 } from '@/domain/contexts/wellness/domain/wellness'
 import {
+  BANDS,
   conditionOn,
   ENGINE_VERSION,
   type PlanInput,
@@ -67,6 +68,7 @@ import {
   type Reason,
   type SeasonPlan,
   THRESHOLD_WINDOW_DAYS,
+  type Workout,
 } from '@/domain/engine'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
@@ -179,6 +181,24 @@ const keyed = (plan: SeasonPlan): KeyedWorkout[] => {
   const made = keyedWorkoutsOf(plan)
   keyedOf.set(plan, made)
   return made
+}
+
+// The steps of a planned run or ride, as a watch tells them apart.
+const stepsOf = (workout: Workout) => {
+  if (workout.kind === 'goal-event' || workout.kind === 'strength')
+    return undefined
+  const { warmUp, main, coolDown } = workout
+  const set =
+    'repeats' in main
+      ? Array.from({ length: main.repeats }, () =>
+          main.recovery === null ? [main.work] : [main.work, main.recovery]
+        ).flat()
+      : [main]
+  return [warmUp, ...set, coolDown].flatMap((step) =>
+    step === null
+      ? []
+      : [{ minutes: step.minutes, intensity: BANDS[step.intensity].factor }]
+  )
 }
 
 const loadOf = (workout: { readonly kind: string }) =>
@@ -785,6 +805,7 @@ export const fastForward = async (
           name: workout.template,
           minutes: workout.minutes,
           intensity: Math.sqrt(workout.trainingLoad / (hours * 100)),
+          steps: stepsOf(workout),
         },
         body,
         startedAt,

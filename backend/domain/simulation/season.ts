@@ -35,6 +35,63 @@ const idFor = (startedAt: Date, random: Random): string =>
     random: Uint8Array.from({ length: 16 }, () => Math.floor(random() * 256)),
   })
 
+const heartRateAt = (body: Body, intensity: number): number =>
+  Math.round(body.thresholdHeartRate * (0.6 + 0.4 * intensity))
+
+// As a watch groups heart rate, by 5 beats a minute.
+const bpmAt = (body: Body, intensity: number): number =>
+  Math.round(heartRateAt(body, intensity) / 5) * 5
+
+/*
+ * A run's pace at each heart rate, as a watch records it. A structured one
+ * gives each step, warm-up, work, recovery and cool-down, a band at its own
+ * heart rate, steps alike in one band; any other gives one band after a
+ * 10-minute warm-up, at its average.
+ */
+const paceBands = (
+  session: Session,
+  body: Body,
+  durationSeconds: number,
+  distanceMeters: number,
+  intensity: number
+) => {
+  const { steps } = session
+  if (steps === undefined) {
+    const afterWarmUp = durationSeconds - 600
+    return afterWarmUp >= 120
+      ? [
+          {
+            bpm: bpmAt(body, intensity),
+            seconds: afterWarmUp,
+            metersPerSecond:
+              Math.round((distanceMeters / durationSeconds) * 1000) / 1000,
+          },
+        ]
+      : null
+  }
+  // Each step drifts with the session's own draw, in time and in effort.
+  const scale = durationSeconds / (session.minutes * 60)
+  const drift = intensity / session.intensity
+  const bands = new Map<number, { seconds: number; meters: number }>()
+  for (const step of steps) {
+    const effort = step.intensity * drift
+    const seconds = step.minutes * 60 * scale
+    const bpm = bpmAt(body, effort)
+    const held = bands.get(bpm) ?? { seconds: 0, meters: 0 }
+    bands.set(bpm, {
+      seconds: held.seconds + seconds,
+      meters:
+        held.meters +
+        (seconds * effort * 1000) / body.thresholdPaceSecondsPerKm,
+    })
+  }
+  return [...bands].map(([bpm, { seconds, meters }]) => ({
+    bpm,
+    seconds: Math.round(seconds),
+    metersPerSecond: Math.round((meters / seconds) * 1000) / 1000,
+  }))
+}
+
 /** What a device records of a session done with this body, drawn from `random`; Training Load is hours times intensity squared times 100, the scale Intervals.icu uses. */
 export const recorded = (
   session: Session,
@@ -59,14 +116,12 @@ export const recorded = (
         : null
   const averageHeartRate =
     endurance || session.sport === 'strength'
-      ? Math.round(body.thresholdHeartRate * (0.6 + 0.4 * intensity))
+      ? heartRateAt(body, intensity)
       : null
   const averagePower =
     session.sport === 'cycling'
       ? Math.round(body.thresholdPowerWatts * intensity)
       : null
-  // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
-  const afterWarmUp = durationSeconds - 600
   return {
     id: idFor(startedAt, random),
     sport: session.sport,
@@ -84,18 +139,9 @@ export const recorded = (
         ? Math.round(averagePower * 1.08)
         : null,
     paceByHeartRate:
-      session.sport === 'running' &&
-      distanceMeters !== null &&
-      averageHeartRate !== null &&
-      afterWarmUp >= 120
-        ? [
-            {
-              bpm: Math.round(averageHeartRate / 5) * 5,
-              seconds: afterWarmUp,
-              metersPerSecond:
-                Math.round((distanceMeters / durationSeconds) * 1000) / 1000,
-            },
-          ]
+      session.sport === 'running' && distanceMeters !== null
+        ? // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
+          paceBands(session, body, durationSeconds, distanceMeters, intensity)
         : null,
   }
 }

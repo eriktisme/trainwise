@@ -14,6 +14,11 @@ export interface Session {
   readonly minutes: number
   // A share of the Threshold: 0.7 is easy, 1 is threshold.
   readonly intensity: number
+  /** The steps of a structured session, such as a planned Workout's warm-up and intervals, each a band of its own on a watch. */
+  readonly steps?: readonly {
+    readonly minutes: number
+    readonly intensity: number
+  }[]
 }
 
 export interface Body {

@@ -27,6 +27,9 @@ The same seed, end and number of weeks give the same Activities, IDs included, b
 Each Activity's ID is a UUIDv7 whose time is when it started.
 
 What a device would record follows from the body: pace and power rise with a session's intensity, heart rate with it, and Training Load is hours times intensity squared times 100.
+A run also records its pace at each heart rate, as a watch does, in bands 5 beats a minute wide, which is how the engine [spots a moved running Threshold](../engine/README.md#spotting-a-moved-threshold).
+A run of the roster's own pattern gives one band, its average after a 10-minute warm-up.
+A run done from a planned Workout gives each of its steps a band at that step's own heart rate, the warm-up, the work, the recoveries and the cool-down, with steps alike in one band, so a threshold run's work shows its pace at threshold heart rate.
 That tests software and coaching decisions, not physiology, as the brief says.
 
 An athlete with a `gain` gets faster and stronger week by week, by that share by the season's end, while their Thresholds stay as set from the body they started with.
@@ -79,7 +82,8 @@ It reaches past each context's `index.ts` to its use cases, since `index.ts` bin
 The season starts on a Monday and the athlete's first Goal Event is its last day, with the roster's other Goal Events as far after it as the roster has them.
 Before it come 18 weeks of their usual pattern from [A season](#a-season), so the first plan starts from their history and Readiness has a usual range.
 Their Thresholds start as Intervals.icu last set them, 40 days before the season, from the body they had then, so a Threshold Proposal can catch up with what they gained.
-Only rides move them for now: a synthetic run records one heart-rate band, its average, which seldom sits at threshold heart rate long enough to show a run's pace.
+A run's work at threshold heart rate moves its pace, as a ride's best 20 minutes moves its power, so a faster runner gets a running Threshold Proposal once three threshold runs show it.
+`rising` still gets none: its season ends on its 10 km, still in Base, whose hard runs are tempo runs, and a tempo run's work sits about 10 beats below threshold heart rate.
 On the first day the athlete asks for a Draft and approves it, as setting up does.
 
 Each day runs on a simulated clock in the athlete's own time zone, from the roster, so today, the night and a begun day are theirs:

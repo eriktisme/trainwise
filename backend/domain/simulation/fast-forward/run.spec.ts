@@ -123,6 +123,23 @@ describe('a fast-forwarded season', () => {
     })
   })
 
+  it("proposes a running Threshold once a faster runner's threshold runs show it", async () => {
+    // Two-event plans threshold runs in Build, so one who gains 8% shows a faster pace at threshold heart rate.
+    const faster = await fastForward(
+      { ...syntheticAthlete('two-event'), gain: 0.08 },
+      { seed: '1', weeks: WEEKS }
+    )
+
+    expect(
+      faster.observations.filter(
+        (each) =>
+          each.kind === 'threshold' &&
+          each.proposal.sport === 'running' &&
+          each.proposal.likely > each.proposal.current
+      )
+    ).not.toEqual([])
+  }, 30_000)
+
   it('gives the same report for the same seed, byte for byte, and another for another seed', async () => {
     const rising = syntheticAthlete('rising')
     const again = await fastForward(rising, { seed: '1', weeks: WEEKS })
