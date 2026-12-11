@@ -20,6 +20,7 @@ import {
   answerOpenMissedWorkouts,
 } from '@/domain/contexts/planning/app/missed-workouts'
 import type {
+  ApprovalPorts,
   MissedWorkoutPorts,
   ThresholdProposalPorts,
 } from '@/domain/contexts/planning/app/ports'
@@ -42,7 +43,10 @@ import {
   RECENT_DAYS,
   whyNotApprovable,
 } from '@/domain/contexts/planning/domain/season-plan'
-import type { NewActivity } from '@/domain/contexts/training'
+import {
+  type NewActivity,
+  REPLACES_WITHIN_DAYS,
+} from '@/domain/contexts/training'
 import { matchActivities } from '@/domain/contexts/training/app/match-activities'
 import type { WellnessDay } from '@/domain/contexts/wellness'
 import { recordCheckIn } from '@/domain/contexts/wellness/app/check-ins'
@@ -289,7 +293,7 @@ export const fastForward = async (
       strengthHistory: [],
     }
   }
-  const ports: MissedWorkoutPorts = {
+  const ports: MissedWorkoutPorts & ApprovalPorts = {
     seasonPlans,
     inputFor,
     now: () => now,
@@ -301,6 +305,17 @@ export const fastForward = async (
     noteMissed: async (workoutId, reasons) =>
       matching.noteMissed(workoutId, reasons),
     workoutIdOf: (key) => workoutIdOf(athleteId, key),
+    daysPlanned: planning.daysPlanned,
+    daysDoneAfter: async (last) => {
+      const [from, until] = [
+        addDays(last, 1),
+        addDays(last, REPLACES_WITHIN_DAYS),
+      ]
+      const done = matching.doneBetween(from, until)
+      return (await planning.daysPlanned(from, until)).filter((day) =>
+        day.workouts.some(({ key }) => done.has(workoutIdOf(athleteId, key)))
+      )
+    },
   }
 
   // Wellness, as the night of each day arrives, worked out from every session before it.

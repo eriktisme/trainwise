@@ -91,7 +91,9 @@ const AGAIN_DAYS = 7
 /**
  * Offers again, against the Version now current, each recent report's
  * Proposal the Athlete has not answered, since approving a Draft leaves it
- * stale while that Version still keeps today as it was planned.
+ * stale while that Version still keeps today as it was planned. Each offer
+ * names the one before it, so the newest is found by following them, and a
+ * report is never offered again once any of its Proposals was answered.
  */
 export const easePainAgain = async (ports: PainPorts): Promise<void> => {
   const current = await ports.seasonPlans.current()
@@ -100,9 +102,17 @@ export const easePainAgain = async (ports: PainPorts): Promise<void> => {
   for (const report of await ports.painReports.since(
     daysBefore(today, AGAIN_DAYS)
   )) {
-    const first = await ports.proposals.find(proposalIdOf(report.id))
-    if (first === null || first.answer !== null) continue
-    if (first.draftedAgainstId === current.id) continue
-    await offerEasing(ports, report, today, proposalIdOf(report.id, current.id))
+    let last = await ports.proposals.find(proposalIdOf(report.id))
+    if (last === null) continue
+    for (;;) {
+      // Withdrawn only means it went stale, which offering it again answers.
+      if (last.answer === 'approved' || last.answer === 'declined') break
+      const next = await ports.proposals.find(proposalIdOf(report.id, last.id))
+      if (next === null) break
+      last = next
+    }
+    if (last.answer === 'approved' || last.answer === 'declined') continue
+    if (last.draftedAgainstId === current.id) continue
+    await offerEasing(ports, report, today, proposalIdOf(report.id, last.id))
   }
 }

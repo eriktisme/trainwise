@@ -24,7 +24,7 @@ export const noHeavier = (from: Workout, to: Workout): boolean =>
 
 /**
  * Whether changes keep `today`, a day nothing is done on yet, no harder: a
- * Workout of today may only leave, for a later day or altogether, or be
+ * Goal Event of today stays, its reasons aside; any other Workout of today may only leave, for a later day or altogether, or be
  * replaced in place by the same session no heavier and no longer; only an easy Workout may
  * arrive; and today's Training Load and minutes never grow. The planning
  * context lets a change reach today only when this holds, and `easierDay`
@@ -37,6 +37,16 @@ export const keepsTodayNoHarder = (
 ): boolean => {
   for (const { from, to } of changes) {
     if (from?.date === today) {
+      // A race stays on its day, at most marked for the Athlete to confirm.
+      if (from.kind === 'goal-event') {
+        if (
+          to?.kind !== 'goal-event' ||
+          to.goalEventId !== from.goalEventId ||
+          to.date !== today
+        )
+          return false
+        continue
+      }
       if (to === null) continue
       if (to.date < today) return false
       if (to.date === today && !noHeavier(from, to)) return false

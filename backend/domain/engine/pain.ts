@@ -274,14 +274,15 @@ export const easePain = (
       restarting: n > end,
       medical: isMedical(own),
     })
-    // A session the Athlete may be about to start is never swapped for another.
+    // A session the Athlete may be about to start is never swapped for another, and today's race always stays.
     const fit =
-      n === todayNumber &&
-      after !== null &&
-      after !== workout &&
-      !noHeavier(workout, after)
-        ? null
-        : after
+      n !== todayNumber || after === workout
+        ? after
+        : workout.kind === 'goal-event'
+          ? (after ?? workout)
+          : after !== null && !noHeavier(workout, after)
+            ? null
+            : after
     if (fit !== null) kept.add(n)
     if (fit !== workout) changes.push({ before: workout, after: fit })
   }

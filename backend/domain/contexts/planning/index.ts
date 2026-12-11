@@ -296,6 +296,30 @@ export const offerEasierDay = async (
 }
 
 /**
+ * Offers again, against the Version a Draft's approval made current, pain
+ * Proposals the one it replaced left stale, since that Version keeps today.
+ * It runs in a savepoint and only logs a failure, so it never undoes the
+ * approval.
+ */
+const easePainAgain = async (athlete: AthleteScope): Promise<void> => {
+  try {
+    await athlete.tx.transaction((tx) => {
+      const inner = { ...athlete, tx }
+      return painCases.easePainAgain({
+        ...proposalPortsFor(inner),
+        painReports: postgresAthletesPainReports(inner),
+      })
+    })
+  } catch (error) {
+    log({
+      service: 'api',
+      event: 'pain not eased again',
+      reason: errorIdentity(error),
+    })
+  }
+}
+
+/**
  * The Workout Options of each Workout from today, while nothing today is
  * done, to the end of next Week, as an Update carries them, each with the rules it would break.
  */
@@ -463,12 +487,7 @@ export const planningCommands = {
       approvalPortsFor(athlete),
       id
     )
-    // The new Version keeps today, so pain eased against the one it replaced is offered again.
-    if (answer.status === 'accepted')
-      await painCases.easePainAgain({
-        ...proposalPortsFor(athlete),
-        painReports: postgresAthletesPainReports(athlete),
-      })
+    if (answer.status === 'accepted') await easePainAgain(athlete)
     return answer
   },
   approveProposal: (athlete, { id }) =>

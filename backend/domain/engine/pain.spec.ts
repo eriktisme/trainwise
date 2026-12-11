@@ -9,6 +9,7 @@ import { checkPlan } from './check'
 import { goalEvent, input, workoutsOf } from './examples'
 import type { PainArea, PainReport, PainSeverity } from './inputs'
 import { easePain, type PainChange, painEasings } from './pain'
+import { keepsTodayNoHarder } from './today'
 import type { SeasonPlan, Workout } from './plan'
 import { planSeason } from './plan-season'
 
@@ -57,6 +58,32 @@ describe('easing the coming days after pain', () => {
         .map(({ after }) => after?.reasons.at(-1))
     ).toEqual([confirm])
     expect(checkPlan(pained, plan)).toEqual([])
+  })
+
+  it('keeps a race on today, only marked for the Athlete to confirm, and never lets it leave', () => {
+    const race = goalEvent({ id: 'tune-up', date: '2027-01-09', priority: 'B' })
+    const sore = input({ goalEvents: [goalEvent(), race] })
+    const pained = {
+      ...sore,
+      painReports: [report({ severity: 'mild', reportedOn: '2027-01-09' })],
+    }
+    const plan = planSeason(sore)
+    const today = { date: '2027-01-09', begun: false }
+
+    const changes = (easePain(pained, plan, 'knee', today)?.changes ?? []).map(
+      ({ before, after }) => ({ from: before, to: after })
+    )
+    const raced = changes.filter(({ from }) => from.kind === 'goal-event')
+
+    expect(raced.map(({ to }) => to?.kind)).toEqual(['goal-event'])
+    expect(keepsTodayNoHarder(plan, changes, today.date)).toBe(true)
+    expect(
+      keepsTodayNoHarder(
+        plan,
+        [{ from: raced[0]?.from ?? null, to: null }],
+        today.date
+      )
+    ).toBe(false)
   })
 
   it('matches the copy the phone words its advice from, in @repo/contracts', () => {

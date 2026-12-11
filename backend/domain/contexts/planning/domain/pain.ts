@@ -31,9 +31,9 @@ export interface PainReport {
 // Fixed, so reporting the same pain again always names the same Proposal.
 const PROPOSAL_NAMESPACE = 'de6d9aed-5b72-4e65-983e-fc3a51ed65a6'
 
-/** The ID of the Proposal that eases the days of a Pain Report, or of the one offering it again against a later Version. */
-export const proposalIdOf = (painId: string, againstId?: string): string =>
+/** The ID of the Proposal that eases the days of a Pain Report, or of the one offering it again after the Proposal `after`. */
+export const proposalIdOf = (painId: string, after?: string): string =>
   uuidv5(
-    againstId === undefined ? painId : `${painId}:${againstId}`,
+    after === undefined ? painId : `${painId}:${after}`,
     PROPOSAL_NAMESPACE
   )
