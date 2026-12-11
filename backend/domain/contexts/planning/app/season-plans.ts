@@ -1,9 +1,10 @@
-import { ENGINE_VERSION, type PlanInput, planSeason } from '@/domain/engine'
+import { type PlanInput, planSeason } from '@/domain/engine'
 
 import {
   ACCEPTED,
   firstDayOf,
   draftAfterKeptIdOf,
+  inputsMoved,
   keepingDaysPlanned,
   keptIdOf,
   redraftFirstDay,
@@ -11,7 +12,6 @@ import {
   type SeasonPlanAnswer,
   whyNotApprovable,
   withinReach,
-  wouldRepeat,
 } from '../domain/season-plan'
 import type { ApprovalPorts, SeasonPlanPorts } from './ports'
 
@@ -55,20 +55,20 @@ export const draftSeasonPlan = async (
 }
 
 /** Why a change made no new Draft. */
-export type RedraftSkipped =
-  | 'no season plan yet'
-  | 'drafted since the change'
-  | 'unchanged'
+export type RedraftSkipped = 'no season plan yet' | 'unchanged'
 
 /**
  * Drafts again after something the engine plans from changed. It leaves an
- * Athlete without any Version to ask for their first, and a Version drafted
- * after the change already holds it, such as the one the phone asks for
- * right after setting Availability, so a job never pushes it aside.
+ * Athlete without any Version to ask for their first, and drafts nothing
+ * when the newest Version was drafted from the inputs as they are now, such
+ * as the one the phone asks for right after setting Availability, so a job
+ * never pushes it aside. It compares the inputs, never when each was
+ * written, so a change committed while an approval was storing a Version
+ * from the inputs before it is still drafted.
  */
 export const redraftSeasonPlan = async (
   ports: SeasonPlanPorts,
-  { id, changedAt }: { readonly id: string; readonly changedAt: Date }
+  { id }: { readonly id: string }
 ): Promise<SeasonPlanAnswer | RedraftSkipped> => {
   const { seasonPlans, now } = ports
   await seasonPlans.lock()
@@ -76,12 +76,13 @@ export const redraftSeasonPlan = async (
   if ((await seasonPlans.find(id)) !== null) return ACCEPTED
   const newest = await seasonPlans.newest()
   if (newest === null) return 'no season plan yet'
-  if (newest !== null && newest.draftedAt >= changedAt)
-    return 'drafted since the change'
-  const input = await inputAt(ports, redraftFirstDay(newest, now()))
+  const since = await inputAt(ports, newest.input.startsOn)
+  if (since === null) return refused('no availability')
+  if (!inputsMoved(newest, since)) return 'unchanged'
+  const firstDay = redraftFirstDay(newest, now())
+  const input =
+    firstDay === newest.input.startsOn ? since : await inputAt(ports, firstDay)
   if (input === null) return refused('no availability')
-  if (newest !== null && wouldRepeat(newest, ENGINE_VERSION, input))
-    return 'unchanged'
   return store(ports, id, input)
 }
 
@@ -130,8 +131,7 @@ export const approveSeasonPlan = async (
   await seasonPlans.approve(kept.id)
   // Read on the Draft's own first day, so only a change to the inputs counts, never the days passing.
   const again = await inputAt(ports, draft.input.startsOn)
-  if (again === null || wouldRepeat(draft, draft.engineVersion, again))
-    return ACCEPTED
+  if (again === null || !inputsMoved(draft, again)) return ACCEPTED
   const fresh = await inputAt(ports, redraftFirstDay(draft, now()))
   if (fresh !== null) await store(ports, draftAfterKeptIdOf(id), fresh)
   return ACCEPTED

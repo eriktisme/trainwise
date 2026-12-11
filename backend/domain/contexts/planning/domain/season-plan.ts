@@ -94,14 +94,19 @@ export const whyNotApprovable = (
   return null
 }
 
-/** Whether a new Draft would only repeat this Version: the same engine, from the same input. */
-export const wouldRepeat = (
+/**
+ * Whether the inputs moved on since a Version was drafted, given them as
+ * they are now on its own first day, so the days passing alone never count.
+ * Its Activities stand: no change announces one, and every Draft reads them
+ * afresh, so an Activity synced since never drafts on its own. Neither does
+ * a new engine version, since only a change to the inputs drafts.
+ */
+export const inputsMoved = (
   version: SeasonPlanVersion,
-  engineVersion: string,
   input: PlanInput
 ): boolean =>
-  version.engineVersion === engineVersion &&
-  canonical(version.input) === canonical(input)
+  canonical(version.input) !==
+  canonical({ ...input, recentActivities: version.input.recentActivities })
 
 const DAY_MS = 24 * 60 * 60 * 1000
 // Every time zone is within 12 hours behind and 14 hours ahead of UTC.

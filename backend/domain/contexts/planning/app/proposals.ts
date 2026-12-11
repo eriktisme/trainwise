@@ -24,11 +24,11 @@ import {
 } from '../domain/proposal'
 import {
   ACCEPTED,
+  inputsMoved,
   redraftFirstDay,
   refused,
   type SeasonPlanAnswer,
   whyNotApprovable,
-  wouldRepeat,
 } from '../domain/season-plan'
 import { type KeyedWorkout, keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
@@ -298,13 +298,12 @@ export const approveProposal = async (
   })
   await seasonPlans.approve(versionId)
   await proposals.answer(id, 'approved', versionId)
-  // Approving makes a waiting Draft stale, and a redraft would find this Version drafted since the change.
+  // Approving makes a waiting Draft stale, and the change it held may have no redraft still to come.
   const draftWaited =
     newest !== null &&
     newest.id !== current.id &&
     whyNotApprovable(newest, current.id, newest.id) === null
-  const inputsMoved = !wouldRepeat(current, current.engineVersion, input)
-  if (!draftWaited && !inputsMoved) return ACCEPTED
+  if (!draftWaited && !inputsMoved(current, input)) return ACCEPTED
   const fresh = await inputAt(ports, redraftFirstDay(newest, now()))
   if (fresh === null) return ACCEPTED
   const plan = planSeason(fresh)
