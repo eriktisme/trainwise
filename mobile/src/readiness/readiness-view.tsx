@@ -1,10 +1,12 @@
 import type { ReadinessPart, WellnessDay } from '@repo/contracts'
+import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
 import { ChartSection } from '@/charts/chart-section'
 import { ChartTable } from '@/charts/chart-table'
 import type { Condition } from '@/condition/condition'
+import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { RangeBar } from '@/ui/range-bar'
 import { Text } from '@/ui/text'
@@ -210,12 +212,15 @@ export function ReadinessDetail({
   wellness,
   conditions,
   today,
+  offerHealth = false,
 }: {
   readonly readiness: ReadinessRow
   readonly wellness: readonly WellnessDay[]
   /** Fitness, Fatigue and Form by day from the phone's Activities, for Form's week. */
   readonly conditions: readonly Condition[] | undefined
   readonly today: string
+  /** Whether Apple Health could bring the wellness Readiness lacks, on an iPhone where it is not on. */
+  readonly offerHealth?: boolean
 }) {
   const view = describeReadiness(readiness, today)
   const earlier = readiness.day < today
@@ -286,9 +291,17 @@ export function ReadinessDetail({
             </NativeText>
             <Text>
               {view.kind === 'needs-wellness'
-                ? 'Wear your watch overnight and let it share wellness with Intervals.icu. Readiness compares each morning with what is usual for you, which takes two weeks of values.'
+                ? `Wear your watch overnight and let it share wellness with Intervals.icu${offerHealth ? ', or turn on Apple Health' : ''}. Readiness compares each morning with what is usual for you, which takes two weeks of values.`
                 : 'Readiness compares each morning with what is usual for you, which takes two weeks of values. It never guesses.'}
             </Text>
+            {view.kind === 'needs-wellness' && offerHealth ? (
+              <Button
+                testID="readiness-apple-health"
+                label="Turn on Apple Health"
+                variant="outline"
+                onPress={() => router.push('/apple-health')}
+              />
+            ) : null}
           </View>
         )}
       </View>

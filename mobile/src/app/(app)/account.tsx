@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useAppleHealth } from '@/apple-health/apple-health'
 import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
 import { connectionLabel } from '@/providers/remembered'
@@ -15,12 +16,13 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 /**
  * The account menu, a sheet over Home that the avatar opens: the Athlete's
  * profile, what and when they train, their time off, the Coach, their Intervals.icu
- * and Hevy connections, signing out, and deleting the account.
+ * and Hevy connections, Apple Health on an iPhone, signing out, and deleting the account.
  */
 export default function AccountSheet() {
   const { signOut } = useAuth()
   const { state } = useIntervals()
   const hevy = useHevy().state
+  const health = useAppleHealth().state
   const name = useAccountName()
   const { height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
@@ -95,6 +97,21 @@ export default function AccountSheet() {
           }
           onPress={() => router.replace('/hevy')}
         />
+        {health.status === 'unavailable' ? null : (
+          <ListRow
+            testID="open-apple-health"
+            title="Apple Health"
+            detail="Sleep, resting heart rate and HRV"
+            value={
+              health.status === 'on'
+                ? 'On'
+                : health.status === 'off'
+                  ? 'Off'
+                  : undefined
+            }
+            onPress={() => router.replace('/apple-health')}
+          />
+        )}
         <ListRow
           testID="sign-out"
           title="Sign out"

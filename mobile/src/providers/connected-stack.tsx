@@ -47,6 +47,7 @@ export function ConnectedStack() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="intervals" />
               <Stack.Screen name="hevy" />
+              <Stack.Screen name="apple-health" />
               <Stack.Screen name="goal-events" />
               <Stack.Screen name="goal-event" />
               <Stack.Screen name="availability" />

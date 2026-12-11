@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
+import { useAppleHealth } from '@/apple-health/apple-health'
 import { useLiveQuery } from '@/db/live-query'
 import { dayOf } from '@/plan/days'
 import { useReadinessOn } from '@/tabs/dev-settings'
@@ -23,6 +24,7 @@ import { READINESS_TABLES, readReadiness, type ReadinessRow } from './rows'
 /** Today's Readiness on Home, above today's Workout, once its Stage is on. */
 export function HomeReadiness({ today }: { readonly today: Date }) {
   const on = useReadinessOn()
+  const health = useAppleHealth().state.status
   const readiness = useLiveQuery(readReadiness, READINESS_TABLES)
   const checkIn = checkInToday(
     useLiveQuery(readCheckIn, CHECK_IN_TABLES),
@@ -33,6 +35,7 @@ export function HomeReadiness({ today }: { readonly today: Date }) {
     <ReadinessCard
       readiness={readiness}
       today={shownToday(readiness.day, dayOf(today))}
+      offerHealth={health === 'not asked' || health === 'off'}
     >
       {checkIn === undefined ? null : (
         <HomeCheckIn key={checkIn.day} checkIn={checkIn} />
@@ -76,11 +79,16 @@ function PartBrief({
   )
 }
 
-const lead = (view: ReadinessView, earlier: boolean, morning: string) => {
+const lead = (
+  view: ReadinessView,
+  earlier: boolean,
+  morning: string,
+  offerHealth: boolean
+) => {
   if (view.kind === 'needs-wellness')
     return {
       title: 'Readiness needs your sleep, resting heart rate or HRV',
-      body: 'Wear your watch overnight and let it share wellness with Intervals.icu. After two weeks, TrainWise can say each morning how ready you are.',
+      body: `Wear your watch overnight and let it share wellness with Intervals.icu${offerHealth ? ', or turn on Apple Health' : ''}. After two weeks, TrainWise can say each morning how ready you are.`,
     }
   if (view.kind === 'too-little')
     return {
@@ -106,29 +114,40 @@ const lead = (view: ReadinessView, earlier: boolean, morning: string) => {
 export function ReadinessCard({
   readiness,
   today,
+  offerHealth = false,
   children,
 }: {
   readonly readiness: ReadinessRow
   readonly today: string
+  /** Whether Apple Health could bring the wellness Readiness lacks, on an iPhone where it is not on. */
+  readonly offerHealth?: boolean
   /** Today's Check-in, below the parts it may change. */
   readonly children?: ReactNode
 }) {
   const view = describeReadiness(readiness, today)
   const earlier = readiness.day < today
   const day = readinessDay(readiness.day, today)
-  const { title, body } = lead(view, earlier, morningOf(readiness.day, today))
+  const { title, body } = lead(
+    view,
+    earlier,
+    morningOf(readiness.day, today),
+    offerHealth
+  )
   const heading =
     view.kind === 'judged' && earlier
       ? `${capitalised(day)}: ${title.toLowerCase()}`
       : title
   const needs = view.kind === 'needs-wellness'
-  const link = needs
-    ? 'Wellness in Intervals.icu'
-    : earlier
-      ? `${capitalised(day)}’s parts`
-      : view.kind === 'judged'
-        ? 'Why'
-        : 'What it has so far'
+  const toHealth = needs && offerHealth
+  const link = toHealth
+    ? 'Turn on Apple Health'
+    : needs
+      ? 'Wellness in Intervals.icu'
+      : earlier
+        ? `${capitalised(day)}’s parts`
+        : view.kind === 'judged'
+          ? 'Why'
+          : 'What it has so far'
   const briefs =
     view.kind === 'judged' && !earlier
       ? [
@@ -158,11 +177,17 @@ export function ReadinessCard({
           .map((line) => line.replace(/\.$/, ''))
           .join('. ')}
         accessibilityHint={
-          needs
-            ? 'Opens Intervals.icu in TrainWise'
-            : 'Opens Readiness, part by part'
+          toHealth
+            ? 'Opens Apple Health in TrainWise'
+            : needs
+              ? 'Opens Intervals.icu in TrainWise'
+              : 'Opens Readiness, part by part'
         }
-        onPress={() => router.push(needs ? '/intervals' : '/readiness')}
+        onPress={() =>
+          router.push(
+            toHealth ? '/apple-health' : needs ? '/intervals' : '/readiness'
+          )
+        }
         className="gap-3 rounded-2xl p-4 active:opacity-70"
       >
         <Text variant="caption">
