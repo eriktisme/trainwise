@@ -207,8 +207,8 @@ export type TestWorkoutToday =
  * Moves the next run or ride to today and approves the Version that makes,
  * so the app's flow for the question after an Activity has a session planned
  * today, whatever the day; with `hardOrLong`, the next hard or long one, so
- * the Check-in flow has a day TrainWise may ask on. It skips the rules and the begun day every
- * Proposal keeps, which is why only the local API runs it. Sent again, or on
+ * the Check-in flow has a day TrainWise may ask on. It skips the rules and
+ * the begun day every Proposal keeps, which is why only the local API runs it. Sent again, or on
  * a day that already has one, it changes nothing; with a Draft waiting, it
  * refuses rather than push the Draft aside.
  */
@@ -225,7 +225,7 @@ export const planTestWorkoutToday = async (
   if (current === null) return 'no season plan'
   const today = await ports.today()
   const keyed = keyedWorkoutsOf(current.plan).filter(
-    (keyed) => isRunOrRide(keyed) && (!hardOrLong || isHardOrLong(keyed))
+    (each) => isRunOrRide(each) && (!hardOrLong || isHardOrLong(each))
   )
   if (keyed.some(({ workout }) => workout.date === today)) return 'planned'
   // A Version on top would push a waiting Draft aside unseen, so the Athlete answers it first.
