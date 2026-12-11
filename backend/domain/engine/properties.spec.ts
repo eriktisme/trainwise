@@ -7,7 +7,7 @@ import { THRESHOLDS, trainingOf, weeksOf, workoutsOf } from './examples'
 import type { GoalEvent, Interruption, PlanInput } from './inputs'
 import type { SeasonPlan, Week } from './plan'
 import { historyLoads, planSeason } from './plan-season'
-import { EASY_MOST_MINUTES, FLOOR_LOAD } from './rules'
+import { EASY_MOST_MINUTES, FLOOR_LOAD, LONG_LEAST_MINUTES } from './rules'
 
 // Leap days and the weeks clocks change in Europe and the United States, which a calendar bug would trip on.
 const AWKWARD_DAYS = [
@@ -381,12 +381,13 @@ describe('whatever the inputs', () => {
     )
   })
 
-  it('says a long session was too short with the easy time the Week holds for its Sport', () => {
+  it('says a long session was too short with the easy time the Week holds for its Sport, which is under its least', () => {
     fc.assert(
       fc.property(inputs, (input) => {
         for (const week of weeksOf(planSeason(input)))
           for (const { code, params } of week.reasons)
-            if (code === 'long-too-short')
+            if (code === 'long-too-short') {
+              expect(params.minutes).toBeLessThan(Number(params.least))
               expect(params.minutes).toBe(
                 week.workouts.reduce(
                   (sum, w) =>
@@ -396,6 +397,26 @@ describe('whatever the inputs', () => {
                   0
                 )
               )
+            }
+      }),
+      RUNS
+    )
+  })
+
+  it('keeps every long session at its least, and counts the hard sessions its Week holds', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        for (const week of weeksOf(planSeason(input))) {
+          const hard = week.workouts.filter((w) => w.kind === 'hard')
+          for (const w of week.workouts) {
+            if (w.kind === 'long')
+              expect(w.minutes).toBeGreaterThanOrEqual(
+                LONG_LEAST_MINUTES[w.sport]
+              )
+            for (const { code, params } of w.reasons)
+              if (code === 'hard-session') expect(params.of).toBe(hard.length)
+          }
+        }
       }),
       RUNS
     )

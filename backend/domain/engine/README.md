@@ -118,11 +118,11 @@ Then the Week is filled, in this order:
 4. **Most of the Week stays easy.** Hard sessions hold at most 40% of the Week's target Training Load.
    The approved number of hard sessions comes first: the last ones are shortened, a repeat or a minute of work at a time, until they fit (`hard-shortened`).
    Only when even a template's shortest form does not fit does a session go, the last first (`hard-share-capped`).
+   This is settled before strength is placed, so strength never keeps off a day whose hard session went, and each `hard-session` counts only the hard sessions the Week keeps.
 5. **Strength**, when [planned](#which-sports): once a Week, 45 minutes in Base and Build loading Weeks, 30 minutes otherwise, and none in an Anchor's Goal Event Week or Recovery.
    With a gym it is `strength-endurance` in those loading Weeks and `strength-maintenance` otherwise; without one, `bodyweight-strength` in Base, `bodyweight-power` in Build and `bodyweight-maintenance` otherwise.
    It goes on a hard day that has room for two sessions, which keeps hard days hard, or else on an easy day that is not the day before a hard or long session or a Goal Event, so it does not spoil the sessions that matter (Rønnestad and Mujika, 2014).
    When no day passes that, it goes on an easy day before a long session, but still never before a hard session or a Goal Event (`strength-before-long-session`).
-   If trimming the Week to its limits later removes that long session, the strength session stays and says it is away from the key days (`strength-away-from-key-days`), which it then is.
    It goes there only when the Week keeps every long and hard session it would have without it and at least 95% of its Training Load, or all of it in a loading Week, whose load sets the training level every later Week aims from; otherwise the Week is filled without it.
    Rønnestad and Mujika protect the hard sessions, which strength the day before would blunt; keeping it off the day before a long session was only the engine's own caution, and the owner chose to give that up before giving up strength.
    Without even such a day the Week has none (`strength-no-room`).
@@ -133,7 +133,8 @@ The Sports share the endurance minutes 60 to 40 between the Anchor's Sport and t
 An Athlete plans only the Sports of their Goal Events and of their recent Activities, so a runner who never rides gets no rides, except under a Restriction, below.
 
 Workouts land only on preferred days, at most one a day and two on a double day, and a Week never asks for more than the Athlete's hours, scaled down when time off takes some of their days.
-If rounding leaves a Week over its load limit or its hours, it is trimmed five minutes at a time from the longest easy session, then whole easy, long, strength and finally hard sessions go (`trimmed-to-ceiling`, `trimmed-to-availability`).
+If rounding leaves a Week over its load limit or its hours, it is trimmed five minutes at a time from the longest easy session, a long session never under its least, then whole easy, long, strength and finally hard sessions go (`trimmed-to-ceiling`, `trimmed-to-availability`).
+A long session that goes this way is too short for the Week, as one the first fill finds too short is, so the Week is filled again without it and says so (`long-too-short`).
 
 ## The load limit
 
@@ -574,6 +575,7 @@ A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`
 A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
 From engine 1.16.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show.
+A refill whose hard sessions changed can hold as much easy time as the least after all, and then the Week carries no `long-too-short`, since it would be false.
 A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
 
 `goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
@@ -695,7 +697,7 @@ All of them are unit tests, with no database.
   - no long session before a B race in its Week;
   - restart days that stay easy;
   - Workouts only on the Athlete's days, slots and hours;
-  - a `long-too-short` whose minutes are the Week's easy time of that Sport, and strength before a long session only on the day before one;
+  - a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, every long session at its least, each `hard-session` counting the hard sessions its Week holds, and strength before a long session only on the day before one;
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.
