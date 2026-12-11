@@ -392,6 +392,37 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
     })
   })
 
+  // A Week is filled before the next one, so strength on its Sunday cannot see a hard or long session or a Goal Event on the next Monday.
+  weeks.forEach((entry, i) => {
+    const monday = dayOf(entry.frame.monday + 7)
+    const next = (weeks[i + 1]?.week.workouts ?? []).filter(
+      (w) => w.date === monday
+    )
+    const long = next.some((w) => w.kind === 'long')
+    if (
+      !long &&
+      !next.some((w) => w.kind === 'hard' || w.kind === 'goal-event')
+    )
+      return
+    entry.week = {
+      ...entry.week,
+      workouts: entry.week.workouts.map((w) =>
+        w.kind === 'strength' && dayNumber(w.date) + 1 === dayNumber(monday)
+          ? {
+              ...w,
+              reasons: w.reasons.flatMap((each) =>
+                each.code !== 'strength-away-from-key-days'
+                  ? [each]
+                  : long
+                    ? [reason('strength-before-long-session')]
+                    : []
+              ),
+            }
+          : w
+      ),
+    }
+  })
+
   const phases: Phase[] = []
   for (const { frame, week } of weeks) {
     const last = phases.at(-1)
