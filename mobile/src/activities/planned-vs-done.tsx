@@ -1,7 +1,7 @@
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import type { Sport } from '@/ui/sport'
 import { Text } from '@/ui/text'
 
@@ -101,8 +101,6 @@ export function StepByStep({
   readonly comparison: Comparison
   readonly sport: Sport
 }) {
-  const { fontScale } = useWindowDimensions()
-  const stacked = stacks(fontScale)
   const rows =
     comparison.steps === null ? [] : stepRows(comparison.steps, sport)
   return (
@@ -117,30 +115,34 @@ export function StepByStep({
           totals above.
         </Text>
       ) : (
-        <View>
-          {stacked ? null : (
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              className="flex-row gap-3 border-b border-border pb-1.5"
-            >
-              {['Step', 'Planned', 'Done'].map((heading) => (
-                <Text
-                  key={heading}
-                  variant="label"
-                  tone="muted"
-                  className="flex-1"
+        <Stacking>
+          {(stacked) => (
+            <View>
+              {stacked ? null : (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  className="flex-row gap-3 border-b border-border pb-1.5"
                 >
-                  {heading}
-                </Text>
+                  {['Step', 'Planned', 'Done'].map((heading) => (
+                    <Text
+                      key={heading}
+                      variant="label"
+                      tone="muted"
+                      className="flex-1"
+                    >
+                      {heading}
+                    </Text>
+                  ))}
+                </View>
+              )}
+              {rows.map((row, index) => (
+                // Names repeat, as every recovery is "Recovery".
+                <Row key={index} row={row} stacked={stacked} />
               ))}
             </View>
           )}
-          {rows.map((row, index) => (
-            // Names repeat, as every recovery is "Recovery".
-            <Row key={index} row={row} stacked={stacked} />
-          ))}
-        </View>
+        </Stacking>
       )}
     </View>
   )

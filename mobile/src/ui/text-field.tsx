@@ -6,7 +6,11 @@ import { Text } from './text'
 
 interface TextFieldProps {
   readonly label: string
-  /** What the field starts with; the field keeps what is typed after that. */
+  /**
+   * What the field starts with; the field keeps what is typed after that, and
+   * only reads this again when it is created afresh, as inside `Stacking` when
+   * the text size flips. A form that may remount it passes what was typed.
+   */
   readonly defaultValue: string
   readonly onChangeText: (text: string) => void
   /** A line under the field, such as how to fill it in or what was understood. */

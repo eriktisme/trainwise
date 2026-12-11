@@ -23,6 +23,13 @@
             ],
             "message": "Use the phone database, use(), useActionState, useSyncExternalStore or a ref callback, not effects."
           }
+        ],
+        "patterns": [
+          {
+            "group": ["**/ui/layout", "./layout"],
+            "importNames": ["stacks"],
+            "message": "Lay out by text size with Stacking from @/ui/stacking, which starts the parts afresh when the size crosses into the accessibility sizes."
+          }
         ]
       }
     ],
@@ -52,5 +59,34 @@
       "error",
       { "terms": ["oxlint-disable", "eslint-disable"], "location": "start" }
     ]
-  }
+  },
+  "overrides": [
+    {
+      // Stacking is the one place that reads `stacks`, so the remount cannot be forgotten; the other bans still hold.
+      "files": ["src/ui/stacking.tsx", "src/ui/layout.spec.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["useState"],
+                "message": "Use the phone database, useActionState or useSyncExternalStore, not useState."
+              },
+              {
+                "name": "react",
+                "importNames": [
+                  "useEffect",
+                  "useLayoutEffect",
+                  "useInsertionEffect"
+                ],
+                "message": "Use the phone database, use(), useActionState, useSyncExternalStore or a ref callback, not effects."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { ScrollView, useWindowDimensions, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
@@ -15,7 +15,7 @@ import { ListRow } from '@/ui/list-row'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { EmptyState } from '@/ui/states'
 import { StepProgress } from '@/ui/step-progress'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
 
@@ -67,8 +67,6 @@ export default function CheckThresholdsScreen() {
   )
   const lines =
     thresholds === undefined ? [] : thresholdsToCheck(thresholds.sports)
-  // At the accessibility sizes a pinned button would leave the list no room, so it scrolls with it.
-  const pinned = !stacks(useWindowDimensions().fontScale)
   const done = (
     <Button
       testID="thresholds-look-right"
@@ -133,9 +131,14 @@ export default function CheckThresholdsScreen() {
             Intervals.icu each night.
           </Text>
         )}
-        {pinned ? null : done}
+        {/* At the accessibility sizes a pinned button would leave the list no room, so it scrolls with it. */}
+        <Stacking>{(stacked) => (stacked ? done : null)}</Stacking>
       </ScrollView>
-      {pinned ? <View className="px-4 pt-2 pb-4">{done}</View> : null}
+      <Stacking>
+        {(stacked) =>
+          stacked ? null : <View className="px-4 pt-2 pb-4">{done}</View>
+        }
+      </Stacking>
     </View>
   )
 }

@@ -2,7 +2,7 @@ import type { CoachSettings } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 import { and, eq } from 'drizzle-orm'
 import { type ReactNode, startTransition, useActionState, useRef } from 'react'
-import { Linking, useWindowDimensions, View } from 'react-native'
+import { Linking, View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
@@ -24,7 +24,7 @@ import { useReadinessOn } from '@/tabs/dev-settings'
 import { retellCheckIn } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { useSavedConfirmation } from '@/ui/saved'
 import { SwitchRow } from '@/ui/switch-row'
 import { Text } from '@/ui/text'
@@ -139,21 +139,24 @@ function FixedRow({
   readonly title: string
   readonly last?: boolean
 }) {
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <View
-      accessible
-      accessibilityLabel={`${title}, always asks you`}
-      className={`min-h-11 flex-row items-center gap-3 py-2.5 ${last ? '' : 'border-b border-border'}`}
-    >
-      <Icon name="lock" size={18} colorClassName="accent-muted" />
-      <View
-        className={`flex-1 gap-0.5 ${stacked ? '' : 'flex-row items-center gap-3'}`}
-      >
-        <Text className={stacked ? '' : 'flex-1'}>{title}</Text>
-        <Text variant="caption">Asks you</Text>
-      </View>
-    </View>
+    <Stacking>
+      {(stacked) => (
+        <View
+          accessible
+          accessibilityLabel={`${title}, always asks you`}
+          className={`min-h-11 flex-row items-center gap-3 py-2.5 ${last ? '' : 'border-b border-border'}`}
+        >
+          <Icon name="lock" size={18} colorClassName="accent-muted" />
+          <View
+            className={`flex-1 gap-0.5 ${stacked ? '' : 'flex-row items-center gap-3'}`}
+          >
+            <Text className={stacked ? '' : 'flex-1'}>{title}</Text>
+            <Text variant="caption">Asks you</Text>
+          </View>
+        </View>
+      )}
+    </Stacking>
   )
 }
 

@@ -1,11 +1,11 @@
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker'
-import { Platform, Pressable, useWindowDimensions, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 import { useCSSVariable, useUniwind } from 'uniwind'
 
 import { Icon } from './icon'
-import { stacks } from './layout'
+import { Stacking } from './stacking'
 import { Text } from './text'
 
 interface TimeRowProps {
@@ -47,7 +47,6 @@ export function TimeRow({
 }: TimeRowProps) {
   const { theme } = useUniwind()
   const accent = useCSSVariable('--color-accent')
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
     <View className={last && !open ? '' : 'border-b border-border'}>
       <Pressable
@@ -67,16 +66,20 @@ export function TimeRow({
         }}
         className="min-h-11 flex-row items-center gap-3 py-3 active:opacity-70"
       >
-        <View
-          className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
-        >
-          <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
-            {label}
-          </Text>
-          <Text className={`tabular-nums ${open ? 'text-accent' : ''}`}>
-            {value}
-          </Text>
-        </View>
+        <Stacking>
+          {(stacked) => (
+            <View
+              className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
+            >
+              <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
+                {label}
+              </Text>
+              <Text className={`tabular-nums ${open ? 'text-accent' : ''}`}>
+                {value}
+              </Text>
+            </View>
+          )}
+        </Stacking>
         <Icon name="clock" size={18} colorClassName="accent-muted" />
       </Pressable>
       {open ? (

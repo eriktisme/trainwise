@@ -1,7 +1,7 @@
-import { Pressable, useWindowDimensions, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 
 import { Icon } from './icon'
-import { stacks } from './layout'
+import { Stacking } from './stacking'
 import { Text } from './text'
 
 interface ListRowProps {
@@ -46,24 +46,27 @@ export function ListRow({
   testID,
   accessibilityLabel,
 }: ListRowProps) {
-  const { fontScale } = useWindowDimensions()
   const content = (
     <>
-      <View
-        className={`flex-1 gap-1 ${stacks(fontScale) ? '' : 'flex-row items-center'}`}
-      >
-        <View className="flex-1 gap-0.5">
-          <Text className="font-medium">{title}</Text>
-          {detail === undefined ? null : (
-            <Text variant="caption">{detail}</Text>
-          )}
-        </View>
-        {value === undefined ? null : strong ? (
-          <Text className="font-semibold tabular-nums">{value}</Text>
-        ) : (
-          <Text variant="caption">{value}</Text>
+      <Stacking>
+        {(stacked) => (
+          <View
+            className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
+          >
+            <View className="flex-1 gap-0.5">
+              <Text className="font-medium">{title}</Text>
+              {detail === undefined ? null : (
+                <Text variant="caption">{detail}</Text>
+              )}
+            </View>
+            {value === undefined ? null : strong ? (
+              <Text className="font-semibold tabular-nums">{value}</Text>
+            ) : (
+              <Text variant="caption">{value}</Text>
+            )}
+          </View>
         )}
-      </View>
+      </Stacking>
       {onPress === undefined || ends === 'action' ? null : (
         <Icon
           name={ends === 'elsewhere' ? 'external' : 'forward'}

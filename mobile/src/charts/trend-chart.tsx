@@ -1,10 +1,10 @@
-import { Text, useWindowDimensions, View } from 'react-native'
+import { Text, View } from 'react-native'
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg'
 
 import type { Condition } from '@/condition/condition'
 import { dayReadout } from '@/condition/describe'
 import { formatCount, formatMonth } from '@/format/format'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 
 import { useChartColors } from './colors'
 import { niceAxis } from './scale'
@@ -34,7 +34,6 @@ export function TrendChart({
   readonly today: Date
 }) {
   const colors = useChartColors()
-  const { fontScale } = useWindowDimensions()
   const x = (index: number) =>
     days.length === 1
       ? RIGHT
@@ -58,8 +57,6 @@ export function TrendChart({
       .map((day, at) => `${x(at).toFixed(1)},${y(pick(day)).toFixed(1)}`)
       .join(' ')
   const readout = dayReadout(chosen, today)
-  // At the accessibility text sizes the 10-point ticks cannot grow, so the table carries the values instead.
-  const ticks = !stacks(fontScale)
 
   return (
     <View
@@ -95,20 +92,25 @@ export function TrendChart({
                 strokeWidth={1}
               />
             ))}
-            {ticks
-              ? axis.ticks.map((tick) => (
-                  <SvgText
-                    key={`tick-${tick}`}
-                    x={0}
-                    y={y(tick) + 3.5}
-                    fontSize={10}
-                    fontFamily="Inter"
-                    fill={colors.muted}
-                  >
-                    {formatCount(tick)}
-                  </SvgText>
-                ))
-              : null}
+            {/* At the accessibility text sizes the 10-point ticks cannot grow, so the table carries the values instead. */}
+            <Stacking>
+              {(stacked) =>
+                stacked
+                  ? null
+                  : axis.ticks.map((tick) => (
+                      <SvgText
+                        key={`tick-${tick}`}
+                        x={0}
+                        y={y(tick) + 3.5}
+                        fontSize={10}
+                        fontFamily="Inter"
+                        fill={colors.muted}
+                      >
+                        {formatCount(tick)}
+                      </SvgText>
+                    ))
+              }
+            </Stacking>
             <Line
               x1={x(index)}
               x2={x(index)}
@@ -171,11 +173,15 @@ export function TrendChart({
           </Svg>
         </View>
       </View>
-      {ticks ? null : (
-        <Text className="font-sans text-xs text-muted">
-          Every value is in the table.
-        </Text>
-      )}
+      <Stacking>
+        {(stacked) =>
+          stacked ? (
+            <Text className="font-sans text-xs text-muted">
+              Every value is in the table.
+            </Text>
+          ) : null
+        }
+      </Stacking>
     </View>
   )
 }

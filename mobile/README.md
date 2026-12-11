@@ -925,6 +925,9 @@ Each piece meets the same bar, so a screen built from them does too:
 - Every control is at least 44 points and tells VoiceOver its role and label; icons beside words are hidden from it.
 - Nothing is said by colour alone: a Sport shows its name, a Zone its number, and an error an icon and words.
 - Text grows with the phone's text size and wraps rather than being cut off; rows of tiles give way to fewer columns, as `src/ui/layout.ts` decides.
+- A part that stacks at the accessibility text sizes is laid out inside `Stacking`, from `src/ui/stacking.tsx`, which says whether it stacks and starts it afresh when the text size crosses into or out of those sizes with the app open.
+  React Native keeps each part's flex basis from the layout before, so without that a stacked part brought back into a row keeps its height as its width, until the screen opens again.
+  Lint refuses importing `stacks` from `src/ui/layout.ts` anywhere but `Stacking` and its spec.
 - An `Icon` grows with the text too, up to twice its size, and given the role of the text beside it, or its line height in points for text set in another size, centres on that text's first line however far it wraps.
 - A name such as Intervals.icu stays on one line in `Text` and `Button`, where at the largest text sizes iOS could otherwise break it at the dot or cut it mid-word.
 - Motion is short and has a reason, as [How the app feels](#how-the-app-feels) describes, and all of it stops under Reduce Motion.

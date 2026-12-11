@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Pressable, useWindowDimensions, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
@@ -8,7 +8,7 @@ import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { Button } from '@/ui/button'
 import { CheckList } from '@/ui/check-list'
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { ListRow } from '@/ui/list-row'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { Stat, StatGrid } from '@/ui/stat'
@@ -62,36 +62,39 @@ export function HomeRaceWeek({ today }: { readonly today: string }) {
 
 /** A split or an hour's cap, read by VoiceOver as one line in order. */
 function PacingTable({ table }: { readonly table: PacingView['table'] }) {
-  const stacked = stacks(useWindowDimensions().fontScale)
   if (table === undefined) return null
   return (
-    <View testID="race-pacing-table">
-      <Text variant="label" accessibilityRole="header" className="pb-2">
-        {table.label}
-      </Text>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="flex-row justify-between border-b border-border pb-1.5"
-      >
-        <Text variant="caption">{table.columns[0]}</Text>
-        <Text variant="caption">{table.columns[1]}</Text>
-      </View>
-      {table.rows.map((row) => (
-        <View
-          key={row.key}
-          accessible
-          accessibilityLabel={row.spoken}
-          className={`gap-x-3 gap-y-1 border-b border-border py-3 ${stacked ? '' : 'flex-row items-center'}`}
-        >
-          <Text className="flex-1 font-medium">{row.label}</Text>
-          <Text className="font-semibold tabular-nums">{row.value}</Text>
-          {row.zone === null ? null : (
-            <ZoneChip shade={row.zone} badge={`Z${row.zone}`} />
-          )}
+    <Stacking>
+      {(stacked) => (
+        <View testID="race-pacing-table">
+          <Text variant="label" accessibilityRole="header" className="pb-2">
+            {table.label}
+          </Text>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="flex-row justify-between border-b border-border pb-1.5"
+          >
+            <Text variant="caption">{table.columns[0]}</Text>
+            <Text variant="caption">{table.columns[1]}</Text>
+          </View>
+          {table.rows.map((row) => (
+            <View
+              key={row.key}
+              accessible
+              accessibilityLabel={row.spoken}
+              className={`gap-x-3 gap-y-1 border-b border-border py-3 ${stacked ? '' : 'flex-row items-center'}`}
+            >
+              <Text className="flex-1 font-medium">{row.label}</Text>
+              <Text className="font-semibold tabular-nums">{row.value}</Text>
+              {row.zone === null ? null : (
+                <ZoneChip shade={row.zone} badge={`Z${row.zone}`} />
+              )}
+            </View>
+          ))}
         </View>
-      ))}
-    </View>
+      )}
+    </Stacking>
   )
 }
 

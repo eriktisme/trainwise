@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
@@ -14,7 +14,7 @@ import type { EvidenceLine } from '@/thresholds/proposal-view'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState } from '@/ui/states'
@@ -197,42 +197,45 @@ function Evidence({
   readonly line: EvidenceLine
   readonly mark: number
 }) {
-  // At the accessibility sizes the name, value and day each take a line, so none breaks mid-word.
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
-    <View
-      testID="threshold-evidence"
-      accessible
-      accessibilityLabel={line.spoken}
-      className="gap-1.5 border-b border-border py-2.5"
-    >
-      <View className={stacked ? 'gap-1' : 'flex-row items-baseline gap-2'}>
-        <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
-          {line.title}
-        </Text>
-        <Text className="font-semibold tabular-nums">{line.value}</Text>
-      </View>
-      {stacked && line.day !== '' ? (
-        <Text variant="caption">{line.day}</Text>
-      ) : null}
-      <View className="flex-row items-center gap-2">
-        {stacked || line.day === '' ? null : (
-          <Text variant="caption" className="w-20">
-            {line.day}
-          </Text>
-        )}
-        <View className="h-2 flex-1 justify-center rounded-full bg-border">
-          <View
-            className="h-2 rounded-full bg-foreground"
-            style={{ width: `${Math.round(line.share * 100)}%` }}
-          />
-          <View
-            className="absolute h-3.5 w-0.5 bg-muted"
-            style={{ left: `${Math.round(mark * 100)}%` }}
-          />
+    // At the accessibility sizes the name, value and day each take a line, so none breaks mid-word.
+    <Stacking>
+      {(stacked) => (
+        <View
+          testID="threshold-evidence"
+          accessible
+          accessibilityLabel={line.spoken}
+          className="gap-1.5 border-b border-border py-2.5"
+        >
+          <View className={stacked ? 'gap-1' : 'flex-row items-baseline gap-2'}>
+            <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
+              {line.title}
+            </Text>
+            <Text className="font-semibold tabular-nums">{line.value}</Text>
+          </View>
+          {stacked && line.day !== '' ? (
+            <Text variant="caption">{line.day}</Text>
+          ) : null}
+          <View className="flex-row items-center gap-2">
+            {stacked || line.day === '' ? null : (
+              <Text variant="caption" className="w-20">
+                {line.day}
+              </Text>
+            )}
+            <View className="h-2 flex-1 justify-center rounded-full bg-border">
+              <View
+                className="h-2 rounded-full bg-foreground"
+                style={{ width: `${Math.round(line.share * 100)}%` }}
+              />
+              <View
+                className="absolute h-3.5 w-0.5 bg-muted"
+                style={{ left: `${Math.round(mark * 100)}%` }}
+              />
+            </View>
+          </View>
         </View>
-      </View>
-    </View>
+      )}
+    </Stacking>
   )
 }
 

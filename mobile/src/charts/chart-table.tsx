@@ -1,6 +1,6 @@
-import { Text, useWindowDimensions, View } from 'react-native'
+import { Text, View } from 'react-native'
 
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 
 export interface TableRow {
   /** The row's name, such as the week or the day. */
@@ -15,19 +15,28 @@ export interface TableRow {
  * column's name with its value. At the accessibility text sizes a row stacks
  * into a list, so no column is squeezed to a letter.
  */
-export function ChartTable({
-  columns,
-  rows,
-  testID,
-}: {
+export function ChartTable(props: ChartTableProps) {
+  return (
+    <Stacking>
+      {(stacked) => <ChartTableContent {...props} stacked={stacked} />}
+    </Stacking>
+  )
+}
+
+interface ChartTableProps {
   /** The heading of the first column, then one for each value. */
   readonly columns: readonly string[]
   readonly rows: readonly TableRow[]
   readonly testID?: string
-}) {
-  const { fontScale } = useWindowDimensions()
+}
+
+function ChartTableContent({
+  columns,
+  rows,
+  testID,
+  stacked,
+}: ChartTableProps & { readonly stacked: boolean }) {
   const [first, ...rest] = columns
-  const stacked = stacks(fontScale)
   return (
     <View testID={testID}>
       {stacked ? null : (

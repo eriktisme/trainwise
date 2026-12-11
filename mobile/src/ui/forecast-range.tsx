@@ -1,4 +1,4 @@
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import Svg, {
   Circle,
   Line,
@@ -9,7 +9,7 @@ import Svg, {
 
 import { useChartColors } from '@/charts/colors'
 import type { Axis } from '@/forecast/describe'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
 export interface RangeRow {
@@ -45,25 +45,30 @@ const ARROW = 6
  * above it, or as an arrow at the edge when it is off the axis. VoiceOver
  * reads `label`, which says every range and Target in words.
  */
-export function ForecastRange({
-  rows,
-  marks,
-  axis,
-  sport,
-  label,
-  testID,
-}: {
+export function ForecastRange(props: ForecastRangeProps) {
+  // At the accessibility text sizes the 10-point text cannot grow, so the ranges and Targets follow in words.
+  return <Stacking>{(words) => <Ranges {...props} words={words} />}</Stacking>
+}
+
+interface ForecastRangeProps {
   readonly rows: readonly RangeRow[]
   readonly marks: readonly RangeMark[]
   readonly axis: Axis
   readonly sport: 'running' | 'cycling'
   readonly label: string
   readonly testID?: string
-}) {
+}
+
+function Ranges({
+  rows,
+  marks,
+  axis,
+  sport,
+  label,
+  testID,
+  words,
+}: ForecastRangeProps & { readonly words: boolean }) {
   const colors = useChartColors()
-  const { fontScale } = useWindowDimensions()
-  // At the accessibility text sizes the 10-point text cannot grow, so the ranges and Targets follow in words.
-  const words = stacks(fontScale)
   const { lo, hi, ticks } = axis
   const top = EDGE + MARK_LINE * marks.length
   const height = top + ROW * rows.length + (words ? 4 : AXIS)

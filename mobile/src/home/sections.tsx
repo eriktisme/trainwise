@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Text as NativeText, useWindowDimensions, View } from 'react-native'
+import { Text as NativeText, View } from 'react-native'
 
 import type { ActivityFacts } from '@/activities/detail'
 import { weeklyHours } from '@/analytics/hours'
@@ -18,7 +18,7 @@ import { formatDuration, formatRecentDay } from '@/format/format'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Icon } from '@/ui/icon'
-import { stacks } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
 import { Stat, StatGrid } from '@/ui/stat'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -44,7 +44,6 @@ export function LastActivity({
   readonly today: Date
 }) {
   const note = lastActivityNote(activity, all, today)
-  const stacked = stacks(useWindowDimensions().fontScale)
   return (
     <Card>
       <View testID="last-activity" className="gap-3">
@@ -57,24 +56,28 @@ export function LastActivity({
         >
           {activity.name}
         </NativeText>
-        <View className="flex-row flex-wrap gap-x-2 gap-y-3">
-          {lastActivityStats(activity).map(({ label, value }) => (
-            <View
-              key={label}
-              accessible
-              accessibilityLabel={`${label}, ${value}`}
-              // At the largest sizes each number gets the width, so none breaks mid-number.
-              className={`gap-0.5 ${stacked ? 'w-full' : 'min-w-24 flex-1'}`}
-            >
-              <NativeText className="font-sans text-xl font-semibold text-foreground">
-                {value}
-              </NativeText>
-              <NativeText className="font-sans text-xs text-muted">
-                {label}
-              </NativeText>
+        <Stacking>
+          {(stacked) => (
+            <View className="flex-row flex-wrap gap-x-2 gap-y-3">
+              {lastActivityStats(activity).map(({ label, value }) => (
+                <View
+                  key={label}
+                  accessible
+                  accessibilityLabel={`${label}, ${value}`}
+                  // At the largest sizes each number gets the width, so none breaks mid-number.
+                  className={`gap-0.5 ${stacked ? 'w-full' : 'min-w-24 flex-1'}`}
+                >
+                  <NativeText className="font-sans text-xl font-semibold text-foreground">
+                    {value}
+                  </NativeText>
+                  <NativeText className="font-sans text-xs text-muted">
+                    {label}
+                  </NativeText>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
+          )}
+        </Stacking>
         {note === undefined ? null : <Text variant="caption">{note}</Text>}
         <Button
           testID="see-last-activity"

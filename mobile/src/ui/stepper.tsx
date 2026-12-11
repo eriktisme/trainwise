@@ -1,6 +1,6 @@
-import { Pressable, useWindowDimensions, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 
-import { stacks } from './layout'
+import { Stacking } from './stacking'
 import { Text } from './text'
 
 interface StepperProps {
@@ -35,46 +35,51 @@ export function Stepper({
   canIncrease,
   testID,
 }: StepperProps) {
-  const { fontScale } = useWindowDimensions()
   return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{ text: value }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (nativeEvent.actionName === 'increment' && canIncrease) onIncrease()
-        if (nativeEvent.actionName === 'decrement' && canDecrease) onDecrease()
-      }}
-      className={`gap-3 ${stacks(fontScale) ? '' : 'flex-row items-center'}`}
-    >
-      <Text className="flex-1 font-medium">{label}</Text>
-      <View className="flex-row items-center gap-3">
-        <Pressable
-          testID={testID === undefined ? undefined : `${testID}-less`}
-          onPress={onDecrease}
-          disabled={!canDecrease}
-          className={`${STEP_BUTTON} ${canDecrease ? '' : 'opacity-40'}`}
+    <Stacking>
+      {(stacked) => (
+        <View
+          testID={testID}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={label}
+          accessibilityValue={{ text: value }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={({ nativeEvent }) => {
+            if (nativeEvent.actionName === 'increment' && canIncrease)
+              onIncrease()
+            if (nativeEvent.actionName === 'decrement' && canDecrease)
+              onDecrease()
+          }}
+          className={`gap-3 ${stacked ? '' : 'flex-row items-center'}`}
         >
-          <Text className={STEP_GLYPH}>−</Text>
-        </Pressable>
-        <Text
-          testID={testID === undefined ? undefined : `${testID}-value`}
-          className="min-w-16 text-center text-2xl font-semibold"
-        >
-          {value}
-        </Text>
-        <Pressable
-          testID={testID === undefined ? undefined : `${testID}-more`}
-          onPress={onIncrease}
-          disabled={!canIncrease}
-          className={`${STEP_BUTTON} ${canIncrease ? '' : 'opacity-40'}`}
-        >
-          <Text className={STEP_GLYPH}>+</Text>
-        </Pressable>
-      </View>
-    </View>
+          <Text className="flex-1 font-medium">{label}</Text>
+          <View className="flex-row items-center gap-3">
+            <Pressable
+              testID={testID === undefined ? undefined : `${testID}-less`}
+              onPress={onDecrease}
+              disabled={!canDecrease}
+              className={`${STEP_BUTTON} ${canDecrease ? '' : 'opacity-40'}`}
+            >
+              <Text className={STEP_GLYPH}>−</Text>
+            </Pressable>
+            <Text
+              testID={testID === undefined ? undefined : `${testID}-value`}
+              className="min-w-16 text-center text-2xl font-semibold"
+            >
+              {value}
+            </Text>
+            <Pressable
+              testID={testID === undefined ? undefined : `${testID}-more`}
+              onPress={onIncrease}
+              disabled={!canIncrease}
+              className={`${STEP_BUTTON} ${canIncrease ? '' : 'opacity-40'}`}
+            >
+              <Text className={STEP_GLYPH}>+</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </Stacking>
   )
 }
