@@ -22,14 +22,24 @@ The app is at Stage 2 of the build plan, which turns on the Home, Plan and Analy
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the account and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone.
 - **What was done**, imported from Intervals.icu and Hevy and matched to the planned Workouts, with planned and done side by side.
+- **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
-- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, a missed Workout, a change the athlete asked for, or a new threshold.
+- **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
+- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
+- **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, on Home, Analytics, the Goal Events and its own screen.
+- **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
+- **Notifications** the phone posts itself after an update: one for each Proposal and each Activity Question, and a daily reminder of the day's Workout.
+- **Coach Settings**, where the athlete chooses which Notifications they get, the reminder's time, quiet hours, and what the Coach may do on its own.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
+
+The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
+Readiness shows on the phone at Stage 4.
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 Its tab in the app turns on at Stage 3, once it passes its scores against the made-up athletes (`pnpm --filter backend coach:eval`).
+Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.
 
-Not built yet: Apple Health and Health Connect, notifications, Live Activities, and connecting a watch directly rather than through Intervals.icu.
+Not built yet: the Check-in screen on the phone, notifications sent from the server rather than posted by the phone, Apple Health and Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.
 TrainWise serves individual people: each person owns their own data, and there are no organizations.
 
@@ -78,21 +88,21 @@ A person deploys the backend by starting the Deploy workflow on GitHub; [`backen
 
 ## How it is laid out
 
-| Path                         | What it holds                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| `PRODUCT.md`                 | The product brief                                                                       |
-| `GLOSSARY.md`                | The meaning of each word in TrainWise's own language                                    |
-| `mobile/`                    | The Expo app, with its Maestro flows in `mobile/maestro/`                               |
-| `backend/domain/contexts/`   | The bounded contexts: athletes, coaching, planning, providers, sync and training        |
-| `backend/domain/engine/`     | The Training Engine, which builds and adjusts Season Plans                              |
-| `backend/domain/simulation/` | Made-up athletes with a realistic season, so nothing is built or tested on real data    |
-| `backend/domain/`            | Also the database, erasure, the outbox and logging                                      |
-| `backend/workers/`           | The API and jobs Workers                                                                |
-| `backend/tests/`             | The end-to-end scenarios, a fake Intervals.icu, Hevy and Claude, and the Coach's scores |
-| `backend/alchemy.run.ts`     | The cloud set-up                                                                        |
-| `packages/config/`           | Shared TypeScript and Vitest settings, and the repository's checks                      |
-| `packages/contracts/`        | The request and response shapes the app and the API share                               |
-| `.github/workflows/`         | CI on every pull request, and the Deploy workflow a person starts                       |
-| `.claude/skills/`            | How agents working here design screens, write docs and name things                      |
+| Path                         | What it holds                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `PRODUCT.md`                 | The product brief                                                                          |
+| `GLOSSARY.md`                | The meaning of each word in TrainWise's own language                                       |
+| `mobile/`                    | The Expo app, with its Maestro flows in `mobile/maestro/`                                  |
+| `backend/domain/contexts/`   | The bounded contexts: athletes, coaching, planning, providers, sync, training and wellness |
+| `backend/domain/engine/`     | The Training Engine, which builds and adjusts Season Plans                                 |
+| `backend/domain/simulation/` | Made-up athletes with a realistic season, so nothing is built or tested on real data       |
+| `backend/domain/`            | Also the database, erasure, the outbox and logging                                         |
+| `backend/workers/`           | The API and jobs Workers                                                                   |
+| `backend/tests/`             | The end-to-end scenarios, a fake Intervals.icu, Hevy and Claude, and the Coach's scores    |
+| `backend/alchemy.run.ts`     | The cloud set-up                                                                           |
+| `packages/config/`           | Shared TypeScript and Vitest settings, and the repository's checks                         |
+| `packages/contracts/`        | The request and response shapes the app and the API share                                  |
+| `.github/workflows/`         | CI on every pull request, and the Deploy workflow a person starts                          |
+| `.claude/skills/`            | How agents working here design screens, write docs and name things                         |
 
 The owner also keeps private notes, such as their personal goals and the build plan, in a `.private/` folder that git ignores, so it is not in this repository.
