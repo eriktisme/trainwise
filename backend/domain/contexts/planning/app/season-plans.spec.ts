@@ -22,7 +22,10 @@ const NOW = new Date('2027-01-04T09:00:00Z')
 const inputOn = (
   startsOn: string,
   hoursPerWeek = 6,
-  goalEvents: readonly GoalEvent[] = []
+  goalEvents: readonly GoalEvent[] = [],
+  recentActivities: PlanInput['recentActivities'] = [
+    { on: '2026-12-29', sport: 'running', trainingLoad: 60 },
+  ]
 ): PlanInput => ({
   startsOn,
   goalEvents,
@@ -37,7 +40,7 @@ const inputOn = (
   },
   interruptions: [],
   thresholds: [],
-  recentActivities: [{ on: '2026-12-29', sport: 'running', trainingLoad: 60 }],
+  recentActivities,
 })
 
 const EMPTY = { engineVersion: '', startsOn: '', phases: [], tradeOffs: [] }
@@ -47,6 +50,7 @@ const inMemory = () => {
   const approved: string[] = []
   let hours: number | null = 6
   let goalEvents: readonly GoalEvent[] = []
+  let activities: PlanInput['recentActivities'] | undefined
   let clock = NOW.getTime()
   const current = () =>
     versions.find((each) => each.id === approved.at(-1)) ?? null
@@ -75,7 +79,7 @@ const inMemory = () => {
       },
     },
     inputFor: async (startsOn) =>
-      hours === null ? null : inputOn(startsOn, hours, goalEvents),
+      hours === null ? null : inputOn(startsOn, hours, goalEvents, activities),
     now: () => new Date((clock += 1000)),
     // Tuesday, the day after the Drafts' first, which the first Season Plan runs on.
     today: async () => '2027-01-05',
@@ -99,8 +103,12 @@ const inMemory = () => {
     setGoalEvents: (to: readonly GoalEvent[]) => {
       goalEvents = to
     },
-    /** A change made now, as the message announcing it records it. */
-    changeNow: () => new Date((clock += 1000)),
+    importActivity: () => {
+      activities = [
+        { on: '2026-12-29', sport: 'running', trainingLoad: 60 },
+        { on: '2027-01-03', sport: 'cycling', trainingLoad: 80 },
+      ]
+    },
     advanceDays: (days: number) => {
       clock += days * 24 * 60 * 60 * 1000
     },
@@ -171,16 +179,16 @@ describe('drafting a Season Plan', () => {
   })
 })
 
-const redraft = (changedAt: Date) => ({ id: uuidv7(), changedAt })
+const redraft = () => ({ id: uuidv7() })
 
 describe('drafting a Season Plan again after a change', () => {
   it('drafts only when the engine would read something new', async () => {
-    const { ports, versions, setHours, changeNow } = inMemory()
+    const { ports, versions, setHours } = inMemory()
     await draftSeasonPlan(ports, draft())
 
-    const same = await redraftSeasonPlan(ports, redraft(changeNow()))
+    const same = await redraftSeasonPlan(ports, redraft())
     setHours(8)
-    const changed = await redraftSeasonPlan(ports, redraft(changeNow()))
+    const changed = await redraftSeasonPlan(ports, redraft())
 
     expect(same).toBe('unchanged')
     expect(changed).toEqual({ status: 'accepted' })
@@ -190,37 +198,47 @@ describe('drafting a Season Plan again after a change', () => {
   })
 
   it('leaves an Athlete without any Version to ask for their first', async () => {
-    const { ports, versions, changeNow } = inMemory()
+    const { ports, versions } = inMemory()
 
-    const answer = await redraftSeasonPlan(ports, redraft(changeNow()))
+    const answer = await redraftSeasonPlan(ports, redraft())
 
     expect(answer).toBe('no season plan yet')
     expect(versions).toEqual([])
   })
 
-  it('leaves a Draft made after the change in place, such as the one the phone asks for right after it', async () => {
-    const { ports, versions, setHours, changeNow } = inMemory()
-    const changedAt = changeNow()
+  it('leaves a Draft holding the change in place, such as the one the phone asks for right after it, though an Activity was imported since', async () => {
+    const { ports, versions, setHours, importActivity } = inMemory()
+    setHours(8)
     const theirs = draft()
     await draftSeasonPlan(ports, theirs)
-    // Something else the engine reads moved on since, such as an Activity imported.
-    setHours(8)
+    importActivity()
 
-    const answer = await redraftSeasonPlan(ports, redraft(changedAt))
+    const answer = await redraftSeasonPlan(ports, redraft())
 
-    expect(answer).toBe('drafted since the change')
+    expect(answer).toBe('unchanged')
     expect(versions.map(({ id }) => id)).toEqual([theirs.id])
   })
 
+  it('drafts nothing for the days passing alone', async () => {
+    const { ports, versions, advanceDays } = inMemory()
+    await draftSeasonPlan(ports, draft())
+    advanceDays(3)
+
+    const answer = await redraftSeasonPlan(ports, redraft())
+
+    expect(answer).toBe('unchanged')
+    expect(versions).toHaveLength(1)
+  })
+
   it("keeps the newest Version's first day while it is still today somewhere, then plans from today in UTC", async () => {
-    const { ports, versions, setHours, changeNow, advanceDays } = inMemory()
+    const { ports, versions, setHours, advanceDays } = inMemory()
     // The Athlete's own today, a day behind UTC's.
     await draftSeasonPlan(ports, draft('2027-01-03'))
     setHours(8)
-    await redraftSeasonPlan(ports, redraft(changeNow()))
+    await redraftSeasonPlan(ports, redraft())
     advanceDays(2)
     setHours(9)
-    await redraftSeasonPlan(ports, redraft(changeNow()))
+    await redraftSeasonPlan(ports, redraft())
 
     expect(versions.map(({ input }) => input.startsOn)).toEqual([
       '2027-01-03',

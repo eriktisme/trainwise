@@ -71,8 +71,9 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   That plan is stored as a Version of its own, `keptIdOf` the Draft's ID, and approved in its place, so the Draft's own plan takes effect from tomorrow; approving the Draft again finds it current and changes nothing.
   It is not what the engine made of its input: it holds the Draft's input and engine version, and `kept_until` names the today up to which its days are the Athlete's, which may come from several earlier Versions.
   A kept day may push its Week past the ceiling the engine set, and the approval is not refused for it, since that load is planned or done already; a later Proposal is checked against this Version, so it may make that Week no heavier.
-  This Version is the newest, so a redraft waiting for a change made since the Draft, such as pain reported meanwhile, would find it and draft nothing; approving drafts again on top of it instead, as approving a Proposal does.
-  Whether the inputs moved is read on the Draft's own first day, so a Draft approved days after it was made is not drafted again for the days passing alone.
+  It holds the Draft's input, so when the inputs moved on since the Draft, such as pain reported meanwhile, the change's own redraft would draft on top of it too.
+  Approving drafts again on top of it at once instead, as approving a Proposal does, so the Athlete does not wait out the redraft's delay.
+  Whether the inputs moved is decided as the jobs Worker decides it, under [Drafts after a change](#drafts-after-a-change), so a Draft approved days after it was made is not drafted again for the days passing alone.
   A kept today with no Activity matched to any of its Workouts can still be eased, until one is matched, in two ways.
   Approving a Draft offers again, against this Version, each [pain](#pain) Proposal of the last seven days the Athlete has not answered, since the one drafted against the replaced Version is stale, and a pain Proposal eases or drops today's Workout.
   A report is never offered again once the Athlete approved or declined any of its Proposals, and each offer's ID names the one before it, so the newest is found by following them.
@@ -95,9 +96,15 @@ So a change waits before it drafts: the jobs Worker relays a `season plan inputs
    A later message that died does not count, since it will never be handled; if it dies after this one was handled, the burst makes no Draft, the dead letter is reported to Sentry, and the next change drafts.
 2. Otherwise it acts as the Athlete, through `asRealAthlete`, so it never drafts for a Synthetic Athlete.
 3. It drafts nothing for an Athlete without any Version, who asks for their first themselves.
-4. It drafts nothing when the newest Version was drafted after the change was recorded, since that Version already holds it.
+4. It drafts nothing when the newest Version was drafted from the inputs as they are now, since that Version already holds the change.
    So when the phone sets the Availability and asks for a Draft at once, as setting up does, the change's own Draft never pushes the Athlete's aside, which approving would then refuse as `newer draft`.
-5. It drafts nothing when the new input would be exactly the newest Version's, from the same engine version, such as a Goal Event changed and changed back within the delay.
+   Nor does a Goal Event changed and changed back within the delay draft anything.
+
+`inputsMoved` in `domain/season-plan.ts` decides step 4, and approving a Draft or a Proposal asks it too.
+Each reads the inputs on the Version's own first day, so the days passing alone never draft.
+It compares them with the Version's input, never when each was written: an approval reads the inputs and stores its Version a moment later, so a change committed in between is older than that Version yet missing from it, and is still drafted.
+It leaves the Activities out of the comparison, since no change announces one and every Draft reads them afresh, so an Activity imported while a change waits never pushes the Athlete's Draft aside.
+It leaves the engine version out too, so a new engine version alone drafts nothing; the next Draft a change makes is drafted by it.
 
 The Draft and the record that the message was handled commit in one transaction, the Athlete's, which takes the relay's role for the record, so a message delivered twice drafts once.
 A Draft made after a change starts on the newest Version's first day while that is still today somewhere, since it was the Athlete's own today; once it is not, it starts on today in UTC, because TrainWise does not know the Athlete's time zone yet.
@@ -139,8 +146,8 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   Drafting it again against the current Version is the drafter's job, since only it knows what to change.
 - **Declining.** `declineProposal` leaves the Season Plan as it is, and the Proposal is no longer offered; approving it afterwards is refused as `proposal declined`, and declining an approved one as `proposal approved`.
 - **After a Proposal.** A Version a Proposal made holds its base's plan with the changes, and its base's input and engine version, so it is not `planSeason(input)` again: it replays as the Version it was drafted against with the Proposal's changes, which the answer that made it names.
-  A Draft waiting when a Proposal is approved could no longer be approved, and a redraft would find the new Version drafted since the change it waits for.
-  So when a Draft waited, or the inputs moved on since the base was drafted, approving drafts the whole plan again on top of the new Version, from the inputs as they are now, so no change the Athlete made is lost.
+  A Draft waiting when a Proposal is approved could no longer be approved, and the change it held may have no redraft still to come.
+  So when a Draft waited, or the inputs moved on since the base was drafted, as [`inputsMoved`](#drafts-after-a-change) decides, approving drafts the whole plan again on top of the new Version, from the inputs as they are now, so no change the Athlete made is lost.
   That Draft makes the whole plan again, without the Proposal's changes.
 - **In the Update.** `proposalsOf` answers the Proposals the Athlete may still approve, oldest first and at most 20: drafted against the current Season Plan, not yet answered, on days not yet begun, and breaking no rule under the inputs as they are now, since any other would only be refused.
   The API also checks each against the contract before sending it, and logs only the ID and where it broke the contract of one it leaves out.

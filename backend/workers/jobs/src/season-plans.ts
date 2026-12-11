@@ -43,7 +43,6 @@ export const deliverSeasonPlanInputsChanged = async (
     async (athlete) => {
       const drafted = await redraftSeasonPlan(athlete, {
         id: messageIdFor(`season-plan-draft:${message.id}`),
-        changedAt: recorded.recordedAt,
       })
       if (!(await recordHandledIn(athlete, message.id)))
         throw new AlreadyHandled()

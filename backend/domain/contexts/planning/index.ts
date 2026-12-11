@@ -216,7 +216,7 @@ const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
 /** Drafts the Season Plan again after something it plans from changed, unless the newest Version already holds the change. */
 export const redraftSeasonPlan = (
   athlete: AthleteScope,
-  draft: { readonly id: string; readonly changedAt: Date }
+  draft: { readonly id: string }
 ): Promise<SeasonPlanAnswer | RedraftSkipped> =>
   seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
