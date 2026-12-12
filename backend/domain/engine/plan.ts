@@ -50,7 +50,7 @@ export type ReasonCode =
   | 'strength-time-off'
   | 'strength-around-goal-event'
   | 'strength-turned-back'
-  | 'strength-day-freed'
+  | 'strength-made-way'
   | 'long-too-short'
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'

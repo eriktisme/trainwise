@@ -414,4 +414,17 @@ describe("a season's scorecard", () => {
       )
     ).toMatchObject([{ day: again.day }])
   })
+
+  it('lets strength stand alone in a Week aiming under one easy session', () => {
+    const run = withWeeks((week) => ({
+      ...week,
+      target: 20,
+      workouts: week.workouts.filter(({ kind }) => kind === 'strength'),
+    }))
+    expect(
+      breaches(run, 'week-not-empty').filter(({ evidence }) =>
+        evidence.includes('holds only strength')
+      )
+    ).toEqual([])
+  })
 })

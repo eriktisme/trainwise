@@ -389,38 +389,83 @@ const spreadOrder = (
 /** The share of the Week's load strength before a long session must keep, as the owner chose. */
 const FALLBACK_LEAST_LOAD_SHARE = 0.95
 
+const count = (week: FilledWeek, kind: Workout['kind']) =>
+  week.workouts.filter((w) => w.kind === kind).length
+
+const hasStrength = (week: FilledWeek) => count(week, 'strength') > 0
+
+const hasEndurance = (week: FilledWeek) =>
+  count(week, 'easy') + count(week, 'long') + count(week, 'hard') > 0
+
+/** What strength may cost a Week: no long or hard session, and at most 5% of its load, or none in a loading Week, whose load sets every later Week's target. */
+const costsNothing = (
+  request: WeekRequest,
+  week: FilledWeek,
+  without: FilledWeek
+): boolean =>
+  count(week, 'long') >= count(without, 'long') &&
+  count(week, 'hard') >= count(without, 'hard') &&
+  week.trainingLoad >=
+    (request.purpose.params.weekKind === 'loading'
+      ? 1
+      : FALLBACK_LEAST_LOAD_SHARE) *
+      without.trainingLoad
+
 /**
- * Strength before a long session only when nothing else lets it in, and only
- * when it costs the Week no long or hard session and at most 5% of its load,
- * or none in a loading Week, whose load sets every later Week's target.
+ * Strength goes on a day the hard-share cap freed only when that costs the Week
+ * nothing, and never takes the only time a Week has for riding or running.
  */
 export const fillWeek = (request: WeekRequest): FilledWeek => {
-  const { noRoom, ...without } = fillLongs(request, false)
+  const week = withStrength(request)
+  if (hasEndurance(week) || !hasStrength(week)) return week
+  // A Week that holds no riding or running even without strength keeps it, as the owner chose: strength alone beats nothing.
+  const without = withStrength({ ...request, strength: null })
+  if (!hasEndurance(without)) return week
+  return {
+    ...without,
+    reasons: [...without.reasons, reason('strength-made-way')],
+  }
+}
+
+/** Placed before the hard-share cap, strength can find no day and see the cap free one; placed after it, it can cost the Week the easy time that day would have held. */
+const withStrength = (request: WeekRequest): FilledWeek => {
+  const before = inOrder(request, false)
+  if (request.strength === null || hasStrength(before)) return before
+  const after = inOrder(request, true)
+  if (!hasStrength(after) || costsNothing(request, after, before)) return after
+  // A day after the cap was there after all, but time off, a race or the trim stays the first cause.
+  return {
+    ...before,
+    reasons: before.reasons.map((each) =>
+      each.code === 'strength-no-room' ? reason('strength-turned-back') : each
+    ),
+  }
+}
+
+/** Strength before a long session only when nothing else lets it in, and only when it costs the Week nothing. */
+const inOrder = (request: WeekRequest, capFirst: boolean): FilledWeek => {
+  const { noRoom, ...without } = fillLongs(request, false, capFirst)
   if (!noRoom) return without
-  const { noRoom: _, ...withFallback } = fillLongs(request, true)
-  const count = (week: FilledWeek, kind: Workout['kind']) =>
-    week.workouts.filter((w) => w.kind === kind).length
-  return count(withFallback, 'long') >= count(without, 'long') &&
-    count(withFallback, 'hard') >= count(without, 'hard') &&
-    withFallback.trainingLoad >=
-      (request.purpose.params.weekKind === 'loading'
-        ? 1
-        : FALLBACK_LEAST_LOAD_SHARE) *
-        without.trainingLoad
-    ? withFallback
-    : without
+  const { noRoom: _, ...withFallback } = fillLongs(request, true, capFirst)
+  return costsNothing(request, withFallback, without) ? withFallback : without
 }
 
 /** A Week whose long sessions turned out too short is filled again without them, so an empty long day keeps no other session away. */
 const fillLongs = (
   request: WeekRequest,
-  fallback: boolean
+  fallback: boolean,
+  capFirst: boolean
 ): FilledWeek & { readonly noRoom: boolean } => {
   let noLong = new Set<EnduranceSport>()
   const tooShort: Reason[] = []
   for (;;) {
     // A long session dropped in pass 1 stays dropped on purpose, even if the refill would give it room, so the loop always ends.
-    const { droppedLong, ...week } = fillWithout(request, noLong, fallback)
+    const { droppedLong, ...week } = fillWithout(
+      request,
+      noLong,
+      fallback,
+      capFirst
+    )
     tooShort.push(...droppedLong)
     if (droppedLong.length === 0) {
       const easyOf = (sport: string | number | undefined) =>
@@ -454,10 +499,11 @@ const fillLongs = (
 const fillWithout = (
   request: WeekRequest,
   noLong: ReadonlySet<EnduranceSport>,
-  fallback: boolean
+  fallback: boolean,
+  capFirst: boolean
 ): FilledWeek & {
   readonly droppedLong: readonly Reason[]
-  /** Strength found no day when it was placed, before the hard-share cap and the trim. */
+  /** Strength found no day when it was placed, before the trim. */
   readonly noRoom: boolean
 } => {
   const { days, shares, anchorSport } = request
@@ -567,70 +613,75 @@ const fillWithout = (
 
   // Strength on a hard day's second session, or else away from the days that matter.
   let noRoom = false
-  const strengthDays: number[] = []
-  // A second session, which only a Scenario asks for, keeps a day between it and the first.
-  const nearStrength = (i: number) =>
-    strengthDays.some((day) => Math.abs(day - i) <= 1)
-  for (
-    let session = 0;
-    request.strength !== null && session < (request.strengthSessions ?? 1);
-    session++
-  ) {
-    const hardDouble = hardDays.find((day) => {
-      const rule = days[day]
-      return (
-        rule !== undefined &&
-        rule.slots >= 2 &&
-        rule.strength &&
-        !nearStrength(day)
-      )
-    })
-    const hardOrEventDays = [
-      ...hardDays,
-      ...days.flatMap((rule, i) => (rule.events.length > 0 ? [i] : [])),
-    ]
-    const keyDays = new Set([...hardOrEventDays, ...longDays.keys()])
-    const easyDayWhere = (dayAfterAllowed: (i: number) => boolean) =>
-      days
-        .map((rule, i) => ({ rule, i }))
-        .filter(
-          ({ rule, i }) =>
-            rule.slots - (usedSlots[i] ?? 0) > 0 &&
-            rule.strength &&
-            !keyDays.has(i) &&
-            !nearStrength(i) &&
-            dayAfterAllowed(i + 1)
+  const placeStrength = (template: TemplateName) => {
+    // Only the hard sessions still in the Week, so after the cap a day it freed counts as free.
+    const hardNow = drafts.flatMap((d) => (d.kind === 'hard' ? [d.day] : []))
+    const strengthDays: number[] = []
+    // A second session, which only a Scenario asks for, keeps a day between it and the first.
+    const nearStrength = (i: number) =>
+      strengthDays.some((day) => Math.abs(day - i) <= 1)
+    for (
+      let session = 0;
+      session < (request.strengthSessions ?? 1);
+      session++
+    ) {
+      const hardDouble = hardNow.find((day) => {
+        const rule = days[day]
+        return (
+          rule !== undefined &&
+          rule.slots >= 2 &&
+          rule.strength &&
+          !nearStrength(day)
         )
-        .toSorted((a, b) => b.rule.slots - a.rule.slots || a.i - b.i)[0]?.i
-    const easyDay = easyDayWhere((next) => !keyDays.has(next))
-    // Rønnestad and Mujika protect the hard sessions; keeping off the day before a long one is only our caution, so it gives way before strength does.
-    const beforeLong =
-      fallback && hardDouble === undefined && easyDay === undefined
-        ? easyDayWhere((next) => !hardOrEventDays.includes(next))
-        : undefined
-    const day = hardDouble ?? easyDay ?? beforeLong
-    if (day === undefined) {
-      noRoom = session === 0
-      break
+      })
+      const hardOrEventDays = [
+        ...hardNow,
+        ...days.flatMap((rule, i) => (rule.events.length > 0 ? [i] : [])),
+      ]
+      const keyDays = new Set([...hardOrEventDays, ...longDays.keys()])
+      const easyDayWhere = (dayAfterAllowed: (i: number) => boolean) =>
+        days
+          .map((rule, i) => ({ rule, i }))
+          .filter(
+            ({ rule, i }) =>
+              rule.slots - (usedSlots[i] ?? 0) > 0 &&
+              rule.strength &&
+              !keyDays.has(i) &&
+              !nearStrength(i) &&
+              dayAfterAllowed(i + 1)
+          )
+          .toSorted((a, b) => b.rule.slots - a.rule.slots || a.i - b.i)[0]?.i
+      const easyDay = easyDayWhere((next) => !keyDays.has(next))
+      // Rønnestad and Mujika protect the hard sessions; keeping off the day before a long one is only our caution, so it gives way before strength does.
+      const beforeLong =
+        fallback && hardDouble === undefined && easyDay === undefined
+          ? easyDayWhere((next) => !hardOrEventDays.includes(next))
+          : undefined
+      const day = hardDouble ?? easyDay ?? beforeLong
+      if (day === undefined) {
+        noRoom = session === 0
+        break
+      }
+      drafts.push({
+        day,
+        kind: 'strength',
+        sport: 'strength',
+        template,
+        minutes: 0,
+        form: NO_FORM,
+        reasons: [
+          hardDouble !== undefined
+            ? reason('strength-on-hard-day')
+            : easyDay !== undefined
+              ? reason('strength-away-from-key-days')
+              : reason('strength-before-long-session'),
+        ],
+      })
+      usedSlots[day] = (usedSlots[day] ?? 0) + 1
+      strengthDays.push(day)
     }
-    drafts.push({
-      day,
-      kind: 'strength',
-      sport: 'strength',
-      template: request.strength,
-      minutes: 0,
-      form: NO_FORM,
-      reasons: [
-        hardDouble !== undefined
-          ? reason('strength-on-hard-day')
-          : easyDay !== undefined
-            ? reason('strength-away-from-key-days')
-            : reason('strength-before-long-session'),
-      ],
-    })
-    usedSlots[day] = (usedSlots[day] ?? 0) + 1
-    strengthDays.push(day)
   }
+  if (!capFirst && request.strength !== null) placeStrength(request.strength)
 
   // Minutes: the hard and strength sessions are set; the rest of the target is easy riding and running.
   const sportMinutesEstimate = Object.fromEntries(
@@ -703,6 +754,7 @@ const fillWithout = (
     draft.reasons.push(
       reason('hard-shortened', { mostShare: HARD_MOST_LOAD_SHARE })
     )
+  if (capFirst && request.strength !== null) placeStrength(request.strength)
   let fixedMinutes = 0
   let fixedLoad = 0
   const hardBySport: Partial<Record<EnduranceSport, number>> = {}
@@ -901,7 +953,18 @@ const fillWithout = (
     request.strength !== null &&
     !drafts.some((d) => d.kind === 'strength')
   ) {
-    const why = whyNoStrength(request.days, drafts, fallback)
+    // A day the trim freed, by taking a long or hard session out, was over the same limit with strength on it.
+    const trimmed =
+      before.load > request.ceiling
+        ? reason('strength-trimmed', { limit: 'load' })
+        : before.minutes > request.mostMinutes
+          ? reason('strength-trimmed', {
+              limit: 'hours',
+              minutes: before.minutes,
+              most: request.mostMinutes,
+            })
+          : null
+    const why = whyNoStrength(request.days, drafts, fallback, trimmed)
     if (why !== null) reasons.push(why)
   }
   // Only the reasons change, so the Workouts stay as filled and trimmed.
@@ -951,7 +1014,8 @@ const fillWithout = (
 const whyNoStrength = (
   days: readonly DayRule[],
   drafts: readonly Draft[],
-  fallback: boolean
+  fallback: boolean,
+  trimmed: Reason | null
 ): Reason | null => {
   if (days.every((rule) => !rule.preferred || rule.off)) return null
   const on = (i: number, ...kinds: Draft['kind'][]) =>
@@ -986,8 +1050,8 @@ const whyNoStrength = (
     could.every((i) => on(i + 1, 'long') && !on(i, 'hard'))
   )
     return reason('strength-turned-back')
-  // The hard-share cap or the trim took a session out after strength found no day; #249 places strength there.
-  if (could.length > 0) return reason('strength-day-freed')
+  // Once strength is placed after the hard-share cap, only the trim frees a day it could have had.
+  if (could.length > 0 && trimmed !== null) return trimmed
   // In the Week the plan starts, the days before it are not the Athlete's to fill.
   const from = days.findIndex((rule) => rule.started)
   return reason(

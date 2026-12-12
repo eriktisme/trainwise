@@ -88,7 +88,7 @@ const RULES: Readonly<Record<RuleName, string>> = {
   'hard-share':
     "hard sessions hold at most 40% of a drafted Week's target load",
   'week-not-empty':
-    'no Week holds only strength, or nothing at all while the athlete could train',
+    'no Week holds only strength when it aims at an easy session or more, or nothing at all while the athlete could train',
   'insights-where-noticed':
     'each Insight is open on exactly the mornings its rule holds, as the season shows it then',
   'insights-once':
@@ -101,6 +101,8 @@ const RAMP_WEEKS = 4
 // Two hours at the endurance band's factor, 0.68.
 const TWO_EASY_HOURS = Math.round(2 * 0.68 ** 2 * 100)
 const HARD_SHARE = 0.4
+// Half an hour at the endurance band's factor, the shortest easy session.
+const ONE_EASY_SESSION = Math.round(0.5 * 0.68 ** 2 * 100)
 
 const loadOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.trainingLoad)
 const minutesOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.minutes)
@@ -777,9 +779,11 @@ const weekNotEmpty = ({ approved }: Replay): Breach[] => {
     for (const phase of plan.phases)
       for (const week of phase.weeks) {
         const { workouts } = week
+        // Aiming under one easy session, strength alone is better than nothing, as the owner chose.
         const strengthOnly =
           workouts.length > 0 &&
-          workouts.every(({ kind }) => kind === 'strength')
+          workouts.every(({ kind }) => kind === 'strength') &&
+          week.target >= ONE_EASY_SESSION
         const empty =
           workouts.length === 0 &&
           phase.kind !== 'recovery' &&
@@ -789,7 +793,7 @@ const weekNotEmpty = ({ approved }: Replay): Breach[] => {
             week: week.startsOn,
             day: null,
             evidence: strengthOnly
-              ? `a ${week.kind} Week of ${week.minutes} minutes holds only strength`
+              ? `a ${week.kind} Week of ${week.minutes} minutes aiming at load ${week.target} holds only strength`
               : `a ${week.kind} Week holds no Workout, though the athlete could train`,
           })
       }
