@@ -478,7 +478,17 @@ const WEEK_WORDS: Readonly<
   'strength-around-goal-event': () =>
     'No strength this week: it is kept off the days around your race.',
   'strength-turned-back': () =>
-    'No strength this week: it could only go the day before a long workout, and there it would cost the week some of its training.',
+    'No strength this week: wherever it could go, it would cost the week some of its training.',
+  'strength-made-way': (_, week) => {
+    const doing = [
+      ...new Set(
+        week.workouts.flatMap(
+          (workout) => OWN_SPORT_WORDS[workout.sport]?.doing ?? []
+        )
+      ),
+    ]
+    return `No strength this week: there is time for only a little training, so it goes to your ${doing.length === 0 ? 'other training' : doing.join(' and ')}.`
+  },
 }
 
 const isWeekReason = (code: string): code is WeekReasonForPhone =>
