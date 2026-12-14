@@ -844,6 +844,7 @@ const answer = async (
       answer: turn.answer,
       judged: expects.judged,
       grounded: groundedNumbers(turn.answer, transcript.given),
+      given: transcript.given,
     })
     budget.spentMicros += judged.costMicros
     graded.push({
