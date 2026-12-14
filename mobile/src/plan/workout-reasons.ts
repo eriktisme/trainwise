@@ -506,6 +506,14 @@ export const weekReasonLines = (
     isWeekReason(code) ? [WEEK_WORDS[code](params, week)] : []
   )
 
+/** Why a what-if's Week holds what it does, from the reasons the API sends with it; it holds no Workouts, so none are looked at. */
+export const scenarioWeekLines = (
+  reasons: readonly PlannedReason[]
+): string[] =>
+  reasons.flatMap(({ code, params }) =>
+    isWeekReason(code) ? [WEEK_WORDS[code](params, { workouts: [] })] : []
+  )
+
 /** Why a Missed Workout that is not hard or long is not made up, the same on the Week and in a Proposal. */
 export const NOT_MADE_UP = 'Not made up: only hard and long sessions are moved.'
 

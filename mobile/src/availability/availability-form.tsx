@@ -29,6 +29,7 @@ import {
   TIMES_OF_DAY,
   WEEKDAYS,
   whyRefused,
+  withMoreHours,
 } from './rules'
 
 const readAvailability = (db: Database): Availability | undefined => {
@@ -74,6 +75,8 @@ interface AvailabilityFormProps {
   readonly onSaved: () => void
   /** Shown under the Save button once saved, such as a `SavedMark`. */
   readonly saved?: ReactNode
+  /** Hours a week to start from on top of what was saved, as a what-if asked for. */
+  readonly moreHours?: number
 }
 
 /**
@@ -97,10 +100,11 @@ function AvailabilityFields({
   saveLabel,
   onSaved,
   saved,
+  moreHours = 0,
 }: AvailabilityFormProps & { readonly held: Availability | undefined }) {
   const db = useDatabase()
   const [draft, edit] = useActionState(editAvailability, {
-    availability: held ?? STARTING_AVAILABILITY,
+    availability: withMoreHours(held ?? STARTING_AVAILABILITY, moreHours),
     tried: false,
   })
   const change = (next: AvailabilityEdit) => startTransition(() => edit(next))

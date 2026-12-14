@@ -27,7 +27,14 @@ const BARS = ['h-1.5', 'h-2.5', 'h-3.5'] as const
 const FILLED: Record<Sure, number> = { low: 1, medium: 2, high: 3 }
 
 /** How sure TrainWise is, as a word with three rising bars, as many filled as it is sure; never colour alone. */
-export function SureChip({ sure }: { readonly sure: Sure }) {
+export function SureChip({
+  sure,
+  words = SURE_WORDS[sure],
+}: {
+  readonly sure: Sure
+  /** In place of the word for `sure`, such as how sure on two plans. */
+  readonly words?: string
+}) {
   return (
     <View
       testID="forecast-sure"
@@ -45,13 +52,13 @@ export function SureChip({ sure }: { readonly sure: Sure }) {
           />
         ))}
       </View>
-      <Text variant="label">{SURE_WORDS[sure]}</Text>
+      <Text variant="label">{words}</Text>
     </View>
   )
 }
 
-// A filled circle with a tick, a half-filled one and an empty one, so the outlook never rests on colour.
-function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
+/** A filled circle with a tick, a half-filled one and an empty one, so the outlook never rests on colour. */
+export function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
   const colors = useChartColors()
   const ink = outlook === 'unlikely' ? colors.muted : colors.foreground
   return (
