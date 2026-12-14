@@ -27,8 +27,12 @@ const call = (...names: string[]) =>
 const coach = ({
   spent = 0,
   hangs,
-}: { spent?: number; hangs?: 'history' | 'finish' } = {}) => {
+}: { spent?: number; hangs?: 'history' | 'finish' | 'drafting' } = {}) => {
   const hang = () => new Promise<never>(() => {})
+  // A draft held until the test lets it finish, as a slow write would be.
+  let drafting = false
+  let draft = () => {}
+  const drafted = new Promise<void>((resolve) => (draft = resolve))
   // What messages answered alongside this one spend meanwhile.
   let elsewhere = 0
   const kept = new Map<
@@ -109,7 +113,11 @@ const coach = ({
         name: 'propose_workout_option',
         description: 'Drafts a Proposal.',
         inputSchema: z.object({}),
-        run: async () => '{"drafted":true,"proposalId":"drafted-proposal"}',
+        run: async () => {
+          drafting = true
+          if (hangs === 'drafting') await drafted
+          return '{"drafted":true,"proposalId":"drafted-proposal"}'
+        },
       }),
       betaZodTool({
         name: 'days',
@@ -162,7 +170,16 @@ const coach = ({
       startedAt: new Date(NOW.getTime() - minutesAgo * 60_000),
       cost: 0,
     })
-  return { ask, requests, nearCap, rejected, failed, inFlight }
+  return {
+    ask,
+    requests,
+    nearCap,
+    rejected,
+    failed,
+    inFlight,
+    draft,
+    drafting: () => drafting,
+  }
 }
 
 const textOf = (events: CoachEvent[]) =>
@@ -425,7 +442,8 @@ describe('asking the Coach', () => {
     const { ask, failed } = coach({ hangs: 'history' })
 
     const asked = ask('Why is Tuesday easy?', 'message')
-    await vi.advanceTimersByTimeAsync(TURN_DEADLINE_MS)
+    for (let minute = 0; minute < 8; minute++)
+      await vi.advanceTimersByTimeAsync(60_000)
 
     expect((await asked).outcome).toBe('failed')
     expect(failed).toHaveBeenCalledWith(
@@ -445,5 +463,20 @@ describe('asking the Coach', () => {
       await vi.advanceTimersByTimeAsync(60_000)
 
     await settled
+  })
+
+  it('remembers a Proposal a tool drafts after the turn was cut off, so a later turn knows of it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask, draft, drafting } = coach({ hangs: 'drafting' })
+
+    const asked = ask(call('propose_workout_option'))
+    await vi.waitFor(() => expect(drafting()).toBe(true))
+    await vi.advanceTimersByTimeAsync(TURN_DEADLINE_MS)
+    draft()
+
+    const { outcome, events, turn } = await asked
+    expect(outcome).toBe('failed')
+    expect(JSON.stringify(turn?.messages)).toContain('drafted-proposal')
+    expect(events.at(-1)).toMatchObject({ type: 'done' })
   })
 })

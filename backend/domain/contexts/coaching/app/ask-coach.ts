@@ -50,8 +50,11 @@ export const CALL_TIMEOUT_MS = 3 * 60_000
 // Well under STALE_MS, so a turn always settles before another request may take it over.
 export const TURN_DEADLINE_MS = 6 * 60_000
 
-// Keeping the turn is one short write, so one that takes this long is stuck.
+// Keeping the turn is a few short writes, so one that takes this long is stuck.
 const FINISH_TIMEOUT_MS = 30_000
+
+// How long a turn cut off waits for a tool already running, such as one drafting a Proposal, so the turn remembers what it did.
+const TOOLS_SETTLE_MS = 10_000
 
 const rejectAfter = (ms: number, error: () => Error) => {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -87,6 +90,10 @@ export const askCoach = async (
     emit(ending(kept.outcome, kept.askedAt))
     return kept.outcome
   }
+  let ended = false
+  const streaming: Emit = (event) => {
+    if (!ended) emit(event)
+  }
   // This request's start, which only it may finish the turn with.
   const run = { id: ask.id, startedAt: now }
   const started =
@@ -120,13 +127,15 @@ export const askCoach = async (
   let streamed = 0
   const question: BetaMessageParam = { role: 'user', content: ask.text }
   const toolCalls: ToolCall[] = []
+  // The tool runs not yet finished, which a turn cut off waits on before it is kept.
+  const running = new Set<Promise<unknown>>()
   let answer = ''
   let outcome: CoachOutcome = 'answered'
   let messages: BetaMessageParam[] = []
   // Elapsed time, on the runtime's own clock.
   const deadline = Date.now() + TURN_DEADLINE_MS
   let timedOut = false
-  // Stops the turn's calls and tool runs at the deadline, wherever it is, a tool that hangs included.
+  // Ends the wait for the turn at the deadline, wherever it is; a tool already running goes on, and is waited on briefly after.
   const stop = new AbortController()
   const turnDeadline = rejectAfter(TURN_DEADLINE_MS, () => {
     timedOut = true
@@ -143,8 +152,8 @@ export const askCoach = async (
         { role: 'system', content: turnNote(await ports.today(), spent) },
       ]
       const tools = ports
-        .tools((proposalId) => emit({ type: 'proposal', proposalId }))
-        .map((tool) => recorded(tool, toolCalls, emit, ports))
+        .tools((proposalId) => streaming({ type: 'proposal', proposalId }))
+        .map((tool) => recorded(tool, toolCalls, running, streaming, ports))
       const runner = ports.claude.beta.messages.toolRunner(
         {
           model: COACH_MODEL,
@@ -197,7 +206,7 @@ export const askCoach = async (
               const text = parted ? `\n\n${event.delta.text}` : event.delta.text
               parted = false
               answer += text
-              emit({ type: 'text', text })
+              streaming({ type: 'text', text })
             }
           }
           message = await stream.finalMessage()
@@ -247,17 +256,29 @@ export const askCoach = async (
         ]
     }
   }
+  const working = work()
+  // Settled however it ends, since the race may leave it running.
+  working.catch(() => {})
+  let broke = false
   try {
-    const working = work()
-    // Settled however it ends, since the race may leave it running.
-    working.catch(() => {})
     await Promise.race([working, turnDeadline.expired])
   } catch (error) {
     ports.failed(timedOut ? new CoachTimedOut(error) : error)
     outcome = 'failed'
+    broke = true
+  } finally {
+    turnDeadline.clear()
+  }
+  const settle = async () => {
+    // Cutting a turn off stops its calls, not a tool already running, so one drafting a Proposal is given a moment to finish and be remembered.
+    if (broke && running.size > 0)
+      await Promise.race([
+        Promise.allSettled(running),
+        new Promise((resolve) => setTimeout(resolve, TOOLS_SETTLE_MS)),
+      ])
     // Anthropic bills what a call used before it broke off.
     const seen = open?.currentMessage
-    if (seen !== undefined)
+    if (broke && seen !== undefined)
       await count({
         model: seen.model,
         usage: {
@@ -268,25 +289,23 @@ export const askCoach = async (
           ),
         },
       }).catch(ports.failed)
-  } finally {
-    turnDeadline.clear()
-  }
-  const finishing = rejectAfter(
-    FINISH_TIMEOUT_MS,
-    () => new Error('Keeping the turn took too long.')
-  )
-  // A request whose turn another took over, after it seemed to have died, leaves it to that one.
-  await Promise.race([
-    finishing.expired,
-    ports.turns.finish(run, {
+    // A request whose turn another took over, after it seemed to have died, leaves it to that one.
+    await ports.turns.finish(run, {
       answer,
       outcome,
       // An unfinished turn keeps only the question, and what it drafted, so the Conversation stays one the API accepts.
       messages:
         outcome === 'answered' ? messages : [unfinished(ask.text, toolCalls)],
       toolCalls,
-    }),
-  ]).finally(finishing.clear)
+    })
+  }
+  const finishing = rejectAfter(
+    FINISH_TIMEOUT_MS,
+    () => new Error('Keeping the turn took too long.')
+  )
+  await Promise.race([finishing.expired, settle()]).finally(finishing.clear)
+  // Nothing a tool still running says reaches the phone after the turn's end.
+  ended = true
   emit(ending(outcome, now))
   return outcome
 }
@@ -351,6 +370,7 @@ export class ToolFailed extends Error {
 const recorded = (
   tool: BetaRunnableTool,
   calls: ToolCall[],
+  running: Set<Promise<unknown>>,
   emit: Emit,
   { failed, rejected }: Pick<CoachPorts, 'failed' | 'rejected'>
 ): BetaRunnableTool => ({
@@ -373,8 +393,10 @@ const recorded = (
       calls.push({ name: tool.name, input, result: why })
       throw new ToolError(why)
     }
+    const run = Promise.resolve(tool.run(args, context))
+    running.add(run)
     try {
-      const result = await tool.run(args, context)
+      const result = await run
       calls.push({ name: tool.name, input, result })
       return result
     } catch (error) {
@@ -382,6 +404,8 @@ const recorded = (
       failed(new ToolFailed(tool.name, error))
       calls.push({ name: tool.name, input, result: 'failed' })
       throw new ToolError('This could not be read just now.')
+    } finally {
+      running.delete(run)
     }
   },
 })
