@@ -182,7 +182,7 @@ const twoEvent: SyntheticAthlete = {
 const novice: SyntheticAthlete = {
   key: 'novice',
   description:
-    'A first half marathon on 3 to 4 hours a week, building to 5 in the last weeks, running easy days too hard',
+    'A first half marathon on 3 to 4 hours a week, running easy days too hard',
   timeZone: 'Europe/London',
   reliability: 0.9,
   body: {
@@ -218,11 +218,7 @@ const novice: SyntheticAthlete = {
     },
   ],
   weekOf: (week, weeks) => {
-    // The last five weeks build towards the half marathon, so Fatigue rises four finished Weeks in a row.
-    const building = Math.max(0, week - (weeks - 6))
-    const hours =
-      clamp(3.2 + 0.6 * (week / Math.max(1, weeks - 1)), 3.2, 3.8) *
-      (1 + 0.08 * building)
+    const hours = clamp(3.2 + 0.6 * (week / Math.max(1, weeks - 1)), 3.2, 3.8)
     return [
       {
         day: 1,
