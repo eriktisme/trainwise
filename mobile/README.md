@@ -790,7 +790,7 @@ Asking anything starts a new Conversation, `trainwise://conversation/<id>`, abov
 - **This month's limit.** After an answer saying the Spend Cap was reached, the composer says the day the Coach answers again, from `pausedUntil`, and never what it costs.
 - **Why today's workout?** With no signal or past the limit, it opens today's Workout, whose Why this workout reads the reasons the plan recorded.
 
-`maestro/coach.yaml` turns the tab on, reads what waits, asks a topic and a follow-up, finds the Conversation under Earlier and opens Something hurts.
+`maestro/coach.yaml` reads what waits, asks a topic and a follow-up, finds the Conversation under Earlier and opens Something hurts.
 
 ## Fitness and Fatigue
 
