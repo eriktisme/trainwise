@@ -3,6 +3,7 @@ import type { ForecastCode } from './forecast'
 import type {
   PhaseReasonCode,
   ProposalReasonCode,
+  Reason,
   TradeOffReasonCode,
   WeekReasonCode,
   WorkoutReasonCode,
@@ -340,6 +341,51 @@ export const WEEK_REASONS = {
     says: 'Trimmed from `from` to `to` minutes to fit the Athlete’s hours',
   },
 } as const satisfies Record<WeekReasonCode, ReasonMeaning>
+
+/*
+ * Whether each Week reason says what the Week holds, judged on its Workouts
+ * as the engine filled them, rather than what it aims for and why, which
+ * comes from the inputs and the Weeks before it.
+ */
+const SAYS_WHAT_IT_HOLDS = {
+  'started-from-history': false,
+  'no-recent-training': false,
+  progression: false,
+  'recovery-week': false,
+  'peak-hold': false,
+  taper: false,
+  'b-event-mini-taper': false,
+  'ramp-capped': false,
+  interruption: false,
+  'restart-capped': false,
+  'rest-already-taken': false,
+  'already-done': false,
+  'hard-sessions-reduced': true,
+  'hard-share-capped': true,
+  'strength-no-room': true,
+  'strength-trimmed': true,
+  'strength-time-off': true,
+  'strength-around-goal-event': true,
+  'strength-turned-back': true,
+  'strength-made-way': true,
+  'long-too-short': true,
+  'no-long-before-b-race': true,
+  'trimmed-to-ceiling': true,
+  'trimmed-to-availability': true,
+} as const satisfies Record<WeekReasonCode, boolean>
+
+/**
+ * The reasons of a Week whose Workouts a change moved, added or removed that
+ * still hold: what it aims for and why. Those saying what it holds go, as
+ * does a code this engine no longer gives, since the engine judged them on
+ * the Workouts and days it filled, which the Week no longer has, and cannot
+ * judge them again from the Week alone.
+ */
+export const weekReasonsAfterChange = (reasons: readonly Reason[]): Reason[] =>
+  reasons.filter(
+    ({ code }) =>
+      (SAYS_WHAT_IT_HOLDS as Partial<Record<string, boolean>>)[code] === false
+  )
 
 /** What each reason a Proposal carries means: why TrainWise drafted it. Readiness's own reasons are in READINESS_REASONS. */
 export const PROPOSAL_REASONS = {
