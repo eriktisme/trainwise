@@ -22,7 +22,9 @@ import {
 } from '@/domain/contexts/planning'
 import {
   activitiesWithMatchesBetween,
+  missedWorkoutsOf,
   trainingLoadsBetween,
+  workoutsDoneBetween,
 } from '@/domain/contexts/training'
 import {
   readinessLoadsWindow,
@@ -30,9 +32,25 @@ import {
 } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { Forecast, Workout } from '@/domain/engine'
-import { dayIn, todayFor } from '@/domain/platform/time-zone'
+import { clockIn, dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import { conditionAt } from '../domain/condition'
+import {
+  activityMeasures,
+  comparisonShown,
+  condition as conditionShown,
+  goalEventShown,
+  metres,
+  minutes,
+  raceClockOf,
+  raceRange,
+  readinessShown,
+  seconds,
+  shownDay,
+  targetTimes,
+  trainingLoad,
+  workoutShown,
+} from '../domain/display'
 import type { AsAthlete } from './postgres'
 
 const DAY_MS = 86_400_000
@@ -72,24 +90,47 @@ const WorkoutId = z
 const json = (value: unknown): string => JSON.stringify(value)
 
 /** One Workout as the Coach reads it, its reasons included, with the ID the app and a Match name it by. */
-const workoutFor = (athleteId: string, { key, workout }: KeyedWorkout) => ({
+const workoutFor = (
+  athleteId: string,
+  { key, workout }: KeyedWorkout,
+  today: string
+) => ({
   id: workoutIdOf(athleteId, key),
-  ...workout,
+  ...workoutShown(workout, today),
 })
 
-const brief = (athleteId: string, keyed: KeyedWorkout) => {
-  const { id, date, sport, kind, reasons } = workoutFor(athleteId, keyed)
+// Done when an Activity carried it out or stood in for it, missed once TrainWise marked it so, and otherwise still planned.
+type Status = 'done' | 'missed' | 'planned'
+
+const brief = (
+  athleteId: string,
+  keyed: KeyedWorkout,
+  today: string,
+  status: Status
+) => {
+  const id = workoutIdOf(athleteId, keyed.key)
   const { workout } = keyed
+  const { date, sport, kind, reasons } = workout
+  const day = shownDay(date, today)
   return workout.kind === 'goal-event'
-    ? { id, date, sport, kind, goalEventId: workout.goalEventId, reasons }
+    ? {
+        id,
+        date: day,
+        sport,
+        kind,
+        goalEventId: workout.goalEventId,
+        status,
+        reasons,
+      }
     : {
         id,
-        date,
+        date: day,
         sport,
         kind,
         template: workout.template,
-        minutes: workout.minutes,
-        trainingLoad: workout.trainingLoad,
+        minutes: minutes(workout.minutes),
+        trainingLoad: trainingLoad(workout.trainingLoad),
+        status,
         reasons,
       }
 }
@@ -106,12 +147,11 @@ const tenths = (n: number) => Math.round(n * 10) / 10
 
 const sumOf = (activities: readonly Measured[]) => ({
   activities: activities.length,
-  trainingLoad: tenths(
-    activities.reduce((sum, each) => sum + (each.trainingLoad ?? 0), 0)
+  trainingLoad: trainingLoad(
+    tenths(activities.reduce((sum, each) => sum + (each.trainingLoad ?? 0), 0))
   ),
-  durationSeconds: activities.reduce(
-    (sum, each) => sum + each.durationSeconds,
-    0
+  duration: seconds(
+    activities.reduce((sum, each) => sum + each.durationSeconds, 0)
   ),
 })
 
@@ -126,10 +166,10 @@ const totalsOf = (activities: readonly Measured[]) => ({
     return {
       sport,
       ...sumOf(ones),
-      distanceMeters:
+      distance:
         distances.length === 0
           ? null
-          : Math.round(distances.reduce((sum, each) => sum + each, 0)),
+          : metres(Math.round(distances.reduce((sum, each) => sum + each, 0))),
     }
   }),
 })
@@ -179,7 +219,7 @@ export const coachTools = (
   betaZodTool({
     name: 'week',
     description:
-      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase, what the Week aims for, and each Workout with its ID and the reasons the Training Engine recorded for it.',
+      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase, what the Week aims for, each Workout with its ID, whether it is done, missed or still planned, and the reasons the Training Engine recorded for it, and the athlete’s Goal Events, which reasons name by ID.',
     inputSchema: z.object({ day: Day.optional() }),
     run: async ({ day }) =>
       json(
@@ -192,34 +232,64 @@ export const coachTools = (
           const keyedOf = new Map(keyed.map((each) => [each.workout, each]))
           for (const phase of current.plan.phases)
             for (const week of phase.weeks)
-              if (inWeek(week.startsOn, asked))
+              if (inWeek(week.startsOn, asked)) {
+                const until = addDays(week.startsOn, 6)
+                const done = await workoutsDoneBetween(
+                  athlete,
+                  week.startsOn,
+                  until
+                )
+                const missed = new Set(
+                  (await missedWorkoutsOf(athlete, week.startsOn)).flatMap(
+                    ({ workoutId, date }) => (date <= until ? [workoutId] : [])
+                  )
+                )
+                const statusOf = (id: string): Status =>
+                  done.has(id) ? 'done' : missed.has(id) ? 'missed' : 'planned'
                 return {
-                  today,
+                  today: shownDay(today, today),
                   phase: {
                     kind: phase.kind,
-                    startsOn: phase.startsOn,
-                    endsOn: phase.endsOn,
+                    startsOn: shownDay(phase.startsOn, today),
+                    endsOn: shownDay(phase.endsOn, today),
                     reasons: phase.reasons,
                   },
                   week: {
-                    startsOn: week.startsOn,
+                    startsOn: shownDay(week.startsOn, today),
                     kind: week.kind,
-                    trainingLoad: week.trainingLoad,
-                    minutes: week.minutes,
+                    trainingLoad: trainingLoad(week.trainingLoad),
+                    minutes: minutes(week.minutes),
                     reasons: week.reasons,
                   },
                   workouts: week.workouts.flatMap((w: Workout) => {
                     const each = keyedOf.get(w)
                     return each === undefined
                       ? []
-                      : [brief(athlete.athleteId, each)]
+                      : [
+                          brief(
+                            athlete.athleteId,
+                            each,
+                            today,
+                            statusOf(workoutIdOf(athlete.athleteId, each.key))
+                          ),
+                        ]
                   }),
                   tradeOffs: current.plan.tradeOffs,
+                  // Reasons name a Goal Event by its ID alone.
+                  goalEvents: (await goalEventsOf(athlete)).map((event) => ({
+                    id: event.id,
+                    name: event.name,
+                    date: shownDay(event.date, today),
+                    sport: event.sport,
+                    priority: event.priority,
+                  })),
                 }
+              }
+          const endsOn = current.plan.phases.at(-1)?.endsOn
           return {
             found: 'outside the season plan',
-            planStartsOn: current.plan.startsOn,
-            planEndsOn: current.plan.phases.at(-1)?.endsOn,
+            planStartsOn: shownDay(current.plan.startsOn, today),
+            planEndsOn: endsOn === undefined ? null : shownDay(endsOn, today),
           }
         })
       ),
@@ -235,7 +305,7 @@ export const coachTools = (
           const found = await findWorkout(athlete, workoutId)
           return found === null
             ? { found: 'no such workout in the approved season plan' }
-            : workoutFor(athlete.athleteId, found.found)
+            : workoutFor(athlete.athleteId, found.found, await todayOf(athlete))
         })
       ),
   }),
@@ -259,6 +329,7 @@ export const coachTools = (
       json(
         await asAthlete(async (athlete) => {
           const zone = await activityZoneOf(athlete)
+          const today = await todayOf(athlete)
           // A day either side, then each kept by its day as Matches count it: the Provider's own, else where the Athlete is.
           const activities = (
             await activitiesWithMatchesBetween(
@@ -266,20 +337,45 @@ export const coachTools = (
               new Date(`${addDays(from, -1)}T00:00:00Z`),
               new Date(`${addDays(until, 2)}T00:00:00Z`)
             )
-          )
-            .filter(({ startedAt, startedOn }) => {
-              const day = startedOn ?? dayIn(startedAt, zone)
-              return from <= day && day <= until
-            })
-            .map(
-              ({
-                athleteId: _athlete,
-                paceByHeartRate: _pace,
-                startedOn: _day,
-                ...each
-              }) => each
-            )
-          return { from, until, activities, totals: totalsOf(activities) }
+          ).filter(({ startedAt, startedOn }) => {
+            const day = startedOn ?? dayIn(startedAt, zone)
+            return from <= day && day <= until
+          })
+          return {
+            from: shownDay(from, today),
+            until: shownDay(until, today),
+            activities: activities.map((each) => ({
+              id: each.id,
+              sport: each.sport,
+              name: each.name,
+              // On the Athlete's own clock, as the app shows it.
+              started: {
+                ...shownDay(dayIn(each.startedAt, zone), today),
+                time: clockIn(each.startedAt, zone),
+              },
+              ...activityMeasures(each),
+              provider: each.provider,
+              deviceName: each.deviceName ?? null,
+              effort: each.effort,
+              match:
+                each.match === null || !('comparison' in each.match)
+                  ? each.match
+                  : {
+                      status: each.match.status,
+                      workoutId: each.match.workoutId,
+                      workoutDate: shownDay(each.match.workoutDate, today),
+                      comparison: comparisonShown(each.match.comparison),
+                    },
+              question:
+                each.question === null
+                  ? null
+                  : {
+                      ...each.question,
+                      expiresOn: shownDay(each.question.expiresOn, today),
+                    },
+            })),
+            totals: totalsOf(activities),
+          }
         })
       ),
   }),
@@ -305,10 +401,14 @@ export const coachTools = (
             timeZone: kept,
             loads,
           })
+          const condition = conditionAt(loads, today, kept ?? 'UTC')
           return {
-            today,
-            condition: conditionAt(loads, today, kept ?? 'UTC'),
-            readiness: stored.readiness,
+            today: shownDay(today, today),
+            condition: condition === null ? null : conditionShown(condition),
+            readiness:
+              stored.readiness === null
+                ? null
+                : readinessShown(stored.readiness, today),
           }
         })
       ),
@@ -316,7 +416,7 @@ export const coachTools = (
   betaZodTool({
     name: 'forecast',
     description:
-      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times in seconds with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it stood at the end of each of the last 12 weeks. Use these numbers; never work out a forecast of your own.',
+      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it stood at the end of each of the last 12 weeks. Use these numbers; never work out a forecast of your own.',
     inputSchema: z.object({
       goalEventId: z
         .uuid()
@@ -334,19 +434,51 @@ export const coachTools = (
               goalEventId === undefined || each.goalEventId === goalEventId
           )
           if (forecasts.length === 0) return { found: 'no forecast yet' }
+          const today = await todayOf(athlete)
           return forecasts.map(
             ({ goalEventId: id, day, forecast, history }) => {
-              const { engineVersion: _engine, ...rest } = forecast
+              const event = events.get(id)
+              const ranges =
+                forecast.kind === 'range'
+                  ? [forecast.today, forecast.onTheDay]
+                  : []
+              // One clock for every time of a Forecast, as the app writes them.
+              const clock = raceClockOf([
+                ...ranges.flatMap((range) => [
+                  range.fastestSeconds,
+                  range.slowestSeconds,
+                ]),
+                ...targetTimes(event?.minimumTarget, event?.stretchTarget),
+              ])
+              const range = (each: Parameters<typeof raceRange>[0] | null) =>
+                each === null ? null : raceRange(each, clock)
               return {
-                goalEvent: events.get(id) ?? { id },
-                workedOutOn: day,
-                ...rest,
+                goalEvent:
+                  event === undefined
+                    ? { id }
+                    : goalEventShown(event, today, clock),
+                workedOutOn: shownDay(day, today),
+                kind: forecast.kind,
+                confidence: forecast.confidence,
+                ...(forecast.kind === 'range'
+                  ? {
+                      today: range(forecast.today),
+                      onTheDay: range(forecast.onTheDay),
+                      targets: forecast.targets.map((each) => ({
+                        which: each.which,
+                        outlook: each.outlook,
+                      })),
+                    }
+                  : {}),
+                factors: forecast.factors,
+                gaps: forecast.gaps,
+                improvements: forecast.improvements,
                 history: history
                   .slice(-HISTORY_WEEKS)
                   .map(({ weekOf, confidence, onTheDay }) => ({
-                    weekOf,
+                    weekOf: shownDay(weekOf, today),
                     confidence,
-                    onTheDay,
+                    onTheDay: range(onTheDay),
                   })),
               }
             }
@@ -361,18 +493,21 @@ export const coachTools = (
     inputSchema: z.object({}),
     run: async () =>
       json(
-        await asAthlete(async (athlete) =>
-          (await proposalsOf(athlete)).map(({ proposal, changes }) => ({
+        await asAthlete(async (athlete) => {
+          const today = await todayOf(athlete)
+          return (await proposalsOf(athlete)).map(({ proposal, changes }) => ({
             id: proposal.id,
             reasons: proposal.reasons,
             changes: changes.map(({ before, after }) => ({
               before:
                 before === null ? null : workoutIdOf(athlete.athleteId, before),
               after:
-                after === null ? null : workoutFor(athlete.athleteId, after),
+                after === null
+                  ? null
+                  : workoutFor(athlete.athleteId, after, today),
             })),
           }))
-        )
+        })
       ),
   }),
   betaZodTool({
@@ -386,16 +521,23 @@ export const coachTools = (
           const options = (await workoutOptionsOf(athlete, now)).find(
             ({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId
           )
+          const today = await todayOf(athlete)
           return (options?.options ?? []).map((option) => ({
             kind: option.kind,
-            date: option.workout.date,
+            date: shownDay(option.workout.date, today),
             swapWith:
               option.swapWith === null
                 ? null
                 : workoutIdOf(athlete.athleteId, option.swapWith),
-            workout: option.workout,
-            week: option.week,
-            breaks: option.violations,
+            workout: workoutShown(option.workout, today),
+            week: {
+              trainingLoad: trainingLoad(option.week.trainingLoad),
+              minutes: minutes(option.week.minutes),
+            },
+            breaks: option.violations.map(({ code, date }) => ({
+              code,
+              date: shownDay(date, today),
+            })),
           }))
         })
       ),

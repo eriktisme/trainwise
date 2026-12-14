@@ -814,7 +814,8 @@ VoiceOver reads each tile as one sentence and skips the sparkline, whose words a
 ## Numbers and dates
 
 A time, distance or pace reads the same on every screen, so an Activity's "1 h 25" on Home is never "1:25" somewhere else.
-Every screen formats through `src/format/format.ts`, and nothing else turns a number or a date into words:
+Every screen formats through `src/format/format.ts`, and nothing else turns a number or a date into words.
+It re-exports [`@repo/contracts`](../packages/contracts/README.md)' `format.ts`, which the Coach's tools write their display words with too:
 
 | What       | Reads as                                                    |
 | ---------- | ----------------------------------------------------------- |
@@ -832,7 +833,7 @@ Every screen formats through `src/format/format.ts`, and nothing else turns a nu
 The units are always metric; a setting for miles waits until an athlete needs one.
 The format is British English on every phone, whatever its region, rather than following the phone's locale.
 Every word in the app is English, and a Dutch decimal comma inside an English sentence, such as "12,4 km in 1 h 25", reads as a mistake.
-The Coach will write numbers into its sentences too, and one fixed format lets its words and the app's agree.
+The Coach quotes these words in its sentences, and one fixed format lets its words and the app's agree.
 It also keeps the specs honest: Node and the phone ship different locale data, so a locale-driven format could pass in Vitest and read differently on a phone.
 Dates and times are shown in the phone's own time zone.
 Every request to the API names that zone, read from expo-localization each time so it follows a trip without a restart, or from `Intl` where that is missing, in its `Time-Zone` header, so TrainWise marks a Workout missed and sends Workouts to the watch by the Athlete's own days, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.

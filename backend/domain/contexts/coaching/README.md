@@ -61,12 +61,14 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 `adapters/tools.ts` gives the Coach eleven tools.
 Each is bound to the one Athlete the request is for, and none takes an Athlete, so no text in a message or an Activity's name can point the Coach at someone else; row-level security holds it too.
 A tool answers JSON, so text an Athlete or a device wrote stays data, and the instructions say so.
+Each measure comes as `{ value, unit, display }` and each day as `{ date, display }`, from `domain/display.ts`: `display` is the app's own words, such as "1 h 25", "4:29–4:37 /km" or "Tuesday 9 December", from [the shared formatter](../../../../packages/contracts/README.md), with plain spaces and a plain minus, so the Coach can quote it exactly and say what the Athlete sees on screen.
+A reason's params stay bare numbers, read by the meanings in the instructions.
 An input a tool cannot take, such as a day not written as YYYY-MM-DD, is answered to the model with what was wrong, so it can ask again, and is kept with the turn and logged by the tool and the paths of what was wrong, never the values, but not reported as a fault.
 A fault in a tool is logged with the tool's name and reported as `ToolFailed`, which names the tool, and the model hears only that it could not read just then, never the error, since its message can hold SQL.
 
 | Tool                     | What it does                                                                                                                                                                                                                                               |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.                                                                                                                                                |
+| `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts, whether each is done, missed or planned, every recorded reason, and the Goal Events reasons name by ID.                        |
 | `workout`                | One Workout in full, with its reasons.                                                                                                                                                                                                                     |
 | `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match, and their totals, so the Coach never adds them up itself; a longer range is refused, not cut.                                           |
 | `condition`              | Fitness, Fatigue and Form at the end of today, each Activity counted on its day as Readiness counts it, as the app works them out, and today's Readiness with each part.                                                                                   |
@@ -163,6 +165,7 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
 - **Answered.** The turn ends `answered`.
 - **The right tools.** It calls at least one tool of each group its situation names.
 - **Only what the tools returned.** Every number in the answer rounds, at the precision it is written, to a number in what the turn was given (the message, the turn's note and each tool's answer) or to a coach's conversion of one, such as minutes to hours or metres to kilometres.
+  A tool's `display`, `likely`, `time` or `name` words ground themselves when the answer quotes them whole.
   The grader knows what each number it was given is from its key, its reason and its unit, such as a `minutes` key, a sleep part's seconds, or `long-capped`'s `most` in minutes.
   Only a share, a param named `share` or `intervals-grow`'s `progress`, may be said as a percent; a share of the usual level, such as `week-load`'s, also as how far above or below usual it is: 0.8 as 80% or 20% below, and 1.07 as 7% above.
   A time is read whole: h:mm:ss within the 1, 5 or 10 seconds it is rounded to, and h:mm within 30 seconds, against a value in seconds or minutes, and m:ss against a pace or a value in seconds or minutes; never against a count, a heart rate, a load or a clock time in a tool's answer, though a time the athlete wrote counts.

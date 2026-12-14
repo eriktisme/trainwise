@@ -189,6 +189,16 @@ describe('grading an answer from the Coach', () => {
     ).toEqual(['only what the tools returned'])
   })
 
+  it('passes the words a tool gave for a measure, whole, and its value in the unit it names', () => {
+    const given =
+      '{"minutes":{"value":85,"unit":"minutes","display":"1 h 25"},"id":"0193a5d0-0000-7000-8000-000000000025"}'
+
+    expect(failed('Thursday is 1 h 25, or 85 minutes.', { given })).toEqual([])
+    expect(failed('Thursday is 1 h 35.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
   it('grounds no time in a clock time a tool gave, but does in the athlete’s own words', () => {
     expect(
       failed('A target of 7:30 per km.', { given: '{"startTime":"07:30"}' })

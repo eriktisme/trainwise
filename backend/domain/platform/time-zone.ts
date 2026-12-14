@@ -25,6 +25,23 @@ export const dayIn = (at: Date, timeZone: string): string => {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
+const clocks = new Map<string, Intl.DateTimeFormat>()
+
+/** The time on the 24-hour clock, as HH:MM, that it is at `at` in `timeZone`. */
+export const clockIn = (at: Date, timeZone: string): string => {
+  let clock = clocks.get(timeZone)
+  if (clock === undefined) {
+    clock = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    clocks.set(timeZone, clock)
+  }
+  return clock.format(at)
+}
+
 /** The time zone as the runtime spells it, so `europe/amsterdam` is `Europe/Amsterdam`, or undefined for anything it does not know as an IANA zone. */
 export const knownTimeZone = (value: string): string | undefined => {
   if (value.length > 64 || !IANA_NAME.test(value)) return undefined
