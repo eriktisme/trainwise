@@ -1,9 +1,15 @@
-import type { PainArea, PainReport, PainSeverity } from '@repo/contracts'
+import type {
+  PainArea,
+  PainReport,
+  PainSeverity,
+  ReportPain,
+} from '@repo/contracts'
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { answerPainDraft } from '@/coach/rows'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -24,8 +30,14 @@ import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
 
-import { AREA_NAMES, painAdvice, SEVERITY_CHOICES } from './advice'
 import {
+  AREA_NAMES,
+  type PainAdvice,
+  painAdvice,
+  SEVERITY_CHOICES,
+} from './advice'
+import {
+  type ComingDays,
   COMING_DAYS_WORDS,
   comingDaysOf,
   NEW_DRAFT,
@@ -65,10 +77,13 @@ type PainEdit =
 export function PainSheet({
   from,
   about,
+  drafted,
 }: {
   readonly from: string
   /** What this report answers: an Activity's question answered "it hurt", or a Check-in's soreness that hurts. */
   readonly about?: PainAbout
+  /** A Pain Report the Coach drafted, whose answers start chosen and whose ID it is sent with, so it is reported once. */
+  readonly drafted?: { readonly turnId: string; readonly draft: ReportPain }
 }) {
   const db = useDatabase()
   const [draft, edit] = useActionState(
@@ -78,7 +93,7 @@ export function PainSheet({
       if (current.sent !== undefined) return current
       const reported = reportedOf(current)
       if (reported === undefined) return { ...current, tried: true }
-      const payload = { id: newId(), ...reported }
+      const payload = { id: drafted?.draft.id ?? newId(), ...reported }
       const earlier = readPainReports(db)
       saveChange(
         db,
@@ -109,12 +124,21 @@ export function PainSheet({
       AccessibilityInfo.announceForAccessibility(
         [advice.title, advice.urgent].filter(Boolean).join('. ')
       )
+      if (drafted !== undefined)
+        answerPainDraft(db, drafted.turnId, payload.id, 'reported')
       if (about !== undefined && 'checkInDay' in about) retellCheckIn(db)
       // The Proposal it drafts arrives with an Update.
       void updateNow(db)
       return { ...current, tried: true, sent }
     },
-    NEW_DRAFT
+    drafted === undefined
+      ? NEW_DRAFT
+      : {
+          ...NEW_DRAFT,
+          area: drafted.draft.area,
+          severity: drafted.draft.severity,
+          changesMovement: drafted.draft.changesMovement,
+        }
   )
   const change = (next: PainEdit) => startTransition(() => edit(next))
 
@@ -134,7 +158,9 @@ export function PainSheet({
           Something hurts
         </Text>
         <Text variant="caption">
-          Three taps. TrainWise asks where and how much, never what it is.
+          {drafted === undefined
+            ? 'Three taps. TrainWise asks where and how much, never what it is.'
+            : 'Filled in from what you told the Coach. Change any answer, then tell TrainWise.'}
         </Text>
       </View>
       <View
@@ -194,12 +220,60 @@ export function PainSheet({
 }
 
 const readOutbox = (db: Database) => db.select().from(outbox).all()
-const readPainReports = (db: Database) => db.select().from(painReports).all()
-const PAIN_REPORT_TABLES = [painReports]
+export const readPainReports = (db: Database) =>
+  db.select().from(painReports).all()
+export const PAIN_REPORT_TABLES = [painReports]
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 const OUTBOX_TABLES = [outbox]
 const done = () => router.back()
 const UPDATE_TABLES = [updateState]
+
+/** Where the Proposal easing the coming days after the Pain Report `painId` stands. */
+export const useComingDays = (painId: string): ComingDays => {
+  const proposals = useLiveQuery(readProposals, PROPOSAL_TABLES)
+  const sending = useLiveQuery(readOutbox, OUTBOX_TABLES)
+  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  return comingDaysOf({
+    painId,
+    proposals,
+    outbox: sending,
+    failure: update?.failure ?? null,
+    hasPlan: current !== undefined,
+  })
+}
+
+/** What to do about the pain, worked out on the phone: stop and see a professional, marked, or how to ease off. */
+export function PainAdviceCard({ advice }: { readonly advice: PainAdvice }) {
+  return (
+    <View
+      testID={advice.stop ? 'pain-stop' : 'pain-ease'}
+      className={`gap-2.5 rounded-2xl p-4 ${advice.stop ? 'bg-caution-soft' : 'bg-surface'}`}
+    >
+      <View className="flex-row items-start gap-2.5">
+        {advice.stop ? (
+          <Icon
+            name="caution"
+            size={20}
+            line="title"
+            colorClassName="accent-caution"
+          />
+        ) : null}
+        <Text variant="title" accessibilityRole="header" className="flex-1">
+          {advice.title}
+        </Text>
+      </View>
+      <Text>{advice.body}</Text>
+      {advice.urgent === undefined ? null : (
+        <Text className="font-semibold">{advice.urgent}</Text>
+      )}
+      <Text>
+        <Text className="font-semibold">Today </Text>
+        {advice.today}
+      </Text>
+    </View>
+  )
+}
 
 function PainAnswer({
   sent,
@@ -209,48 +283,13 @@ function PainAnswer({
   readonly from: string
 }) {
   const still = useReduceMotion()
-  const proposals = useLiveQuery(readProposals, PROPOSAL_TABLES)
-  const sending = useLiveQuery(readOutbox, OUTBOX_TABLES)
-  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
-  const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const reports = useLiveQuery(readPainReports, PAIN_REPORT_TABLES)
   const advice = painAdvice(sent, reports)
-  const coming = comingDaysOf({
-    painId: sent.id,
-    proposals,
-    outbox: sending,
-    failure: update?.failure ?? null,
-    hasPlan: current !== undefined,
-  })
+  const coming = useComingDays(sent.id)
   return (
     <Animated.View testID="pain-answer" style={fadeIn(still)} className="gap-5">
       <Text variant="caption">{advice.told}</Text>
-      <View
-        testID={advice.stop ? 'pain-stop' : 'pain-ease'}
-        className={`gap-2.5 rounded-2xl p-4 ${advice.stop ? 'bg-caution-soft' : 'bg-surface'}`}
-      >
-        <View className="flex-row items-start gap-2.5">
-          {advice.stop ? (
-            <Icon
-              name="caution"
-              size={20}
-              line="title"
-              colorClassName="accent-caution"
-            />
-          ) : null}
-          <Text variant="title" accessibilityRole="header" className="flex-1">
-            {advice.title}
-          </Text>
-        </View>
-        <Text>{advice.body}</Text>
-        {advice.urgent === undefined ? null : (
-          <Text className="font-semibold">{advice.urgent}</Text>
-        )}
-        <Text>
-          <Text className="font-semibold">Today </Text>
-          {advice.today}
-        </Text>
-      </View>
+      <PainAdviceCard advice={advice} />
       <View className="gap-2">
         <Text variant="heading" accessibilityRole="header">
           Your coming days

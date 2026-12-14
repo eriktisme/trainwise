@@ -803,6 +803,7 @@ describe('Conversations with the Coach on the phone', () => {
       outcome: 'answered' as const,
       tools: ['propose_workout_option'],
       proposalIds: ['0193a1b2-0000-7000-8000-0000000000b1'],
+      painDrafts: [],
     }
     const { fetchPage } = api({
       ok: true,
@@ -812,7 +813,7 @@ describe('Conversations with the Coach on the phone', () => {
     await runUpdate({ db, fetchPage, now })
 
     expect(readConversation(db, asked.conversationId)).toEqual([
-      { ...settled, askedAt: asked.askedAt, resumesOn: null },
+      { ...settled, askedAt: asked.askedAt, resumesOn: null, painAnswers: {} },
     ])
   })
 })

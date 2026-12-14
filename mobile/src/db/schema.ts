@@ -36,6 +36,7 @@ import type {
   Weekday,
   Zone,
   ZoneChange,
+  ReportPain,
 } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 
@@ -54,6 +55,9 @@ import {
  * How a turn with the Coach ended, as the phone keeps it: a `CoachOutcome`,
  * or why the phone has no answer, each of which Try again can mend.
  */
+/** How the Athlete answered a Pain Report the Coach drafted, on this phone. */
+export type PainDraftAnswer = 'reported' | 'declined'
+
 export type CoachTurnOutcome =
   | CoachOutcome
   /** The phone lost the answer, such as with no signal, or the app closed while it streamed. */
@@ -581,6 +585,16 @@ export const coachTurns = sqliteTable(
     proposalIds: text('proposal_ids', { mode: 'json' })
       .$type<string[]>()
       .notNull(),
+    /** The Pain Reports the Coach drafted, kept only once the Athlete confirms one with `reportPain` and its ID. */
+    painDrafts: text('pain_drafts', { mode: 'json' })
+      .$type<ReportPain[]>()
+      .notNull()
+      .default([]),
+    /** How the Athlete answered each draft on this phone, by its ID; only the phone writes it. */
+    painAnswers: text('pain_answers', { mode: 'json' })
+      .$type<Record<string, PainDraftAnswer>>()
+      .notNull()
+      .default({}),
     /** For `over cap`, the day the Coach answers again, YYYY-MM-DD; only the stream says it. */
     resumesOn: text('resumes_on'),
   },

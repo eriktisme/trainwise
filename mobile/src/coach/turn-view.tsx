@@ -18,6 +18,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { type CoachTurnOutcome, updateState } from '@/db/schema'
 import { formatLongDay } from '@/format/format'
 
+import { PainDrafts } from './pain-draft-card'
 import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
 
 const readUpdatedAt = (db: Database) =>
@@ -239,6 +240,7 @@ export function TurnView({
         </View>
       ) : null}
       {turn.answer === '' ? null : <Answer text={turn.answer} />}
+      <PainDrafts turn={turn} />
       <Drafted turn={turn} />
       <Ending turn={turn} onRetry={onRetry} />
     </Animated.View>

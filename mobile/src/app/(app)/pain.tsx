@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities } from '@/db/schema'
+import { activities, coachTurns } from '@/db/schema'
 import { formatWeekday } from '@/format/format'
 import { type PainAbout, PainSheet } from '@/pain/pain-sheet'
 import { CHECK_IN_TABLES, readCheckIn } from '@/readiness/check-in'
@@ -46,18 +46,43 @@ const aboutOf = (
 
 const readCheckInDay = (db: Database) => readCheckIn(db)?.day
 
+const TURN_TABLES = [coachTurns]
+// One reader for each turn, made once outside render, as useLiveQuery asks.
+const turnReaders = new Map<string, (db: Database) => TurnDrafts | undefined>()
+type TurnDrafts = Pick<typeof coachTurns.$inferSelect, 'painDrafts'>
+const turnReaderOf = (id: string) => {
+  const known = turnReaders.get(id)
+  if (known !== undefined) return known
+  const read = (db: Database) =>
+    db
+      .select({ painDrafts: coachTurns.painDrafts })
+      .from(coachTurns)
+      .where(eq(coachTurns.id, id))
+      .get()
+  turnReaders.set(id, read)
+  return read
+}
+
 /** Something hurts, a sheet over Home, a Workout, an Activity whose question was answered "it hurt", or a Check-in whose soreness hurts. */
 export default function PainScreen() {
   const { height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
-  const { from, activity, checkIn } = useLocalSearchParams<{
+  const { from, activity, checkIn, turn, draft } = useLocalSearchParams<{
     /** The screen it was opened over, such as Home, for the link back from a Proposal. */
     from?: string
     /** The Activity whose question this answers. */
     activity?: string
     /** The day of the Check-in whose soreness this answers. */
     checkIn?: string
+    /** The Coach turn, and the ID of the Pain Report it drafted, whose answers this starts from. */
+    turn?: string
+    draft?: string
   }>()
+  const drafts = useLiveQuery(
+    turn === undefined ? nothing : turnReaderOf(turn),
+    TURN_TABLES
+  )
+  const drafted = drafts?.painDrafts.find(({ id }) => id === draft)
   const words = useLiveQuery(
     activity === undefined ? nothing : readerOf(activity),
     TABLES
@@ -73,6 +98,11 @@ export default function PainScreen() {
       <PainSheet
         from={from ?? 'Home'}
         about={aboutOf(activity, words, checkIn, checkInDay)}
+        drafted={
+          turn === undefined || drafted === undefined
+            ? undefined
+            : { turnId: turn, draft: drafted }
+        }
       />
     </ScrollView>
   )

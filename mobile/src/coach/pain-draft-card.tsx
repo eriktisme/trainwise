@@ -1,0 +1,366 @@
+import type { ReportPain } from '@repo/contracts'
+import { router } from 'expo-router'
+import { AccessibilityInfo, View } from 'react-native'
+import Animated from 'react-native-reanimated'
+
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { formatLongDay } from '@/format/format'
+import { saveChange } from '@/outbox/send'
+import {
+  AREA_NAMES,
+  type PainAdvice,
+  painAdvice,
+  SEVERITY_CHOICES,
+} from '@/pain/advice'
+import {
+  PAIN_REPORT_TABLES,
+  PainAdviceCard,
+  readPainReports,
+  useComingDays,
+} from '@/pain/pain-sheet'
+import { COMING_DAYS_WORDS } from '@/pain/report'
+import { dateOf, dayOf } from '@/plan/days'
+import {
+  ProposalCard,
+  useProposalAnswers,
+  useProposalViews,
+} from '@/plan/proposal-card'
+import { useToday } from '@/time-off/today'
+import { updateNow } from '@/update/background'
+import { Button } from '@/ui/button'
+import { saved } from '@/ui/haptics'
+import { Icon } from '@/ui/icon'
+import { fadeIn, useReduceMotion } from '@/ui/motion'
+import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
+import { Text } from '@/ui/text'
+import { Waiting } from '@/ui/waiting'
+
+import { painDraftState } from './pain-draft'
+import { answerPainDraft } from './rows'
+import type { TurnRow } from './turn'
+
+/** "Knee, moderate, you move as usual." */
+const toldOf = ({ area, severity, changesMovement }: ReportPain) =>
+  `${AREA_NAMES[area]}, ${severity}, ${changesMovement ? 'it changes how you move' : 'you move as usual'}.`
+
+/** The Pain Reports the Coach drafted in a turn, each confirmed with a tap before anything is kept. */
+export function PainDrafts({ turn }: { readonly turn: TurnRow }) {
+  return turn.painDrafts.map((draft) => (
+    <PainDraftCard key={draft.id} turn={turn} draft={draft} />
+  ))
+}
+
+function PainDraftCard({
+  turn,
+  draft,
+}: {
+  readonly turn: TurnRow
+  readonly draft: ReportPain
+}) {
+  const db = useDatabase()
+  const today = useToday()
+  const reports = useLiveQuery(readPainReports, PAIN_REPORT_TABLES)
+  const state = painDraftState({
+    painId: draft.id,
+    askedAt: turn.askedAt,
+    today,
+    answer: turn.painAnswers[draft.id],
+    reportedIds: new Set(reports.map(({ id }) => id)),
+  })
+  const answer = (given: 'reported' | 'declined') =>
+    answerPainDraft(db, turn.id, draft.id, given)
+
+  const report = () => {
+    const earlier = readPainReports(db)
+    saveChange(db, { name: 'reportPain', payload: draft })
+    answer('reported')
+    // Reporting pain is not a refusal, so it is the saved-form tap, never the warning.
+    saved()
+    const advice = painAdvice(
+      { ...draft, reportedOn: dayOf(new Date()) },
+      earlier
+    )
+    AccessibilityInfo.announceForAccessibility(
+      [advice.title, advice.urgent].filter(Boolean).join('. ')
+    )
+    // The Proposal easing the coming days arrives with an Update.
+    return updateNow(db)
+  }
+  if (state === 'reported') {
+    const kept = reports.find(({ id }) => id === draft.id) ?? {
+      ...draft,
+      reportedOn: dayOf(turn.askedAt),
+    }
+    return kept.reportedOn === today ? (
+      <ReportedToday report={kept} advice={painAdvice(kept, reports)} />
+    ) : (
+      <Line icon="check">
+        {`Reported ${formatLongDay(dateOf(kept.reportedOn))}. ${toldOf(draft)}`}
+      </Line>
+    )
+  }
+  if (state === 'stale')
+    return (
+      <StaleDraft
+        draftedAt={turn.askedAt}
+        onTellAgain={() => router.push('/pain?from=Coach')}
+      />
+    )
+  if (state === 'declined') return <DeclinedDraft onReport={report} />
+  return (
+    <DraftCard
+      draft={draft}
+      onReport={report}
+      onChange={() =>
+        router.push({
+          pathname: '/pain',
+          params: { from: 'Coach', turn: turn.id, draft: draft.id },
+        })
+      }
+      onDecline={() => answer('declined')}
+    />
+  )
+}
+
+/** A draft from an earlier day, which can no longer be sent as drafted. */
+export function StaleDraft({
+  draftedAt,
+  onTellAgain,
+}: {
+  readonly draftedAt: Date
+  readonly onTellAgain: () => unknown
+}) {
+  return (
+    <Box testID="pain-draft-stale">
+      <View className="flex-row items-start gap-2">
+        <Icon
+          name="clock"
+          size={18}
+          line="body"
+          colorClassName="accent-foreground"
+        />
+        <Text className="flex-1 font-semibold">
+          {`This draft is from ${formatLongDay(draftedAt)}`}
+        </Text>
+      </View>
+      <Text variant="caption" tone="foreground">
+        A report says how it hurts now. If it still hurts, tell TrainWise how it
+        is today.
+      </Text>
+      <View className="self-start">
+        <Button
+          testID="pain-draft-something-hurts"
+          variant="outline"
+          label="Something hurts"
+          onPress={onTellAgain}
+        />
+      </View>
+    </Box>
+  )
+}
+
+/** A draft the Athlete chose Not now for, on this phone, which they can still report that day. */
+export function DeclinedDraft({
+  onReport,
+}: {
+  readonly onReport: () => unknown
+}) {
+  return (
+    <Box testID="pain-draft-declined">
+      <Text className="font-semibold">Not reported</Text>
+      <Text variant="caption" tone="foreground">
+        Nothing was kept, and your plan stays as it is. If it starts to hurt
+        more, tap Something hurts on Home.
+      </Text>
+      <View className="self-start">
+        <Button
+          testID="pain-draft-undo"
+          variant="outline"
+          label="Report it after all"
+          onPress={onReport}
+        />
+      </View>
+    </Box>
+  )
+}
+
+/** A Pain Report the Coach drafted, waiting for the Athlete's tap: Report it, the one next step. */
+export function DraftCard({
+  draft,
+  onReport,
+  onChange,
+  onDecline,
+}: {
+  readonly draft: ReportPain
+  readonly onReport: () => unknown
+  readonly onChange: () => unknown
+  readonly onDecline: () => unknown
+}) {
+  const still = useReduceMotion()
+  const severity = SEVERITY_CHOICES.find(
+    ({ value }) => value === draft.severity
+  )
+  const rows = [
+    { label: 'Where', value: AREA_NAMES[draft.area], detail: undefined },
+    {
+      label: 'How much',
+      value: severity?.title ?? draft.severity,
+      detail: severity?.detail,
+    },
+    {
+      label: 'Movement',
+      value: draft.changesMovement
+        ? 'It changes how I move'
+        : 'I move as usual',
+      detail: undefined,
+    },
+  ]
+  return (
+    <Animated.View
+      testID="pain-draft"
+      style={fadeIn(still)}
+      className="gap-3 rounded-2xl border border-border bg-accent-soft p-4"
+    >
+      <View className="gap-1">
+        <Text variant="heading" accessibilityRole="header">
+          Report this pain?
+        </Text>
+        <Text variant="caption" tone="foreground">
+          The Coach drafted it from what you said. Nothing is kept until you
+          report it.
+        </Text>
+      </View>
+      <View className="gap-2">
+        {rows.map(({ label, value, detail }) => (
+          <View
+            key={label}
+            accessible
+            accessibilityLabel={`${label}: ${value}${detail === undefined ? '' : `, ${detail}`}`}
+            className="gap-0.5"
+          >
+            <Text variant="label">{label}</Text>
+            <Text className="font-medium">{value}</Text>
+            {detail === undefined ? null : (
+              <Text variant="caption">{detail}</Text>
+            )}
+          </View>
+        ))}
+      </View>
+      <Button testID="pain-draft-report" label="Report it" onPress={onReport} />
+      <View className="flex-row flex-wrap justify-between gap-x-4">
+        <Button
+          testID="pain-draft-change"
+          variant="plain"
+          label="Change answers"
+          onPress={onChange}
+        />
+        <Button
+          testID="pain-draft-decline"
+          variant="plain"
+          label="Not now"
+          onPress={onDecline}
+        />
+      </View>
+    </Animated.View>
+  )
+}
+
+/** Reported today: the advice, worked out on the phone, then the change easing the coming days once it arrives. */
+function ReportedToday({
+  report,
+  advice,
+}: {
+  readonly report: ReportPain
+  readonly advice: PainAdvice
+}) {
+  const still = useReduceMotion()
+  const coming = useComingDays(report.id)
+  const proposals = useProposalViews()
+  const { approve, decline } = useProposalAnswers()
+  const proposal =
+    coming.state === 'arrived'
+      ? proposals.find(({ id }) => id === coming.proposalId)
+      : undefined
+  return (
+    <Animated.View
+      testID="pain-draft-reported"
+      style={fadeIn(still)}
+      className="gap-3"
+    >
+      <Line icon="check">{`Reported. ${toldOf(report)}`}</Line>
+      <PainAdviceCard advice={advice} />
+      <Waiting
+        waiting={coming.state === 'waiting'}
+        longer="This is taking longer than usual. The change shows on Home when it is ready."
+        placeholder={
+          <Placeholder label="Easing your coming days">
+            <View className="gap-2 rounded-2xl bg-surface p-4">
+              <PlaceholderBlock className="h-3.5 w-2/3" />
+              <PlaceholderBlock className="h-3.5 w-11/12" />
+            </View>
+          </Placeholder>
+        }
+      >
+        {coming.state === 'offline' ||
+        coming.state === 'failed' ||
+        coming.state === 'refused' ? (
+          <Line icon={coming.state === 'offline' ? 'offline' : 'caution'}>
+            {COMING_DAYS_WORDS[coming.state]}
+          </Line>
+        ) : null}
+      </Waiting>
+      {proposal === undefined ? null : (
+        <ProposalCard
+          proposal={proposal}
+          onOpen={() => router.push(`/proposal/${proposal.id}?from=Coach`)}
+          onApprove={() => approve(proposal.id)}
+          onDecline={() => decline(proposal.id)}
+        />
+      )}
+    </Animated.View>
+  )
+}
+
+function Box({
+  testID,
+  children,
+}: {
+  readonly testID: string
+  readonly children: React.ReactNode
+}) {
+  const still = useReduceMotion()
+  return (
+    <Animated.View
+      testID={testID}
+      style={fadeIn(still)}
+      className="gap-2 rounded-2xl bg-surface p-4"
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
+function Line({
+  icon,
+  children,
+}: {
+  readonly icon: 'check' | 'offline' | 'caution'
+  readonly children: string
+}) {
+  return (
+    <View className="flex-row items-start gap-2">
+      <Icon
+        name={icon}
+        size={16}
+        line="caption"
+        colorClassName={
+          icon === 'check' ? 'accent-positive' : 'accent-foreground'
+        }
+      />
+      <Text variant="caption" tone="foreground" className="flex-1">
+        {children}
+      </Text>
+    </View>
+  )
+}

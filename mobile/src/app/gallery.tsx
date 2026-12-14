@@ -69,6 +69,7 @@ import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
+import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
 import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
 import {
   missedLines,
@@ -526,6 +527,13 @@ function Section({
     </View>
   )
 }
+
+const SAMPLE_PAIN_DRAFT = {
+  id: '0193a1b2-0000-7000-8000-0000000000c1',
+  area: 'knee',
+  severity: 'moderate',
+  changesMovement: false,
+} as const
 
 const SAMPLE_CHANGES: ProposalView['changes'] = [
   {
@@ -1191,6 +1199,20 @@ export default function Gallery() {
             ))}
             <ProposalAnswered answer="approved" />
             <ProposalAnswered answer="declined" />
+          </Section>
+
+          <Section title="A pain report the Coach drafted">
+            <DraftCard
+              draft={SAMPLE_PAIN_DRAFT}
+              onReport={nothing}
+              onChange={nothing}
+              onDecline={nothing}
+            />
+            <DeclinedDraft onReport={nothing} />
+            <StaleDraft
+              draftedAt={new Date(2026, 11, 14)}
+              onTellAgain={nothing}
+            />
           </Section>
 
           {SAMPLE_PLAN_WEEK === undefined ? null : (
