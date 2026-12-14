@@ -7,7 +7,8 @@ import { coachTools, proposalsShown } from './tools'
 const [activities] = coachTools(
   () => Promise.reject(new Error('Only the input is read.')),
   () => {},
-  new Date()
+  new Date(),
+  '019b1d2e-0000-7000-8000-000000000000'
 ).filter(({ name }) => name === 'activities')
 
 const takes = (input: object) => {

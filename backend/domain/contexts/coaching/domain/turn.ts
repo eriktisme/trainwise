@@ -45,9 +45,16 @@ export const turnForPhone = (turn: {
       )
     ),
   ],
-  painDrafts: turn.toolCalls.flatMap(({ name, result }) =>
-    name === 'report_pain'
-      ? parsed(PainDrafted, result).map(({ draft }) => draft)
-      : []
-  ),
+  // A draft drafted again in the turn has the same ID, and is shown once.
+  painDrafts: [
+    ...new Map(
+      turn.toolCalls.flatMap(({ name, result }) =>
+        name === 'report_pain'
+          ? parsed(PainDrafted, result).map(
+              ({ draft }) => [draft.id, draft] as const
+            )
+          : []
+      )
+    ).values(),
+  ],
 })

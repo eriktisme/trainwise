@@ -19,7 +19,7 @@ const pain = {
 } as const
 
 describe('a settled turn on the phone', () => {
-  it('names each tool in the order it was called, each Proposal a tool drafted, and each Pain Report for the Athlete to confirm', () => {
+  it('names each tool in the order it was called, each Proposal a tool drafted, and each Pain Report for the Athlete to confirm, once', () => {
     const phone = turnForPhone({
       ...turn,
       toolCalls: [
@@ -41,6 +41,11 @@ describe('a settled turn on the phone', () => {
           name: 'report_pain',
           result: 'This input was not accepted:\n✖ Invalid option',
         },
+        // Drafted again in the turn, under the same ID.
+        {
+          name: 'report_pain',
+          result: JSON.stringify({ drafted: true, draft: pain }),
+        },
       ],
     })
 
@@ -49,6 +54,7 @@ describe('a settled turn on the phone', () => {
       'propose_workout_option',
       'propose_workout_option',
       'week',
+      'report_pain',
       'report_pain',
       'report_pain',
     ])
