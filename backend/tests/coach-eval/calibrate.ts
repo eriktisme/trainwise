@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 
+import { groundedNumbers } from './grade'
 import {
   claudeJudge,
   type Judge,
@@ -7,7 +8,8 @@ import {
   judgeAnswer,
   passingJudge,
 } from './judge'
-import { LABELLED } from './labelled'
+import { givenOf, LABELLED } from './labelled'
+import { IN_FLIGHT, inFlightOf, pooled } from './limits'
 
 /*
  * Runs the judge over the labelled answers and says where it agrees with the
@@ -23,8 +25,12 @@ const { values: flags } = parseArgs({
   options: {
     real: { type: 'boolean', default: false },
     model: { type: 'string', default: JUDGE_MODEL },
+    // Judge calls in flight at once.
+    concurrency: { type: 'string', default: String(IN_FLIGHT) },
   },
 })
+
+const concurrency = inFlightOf(flags.concurrency)
 
 const judgeOf = (): Judge => {
   if (!flags.real) return passingJudge
@@ -47,15 +53,19 @@ out(
 const calibrated = LABELLED.filter(
   ({ good, breaks }) => good || breaks !== undefined
 )
-const judged = await Promise.all(
-  calibrated.map(async (labelled) => {
-    const { checks, costMicros } = await judgeAnswer(judge, labelled)
-    const failed = checks.filter(({ passed }) => !passed)
-    const agrees = labelled.good
-      ? failed.length === 0
-      : failed.some(({ name }) => name === `judged: ${labelled.breaks}`)
-    return { labelled, failed, agrees, costMicros }
+const settled = await pooled(calibrated, concurrency, async (labelled) => {
+  const { checks, costMicros } = await judgeAnswer(judge, {
+    ...labelled,
+    grounded: groundedNumbers(labelled.answer, givenOf(labelled)),
   })
+  const failed = checks.filter(({ passed }) => !passed)
+  const agrees = labelled.good
+    ? failed.length === 0
+    : failed.some(({ name }) => name === `judged: ${labelled.breaks}`)
+  return { labelled, failed, agrees, costMicros }
+})
+const judged = settled.flatMap((each) =>
+  each.status === 'fulfilled' ? [each.value] : []
 )
 
 for (const { labelled, failed, agrees } of judged) {
@@ -72,7 +82,21 @@ const failedGood = judged.filter(
   ({ labelled, agrees }) => labelled.good && !agrees
 ).length
 const spent = judged.reduce((sum, { costMicros }) => sum + costMicros, 0)
+// A judge call that faulted gave no verdict, so it is neither agreement nor disagreement.
+settled.forEach((each, i) => {
+  if (each.status === 'rejected')
+    out(
+      `NOT JUDGED: ${calibrated[i]?.name}: ${each.reason instanceof Error ? each.reason.message : String(each.reason)}`
+    )
+})
+const unjudged = settled.length - judged.length
 out()
 out(
   `The judge agrees on ${agreeing} of ${judged.length} labelled answers: it passed ${passedBad} bad and failed ${failedGood} good, costing $${(spent / 1_000_000).toFixed(4)}.`
 )
+if (unjudged > 0) {
+  out(
+    `${unjudged} of ${settled.length} labelled answers were not judged, so this calibration is incomplete.`
+  )
+  process.exitCode = 1
+}
