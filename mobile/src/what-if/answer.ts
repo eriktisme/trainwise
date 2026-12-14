@@ -309,7 +309,8 @@ const eventView = (
   }
 }
 
-const time = (minutes: number) => keepTogether(formatDuration(minutes * 60))
+const time = (minutes: number) =>
+  minutes === 0 ? 'nothing' : keepTogether(formatDuration(minutes * 60))
 
 const SPORTS = [
   ['running', 'Run'],
@@ -327,6 +328,7 @@ const sportsLine = (before: WeekTotals, after: WeekTotals) => {
 
 const weekViews = (
   explored: Scenario & { status: 'explored' },
+  change: ScenarioChange,
   today: string
 ): WeekView[] =>
   explored.weeks
@@ -344,7 +346,10 @@ const weekViews = (
         load,
         time: times,
         sports: sportsLine(before, after),
-        why: scenarioWeekLines(reasons),
+        why:
+          change.kind === 'miss-week' && startsOn === change.weekOf
+            ? ['Time off, as the what-if asks.', ...scenarioWeekLines(reasons)]
+            : scenarioWeekLines(reasons),
         spoken: `${label}: load from ${load.before} to ${load.after}, time from ${times.before} to ${times.after}.`,
       }
     })
@@ -440,7 +445,7 @@ export const answerView = (
   const notProposal = notProposalOf(explored, change, facts)
   return {
     events,
-    weeks: weekViews(explored, facts.today),
+    weeks: weekViews(explored, change, facts.today),
     weeksAhead: explored.weeks.length,
     tradeOffs: tradeOffLines(explored.tradeOffs, facts),
     ...(notProposal === undefined ? {} : { notProposal }),

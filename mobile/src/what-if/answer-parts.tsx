@@ -50,8 +50,11 @@ function Condition({
           What if
         </Text>
       </View>
-      {rows.map((row) => (
-        <View key={row.name} className="flex-row border-b border-border py-1.5">
+      {rows.map((row, index) => (
+        <View
+          key={row.name}
+          className={`flex-row py-1.5 ${index === rows.length - 1 ? '' : 'border-b border-border'}`}
+        >
           <Text className="flex-1">{row.name}</Text>
           <Text tone="muted" className="w-20 text-right tabular-nums">
             {row.before}
@@ -92,6 +95,32 @@ export function EventCompare({ event }: { readonly event: EventView }) {
           {event.verdict}
         </Text>
       </View>
+      {event.range === undefined ? null : (
+        // The two ranges in words above the chart, so neither rests on reading the bars.
+        <View
+          className="flex-row gap-3"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
+          {event.range.rows.map((row) => (
+            <View key={row.label} className="flex-1 gap-0.5">
+              <Text
+                variant="caption"
+                tone={row.strong ? 'foreground' : 'muted'}
+                className={row.strong ? 'font-semibold' : ''}
+              >
+                {row.label}
+              </Text>
+              <Text
+                tone={row.strong ? 'foreground' : 'muted'}
+                className={`tabular-nums ${row.strong ? 'font-semibold' : ''}`}
+              >
+                {row.words}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
       {event.range === undefined ? null : (
         <ForecastRange
           testID="what-if-range"

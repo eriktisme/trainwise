@@ -10,6 +10,7 @@ import { formatDayOfYear, formatHours } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
+import { weeksOf } from '@/plan/week'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { Button } from '@/ui/button'
@@ -57,6 +58,14 @@ const PRIORITIES: readonly {
     detail: 'Trained through, used as a hard workout.',
   },
 ]
+
+// "Base, week 3 of 6.", where the week sits in the season, as the Plan tab says it.
+const placeOf = (
+  week:
+    | { readonly phase: string; readonly number: number; readonly of: number }
+    | undefined
+) =>
+  week === undefined ? '' : `${week.phase}, week ${week.number} of ${week.of}.`
 
 const keep = <T,>(_: T, next: T): T => next
 
@@ -130,10 +139,9 @@ function MissWeek({ start }: { readonly start: ScenarioChange | undefined }) {
   const today = useToday()
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const season = weeksOf(current?.phases ?? [])
   const mondays = weeksToMiss(
-    (current?.phases ?? []).flatMap((phase) =>
-      phase.weeks.map((week) => week.startsOn)
-    ),
+    season.map((week) => week.startsOn),
     timeOff,
     today
   )
@@ -156,15 +164,15 @@ function MissWeek({ start }: { readonly start: ScenarioChange | undefined }) {
     <>
       <Stepper
         testID="what-if-week"
-        label="Week to miss"
-        value={`Week of ${formatDayOfYear(dateOf(week), dateOf(today))}`}
+        label="Week of"
+        value={formatDayOfYear(dateOf(week), dateOf(today))}
         canDecrease={at > 0}
         canIncrease={at < mondays.length - 1}
         onDecrease={() => move(-1)}
         onIncrease={() => move(1)}
       />
       <Text variant="caption">
-        Weeks you already have time off are left out.
+        {`${placeOf(season.find((each) => each.startsOn === week))} Weeks you already have time off for are left out.`}
       </Text>
       <SeeWhatChanges change={{ kind: 'miss-week', weekOf: week }} />
     </>
