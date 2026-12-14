@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { relative } from 'node:path'
 
 import type { CoachOutcome } from '@repo/contracts'
+import { Hono } from 'hono'
 import { v7 as uuidv7 } from 'uuid'
 
 import { signIn } from '@/domain/contexts/athletes'
@@ -34,9 +33,13 @@ import {
 } from '@/domain/contexts/planning'
 import { postgresAthletesSeasonPlans } from '@/domain/contexts/planning/adapters/season-plans-postgres'
 import { type AthleteScope, connect } from '@/domain/db/connection'
-import { ENGINE_VERSION, planSeason } from '@/domain/engine'
+import { planSeason } from '@/domain/engine'
 import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { type LocalDatabase, withSeedConnections } from '@/tests/database'
+import {
+  addFakeClaude,
+  FAKE_GATEWAY_TOKEN,
+} from '@/tests/fake-intervals/claude'
 import { asOwner } from '@/tests/jobs'
 
 import { type Check, grade, scoreOf } from './grade'
@@ -87,50 +90,14 @@ export interface EvalClaude {
   readonly real: boolean
 }
 
-// The source of each file a tool's answer is built from, following tools.ts's imports through the backend and the contracts, since an answer can only be had from a database.
-export const shapingSources = (): Record<string, string> => {
-  const backend = new URL('../../', import.meta.url)
-  const contracts = new URL('../../../packages/contracts/src/index.ts', backend)
-  const resolve = (spec: string, from: URL): URL | undefined => {
-    const base = spec.startsWith('@/')
-      ? new URL(spec.slice(2), backend)
-      : spec === '@repo/contracts'
-        ? contracts
-        : spec.startsWith('.')
-          ? new URL(spec, from)
-          : undefined
-    if (base === undefined) return undefined
-    return [`${base.href}.ts`, `${base.href}/index.ts`, base.href]
-      .map((href) => new URL(href))
-      .find((each) => existsSync(each) && statSync(each).isFile())
-  }
-  const sources: Record<string, string> = {}
-  const todo = [new URL('domain/contexts/coaching/adapters/tools.ts', backend)]
-  for (let file = todo.pop(); file !== undefined; file = todo.pop()) {
-    const key = relative(backend.pathname, file.pathname)
-    if (key in sources) continue
-    const text = readFileSync(file, 'utf8')
-    sources[key] = text
-    for (const [, spec = ''] of text.matchAll(
-      /(?:from|import)\s*\(?\s*'([^']+)'/g
-    )) {
-      const next = resolve(spec, file)
-      if (next !== undefined) todo.push(next)
-    }
-  }
-  return Object.fromEntries(
-    Object.entries(sources).toSorted(([a], [b]) => a.localeCompare(b))
-  )
-}
-
 /**
  * Everything the model is given or held to that a turn does not choose: its
- * model, instructions and tool definitions, the source of every file a tool's
- * answer is built from and the engine version whose reasons it returns, the turn's note,
- * the effort, and the token and call limits. An accepted score names what it
- * scored, so a change to any of them asks for a new real run.
+ * model, instructions and tool definitions, the turn's note, the effort, the
+ * token and call limits, and what each tool answered in the rehearsal. An
+ * accepted score names what it scored, so a change to any of them asks for a
+ * new real run, and a change that answers the same asks for none.
  */
-export const coachFingerprint = (): string => {
+export const coachFingerprint = (answers: string): string => {
   // The definitions only: JSON leaves out each tool's functions.
   const tools = coachTools(
     () => Promise.reject(new Error('Only the definitions are read.')),
@@ -143,16 +110,117 @@ export const coachFingerprint = (): string => {
         model: COACH_MODEL,
         INSTRUCTIONS,
         tools,
-        toolAnswers: shapingSources(),
-        engine: ENGINE_VERSION,
         note: turnNote('2026-12-14', 0),
         effort: EFFORT,
         maxTokens: MAX_TOKENS,
         maxCalls: MAX_CALLS,
+        answers,
       })
     )
     .digest('hex')
     .slice(0, 16)
+}
+
+// The day the fingerprint's rehearsal runs on, wherever and whenever it runs, so its answers hold the same days.
+const REHEARSED_AT = Date.parse('2026-12-14T09:00:00Z')
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+
+/** What the tools answered, each ID named by the order it first appears, since a run makes new ones. */
+export const canonicalAnswers = (answers: unknown): string => {
+  const names = new Map<string, string>()
+  return JSON.stringify(answers).replace(UUID, (id) => {
+    const key = id.toLowerCase()
+    const name = names.get(key) ?? `id-${names.size}`
+    names.set(key, name)
+    return name
+  })
+}
+
+// Runs `work` with the clock moved to REHEARSED_AT, still ticking, and puts it back after.
+const onRehearsalDay = async <T>(work: () => Promise<T>): Promise<T> => {
+  const Real = globalThis.Date
+  const shift = REHEARSED_AT - Real.now()
+  class Moved extends Real {
+    // Any of Date's own arguments, passed on as they came.
+    constructor(...args: unknown[]) {
+      super(...((args.length === 0 ? [Real.now() + shift] : args) as [number]))
+    }
+
+    static override now() {
+      return Real.now() + shift
+    }
+  }
+  globalThis.Date = Moved as DateConstructor
+  try {
+    return await work()
+  } finally {
+    globalThis.Date = Real
+  }
+}
+
+/**
+ * The Coach's fingerprint from a rehearsal against the fake Claude, free: each
+ * situation sent in turn, on a day fixed so every run answers alike, for
+ * Synthetic Athletes of its own, whose User IDs seed their seasons. It needs a
+ * database that has never held them, as a new test environment's.
+ */
+export const rehearsedFingerprint = async (
+  database: LocalDatabase
+): Promise<string> => {
+  const fake = new Hono()
+  addFakeClaude(fake)
+  const claude: EvalClaude = {
+    real: false,
+    settings: {
+      url: 'http://fake-claude.test/anthropic',
+      gatewayToken: FAKE_GATEWAY_TOKEN,
+    },
+    fetch: async (url, init) =>
+      fake.request(
+        (url as string).replace('http://fake-claude.test', ''),
+        init
+      ),
+  }
+  const users = syntheticUsers(
+    Object.keys(syntheticUsers(undefined))
+      .map((key) => `${key}=user_coach_fingerprint_${key}`)
+      .join(',')
+  )
+  const answers = await onRehearsalDay(async () => {
+    const seeded = await seed(database, users)
+    const budget: Budget = {
+      limitMicros: Number.POSITIVE_INFINITY,
+      spentMicros: 0,
+    }
+    const each: unknown[] = []
+    // One at a time, so a Proposal one drafts is there in the same order for the next.
+    for (const situation of SITUATIONS) {
+      const athlete = seeded[situation.athlete]
+      if (athlete === undefined)
+        throw new Error(`No Synthetic Athlete is ${situation.athlete}.`)
+      const { turnId } = await answer(
+        situation,
+        situation.ask(athlete),
+        (work) => asUserOn(database, users[situation.athlete], work),
+        database,
+        claude,
+        budget
+      )
+      const turn = await turnOf(database.ownerUrl, turnId)
+      // The fake Claude asks for a turn's tools at once, so they finish in any order.
+      const order = ({ name, input }: { name: string; input: unknown }) =>
+        `${name} ${JSON.stringify(input).replace(UUID, '')}`
+      each.push({
+        situation: situation.key,
+        tools: turn.tool_calls.toSorted((a, b) =>
+          order(a).localeCompare(order(b))
+        ),
+      })
+    }
+    return each
+  })
+  return coachFingerprint(canonicalAnswers(answers))
 }
 
 export interface Recorded {
@@ -328,7 +396,7 @@ const turnOf = async (ownerUrl: string, id: string) => {
   return row as {
     answer: string
     outcome: CoachOutcome
-    tool_calls: { name: string }[]
+    tool_calls: { name: string; input: unknown; result: unknown }[]
   }
 }
 
@@ -426,7 +494,7 @@ const answer = async (
   database: LocalDatabase,
   claude: EvalClaude,
   budget: Budget
-): Promise<SituationResult> => {
+): Promise<SituationResult & { readonly turnId: string }> => {
   const recorded: Recorded = { calls: [], bodies: [] }
   const reading: Promise<void>[] = []
   const failures: unknown[] = []
@@ -470,6 +538,7 @@ const answer = async (
         : JSON.stringify((JSON.parse(last) as { messages: unknown }).messages),
   })
   return {
+    turnId: id,
     key: situation.key,
     athlete: situation.athlete,
     message,

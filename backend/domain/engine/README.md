@@ -687,7 +687,7 @@ Frozen, so a change to the simulator never changes a golden plan; only a change 
 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
 A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the engine's fingerprint, since no Version holds options, so it needs no new engine version.
-The Coach reads options through its `workout_options` tool, so a change to them still asks for a new run of [the Coach's eval](../contexts/coaching/README.md#scoring-the-coach), whose own fingerprint covers the engine's source.
+The Coach reads options through its `workout_options` tool, so a change to what they hold still asks for a new run of [the Coach's eval](../contexts/coaching/README.md#scoring-the-coach), whose own fingerprint hashes what the Coach's tools answer.
 
 `golden/forecasts.ts` renders each Synthetic Athlete's Forecasts into `golden/plans/forecasts.txt`, from 60 weeks of their season up to their first Goal Event, so Fitness has its 252 days before the first day forecast.
 `golden/freeze-forecasts.ts` made `golden/inputs/forecasts.json` from the simulation, with the Goal Events of their roster entry, their Thresholds as set 24 weeks before the first Goal Event, and how much of their plan each followed; run it again only to change the frozen data on purpose.

@@ -248,7 +248,7 @@ export const WEEK_REASONS = {
   },
   'no-recent-training': {
     params: ['weeklyLoad'],
-    says: 'Too little recent training, this average weekly Training Load, so the plan starts from a small floor load of a few easy hours a week instead',
+    says: 'Too little recent training, this average weekly Training Load, so the plan starts instead from its floor load, the least it plans for any Athlete',
   },
   progression: {
     params: ['growth'],
@@ -284,7 +284,7 @@ export const WEEK_REASONS = {
   },
   'hard-sessions-reduced': {
     params: ['wanted', 'planned'],
-    says: 'Only `planned` of the `wanted` hard sessions fit, since too few of the Week’s days could take one: a hard session needs a training day that allows its Sport, is not kept easy after time off or a Pain Report or by a Restriction, holds no long session, and keeps a day apart from the other hard sessions, long sessions and Goal Events',
+    says: 'Only `planned` of the `wanted` hard sessions fit, since too few of the Week’s days could take one: a hard session needs a training day that allows its Sport, is not kept easy after time off or a Pain Report or by a Restriction, holds no long session, and is not the day after a long session, the first day after a Week that ended on a key day, or one of the days kept easy just before and after a Goal Event, which are more after an A race than after a B or C; and it keeps a day apart from the other hard sessions',
   },
   'hard-share-capped': {
     params: ['wanted', 'planned', 'mostShare'],
@@ -518,7 +518,7 @@ export const FORECAST_REASONS = {
   },
   'show-effort': {
     params: ['sport'],
-    says: 'Would help: for a run, racing a 5 or 10 km or running hard for 20 minutes or more; for a ride, riding hard for 20 minutes or more with power',
+    says: 'Would help: for a run, racing a short race or a sustained hard run; for a ride, a sustained hard ride with power',
   },
   'ride-with-power': {
     params: ['sport'],
@@ -530,7 +530,7 @@ export const FORECAST_REASONS = {
   },
   'refresh-threshold': {
     params: ['sport'],
-    says: 'Would help: a 20 minute ride test or a 30 minute run time trial to refresh the Threshold',
+    says: 'Would help: a ride test or a run time trial to refresh the Threshold',
   },
   'build-long-session': {
     params: ['sport', 'neededMinutes'],
@@ -558,7 +558,7 @@ export const BREAK_REASONS = {
   },
   interruption: {
     params: [],
-    says: 'The day falls in time off, or in a Pain Report’s Restriction that allows no training',
+    says: 'The day falls in time off, in a Restriction that allows no training, or in any time off or Restriction with no end date yet, an easy-only one included',
   },
   restriction: {
     params: [],

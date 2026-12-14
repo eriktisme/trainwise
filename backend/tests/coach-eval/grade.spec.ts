@@ -7,15 +7,9 @@ import {
 } from '@/tests/fake-intervals/claude'
 import { claudeClient } from '@/domain/contexts/coaching'
 
-import { fallenBelow, readAccepted } from './accepted'
+import { fallenBelow } from './accepted'
 import { type Expectation, grade, type Transcript } from './grade'
-import {
-  type Budget,
-  coachFingerprint,
-  OverBudget,
-  recording,
-  shapingSources,
-} from './run'
+import { type Budget, OverBudget, recording } from './run'
 
 const READS_THE_WEEK: Expectation = { tools: [['week']], drafts: false }
 
@@ -280,7 +274,7 @@ describe('grading an answer from the Coach', () => {
 describe('accepting a score', () => {
   it('fails a situation that scores below what was accepted, or below full marks before any was', () => {
     const accepted = {
-      fingerprint: coachFingerprint(),
+      fingerprint: '0123456789abcdef',
       acceptedOn: '2026-12-09',
       scores: { 'a hard Week': 0.8 },
     }
@@ -289,27 +283,6 @@ describe('accepting a score', () => {
       fallenBelow({ 'a hard Week': 0.8, 'pain in passing': 0.9 }, accepted)
     ).toEqual(['pain in passing'])
   })
-
-  it('covers the code each tool’s answer is built from, beyond the tools themselves', () => {
-    expect(Object.keys(shapingSources())).toEqual(
-      expect.arrayContaining([
-        'domain/contexts/coaching/domain/condition.ts',
-        'domain/contexts/planning/index.ts',
-        'domain/contexts/planning/queries/forecasts.ts',
-        'domain/contexts/planning/domain/workouts.ts',
-        'domain/contexts/wellness/index.ts',
-        'domain/engine/options.ts',
-      ])
-    )
-  })
-
-  const accepted = readAccepted()
-  it.skipIf(accepted === null)(
-    'was accepted for the Coach’s prompt, tools and model as they are, so a change to them runs the eval again',
-    () => {
-      expect(accepted?.fingerprint).toBe(coachFingerprint())
-    }
-  )
 })
 
 describe('the run’s budget', () => {
