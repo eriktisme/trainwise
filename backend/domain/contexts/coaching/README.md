@@ -99,7 +99,7 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
   One noticed again within 7 days of passing is the same thing coming back, such as a run of low mornings broken by one ready morning, so it is reopened under its own ID rather than raised again.
   A partial unique index on the open ones, `insights_open`, keeps one open per kind and subject, and two Updates raising one at once insert the same ID, so the second changes nothing.
 - **What it suggests.** Where an Insight suggests a change, it points at it, by its kind and ID: a moved Threshold at its Threshold Proposal, a weekday's Missed Workouts at the waiting Proposal answering one missed on it, and low mornings at the easier day offered.
-  A newer suggestion replaces the one kept; none leaves it, so a Proposal the Coach prepares for one later (#233) is not undone.
+  A newer suggestion replaces the one kept; none leaves it while it still waits, so a Proposal the Coach prepares for one later (#233) is not undone, and one answered or withdrawn is dropped, so an Insight never points at a change that no longer waits.
   Fatigue and a drifting Forecast suggest nothing yet: a Scenario (#227) will join as a `suggests_kind` of its own, so a stored link never changes shape.
 - **What is kept.** `coaching.insights` keeps each one's kind, subject, reason code and numbers as first noticed, what it suggests, the day it was raised and the day it passed; one passed stays, so a return within 7 days is known.
   A request may raise one, pass it, reopen it and change what it suggests, never what was noticed or whose it is, and never delete one; erasing the account deletes them all, through `coachingEraser`.

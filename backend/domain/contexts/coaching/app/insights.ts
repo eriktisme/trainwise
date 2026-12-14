@@ -22,7 +22,7 @@ export interface InsightPorts {
   /** What the Training Engine reads, as it stands on `today`. */
   readonly inputFor: (today: Day) => Promise<InsightInput>
   readonly waiting: () => Promise<Waiting>
-  readonly idOf: Parameters<typeof insightChanges>[3]
+  readonly idOf: Parameters<typeof insightChanges>[4]
 }
 
 const DAY_MS = 86_400_000
@@ -49,6 +49,9 @@ export const noticeInsightsToday = async (
     today,
     noticed,
     await ports.insights.keptSince(since),
+    new Set(
+      [...waiting.proposals, ...waiting.thresholdProposals].map(({ id }) => id)
+    ),
     ports.idOf
   )
   if (changes.length > 0) await ports.insights.apply(changes)

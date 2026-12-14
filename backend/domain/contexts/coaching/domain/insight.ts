@@ -79,25 +79,27 @@ const same = (a: { kind: string; subject: string }, b: typeof a) =>
  * What to change in the Athlete's kept Insights, given what is noticed
  * today: raise what is new, reopen what came back within GRACE_DAYS, pass
  * what is no longer noticed, and point an open one at a newer suggestion.
- * `kept` holds the open Insights and those passed in the last GRACE_DAYS.
+ * `kept` holds the open Insights and those passed in the last GRACE_DAYS,
+ * and `waiting` the IDs of what waits for the Athlete now.
  */
 export const insightChanges = (
   today: Day,
   noticed: readonly (Noticed & { readonly suggests: Suggestion | null })[],
   kept: readonly Insight[],
+  waiting: ReadonlySet<string>,
   idOf: (kind: InsightKind, subject: string, raisedOn: Day) => string
 ): InsightChange[] => {
   const changes: InsightChange[] = []
   const since = addDays(today, -GRACE_DAYS)
+  // A kept suggestion stays while it waits, so one the Coach prepares (#233) is not undone, and goes once answered.
+  const suggested = (now: Suggestion | null, before: Suggestion | null) =>
+    now ?? (before !== null && waiting.has(before.id) ? before : null)
   for (const each of noticed) {
     const open = kept.find((k) => k.passedOn === null && same(k, each))
     if (open !== undefined) {
-      if (each.suggests !== null && each.suggests.id !== open.suggests?.id)
-        changes.push({
-          change: 'suggest',
-          id: open.id,
-          suggests: each.suggests,
-        })
+      const suggests = suggested(each.suggests, open.suggests)
+      if (suggests?.id !== open.suggests?.id)
+        changes.push({ change: 'suggest', id: open.id, suggests })
       continue
     }
     const passed = kept
@@ -109,7 +111,7 @@ export const insightChanges = (
       changes.push({
         change: 'reopen',
         id: passed.id,
-        suggests: each.suggests ?? passed.suggests,
+        suggests: suggested(each.suggests, passed.suggests),
       })
       continue
     }
