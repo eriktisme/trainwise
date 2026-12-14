@@ -77,11 +77,11 @@ export const askCoach = (
   asAthlete: AsAthlete,
   services: Pick<CoachPorts, 'claude' | 'nearCap' | 'rejected' | 'failed'>,
   message: AskCoach,
-  emit: Emit
-): Promise<CoachEnding> => {
+  emit: Emit,
   // One moment for the whole turn, so its note and every tool count the same today.
-  const now = new Date()
-  return ask(
+  now: Date = new Date()
+): Promise<CoachEnding> =>
+  ask(
     {
       ...services,
       turns: postgresCoachTurns(asAthlete),
@@ -93,7 +93,6 @@ export const askCoach = (
     message,
     emit
   )
-}
 
 /** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, and every Insight. */
 export const coachingEraser = eraserOf(turns, insights)

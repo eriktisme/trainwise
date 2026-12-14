@@ -10,11 +10,7 @@ describe('the Coach’s Fitness and Fatigue', () => {
       trainingLoad: 70,
     }
 
-    const condition = conditionAt(
-      [evening],
-      new Date('2026-12-10T03:00:00Z'),
-      'America/New_York'
-    )
+    const condition = conditionAt([evening], '2026-12-09', 'America/New_York')
 
     expect(condition?.fatigue).toBeGreaterThan(0)
   })

@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { timeZoneOf } from '@/domain/contexts/athletes'
 import {
-  chooseWorkoutOption,
+  chooseWorkoutOptionAt,
   currentSeasonPlanOf,
   exploreScenario,
   forecastsOf,
@@ -30,7 +30,7 @@ import {
 } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { Forecast, Workout } from '@/domain/engine'
-import { dayIn, FURTHEST_EAST, todayFor } from '@/domain/platform/time-zone'
+import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import { conditionAt } from '../domain/condition'
 import type { AsAthlete } from './postgres'
@@ -40,9 +40,13 @@ const DAY_MS = 86_400_000
 // Enough to say how a Forecast moved through a block of training, and no more of the context.
 const HISTORY_WEEKS = 12
 
-// As the plan counts today, so every tool and the turn's note agree on it.
-const zoneOf = async (athlete: AthleteScope) =>
-  (await timeZoneOf(athlete)) ?? FURTHEST_EAST
+// Today as the plan counts it, furthest east for an Athlete with no zone, so every tool and the turn's note agree on it.
+const todayAt = async (athlete: AthleteScope, now: Date) =>
+  todayFor(now, (await timeZoneOf(athlete)) ?? null)
+
+// An Activity's day as Matches, Readiness and Forecasts count it: in UTC for an Athlete with no zone.
+const activityZoneOf = async (athlete: AthleteScope) =>
+  (await timeZoneOf(athlete)) ?? 'UTC'
 
 const addDays = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
@@ -182,7 +186,7 @@ export const coachTools = (
         await asAthlete(async (athlete) => {
           const current = await currentSeasonPlanOf(athlete)
           if (current === null) return { found: 'no approved season plan' }
-          const today = dayIn(now, await zoneOf(athlete))
+          const today = await todayAt(athlete, now)
           const asked = day ?? today
           const keyed = keyedWorkoutsOf(current.plan)
           const keyedOf = new Map(keyed.map((each) => [each.workout, each]))
@@ -254,7 +258,7 @@ export const coachTools = (
     run: async ({ from, until }) =>
       json(
         await asAthlete(async (athlete) => {
-          const zone = await zoneOf(athlete)
+          const zone = await activityZoneOf(athlete)
           // A day either side, then each kept by the day it started where the Athlete is.
           const activities = (
             await activitiesWithMatchesBetween(
@@ -283,9 +287,9 @@ export const coachTools = (
       json(
         await asAthlete(async (athlete) => {
           const kept = (await timeZoneOf(athlete)) ?? null
-          const zone = kept ?? FURTHEST_EAST
+          const today = todayFor(now, kept)
           // One read for both, Readiness's window being the longer.
-          const window = readinessLoadsWindow(todayFor(now, kept))
+          const window = readinessLoadsWindow(today)
           const loads = await trainingLoadsBetween(
             athlete,
             window.from,
@@ -297,8 +301,8 @@ export const coachTools = (
             loads,
           })
           return {
-            today: dayIn(now, zone),
-            condition: conditionAt(loads, now, zone),
+            today,
+            condition: conditionAt(loads, today, kept ?? 'UTC'),
             readiness: stored.readiness,
           }
         })
@@ -320,7 +324,7 @@ export const coachTools = (
           const events = new Map(
             (await goalEventsOf(athlete)).map((event) => [event.id, event])
           )
-          const forecasts = (await forecastsOf(athlete)).filter(
+          const forecasts = (await forecastsOf(athlete, now)).filter(
             (each) =>
               goalEventId === undefined || each.goalEventId === goalEventId
           )
@@ -374,7 +378,7 @@ export const coachTools = (
     run: async ({ workoutId }) =>
       json(
         await asAthlete(async (athlete) => {
-          const options = (await workoutOptionsOf(athlete)).find(
+          const options = (await workoutOptionsOf(athlete, now)).find(
             ({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId
           )
           return (options?.options ?? []).map((option) => ({
@@ -404,7 +408,7 @@ export const coachTools = (
     run: async (chosen) => {
       const proposalId = uuidv7()
       const answer = await asAthlete((athlete) =>
-        chooseWorkoutOption(athlete, { proposalId, ...chosen })
+        chooseWorkoutOptionAt(athlete, { proposalId, ...chosen }, now)
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })
@@ -494,7 +498,7 @@ export const coachTools = (
     run: async (report) => {
       const id = uuidv7()
       const eased = await asAthlete((athlete) =>
-        reportPain(athlete, { id, ...report }, { createdAt: now })
+        reportPain(athlete, { id, ...report }, { createdAt: now, at: now })
       )
       if (eased.proposal.status === 'drafted') drafted(painProposalIdOf(id))
       return json({

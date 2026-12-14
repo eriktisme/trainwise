@@ -1,3 +1,4 @@
+import type { ChooseWorkoutOption } from '@repo/contracts'
 import {
   coachSettingsOf,
   currentAthlete,
@@ -123,9 +124,11 @@ export type { Proposal, WorkoutChange } from './domain/proposal'
 export { athletesWithGoalEventsFrom, goalEventsOf } from './queries/goal-events'
 export type { ForecastWeek, GoalEventForecast } from './queries/forecasts'
 
-/** The Athlete's today, in the time zone their phone last sent. */
-export const todayOf = async (athlete: AthleteScope): Promise<string> =>
-  todayFor(new Date(), await timeZoneOf(athlete))
+/** The Athlete's today at `at`, now unless given, in the time zone their phone last sent. */
+export const todayOf = async (
+  athlete: AthleteScope,
+  at: Date = new Date()
+): Promise<string> => todayFor(at, await timeZoneOf(athlete))
 export type { WaitingProposal } from './app/proposals'
 export type { ThresholdProposal } from './domain/threshold-proposal'
 export type { KeyedOption, OptionsOfWorkout } from './app/workout-options'
@@ -176,9 +179,9 @@ export const updateForecasts = (
     options
   )
 
-/** Each Goal Event's latest stored Forecast and its weekly history, soonest Goal Event first, as the Update and the Coach read them. */
-export const forecastsOf = async (athlete: AthleteScope) =>
-  storedForecastsOf(athlete, await todayOf(athlete))
+/** Each Goal Event's latest stored Forecast and its weekly history, soonest Goal Event first, as the Update and the Coach read them; the Coach gives its turn's moment. */
+export const forecastsOf = async (athlete: AthleteScope, at?: Date) =>
+  storedForecastsOf(athlete, await todayOf(athlete, at))
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),
@@ -235,9 +238,10 @@ export const redraftSeasonPlan = (
 ): Promise<SeasonPlanAnswer | RedraftSkipped> =>
   seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
-const proposalPortsFor = (athlete: AthleteScope): ProposalPorts => {
+// `at` fixes today to one moment, as a Coach turn does; otherwise each read takes the clock.
+const proposalPortsFor = (athlete: AthleteScope, at?: Date): ProposalPorts => {
   const ports = seasonPlanPortsFor(athlete)
-  const today = () => todayOf(athlete)
+  const today = () => todayOf(athlete, at)
   return {
     ...ports,
     proposals: postgresAthletesProposals(athlete),
@@ -338,8 +342,8 @@ const easePainAgain = async (athlete: AthleteScope): Promise<void> => {
  * The Workout Options of each Workout from today, while nothing today is
  * done, to the end of next Week, as an Update carries them, each with the rules it would break.
  */
-export const workoutOptionsOf = (athlete: AthleteScope) =>
-  workoutOptionCases.workoutOptions(proposalPortsFor(athlete))
+export const workoutOptionsOf = (athlete: AthleteScope, at?: Date) =>
+  workoutOptionCases.workoutOptions(proposalPortsFor(athlete, at))
 
 /**
  * What an Update's last page carries from the current Season Plan: the
@@ -366,6 +370,25 @@ export const exploreScenario = (
   athlete: AthleteScope,
   change: ScenarioChange
 ) => scenarioCases.exploreScenario(scenarioPortsFor(athlete), change)
+
+/** Drafts a Proposal from an offered Workout Option, with today at `at`, as the Coach drafts within its turn, or now. */
+export const chooseWorkoutOptionAt = (
+  athlete: AthleteScope,
+  payload: ChooseWorkoutOption,
+  at?: Date
+) =>
+  workoutOptionCases.chooseWorkoutOption(
+    proposalPortsFor(athlete, at),
+    (key) => workoutIdOf(athlete.athleteId, key),
+    payload,
+    (reason) =>
+      log({
+        service: 'api',
+        event: 'workout option not drafted',
+        workoutId: payload.workoutId,
+        reason,
+      })
+  )
 
 const preparesProposals = async (athlete: AthleteScope) =>
   (await coachSettingsOf(athlete)).prepareProposals
@@ -420,9 +443,9 @@ export const reportPain = async (
     readonly severity: PainSeverity
     readonly changesMovement: boolean
   },
-  { createdAt }: { readonly createdAt: Date }
+  { createdAt, at }: { readonly createdAt: Date; readonly at?: Date }
 ): Promise<PainEased> => {
-  const ports = proposalPortsFor(athlete)
+  const ports = proposalPortsFor(athlete, at)
   return painCases.reportPain(
     { ...ports, painReports: postgresAthletesPainReports(athlete) },
     { ...report, reportedOn: todayFor(createdAt, await timeZoneOf(athlete)) }
@@ -552,18 +575,7 @@ export const planningCommands = {
         }
   },
   chooseWorkoutOption: (athlete, payload) =>
-    workoutOptionCases.chooseWorkoutOption(
-      proposalPortsFor(athlete),
-      (key) => workoutIdOf(athlete.athleteId, key),
-      payload,
-      (reason) =>
-        log({
-          service: 'api',
-          event: 'workout option not drafted',
-          workoutId: payload.workoutId,
-          reason,
-        })
-    ),
+    chooseWorkoutOptionAt(athlete, payload),
   proposeScenario: async (athlete, payload) => {
     const proposed = await scenarioCases.proposeScenario(
       scenarioPortsFor(athlete),
