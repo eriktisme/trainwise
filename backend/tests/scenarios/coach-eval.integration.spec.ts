@@ -67,6 +67,10 @@ describe('the Coach eval, rehearsed', () => {
     ).toEqual(results.map(({ key }) => ({ key, score: 1, failed: [] })))
   })
 
+  it('reports no fault when the Coach calls several tools at once', () => {
+    expect(results.flatMap(({ faults }) => faults)).toEqual([])
+  })
+
   it('scores the others when one situation cannot be set up, and says which', () => {
     expect(unscored).toEqual([
       { key: 'one that cannot be set up', why: 'No Workout fits today.' },

@@ -39,13 +39,14 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 `adapters/tools.ts` gives the Coach nine tools.
 Each is bound to the one Athlete the request is for, and none takes an Athlete, so no text in a message or an Activity's name can point the Coach at someone else; row-level security holds it too.
 A tool answers JSON, so text an Athlete or a device wrote stays data, and the instructions say so.
-A fault in a tool is logged and reported, and the model hears only that it could not read just then, never the error.
+An input a tool cannot take, such as a day not written as YYYY-MM-DD, is answered to the model with what was wrong, so it can ask again, and is kept with the turn and logged by the tool and the paths of what was wrong, never the values, but not reported as a fault.
+A fault in a tool is logged with the tool's name and reported as `ToolFailed`, which names the tool, and the model hears only that it could not read just then, never the error, since its message can hold SQL.
 
 | Tool                     | What it does                                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.                                             |
 | `workout`                | One Workout in full, with its reasons.                                                                                                                  |
-| `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match.                                      |
+| `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match; a longer range is refused, not cut.  |
 | `condition`              | Fitness, Fatigue and Form at the end of today, by the days of the Athlete's time zone, as the app works them out, and today's Readiness with each part. |
 | `forecast`               | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.                                            |
 | `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                                                     |
@@ -132,7 +133,8 @@ AI_GATEWAY_TOKEN=... \
 pnpm --filter backend coach:eval --real            # add --accept to keep its scores
 ```
 
-It prints each answer, its checks, its tokens and cost, and the total.
+It prints each answer, its checks, any fault the Coach reported with the tool and the error's message, each input a tool refused, its tokens and cost, and the total.
+Each read and write takes a connection of its own, as in the API, since the model may call several tools at once; a rehearsal step that is a list of tool calls sends them in one message.
 Every situation is set up before any is sent, so one that cannot be set up costs nothing, and a situation that cannot be set up or answered is reported as not scored without discarding the others' scores; such a run fails and cannot be accepted.
 A run stops sending new calls once it has spent its budget, $5 unless `--budget` gives another number of dollars, and reports what it scored so far; calls already under way still finish, so it can end a little past it.
 Where the Coach raises its effort part-way through a turn, after drafting a Proposal, it also prints how many tokens the next call read from the prompt cache, which shows whether the cache survives the change.

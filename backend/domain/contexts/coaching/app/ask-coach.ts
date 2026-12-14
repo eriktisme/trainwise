@@ -1,4 +1,5 @@
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
+import { ToolError } from '@anthropic-ai/sdk/lib/tools/ToolError'
 import type {
   BetaMessageParam,
   BetaRawContentBlockDelta,
@@ -10,6 +11,7 @@ import type {
   CoachOutcome,
   CoachTool,
 } from '@repo/contracts'
+import { z } from 'zod'
 
 import { INSTRUCTIONS, turnNote } from '../domain/instructions'
 import {
@@ -106,7 +108,7 @@ export const askCoach = async (
       ]
       const tools = ports
         .tools((proposalId) => emit({ type: 'proposal', proposalId }))
-        .map((tool) => recorded(tool, toolCalls, emit, ports.failed))
+        .map((tool) => recorded(tool, toolCalls, emit, ports))
       const runner = ports.claude.beta.messages.toolRunner({
         model: COACH_MODEL,
         max_tokens: MAX_TOKENS,
@@ -251,25 +253,52 @@ const unfinished = (
   }
 }
 
+/** A tool the Coach called broke on TrainWise's side, as opposed to refusing what the model asked of it. */
+export class ToolFailed extends Error {
+  override name = 'ToolFailed'
+  constructor(
+    readonly tool: string,
+    cause: unknown
+  ) {
+    super(`The ${tool} tool failed.`, { cause })
+  }
+}
+
 // Each call kept with its answer, and shown to the Athlete while it runs.
 const recorded = (
   tool: BetaRunnableTool,
   calls: ToolCall[],
   emit: Emit,
-  failed: (error: unknown) => void
+  { failed, rejected }: Pick<CoachPorts, 'failed' | 'rejected'>
 ): BetaRunnableTool => ({
   ...tool,
+  // Parsed in `run` instead, so an input the tool cannot take is kept with the turn.
+  parse: (input) => input,
   run: async (input, context) => {
     emit({ type: 'tool', name: tool.name as CoachTool })
+    let args: unknown
     try {
-      const result = await tool.run(input, context)
+      args = tool.parse(input)
+    } catch (error) {
+      if (!(error instanceof z.ZodError)) throw error
+      // What was wrong, and no more, so the model can ask again.
+      rejected(
+        tool.name,
+        error.issues.map(({ path }) => path.join('.'))
+      )
+      const why = `This input was not accepted:\n${z.prettifyError(error)}`
+      calls.push({ name: tool.name, input, result: why })
+      throw new ToolError(why)
+    }
+    try {
+      const result = await tool.run(args, context)
       calls.push({ name: tool.name, input, result })
       return result
     } catch (error) {
       // A fault's message can hold SQL, so the model only hears that it failed.
-      failed(error)
+      failed(new ToolFailed(tool.name, error))
       calls.push({ name: tool.name, input, result: 'failed' })
-      throw new Error('This could not be read just now.', { cause: error })
+      throw new ToolError('This could not be read just now.')
     }
   },
 })

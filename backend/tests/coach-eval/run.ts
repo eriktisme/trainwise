@@ -60,6 +60,10 @@ export interface SituationResult {
   readonly tools: readonly string[]
   readonly checks: readonly Check[]
   readonly score: number
+  /** What the Coach reported failing, each with its message, for the person running the eval. */
+  readonly faults: readonly string[]
+  /** Each input a tool refused, as the tool and the paths of what was wrong, so a person sees the model ask again. */
+  readonly rejected: readonly string[]
   readonly calls: readonly Call[]
   /** What the turn cost at Claude Opus 5.5's prices, in millionths of a dollar. */
   readonly costMicros: number
@@ -301,27 +305,19 @@ export const runEval = async (
     }
   })
   const budget: Budget = { limitMicros: budgetMicros, spentMicros: 0 }
-  // Each in a Conversation and on a connection of its own, so they run side by side.
+  // Each in a Conversation of its own, and each read or write on a connection of its own, as the API does, since the model may call tools at once.
   const settled = await Promise.allSettled(
     ready.map(async ({ situation, asked }) => {
-      const worker = await connect(database.workerUrl)
-      try {
-        const result = await answer(
-          situation,
-          asked,
-          (work) =>
-            worker.asUser(users[situation.athlete], async (user) =>
-              work(await signIn(user))
-            ),
-          database,
-          claude,
-          budget
-        )
-        report(result)
-        return result
-      } finally {
-        await worker.close()
-      }
+      const result = await answer(
+        situation,
+        asked,
+        (work) => asUserOn(database, users[situation.athlete], work),
+        database,
+        claude,
+        budget
+      )
+      report(result)
+      return result
     })
   )
   const results = settled.flatMap((each, i) => {
@@ -340,6 +336,15 @@ const overBudget = (error: unknown): boolean =>
   error instanceof OverBudget ||
   (error instanceof Error && error.cause instanceof OverBudget)
 
+// Each error in the chain, so a ToolFailed shows the tool and what broke it.
+const faultOf = (error: unknown): string =>
+  error instanceof Error
+    ? [
+        `${error.name}: ${error.message}`,
+        ...(error.cause === undefined ? [] : [faultOf(error.cause)]),
+      ].join(' < ')
+    : `a thrown ${typeof error}`
+
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error)
 
@@ -354,6 +359,7 @@ const answer = async (
   const recorded: Recorded = { calls: [], bodies: [] }
   const reading: Promise<void>[] = []
   const failures: unknown[] = []
+  const rejected: string[] = []
   const id = uuidv7()
   await askCoach(
     asAthlete,
@@ -363,6 +369,7 @@ const answer = async (
         recording(claude.fetch, recorded, reading, budget)
       ),
       nearCap: () => {},
+      rejected: (tool, paths) => rejected.push(`${tool}: ${paths.join(', ')}`),
       failed: (error) => failures.push(error),
     },
     {
@@ -377,10 +384,6 @@ const answer = async (
   if (failures.some(overBudget))
     throw new Error(
       'The run reached its budget before this situation finished.'
-    )
-  for (const failure of failures)
-    process.stderr.write(
-      `${situation.key}: the Coach reported ${failure instanceof Error ? failure.name : 'a fault'}.\n`
     )
   const turn = await turnOf(database.ownerUrl, id)
   const last = recorded.bodies.at(-1)
@@ -404,6 +407,8 @@ const answer = async (
     tools: turn.tool_calls.map(({ name }) => name),
     checks,
     score: scoreOf(checks),
+    faults: failures.map(faultOf),
+    rejected,
     calls: recorded.calls,
     costMicros: recorded.calls.reduce((sum, call) => sum + costOf(call), 0),
     sentChars: recorded.bodies.reduce((sum, body) => sum + body.length, 0),

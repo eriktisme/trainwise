@@ -51,7 +51,13 @@ const addDays = (day: string, days: number): string =>
 // The most days the activities tool reads at once, so one call never floods the context.
 const MOST_ACTIVITY_DAYS = 42
 
-const Day = z.iso.date().describe('A day, as YYYY-MM-DD.')
+const Day = z.iso
+  .date({ error: 'not a day as YYYY-MM-DD' })
+  .describe('A day, as YYYY-MM-DD.')
+
+// Zod checks a range even when a day failed, and a day it cannot read would throw.
+const bothDays = ({ issues }: { issues: readonly unknown[] }) =>
+  issues.length === 0
 
 const WorkoutId = z
   .uuid()
@@ -174,11 +180,21 @@ export const coachTools = (
   betaZodTool({
     name: 'activities',
     description: `The Activities the athlete recorded from one day to another, both included, at most ${MOST_ACTIVITY_DAYS} days apart: each one's measures, how hard they said it felt, its Match, the Workout it carried out and how the two compare step by step, and the question asked about how it departed from that Workout with the athlete's answer.`,
-    inputSchema: z.object({ from: Day, until: Day }),
-    run: async ({ from, until }) => {
-      const last = [until, addDays(from, MOST_ACTIVITY_DAYS - 1)].toSorted()[0]
-      const lastDay = last ?? from
-      return json(
+    inputSchema: z
+      .object({ from: Day, until: Day })
+      .refine(({ from, until }) => from <= until, {
+        message: 'until is before from',
+        path: ['until'],
+        when: bothDays,
+      })
+      // Refused rather than cut short, so the Coach never reads the days it left out as days without training.
+      .refine(({ from, until }) => until <= addDays(from, MOST_ACTIVITY_DAYS), {
+        message: `from and until are more than ${MOST_ACTIVITY_DAYS} days apart; ask for the days in parts`,
+        path: ['until'],
+        when: bothDays,
+      }),
+    run: async ({ from, until }) =>
+      json(
         await asAthlete(async (athlete) => {
           const zone = await zoneOf(athlete)
           // A day either side, then each kept by the day it started where the Athlete is.
@@ -186,19 +202,18 @@ export const coachTools = (
             await activitiesWithMatchesBetween(
               athlete,
               new Date(`${addDays(from, -1)}T00:00:00Z`),
-              new Date(`${addDays(lastDay, 2)}T00:00:00Z`)
+              new Date(`${addDays(until, 2)}T00:00:00Z`)
             )
           )
             .filter(({ startedAt }) => {
               const day = dayIn(startedAt, zone)
-              return from <= day && day <= lastDay
+              return from <= day && day <= until
             })
             .map(
               ({ athleteId: _athlete, paceByHeartRate: _pace, ...each }) => each
             )
         })
-      )
-    },
+      ),
   }),
   betaZodTool({
     name: 'condition',
