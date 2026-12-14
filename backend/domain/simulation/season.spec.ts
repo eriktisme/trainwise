@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NewActivity } from '@/domain/contexts/training'
+import { noticeInsights } from '@/domain/engine'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from './roster'
 import { simulateSeason } from './season'
@@ -74,14 +75,28 @@ describe('a simulated season', () => {
     expect(strength).toHaveLength(WEEKS - 3 + 1)
   })
 
-  it('keeps the novice on 3 to 4 hours a week, running and never riding', () => {
+  it('keeps the novice on 3 to 4 hours a week, running and never riding, then builds so Fatigue rises four Weeks in a row', () => {
     const season = seasonOf('novice')
+    const hours = weeklyHours(season)
 
     expect(season.some((a) => a.sport === 'cycling')).toBe(false)
-    for (const total of weeklyHours(season)) {
+    for (const total of hours.slice(0, -4)) {
       expect(total).toBeGreaterThanOrEqual(3)
       expect(total).toBeLessThanOrEqual(4)
     }
+    expect(Math.max(...hours)).toBeLessThanOrEqual(5.5)
+    const noticed = noticeInsights({
+      today: '2027-01-14',
+      loads: season.map(({ startedAt, trainingLoad }) => ({
+        day: startedAt.toISOString().slice(0, 10),
+        trainingLoad,
+      })),
+      readiness: [],
+      missed: [],
+      forecasts: [],
+      thresholds: [],
+    })
+    expect(noticed.map(({ kind }) => kind)).toEqual(['fatigue-rising'])
   })
 
   it("changes the time-crunched athlete's hours from week to week", () => {
