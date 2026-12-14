@@ -9,7 +9,7 @@ import type {
 
 import {
   formatDuration,
-  formatHeartRate,
+  formatHeartRateRange,
   formatLongDay,
   formatPaceRange,
   formatPowerRange,
@@ -205,7 +205,7 @@ const powerOf = (step: WorkoutStep) =>
 const heartRateOf = (step: WorkoutStep) =>
   step.heartRate === undefined
     ? undefined
-    : `${Math.round(step.heartRate.low)}–${formatHeartRate(step.heartRate.high)}`
+    : formatHeartRateRange(step.heartRate.low, step.heartRate.high)
 
 /**
  * What a step asks for, in the Athlete's own numbers: pace on a run, with

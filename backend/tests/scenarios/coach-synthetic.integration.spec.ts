@@ -9,6 +9,12 @@ import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { inDays } from '@/tests/season-plans'
 
+interface Seconds {
+  readonly fastestSeconds: number
+  readonly likelySeconds: number
+  readonly slowestSeconds: number
+}
+
 const clerk = await localClerk()
 const USERS = syntheticUsers(undefined)
 let environment: TestEnvironment
@@ -36,7 +42,7 @@ beforeAll(async () => {
 
 describe('the Coach, for each Synthetic Athlete', () => {
   it.each(Object.entries(USERS))(
-    'reads every Workout of next Week with the reasons the Training Engine recorded, for %s',
+    'reads every Workout of next Week as still planned, on its weekday, with the reasons the Training Engine recorded, for %s',
     async (_key, userId) => {
       const { answer } = await askCoach(
         environment,
@@ -46,11 +52,21 @@ describe('the Coach, for each Synthetic Athlete', () => {
       )
 
       const { workouts } = JSON.parse(answer) as {
-        workouts: { reasons: unknown[] }[]
+        workouts: {
+          reasons: unknown[]
+          status: string
+          date: { date: string; display: string }
+        }[]
       }
       expect(workouts.length).toBeGreaterThan(0)
-      for (const workout of workouts)
+      for (const workout of workouts) {
         expect(workout.reasons.length).toBeGreaterThan(0)
+        // Next Week is still to come, and each day reads with its weekday.
+        expect(workout.status).toBe('planned')
+        expect(workout.date.display).toMatch(
+          /^(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d{1,2} [A-Z][a-z]+/
+        )
+      }
     }
   )
 
@@ -71,18 +87,27 @@ describe('the Coach, for each Synthetic Athlete', () => {
         [userId]
       )
 
+      // The seconds of a range, which the answer gives with the app's words for them.
+      const range = (shown: Seconds | null | undefined) =>
+        shown === null || shown === undefined
+          ? shown
+          : {
+              fastestSeconds: shown.fastestSeconds,
+              likelySeconds: shown.likelySeconds,
+              slowestSeconds: shown.slowestSeconds,
+            }
       const read = (
         JSON.parse(answer) as {
           goalEvent: { id: string }
           confidence: string
-          today?: unknown
-          onTheDay?: unknown
+          today?: Seconds | null
+          onTheDay?: Seconds | null
         }[]
       ).map(({ goalEvent, confidence, today, onTheDay }) => ({
         id: goalEvent.id,
         confidence,
-        today,
-        onTheDay,
+        today: range(today),
+        onTheDay: range(onTheDay),
       }))
       expect(stored.length).toBeGreaterThan(0)
       expect(read.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual(
@@ -120,10 +145,71 @@ describe('the Coach, for each Synthetic Athlete', () => {
     )
 
     const { totals } = JSON.parse(answer) as {
-      totals: { bySport: Record<string, unknown>[] }
+      totals: {
+        bySport: {
+          sport: string
+          activities: number
+          trainingLoad: { value: number }
+          duration: { value: number }
+          distance: { value: number } | null
+        }[]
+      }
     }
+    const bySport = totals.bySport.map((each) => ({
+      sport: each.sport,
+      activities: each.activities,
+      trainingLoad: each.trainingLoad.value,
+      durationSeconds: each.duration.value,
+      distanceMeters: each.distance?.value ?? null,
+    }))
     expect(stored.length).toBeGreaterThan(0)
-    expect(totals.bySport).toEqual(expect.arrayContaining(stored))
-    expect(totals.bySport).toHaveLength(stored.length)
+    expect(bySport).toEqual(expect.arrayContaining(stored))
+    expect(bySport).toHaveLength(stored.length)
+  })
+
+  it('says which Workouts of a Week an Activity carried out and which TrainWise marked missed', async () => {
+    const ask = async () => {
+      const { answer } = await askCoach(
+        environment,
+        clerk,
+        USERS.novice,
+        calling({ name: 'week', input: { day: inDays(14) } })
+      )
+      return (
+        JSON.parse(answer) as {
+          workouts: {
+            id: string
+            sport: string
+            status: string
+            date: { date: string }
+          }[]
+        }
+      ).workouts
+    }
+    const [carried, skipped] = await ask()
+    if (carried === undefined || skipped === undefined)
+      throw new Error('The Week holds too few Workouts.')
+    const [athlete] = await asOwner(
+      ownerUrl,
+      'select id from athletes.athletes where user_id = $1',
+      [USERS.novice]
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into training.activity_matches (activity_id, athlete_id, status, workout_id, workout_date)
+       values (gen_random_uuid(), $1, 'matched', $2, $3)`,
+      [athlete?.id, carried.id, carried.date.date]
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into training.missed_workouts (workout_id, athlete_id, date, sport)
+       values ($1, $2, $3, $4)`,
+      [skipped.id, athlete?.id, skipped.date.date, skipped.sport]
+    )
+
+    const [first, second, ...rest] = await ask()
+
+    expect([first?.status, second?.status]).toEqual(['done', 'missed'])
+    for (const each of rest) expect(each.status).toBe('planned')
   })
 })

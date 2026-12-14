@@ -1,6 +1,13 @@
 import type { ForecastReason, ForecastWeek, ResultRange } from '@repo/contracts'
 
-import { formatDuration } from '@/format/format'
+import {
+  type Clock,
+  clockFor,
+  formatDuration,
+  formatRaceClock,
+  formatRaceRange,
+  formatRaceTime,
+} from '@/format/format'
 
 import type { ForecastRow, ForecastState } from './rows'
 
@@ -21,57 +28,16 @@ export const SURE_WORDS: Record<Sure, string> = {
   high: 'Sure',
 }
 
-/** How a Forecast writes its times: in minutes or hours and minutes, and to the second for a short event. */
-export interface Clock {
-  readonly hours: boolean
-  readonly seconds: boolean
-}
-
-const SHORT = 30 * 60
-const LONG = 90 * 60
-
-/** One way of writing every time in a Forecast, so a range never mixes "58 min" and "1 h 02", and its ends never meet. */
-export const clockFor = (values: readonly number[]): Clock => {
-  const fastest = Math.min(...values)
-  const slowest = Math.max(...values)
-  const hours = slowest >= LONG
-  return {
-    hours,
-    seconds:
-      !hours &&
-      (slowest < SHORT || Math.floor(fastest / 60) === Math.ceil(slowest / 60)),
-  }
-}
-
-const pad = (n: number) => String(n).padStart(2, '0')
-
-const written = (
-  seconds: number,
-  clock: Clock,
-  round: (n: number) => number = Math.round
-): string => {
-  if (clock.seconds) {
-    const whole = round(seconds)
-    return `${Math.floor(whole / 60)}:${pad(whole % 60)}`
-  }
-  const minutes = round(seconds / 60)
-  return clock.hours
-    ? `${Math.floor(minutes / 60)} h ${pad(minutes % 60)}`
-    : `${minutes}`
-}
-
-const unitOf = (clock: Clock) => (clock.hours ? '' : ' min')
+export { type Clock, clockFor }
 
 /** "1 h 52", "48 min" or "19:45 min", in the Forecast's clock. */
-export const formatTime = (seconds: number, clock: Clock): string =>
-  `${written(seconds, clock)}${unitOf(clock)}`
+export const formatTime = formatRaceTime
 
 /** "1 h 46 to 1 h 58", "48 to 56 min" or "19:30 to 20:45 min": the fast end rounded down and the slow end up, so the ends never meet. */
 export const formatRange = (
   range: ResultRange,
   clock: Clock = clockFor([range.fastestSeconds, range.slowestSeconds])
-): string =>
-  `${written(range.fastestSeconds, clock, Math.floor)} to ${written(range.slowestSeconds, clock, Math.ceil)}${unitOf(clock)}`
+): string => formatRaceRange(range.fastestSeconds, range.slowestSeconds, clock)
 
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`
@@ -309,8 +275,8 @@ export interface Axis {
 
 const tickLabel = (seconds: number, clock: Clock, step: number): string =>
   step < 60
-    ? written(seconds, { hours: false, seconds: true })
-    : written(seconds, { hours: clock.hours, seconds: false })
+    ? formatRaceClock(seconds, { hours: false, seconds: true })
+    : formatRaceClock(seconds, { hours: clock.hours, seconds: false })
 
 /** A time axis fitted to `values`, with round ticks at most `most` gaps apart, all in one format with its unit. */
 export const timeAxis = (

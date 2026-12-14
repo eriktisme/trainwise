@@ -1,11 +1,11 @@
 import type { ReadinessPart } from '@repo/contracts'
 
 import {
-  formatChange,
-  formatDuration,
-  formatHeartRate,
+  formatPartValue,
   formatRecentDay,
   formatTime,
+  formatUsualRange,
+  type MeasuredPart,
 } from '@/format/format'
 import { dateOf } from '@/plan/days'
 
@@ -17,7 +17,7 @@ import { dateOf } from '@/plan/days'
 
 export type Judgement = 'ready' | 'go-easier' | 'easy-only'
 
-export type PartName = 'sleep' | 'resting-heart-rate' | 'hrv' | 'form'
+export type PartName = MeasuredPart
 
 /** `other` is a quality a later engine sends that this phone has no words for; it is never counted. */
 export type Quality =
@@ -184,26 +184,7 @@ export const answerViews = (
 export const UNWELL =
   'If you feel unwell, ease off and take time off until you feel better.'
 
-/** A part's value as every screen shows it: "7 h 48", "50 bpm", "59 ms" or Form's "−17". */
-export const formatPartValue = (part: PartName, value: number): string => {
-  if (part === 'sleep') return formatDuration(value)
-  if (part === 'resting-heart-rate') return formatHeartRate(value)
-  if (part === 'hrv') return `${Math.round(value)} ms`
-  return formatChange(value)
-}
-
-/** "44 to 49 bpm", "6 h 12 to 8 h 12" or "−29 to −18". */
-export const formatUsualRange = (
-  part: PartName,
-  low: number,
-  high: number
-): string => {
-  if (part === 'sleep')
-    return `${formatDuration(low)} to ${formatDuration(high)}`
-  if (part === 'form') return `${formatChange(low)} to ${formatChange(high)}`
-  const unit = part === 'hrv' ? 'ms' : 'bpm'
-  return `${Math.round(low)} to ${Math.round(high)} ${unit}`
-}
+export { formatPartValue, formatUsualRange }
 
 const providerName = (provider: string): string =>
   provider === 'intervals.icu'

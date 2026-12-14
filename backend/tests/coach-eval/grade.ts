@@ -222,7 +222,16 @@ interface Given {
   readonly days: Day[]
   /** A measure a key names, such as 20 minute from best20MinutePower, when it holds a value. */
   readonly named: string[]
+  /** The words a tool gave for a measure, a day or a Goal Event's name, such as 1 h 25 or Tuesday 9 December, which an answer may quote as they are. */
+  readonly quoted: string[]
 }
+
+// Where a tool's answer gives the app's words for a measure or a day; a clock time grounds no number.
+const QUOTED_KEYS: ReadonlySet<string> = new Set(['display', 'likely'])
+
+// A Goal Event's name, which the athlete chose to name a race by, unlike an Activity's, which a device or another app may have written.
+const quotedName = ({ key, under }: Place) =>
+  key === 'name' && (under === 'goalEvent' || under === 'goalEvents')
 
 // A JSON object or array, such as a tool's answer, or undefined for plain text.
 const parsed = (text: string): unknown => {
@@ -247,6 +256,8 @@ interface Place {
   readonly code: string | undefined
   readonly sleep: boolean
   readonly tool: boolean
+  /** The unit a measure's own numbers are in, such as minutes, from its `unit`. */
+  readonly unit: string | undefined
 }
 
 const readGiven = (given: string): Given => {
@@ -257,6 +268,7 @@ const readGiven = (given: string): Given => {
     paces: [],
     days: [],
     named: [],
+    quoted: [],
   }
   const daysIn = (text: string) => {
     for (const [, year, month, day] of text.matchAll(ISO_DAY))
@@ -281,7 +293,7 @@ const readGiven = (given: string): Given => {
     for (const spoken of bare.matchAll(SPOKEN_DURATION))
       found.durations.push(durationOf(spoken).seconds)
   }
-  const number = (signed: number, { key, under, code, sleep }: Place) => {
+  const number = (signed: number, { key, under, code, sleep, unit }: Place) => {
     // An answer writes a minus sign as a word or a dash the number pattern leaves out, such as Form of -15.2.
     const n = Math.abs(signed)
     found.numbers.push(n)
@@ -297,6 +309,7 @@ const readGiven = (given: string): Given => {
       )
     if (
       /seconds$/i.test(key) ||
+      unit === 'seconds' ||
       // An Activity comparison's time: { planned, done } holds seconds.
       under === 'time' ||
       (sleep && ['value', 'low', 'high'].includes(key))
@@ -304,17 +317,21 @@ const readGiven = (given: string): Given => {
       found.durations.push(n)
     if (
       /minutes$/i.test(key) ||
+      unit === 'minutes' ||
       (code !== undefined && MINUTE_PARAMS[code]?.includes(key))
     )
       found.durations.push(n * 60)
-    if (/perkm$/i.test(key) || under === 'pace') found.paces.push(n)
+    if (/perkm$/i.test(key) || under === 'pace' || unit === 'seconds per km')
+      found.paces.push(n)
   }
   const walk = (value: unknown, place: Place): void => {
     if (typeof value === 'number') return number(value, place)
     if (typeof value === 'string') {
       const inside = parsed(value)
       if (inside !== undefined) return walk(inside, { ...place, tool: true })
-      // Text inside a tool's answer, such as an Activity's name or a clock time, grounds only its days.
+      if (place.tool && (QUOTED_KEYS.has(place.key) || quotedName(place)))
+        found.quoted.push(value)
+      // Text inside a tool's answer, such as an Activity's name, grounds only its days.
       return place.tool || !['text', 'content', ''].includes(place.key)
         ? daysIn(value)
         : said(value)
@@ -336,7 +353,14 @@ const readGiven = (given: string): Given => {
       if (each !== null)
         for (const [, n, unit = '', what = ''] of key.matchAll(NAMED_MEASURE))
           found.named.push(`${n} ${unit} ${what}`.toLowerCase())
-      walk(each, { key, under: place.key, code, sleep, tool: place.tool })
+      walk(each, {
+        key,
+        under: place.key,
+        code,
+        sleep,
+        tool: place.tool,
+        unit: typeof record.unit === 'string' ? record.unit : undefined,
+      })
     }
   }
   const top = parsed(given)
@@ -346,6 +370,7 @@ const readGiven = (given: string): Given => {
     code: undefined,
     sleep: false,
     tool: false,
+    unit: undefined,
   }
   if (top === undefined) said(given)
   // The turn's messages hold the athlete's words; anything else is a tool's answer on its own.
@@ -423,9 +448,24 @@ function durationOf([, hours, minutes, alone]: RegExpMatchArray): {
 
 /** The answer's numbers nothing it was given rounds to; a total it adds up itself counts too. */
 export const ungroundedNumbers = (answer: string, given: string): string[] => {
-  const { numbers, percents, durations, paces, days, named } = readGiven(given)
+  const { numbers, percents, durations, paces, days, named, quoted } =
+    readGiven(given)
   const sources = [...numbers.flatMap(conversionsOf), ...percents]
-  const said = withoutDaysGiven(answer, days).replace(
+  // The tools' own words for a measure ground it as written and whole, longest first so none is read in part.
+  const unquoted = quoted
+    .toSorted((a, b) => b.length - a.length)
+    .reduce(
+      (text, words) =>
+        text.replace(
+          new RegExp(
+            `(?<![\\w:]|\\d[.,])${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w:]|[.,]\\d)`,
+            'g'
+          ),
+          ' '
+        ),
+      answer
+    )
+  const said = withoutDaysGiven(unquoted, days).replace(
     MEASURE_SAID,
     (phrase, n: string, unit: string, what: string) =>
       named.includes(`${n} ${unit} ${what}`.toLowerCase()) ? ' ' : phrase

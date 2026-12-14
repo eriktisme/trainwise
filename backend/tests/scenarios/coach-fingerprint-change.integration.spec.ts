@@ -19,13 +19,14 @@ const elsewhen = REHEARSED_AT - 3 * YEAR_MS
 const realDay = new Date().toISOString().slice(0, 10)
 
 describe('the Coach’s fingerprint', () => {
-  it('holds only the rehearsal’s day, never the real one, and changes once a tool answers differently', async () => {
+  it('holds only the rehearsal’s day, never the real one, and changes once a tool answers differently, such as writing a duration another way', async () => {
     const rehearsed = await rehearse(await emptyDatabase(), elsewhen)
     expect(rehearsed).not.toContain(realDay)
 
     vi.resetModules()
-    vi.doMock('@/domain/contexts/coaching/domain/condition', () => ({
-      conditionAt: () => ({ fitness: 1, fatigue: 2, form: -1 }),
+    vi.doMock('@repo/contracts', async (original) => ({
+      ...(await original<object>()),
+      formatDuration: (seconds: number) => `${seconds} s`,
     }))
     try {
       const changed = await import('@/tests/coach-eval/run')
@@ -33,7 +34,7 @@ describe('the Coach’s fingerprint', () => {
         rehearsed
       )
     } finally {
-      vi.doUnmock('@/domain/contexts/coaching/domain/condition')
+      vi.doUnmock('@repo/contracts')
     }
   })
 })
