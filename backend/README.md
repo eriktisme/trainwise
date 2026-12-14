@@ -211,7 +211,7 @@ So every query it runs is held to the policies, inside a request's transaction o
 Migrations run as a different login, the owner: locally the server's superuser, and deployed Neon's `neondb_owner`.
 
 Every request runs in one transaction, which `Connection.asUser` in `domain/db/connection.ts` opens.
-Its first statement names the signed-in User in the setting `app.user_id`, with `set_config` and its last argument `true`, which is the same as `SET LOCAL`: the setting lasts only until the transaction ends, and a query outside a transaction sees no User and so no rows.
+Its first statement takes the User's advisory lock and, in the same round trip, names the signed-in User in the setting `app.user_id`, with `set_config` and its last argument `true`, which is the same as `SET LOCAL`: the setting lasts only until the transaction ends, and a query outside a transaction sees no User and so no rows.
 A connection runs one such transaction at a time, and refuses the transaction's handle once its callback has settled.
 
 The database works out the signed-in Athlete from the User itself, in `athletes.current_athlete_id()`, so a policy never trusts an Athlete ID the code chose.
