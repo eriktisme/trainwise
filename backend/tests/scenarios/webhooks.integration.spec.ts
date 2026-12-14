@@ -32,7 +32,7 @@ const sendWebhook = async (
 }
 
 const storedAs = (activityId: string) =>
-  `select athlete_id, name from training.activities where provider_activity_id = '${activityId}' order by athlete_id`
+  `select athlete_id, name, average_power from training.activities where provider_activity_id = '${activityId}' order by athlete_id`
 
 const messagesAbout = (activityId: string) =>
   asOwner(
@@ -206,5 +206,33 @@ describe("Intervals.icu's webhooks", () => {
     // Once for each of the two real Athletes holding the account.
     expect(fetched.filter((id) => id === 'i505')).toHaveLength(2)
     expect(await asOwner(ownerUrl, storedAs('i505'))).toHaveLength(2)
+  })
+
+  // Intervals.icu answers null for a value it has none of, such as power on a run without a power meter.
+  it('add an Activity Intervals.icu sends with nulls for what it could not measure', async () => {
+    await athletes.fake('/_fake/activities/upload', {
+      id: 'i506',
+      name: 'Run without power',
+      intervals: [{ type: 'WORK', moving_time: 600, average_watts: null }],
+    })
+    await athletes.fake('/_fake/activities/i506/change', {
+      icu_average_watts: null,
+      icu_training_load: null,
+      _note: null,
+    })
+
+    await sendWebhook([{ type: 'ACTIVITY_UPLOADED', activityId: 'i506' }])
+    const stored = await waitForRows(
+      ownerUrl,
+      storedAs('i506'),
+      (rows) => rows.length === 2
+    )
+
+    expect(
+      stored.map(({ name, average_power }) => ({ name, average_power }))
+    ).toEqual([
+      { name: 'Run without power', average_power: null },
+      { name: 'Run without power', average_power: null },
+    ])
   })
 })
