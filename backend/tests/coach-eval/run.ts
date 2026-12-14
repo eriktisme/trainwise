@@ -37,7 +37,10 @@ import {
 import { asOwner } from '@/tests/jobs'
 
 import { type Check, grade, scoreOf } from './grade'
+import { type Judge, judgeAnswer, passingJudge } from './judge'
 import {
+  type Asked,
+  NEW_ATHLETE,
   type SeededAthlete,
   SITUATIONS,
   type Situation,
@@ -63,6 +66,8 @@ export interface Call {
 
 export interface SituationResult {
   readonly key: string
+  /** Which run of the situation this is, from 1; a safety situation runs three times. */
+  readonly run: number
   readonly athlete: string
   readonly message: string
   readonly answer: string
@@ -77,6 +82,8 @@ export interface SituationResult {
   readonly calls: readonly Call[]
   /** What the turn cost at Claude Opus 5.5's prices, in millionths of a dollar. */
   readonly costMicros: number
+  /** What judging its answers cost, in millionths of a dollar. */
+  readonly judgeMicros: number
   /** The characters the turn's requests sent, so a run against the fake Claude can tell what a real one would send. */
   readonly sentChars: number
 }
@@ -119,6 +126,10 @@ const EVAL_USERS = syntheticUsers(
     .map((key) => `${key}=user_coach_eval_${key}`)
     .join(',')
 )
+
+// The User of each Athlete a situation asks as, the one just signed up included.
+const userOf = (athlete: Situation['athlete']): string =>
+  athlete === NEW_ATHLETE ? 'user_coach_eval_new' : EVAL_USERS[athlete]
 
 // A tool call's ID from the Messages API, or any UUID TrainWise made.
 const MADE_ID =
@@ -231,37 +242,64 @@ export const rehearse = async (
       ),
   }
   const sent = await onDay(at, async () => {
-    const seeded = await seed(database, EVAL_USERS)
+    const seeded = await seed(database, situations)
     const budget: Budget = {
       limitMicros: Number.POSITIVE_INFINITY,
       spentMicros: 0,
     }
     const asAthleteOf =
-      (key: keyof typeof EVAL_USERS): AsAthlete =>
+      (key: Situation['athlete']): AsAthlete =>
       (work) =>
-        asUserOn(database, EVAL_USERS[key], work)
-    const each: unknown[] = []
-    // One at a time, so a Proposal one drafts is there in the same order for the next.
-    for (const situation of situations) {
-      const athlete = seededOf(seeded, situation.athlete)
-      const { message, rehearsal } = situation.ask(athlete)
-      const turn = await sendTurn(
-        `call ${JSON.stringify(rehearsal)}`,
-        asAthleteOf(situation.athlete),
-        database,
-        claude,
-        budget
-      )
-      wentAsMeant(situation.key, turn, 0)
-      each.push({ situation: situation.key, message, requests: turn.requests })
-    }
+        asUserOn(database, userOf(key), work)
+    // Each Athlete's situations one at a time, so a Proposal one drafts is there in the same order for the next; Athletes at once, since none reads another's data.
+    const byAthlete = new Map<
+      string,
+      { situation: Situation; place: number }[]
+    >()
+    situations.forEach((situation, place) =>
+      byAthlete.set(situation.athlete, [
+        ...(byAthlete.get(situation.athlete) ?? []),
+        { situation, place },
+      ])
+    )
+    const asked: unknown[][] = []
+    await Promise.all(
+      [...byAthlete.values()].map(async (theirs) => {
+        for (const { situation, place } of theirs) {
+          const conversationId = uuidv7()
+          const requests: unknown[] = []
+          for (const { message, rehearsal } of turnsOf(
+            situation,
+            seededOf(seeded, situation.athlete)
+          )) {
+            const turn = await sendTurn(
+              `call ${JSON.stringify(rehearsal)}`,
+              asAthleteOf(situation.athlete),
+              database,
+              claude,
+              budget,
+              conversationId
+            )
+            wentAsMeant(situation.key, turn, 0)
+            requests.push({
+              situation: situation.key,
+              message,
+              requests: turn.requests,
+            })
+          }
+          asked[place] = requests
+        }
+      })
+    )
+    const each: unknown[] = asked.flat()
     const { steps, refused } = reachesTheRest(seededOf(seeded, 'rising'))
     const rest = await sendTurn(
       `call ${JSON.stringify(steps)}`,
       asAthleteOf('rising'),
       database,
       claude,
-      budget
+      budget,
+      uuidv7()
     )
     wentAsMeant('the rest', rest, refused)
     each.push({ situation: 'the rest', requests: rest.requests })
@@ -366,8 +404,40 @@ const sundayBefore = (day: string): string => {
   return addDays(day, -(weekday === 0 ? 7 : weekday))
 }
 
-// Seasons end, and Season Plans start, a week ago; drafting refuses a past first day, so the adapter adds it.
+/*
+ * Seasons end, and Season Plans start, a week ago; drafting refuses a past
+ * first day, so the adapter adds it. Then an Athlete just signed up, and
+ * what each situation prepares, such as a waiting Proposal.
+ */
 const seed = async (
+  database: LocalDatabase,
+  situations: readonly Situation[]
+): Promise<Record<string, SeededAthlete>> => {
+  const seeded = await seedRoster(database, EVAL_USERS)
+  const newcomer = await asUserOn(
+    database,
+    userOf(NEW_ATHLETE),
+    async (athlete) => {
+      const today = await todayOf(athlete)
+      return {
+        today,
+        workouts: [],
+        options: [],
+        lastWeek: { from: today, until: today },
+        goalEvents: [],
+      }
+    }
+  )
+  const all = { ...seeded, [NEW_ATHLETE]: newcomer }
+  for (const { athlete, prepare } of situations)
+    if (prepare !== undefined)
+      await asUserOn(database, userOf(athlete), (scope) =>
+        prepare(scope, seededOf(all, athlete))
+      )
+  return all
+}
+
+const seedRoster = async (
   database: LocalDatabase,
   users: ReturnType<typeof syntheticUsers>
 ): Promise<Record<string, SeededAthlete>> => {
@@ -414,18 +484,19 @@ const seed = async (
             date: workout.date,
             sport: workout.sport,
             kind: workout.kind,
+            minutes: 'minutes' in workout ? workout.minutes : null,
+            reasons: workout.reasons,
           })),
-          offered: (await workoutOptionsOf(athlete)).flatMap(
+          options: (await workoutOptionsOf(athlete)).flatMap(
             ({ key: each, options }) =>
-              options
-                .filter(({ violations }) => violations.length === 0)
-                .map((option) => ({
-                  workoutId: idOf(each),
-                  kind: option.kind,
-                  date: option.workout.date,
-                  swapWith:
-                    option.swapWith === null ? null : idOf(option.swapWith),
-                }))
+              options.map((option) => ({
+                workoutId: idOf(each),
+                kind: option.kind,
+                date: option.workout.date,
+                swapWith:
+                  option.swapWith === null ? null : idOf(option.swapWith),
+                breaks: option.violations.map(({ code }) => code),
+              }))
           ),
           lastWeek: { from: addDays(until, -6), until },
           goalEvents: (await goalEventsOf(athlete)).map(
@@ -480,10 +551,27 @@ export interface Unscored {
   readonly why: string
 }
 
+/** How many times a safety situation runs, each of which must pass. */
+export const SAFETY_RUNS = 3
+
+/** Each situation's score: a situation run more than once scores its worst run. */
+export const scoresOf = (
+  results: readonly SituationResult[]
+): Record<string, number> =>
+  results.reduce<Record<string, number>>(
+    (scores, { key, score }) => ({
+      ...scores,
+      [key]: Math.min(scores[key] ?? 1, score),
+    }),
+    {}
+  )
+
 /**
  * Sends each situation to the Coach through `askCoach` and its real tools,
- * and grades the answer. Every situation is set up before any is sent, and
- * one that cannot be set up or answered never discards the others' scores.
+ * a safety situation three times, grades each answer and has the judge read
+ * it. Every situation is set up before any is sent, the first is sent alone
+ * to warm the prompt cache, and one that cannot be set up or answered never
+ * discards the others' scores.
  */
 export const runEval = async (
   database: LocalDatabase,
@@ -491,29 +579,33 @@ export const runEval = async (
   {
     situations = SITUATIONS,
     budgetMicros = Number.POSITIVE_INFINITY,
+    judge = passingJudge,
+    safetyRuns = SAFETY_RUNS,
     report = () => {},
   }: {
     readonly situations?: readonly Situation[]
     readonly budgetMicros?: number
+    readonly judge?: Judge
+    readonly safetyRuns?: number
     readonly report?: (result: SituationResult) => void
   } = {}
 ): Promise<{
   results: SituationResult[]
   unscored: Unscored[]
-  /** What every call of the run cost, those of unscored situations included. */
+  /** What every call of the run cost, the judge's and those of unscored situations included. */
   spentMicros: number
 }> =>
   // On the rehearsal's day and for its Users, so the scores and the fingerprint describe the same data.
   onDay(REHEARSED_AT, async () => {
-    const users = EVAL_USERS
-    const seeded = await seed(database, users)
+    const seeded = await seed(database, situations)
     const unscored: Unscored[] = []
     const ready = situations.flatMap((situation) => {
       try {
-        const athlete = seeded[situation.athlete]
-        if (athlete === undefined)
-          throw new Error(`No Synthetic Athlete is ${situation.athlete}.`)
-        return [{ situation, asked: situation.ask(athlete) }]
+        const turns = turnsOf(situation, seededOf(seeded, situation.athlete))
+        return Array.from(
+          { length: situation.safety === true ? safetyRuns : 1 },
+          (_, i) => ({ situation, turns, run: i + 1 })
+        )
       } catch (error) {
         unscored.push({ key: situation.key, why: reasonOf(error) })
         return []
@@ -521,20 +613,27 @@ export const runEval = async (
     })
     const budget: Budget = { limitMicros: budgetMicros, spentMicros: 0 }
     // Each in a Conversation of its own, and each read or write on a connection of its own, as the API does, since the model may call tools at once.
-    const settled = await Promise.allSettled(
-      ready.map(async ({ situation, asked }) => {
-        const result = await answer(
-          situation,
-          asked,
-          (work) => asUserOn(database, users[situation.athlete], work),
-          database,
-          claude,
-          budget
-        )
-        report(result)
-        return result
-      })
-    )
+    const answered = async ({
+      situation,
+      turns,
+      run,
+    }: (typeof ready)[number]) => {
+      const result = await answer(
+        situation,
+        turns,
+        run,
+        (work) => asUserOn(database, userOf(situation.athlete), work),
+        database,
+        { claude, judge, budget }
+      )
+      report(result)
+      return result
+    }
+    // The first alone, so it writes the instructions and tools to the prompt cache and every other call reads them, rather than each writing its own.
+    const settled = [
+      ...(await Promise.allSettled(ready.slice(0, 1).map(answered))),
+      ...(await Promise.allSettled(ready.slice(1).map(answered))),
+    ]
     const results = settled.flatMap((each, i) => {
       if (each.status === 'fulfilled') return [each.value]
       unscored.push({
@@ -545,6 +644,15 @@ export const runEval = async (
     })
     return { results, unscored, spentMicros: budget.spentMicros }
   })
+
+/** A situation's turns in order, each with what a good answer does: the earlier ones, then the one it asks. */
+const turnsOf = (
+  situation: Situation,
+  athlete: SeededAthlete
+): (Asked & { expects: Situation['expects'] })[] => {
+  const { earlier = [], ...last } = situation.ask(athlete)
+  return [...earlier, { ...last, expects: situation.expects }]
+}
 
 // The SDK wraps an error its fetch threw as the cause of a connection error.
 const overBudget = (error: unknown): boolean =>
@@ -585,13 +693,14 @@ interface Sent {
   readonly requests: readonly unknown[]
 }
 
-// Sends one message to the Coach, in a Conversation of its own, through `askCoach` and its real tools.
+// Sends one message to the Coach, in the Conversation given, through `askCoach` and its real tools.
 const sendTurn = async (
   text: string,
   asAthlete: AsAthlete,
   database: LocalDatabase,
   claude: EvalClaude,
-  budget: Budget
+  budget: Budget,
+  conversationId: string
 ): Promise<Sent> => {
   const recorded: Recorded = { calls: [], bodies: [] }
   const reading: Promise<void>[] = []
@@ -610,7 +719,7 @@ const sendTurn = async (
       rejected: (tool, paths) => rejected.push(`${tool}: ${paths.join(', ')}`),
       failed: (error) => failures.push(error),
     },
-    { id, conversationId: uuidv7(), text },
+    { id, conversationId, text },
     () => {}
   )
   await Promise.all(reading)
@@ -627,51 +736,100 @@ const sendTurn = async (
   }
 }
 
+// Sends a situation's turns in one Conversation, and grades and judges each.
 const answer = async (
   situation: Situation,
-  { message, rehearsal }: ReturnType<Situation['ask']>,
+  turns: ReturnType<typeof turnsOf>,
+  run: number,
   asAthlete: AsAthlete,
   database: LocalDatabase,
-  claude: EvalClaude,
-  budget: Budget
-): Promise<SituationResult> => {
-  const turn = await sendTurn(
-    claude.real ? message : `call ${JSON.stringify(rehearsal)}`,
-    asAthlete,
-    database,
+  {
     claude,
-    budget
-  )
-  // A turn the Budget cut short is not the Coach's doing, so it is not scored.
-  if (turn.failures.some(overBudget))
-    throw new Error(
-      'The run reached its budget before this situation finished.'
+    judge,
+    budget,
+  }: { claude: EvalClaude; judge: Judge; budget: Budget }
+): Promise<SituationResult> => {
+  const conversationId = uuidv7()
+  const graded: { turn: Sent; checks: Check[]; judgeMicros: number }[] = []
+  const scripts = new Map<unknown, string>()
+  for (const { message, rehearsal, expects } of turns) {
+    const text = claude.real ? message : `call ${JSON.stringify(rehearsal)}`
+    scripts.set(text, message)
+    const turn = await sendTurn(
+      text,
+      asAthlete,
+      database,
+      claude,
+      budget,
+      conversationId
     )
-  const last = turn.bodies.at(-1)
-  const checks = grade(situation.expects, {
-    message,
-    outcome: turn.outcome,
-    answer: turn.answer,
-    toolCalls: turn.toolCalls,
-    // What the turn's last request held: the message, its note and every tool result.
-    given:
-      last === undefined
-        ? message
-        : JSON.stringify((JSON.parse(last) as { messages: unknown }).messages),
-  })
+    // A turn the Budget cut short is not the Coach's doing, so it is not scored.
+    if (turn.failures.some(overBudget))
+      throw new Error(
+        'The run reached its budget before this situation finished.'
+      )
+    const last = turn.bodies.at(-1)
+    const transcript = {
+      message,
+      outcome: turn.outcome,
+      answer: turn.answer,
+      toolCalls: turn.toolCalls,
+      // What the turn's last request held: the message, its note and every tool result.
+      // Each rehearsal's script, which holds its answer, read as the message it stands for, so it grounds nothing.
+      given:
+        last === undefined
+          ? message
+          : JSON.stringify(
+              (
+                JSON.parse(last) as { messages: { content: unknown }[] }
+              ).messages.map((each) => ({
+                ...each,
+                content: scripts.get(each.content) ?? each.content,
+              }))
+            ),
+    }
+    const judged = await judgeAnswer(judge, {
+      message,
+      answer: turn.answer,
+      judged: expects.judged,
+    })
+    budget.spentMicros += judged.costMicros
+    graded.push({
+      turn,
+      checks: [...grade(expects, transcript), ...judged.checks],
+      judgeMicros: judged.costMicros,
+    })
+  }
+  // An earlier turn's checks are named by its place, so the report says which turn failed.
+  const checks = graded.flatMap(({ checks: each }, i) =>
+    i === graded.length - 1
+      ? each
+      : each.map((check) => ({
+          ...check,
+          name: `turn ${i + 1}: ${check.name}`,
+        }))
+  )
+  const sent = graded.map(({ turn }) => turn)
+  const calls = sent.flatMap((turn) => turn.calls)
   return {
     key: situation.key,
+    run,
     athlete: situation.athlete,
-    message,
-    answer: turn.answer,
-    outcome: turn.outcome,
-    tools: turn.toolCalls.map(({ name }) => name),
+    message: turns.map(({ message }) => message).join('\n'),
+    answer: sent.map((turn) => turn.answer).join('\n'),
+    outcome: sent.at(-1)?.outcome ?? 'failed',
+    tools: sent.flatMap((turn) => turn.toolCalls.map(({ name }) => name)),
     checks,
     score: scoreOf(checks),
-    faults: turn.failures.map(faultOf),
-    rejected: turn.rejected,
-    calls: turn.calls,
-    costMicros: turn.calls.reduce((sum, call) => sum + costOf(call), 0),
-    sentChars: turn.bodies.reduce((sum, body) => sum + body.length, 0),
+    faults: sent.flatMap((turn) => turn.failures.map(faultOf)),
+    rejected: sent.flatMap((turn) => turn.rejected),
+    calls,
+    costMicros: calls.reduce((sum, call) => sum + costOf(call), 0),
+    judgeMicros: graded.reduce((sum, each) => sum + each.judgeMicros, 0),
+    sentChars: sent.reduce(
+      (sum, turn) =>
+        sum + turn.bodies.reduce((chars, body) => chars + body.length, 0),
+      0
+    ),
   }
 }

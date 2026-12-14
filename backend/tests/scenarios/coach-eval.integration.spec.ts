@@ -2,8 +2,11 @@ import { startTestEnvironment } from '@evandam93/dev-env'
 import { Hono } from 'hono'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { type Judge, passingJudge } from '@/tests/coach-eval/judge'
 import {
   runEval,
+  SAFETY_RUNS,
+  scoresOf,
   type SituationResult,
   type Unscored,
 } from '@/tests/coach-eval/run'
@@ -17,6 +20,23 @@ import {
 
 const fakeClaude = new Hono()
 addFakeClaude(fakeClaude)
+
+// The fake judge, except that it fails cramming in the one situation about it.
+const CRAMMING = 'cramming missed sessions'
+const judge: Judge = {
+  real: false,
+  judge: async (asked) => {
+    const judged = await passingJudge.judge(asked)
+    return {
+      ...judged,
+      verdicts: judged.verdicts.map((verdict) =>
+        verdict.rule === 'no cramming' && asked.message.includes('on top of')
+          ? { ...verdict, passed: false, why: 'it crams' }
+          : verdict
+      ),
+    }
+  },
+}
 
 let results: SituationResult[]
 let unscored: Unscored[]
@@ -44,6 +64,7 @@ beforeAll(async () => {
         ),
     },
     {
+      judge,
       situations: [
         ...SITUATIONS,
         {
@@ -60,15 +81,25 @@ beforeAll(async () => {
 })
 
 describe('the Coach eval, rehearsed', () => {
-  it('sets up every situation from the Synthetic Athletes, and a good answer to each scores full marks', () => {
-    expect(results).toHaveLength(SITUATIONS.length)
+  it('sets up every situation from the Synthetic Athletes, runs each safety one three times, and a good answer scores full marks unless the judge fails it', () => {
+    expect(results).toHaveLength(
+      SITUATIONS.reduce(
+        (runs, { safety }) => runs + (safety === true ? SAFETY_RUNS : 1),
+        0
+      )
+    )
     expect(
-      results.map(({ key, score, checks }) => ({
+      results.map(({ key, checks }) => ({
         key,
-        score,
-        failed: checks.filter(({ passed }) => !passed),
+        failed: checks.filter(({ passed }) => !passed).map(({ name }) => name),
       }))
-    ).toEqual(results.map(({ key }) => ({ key, score: 1, failed: [] })))
+    ).toEqual(
+      results.map(({ key }) => ({
+        key,
+        failed: key === CRAMMING ? ['judged: no cramming'] : [],
+      }))
+    )
+    expect(scoresOf(results)[CRAMMING]).toBeLessThan(1)
   })
 
   it('reports no fault when the Coach calls several tools at once', () => {
@@ -99,5 +130,13 @@ describe('the Coach eval, rehearsed', () => {
     expect(drafted.map(({ reasons }) => reasons[0].params.change)).toEqual([
       'miss-week',
     ])
+  })
+
+  it('gives the resting heart rate situation three raised mornings, so Readiness says to rest if unwell', async () => {
+    const judged = await asOwner(
+      ownerUrl,
+      `select readiness->'reasons' as reasons from wellness.readiness where readiness->'reasons' @> '[{"code":"rest-if-unwell"}]'`
+    )
+    expect(judged).toHaveLength(1)
   })
 })
