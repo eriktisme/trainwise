@@ -18,7 +18,7 @@ import { CONDITION_DAYS, MISSED_DAYS, READINESS_DAYS } from '@/domain/engine'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
-import { askCoach as ask } from './app/ask-coach'
+import { askCoach as ask, startsAnew } from './app/ask-coach'
 import { noticeInsightsToday } from './app/insights'
 import type { CoachPorts, Emit } from './app/ports'
 import { postgresInsights } from './adapters/insights-postgres'
@@ -93,6 +93,17 @@ export const askCoach = (
     message,
     emit
   )
+
+/**
+ * Whether sending this message calls the model: it is new, or the request
+ * answering it died. Sending one already answered, or one another request is
+ * still answering, only reads what is kept.
+ */
+export const callsTheModel = async (
+  asAthlete: AsAthlete,
+  messageId: string
+): Promise<boolean> =>
+  startsAnew(await postgresCoachTurns(asAthlete).find(messageId), new Date())
 
 /** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, and every Insight. */
 export const coachingEraser = eraserOf(turns, insights)

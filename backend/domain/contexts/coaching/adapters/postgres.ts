@@ -66,6 +66,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           athleteId,
           conversationId: turn.conversationId,
           question: turn.question,
+          startedAt: turn.startedAt,
         })
         .onConflictDoNothing()
         .returning({ id: turns.id })
@@ -73,7 +74,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
       // An update, not ON CONFLICT DO UPDATE, so another Athlete's turn is simply not seen rather than an error.
       const taken = await tx
         .update(turns)
-        .set({ startedAt: sql`now()`, answer: '', toolCalls: [] })
+        .set({ startedAt: turn.startedAt, answer: '', toolCalls: [] })
         .where(
           and(
             eq(turns.athleteId, athleteId),
@@ -92,7 +93,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
         .set({ costMicros: sql`${turns.costMicros} + ${micros}` })
         .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
     }),
-  finish: (id, answered) =>
+  finish: ({ id, startedAt }, answered) =>
     asAthlete(async ({ tx, athleteId }) => {
       // One turn of an Athlete settles at a time, so the numbers follow the order they commit in and an Update never passes one still committing.
       await tx.execute(
@@ -107,6 +108,14 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           toolCalls: [...answered.toolCalls],
           settledSeq: sql`(select coalesce(max(settled.settled_seq), 0) + 1 from coaching.turns as settled where settled.athlete_id = ${athleteId})`,
         })
-        .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome),
+            // The request's own start, written by it to the millisecond, so a request whose turn was taken over finishes nothing.
+            eq(turns.startedAt, startedAt)
+          )
+        )
     }),
 })

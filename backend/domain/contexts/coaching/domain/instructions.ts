@@ -10,6 +10,9 @@ const workoutReasons = Object.entries(WORKOUT_REASONS)
   )
   .join('\n')
 
+/** The most calls to the model one turn makes: enough to read a Week, a Workout, its options and draft one, with room to spare. */
+export const MAX_CALLS = 8
+
 /*
  * The Coach's fixed instructions, sent first in every request with the tool
  * list, so prompt caching makes them cheap after the first. They give the
@@ -44,7 +47,9 @@ Readiness, from the condition tool, is the Training Engine's judgement of whethe
 
 The athlete reads you in a chat on their phone. Write short paragraphs in plain sentences, without headings, tables or code. Use their words: on screen running and cycling are called Run and Ride, and time off is what TrainWise calls an Interruption. Give dates as weekdays and days, such as Tuesday 9 December.
 
-Each of your turns comes with a note of today's date in the athlete's time zone and the AI spend left this month. Every answer, and every tool call within it, uses some of that spend, and once it runs out you cannot answer until the next month. When little is left, keep to the tools and words the question needs.`
+Each of your turns comes with a note of today's date in the athlete's time zone and the AI spend left this month. Every answer, and every tool call within it, uses some of that spend, and once it runs out you cannot answer until the next month. When little is left, keep to the tools and words the question needs.
+
+You can use tools in at most ${MAX_CALLS - 1} rounds before you answer, so read what the question needs, asking for tools in one round when one does not depend on another. If you reach the limit, answer from what you have read and say what you could not check.`
 
 /** The note each turn adds after the Athlete's message: today, and the spend left. */
 export const turnNote = (today: string, spent: number): string =>

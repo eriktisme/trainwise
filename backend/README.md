@@ -593,17 +593,19 @@ Applying them needs the deploy token's Zone WAF Edit and Bot Management Edit per
 
 Each costly operation has a budget per signed-in athlete, counted by a Workers Rate Limiting binding keyed by their Clerk user ID, and declared under `ratelimits` in `workers/api/wrangler.json`:
 
-| Binding           | Routes                                                                                 | Budget      |
-| ----------------- | -------------------------------------------------------------------------------------- | ----------- |
-| `UPDATES_LIMIT`   | `GET /v1/updates`                                                                      | 60 a minute |
-| `COMMANDS_LIMIT`  | `POST /v1/commands`, each a batch of up to 50 Commands                                 | 60 a minute |
-| `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu or Hevy, and erasing an account, six routes | 10 a minute |
-| `COACH_LIMIT`     | `POST /v1/coach/messages`, each a message that may call the model several times        | 10 a minute |
-| `DRAFTS_LIMIT`    | Each `draftSeasonPlan` Command, a Draft the phone asks for                             | 3 a minute  |
-| `SCENARIOS_LIMIT` | `POST /v1/scenarios`, each a what-if the Training Engine plans and forecasts           | 20 a minute |
+| Binding                | Routes                                                                                 | Budget      |
+| ---------------------- | -------------------------------------------------------------------------------------- | ----------- |
+| `UPDATES_LIMIT`        | `GET /v1/updates`                                                                      | 60 a minute |
+| `COMMANDS_LIMIT`       | `POST /v1/commands`, each a batch of up to 50 Commands                                 | 60 a minute |
+| `INTERVALS_LIMIT`      | Connecting and disconnecting Intervals.icu or Hevy, and erasing an account, six routes | 10 a minute |
+| `COACH_LIMIT`          | `POST /v1/coach/messages` that calls the model, which it may several times             | 10 a minute |
+| `COACH_REQUESTS_LIMIT` | Every `POST /v1/coach/messages`, waiting on a message another request answers included | 60 a minute |
+| `DRAFTS_LIMIT`         | Each `draftSeasonPlan` Command, a Draft the phone asks for                             | 3 a minute  |
+| `SCENARIOS_LIMIT`      | `POST /v1/scenarios`, each a what-if the Training Engine plans and forecasts           | 20 a minute |
 
 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 10 messages a minute is faster than anyone chats, and the Spend Cap bounds what the Coach costs over a month.
+A message sent again while another request answers it, which the app asks every 3 seconds, or one already answered, only reads what is kept, so it spends only the 60, and waiting on a slow answer never ends as too many messages.
 A what-if plans the season twice and forecasts every Goal Event, so 20 a minute lets the athlete try one after another while a phone stuck in a loop cannot keep the Worker busy.
 Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.
 The app asks for a Draft only when the Athlete taps for one, and never while one is on its way, so 3 a minute leaves room to ask again after a refusal such as `no availability`, while a phone stuck in a loop stores at most 180 Versions an hour rather than thousands.

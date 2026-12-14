@@ -33,6 +33,23 @@ const resultText = (block: Block): string =>
       ? (block.content as Block[]).map((each) => each.text ?? '').join('')
       : ''
 
+const SLOWLY = /^slowly (\d+) /
+
+// A script, and how long to wait before each answer to it.
+const scriptOf = (asked: string) => {
+  const slowly = SLOWLY.exec(asked)
+  return slowly === null
+    ? { script: asked, waitMs: 0 }
+    : { script: asked.slice(slowly[0].length), waitMs: Number(slowly[1]) }
+}
+
+const lastAskedOf = (messages: readonly Message[]): string =>
+  textOf(
+    messages.findLast(
+      (message) => message.role === 'user' && !isToolResults(message)
+    )?.content ?? ''
+  )
+
 interface Call {
   readonly name: string
   readonly input: unknown
@@ -59,13 +76,14 @@ type Reply =
  * named `refuse` refusing there and a last step named `say` adding its input
  * as the answer's last line, `refuse` refuses,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
- * and anything else is answered in a sentence.
+ * and anything else is answered in a sentence. `slowly <ms> ` before any of
+ * these waits that long before each answer.
  */
 export const replyTo = (messages: readonly Message[]): Reply => {
   const lastAsked = messages.findLastIndex(
     (message) => message.role === 'user' && !isToolResults(message)
   )
-  const asked = textOf(messages[lastAsked]?.content ?? '')
+  const asked = scriptOf(textOf(messages[lastAsked]?.content ?? '')).script
   const results = messages.slice(lastAsked + 1).filter(isToolResults)
   if (asked === 'refuse') return { kind: 'refusal' }
   if (asked.startsWith('answer as '))
@@ -198,8 +216,20 @@ export const addFakeClaude = (app: Hono): void => {
         { type: 'error', error: { type: 'authentication_error' } },
         401
       )
-    const body = await c.req.json<{ model: string; messages: Message[] }>()
-    return c.body(streamOf(body.model, replyTo(body.messages)), 200, {
+    const body = await c.req.json<{
+      model: string
+      messages: Message[]
+      tool_choice?: { type: string }
+    }>()
+    const { waitMs } = scriptOf(lastAskedOf(body.messages))
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
+    const reply = replyTo(body.messages)
+    // Told to call no tool, it answers with what it has.
+    const answered: Reply =
+      reply.kind === 'tools' && body.tool_choice?.type === 'none'
+        ? { kind: 'text', text: 'From what I have read so far.' }
+        : reply
+    return c.body(streamOf(body.model, answered), 200, {
       'Content-Type': 'text/event-stream',
     })
   })

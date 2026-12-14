@@ -40,6 +40,7 @@ import {
 } from '@/domain/contexts/athletes'
 import {
   askCoach,
+  callsTheModel,
   claudeClient,
   coachTurnsSettledAfter,
   insightsOf,
@@ -232,15 +233,16 @@ const draftsBudgetOf = (c: Context<V1>): (() => Promise<boolean>) => {
  */
 const withinBudget =
   (budget: Budget): MiddlewareHandler<V1> =>
-  async (c, next) => {
-    if (await spends(c, budget)) return next()
-    const period =
-      wrangler.ratelimits.find(({ name }) => name === budget)?.simple.period ??
-      60
-    return c.json({ error: 'rate limited' }, 429, {
-      'Retry-After': String(period),
-    })
-  }
+  async (c, next) =>
+    (await spends(c, budget)) ? next() : rateLimited(c, budget)
+
+const rateLimited = (c: Context<V1>, budget: Budget) => {
+  const period =
+    wrangler.ratelimits.find(({ name }) => name === budget)?.simple.period ?? 60
+  return c.json({ error: 'rate limited' }, 429, {
+    'Retry-After': String(period),
+  })
+}
 
 // 60 pages of 1,000 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 const updatesBudget = withinBudget('UPDATES_LIMIT')
@@ -251,8 +253,8 @@ const commandsBudget = withinBudget('COMMANDS_LIMIT')
 // Connecting takes two requests, and disconnecting and erasing one each, at Intervals.icu or Hevy; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled.
 const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 
-// Each message can call the model several times, so 10 a minute is a chat's pace and caps an app stuck in a loop.
-const coachBudget = withinBudget('COACH_LIMIT')
+// Every request about a message, a phone asking every 3 seconds whether an earlier request has answered it included, so 60 a minute caps only an app stuck in a loop.
+const coachRequestsBudget = withinBudget('COACH_REQUESTS_LIMIT')
 
 // Each what-if plans the season twice and forecasts every Goal Event, so 20 a minute is a person trying them, and caps an app stuck in a loop.
 const scenariosBudget = withinBudget('SCENARIOS_LIMIT')
@@ -746,9 +748,18 @@ const reportCoachFault = (error: unknown, pattern: string) => {
  * connection and a short transaction of its own as the signed-in Athlete, so
  * none is held while the model thinks.
  */
-v1.post('/coach/messages', coachBudget, async (c) => {
+v1.post('/coach/messages', coachRequestsBudget, async (c) => {
   const message = AskCoach.safeParse(await c.req.json().catch(() => null))
   if (!message.success) return c.json({ error: 'invalid message' }, 400)
+  // Each message can call the model several times, so 10 a minute is a chat's pace; waiting on one already asked spends none of it.
+  if (
+    (await callsTheModel(
+      (work) => asSignedInAthlete(c, work),
+      message.data.id
+    )) &&
+    !(await spends(c, 'COACH_LIMIT'))
+  )
+    return rateLimited(c, 'COACH_LIMIT')
   const pattern = c.req.routePath
   // Faults are caught inside, since streamSSE's own handler would send the error's message to the phone.
   return streamSSE(c, async (stream) => {
@@ -759,7 +770,7 @@ v1.post('/coach/messages', coachBudget, async (c) => {
     }
     let outcome: CoachEnding
     try {
-      outcome = await askCoach(
+      const answering = askCoach(
         (work) => asSignedInAthlete(c, work),
         {
           claude: claudeClient({
@@ -786,6 +797,9 @@ v1.post('/coach/messages', coachBudget, async (c) => {
         message.data,
         emit
       )
+      // A phone that loses its signal mid-answer stops the request; this keeps the turn going for as long as Cloudflare allows after, so it can still settle.
+      c.executionCtx.waitUntil(answering.catch(() => {}))
+      outcome = await answering
     } catch (error) {
       reportCoachFault(error, pattern)
       emit({ type: 'done', outcome: 'failed' })

@@ -1,7 +1,7 @@
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { CoachEvent } from '@repo/contracts'
 import { Hono } from 'hono'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import {
@@ -10,8 +10,9 @@ import {
 } from '@/tests/fake-intervals/claude'
 
 import { claudeClient } from '../index'
+import { MAX_CALLS } from '../domain/instructions'
 import { SPEND_CAP, UnpricedModel } from '../domain/spend'
-import { askCoach } from './ask-coach'
+import { askCoach, CALL_TIMEOUT_MS, TURN_DEADLINE_MS } from './ask-coach'
 import type { Answered, CoachPorts, CoachTurns, Turn } from './ports'
 
 const fakeClaude = new Hono()
@@ -22,7 +23,16 @@ const NOW = new Date('2026-12-09T08:00:00Z')
 const call = (...names: string[]) =>
   `call ${JSON.stringify(names.map((name) => ({ name, input: {} })))}`
 
-const coach = ({ spent = 0 } = {}) => {
+// `hangs` names a read or write that never answers, as a stuck database connection would.
+const coach = ({
+  spent = 0,
+  hangs,
+}: { spent?: number; hangs?: 'history' | 'finish' | 'drafting' } = {}) => {
+  const hang = () => new Promise<never>(() => {})
+  // A draft held until the test lets it finish, as a slow write would be.
+  let drafting = false
+  let draft = () => {}
+  const drafted = new Promise<void>((resolve) => (draft = resolve))
   // What messages answered alongside this one spend meanwhile.
   let elsewhere = 0
   const kept = new Map<
@@ -36,12 +46,14 @@ const coach = ({ spent = 0 } = {}) => {
   const turns: CoachTurns = {
     find: async (id) => kept.get(id) ?? null,
     history: async (conversationId) =>
-      [...kept.values()]
-        .filter(
-          (turn) =>
-            turn.conversationId === conversationId && turn.outcome !== null
-        )
-        .flatMap((turn) => turn.messages ?? []),
+      hangs === 'history'
+        ? hang()
+        : [...kept.values()]
+            .filter(
+              (turn) =>
+                turn.conversationId === conversationId && turn.outcome !== null
+            )
+            .flatMap((turn) => turn.messages ?? []),
     spentSince: async () =>
       spent +
       elsewhere +
@@ -58,7 +70,6 @@ const coach = ({ spent = 0 } = {}) => {
         answer: '',
         outcome: null,
         askedAt: held?.askedAt ?? NOW,
-        startedAt: NOW,
         cost: held?.cost ?? 0,
       })
       return true
@@ -68,9 +79,11 @@ const coach = ({ spent = 0 } = {}) => {
       if (turn !== undefined)
         kept.set(id, { ...turn, cost: turn.cost + micros })
     },
-    finish: async (id, answered) => {
+    finish: async ({ id, startedAt }, answered) => {
+      if (hangs === 'finish') await hang()
       const turn = kept.get(id)
-      if (turn !== undefined) kept.set(id, { ...turn, ...answered })
+      if (turn?.outcome === null && turn.startedAt === startedAt)
+        kept.set(id, { ...turn, ...answered })
     },
   }
   const claude = claudeClient(
@@ -100,7 +113,11 @@ const coach = ({ spent = 0 } = {}) => {
         name: 'propose_workout_option',
         description: 'Drafts a Proposal.',
         inputSchema: z.object({}),
-        run: async () => '{"drafted":true,"proposalId":"drafted-proposal"}',
+        run: async () => {
+          drafting = true
+          if (hangs === 'drafting') await drafted
+          return '{"drafted":true,"proposalId":"drafted-proposal"}'
+        },
       }),
       betaZodTool({
         name: 'days',
@@ -153,13 +170,26 @@ const coach = ({ spent = 0 } = {}) => {
       startedAt: new Date(NOW.getTime() - minutesAgo * 60_000),
       cost: 0,
     })
-  return { ask, requests, nearCap, rejected, failed, inFlight }
+  return {
+    ask,
+    requests,
+    nearCap,
+    rejected,
+    failed,
+    inFlight,
+    draft,
+    drafting: () => drafting,
+  }
 }
 
 const textOf = (events: CoachEvent[]) =>
   events
     .flatMap((event) => (event.type === 'text' ? [event.text] : []))
     .join('')
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('asking the Coach', () => {
   it('answers from what its tool returned, and keeps the turn with the tool it called', async () => {
@@ -380,5 +410,73 @@ describe('asking the Coach', () => {
     expect(waiting.outcome).toBe('answering')
     expect(retried.outcome).toBe('answered')
     expect(requests).toHaveLength(1)
+  })
+
+  it('answers from what it has read once its calls run out, rather than ending with nothing', async () => {
+    const { ask, requests } = coach()
+
+    const { outcome, events } = await ask(
+      call(...Array.from({ length: MAX_CALLS + 1 }, () => 'week'))
+    )
+
+    expect(outcome).toBe('answered')
+    expect(requests).toHaveLength(MAX_CALLS)
+    expect(textOf(events)).toContain('From what I have read so far.')
+  })
+
+  it('ends a turn failed when a call stalls past its timeout, and reports it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask, failed } = coach()
+
+    const asked = ask(`slowly ${2 * CALL_TIMEOUT_MS} Why is Tuesday easy?`)
+    await vi.advanceTimersByTimeAsync(CALL_TIMEOUT_MS)
+
+    expect((await asked).outcome).toBe('failed')
+    expect(failed).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'CoachTimedOut' })
+    )
+  })
+
+  it('ends a turn failed at its deadline when it hangs outside a call, and keeps it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask, failed } = coach({ hangs: 'history' })
+
+    const asked = ask('Why is Tuesday easy?', 'message')
+    for (let minute = 0; minute < 8; minute++)
+      await vi.advanceTimersByTimeAsync(60_000)
+
+    expect((await asked).outcome).toBe('failed')
+    expect(failed).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'CoachTimedOut' })
+    )
+  })
+
+  it('gives up on keeping a turn whose write hangs, so the request ends', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask } = coach({ hangs: 'finish' })
+
+    const settled = expect(ask('Why is Tuesday easy?')).rejects.toThrow(
+      'Keeping the turn took too long.'
+    )
+    // The write starts once the model has answered, so time moves on a minute at a time.
+    for (let minute = 0; minute < 10; minute++)
+      await vi.advanceTimersByTimeAsync(60_000)
+
+    await settled
+  })
+
+  it('remembers a Proposal a tool drafts after the turn was cut off, so a later turn knows of it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask, draft, drafting } = coach({ hangs: 'drafting' })
+
+    const asked = ask(call('propose_workout_option'))
+    await vi.waitFor(() => expect(drafting()).toBe(true))
+    await vi.advanceTimersByTimeAsync(TURN_DEADLINE_MS)
+    draft()
+
+    const { outcome, events, turn } = await asked
+    expect(outcome).toBe('failed')
+    expect(JSON.stringify(turn?.messages)).toContain('drafted-proposal')
+    expect(events.at(-1)).toMatchObject({ type: 'done' })
   })
 })
