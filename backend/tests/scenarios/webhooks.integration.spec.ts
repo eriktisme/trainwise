@@ -32,7 +32,7 @@ const sendWebhook = async (
 }
 
 const storedAs = (activityId: string) =>
-  `select athlete_id, name from training.activities where provider_activity_id = '${activityId}' order by athlete_id`
+  `select athlete_id, name, average_power from training.activities where provider_activity_id = '${activityId}' order by athlete_id`
 
 const messagesAbout = (activityId: string) =>
   asOwner(
@@ -218,6 +218,7 @@ describe("Intervals.icu's webhooks", () => {
     await athletes.fake('/_fake/activities/i506/change', {
       icu_average_watts: null,
       icu_training_load: null,
+      _note: null,
     })
 
     await sendWebhook([{ type: 'ACTIVITY_UPLOADED', activityId: 'i506' }])
@@ -227,9 +228,11 @@ describe("Intervals.icu's webhooks", () => {
       (rows) => rows.length === 2
     )
 
-    expect(stored.map((row) => row.name)).toEqual([
-      'Run without power',
-      'Run without power',
+    expect(
+      stored.map(({ name, average_power }) => ({ name, average_power }))
+    ).toEqual([
+      { name: 'Run without power', average_power: null },
+      { name: 'Run without power', average_power: null },
     ])
   })
 })
