@@ -18,6 +18,8 @@ const turn: TurnRow = {
   outcome: null,
   tools: [],
   proposalIds: [],
+  painDrafts: [],
+  painAnswers: {},
   resumesOn: null,
 }
 

@@ -82,8 +82,8 @@ export interface CoachPorts {
   readonly turns: CoachTurns
   /** The Anthropic client, pointed at Cloudflare AI Gateway when deployed. */
   readonly claude: Anthropic
-  /** The Coach's tools, bound to the Athlete; `drafted` hears of each Proposal one drafts. */
-  readonly tools: (drafted: (proposalId: string) => void) => BetaRunnableTool[]
+  /** The Coach's tools, bound to the Athlete; `drafted` hears of each Proposal and Pain Report one drafts. */
+  readonly tools: (drafted: (event: CoachDrafted) => void) => BetaRunnableTool[]
   /** The Athlete's today, as YYYY-MM-DD. */
   readonly today: () => Promise<string>
   readonly now: () => Date
@@ -98,3 +98,6 @@ export interface CoachPorts {
 }
 
 export type Emit = (event: CoachEvent) => void
+
+/** What a tool drafted for the Athlete to answer, told to the phone as it streams. */
+export type CoachDrafted = Extract<CoachEvent, { type: 'proposal' | 'pain' }>

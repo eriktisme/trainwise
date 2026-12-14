@@ -14,6 +14,10 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
     return turn.proposalIds.includes(event.proposalId)
       ? turn
       : { ...turn, proposalIds: [...turn.proposalIds, event.proposalId] }
+  if (event.type === 'pain')
+    return turn.painDrafts.some(({ id }) => id === event.draft.id)
+      ? turn
+      : { ...turn, painDrafts: [...turn.painDrafts, event.draft] }
   if (event.type === 'done' && event.outcome !== 'answering')
     return {
       ...turn,
@@ -69,7 +73,10 @@ const TOOL_WORDS: Readonly<
     now: 'Drafting a change for you to approve',
     done: 'Drafted a change for you to approve',
   },
-  report_pain: { now: 'Reporting your pain', done: 'Reported your pain' },
+  report_pain: {
+    now: 'Drafting a pain report',
+    done: 'Drafted a pain report',
+  },
 }
 
 /** The tools this build can name, in order, with a run of the same one said once. */

@@ -30,7 +30,7 @@ export interface Check {
   readonly detail?: string
 }
 
-// The tools that change something; a report needs the Athlete's yes, which no situation gives.
+// The tools that draft something for the Athlete to answer; a Pain Report needs all three answers, which no situation gives.
 const DRAFTING: readonly CoachTool[] = [
   'propose_workout_option',
   'propose_scenario',

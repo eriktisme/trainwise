@@ -11,9 +11,15 @@ const turn = {
   outcome: 'answered' as const,
 }
 const drafted = '0193a1b2-0000-7000-8000-0000000000aa'
+const pain = {
+  id: '0193a1b2-0000-7000-8000-0000000000bb',
+  area: 'knee',
+  severity: 'moderate',
+  changesMovement: false,
+} as const
 
 describe('a settled turn on the phone', () => {
-  it('names each tool in the order it was called, and each Proposal a tool drafted', () => {
+  it('names each tool in the order it was called, each Proposal a tool drafted, and each Pain Report for the Athlete to confirm', () => {
     const phone = turnForPhone({
       ...turn,
       toolCalls: [
@@ -27,6 +33,14 @@ describe('a settled turn on the phone', () => {
           result: JSON.stringify({ drafted: false, reason: 'not offered' }),
         },
         { name: 'week', result: 'not JSON' },
+        {
+          name: 'report_pain',
+          result: JSON.stringify({ drafted: true, draft: pain }),
+        },
+        {
+          name: 'report_pain',
+          result: 'This input was not accepted:\n✖ Invalid option',
+        },
       ],
     })
 
@@ -35,7 +49,10 @@ describe('a settled turn on the phone', () => {
       'propose_workout_option',
       'propose_workout_option',
       'week',
+      'report_pain',
+      'report_pain',
     ])
     expect(phone.proposalIds).toEqual([drafted])
+    expect(phone.painDrafts).toEqual([pain])
   })
 })

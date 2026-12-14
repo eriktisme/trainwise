@@ -22,6 +22,7 @@ export const storeCoachTurns = (
       outcome: turn.outcome,
       tools: turn.tools,
       proposalIds: turn.proposalIds,
+      painDrafts: turn.painDrafts,
     }
     tx.insert(schema.coachTurns)
       .values({ id: turn.id, ...row })
@@ -32,7 +33,7 @@ export const storeCoachTurns = (
 
 /**
  * Keeps a message as sent, or starts it over when sent again. A resent
- * message keeps the tools and Proposals already kept for it, since the API
+ * message keeps the tools, Proposals and Pain Reports already kept for it, since the API
  * replays a settled turn's answer without them.
  */
 export const startTurn = (
@@ -42,7 +43,14 @@ export const startTurn = (
   const restart = { answer: '', outcome: null, resumesOn: null }
   return db
     .insert(schema.coachTurns)
-    .values({ ...turn, ...restart, tools: [], proposalIds: [] })
+    .values({
+      ...turn,
+      ...restart,
+      tools: [],
+      proposalIds: [],
+      painDrafts: [],
+      painAnswers: {},
+    })
     .onConflictDoUpdate({ target: schema.coachTurns.id, set: restart })
     .returning()
     .get()
@@ -50,9 +58,10 @@ export const startTurn = (
 
 /** Writes what has arrived of a turn's answer, unless it has settled meanwhile, such as from an Update. */
 export const writeTurn = (db: PhoneDatabase, turn: TurnRow): void => {
-  const { id, answer, outcome, tools, proposalIds, resumesOn } = turn
+  const { id, answer, outcome, tools, proposalIds, painDrafts, resumesOn } =
+    turn
   db.update(schema.coachTurns)
-    .set({ answer, outcome, tools, proposalIds, resumesOn })
+    .set({ answer, outcome, tools, proposalIds, painDrafts, resumesOn })
     .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
     .run()
 }
@@ -88,3 +97,22 @@ export const readNewestTurn = (db: PhoneDatabase): TurnRow | undefined =>
     .orderBy(desc(schema.coachTurns.askedAt))
     .limit(1)
     .get()
+
+/** Keeps how the Athlete answered a Pain Report the Coach drafted in the turn `turnId`, on this phone only. */
+export const answerPainDraft = (
+  db: PhoneDatabase,
+  turnId: string,
+  painId: string,
+  answer: schema.PainDraftAnswer
+): void => {
+  const turn = db
+    .select({ painAnswers: schema.coachTurns.painAnswers })
+    .from(schema.coachTurns)
+    .where(eq(schema.coachTurns.id, turnId))
+    .get()
+  if (turn === undefined) return
+  db.update(schema.coachTurns)
+    .set({ painAnswers: { ...turn.painAnswers, [painId]: answer } })
+    .where(eq(schema.coachTurns.id, turnId))
+    .run()
+}

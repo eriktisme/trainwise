@@ -91,6 +91,7 @@ describe('answering a message on the phone', () => {
             outcome: 'answered',
             tools: [],
             proposalIds: [],
+            painDrafts: [],
           },
         ])
         onText(sse({ type: 'text', text: 'Yes' }))

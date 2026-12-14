@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { ReportPain } from './pain'
+
 /** The most a message to the Coach may hold, so one message never fills its context. */
 export const COACH_MESSAGE_LIMIT = 4000
 
@@ -58,13 +60,15 @@ export type CoachEnding = z.infer<typeof CoachEnding>
  * One event of the answer's stream, each the `data` of a server-sent event:
  * `working` at once, `text` as the answer grows, `tool` while the Coach
  * reads or drafts, `proposal` once it drafted one, which the next Update
- * brings, and last `done`.
+ * brings, `pain` once it drafted a Pain Report for the Athlete to confirm,
+ * and last `done`.
  */
 export const CoachEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('working') }),
   z.object({ type: z.literal('text'), text: z.string() }),
   z.object({ type: z.literal('tool'), name: CoachTool }),
   z.object({ type: z.literal('proposal'), proposalId: z.uuid() }),
+  z.object({ type: z.literal('pain'), draft: ReportPain }),
   z.object({
     type: z.literal('done'),
     outcome: CoachEnding,
@@ -78,7 +82,9 @@ export type CoachEvent = z.infer<typeof CoachEvent>
 /**
  * One message to the Coach and its answer once settled, as an Update carries
  * it, so a Conversation opens on any phone with no signal: the tools it used,
- * in order, and the Proposals it drafted, which Updates bring as any other.
+ * in order, the Proposals it drafted, which Updates bring as any other, and
+ * the Pain Reports it drafted, which are kept only once the Athlete sends
+ * one as `reportPain` with the same ID.
  * Tools are open text, so a later tool never stops an older phone's Update;
  * the phone leaves out one that is not a `CoachTool`.
  */
@@ -93,6 +99,8 @@ export const CoachTurn = z.object({
   outcome: CoachOutcome,
   tools: z.array(z.string()),
   proposalIds: z.array(z.uuid()),
+  // Defaulted, so a phone reads an Update from an API that came before drafts.
+  painDrafts: z.array(ReportPain).default([]),
 })
 
 export type CoachTurn = z.infer<typeof CoachTurn>

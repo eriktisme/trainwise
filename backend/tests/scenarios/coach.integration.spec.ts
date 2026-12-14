@@ -25,7 +25,14 @@ import {
   FAKE_GATEWAY_TOKEN,
 } from '@/tests/fake-intervals/claude'
 import { asOwner } from '@/tests/jobs'
-import { AVAILABILITY, halfMarathon, inDays, today } from '@/tests/season-plans'
+import {
+  AVAILABILITY,
+  command,
+  halfMarathon,
+  inDays,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
 
 const clerk = await localClerk()
 const fakeClaude = new Hono()
@@ -307,5 +314,35 @@ describe('the Coach', () => {
       { name: 'Evening run' },
       { name: 'Late run' },
     ])
+  })
+
+  it('drafts a Pain Report that changes nothing until the Athlete confirms it with a tap', async () => {
+    await withSeasonPlan('user_coach_pain')
+    const id = uuidv7()
+    const pain = { area: 'knee', severity: 'severe', changesMovement: true }
+
+    const asked = await ask(
+      'user_coach_pain',
+      calling({ name: 'report_pain', input: pain }),
+      { id }
+    )
+    const drafted = asked.events.find((event) => event.type === 'pain')
+    if (drafted?.type !== 'pain')
+      throw new Error('The Coach drafted no Pain Report')
+    const { draft } = drafted
+    const before = await updateOf('user_coach_pain')
+
+    expect(draft).toMatchObject(pain)
+    expect(before.painReports ?? []).toEqual([])
+    expect(before.proposals ?? []).toEqual([])
+    expect(before.coachTurns).toMatchObject([{ id, painDrafts: [draft] }])
+
+    await sendCommands(environment, clerk, 'user_coach_pain', [
+      command('reportPain', draft),
+    ])
+    const after = await updateOf('user_coach_pain')
+
+    expect(after.painReports?.map((report) => report.id)).toEqual([draft.id])
+    expect(after.proposals).toHaveLength(1)
   })
 })
