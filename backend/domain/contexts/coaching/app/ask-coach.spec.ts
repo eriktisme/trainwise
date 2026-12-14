@@ -235,7 +235,7 @@ describe('asking the Coach', () => {
     ])
   })
 
-  it('keeps what it wrote before a tool call a paragraph apart from what it wrote after, kept as it streamed', async () => {
+  it('answers only with what it wrote after its last tool call, keeping its notes before one in the history', async () => {
     const { ask } = coach()
 
     const { events, turn } = await ask(
@@ -243,16 +243,19 @@ describe('asking the Coach', () => {
         {
           name: 'week',
           input: {},
-          before: "Sunday breaks no rules, so I'll draft it.",
+          before: 'Need week and activities for that week.',
         },
         { name: 'say', input: "I've set up the change." },
       ])}`
     )
 
     expect(turn?.answer).toBe(
-      `Sunday breaks no rules, so I'll draft it.\n\n{"reasons":[{"code":"long-day"}]}\nI've set up the change.`
+      `{"reasons":[{"code":"long-day"}]}\nI've set up the change.`
     )
     expect(textOf(events)).toBe(turn?.answer)
+    expect(JSON.stringify(turn?.messages)).toContain(
+      'Need week and activities for that week.'
+    )
   })
 
   it('sends an earlier turn back unchanged, before the new message and its note of the spend left', async () => {

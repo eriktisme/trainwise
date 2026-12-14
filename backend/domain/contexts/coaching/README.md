@@ -16,13 +16,17 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
 2. It adds up what the Athlete's turns cost this calendar month, in UTC.
    At or past the Spend Cap it says so, with the day it resets, and does not call the model.
 3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the share of the month's spend left, never as money, so the Coach can keep a short answer short when little is left.
-4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times, streaming the answer's text as it comes.
+4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times.
    The 8th call may use no tool, so a turn that runs out of calls still answers from what the Coach has read, and the instructions tell the Coach the limit.
    Each call is cut off after 3 minutes, and the turn after 6, reads between calls included, well before another request may take it over; a turn cut off ends `failed`, and `CoachTimedOut` is reported.
    Cutting a turn off stops its calls, not a tool already running, so a tool still drafting a Proposal is given up to 10 seconds to finish, and the turn remembers it; nothing a tool says after the turn's end reaches the phone.
    Keeping the turn, with those 10 seconds, is given 30 seconds, so a stuck write ends the request rather than holding it.
    When the phone loses its signal mid-answer, the turn goes on for as long as Cloudflare lets a request's work run after its client has gone, so it can still settle.
-   Each block of text starts a new paragraph, so what the Coach writes before a tool call stays apart from what it writes after, in the stream and in the kept answer alike.
+   The answer is only what the Coach writes after its last tool call, since anything before one reads as a note to itself, such as "Need week and activities for that week.".
+   While the model writes, there is no telling whether a tool call will follow, so each call's text is held until the call ends, and sent to the phone in one piece only when the call ended with no tool call.
+   Text written before a tool call stays in the Conversation's history that the model reads, and never reaches the phone or the kept answer.
+   Each block of the answer's text starts a new paragraph, and the instructions ask the Coach not to say what it will look up before calling a tool.
+   Turns kept before this change keep their answer as it was, notes included.
 5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 

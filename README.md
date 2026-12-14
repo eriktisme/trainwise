@@ -47,6 +47,7 @@ After each Update, the server also notices what the athlete should know before t
 The Update carries them to the phone, which does not show them yet.
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
+The athlete sees the steps it takes while it reads, then its answer in one piece once written, never its notes to itself about what to look up.
 Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
 When the athlete tells it something hurts, the Coach drafts a pain report in the Conversation, and nothing is reported or eased until the athlete taps Report it there, which works with no signal.
 Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.

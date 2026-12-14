@@ -218,22 +218,11 @@ export const askCoach = async (
           },
           Math.min(CALL_TIMEOUT_MS, deadline - Date.now())
         )
-        // Each text block starts a paragraph, so words written before a tool call stay apart from those after.
-        // This assumes text blocks split only around tool calls; citations would split a sentence into blocks.
-        let parted = false
         let message
         try {
           for await (const event of stream) {
-            if (event.type === 'content_block_start')
-              parted = answer.trim() !== ''
-            if (event.type !== 'content_block_delta') continue
-            streamed += lengthOf(event.delta)
-            if (event.delta.type === 'text_delta' && event.delta.text !== '') {
-              const text = parted ? `\n\n${event.delta.text}` : event.delta.text
-              parted = false
-              answer += text
-              streaming({ type: 'text', text })
-            }
+            if (event.type === 'content_block_delta')
+              streamed += lengthOf(event.delta)
           }
           message = await stream.finalMessage()
         } finally {
@@ -245,6 +234,17 @@ export const askCoach = async (
           block.type === 'tool_use' ? [block.name] : []
         )
         unanswered = called.length > 0
+        // Held until the call ends with no tool call, so notes written before a tool stay in the history and never reach the phone.
+        if (!unanswered) {
+          answer = message.content
+            .flatMap((block) =>
+              block.type === 'text' && block.text.trim() !== ''
+                ? [block.text]
+                : []
+            )
+            .join('\n\n')
+          if (answer !== '') streaming({ type: 'text', text: answer })
+        }
         if (message.stop_reason === 'refusal') {
           outcome = 'declined'
           break
