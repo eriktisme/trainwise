@@ -70,10 +70,6 @@ export const resumesOn = (now: Date): string =>
 export const crossesAlert = (before: number, after: number): boolean =>
   before < SPEND_CAP * ALERT_SHARE && after >= SPEND_CAP * ALERT_SHARE
 
-/** Dollars with cents, for the Coach to read. */
-export const dollars = (micros: number): string =>
-  `$${(Math.max(0, micros) / 1_000_000).toFixed(2)}`
-
 /** Raised to Sentry when an Athlete has spent 80% of their Spend Cap; it names no one. */
 export class SpendNearCap extends Error {
   override name = 'SpendNearCap'

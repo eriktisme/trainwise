@@ -1,17 +1,30 @@
-import type { WorkoutReasonCode } from './plan'
+import type { ViolationCode } from './check'
+import type { ForecastCode } from './forecast'
+import type {
+  PhaseReasonCode,
+  ProposalReasonCode,
+  TradeOffReasonCode,
+  WeekReasonCode,
+  WorkoutReasonCode,
+} from './plan'
+import type { ReadinessCode } from './readiness'
+import type { ScenarioRefusal } from './scenario'
 
-/** What a reason on a Workout means, with the params it carries. */
+/*
+ * What every code the Training Engine gives means, with the params it
+ * carries: the one place they are written down, for the README and the
+ * Coach's instructions alike. Each table satisfies a Record of its codes, so
+ * a code added without a meaning, or a meaning left for a code removed, fails
+ * to compile.
+ */
+
+/** What a reason means, with the params it carries. */
 export interface ReasonMeaning {
   readonly params: readonly string[]
   readonly says: string
 }
 
-/**
- * What each reason a Workout carries means: what it trains, why it is on
- * its day, why it is as hard and as long as it is, and how it changed. The
- * one place they are written down, for the README and the Coach alike, and
- * every Workout reason must have one.
- */
+/** What each reason a Workout carries means: what it trains, why it is on its day, why it is as hard and as long as it is, and how it changed. */
 export const WORKOUT_REASONS = {
   purpose: {
     params: ['phase', 'weekKind', 'week', 'weeks', 'goalEvent'],
@@ -88,7 +101,7 @@ export const WORKOUT_REASONS = {
   },
   'week-load': {
     params: ['share', 'target'],
-    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the Athlete’s usual training level. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so 0.8 is 80% of usual, or 20% below it, and 1.07 is 7% above it; a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
+    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the training level, the Week’s usual load as progression describes. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so 0.8 is 80% of the level, or 20% below it, and 1.07 is 7% above it; a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
   },
   'long-capped': {
     params: ['most', 'goalEvent'],
@@ -155,3 +168,457 @@ export const WORKOUT_REASONS = {
     says: 'Swapped for today’s Readiness, `judgement`, with the Workout on its day, coming from that day; TrainWise offered it, the Athlete did not choose it',
   },
 } as const satisfies Record<WorkoutReasonCode, ReasonMeaning>
+
+/** What each trade-off of a Season Plan means: what the season gives up, and why. */
+export const TRADE_OFF_REASONS = {
+  'goal-event-in-the-past': {
+    params: ['goalEvent'],
+    says: 'The Goal Event has passed, so the plan leaves it out',
+  },
+  'goal-event-during-interruption': {
+    params: ['goalEvent', 'interruption', 'pain'],
+    says: 'The Goal Event falls inside time off, `interruption`, so the plan leaves it out until one of them moves; inside a Pain Report’s Restriction alone, `pain`, it stays in the plan instead',
+  },
+  'no-goal-event': {
+    params: ['weeks'],
+    says: 'With no Goal Event, the plan builds a base for this many Weeks in the Sport trained most',
+  },
+  'no-sport-known': {
+    params: [],
+    says: 'No recent training and no Goal Event, so the plan has no Sport to train yet',
+  },
+  'goal-event-sport-added': {
+    params: ['goalEvent', 'sport'],
+    says: 'The plan trains this Sport too, which the Athlete did not choose, because this Goal Event is in it',
+  },
+  'strength-needs-gym': {
+    params: [],
+    says: 'No strength in this plan, which an engine before bodyweight strength made for an Athlete without a gym; a new plan adds bodyweight strength',
+  },
+  'anchored-on-lower-priority': {
+    params: ['goalEvent', 'priority'],
+    says: 'The end of the season builds towards this B or C Goal Event, since no A Goal Event comes after it',
+  },
+  'a-events-compete': {
+    params: ['first', 'second', 'daysApart'],
+    says: 'Two A Goal Events this many days apart: the recovery after the first or the taper before the second is cut short, so the second is raced on the fitness built for the first',
+  },
+  'a-events-same-week': {
+    params: ['first', 'second'],
+    says: 'Two A Goal Events in one Week, so the plan builds towards the first',
+  },
+  'recovery-cut-short': {
+    params: ['goalEvent', 'weeks', 'wanted'],
+    says: 'The recovery after this Goal Event lasts this many Weeks instead of the Weeks it `wanted`, to fit what comes next; 0 means none',
+  },
+  'taper-cut-short': {
+    params: ['goalEvent', 'weeks', 'wanted'],
+    says: 'The taper before this Goal Event lasts this many Weeks instead of the Weeks it `wanted`, since the Weeks before it are too few',
+  },
+  'event-during-recovery': {
+    params: ['goalEvent', 'after'],
+    says: 'The Goal Event falls in the recovery after the Goal Event `after`, which is not interrupted for it',
+  },
+  'until-cleared': {
+    params: ['interruption', 'from'],
+    says: 'Time off from that day that lasts until the Athlete ends it in the app, so nothing is planned from then on',
+  },
+} as const satisfies Record<TradeOffReasonCode, ReasonMeaning>
+
+/** What each reason a Phase carries means. */
+export const PHASE_REASONS = {
+  'worked-back-from': {
+    params: ['goalEvent'],
+    says: 'The Phase is worked back from this Goal Event: its taper, then peak, then build, and base with the Weeks left',
+  },
+  'short-preparation': {
+    params: ['goalEvent', 'weeks'],
+    says: 'Only this many Weeks to prepare for the Goal Event, its own included, so build and peak are shorter than usual',
+  },
+  'after-goal-event': {
+    params: ['goalEvent'],
+    says: 'Recovery after this Goal Event, well under the training level, which comes back a little lower after it',
+  },
+} as const satisfies Record<PhaseReasonCode, ReasonMeaning>
+
+/** What each reason a Week carries means: how much it aims for, what limits it, and what it holds or leaves out. */
+export const WEEK_REASONS = {
+  'started-from-history': {
+    params: ['weeklyLoad'],
+    says: 'The plan starts its training level, the weekly Training Load its Weeks aim from, at this average weekly Training Load of the Athlete’s weeks before the plan',
+  },
+  'no-recent-training': {
+    params: ['weeklyLoad'],
+    says: 'Too little recent training, this average weekly Training Load, so the plan starts instead from its floor load, the least it plans for any Athlete',
+  },
+  progression: {
+    params: ['growth'],
+    says: 'A loading Week, aiming this much above the training level, so 1.07 is 7% above it; the level is the Training Load of the last full loading Week, or where the plan started before there is one',
+  },
+  'recovery-week': {
+    params: ['share'],
+    says: 'A recovery Week after the loading Weeks before it, aiming at this share of the training level, so 0.65 is 65% of it',
+  },
+  'peak-hold': {
+    params: [],
+    says: 'A peak Week, holding the training level rather than growing it',
+  },
+  taper: {
+    params: ['share'],
+    says: 'A taper Week before a Goal Event, aiming at this share of the training level and keeping the hard sessions while cutting easy volume',
+  },
+  'b-event-mini-taper': {
+    params: ['goalEvent'],
+    says: 'The Week of this B Goal Event, aiming somewhat under the training level in place of the loading, peak or recovery Week it would have been, with the days just before and after the race easy',
+  },
+  'ramp-capped': {
+    params: ['ceiling', 'busiest'],
+    says: 'The Week would have aimed past its load limit, `ceiling`, so it aims at the limit instead. The limit is a little above `busiest`, the busiest of the Weeks just before it, unless the first Week back after time off holds it lower (restart-capped), and it is never under a small floor load, so `ceiling` can sit below `busiest`',
+  },
+  interruption: {
+    params: ['days'],
+    says: 'This many of the Week’s days are time off, so it holds nothing on them and aims lower',
+  },
+  'restart-capped': {
+    params: ['cap', 'busiestBefore', 'daysOff'],
+    says: 'The first full Week back after `daysOff` days of time off, held under `cap`, a share of `busiestBefore`, the busiest Week before the time off, so it never holds more than the Athlete was doing',
+  },
+  'hard-sessions-reduced': {
+    params: ['wanted', 'planned'],
+    says: 'Only `planned` of the `wanted` hard sessions fit, since too few of the Week’s days could take one: a hard session needs a training day that allows its Sport, is not kept easy after time off or a Pain Report or by a Restriction, holds no long session, and is not the day after a long session, the first day after a Week that ended on a key day, or one of the days kept easy just before and after a Goal Event, which are more after an A race than after a B or C; and it keeps a day apart from the other hard sessions',
+  },
+  'hard-share-capped': {
+    params: ['wanted', 'planned', 'mostShare'],
+    says: 'Only `planned` of the `wanted` hard sessions fit, since the hard sessions may hold at most `mostShare` of the Week’s target Training Load even at their shortest',
+  },
+  'rest-already-taken': {
+    params: ['days'],
+    says: 'Would have been a recovery Week, but this many days of time off just before already gave that rest, so it is a loading Week',
+  },
+  'already-done': {
+    params: ['trainingLoad'],
+    says: 'The plan starts partway through this Week, and the Training Load the Athlete already did in it counts towards its limit',
+  },
+  'strength-no-room': {
+    params: ['from'],
+    says: 'No strength this Week: no day could take it, each holding a long session, a Goal Event or a hard session it cannot share, or coming the day before a hard session or a Goal Event; `from` is the weekday the plan starts, in its first Week',
+  },
+  'strength-trimmed': {
+    params: ['limit', 'minutes', 'most'],
+    says: 'No strength this Week: the Week was over its load limit, `limit` load, or over the Athlete’s hours, `limit` hours, holding `minutes` of at most `most`, and strength was trimmed out',
+  },
+  'strength-time-off': {
+    params: ['interruption', 'pain', 'kind'],
+    says: 'No strength this Week, since time off of this `kind`, such as injury or holiday, or a Pain Report, `pain`, takes the day it would have had',
+  },
+  'strength-around-goal-event': {
+    params: ['goalEvent'],
+    says: 'No strength this Week, since the days just before and after this Goal Event stay free of it',
+  },
+  'strength-turned-back': {
+    params: [],
+    says: 'No strength this Week: the only days it could take, before a long session or a day freed when hard sessions were capped, would have cost a long or hard session or too much load',
+  },
+  'strength-made-way': {
+    params: [],
+    says: 'No strength this Week: it would have been the Week’s only Workout, so the Week holds riding or running in its place',
+  },
+  'long-too-short': {
+    params: ['sport', 'minutes', 'least'],
+    says: 'No long session in this Sport this Week: it would have had only `minutes`, under the `least` minutes a long session needs, so the time went to easy sessions',
+  },
+  'no-long-before-b-race': {
+    params: ['goalEvent'],
+    says: 'No long session before this B Goal Event in its Week, since the race is the Week’s long effort',
+  },
+  'trimmed-to-ceiling': {
+    params: ['from', 'to'],
+    says: 'Trimmed from `from` to `to` Training Load to stay under the Week’s load limit',
+  },
+  'trimmed-to-availability': {
+    params: ['from', 'to'],
+    says: 'Trimmed from `from` to `to` minutes to fit the Athlete’s hours',
+  },
+} as const satisfies Record<WeekReasonCode, ReasonMeaning>
+
+/** What each reason a Proposal carries means: why TrainWise drafted it. Readiness's own reasons are in READINESS_REASONS. */
+export const PROPOSAL_REASONS = {
+  moved: {
+    params: ['from'],
+    says: 'The Athlete chose to move the Workout on that day',
+  },
+  swapped: {
+    params: ['from', 'to'],
+    says: 'The Athlete chose to swap the Workouts on these two days',
+  },
+  shortened: {
+    params: ['from'],
+    says: 'The Athlete chose to shorten a Workout of this many minutes',
+  },
+  eased: {
+    params: ['from'],
+    says: 'The Athlete chose a lighter version of a Workout of the kind `from` names',
+  },
+  'pain-eased': {
+    params: [
+      'pain',
+      'area',
+      'severity',
+      'movement',
+      'restriction',
+      'from',
+      'until',
+    ],
+    says: 'The Athlete reported pain in `area`, of `severity`, that `movement` how they move, so from `from` until `until` their training keeps to `restriction`: no-training, no-running, easy-only or easy-cycling-only',
+  },
+  'pain-lengthened': {
+    params: ['pain'],
+    says: 'An earlier Pain Report’s Restriction asked for longer, so it still applies',
+  },
+  'see-a-professional': {
+    params: [],
+    says: 'The pain is severe, changes how they move, is in the chest or keeps coming back, so they should have a professional look at it',
+  },
+  'missed-workout': {
+    params: ['date', 'sport', 'kind', 'resolution', 'to', 'goalEvent', 'why'],
+    says: 'A Workout the Athlete missed on `date`, and how it is answered: `reschedule` puts it as planned in place of an easy session on `to`, `replace` puts a shorter version there, and `skip` leaves it out, `why` being `not-made-up` for an easy session, strength or a Goal Event, which is never made up, or `no-room` when no later easy session of its Sport in its Week could take it; a missed session is never crammed into the rest of the Week',
+  },
+  skipped: {
+    params: ['why'],
+    says: 'On a Missed Workout every answer skipped, so no Proposal was drafted; `why` as for missed-workout',
+  },
+  readiness: {
+    params: ['judgement', 'day'],
+    says: 'That day’s Readiness said `judgement`, go-easier or easy-only, so TrainWise offers an easier day',
+  },
+  'easier-day': {
+    params: [
+      'change',
+      'sport',
+      'kind',
+      'date',
+      'from',
+      'minutes',
+      'to',
+      'withSport',
+      'withKind',
+    ],
+    says: 'What the easier day changes: `eased` makes today’s Workout an easy one of `minutes`; `shortened` takes it from `from` to `minutes`; `swapped` moves it to `to` and brings that day’s Workout of `withSport` and `withKind` to today; `trimmed` shortens a later long session on `date` from `from` to `minutes` so the load builds back gradually',
+  },
+  scenario: {
+    params: [
+      'change',
+      'sport',
+      'hours',
+      'weekOf',
+      'goalEventId',
+      'priority',
+      'share',
+    ],
+    says: 'Made from a what-if the Athlete explored, `change`: `sport-hours` adds `hours` a Week of `sport`, or takes them away when negative; `miss-week` trains nothing in the Week of `weekOf`; `goal-event-priority` gives the Goal Event `goalEventId` the priority `priority`; `another-strength` adds a strength session a Week; `less-volume` aims each Week at `share` of its usual Training Load',
+  },
+} as const satisfies Record<ProposalReasonCode, ReasonMeaning>
+
+/** What each reason of Readiness means, on its own or on a Proposal it led to. */
+export const READINESS_REASONS = {
+  off: {
+    params: ['part', 'position'],
+    says: 'This part sits outside the Athlete’s usual range, `position` it, on the side that means less recovered',
+  },
+  'far-off': {
+    params: ['part', 'position'],
+    says: 'This part sits outside the usual range, `position` it, by more than half the range’s width',
+  },
+  'held-off': {
+    params: ['part', 'days'],
+    says: 'The resting heart rate or HRV has been off on each of the last this many days',
+  },
+  'rest-if-unwell': {
+    params: [],
+    says: 'Ease off, and take time off if they feel unwell; it never names an illness',
+  },
+  'too-little-to-judge': {
+    params: [],
+    says: 'Nothing measured today against a usual range, so Readiness judges nothing',
+  },
+  'felt-worse': {
+    params: ['part'],
+    says: 'The Athlete answered this Check-in question worse than usual or that it hurts, which counts only alongside a measured part off',
+  },
+} as const satisfies Record<ReadinessCode, ReasonMeaning>
+
+/** What each factor, gap and improvement of a Forecast means: what it rests on, what holds it back, and what would most help. */
+export const FORECAST_REASONS = {
+  'recent-efforts': {
+    params: ['sport', 'days'],
+    says: 'Rests on this many days of hard efforts in the Sport in recent weeks',
+  },
+  threshold: {
+    params: ['sport', 'days'],
+    says: 'Rests on the Athlete’s Threshold in the Sport, set this many days ago when known',
+  },
+  fitness: {
+    params: ['today', 'onTheDay', 'move'],
+    says: 'Rests on Fitness, `today` now and `onTheDay` by the Goal Event if the plan is followed, which moves the result on the day by the share `move`, positive being faster',
+  },
+  'plan-followed': {
+    params: ['done', 'due'],
+    says: 'The Athlete did `done` of `due` planned Workouts in recent weeks',
+  },
+  'weeks-to-go': {
+    params: ['weeks'],
+    says: 'This many weeks to the Goal Event, so the range on the day is wider than today’s',
+  },
+  'goal-event-passed': {
+    params: [],
+    says: 'The Goal Event has passed, so there is no forecast',
+  },
+  'beyond-model': {
+    params: ['sport', 'mostMeters', 'leastMeters', 'mostHours'],
+    says: 'Outside what TrainWise forecasts well: with `mostMeters`, a run longer than that gets no forecast; with `mostHours` alone, a ride longer than that many hours gets none; with `leastMeters` and `mostHours`, a run shorter than that or longer than that many hours gets a less sure one',
+  },
+  'no-recent-efforts': {
+    params: ['sport', 'days'],
+    says: 'No hard efforts in the Sport in the last this many days',
+  },
+  'few-recent-efforts': {
+    params: ['sport', 'days', 'needed'],
+    says: 'Only this many days of hard efforts in the Sport in recent weeks, of the `needed` it wants',
+  },
+  'no-power': {
+    params: ['sport', 'rides'],
+    says: 'This many recent rides had no power',
+  },
+  'no-threshold': {
+    params: ['sport'],
+    says: 'No Threshold in the Sport yet',
+  },
+  'threshold-old': {
+    params: ['sport', 'days'],
+    says: 'The Threshold in the Sport was set this many days ago, so it may be out of date',
+  },
+  'threshold-age-unknown': {
+    params: ['sport'],
+    says: 'TrainWise does not know when the Threshold in the Sport was set',
+  },
+  'short-history': {
+    params: ['days', 'needed'],
+    says: 'Only this many days of training history, of the `needed`, so it assumes no gain from training yet',
+  },
+  'long-session-short': {
+    params: ['sport', 'longestMinutes', 'neededMinutes'],
+    says: 'The longest session in the Sport in recent weeks was `longestMinutes`, short of the `neededMinutes` the distance needs',
+  },
+  'plan-followed-loosely': {
+    params: ['done', 'due'],
+    says: 'The Athlete did only `done` of `due` planned Workouts in recent weeks, so the range is wider',
+  },
+  'course-unknown': {
+    params: [],
+    says: 'TrainWise does not know the course, so climbs could make a ride slower',
+  },
+  'show-effort': {
+    params: ['sport'],
+    says: 'Would help: for a run, racing a short race or a sustained hard run; for a ride, a sustained hard ride with power',
+  },
+  'ride-with-power': {
+    params: ['sport'],
+    says: 'Would help: riding with power, from a power meter or a smart trainer',
+  },
+  'set-threshold': {
+    params: ['sport'],
+    says: 'Would help: setting a Threshold in the Sport',
+  },
+  'refresh-threshold': {
+    params: ['sport'],
+    says: 'Would help: a ride test or a run time trial to refresh the Threshold',
+  },
+  'build-long-session': {
+    params: ['sport', 'neededMinutes'],
+    says: 'Would help: building the longest session in the Sport towards `neededMinutes`',
+  },
+  'follow-plan': {
+    params: [],
+    says: 'Would help: following the plan more closely, which is what moves the range on the day',
+  },
+} as const satisfies Record<ForecastCode, ReasonMeaning>
+
+/** What each rule a Workout Option breaks means, on the day it gives. */
+export const BREAK_REASONS = {
+  'load-limit': {
+    params: [],
+    says: 'The Week starting that day would build load faster than its load limit allows, a little above the busiest of the Weeks just before it',
+  },
+  hours: {
+    params: [],
+    says: 'The Week starting that day would run past the Athlete’s hours',
+  },
+  'hard-days-together': {
+    params: [],
+    says: 'A hard session the day after another hard session, a long session or a Goal Event, or the day before a Goal Event',
+  },
+  interruption: {
+    params: [],
+    says: 'The day falls in time off, in a Restriction that allows no training, or in any time off or Restriction with no end date yet, an easy-only one included',
+  },
+  restriction: {
+    params: [],
+    says: 'The day falls in a Restriction, from time off or a Pain Report, that limits what is trained',
+  },
+  'easy-restart': {
+    params: [],
+    says: 'The day is one of the easy days after time off or a Pain Report',
+  },
+  'rest-day': {
+    params: [],
+    says: 'The day is not one of the Athlete’s training days',
+  },
+  'too-many-on-day': {
+    params: [],
+    says: 'The day already holds as many sessions as it takes: one, or two on a double day, but one on any day in time off or a Restriction',
+  },
+  'no-gym': {
+    params: [],
+    says: 'A strength session that needs a gym the Athlete does not have',
+  },
+} as const satisfies Record<ViolationCode, ReasonMeaning>
+
+/** What each reason a what-if cannot be explored means, as explore_scenario answers it. */
+export const SCENARIO_REFUSALS = {
+  'too-few-hours': {
+    params: ['hours'],
+    says: 'The change would leave the Athlete only `hours` a Week, fewer than any plan can be made from',
+  },
+  'sport-not-trained': {
+    params: ['sport'],
+    says: 'Fewer hours of a Sport the plan does not train',
+  },
+  'week-not-ahead': {
+    params: ['weekOf'],
+    says: 'The Week to miss must be a whole Week still to come, from its Monday, and `weekOf` is not',
+  },
+  'week-outside-plan': {
+    params: ['weekOf'],
+    says: 'The Week of `weekOf` is not in the Season Plan',
+  },
+  'week-off-already': {
+    params: ['weekOf', 'interruption'],
+    says: 'The Week of `weekOf` is already all time off, `interruption`',
+  },
+  'goal-event-not-found': {
+    params: ['goalEvent'],
+    says: 'No Goal Event of the Athlete’s has this ID',
+  },
+  'goal-event-passed': {
+    params: ['goalEvent'],
+    says: 'The Goal Event has passed',
+  },
+  'same-priority': {
+    params: ['goalEvent', 'priority'],
+    says: 'The Goal Event already has this Priority',
+  },
+  'goal-event-during-interruption': {
+    params: ['goalEvent', 'interruption'],
+    says: 'The Goal Event falls in time off, `interruption`, which no Priority trains through',
+  },
+} as const satisfies Record<ScenarioRefusal['code'], ReasonMeaning>

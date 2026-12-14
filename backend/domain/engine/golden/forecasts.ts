@@ -155,6 +155,17 @@ const render = (input: ForecastInput): string[] => {
   ]
 }
 
+/** Every Forecast input the golden file holds, beyond the models' included, for specs that read the Forecasts themselves. */
+export const goldenForecastInputs = (): ForecastInput[] =>
+  Object.values(SEASONS).flatMap((season) => [
+    ...checkpointsOf(season).flatMap((today) => inputOn(season, today)),
+    ...inputOn(
+      { ...season, goalEvents: [] },
+      checkpointsOf(season).at(-1) ?? season.thresholdsSetOn,
+      BEYOND
+    ),
+  ])
+
 /** Each Synthetic Athlete's Forecasts across their season, as text, for the golden file. */
 export const renderForecasts = (): string => {
   const seasons = Object.entries(SEASONS).map(([key, season]) =>

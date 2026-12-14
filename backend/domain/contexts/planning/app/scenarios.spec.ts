@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type PlanInput, planSeason } from '@/domain/engine'
+import { type PlanInput, planSeason, PROPOSAL_REASONS } from '@/domain/engine'
 import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 import { whatIfsFor } from '@/domain/engine/golden/what-ifs'
 
@@ -11,6 +11,7 @@ import {
   exploreScenario,
   proposeScenario,
   type ScenarioPorts,
+  scenarioReason,
 } from './scenarios'
 
 // A Synthetic Athlete on the first day of their approved Season Plan.
@@ -108,5 +109,17 @@ describe('a Scenario', () => {
     })
     expect(versions.at(-1)?.plan).toEqual(explored.plan)
     expect(explored.plan).not.toEqual(versions[0]?.plan)
+  })
+})
+
+describe('the reason a Proposal from a Scenario carries', () => {
+  it('has a meaning for every param of every what-if, so the Coach can read it', () => {
+    const { params } = PROPOSAL_REASONS.scenario
+    const unread = Object.values(SCENARIOS)
+      .flatMap(whatIfsFor)
+      .flatMap((change) => Object.keys(scenarioReason(change).params))
+      .filter((param) => !(params as readonly string[]).includes(param))
+
+    expect([...new Set(unread)]).toEqual([])
   })
 })

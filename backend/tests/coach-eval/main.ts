@@ -11,8 +11,8 @@ import { migratedDatabase } from '@/tests/database'
 
 import { fallenBelow, readAccepted, writeAccepted } from './accepted'
 import {
-  coachFingerprint,
   type EvalClaude,
+  rehearsedFingerprint,
   runEval,
   type SituationResult,
 } from './run'
@@ -106,10 +106,13 @@ if (flags.accept && !flags.real)
   throw new Error('Only a real run can be accepted: add --real.')
 
 const claude = claudeOf(flags.real)
-const environment = await startTestEnvironment('backend', {
-  lane: EVAL_LANE,
-  without: ['api', 'jobs', 'intervals'],
-})
+// Each start empties the lane, so the rehearsal and the run each seed the same Synthetic Athletes anew.
+const emptyLane = () =>
+  startTestEnvironment('backend', {
+    lane: EVAL_LANE,
+    without: ['api', 'jobs', 'intervals'],
+  })
+let environment = await emptyLane()
 let failed = false
 try {
   out(
@@ -117,11 +120,16 @@ try {
       ? 'Scoring the Coach against the real Claude Opus 5.5; every situation spends.\n'
       : 'Rehearsing the situations against the fake Claude; nothing spends.\n'
   )
-  const { results, unscored, spentMicros } = await runEval(
-    await migratedDatabase(environment),
-    claude,
-    { budgetMicros, report: (result) => show(result, flags.real) }
+  // From a rehearsal of its own against the fake Claude, free, so a real run and a rehearsal name the same Coach.
+  const fingerprint = await rehearsedFingerprint(
+    await migratedDatabase(environment)
   )
+  environment = await emptyLane()
+  const database = await migratedDatabase(environment)
+  const { results, unscored, spentMicros } = await runEval(database, claude, {
+    budgetMicros,
+    report: (result) => show(result, flags.real),
+  })
   for (const { key, why } of unscored) out(`${key}: not scored. ${why}\n`)
   const scores = Object.fromEntries(
     results.map(({ key, score }) => [key, score])
@@ -131,9 +139,10 @@ try {
     `Score ${results.length === 0 ? '-' : (total / results.length).toFixed(2)} over ${results.length} situations scored, of ${results.length + unscored.length}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
   )
   const accepted = readAccepted()
-  const fingerprint = coachFingerprint()
   if (accepted !== null && accepted.fingerprint !== fingerprint)
-    out('The Coach’s prompt, tools or model changed since the accepted run.')
+    out(
+      'What the Coach is given changed since the accepted run: its model, instructions, tools, limits or what its tools answer in a rehearsal.'
+    )
   if (unscored.length > 0) {
     failed = true
     out(

@@ -239,7 +239,7 @@ describe('asking the Coach', () => {
     const sent = requests.at(-1)?.messages ?? []
     expect(sent.slice(0, 5)).toEqual(first.turn?.messages)
     expect(sent.at(-1)).toMatchObject({ role: 'system' })
-    expect(String(sent.at(-1)?.content)).toContain('$2.49 of $10.00')
+    expect(String(sent.at(-1)?.content)).toContain('spend left this month: 24%')
   })
 
   it('says it is past the Spend Cap instead of calling the model', async () => {

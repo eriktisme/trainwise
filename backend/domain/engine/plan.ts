@@ -11,7 +11,15 @@ export interface Reason {
 }
 
 export type ReasonCode =
-  // The season
+  | TradeOffReasonCode
+  | PhaseReasonCode
+  | WeekReasonCode
+  | WorkoutReasonCode
+  | ProposalReasonCode
+  | ReadinessCode
+
+/** What the season gives up, which the Season Plan carries as its trade-offs, each worded in `reasons.ts`. */
+export type TradeOffReasonCode =
   | 'goal-event-in-the-past'
   | 'goal-event-during-interruption'
   | 'no-goal-event'
@@ -26,17 +34,21 @@ export type ReasonCode =
   | 'taper-cut-short'
   | 'event-during-recovery'
   | 'until-cleared'
-  // A Phase
+
+/** The reasons a Phase carries, each worded in `reasons.ts`. */
+export type PhaseReasonCode =
   | 'worked-back-from'
   | 'short-preparation'
-  // A Week
+  | 'after-goal-event'
+
+/** The reasons a Week carries, each worded in `reasons.ts`. */
+export type WeekReasonCode =
   | 'started-from-history'
   | 'no-recent-training'
   | 'progression'
   | 'recovery-week'
   | 'peak-hold'
   | 'taper'
-  | 'after-goal-event'
   | 'b-event-mini-taper'
   | 'ramp-capped'
   | 'interruption'
@@ -55,17 +67,24 @@ export type ReasonCode =
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'
-  | WorkoutReasonCode
-  // Pain: a Proposal easing it
+
+/**
+ * The reasons a Proposal carries beyond Readiness's own, each worded in
+ * `reasons.ts`: a Workout Option chosen, pain eased, Missed Workouts answered
+ * or an easier day; and `skipped`, which a Missed Workout no Proposal answers
+ * carries instead.
+ */
+export type ProposalReasonCode =
+  | 'moved'
+  | 'swapped'
+  | 'shortened'
+  | 'eased'
   | 'pain-eased'
   | 'pain-lengthened'
   | 'see-a-professional'
-  // A Missed Workout: how a Proposal answers it
   | 'missed-workout'
   | 'skipped'
-  // Readiness: a Proposal easing today, with Readiness's own reasons, and what it changes
   | 'readiness'
-  | ReadinessCode
   | 'easier-day'
   // A Scenario: the what-if a Proposal made from one carries
   | 'scenario'

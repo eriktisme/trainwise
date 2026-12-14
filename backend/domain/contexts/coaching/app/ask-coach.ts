@@ -29,7 +29,7 @@ import {
 import type { CoachPorts, Emit, ToolCall, Turn } from './ports'
 
 // Low to read and explain; high once the Coach drafts a change, where explaining it well matters more.
-const EFFORT = { start: 'low', drafting: 'high' } as const
+export const EFFORT = { start: 'low', drafting: 'high' } as const
 
 // The tools that change something outside the turn, which a turn that ends early must still remember.
 const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
@@ -39,7 +39,7 @@ const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
 ])
 
 // A chat answer fits well inside it, and it bounds what one call can cost.
-const MAX_TOKENS = 16_000
+export const MAX_TOKENS = 16_000
 
 // Longer than any turn takes, so an unanswered turn older than this died with its request.
 const STALE_MS = 10 * 60_000
