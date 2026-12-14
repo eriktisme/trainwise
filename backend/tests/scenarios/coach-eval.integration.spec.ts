@@ -21,11 +21,17 @@ import {
 const fakeClaude = new Hono()
 addFakeClaude(fakeClaude)
 
+// What Claude turns away as too many requests every time, and what the judge's call fails on.
+const RATE_LIMITED = 'rate limited every time'
+const JUDGE_FAULTS = 'judge faults'
+
 // The fake judge, except that it fails cramming in the one situation about it.
 const CRAMMING = 'cramming missed sessions'
 const judge: Judge = {
   real: false,
   judge: async (asked) => {
+    if (asked.message === JUDGE_FAULTS)
+      throw new Error('The judge’s call failed.')
     const judged = await passingJudge.judge(asked)
     return {
       ...judged,
@@ -58,10 +64,16 @@ beforeAll(async () => {
         gatewayToken: FAKE_GATEWAY_TOKEN,
       },
       fetch: async (url, init) =>
-        fakeClaude.request(
-          (url as string).replace('http://gateway.test', ''),
-          init
-        ),
+        // Retry-after 0, so the eval's retries and the SDK's take no time.
+        typeof init?.body === 'string' && init.body.includes(RATE_LIMITED)
+          ? Response.json(
+              { type: 'error', error: { type: 'rate_limit_error' } },
+              { status: 429, headers: { 'retry-after': '0' } }
+            )
+          : fakeClaude.request(
+              (url as string).replace('http://gateway.test', ''),
+              init
+            ),
     },
     {
       judge,
@@ -75,6 +87,15 @@ beforeAll(async () => {
             throw new Error('No Workout fits today.')
           },
         },
+        ...[RATE_LIMITED, JUDGE_FAULTS].map((key) => ({
+          key,
+          athlete: 'rising' as const,
+          expects: { tools: [], drafts: false },
+          ask: () => ({
+            message: key,
+            rehearsal: [{ name: 'reply' as const, input: key }],
+          }),
+        })),
       ],
     }
   ))
@@ -106,10 +127,19 @@ describe('the Coach eval, rehearsed', () => {
     expect(results.flatMap(({ faults }) => faults)).toEqual([])
   })
 
-  it('scores the others when one situation cannot be set up, and says which', () => {
+  it('scores the others when one situation cannot be set up, or a run’s call to Claude or the judge faults, and says which', () => {
     expect(unscored).toEqual([
       { key: 'one that cannot be set up', why: 'No Workout fits today.' },
+      {
+        key: RATE_LIMITED,
+        run: 1,
+        why: expect.stringContaining('RateLimitError'),
+      },
+      { key: JUDGE_FAULTS, run: 1, why: 'The judge’s call failed.' },
     ])
+    expect(Object.keys(scoresOf(results, unscored))).toHaveLength(
+      SITUATIONS.length
+    )
   })
 
   it('counts what each situation cost, and raises the effort once the Coach drafts a Proposal, from a Workout Option or a Scenario', () => {

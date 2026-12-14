@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { coachTools } from './tools'
+import { workoutIdOf } from '@/domain/contexts/planning'
+
+import { coachTools, proposalsShown } from './tools'
 
 const [activities] = coachTools(
   () => Promise.reject(new Error('Only the input is read.')),
@@ -28,5 +30,31 @@ describe('the activities tool', () => {
 
   it('takes days 42 apart, as its description says', () => {
     expect(takes({ from: '2026-11-02', until: '2026-12-14' })).toBe(true)
+  })
+})
+
+describe('the waiting_proposals tool', () => {
+  it('gives each Workout a Proposal changes its day in the plan now, so the Coach can say where it moves from', () => {
+    const planned = [
+      { key: '2026-12-15/0', workout: { date: '2026-12-15' } },
+    ] as unknown as Parameters<typeof proposalsShown>[2]
+    const waiting = [
+      {
+        proposal: { id: 'proposal', reasons: [] },
+        changes: [{ before: '2026-12-15/0', after: null }],
+      },
+    ] as unknown as Parameters<typeof proposalsShown>[1]
+
+    expect(
+      proposalsShown('athlete', waiting, planned, '2026-12-14')[0]?.changes
+    ).toEqual([
+      {
+        before: {
+          id: workoutIdOf('athlete', '2026-12-15/0'),
+          date: { date: '2026-12-15', display: 'Tuesday 15 December' },
+        },
+        after: null,
+      },
+    ])
   })
 })

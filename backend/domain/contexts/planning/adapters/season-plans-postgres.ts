@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
+import { rememberedPerTransaction } from '@/domain/db/remembered'
 
 import type { AthletesSeasonPlans } from '../app/ports'
 import type { SeasonPlanVersion } from '../domain/season-plan'
@@ -21,14 +22,18 @@ const toVersion = (row: Row): SeasonPlanVersion => ({
 // Keeps one Athlete's advisory locks apart from any other use of them.
 const LOCK_SPACE = 26
 
+// An Update reads the current Version four times; taking the lock forgets it, since a Version approved meanwhile is then visible.
+const rememberedCurrent = rememberedPerTransaction<SeasonPlanVersion | null>()
+
 // Filters by Athlete even though row-level security would too, so either alone holds.
-export const postgresAthletesSeasonPlans = ({
-  tx,
-  athleteId,
-}: AthleteScope): AthletesSeasonPlans => {
+export const postgresAthletesSeasonPlans = (
+  scope: AthleteScope
+): AthletesSeasonPlans => {
+  const { tx, athleteId } = scope
   const theirs = eq(seasonPlanVersions.athleteId, athleteId)
   return {
     lock: async () => {
+      rememberedCurrent.forget(athleteId)
       await tx.execute(
         sql`select pg_advisory_xact_lock(${LOCK_SPACE}, hashtext(${athleteId}))`
       )
@@ -40,19 +45,20 @@ export const postgresAthletesSeasonPlans = ({
         .where(and(theirs, eq(seasonPlanVersions.id, id)))
       return row === undefined ? null : toVersion(row)
     },
-    current: async () => {
-      const [row] = await tx
-        .select({ version: seasonPlanVersions })
-        .from(seasonPlanApprovals)
-        .innerJoin(
-          seasonPlanVersions,
-          eq(seasonPlanVersions.id, seasonPlanApprovals.versionId)
-        )
-        .where(and(theirs, eq(seasonPlanApprovals.athleteId, athleteId)))
-        .orderBy(desc(seasonPlanApprovals.approvedAt))
-        .limit(1)
-      return row === undefined ? null : toVersion(row.version)
-    },
+    current: () =>
+      rememberedCurrent.read(scope, async () => {
+        const [row] = await tx
+          .select({ version: seasonPlanVersions })
+          .from(seasonPlanApprovals)
+          .innerJoin(
+            seasonPlanVersions,
+            eq(seasonPlanVersions.id, seasonPlanApprovals.versionId)
+          )
+          .where(and(theirs, eq(seasonPlanApprovals.athleteId, athleteId)))
+          .orderBy(desc(seasonPlanApprovals.approvedAt))
+          .limit(1)
+        return row === undefined ? null : toVersion(row.version)
+      }),
     newest: async () => {
       const [row] = await tx
         .select()
@@ -78,6 +84,7 @@ export const postgresAthletesSeasonPlans = ({
       })
     },
     approve: async (id) => {
+      rememberedCurrent.forget(athleteId)
       await tx.insert(seasonPlanApprovals).values({
         versionId: id,
         athleteId,

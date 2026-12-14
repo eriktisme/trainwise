@@ -20,6 +20,7 @@ import { availabilityOf } from '../queries/availability'
 import { chosenSportsOf } from '../queries/chosen-sports'
 import { storedCoachSettingsOf } from '../queries/coach-settings'
 import { INTERRUPTION } from '../queries/interruptions'
+import { rememberedTimeZone } from '../queries/time-zone'
 import {
   athleteProfiles,
   athletes,
@@ -42,6 +43,17 @@ export const postgresUsersAthlete = ({
   userId,
 }: UserScope): UsersAthlete => ({
   findOrAdd: async (candidate) => {
+    const read = async () => {
+      const [found] = await tx
+        .select()
+        .from(athletes)
+        .where(eq(athletes.userId, userId))
+      return found
+    }
+    // Read first, since all but a User's first request find one: one round trip, not two.
+    const existing = await read()
+    if (existing !== undefined)
+      return { outcome: 'found', athlete: toAthlete(existing) }
     // Concurrent first requests: the unique user_id makes the later ones wait, then add nothing.
     const [added] = await tx
       .insert(athletes)
@@ -50,10 +62,7 @@ export const postgresUsersAthlete = ({
       .returning()
     if (added !== undefined)
       return { outcome: 'added', athlete: toAthlete(added) }
-    const [found] = await tx
-      .select()
-      .from(athletes)
-      .where(eq(athletes.userId, userId))
+    const found = await read()
     if (found === undefined)
       throw new Error('The User has an Athlete that cannot be read.')
     return { outcome: 'found', athlete: toAthlete(found) }
@@ -83,6 +92,7 @@ export const postgresAthletesTimeZone = (
   scope: AthleteScope
 ): AthletesTimeZone => ({
   set: async (timeZone) => {
+    rememberedTimeZone.forget(scope.athleteId)
     // Writes only when it moved, so an Update from a phone that stayed put changes no row.
     const changed = await scope.tx
       .update(athleteProfiles)

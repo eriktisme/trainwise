@@ -11,6 +11,7 @@ import { migratedDatabase } from '@/tests/database'
 
 import { fallenBelow, readAccepted, writeAccepted } from './accepted'
 import { claudeJudge, JUDGE_MODEL, passingJudge } from './judge'
+import { IN_FLIGHT, inFlightOf } from './limits'
 import {
   type EvalClaude,
   rehearsedFingerprint,
@@ -32,8 +33,12 @@ const { values: flags } = parseArgs({
     accept: { type: 'boolean', default: false },
     // In dollars: no new call is sent once the run has spent this much.
     budget: { type: 'string', default: '8' },
+    // Runs in flight at once after the first, each judged in its own slot.
+    concurrency: { type: 'string', default: String(IN_FLIGHT) },
   },
 })
+
+const concurrency = inFlightOf(flags.concurrency)
 
 const budgetMicros = Math.round(Number(flags.budget) * 1_000_000)
 if (!(budgetMicros > 0))
@@ -138,15 +143,23 @@ try {
   const { results, unscored, spentMicros } = await runEval(database, claude, {
     budgetMicros,
     judge,
+    concurrency,
     report: (result) => show(result, flags.real),
   })
-  for (const { key, why } of unscored) out(`${key}: not scored. ${why}\n`)
-  // A safety situation scores its worst run, so all three must pass.
-  const scores = scoresOf(results)
+  for (const { key, run, why } of unscored)
+    out(
+      `${key}${run === undefined ? '' : `, run ${run}`}: NOT SCORED. ${why}\n`
+    )
+  // A safety situation scores its worst run, so all three must pass, and one with a run unscored has no score.
+  const scores = scoresOf(results, unscored)
   const scored = Object.values(scores)
   const total = scored.reduce((sum, score) => sum + score, 0)
+  const situations = new Set([
+    ...results.map(({ key }) => key),
+    ...unscored.map(({ key }) => key),
+  ]).size
   out(
-    `Score ${scored.length === 0 ? '-' : (total / scored.length).toFixed(2)} over ${scored.length} situations scored in ${results.length} runs, of ${scored.length + unscored.length}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
+    `Score ${scored.length === 0 ? '-' : (total / scored.length).toFixed(2)} over ${scored.length} situations scored in ${results.length} runs, of ${situations}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
   )
   const accepted = readAccepted()
   if (accepted !== null && accepted.fingerprint !== fingerprint)
