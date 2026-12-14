@@ -317,11 +317,11 @@ export const WEEK_REASONS = {
   },
   'strength-turned-back': {
     params: [],
-    says: 'No strength this Week: the only days it could take are before a long session, and there it would have cost a long or hard session or too much load',
+    says: 'No strength this Week: the only days it could take, before a long session or a day freed when hard sessions were capped, would have cost a long or hard session or too much load',
   },
-  'strength-day-freed': {
+  'strength-made-way': {
     params: [],
-    says: 'No strength this Week, though a day freed up after the hard sessions were capped or trimmed',
+    says: 'No strength this Week: it would have been the Week’s only Workout, so the Week holds riding or running in its place',
   },
   'long-too-short': {
     params: ['sport', 'minutes', 'least'],
