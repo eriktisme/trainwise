@@ -131,12 +131,19 @@ export const askCoach = async (
       for await (const stream of runner) {
         open = stream
         streamed = 0
+        // Each text block starts a paragraph, so words written before a tool call stay apart from those after.
+        // This assumes text blocks split only around tool calls; citations would split a sentence into blocks.
+        let parted = false
         for await (const event of stream) {
+          if (event.type === 'content_block_start')
+            parted = answer.trim() !== ''
           if (event.type !== 'content_block_delta') continue
           streamed += lengthOf(event.delta)
-          if (event.delta.type === 'text_delta') {
-            answer += event.delta.text
-            emit({ type: 'text', text: event.delta.text })
+          if (event.delta.type === 'text_delta' && event.delta.text !== '') {
+            const text = parted ? `\n\n${event.delta.text}` : event.delta.text
+            parted = false
+            answer += text
+            emit({ type: 'text', text })
           }
         }
         const message = await stream.finalMessage()

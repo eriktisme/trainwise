@@ -35,7 +35,12 @@ const resultText = (block: Block): string =>
 
 type Reply =
   | { readonly kind: 'text'; readonly text: string }
-  | { readonly kind: 'tool'; readonly name: string; readonly input: unknown }
+  | {
+      readonly kind: 'tool'
+      readonly name: string
+      readonly input: unknown
+      readonly before?: string
+    }
   | { readonly kind: 'refusal' }
   | { readonly kind: 'model'; readonly model: string }
   | { readonly kind: 'fail' }
@@ -43,9 +48,10 @@ type Reply =
 /*
  * Answers as a script in the Athlete's last message says, so a test can
  * drive the Coach's tools without a model: `call [{"name": ..., "input":
- * ...}, ...]` calls each tool in turn and then answers with what they
- * returned, with a step named `refuse` refusing there and a last step named
- * `say` adding its input as the answer's last line, `refuse` refuses,
+ * ...}, ...]` calls each tool in turn, first writing a step's `before` text
+ * when it has one, and then answers with what they returned, with a step
+ * named `refuse` refusing there and a last step named `say` adding its input
+ * as the answer's last line, `refuse` refuses,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
  * and anything else is answered in a sentence.
  */
@@ -64,8 +70,11 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   const calls = JSON.parse(asked.slice('call '.length)) as {
     name: string
     input: unknown
+    before?: string
   }[]
   const next = calls[results.length]
+  if ((next?.name === 'refuse' || next?.name === 'say') && 'before' in next)
+    throw new Error(`A ${next.name} step writes no text before it.`)
   if (next?.name === 'refuse') return { kind: 'refusal' }
   const returned = results
     .flatMap((message) => message.content as Block[])
@@ -122,6 +131,12 @@ export const streamOf = (model: string, reply: Reply): string => {
     ].join('')
   if (reply.kind === 'model')
     return streamOf(reply.model, { kind: 'text', text: 'Tuesday is easy.' })
+  // Text the model writes before a tool call comes as its own block, ahead of the call.
+  const said =
+    reply.kind === 'tool' && reply.before !== undefined
+      ? textBlock(0, reply.before)
+      : ''
+  const index = said === '' ? 0 : 1
   const block =
     reply.kind === 'tool'
       ? {
@@ -151,13 +166,14 @@ export const streamOf = (model: string, reply: Reply): string => {
         : 'end_turn'
   return [
     messageStart(model),
+    said,
     event({
       type: 'content_block_start',
-      index: 0,
+      index,
       content_block: block.start,
     }),
-    event({ type: 'content_block_delta', index: 0, delta: block.delta }),
-    event({ type: 'content_block_stop', index: 0 }),
+    event({ type: 'content_block_delta', index, delta: block.delta }),
+    event({ type: 'content_block_stop', index }),
     event({
       type: 'message_delta',
       delta: { stop_reason: stopReason, stop_sequence: null },

@@ -164,6 +164,26 @@ describe('asking the Coach', () => {
     ])
   })
 
+  it('keeps what it wrote before a tool call a paragraph apart from what it wrote after, kept as it streamed', async () => {
+    const { ask } = coach()
+
+    const { events, turn } = await ask(
+      `call ${JSON.stringify([
+        {
+          name: 'week',
+          input: {},
+          before: "Sunday breaks no rules, so I'll draft it.",
+        },
+        { name: 'say', input: "I've set up the change." },
+      ])}`
+    )
+
+    expect(turn?.answer).toBe(
+      `Sunday breaks no rules, so I'll draft it.\n\n{"reasons":[{"code":"long-day"}]}\nI've set up the change.`
+    )
+    expect(textOf(events)).toBe(turn?.answer)
+  })
+
   it('sends an earlier turn back unchanged, before the new message and its note of the spend left', async () => {
     const { ask, requests } = coach({ spent: SPEND_CAP - 2_500_000 })
     const first = await ask(call('week'))

@@ -16,6 +16,7 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    At or past the Spend Cap it says so, with the day it resets, and does not call the model.
 3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the spend left, so the Coach can keep a short answer short when little is left.
 4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times, streaming the answer's text as it comes.
+   Each block of text starts a new paragraph, so what the Coach writes before a tool call stays apart from what it writes after, in the stream and in the kept answer alike.
 5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 
