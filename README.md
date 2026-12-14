@@ -39,9 +39,9 @@ Readiness shows on the phone at Stage 4.
 From then, on a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
 
 The server can also explore a what-if on a copy of the Season Plan, a Scenario: more or fewer hours of a Sport, a missed week, another Priority for a Goal Event, another strength session or less volume, planned by the Training Engine and compared with the plan as it is, week by week and at each Goal Event, without changing the real plan.
-The athlete can make one a Proposal and approve it as any other.
+On the phone, Explore a what-if beside the Season view's status opens the What if screen: the athlete picks a what-if, sets it in a sheet, and reads what it does to each Goal Event, which Weeks it changes and what it gives up, then can make it a Proposal and approve it as any other.
+Exploring needs a connection, since the Training Engine plans it on the server.
 The Coach explores one when asked what a change would do, such as missing a week or doing both Goal Events, answers from the comparison, and offers to make it a Proposal; one that changes too much of the season for a Proposal it says it cannot propose.
-The What if screen (#228) is not built yet.
 
 After each Update, the server also notices what the athlete should know before they ask, each kept as an Insight until it passes: Fatigue rising for longer than planned, a Threshold that has likely moved, a Forecast drifting away from its Target, Missed Workouts on the same weekday, and several low Readiness mornings in a row.
 The Update carries them to the phone, which does not show them yet.

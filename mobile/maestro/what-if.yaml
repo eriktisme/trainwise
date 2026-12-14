@@ -1,0 +1,75 @@
+# An Athlete with an approved Season Plan asks what missing a week would do, reads the answer, makes it a Proposal and declines it.
+# The Training Engine explores the what-if on the server, so the answer needs the local API.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete on the Plan tab's Season view with an approved Season Plan.
+- runFlow: plan.yaml
+- runFlow: subflows/no-proposal-waiting.yaml
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element: Season
+    direction: UP
+- tapOn: Season
+- scrollUntilVisible:
+    element:
+      id: explore-what-if
+    direction: UP
+- tapOn:
+    id: explore-what-if
+- extendedWaitUntil:
+    visible:
+      id: what-ifs
+    timeout: 5000
+- takeScreenshot: what-if-list-${THEME || 'default'}
+# Every what-if has its own sheet.
+- tapOn:
+    id: what-if-sport-hours
+- extendedWaitUntil:
+    visible:
+      id: ask-sport-hours
+    timeout: 5000
+- takeScreenshot: what-if-sheet-hours-${THEME || 'default'}
+- swipe:
+    direction: DOWN
+- tapOn:
+    id: what-if-miss-week
+- extendedWaitUntil:
+    visible:
+      id: ask-miss-week
+    timeout: 5000
+- takeScreenshot: what-if-sheet-week-${THEME || 'default'}
+- tapOn:
+    id: see-what-changes
+# Asking on a copy changes nothing, and the answer leads with the Goal Events.
+- extendedWaitUntil:
+    visible:
+      id: what-if-answer|what-if-refused
+    timeout: 30000
+- assertVisible:
+    id: what-if-answer
+- takeScreenshot: what-if-answer-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: make-proposal
+- tapOn:
+    id: make-proposal
+# The Proposal opens in the answer's place, and arrives with the Update after sending the Command.
+- extendedWaitUntil:
+    visible:
+      id: decline-proposal-screen|proposal-not-proposed
+    timeout: 30000
+- assertVisible:
+    id: decline-proposal-screen
+- takeScreenshot: what-if-proposal-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: decline-proposal-screen
+- tapOn:
+    id: decline-proposal-screen
+# Answering goes back to the what-ifs, to try another.
+- extendedWaitUntil:
+    visible:
+      id: what-ifs
+    timeout: 30000
+- assertNotVisible: A change was not saved

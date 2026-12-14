@@ -536,6 +536,20 @@ Choosing one saves `chooseWorkoutOption`, which changes nothing on the phone, si
 The weeks it builds back show on the Proposal screen, not here.
 `maestro/change-workout.yaml` opens the options from today's Workout and from the Week, and chooses one.
 
+### What if
+
+An Athlete can ask what a change would do to their season before making it, from Explore a what-if beside the status line of the Plan tab's Season view, which only an approved plan shows.
+`trainwise://what-if` lists the five what-ifs the server explores, from `WHAT_IFS` in `src/what-if/change.ts`: more or fewer hours of running or riding, missing a week, another Priority for a Goal Event, another strength session, and less volume.
+Each opens its own sheet, `what-if/ask`, with a control for it: a Sport and hours stepper that stops before under an hour a week is left, a stepper over the Weeks still to come that leaves out Weeks already wholly time off, a Goal Event and its other Priorities, a share of usual from 50% to 95%, or, for strength, only words.
+See what changes asks `POST /v1/scenarios` and opens `what-if/answer` in the sheet's place, which leads with the answer: each Goal Event in date order, one line for one the what-if leaves alone, and for the rest how far the likely result moves, both Forecast ranges on one axis, the Targets and Form on the race morning.
+Then the Weeks it changes, the first shown and the rest a tap away, and what it gives up, in `tradeOffLines`'s words.
+`answerView` and `refusalOf` in `src/what-if/answer.ts` word every refusal, every rule a plan could break and every reason a what-if cannot be a Proposal.
+A Scenario changes nothing, so it is never kept on the phone's database: `src/what-if/explore.ts` keeps the last few answers in memory by a key the sheet makes, and with no signal the answer says exploring needs a connection, with Try again.
+Make this a Proposal saves `proposeScenario` with a new UUIDv7, sends it at once, and opens the Proposal screen in the answer's place, as Changing a Workout does; its Why names the what-if asked.
+A what-if too large for one Proposal, or one past the Athlete's settings, says so in place of the button; for hours it offers Change when I can train, which opens Availability with the extra hours filled in, and for a Priority the Goal Event's screen.
+When TrainWise refuses `proposeScenario`, because the plan moved since the what-if or it became too large, the Proposal screen says so and offers to look at it again.
+`maestro/what-if.yaml` opens the list and two sheets, explores missing a week, makes it a Proposal and declines it.
+
 ### Planned versus done
 
 An Activity's screen shows how it went against its Workout once the server has matched them, from board ActivityDetail on the design canvas.

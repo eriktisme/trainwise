@@ -118,9 +118,7 @@ export default function WhatIfAnswer() {
     const id = newId()
     saveChange(db, { name: 'proposeScenario', payload: { id, change } })
     void updateNow(db)
-    // The Proposal opens over the Plan tab, so its way back, and answering it, return to the plan rather than to this what-if.
-    router.dismissTo('/plan')
-    router.push({ pathname: '/proposal/[id]', params: { id, from: 'Plan' } })
+    router.replace({ pathname: '/proposal/[id]', params: { id, from: 'Plan' } })
   }
 
   const notProposal =
