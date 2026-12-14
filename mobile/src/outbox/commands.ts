@@ -158,6 +158,8 @@ export const COMMAND_APPLIES = {
   planTestWorkoutToday: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
+  // Only the Training Engine drafts, so the Proposal arrives with an Update.
+  proposeScenario: () => undefined,
   reportPain,
   // Soreness that hurts carries a Pain Report, kept as `reportPain` keeps one.
   recordCheckIn: (tx, recorded) => {

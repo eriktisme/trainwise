@@ -54,6 +54,10 @@ const REFUSALS = {
   'workout not found': 'That Workout is no longer in your plan.',
   'option not offered':
     'That change no longer fits your plan, so it was not proposed.',
+  'scenario not proposed':
+    'This what-if no longer fits your plan as it is now, so it was not proposed. Explore it again to see why.',
+  'scenario too large':
+    'This what-if changes too much of your plan for one change. Change your settings instead, and TrainWise drafts a new plan from them.',
   'threshold proposal not found':
     'Newer training has replaced this Threshold, or no longer shows it, so nothing was answered. Look at the newest one instead.',
   'threshold proposal approved': 'You already approved this Threshold.',

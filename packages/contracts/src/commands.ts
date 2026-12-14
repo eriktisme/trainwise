@@ -15,6 +15,7 @@ import {
 } from './interruptions'
 import { ExplainActivity } from './matches'
 import { ReportPain } from './pain'
+import { ProposeScenario } from './scenarios'
 import { RecordWellness } from './readiness'
 import { AnswerActivityQuestion } from './questions'
 import { ApproveProposal, DeclineProposal } from './proposals'
@@ -59,6 +60,7 @@ export const COMMAND_PAYLOADS = {
     hardOrLong: z.boolean().optional(),
   }),
   chooseWorkoutOption: ChooseWorkoutOption,
+  proposeScenario: ProposeScenario,
   reportPain: ReportPain,
   recordCheckIn: RecordCheckIn,
   approveThresholdProposal: ApproveThresholdProposal,

@@ -79,7 +79,7 @@ const sportsOf = (
 }
 
 /** Whether strength is planned: when chosen, with or without a gym, or for an Athlete who never chose, whenever they can get to a gym. */
-const plansStrength = (input: PlanInput): boolean =>
+export const plansStrength = (input: PlanInput): boolean =>
   input.sports === undefined
     ? input.availability.gymAccess
     : input.sports.includes('strength')
@@ -173,10 +173,54 @@ const bRaceOf = (
 }
 
 /**
+ * What a Scenario asks of the plan that no input of the Athlete says, so the
+ * engine plans it as it plans any Season Plan; a Version never holds one.
+ */
+export interface WhatIf {
+  /** Hours a Week moved to this Sport, or away from it when negative, out of the Availability's hours, which the Scenario already moved by as much. */
+  readonly sportHours?: {
+    readonly sport: EnduranceSport
+    readonly hours: number
+  }
+  /** The share of each Week's usual target and hours to aim for, below 1 for less volume overall. */
+  readonly volume?: number
+  /** Strength twice a Week, rather than once. */
+  readonly strengthTwice?: boolean
+}
+
+/** The Sport's share of the endurance time moved by the hours a Scenario moves to or from it, the others' shrinking or growing in proportion. */
+const shiftedShares = (
+  shares: Partial<Record<EnduranceSport, number>>,
+  { sport, hours }: NonNullable<WhatIf['sportHours']>,
+  hoursAfter: number
+): Partial<Record<EnduranceSport, number>> => {
+  const total = Object.values(shares).reduce((sum, each) => sum + each, 0)
+  if (total === 0 || hoursAfter <= 0) return shares
+  const before = (shares[sport] ?? 0) / total
+  const after = Math.min(
+    1,
+    Math.max(0, (before * (hoursAfter - hours) + hours) / hoursAfter)
+  )
+  return Object.fromEntries(
+    ENDURANCE_SPORTS.flatMap((each) => {
+      if (each === sport) return [[each, after]]
+      const share = shares[each]
+      if (share === undefined) return []
+      return [
+        [
+          each,
+          before === 1 ? 0 : ((share / total) * (1 - after)) / (1 - before),
+        ],
+      ]
+    })
+  )
+}
+
+/**
  * The Season Plan for these inputs. Pure: the same inputs and engine version
  * always give the same plan, whatever order the lists arrive in.
  */
-export const planSeason = (raw: PlanInput): SeasonPlan => {
+export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
   const input = withPain(raw)
   const startDay = dayNumber(input.startsOn)
   const tradeOffs: Reason[] = []
@@ -208,7 +252,15 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
         reason('until-cleared', { interruption: each.id, from: each.startsOn })
       )
 
-  const sports = sportsOf(input, startDay, ahead, tradeOffs)
+  const moved = whatIf.sportHours
+  const own = sportsOf(input, startDay, ahead, tradeOffs)
+  // Hours moved to a Sport the Athlete does not train yet bring it in.
+  const sports =
+    moved !== undefined && moved.hours > 0 && !own.includes(moved.sport)
+      ? ENDURANCE_SPORTS.filter(
+          (sport) => own.includes(sport) || sport === moved.sport
+        )
+      : own
   if (sports.length === 0) tradeOffs.push(reason('no-sport-known'))
   const strength = plansStrength(input)
   const timeline = timelineOf(startDay, ahead, busiestSport(input, sports))
@@ -315,7 +367,8 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
     if (done > 0) reasons.push(reason('already-done', { trainingLoad: done }))
     const room = Math.max(0, ceiling - done)
     const usable = days.filter((d) => d.n >= startDay && !d.off).length / 7
-    const wish = level * share * usable
+    const volume = whatIf.volume ?? 1
+    const wish = level * share * usable * volume
     const target = Math.floor(Math.min(wish, room))
     if (wish > room) reasons.push(reason('ramp-capped', { ceiling, busiest }))
 
@@ -332,18 +385,34 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
     const filled = fillWeek({
       days,
       anchorSport,
-      shares: sharesFor(anchorSport, sports, input, days),
+      shares:
+        moved === undefined
+          ? sharesFor(anchorSport, sports, input, days)
+          : shiftedShares(
+              // A Sport the hours bring in starts from none of the time, not from the share the engine would give it.
+              Object.fromEntries(
+                Object.entries(
+                  sharesFor(anchorSport, sports, input, days)
+                ).filter(
+                  ([sport]) => sport !== moved.sport || own.includes(sport)
+                )
+              ),
+              moved,
+              hours
+            ),
       anchor: frame.anchor,
       longSessions: kind !== 'event' && kind !== 'after-event',
       hardTemplates: hardTemplatesFor(frame, anchorSport, sports, wanted),
       strength: strength
         ? strengthFor(frame.phase, kind, input.availability.gymAccess)
         : null,
+      ...(whatIf.strengthTwice === true ? { strengthSessions: 2 } : {}),
       progress: frame.progress,
       target,
       ceiling: room,
+      // Less volume takes its share of the time too, or a Week the Athlete's hours already cap would not change.
       mostMinutes: Math.floor(
-        (hours * 60 * Math.min(usablePreferred, preferredCount)) /
+        (volume * hours * 60 * Math.min(usablePreferred, preferredCount)) /
           Math.max(1, preferredCount)
       ),
       keyDayBefore,
@@ -373,7 +442,8 @@ export const planSeason = (raw: PlanInput): SeasonPlan => {
       interrupted.length === 0 &&
       days.every((d) => d.n >= startDay)
     )
-      level = Math.max(filled.trainingLoad, FLOOR_LOAD)
+      // The level stays the usual one, so less volume never compounds from one Week to the next.
+      level = Math.max(filled.trainingLoad / volume, FLOOR_LOAD)
     const trainingLoad = filled.trainingLoad + done
     loads.push(trainingLoad)
 

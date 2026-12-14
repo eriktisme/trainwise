@@ -38,6 +38,10 @@ It uses the Wellness from Apple Health on mornings Intervals.icu has none, each 
 Readiness shows on the phone at Stage 4.
 From then, on a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
 
+The server can also explore a what-if on a copy of the Season Plan, a Scenario: more or fewer hours of a Sport, a missed week, another Priority for a Goal Event, another strength session or less volume, planned by the Training Engine and compared with the plan as it is, week by week and at each Goal Event, without changing the real plan.
+The athlete can make one a Proposal and approve it as any other.
+The What if screen (#228) and the Coach exploring Scenarios (#229) are not built yet.
+
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
 Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.

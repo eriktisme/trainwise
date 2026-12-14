@@ -21,6 +21,7 @@ import type {
   CheckInInput,
   Readiness,
   Reason,
+  ScenarioChange,
   SeasonPlan,
 } from '@/domain/engine'
 import { recordMessage } from '@/domain/outbox'
@@ -56,6 +57,8 @@ import type { ProposalDrafted, TestWorkoutToday } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
 import * as thresholdProposalCases from './app/threshold-proposals'
 import * as raceWeekCases from './app/race-weeks'
+import * as scenarioCases from './app/scenarios'
+import type { ScenarioPorts } from './app/scenarios'
 import * as workoutOptionCases from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
 import {
@@ -80,6 +83,7 @@ import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
 import {
   daysBefore,
+  refused,
   type SeasonPlanAnswer,
   todayFor,
 } from './domain/season-plan'
@@ -126,6 +130,17 @@ export type { WaitingProposal } from './app/proposals'
 export type { ThresholdProposal } from './domain/threshold-proposal'
 export type { KeyedOption, OptionsOfWorkout } from './app/workout-options'
 export type { KeyedRaceWeek } from './app/race-weeks'
+export type {
+  ScenarioExplored,
+  ScenarioProposal,
+  ScenarioRefused,
+} from './app/scenarios'
+export type {
+  GoalEventOutlook,
+  ScenarioGoalEvent,
+  ScenarioWeek,
+  WeekTotals,
+} from './domain/scenario'
 export {
   currentSeasonPlanOf,
   type SeasonPlansNow,
@@ -337,6 +352,21 @@ export const lastPageOf = (
 
 export { raceWeekNear } from './app/race-weeks'
 
+const scenarioPortsFor = (athlete: AthleteScope): ScenarioPorts => ({
+  ...proposalPortsFor(athlete),
+  sourcesFor: forecastSourcesOf(athlete),
+})
+
+/**
+ * Explores a what-if on a copy of the current Season Plan and compares it
+ * with the plan as it is. It stores nothing, so asking again works it out
+ * again; only `proposeScenario` makes one a Proposal.
+ */
+export const exploreScenario = (
+  athlete: AthleteScope,
+  change: ScenarioChange
+) => scenarioCases.exploreScenario(scenarioPortsFor(athlete), change)
+
 const preparesProposals = async (athlete: AthleteScope) =>
   (await coachSettingsOf(athlete)).prepareProposals
 
@@ -534,6 +564,17 @@ export const planningCommands = {
           reason,
         })
     ),
+  proposeScenario: async (athlete, payload) => {
+    const proposed = await scenarioCases.proposeScenario(
+      scenarioPortsFor(athlete),
+      payload
+    )
+    if (proposed.status === 'drafted') return ACCEPTED
+    const tooLarge =
+      (proposed.status === 'not proposed' && proposed.reason === 'too-large') ||
+      (proposed.status === 'not drafted' && proposed.reason === 'too large')
+    return refused(tooLarge ? 'scenario too large' : 'scenario not proposed')
+  },
   approveThresholdProposal: (athlete, { id }) =>
     thresholdProposalCases.answerThresholdProposal(
       thresholdProposalPortsFor(athlete),

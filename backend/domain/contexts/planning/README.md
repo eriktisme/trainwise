@@ -122,7 +122,7 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   It also holds why it is proposed, as the engine's reason codes, the engine version that checked it, and the input it was checked against.
 - **Drafting.** `draftProposal` drafts one against the current Season Plan, for what adapts the plan on the server: the Missed Workout, pain, changing a Workout by hand and the Coach slices.
   The drafter names its ID, so drafting the same Proposal twice keeps one.
-  The phone never sends changes of its own: it approves or declines what TrainWise offers, and the one Command that drafts, `chooseWorkoutOption`, names a [Workout Option](#workout-options) the engine made, never the changes.
+  The phone never sends changes of its own: it approves or declines what TrainWise offers, and the Commands that draft name what the engine makes, never the changes: `chooseWorkoutOption` a [Workout Option](#workout-options), and `proposeScenario` a [Scenario](#scenarios).
   The other is `draftTestProposal`, which only the local API accepts, as it does `noop`: it drafts a Proposal shortening the next easy run or ride after today by 10 minutes that the engine accepts, with no reasons of its own, and sent again finds the one it drafted, so the app's Maestro flows can walk a Proposal.
   `planTestWorkoutToday`, local-only too, moves the next run or ride to today and approves the Version that makes, skipping the rules and the begun day a Proposal keeps, so `maestro/activity-question.yaml` has a session planned today on any day, and with `hardOrLong` the next hard or long one, so `maestro/check-in.yaml` has a day a Check-in may be asked on; sent again, or on a day that has one, it changes nothing, and with a Draft waiting it refuses rather than push the Draft aside.
 - **Building back gradually.** When the changes only take load away, `withBuildBack` adds the engine's [`buildBackGradually`](../../engine/README.md#building-back-gradually) trims to the Weeks after them, so a lower Week never leaves the next one ramping past its load limit; the Proposal stores them with its other changes, so approving makes them too.
@@ -165,6 +165,30 @@ When a Workout does not fit the day, the Athlete can move it, swap it with anoth
   It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, today once something today is done, and `option not offered` for one the engine no longer offers or leaves out.
   Drafting that the engine offered should never reject it, so a rejection or a Proposal too large is refused as `option not offered` and logged with the Workout's ID alone.
   Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
+
+## Scenarios
+
+The Athlete can ask "what if?" about their season and see what would change, without anything changing in their real plan, as section 15.2 of the [product brief](../../../../PRODUCT.md) asks.
+A Scenario, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it, is that what-if explored on a copy of the Season Plan; it may lead to a [Proposal](#proposals).
+
+- **The what-ifs.** More or fewer hours of a Sport each week, missing a week, another Priority for a Goal Event, another strength session, or less volume overall, as the [Training Engine](../../engine/README.md#scenarios) plans each.
+- **Planned as the real plan is.** `exploreScenario` reads the Athlete's inputs as they are now from the current Version's own first day, the same inputs a Proposal is checked against, and has the engine's `planScenario` plan them with the change and `planSeason` plan them without it.
+  Only the difference between those two goes onto the current Season Plan, from the day after today, so the Scenario shows the plan as it is with the what-if's own effect and nothing else, such as an earlier Proposal undone.
+  Today stays as planned, since it may already be on the watch or done.
+  Where keeping today leaves today's Week over a limit the Scenario's own Week keeps, the Scenario starts the Week after.
+  The changes are made, and later Weeks [built back](#proposals), exactly as drafting a Proposal makes them, so the plan shown is the plan its Proposal makes.
+- **Kept apart.** Nothing is stored: no Version, no Proposal and no message, so the real Season Plan and the watch stay as they were.
+  An explored Scenario is not kept either; asked again, it is worked out again from the plan and inputs as they are then, since that is cheap and the real plan moves on.
+- **Said why it cannot.** The engine refuses a what-if it cannot plan, each with a code the app words: a week that is not a whole week still to come or outside the plan, a week already off, a Goal Event not found, already past, already that Priority or inside an Interruption, since no Priority trains through time off, fewer than one hour a week, or fewer hours of a Sport the plan does not train.
+  The plan with the change is then checked with `checkChange` under the inputs with the change made, so a missed week counts as time off, and one that would break a rule is refused as `breaks-rules`, with each rule and day.
+- **The comparison.** Each Week from the one holding tomorrow, its Training Load and minutes in all and of each Sport, before and after, whether any Workout changes, and for a Week that does, the engine's reasons for the Scenario's Week, of which the phone gets only those in `WEEK_REASONS_FOR_PHONE`, as for a Version's Week.
+  For each Goal Event ahead, Fitness, Fatigue and Form the morning of it, from the Activities up to today and the plan's Workouts after, and its Forecast's range on the day, how sure it is, how likely each Target is and what holds it back, on each plan.
+  The trade-offs the Scenario's season makes that the plan as it is does not, such as `a-events-compete`, come with it.
+  `POST /v1/scenarios` answers it in the shape [`@repo/contracts`](../../../../packages/contracts/README.md) gives `Scenario`, within the `SCENARIOS_LIMIT` [budget](../../../README.md#budgets-in-the-worker).
+- **Made a Proposal.** The comparison says whether it can become one, or why not: `no-change`, `too-large`, more than the 100 changes a Proposal holds, or `breaks-rules` under the Athlete's own inputs, such as more hours than their Availability gives, since a Proposal changes the plan and never the Athlete's settings.
+  The `proposeScenario` Command names the Proposal's ID, a UUIDv7 made on the phone, and the what-if; it explores it again and drafts the changes through `draftProposal`, with a `scenario` reason naming the what-if, so approving it makes the plan the Scenario showed.
+  It is refused as `scenario too large` with a sentence saying to change the settings instead, and as `scenario not proposed` for any other reason it cannot be one now; sent again, it finds the Proposal it drafted.
+  A what-if over a whole season, such as more hours or less volume for an Athlete with many Workouts, is often too large for one Proposal; changing the setting itself, their Availability or the Goal Event's Priority, drafts the whole plan again instead.
 
 ## Race Week
 
@@ -301,6 +325,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
 - **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
 - **Use cases for Proposals.** `draftProposal`, `approveProposal` and `declineProposal`, in `app/proposals.ts`, and `workoutOptions` and `chooseWorkoutOption` in `app/workout-options.ts`; making the changes to a plan is `applyChanges` in `domain/proposal.ts`.
+- **Scenarios.** `exploreScenario` and `proposeScenario`, in `app/scenarios.ts`, with the difference a what-if makes and the comparison in `domain/scenario.ts`.
 - **Pain.** `reportPain`, in `app/pain.ts`, with the Pain Report and its Proposal's ID in `domain/pain.ts`.
 - **Threshold Proposals.** `thresholdProposals` and `answerThresholdProposal`, in `app/threshold-proposals.ts`, with the ID, what an answer covers and the Workouts a Threshold sets in `domain/threshold-proposal.ts`.
 - **Easier days.** `offerEasierDay`, in `app/easier-day.ts`, with its ID from `easierDayIdOf` in `domain/proposal.ts`.

@@ -87,6 +87,14 @@
         "limit": 3,
         "period": 60
       }
+    },
+    {
+      "name": "SCENARIOS_LIMIT",
+      "namespace_id": "1006",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
     }
   ]
 }
