@@ -58,7 +58,7 @@ export type CoachEnding = z.infer<typeof CoachEnding>
 
 /**
  * One event of the answer's stream, each the `data` of a server-sent event:
- * `working` at once, `text` as the answer grows, `tool` while the Coach
+ * `working` at once, `text` with the answer once written, `tool` while the Coach
  * reads or drafts, `proposal` once it drafted one, which the next Update
  * brings, `pain` once it drafted a Pain Report for the Athlete to confirm,
  * and last `done`.
@@ -94,7 +94,7 @@ export const CoachTurn = z.object({
   conversationId: z.uuid(),
   askedAt: z.iso.datetime(),
   question: z.string(),
-  /** The answer as it streamed, empty when the Coach did not answer. */
+  /** The answer as it was sent, empty when the Coach did not answer. */
   answer: z.string(),
   outcome: CoachOutcome,
   tools: z.array(z.string()),

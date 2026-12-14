@@ -235,7 +235,7 @@ describe('asking the Coach', () => {
     ])
   })
 
-  it('answers only with what it wrote after its last tool call, keeping its notes before one in the history', async () => {
+  it('answers only with what it wrote after its last tool call, keeping what it wrote before one in the history', async () => {
     const { ask } = coach()
 
     const { events, turn } = await ask(
@@ -243,7 +243,7 @@ describe('asking the Coach', () => {
         {
           name: 'week',
           input: {},
-          before: 'Need week and activities for that week.',
+          before: "Sunday breaks no rules, so I'll draft it.",
         },
         { name: 'say', input: "I've set up the change." },
       ])}`
@@ -254,8 +254,27 @@ describe('asking the Coach', () => {
     )
     expect(textOf(events)).toBe(turn?.answer)
     expect(JSON.stringify(turn?.messages)).toContain(
-      'Need week and activities for that week.'
+      "Sunday breaks no rules, so I'll draft it."
     )
+  })
+
+  it('answers with what it last wrote before a tool call when it writes nothing after its last one', async () => {
+    const { ask } = coach()
+
+    const { outcome, events, turn } = await ask(
+      `call ${JSON.stringify([
+        {
+          name: 'week',
+          input: {},
+          before: "Sunday breaks no rules, so I'll draft it.",
+        },
+        { name: 'reply', input: '' },
+      ])}`
+    )
+
+    expect(outcome).toBe('answered')
+    expect(turn?.answer).toBe("Sunday breaks no rules, so I'll draft it.")
+    expect(textOf(events)).toBe(turn?.answer)
   })
 
   it('sends an earlier turn back unchanged, before the new message and its note of the spend left', async () => {
@@ -381,9 +400,11 @@ describe('asking the Coach', () => {
   it('counts what a call that broke off part-way had used, and tells TrainWise once', async () => {
     const { ask, used } = coach()
 
-    const { outcome, turn } = await ask('fail')
+    const { outcome, events, turn } = await ask('fail')
 
     expect(outcome).toBe('failed')
+    expect(textOf(events)).toBe('')
+    expect(turn?.answer).toBe('')
     // 1,000 tokens in, and 'Tuesday is easy because' streamed out, at about 4 characters a token.
     expect(turn?.cost).toBe(1000 * 4 + 6 * 20)
     expect(used).toHaveBeenCalledTimes(1)

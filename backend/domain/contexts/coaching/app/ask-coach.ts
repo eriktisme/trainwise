@@ -72,11 +72,13 @@ export const startsAnew = (kept: Turn | null, now: Date): boolean =>
 const staleBefore = (now: Date) => new Date(now.getTime() - STALE_MS)
 
 /**
- * Answers one message from the Athlete, streaming the answer through `emit`
- * as it comes. The Spend Cap is checked before every call to the model, and
- * past it the Coach says so instead of calling it. The message and the
- * answer, with every tool call, are kept; a message already answered is
- * sent back as it was kept, so sending it again never asks the model twice.
+ * Answers one message from the Athlete, sending the answer through `emit`
+ * once written, with each tool as the Coach uses it. The answer is what the
+ * Coach writes after its last tool call. The Spend Cap is checked before
+ * every call to the model, and past it the Coach says so instead of calling
+ * it. The message and the answer, with every tool call, are kept; a message
+ * already answered is sent back as it was kept, so sending it again never
+ * asks the model twice.
  */
 export const askCoach = async (
   ports: CoachPorts,
@@ -205,6 +207,8 @@ export const askCoach = async (
       )
       let unanswered = false
       let calls = 0
+      // The last text written before a tool call, the answer only when the last call writes none.
+      let noted = ''
       for await (const stream of runner) {
         if (stop.signal.aborted) break
         open = stream
@@ -234,15 +238,22 @@ export const askCoach = async (
           block.type === 'tool_use' ? [block.name] : []
         )
         unanswered = called.length > 0
+        const written = message.content
+          .flatMap((block) =>
+            block.type === 'text' && block.text.trim() !== ''
+              ? [block.text.trim()]
+              : []
+          )
+          .join('\n\n')
         // Held until the call ends with no tool call, so notes written before a tool stay in the history and never reach the phone.
-        if (!unanswered) {
-          answer = message.content
-            .flatMap((block) =>
-              block.type === 'text' && block.text.trim() !== ''
-                ? [block.text]
-                : []
-            )
-            .join('\n\n')
+        if (unanswered) {
+          if (written !== '') noted = written
+        } else {
+          // An empty last word falls back to the last text before a tool, so an answered turn always says something.
+          answer =
+            written === '' && message.stop_reason !== 'refusal'
+              ? noted
+              : written
           if (answer !== '') streaming({ type: 'text', text: answer })
         }
         if (message.stop_reason === 'refusal') {

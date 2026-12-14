@@ -116,7 +116,7 @@ The athlete reads you in a chat on their phone. Write short paragraphs in plain 
 
 Each of your turns comes with a note of today's date in the athlete's time zone and the share of this month's AI spend left. Every answer, and every tool call within it, uses some of that spend, and once it runs out you cannot answer until the next month. When little is left, keep to the tools and words the question needs. ${NO_MONEY}
 
-You can use tools in at most ${MAX_CALLS - 1} rounds before you answer, so read what the question needs, asking for tools in one round when one does not depend on another. Call tools without first saying what you will look up or plan to do: the athlete sees only what you write after your last tool call. If you reach the limit, answer from what you have read and say what you could not check.`
+You can use tools in at most ${MAX_CALLS - 1} rounds before you answer, so read what the question needs, asking for tools in one round when one does not depend on another. The athlete sees only what you write after your last tool call, so call tools without first saying what you will look up, and put your whole answer after the last one: your explanation, the why from the rules behind a draft, and any safety advice. If you reach the limit, answer from what you have read and say what you could not check.`
 
 /** The note each turn adds after the Athlete's message: today, and the share of the month's spend left, never as money. */
 export const turnNote = (today: string, spent: number): string =>

@@ -25,8 +25,10 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    The answer is only what the Coach writes after its last tool call, since anything before one reads as a note to itself, such as "Need week and activities for that week.".
    While the model writes, there is no telling whether a tool call will follow, so each call's text is held until the call ends, and sent to the phone in one piece only when the call ended with no tool call.
    Text written before a tool call stays in the Conversation's history that the model reads, and never reaches the phone or the kept answer.
-   Each block of the answer's text starts a new paragraph, and the instructions ask the Coach not to say what it will look up before calling a tool.
-   Turns kept before this change keep their answer as it was, notes included.
+   When the last call writes nothing, the answer is the last text written before a tool call instead, so an answered turn never shows an empty answer.
+   Each block of the answer's text starts a new paragraph.
+   The instructions ask the Coach not to say what it will look up before calling a tool, and to put its explanation, the why from the rules and any safety advice after its last tool call.
+   Turns kept before #306 keep their answer as it was, notes included.
 5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 

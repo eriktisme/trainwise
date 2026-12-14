@@ -78,7 +78,7 @@ export const claudeClient = (
 
 /**
  * Answers one message from the signed-in Athlete, as `asAthlete` binds them,
- * streaming the answer through `emit`, as askCoach in app/ask-coach.ts
+ * sending the answer through `emit`, as askCoach in app/ask-coach.ts
  * describes. Every database read and write, the tools' included, is a short
  * transaction of its own through `asAthlete`, so none waits on the model.
  */
