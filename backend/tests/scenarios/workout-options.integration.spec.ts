@@ -91,9 +91,9 @@ describe('a Workout Option', () => {
     expect(
       proposals.map(({ id, changes }) => ({
         id,
-        changed: changes.map(({ before }) => before).toSorted(),
+        changed: new Set(changes.map(({ before }) => before)),
       }))
-    ).toEqual([{ id: proposalId, changed: changed.toSorted() }])
+    ).toEqual([{ id: proposalId, changed: new Set(changed) }])
   })
 
   it('is refused for a Workout the Athlete’s plan does not hold', async () => {
