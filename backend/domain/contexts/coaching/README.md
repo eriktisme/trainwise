@@ -22,6 +22,7 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 
 Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
+The turn's note and every tool count today from one moment, the turn's start, in the Athlete's time zone, or for one whose phone never sent a zone, furthest east, as the plan counts it, so one turn never holds two todays.
 
 ## The model
 
@@ -33,7 +34,9 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 - **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or reports pain, so it explains the change with care.
 - **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
 - **A refusal.** If the model refuses, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
-- **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged after the earlier ones, so the model can keep its reasoning and the cache can hit.
+- **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged, in the order the turns settled, so the model can keep its reasoning and the cache can hit.
+  They are kept as `json`, not `jsonb`, which would sort a tool input's keys and change what is sent back; a turn kept before keeps the order `jsonb` gave it.
+  A turn answered late, such as a message retried after a newer one, joins the end, so what earlier turns were sent is never rewritten.
   A turn that did not end `answered` keeps only the message, with a note of any Proposal it drafted or pain it reported before it stopped, so a later turn knows.
 
 ## Tools

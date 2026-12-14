@@ -7,6 +7,7 @@ import {
   date,
   index,
   integer,
+  json,
   jsonb,
   pgSchema,
   text,
@@ -52,8 +53,8 @@ export const turns = coachingSchema
       answer: text('answer').notNull().default(''),
       // Null while it is being answered.
       outcome: turnOutcome('outcome'),
-      // What the turn adds to the Conversation, sent back with every later turn.
-      messages: jsonb('messages')
+      // What the turn adds to the Conversation, sent back with every later turn; json, not jsonb, which would reorder a tool input's keys and miss the prompt cache.
+      messages: json('messages')
         .$type<BetaMessageParam[]>()
         .notNull()
         .default([]),
