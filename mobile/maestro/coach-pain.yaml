@@ -1,0 +1,96 @@
+# The Coach drafts a Pain Report in a Conversation, and nothing is reported until the Athlete taps: Not now, then Report it after all, which shows the advice and the change easing the coming days; then a severe draft, which says to stop; then one changed in Something hurts first.
+# The local API answers through the fake Claude, which calls report_pain as the message scripts, so no model is called.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete on Home with an approved Season Plan.
+- runFlow: plan.yaml
+- runFlow: subflows/coach-switch.yaml
+- tapOn:
+    id: tab-coach
+- tapOn:
+    id: coach-composer
+- inputText: 'call [{"name":"report_pain","input":{"area":"knee","severity":"moderate","changesMovement":false}}]'
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    visible:
+      id: pain-draft
+    timeout: 30000
+- assertVisible: Report this pain?
+- takeScreenshot: coach-pain-drafted-${THEME || 'default'}
+- tapOn:
+    id: pain-draft-decline
+- assertVisible:
+    id: pain-draft-declined
+- takeScreenshot: coach-pain-declined-${THEME || 'default'}
+- tapOn:
+    id: pain-draft-undo
+- extendedWaitUntil:
+    visible:
+      id: pain-draft-reported
+    timeout: 10000
+- assertVisible:
+    id: pain-ease
+# The Proposal easing the coming days arrives with an Update, under the advice.
+- scrollUntilVisible:
+    element:
+      id: proposal
+    timeout: 30000
+- takeScreenshot: coach-pain-reported-${THEME || 'default'}
+# Severe pain that changes how they move says to stop, once reported.
+- tapOn:
+    id: coach-composer
+- inputText: 'call [{"name":"report_pain","input":{"area":"knee","severity":"severe","changesMovement":true}}]'
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    visible:
+      id: pain-draft
+    timeout: 30000
+- tapOn:
+    id: pain-draft-report
+- scrollUntilVisible:
+    element:
+      id: pain-stop
+    timeout: 10000
+- takeScreenshot: coach-pain-stop-${THEME || 'default'}
+# Change answers opens Something hurts with the draft's answers chosen, and sends it as the same report.
+- tapOn:
+    id: coach-composer
+- inputText: 'call [{"name":"report_pain","input":{"area":"hip","severity":"mild","changesMovement":false}}]'
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    visible:
+      id: pain-draft
+    timeout: 30000
+- tapOn:
+    id: pain-draft-change
+- extendedWaitUntil:
+    visible: Filled in from what you told the Coach.*
+    timeout: 10000
+- takeScreenshot: coach-pain-change-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: tell-trainwise
+- tapOn:
+    id: tell-trainwise
+- extendedWaitUntil:
+    visible:
+      id: pain-answer
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: pain-done
+- tapOn:
+    id: pain-done
+- extendedWaitUntil:
+    notVisible:
+      id: pain-draft
+    timeout: 10000
+- tapOn: Back to Coach
+- tapOn:
+    id: tab-home
+- runFlow: subflows/coach-switch.yaml
+- assertNotVisible:
+    id: tab-coach

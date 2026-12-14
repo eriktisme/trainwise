@@ -673,6 +673,20 @@ Answering "it hurt" to [the question after an Activity](#the-question-after-an-a
 
 `maestro/pain.yaml` reports pain from Home and reads the answer.
 
+#### A pain report the Coach drafted
+
+The Coach never reports pain on its own word: it drafts a Pain Report in the Conversation, and the Athlete confirms it with a tap, from option A of the [Coach pain report canvas](https://claude.ai/artifact/1EYJtx5m69Lg1HW4mw9Lzr).
+The draft arrives with the stream's `pain` event and with the settled turn's `painDrafts`, kept in `coach_turns`.
+
+- **Report it** sends `reportPain` with the draft's own ID, as Something hurts does, so it saves with no signal, and a second tap or a second phone keeps one report.
+  The card then shows the same advice as the sheet, from `painAdvice`, and under it the Proposal easing the coming days, as an Update brings it.
+- **Change answers** opens Something hurts with the draft's answers chosen, which sends it with the same ID.
+- **Not now** is kept on this phone only, in the turn's `pain_answers`, and is never a Command, so the Coach is not told; Report it after all undoes it that day.
+- **A stale draft.** A draft can be sent only on the day it was drafted, since a report says how it hurts now; from the next day it offers Something hurts instead, by `painDraftState` in `src/coach/pain-draft.ts`.
+- **Earlier days.** A draft reported on an earlier day shows one line saying when, and no advice, since its Today no longer applies.
+
+`maestro/coach-pain.yaml` drafts, declines, reports and changes drafts through the fake Claude.
+
 ### Race week
 
 In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card right under its title, above anything waiting for an answer, that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the [Race Week canvas](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp), which replaced the older RaceWeek board.
