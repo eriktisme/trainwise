@@ -232,6 +232,14 @@ describe('erasing an account', () => {
          values (gen_random_uuid(), $1, gen_random_uuid(), 'Why is Tuesday easy?', 'answered')`,
         [athleteId]
       )
+    // An Insight; threshold-proposals.integration.spec.ts raises one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into coaching.insights (id, athlete_id, kind, subject, reason, raised_on)
+         values (gen_random_uuid(), $1, 'low-readiness-mornings', 'readiness', '{"code":"low-mornings-in-a-row","params":{}}', current_date)`,
+        [athleteId]
+      )
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)
