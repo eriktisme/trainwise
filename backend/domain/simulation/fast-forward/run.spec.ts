@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
 import { checkSeason } from './checks'
-import { addDays } from './clock'
+import { addDays, mondayOf } from './clock'
 import { POLICIES } from './policy'
 import { renderSeason } from './report'
 import { fastForward, type Simulation } from './run'
@@ -209,5 +209,48 @@ describe('a fast-forwarded season', () => {
 
     expect(changed(seasonOf('rising').run)).toBeGreaterThan(0)
     expect(changed(declining)).toBe(0)
+  }, 30_000)
+
+  it('raises each kind of Insight in the seasons that show it, and nowhere else', async () => {
+    const kinds = (run: Simulation) => [
+      ...new Set(
+        run.observations.flatMap((o) =>
+          o.kind === 'insight' && o.change === 'raised' ? [o.insight.kind] : []
+        )
+      ),
+    ]
+    // A block done ever longer than planned, through the lighter Week, so Fatigue rises four Weeks in a row.
+    const longer: Readonly<Record<string, number>> = {
+      '2027-02-01': 1.2,
+      '2027-02-08': 1.4,
+      '2027-02-15': 1.6,
+      '2027-02-22': 2.4,
+    }
+    const harder = await fastForward(syntheticAthlete('two-event'), {
+      seed: '1',
+      weeks: WEEKS,
+      eventsOn: (day) => {
+        const share = longer[mondayOf(day)]
+        return share === undefined
+          ? []
+          : [{ label: `${share} times as long`, apply: (d) => d.longer(share) }]
+      },
+    })
+    const insightRules = (run: Simulation) =>
+      checkSeason(run).rules.filter(({ rule }) => rule.startsWith('insights'))
+
+    expect(
+      Object.fromEntries(
+        ROSTER.map(({ key }) => [key, kinds(seasonOf(key).run).toSorted()])
+      )
+    ).toEqual({
+      'two-event': ['low-readiness-mornings'],
+      novice: [],
+      'time-crunched': ['low-readiness-mornings', 'missed-workouts-pattern'],
+      rising: ['forecast-drifting', 'threshold-moved'],
+    })
+    expect(kinds(harder)).toContain('fatigue-rising')
+    for (const { breaches } of insightRules(harder))
+      expect(breaches).toEqual([])
   }, 30_000)
 })

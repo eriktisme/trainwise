@@ -60,7 +60,7 @@ export interface LikelyThreshold {
   readonly zones: readonly ZoneChange[]
 }
 
-const rounded = (measure: ThresholdMeasure, value: number): number =>
+export const rounded = (measure: ThresholdMeasure, value: number): number =>
   measure === 'power' ? Math.round(value) : Math.round(value * 1000) / 1000
 
 /*

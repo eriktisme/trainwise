@@ -1,5 +1,11 @@
 import { v5 as uuidv5 } from 'uuid'
 
+import { noticeInsightsToday } from '@/domain/contexts/coaching/app/insights'
+import {
+  forecastsForInsights,
+  insightIdOf,
+} from '@/domain/contexts/coaching/domain/insight'
+
 import type { TimeOfDay, Weekday } from '@/domain/contexts/athletes'
 import type { GoalEvent } from '@/domain/contexts/planning'
 import {
@@ -63,6 +69,8 @@ import {
   BANDS,
   conditionOn,
   ENGINE_VERSION,
+  MISSED_DAYS,
+  READINESS_DAYS,
   type PlanInput,
   type Readiness,
   type Reason,
@@ -88,6 +96,7 @@ import { type Observation, type ProposalFor, proposalFor } from './observations'
 import { type Policy, POLICIES } from './policy'
 import {
   inMemoryForecasts,
+  inMemoryInsights,
   inMemoryMatching,
   inMemoryPlanning,
   inMemoryWellness,
@@ -128,6 +137,8 @@ const WEEKDAYS: readonly Weekday[] = [
 export interface DayControls {
   /** Keeps them from training today, as a missed day or illness would. */
   readonly rest: () => void
+  /** Has them do each of today's sessions `share` times as long as planned, as a block done harder than planned would. */
+  readonly longer: (share: number) => void
 }
 
 /** Something life does to the athlete on a day, applied at their midnight, before anything else that day. */
@@ -297,6 +308,7 @@ export const fastForward = async (
   for (const activity of history) keep(activity)
   const wellness = inMemoryWellness()
   const forecasts = inMemoryForecasts()
+  const insights = inMemoryInsights()
 
   const inputFor = async (first: string): Promise<PlanInput> => {
     const from = Date.parse(`${addDays(first, -RECENT_DAYS)}T00:00:00Z`)
@@ -698,6 +710,57 @@ export const fastForward = async (
     }
   }
 
+  // The Update as the athlete opens the app, before they answer anything, as the API keeps them.
+  const noticeInsights = async () => {
+    const changes = await noticeInsightsToday({
+      insights,
+      today: async () => today(),
+      inputFor: async (day) => ({
+        today: day,
+        loads: activities.map(({ day: on, trainingLoad }) => ({
+          day: on,
+          trainingLoad,
+        })),
+        readiness: wellness.judgedBetween(
+          addDays(day, 1 - READINESS_DAYS),
+          day
+        ),
+        missed: matching
+          .missedBetween(addDays(day, -MISSED_DAYS), addDays(day, -1))
+          .map(({ date }) => date),
+        forecasts: forecastsForInsights(forecasts.latest()),
+        thresholds: await thresholdProposals(thresholdPorts),
+      }),
+      waiting: async () => ({
+        proposals: (await waitingProposals(ports)).map(
+          ({ proposal }) => proposal
+        ),
+        thresholdProposals: await thresholdProposals(thresholdPorts),
+      }),
+      idOf: (kind, subject, raisedOn) =>
+        insightIdOf(athleteId, kind, subject, raisedOn),
+    })
+    const all = insights.all()
+    for (const each of changes) {
+      const insight =
+        each.change === 'raise'
+          ? each.insight
+          : all.find(({ id }) => id === each.id)
+      if (insight === undefined || each.change === 'suggest') continue
+      observe({
+        kind: 'insight',
+        day: today(),
+        change:
+          each.change === 'raise'
+            ? 'raised'
+            : each.change === 'reopen'
+              ? 'reopened'
+              : 'passed',
+        insight,
+      })
+    }
+  }
+
   const morning = async () => {
     nightArrives()
     const first = await readinessToday(readinessPorts, {
@@ -754,12 +817,18 @@ export const fastForward = async (
       },
     })
     await observeDrafted('easier day', id, offered)
+    await noticeInsights()
     await answerWaiting()
     await answerThresholds()
   }
 
   // Each of today's Workouts, done as reliably as the roster says, at the time of day their Availability gives it.
-  const train = async (day: string, trains: boolean, week: number) => {
+  const train = async (
+    day: string,
+    trains: boolean,
+    week: number,
+    share: number
+  ) => {
     const preferred = athlete.availability.preferredDays.find(
       (each) => each.day === WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]
     )
@@ -837,9 +906,15 @@ export const fastForward = async (
           startHour: 0,
           sport: workout.sport,
           name: workout.template,
-          minutes: workout.minutes,
+          minutes: Math.round(workout.minutes * share),
           intensity: Math.sqrt(workout.trainingLoad / (hours * 100)),
-          steps: stepsOf(workout),
+          steps:
+            share === 1
+              ? stepsOf(workout)
+              : stepsOf(workout)?.map((step) => ({
+                  ...step,
+                  minutes: step.minutes * share,
+                })),
         },
         body,
         startedAt,
@@ -902,11 +977,15 @@ export const fastForward = async (
     const day = addDays(startsOn, index)
     now = momentAt(day, 0, timeZone)
     let trains = true
+    let share = 1
     for (const event of options.eventsOn?.(day) ?? []) {
       observe({ kind: 'event', day, label: event.label })
       event.apply({
         rest: () => {
           trains = false
+        },
+        longer: (longer) => {
+          share = longer
         },
       })
     }
@@ -928,7 +1007,7 @@ export const fastForward = async (
     await runMatching()
     now = momentAt(day, NIGHT_ARRIVES, timeZone)
     await morning()
-    const trained = await train(day, trains, Math.floor(index / 7))
+    const trained = await train(day, trains, Math.floor(index / 7), share)
     week = {
       ...week,
       planned: week.planned + trained.planned,

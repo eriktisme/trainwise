@@ -1,3 +1,4 @@
+import type { Insight } from '@/domain/contexts/coaching/domain/insight'
 import type {
   Proposal,
   SeasonPlanVersion,
@@ -117,6 +118,13 @@ export type Observation =
       readonly day: string
       readonly goalEventId: string
       readonly forecast: Forecast
+    }
+  | {
+      /** An Insight raised, reopened within its grace, or passed, as the Update that morning kept it. */
+      readonly kind: 'insight'
+      readonly day: string
+      readonly change: 'raised' | 'reopened' | 'passed'
+      readonly insight: Insight
     }
   | {
       /** Closes a Week, Monday to Sunday, or the season's last part of one. */
