@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+
+import type { InsightRow } from './rows'
+import { type InsightContext, insightView } from './view'
+
+const TODAY = new Date(2026, 11, 14)
+
+const context = (waiting: Partial<InsightContext> = {}): InsightContext => ({
+  proposals: new Set(),
+  thresholdProposals: new Set(),
+  goalEventName: (id) => (id === 'g-1' ? 'Rotterdam Marathon' : undefined),
+  today: TODAY,
+  ...waiting,
+})
+
+const row = (
+  code: string,
+  params: InsightRow['reason']['params'],
+  suggests: InsightRow['suggests'] = null
+): InsightRow => ({
+  id: 'i-1',
+  kind: 'any',
+  reason: { code, params },
+  suggests,
+  raisedOn: '2026-12-14',
+})
+
+const mornings = (suggests: InsightRow['suggests'] = null) =>
+  row(
+    'low-mornings-in-a-row',
+    { days: 3, since: '2026-12-12', easyOnly: 1 },
+    suggests
+  )
+
+describe('an Insight in words', () => {
+  it('leaves out a reason this build has no words for, rather than show it blank', () => {
+    expect(insightView(row('newer-code', { days: 3 }), context())).toBe(
+      undefined
+    )
+    expect(
+      insightView(row('low-mornings-in-a-row', { days: 3 }), context())
+    ).toBe(undefined)
+  })
+
+  it('opens the Proposal it suggests only while that waits, and says so once it is answered', () => {
+    const suggests = { kind: 'proposal', id: 'p-1' }
+
+    const waiting = insightView(
+      mornings(suggests),
+      context({ proposals: new Set(['p-1']) })
+    )
+    const answered = insightView(mornings(suggests), context())
+
+    expect(waiting?.opens?.route).toBe('/proposal/p-1?from=Coach')
+    expect(waiting?.gone).toBe(undefined)
+    expect(answered?.opens).toBe(undefined)
+    expect(answered?.gone).toBeDefined()
+  })
+
+  it('shows one suggesting a kind this build cannot open, such as a Scenario, without a link', () => {
+    const view = insightView(
+      mornings({ kind: 'scenario', id: 's-1' }),
+      context()
+    )
+
+    expect(view?.opens).toBe(undefined)
+    expect(view?.gone).toBe(undefined)
+  })
+
+  it('says a moved threshold pace in minutes a kilometre, and a drifting Goal Event by its name', () => {
+    const pace = insightView(
+      row('threshold-likely-moved', {
+        sport: 'running',
+        measure: 'pace',
+        current: 1000 / 280,
+        likely: 1000 / 272,
+        confidence: 'high',
+        days: 4,
+      }),
+      context()
+    )
+    const drifting = insightView(
+      row('forecast-slower', {
+        goalEvent: 'g-1',
+        which: 'minimum',
+        targetSeconds: 12_600,
+        likelySeconds: 12_700,
+        wasSeconds: 12_430,
+        weekOf: '2026-11-16',
+      }),
+      context()
+    )
+
+    // Formats keep a number and its unit together with characters of their own, so only the words are matched.
+    expect(pace?.stats[0]?.value).toMatch(/^4:40\W+km → 4:32\W+km$/)
+    expect(drifting?.title).toContain('Rotterdam Marathon')
+  })
+})

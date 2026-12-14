@@ -11,6 +11,10 @@ const readCoachSwitch = (db: Database): boolean =>
 
 const TABLES = [devSettings]
 
+/** Whether the Coach tab shows on this phone, read once, for work outside a screen such as a Notification. */
+export const coachTabOn = (db: Database): boolean =>
+  isTabOn('coach', { development: __DEV__, coachSwitch: readCoachSwitch(db) })
+
 /** Whether the Coach tab shows on this phone: by its Stage, or by a development build's switch. */
 export const useCoachTabOn = (): boolean =>
   isTabOn('coach', {
