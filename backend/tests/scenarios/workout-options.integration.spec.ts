@@ -86,9 +86,14 @@ describe('a Workout Option', () => {
 
     expect(answer?.status).toBe('accepted')
     const { proposals = [] } = await updateOf('user_chooses_option')
-    expect(proposals).toMatchObject([
-      { id: proposalId, changes: [{ before: chosen.workoutId }] },
-    ])
+    // A swap changes the Workout it trades days with too.
+    const changed = [chosen.workoutId, chosen.swapWith ?? []].flat()
+    expect(
+      proposals.map(({ id, changes }) => ({
+        id,
+        changed: new Set(changes.map(({ before }) => before)),
+      }))
+    ).toEqual([{ id: proposalId, changed: new Set(changed) }])
   })
 
   it('is refused for a Workout the Athlete’s plan does not hold', async () => {

@@ -11,6 +11,7 @@ import { asOwner, leaseFreed, runCron, waitForRows } from '@/tests/jobs'
 import {
   AVAILABILITY,
   command,
+  currentVersionOf,
   sendCommands,
   today,
 } from '@/tests/season-plans'
@@ -54,7 +55,8 @@ const approvePlan = async (
     'accepted',
     'accepted',
   ])
-  return id
+  // Not always the Draft: one changing a day up to today is approved with that day kept.
+  return String(await currentVersionOf(ownerUrl, user))
 }
 
 // The runs and rides the approved plan holds for the seven days not yet begun anywhere but in the furthest east.
