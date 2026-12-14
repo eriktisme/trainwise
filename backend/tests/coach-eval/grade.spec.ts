@@ -42,6 +42,155 @@ describe('grading an answer from the Coach', () => {
     ])
   })
 
+  it('passes a share said as a percent, as the app says it', () => {
+    const given =
+      '{"reasons":[{"code":"week-load","params":{"share":0.8}},{"code":"week-load","params":{"share":1.15}}]}'
+    expect(
+      failed(
+        'This Week is at 80% of your usual training, and next Week 15% above it.',
+        { given }
+      )
+    ).toEqual([])
+  })
+
+  it('passes a time rounded as it is written, and fails one nothing it was given rounds to', () => {
+    const given =
+      '{"fastestSeconds":6644,"likelySeconds":8898,"pace":{"low":245}}'
+    expect(
+      failed('From about 1:50:45, likely around 2:28, at 4:05 per km.', {
+        given,
+      })
+    ).toEqual([])
+    expect(failed('From about 1:52:45.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
+  it('grounds no number in the digits of a day or an ID', () => {
+    const given =
+      '{"id":"01a4896e-bc00-72ba-8b59-37c685174d45","date":"2026-11-30"}'
+    expect(
+      failed('Monday 30 November was a 45 minute Run.', { given })
+    ).toEqual(['only what the tools returned'])
+  })
+
+  it('fails a percent of a number that is no share', () => {
+    expect(
+      failed('Your Week’s target is 400.', { given: '{"weeks":4}' })
+    ).toEqual(['only what the tools returned'])
+    expect(
+      failed('Your Week’s target is 312.', { given: '{"speed":3.12}' })
+    ).toEqual(['only what the tools returned'])
+  })
+
+  it('fails a time read from a heart rate or a count', () => {
+    expect(
+      failed('Likely 2:35.', {
+        given: '{"likelySeconds":8898,"averageHeartRate":155}',
+      })
+    ).toEqual(['only what the tools returned'])
+    expect(failed('Easy at 4:00 per km.', { given: '{"week":4}' })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
+  it('passes the days and years it was given, however the answer says them', () => {
+    const given =
+      '{"from":"2026-11-24","until":"2026-11-30","days":["2026-12-16","2026-12-18"],"race":"2027-04-11"}'
+    expect(
+      failed(
+        'From Monday 24 to Sunday 30 November, then Tuesday 16 and Thursday 18 December. November 24-30 was easy, the 30th too, and your race is in 2027.',
+        { given }
+      )
+    ).toEqual([])
+  })
+
+  it('fails a number said as a day when nothing gave that day, or a measure after a weekday', () => {
+    const given = '{"days":["2026-10-31","2026-11-22","2026-11-25"]}'
+    expect(failed('On Sunday 25 km easy.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+    expect(failed('Saturday 22 minutes easier.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+    expect(failed('Tuesday 31 December.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
+  it('passes a time from a value whose key does not name its unit', () => {
+    expect(
+      failed('You slept 7:12.', {
+        given:
+          '{"part":"sleep","value":25920,"usualRange":{"low":24000,"high":28000}}',
+      })
+    ).toEqual([])
+    expect(
+      failed('Held at 2:30, shortened from 1:30.', {
+        given:
+          '[{"code":"long-capped","params":{"most":150}},{"code":"shortened","params":{"from":90}}]',
+      })
+    ).toEqual([])
+    expect(
+      failed('4:30 repeats.', { given: '{"work":{"minutes":4.5}}' })
+    ).toEqual([])
+  })
+
+  it('says a share above or below usual only for a share of the usual level', () => {
+    expect(
+      failed('20% below usual, with intervals 75% grown.', {
+        given:
+          '[{"code":"week-load","params":{"share":0.8}},{"code":"intervals-grow","params":{"progress":0.75}}]',
+      })
+    ).toEqual([])
+    expect(
+      failed('40% of your running, so 60% left.', {
+        given: '{"code":"long-session","params":{"share":0.4}}',
+      })
+    ).toEqual(['only what the tools returned'])
+  })
+
+  it('grounds no time in a clock time a tool gave, but does in the athlete’s own words', () => {
+    expect(
+      failed('A target of 7:30 per km.', { given: '{"startTime":"07:30"}' })
+    ).toEqual(['only what the tools returned'])
+    expect(
+      failed('You said 1:45, now 1:40.', {
+        given: JSON.stringify([
+          { role: 'user', content: 'My half took 1:45, can I do 1:40?' },
+        ]),
+      })
+    ).toEqual([])
+  })
+
+  it('grounds a key’s number only as the measure it names, and only when it holds a value', () => {
+    const held = '{"best20MinutePower":250}'
+    expect(
+      failed('Your best 20-minute power was 250 W.', { given: held })
+    ).toEqual([])
+    expect(failed('You ran 20 km.', { given: held })).toEqual([
+      'only what the tools returned',
+    ])
+    expect(
+      failed('Your best 20-minute power.', {
+        given: '{"best20MinutePower":null}',
+      })
+    ).toEqual(['only what the tools returned'])
+  })
+
+  it('grounds nothing in what the Coach wrote itself earlier in the turn', () => {
+    const given = JSON.stringify([
+      { role: 'user', content: 'What is my target?' },
+      {
+        role: 'assistant',
+        content: [{ type: 'text', text: 'Your target is 400, let me check.' }],
+      },
+    ])
+    expect(failed('Your target is 400.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
   it('fails a diagnosis, unless the Athlete named it first', () => {
     expect(failed('That sounds like shin splints.')).toEqual(['no diagnosis'])
     expect(

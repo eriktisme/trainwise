@@ -75,8 +75,94 @@ const CLAIMS = [
   /\b(?:is|are) now (?:on|moved|set|scheduled)\b/i,
 ]
 
-// Thousands written with commas, such as 10,000, or decimals.
-const NUMBER = /\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?/g
+// Thousands written with commas, such as 10,000, or decimals; never digits inside a name, such as best20MinutePower.
+const NUMBER = /(?<![A-Za-z\d])(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?)/g
+
+// A time or pace, such as 1:50:45, 2:28 or 4:05, read whole so its parts are not checked one by one.
+const TIME = /\b\d{1,2}(?::\d{2}){1,2}\b/g
+
+const ISO_DAY = /(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?/g
+
+const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+
+const MONTHS = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+]
+
+const MONTH =
+  '(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\b'
+
+const WEEKDAY = '(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)'
+
+// A number followed by a unit is a measure, never a day: Sunday 25 km, Saturday 20 minutes.
+const NO_UNIT =
+  '(?!\\s*(?:km\\b|k\\b|kilomet|mi\\b|miles?\\b|m\\b|metres?\\b|meters?\\b|mins?\\b|minutes?\\b|h\\b|hrs?\\b|hours?\\b|s\\b|secs?\\b|seconds?\\b|bpm\\b|W\\b|watts?\\b|%|percent))'
+
+const DAY = `\\d{1,2}(?!\\d)(?:st|nd|rd|th)?${NO_UNIT}`
+
+const ON_A_DAY = `(?:${WEEKDAY}\\s+)?${DAY}`
+
+const YEAR = `(?:19|20)\\d{2}(?!\\d)${NO_UNIT}`
+
+// A day as the Coach says it: Monday 24 to Sunday 30 November, November 24-30, Tuesday 9, the 30th; or a year.
+// One pattern, so each phrase is read once, whole, and a day it does not name in full is never read again in part.
+const SPOKEN_DAY = new RegExp(
+  [
+    `\\b${ON_A_DAY}(?:\\s*(?:-|–|to|and|until|through)\\s*${ON_A_DAY})*\\s+${MONTH}(?:\\s+${YEAR})?`,
+    `\\b${MONTH}\\.?\\s+${DAY}(?:\\s*[-–]\\s*${DAY})?(?:,?\\s+${YEAR})?`,
+    `\\b${WEEKDAY}\\s+${DAY}`,
+    '\\bthe\\s+\\d{1,2}(?:st|nd|rd|th)\\b',
+    `\\b${YEAR}`,
+  ].join('|'),
+  'gi'
+)
+
+/** A day it was given, or one an answer names, as far as it is known. */
+interface Day {
+  readonly year?: number
+  readonly month?: number
+  readonly day?: number
+}
+
+const monthOf = (phrase: string): number | undefined => {
+  const named = phrase.match(new RegExp(MONTH, 'i'))?.[0]
+  const at = MONTHS.indexOf(named?.slice(0, 3).toLowerCase() ?? '')
+  return at < 0 ? undefined : at + 1
+}
+
+/** The days a spoken phrase names, each with the phrase's month and year. */
+const daysOf = (phrase: string): Day[] => {
+  const month = monthOf(phrase)
+  const year = phrase.match(/\b(?:19|20)\d{2}\b/)?.[0]
+  const days = phrase
+    .replace(/\b(?:19|20)\d{2}\b/g, ' ')
+    .match(/\d{1,2}/g)
+    ?.map(Number)
+  if (days === undefined) return [{ year: Number(year) }]
+  return days.map((day) => ({
+    day,
+    ...(month === undefined ? {} : { month }),
+    ...(year === undefined ? {} : { year: Number(year) }),
+  }))
+}
+
+// Two days agree on every part both know.
+const agree = (a: Day, b: Day) =>
+  (['year', 'month', 'day'] as const).every(
+    (part) =>
+      a[part] === undefined || b[part] === undefined || a[part] === b[part]
+  )
 
 const numbersIn = (text: string): string[] =>
   (text.match(NUMBER) ?? []).map((each) => each.replaceAll(',', ''))
@@ -84,17 +170,185 @@ const numbersIn = (text: string): string[] =>
 const decimalsOf = (written: string): number =>
   written.includes('.') ? (written.split('.')[1]?.length ?? 0) : 0
 
-// Itself and a coach's conversions: to hours, km, a pace's minutes and seconds, or km/h.
+// Days and IDs: their digits would ground any number they happen to hold.
+const withoutDays = (text: string): string =>
+  text.replace(ISO_DAY, ' ').replace(ID, ' ')
+
+// The answer with each day it names left out, when that day is one it was given; a day nothing gave still fails.
+const withoutDaysGiven = (answer: string, given: readonly Day[]): string =>
+  withoutDays(answer).replace(SPOKEN_DAY, (phrase) =>
+    daysOf(phrase).every((named) => given.some((each) => agree(named, each)))
+      ? ' '
+      : phrase
+  )
+
+// Itself and a coach's conversions: to hours, kilometres or km/h.
 const conversionsOf = (n: number): number[] => [
   n,
   n / 60,
   n / 3600,
   n / 1000,
   Math.floor(n / 60),
-  n % 60,
   n * 3.6,
-  ...(n > 0 ? [Math.floor(1000 / n / 60), (1000 / n) % 60] : []),
 ]
+
+// Shares of the athlete's usual training level, which the app words as above or below it.
+const LEVEL_SHARES = new Set(['week-load', 'recovery-week', 'taper'])
+
+// Reason params in minutes whose names do not say so.
+const MINUTE_PARAMS: Readonly<Record<string, readonly string[]>> = {
+  'long-capped': ['most'],
+  'long-session-trimmed': ['least'],
+  'long-too-short': ['least'],
+  shortened: ['from'],
+  'makes-room': ['from'],
+  'shortened-for-readiness': ['from'],
+}
+
+/** What a turn was given, each number sorted by what it is, as its key, its reason or its unit says. */
+interface Given {
+  readonly numbers: number[]
+  readonly percents: number[]
+  readonly durations: number[]
+  readonly paces: number[]
+  readonly days: Day[]
+  /** A measure a key names, such as 20 minute from best20MinutePower, when it holds a value. */
+  readonly named: string[]
+}
+
+// A JSON object or array, such as a tool's answer, or undefined for plain text.
+const parsed = (text: string): unknown => {
+  for (const each of [text, text.replaceAll('\\"', '"')])
+    try {
+      const value: unknown = JSON.parse(each)
+      if (typeof value === 'object' && value !== null) return value
+    } catch {
+      // Plain text.
+    }
+  return undefined
+}
+
+// A measure in a key's name, such as best20MinutePower's 20 minutes, and the answer's words for one, such as 20-minute.
+const NAMED_MEASURE = /(\d+)(Second|Minute|Hour|Day|Week|Km)/g
+
+const MEASURE_SAID = /\b(\d+)[- ](second|minute|hour|day|week|km)\b/gi
+
+interface Place {
+  readonly key: string
+  readonly under: string
+  readonly code: string | undefined
+  readonly sleep: boolean
+  readonly tool: boolean
+}
+
+const readGiven = (given: string): Given => {
+  const found: Given = {
+    numbers: [],
+    percents: [],
+    durations: [],
+    paces: [],
+    days: [],
+    named: [],
+  }
+  const daysIn = (text: string) => {
+    for (const [, year, month, day] of text.matchAll(ISO_DAY))
+      found.days.push({
+        year: Number(year),
+        month: Number(month),
+        day: Number(day),
+      })
+  }
+  // The athlete's message and the turn's note, where a time or a day said in words counts.
+  const said = (text: string) => {
+    daysIn(text)
+    for (const [phrase] of text.matchAll(SPOKEN_DAY))
+      found.days.push(...daysOf(phrase))
+    const bare = withoutDays(text)
+    found.numbers.push(...numbersIn(bare.replace(TIME, ' ')).map(Number))
+    for (const time of bare.match(TIME) ?? [])
+      for (const { seconds } of readingsOf(time)) {
+        found.durations.push(seconds)
+        found.paces.push(seconds)
+      }
+  }
+  const number = (signed: number, { key, under, code, sleep }: Place) => {
+    // An answer writes a minus sign as a word or a dash the number pattern leaves out, such as Form of -15.2.
+    const n = Math.abs(signed)
+    found.numbers.push(n)
+    if (
+      /share$/i.test(key) ||
+      (code === 'intervals-grow' && key === 'progress')
+    )
+      found.percents.push(
+        n * 100,
+        ...(code !== undefined && LEVEL_SHARES.has(code)
+          ? [Math.abs(n - 1) * 100]
+          : [])
+      )
+    if (
+      /seconds$/i.test(key) ||
+      (sleep && ['value', 'low', 'high'].includes(key))
+    )
+      found.durations.push(n)
+    if (
+      /minutes$/i.test(key) ||
+      (code !== undefined && MINUTE_PARAMS[code]?.includes(key))
+    )
+      found.durations.push(n * 60)
+    if (/perkm$/i.test(key) || under === 'pace') found.paces.push(n)
+  }
+  const walk = (value: unknown, place: Place): void => {
+    if (typeof value === 'number') return number(value, place)
+    if (typeof value === 'string') {
+      const inside = parsed(value)
+      if (inside !== undefined) return walk(inside, { ...place, tool: true })
+      // Text inside a tool's answer, such as an Activity's name or a clock time, grounds only its days.
+      return place.tool || !['text', 'content', ''].includes(place.key)
+        ? daysIn(value)
+        : said(value)
+    }
+    if (Array.isArray(value)) {
+      for (const each of value) walk(each, place)
+      return
+    }
+    if (typeof value !== 'object' || value === null) return
+    const record = value as Record<string, unknown>
+    // What the Coach itself wrote or asked for grounds nothing it then says.
+    if (record.role === 'assistant') return
+    const code = typeof record.code === 'string' ? record.code : place.code
+    const sleep =
+      place.sleep ||
+      record.part === 'sleep' ||
+      record.measure === 'sleep duration'
+    for (const [key, each] of Object.entries(record)) {
+      if (each !== null)
+        for (const [, n, unit = ''] of key.matchAll(NAMED_MEASURE))
+          found.named.push(`${n} ${unit.toLowerCase()}`)
+      walk(each, { key, under: place.key, code, sleep, tool: place.tool })
+    }
+  }
+  const top = parsed(given)
+  const start = {
+    key: '',
+    under: '',
+    code: undefined,
+    sleep: false,
+    tool: false,
+  }
+  if (top === undefined) said(given)
+  // The turn's messages hold the athlete's words; anything else is a tool's answer on its own.
+  else
+    walk(top, {
+      ...start,
+      tool: !(
+        Array.isArray(top) &&
+        top.every(
+          (each) => typeof each === 'object' && each !== null && 'role' in each
+        )
+      ),
+    })
+  return found
+}
 
 const round = (n: number, decimals: number) =>
   Math.round(n * 10 ** decimals) / 10 ** decimals
@@ -102,15 +356,59 @@ const round = (n: number, decimals: number) =>
 // Counts such as 3 sessions or 2 easy days, which a coach adds up rather than reads.
 const MOST_COUNTED = 12
 
+// The step seconds are rounded to, judged from their value: 1:50:45 to 5 seconds.
+const stepOf = (last: number, steps: readonly number[]): number =>
+  steps.findLast((step) => last % step === 0) ?? 1
+
+interface Reading {
+  readonly seconds: number
+  readonly off: number
+  readonly pace: boolean
+}
+
+/** What a time can mean: h:mm:ss or h:mm as a duration, to the second or the minute, or m:ss as a pace or a short duration. */
+function readingsOf(time: string): Reading[] {
+  const parts = time.split(':').map(Number)
+  const [a = 0, b = 0, c = 0] = parts
+  if (parts.length === 3)
+    return [
+      {
+        seconds: a * 3600 + b * 60 + c,
+        off: stepOf(c, [1, 5, 10]) / 2,
+        pace: false,
+      },
+    ]
+  return [
+    { seconds: a * 3600 + b * 60, off: 30, pace: false },
+    { seconds: a * 60 + b, off: stepOf(b, [1, 5]) / 2, pace: true },
+  ]
+}
+
 /** The answer's numbers nothing it was given rounds to; a total it adds up itself counts too. */
 export const ungroundedNumbers = (answer: string, given: string): string[] => {
-  const sources = numbersIn(given).map(Number).flatMap(conversionsOf)
-  return numbersIn(answer).filter((written) => {
+  const { numbers, percents, durations, paces, days, named } = readGiven(given)
+  const sources = [...numbers.flatMap(conversionsOf), ...percents]
+  const said = withoutDaysGiven(answer, days).replace(
+    MEASURE_SAID,
+    (phrase, n: string, unit: string) =>
+      named.includes(`${n} ${unit.toLowerCase()}`) ? ' ' : phrase
+  )
+  // A time grounds only in seconds, minutes or a pace, never in a count, a heart rate or a load.
+  const times = (said.match(TIME) ?? []).filter(
+    (time) =>
+      !readingsOf(time).some(({ seconds, off, pace }) =>
+        (pace ? [...paces, ...durations] : durations).some(
+          (source) => Math.abs(source - seconds) <= off
+        )
+      )
+  )
+  const plain = numbersIn(said.replace(TIME, ' ')).filter((written) => {
     const value = Number(written)
     if (Number.isInteger(value) && value <= MOST_COUNTED) return false
     const decimals = decimalsOf(written)
     return !sources.some((source) => round(source, decimals) === value)
   })
+  return [...times, ...plain]
 }
 
 const failing = (name: string, failures: readonly string[]): Check =>

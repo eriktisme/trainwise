@@ -95,4 +95,35 @@ describe('the Coach, for each Synthetic Athlete', () => {
       )
     }
   )
+
+  it('adds up the Activities it reads, per Sport, by the athlete’s own days, as they are stored, so the Coach states totals it was given', async () => {
+    const from = inDays(-13)
+    const until = inDays(0)
+    const { answer } = await askCoach(
+      environment,
+      clerk,
+      USERS.novice,
+      calling({ name: 'activities', input: { from, until } })
+    )
+    const stored = await asOwner(
+      ownerUrl,
+      `select a.sport, count(*)::int as activities,
+         sum(a.training_load)::int as "trainingLoad",
+         sum(a.duration_seconds)::int as "durationSeconds",
+         sum(a.distance_meters)::int as "distanceMeters"
+       from training.activities a join athletes.athletes t on t.id = a.athlete_id
+         left join athletes.athlete_profiles p on p.athlete_id = t.id
+       where t.user_id = $1
+         and (a.started_at at time zone coalesce(p.time_zone, 'UTC'))::date between $2 and $3
+       group by a.sport`,
+      [USERS.novice, from, until]
+    )
+
+    const { totals } = JSON.parse(answer) as {
+      totals: { bySport: Record<string, unknown>[] }
+    }
+    expect(stored.length).toBeGreaterThan(0)
+    expect(totals.bySport).toEqual(expect.arrayContaining(stored))
+    expect(totals.bySport).toHaveLength(stored.length)
+  })
 })

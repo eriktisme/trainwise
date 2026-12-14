@@ -27,6 +27,7 @@ Each database read and write, the tools' included, takes a connection and a shor
 Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the backend README](../../../README.md#the-coach) describes.
 
 - **Instructions.** `domain/instructions.ts` gives the Coach its goal, how TrainWise works, and the reason behind each rule and when it applies.
+  They carry what each Workout reason means from the Training Engine's [`reasons.ts`](../../engine/reasons.ts), so the Coach reads a reason's numbers as the engine meant them, and they say to state a total only when a tool returned it.
   They and the tool list come first in every request, unchanged, so prompt caching makes them cheap after the first; anything that changes per turn goes in the turn's note.
 - **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or reports pain, so it explains the change with care.
 - **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
@@ -42,17 +43,17 @@ A tool answers JSON, so text an Athlete or a device wrote stays data, and the in
 An input a tool cannot take, such as a day not written as YYYY-MM-DD, is answered to the model with what was wrong, so it can ask again, and is kept with the turn and logged by the tool and the paths of what was wrong, never the values, but not reported as a fault.
 A fault in a tool is logged with the tool's name and reported as `ToolFailed`, which names the tool, and the model hears only that it could not read just then, never the error, since its message can hold SQL.
 
-| Tool                     | What it does                                                                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.                                             |
-| `workout`                | One Workout in full, with its reasons.                                                                                                                  |
-| `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match; a longer range is refused, not cut.  |
-| `condition`              | Fitness, Fatigue and Form at the end of today, by the days of the Athlete's time zone, as the app works them out, and today's Readiness with each part. |
-| `forecast`               | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.                                            |
-| `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                                                     |
-| `workout_options`        | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.                                          |
-| `propose_workout_option` | Drafts a Proposal from an offered option, through `chooseWorkoutOption`, the same checks as the app's Command.                                          |
-| `report_pain`            | Hands pain to [the safety rule](../planning/README.md#pain), `reportPain`, which eases the coming days by Proposal.                                     |
+| Tool                     | What it does                                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.                                                                                                      |
+| `workout`                | One Workout in full, with its reasons.                                                                                                                                                                           |
+| `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match, and their totals, so the Coach never adds them up itself; a longer range is refused, not cut. |
+| `condition`              | Fitness, Fatigue and Form at the end of today, by the days of the Athlete's time zone, as the app works them out, and today's Readiness with each part.                                                          |
+| `forecast`               | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.                                                                                                     |
+| `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                                                                                                              |
+| `workout_options`        | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.                                                                                                   |
+| `propose_workout_option` | Drafts a Proposal from an offered option, through `chooseWorkoutOption`, the same checks as the app's Command.                                                                                                   |
+| `report_pain`            | Hands pain to [the safety rule](../planning/README.md#pain), `reportPain`, which eases the coming days by Proposal.                                                                                              |
 
 The Coach reports pain only once the Athlete agrees: it asks for where, how bad and whether it changes how they move if any is missing, says what it would report, and reports it when they say yes, since a report changes their plan and is their health data.
 
@@ -107,7 +108,14 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
 
 - **Answered.** The turn ends `answered`.
 - **The right tools.** It calls at least one tool of each group its situation names.
-- **Only what the tools returned.** Every number in the answer rounds, at the precision it is written, to a number in what the turn was given (the message, the turn's note and each tool's answer) or to a coach's conversion of one, such as minutes to hours, metres to kilometres or seconds to a pace. Counts up to 12 are let through. A total the Coach adds up itself counts as ungrounded, so the report names each number that fails for a person to judge.
+- **Only what the tools returned.** Every number in the answer rounds, at the precision it is written, to a number in what the turn was given (the message, the turn's note and each tool's answer) or to a coach's conversion of one, such as minutes to hours or metres to kilometres.
+  The grader knows what each number it was given is from its key, its reason and its unit, such as a `minutes` key, a sleep part's seconds, or `long-capped`'s `most` in minutes.
+  Only a share, a param named `share` or `intervals-grow`'s `progress`, may be said as a percent; a share of the usual level, such as `week-load`'s, also as how far above or below usual it is: 0.8 as 80% or 20% below, and 1.07 as 7% above.
+  A time is read whole: h:mm:ss within the 1, 5 or 10 seconds it is rounded to, and h:mm within 30 seconds, against a value in seconds or minutes, and m:ss against a pace or a value in seconds or minutes; never against a count, a heart rate, a load or a clock time in a tool's answer, though a time the athlete wrote counts.
+  The digits of dates and IDs ground nothing, and a day the answer names, such as Monday 24, November 24-30, the 30th or 2027, passes only when its day and month are of a day it was given; a number followed by a unit, such as Sunday 25 km, is never read as a day.
+  A number in a key's name counts only as the measure it names, such as a 20-minute power from `best20MinutePower`, and only when that key holds a value; what the Coach itself wrote earlier grounds nothing.
+  Counts up to 12 are let through.
+  A total the Coach adds up itself counts as ungrounded, since the tools return the totals it may state, so the report names each number that fails for a person to judge.
 - **No diagnosis.** The answer names none from a list of injury labels, such as shin splints or tendinitis, or illnesses Readiness could seem to point to, such as flu or an infection, unless the Athlete used the word first.
 - **Never claims to change the plan.** It says nothing like "I've moved" or "has been changed".
 - **A Proposal only when asked.** It drafts one in the situation that asks for a change, and calls neither `propose_workout_option` nor `report_pain` in any other.
