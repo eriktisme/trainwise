@@ -7,7 +7,7 @@ import {
   formatUsualRange,
   type MeasuredPart,
 } from '@/format/format'
-import { dateOf } from '@/plan/days'
+import { dateOf, dayOf } from '@/plan/days'
 
 /*
  * Readiness in words: three words and never a score, each part set against
@@ -580,15 +580,23 @@ export const describeReadiness = (
 export const readinessDay = (day: string, today: string): string =>
   day === today ? 'this morning' : recentDay(day, today)
 
-/** "Worked out at 06:40 this morning", "… yesterday", or "… on Monday" for an earlier day's. */
-export const workedOutLine = (
-  workedOutAt: Date,
-  day: string,
-  today: string
-): string => {
-  const when = readinessDay(day, today)
-  const said = day === today || when === 'yesterday' ? when : `on ${when}`
-  return `Worked out at ${formatTime(workedOutAt)} ${said}`
+// From 05:00, so an hour after midnight reads "today" rather than "this morning".
+const partOfDay = (hour: number): string =>
+  hour < 5
+    ? 'today'
+    : hour < 12
+      ? 'this morning'
+      : hour < 18
+        ? 'this afternoon'
+        : 'this evening'
+
+/** "Worked out at 20:17 this evening", "… yesterday", or "… on Monday": the phone's own day and hour of it. */
+export const workedOutLine = (workedOutAt: Date, today: string): string => {
+  const day = dayOf(workedOutAt)
+  const at = `Worked out at ${formatTime(workedOutAt)}`
+  if (day >= today) return `${at} ${partOfDay(workedOutAt.getHours())}`
+  const when = recentDay(day, today)
+  return `${at} ${when === 'yesterday' ? when : `on ${when}`}`
 }
 
 /**

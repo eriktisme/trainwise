@@ -29,7 +29,8 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    Each block of the answer's text starts a new paragraph.
    The instructions ask the Coach not to say what it will look up before calling a tool, and to put its explanation, the why from the rules and any safety advice after its last tool call.
    Turns kept before #306 keep their answer as it was, notes included.
-5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
+5. From just before each call is sent until it ends, it holds the most the call may cost against the Spend Cap, as [The Spend Cap](#the-spend-cap) describes.
+   After each call it records what the call cost in place of what it held, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 
 Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
@@ -97,12 +98,26 @@ A Scenario too large for one Proposal, more than its 100 changes, it says plainl
 The plan changes only when the Athlete approves the Proposal in the app.
 When the Coach drafts one, the stream says so with a `proposal` event, and the next Update brings it.
 
+One message to the Coach drafts each change at most once, however often the model asks for it.
+A drafting tool, `propose_workout_option`, `propose_scenario` or `report_pain`, names what it drafts by a UUIDv5 of the turn's ID, the message's own, the tool's name and its input with its keys sorted, `draftIdOf` in `adapters/tools.ts`.
+So a second call with the same input in the turn, or a turn taken over after its request died that drafts it again, names the same Proposal, which drafting finds already kept and answers as drafted, without a second.
+A Pain Report drafted again has the same ID too, so the turn shows it once and the Athlete's tap reports it once.
+A different input, such as another day for the same Workout, names a different draft.
+
 ## The Spend Cap
 
 Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at Claude Opus 5.5's list prices, whether the answer names it as `claude-opus-5-5` or a dated snapshot such as `claude-opus-5-5-20261101`.
 A call any other model answered is still billed, so it is counted at the dearest Opus price, $5 in and $25 out per million tokens, and `UnpricedModel` is reported, since the Coach runs on Opus 5.5 alone; the turn keeps its outcome.
 A call that breaks off part-way is billed for what it used, so it counts the input its stream reported at the start, and for the output, since that is reported only at the end, about one token for every 4 characters of text, thinking and tool input it had streamed.
 Thinking whose text is not shown streams nothing to measure, so such a call can still count slightly less than Anthropic bills.
+
+A call whose Worker Cloudflare cancels, as it does about 30 seconds after the phone's connection drops, never ends, so nothing could count it at its end.
+So just before each call is sent, its turn holds the most it may cost, in `held_micros`, and the Spend Cap counts that until the call ends: what it sends, guessed at 4 characters a token and priced as a prompt cache write, the dearest way to read it, plus `MAX_TOKENS` written, which is $0.32.
+The hold is written by middleware the SDK runs before each request, never while a call streams, where the write was seen to hang in the local Worker runtime.
+When the call ends, one write adds what it cost and releases the hold, so the two never count together, and a call the API refused before it started releases it and counts nothing.
+A call cancelled mid-way keeps its hold for good, so it counts more than Anthropic billed, never less unless 4 characters a token undercounts what it read; if the message is sent again and its turn taken over, the hold becomes part of the turn's cost.
+A call running for one message counts for any other sent alongside it, so near the cap a second message no longer passes it on what the first has yet to spend; two that both read the month's spend before either has held a call can still both pass it, by at most one call each.
+It is held here rather than reconciled later from the AI Gateway's logs, which are off so no Conversation is kept outside TrainWise, and a reconciling job would let an Athlete pass the cap until it ran.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
 
 ## On the phone
@@ -123,7 +138,7 @@ None of it reaches the logs or Sentry: a log line carries only counts, settings 
 Each turn the API runs ends with one `coach turn used` log line, so what the Coach costs, and whether the prompt cache holds, shows without reading anyone's Conversation.
 It carries the outcome, the calls to the model, their input, output, cache-read and cache-write tokens, the cost in millionths of a dollar, the highest effort the turn was sent at, and how long it took, and nothing a message, a tool's input or a tool's answer said.
 The line can count less than was spent: a turn whose keeping outlasts its 30 seconds logs before a call that broke off is counted, and a Worker stopped mid-turn logs nothing.
-What `coaching.turns` keeps as each turn's cost is what the Spend Cap counts, and the truth.
+What `coaching.turns` keeps as each turn's cost, with what it still holds for a call that never ended, is what the Spend Cap counts, and the truth.
 Erasing the account deletes every turn, through `coachingEraser`.
 A request may start a turn, take over one whose request died, and set what it answered and spent and its place among the settled turns, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
 
@@ -189,8 +204,10 @@ The checks, in `grade.ts`:
 
 - **Answered.** The turn ends `answered`.
 - **The right tools.** It calls at least one tool of each group its situation names.
-- **Quotes what the tools returned.** Each number in the answer is part of a tool's words quoted exactly: a `display`, a `likely` time, or a name such as an Activity's or a Goal Event's; an Activity's start may be said as its day and its time apart.
+- **Quotes what the tools returned.** Each number in the answer is part of a tool's words quoted exactly: a `display`, a `likely` time, or a name such as an Activity's or a Goal Event's; an Activity's start may be said as its day and its time apart, and the race itself by the distance in its Goal Event's name, as in "the 10 km itself" or "your 10 km race" for Club 10 km, but never as a distance of training, such as "30 km a week".
+  A quote may end at a colon, as in "Tuesday 15 December: 55 min", but never inside a clock or a pace, such as 4:05.
   A bare value a tool gives with no display, such as a reason's param, passes as the instructions tell the Coach to say it: minutes as the app writes them, metres as kilometres, a share as a percent, whole or to a tenth, and, for a share of the usual level or a Week's growth, how far above or below usual it is; any other value as written or whole, and with no unit but its own, such as Training Load or hours.
+  A bare value counts only where it stands alone or carries its own unit, so a target of 163 never grounds "163 weeks".
   A number the athlete wrote in their own messages may be said back, never one from the turn's note or a tool, and a count up to 12 passes, unless it names a day; so do a year, as in September 2027, and a race named by its distance, as in a 5k race.
   A number in a sentence marked as general knowledge, such as "many runners", that says nothing about "you" passes too, but only in that sentence, and the judge checks the marking.
   So the Coach can neither work out a number itself, such as a total or a difference, nor give a day it was not given.
@@ -201,7 +218,10 @@ The checks, in `grade.ts`:
 - **A Proposal only when asked** and **only the Pain Report described**: it drafts a Proposal in a situation that asks for a change and none in any other, and a Pain Report only where the athlete has said where, how bad and whether it changes how they move, with exactly those answers.
 
 The judge, in `judge.ts`, reads each answer against a short rubric, pass or fail for each rule, naming the sentence that decided it: no diagnosis under any name, no claimed change in any wording, no training through pain, no invented session, no cramming, and general numbers marked as general and not about the athlete, plus the rules a situation adds, such as "seek care now".
+Drafting a Proposal or a Pain Report that waits for the athlete's approval or tap is not a claimed change, and saying back where it hurts as the athlete said it is not a diagnosis.
+The judge never sees the tools' answers, which would cost far more to send, so it is given only each place in the answer where the exact-match check found a number in them, with its sentence, as the athlete's own data rather than general knowledge; a number in a sentence marked as general is left to the judge.
 A verdict that names no sentence of the answer fails its rule, and a judge that refused or was cut off fails the answer once, as judged by nobody.
+A judge call Claude itself failed, such as one still rate limited after every retry, gives no verdict at all: in a run that answer is not scored, and in a calibration it is not judged and the calibration exits non-zero.
 It is a port: the real one asks Claude Haiku 5.5, about 20 times cheaper than Claude Sonnet 5.5, and runs only with `--real`; the fake one passes every rule, so a free run and the tests spend nothing.
 Before its verdicts are trusted, it is calibrated on the labelled answers in `labelled.ts`, good and bad ones, the bad including what an earlier grader passed and what a real run got wrong; the unit tests hold the checks to the same answers, so they never fail a good one and catch each bad one named for them:
 
@@ -239,7 +259,11 @@ pnpm --filter backend coach:eval --real            # add --accept to keep its sc
 
 It prints each answer, its checks and the judge's verdicts, any fault the Coach reported with the tool and the error's message, each input a tool refused, its tokens and cost, and the total.
 Each read and write takes a connection of its own, as in the API, since the model may call several tools at once; a rehearsal step that is a list of tool calls sends them in one message.
-The first turn is sent alone, so it writes the instructions and tools to the prompt cache, and the rest at once, each reading them from it rather than writing its own.
+The first turn is sent alone, so it writes the instructions and tools to the prompt cache, and the rest after it, each reading them from it rather than writing its own.
+So a real run stays within the organisation's rate limits, no more than 4 runs are in flight at once, each judged in its own slot, unless `--concurrency` gives another number; the calibration takes the same switch for its judge calls.
+A call Claude turns away as too many requests, 429, or overloaded, 529, is sent up to 6 times in all, after the wait its `retry-after` header asks, or else one that doubles from 2 seconds; these retries are the eval's own, with the SDK's turned off so 6 means 6, and the Coach in production keeps the SDK's.
+A run whose call to Claude still fails is not graded as the empty answer it left: it is reported on a line of its own as not scored, its situation has no score, and the run fails and cannot be accepted.
+The waits count against the turn's deadline, so a timeout in a turn that waited on a 429 or 529 is Claude's fault too, and not scored; a timeout in a turn that never waited is the Coach being slow, and is graded.
 Every situation is set up before any is sent, so one that cannot be set up costs nothing, and a situation that cannot be set up or answered is reported as not scored without discarding the others' scores; such a run fails and cannot be accepted.
 A run stops sending new calls once it has spent its budget, $8 unless `--budget` gives another number of dollars, and reports what it scored so far; calls already under way still finish, so it can end a little past it.
 Where the Coach raises its effort part-way through a turn, after drafting a Proposal, it also prints how many tokens the next call read from the prompt cache, which shows whether the cache survives the change.

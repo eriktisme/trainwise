@@ -13,7 +13,12 @@ import { claudeClient } from '../index'
 import { KEPT_TOOL_CHARS } from '../domain/history'
 import { MAX_CALLS } from '../domain/instructions'
 import { SPEND_CAP, UnpricedModel } from '../domain/spend'
-import { askCoach, CALL_TIMEOUT_MS, TURN_DEADLINE_MS } from './ask-coach'
+import {
+  askCoach,
+  CALL_TIMEOUT_MS,
+  MAX_TOKENS,
+  TURN_DEADLINE_MS,
+} from './ask-coach'
 import type { Answered, CoachPorts, CoachTurns, Turn } from './ports'
 
 const fakeClaude = new Hono()
@@ -35,6 +40,17 @@ const coach = ({
   dropsBetas?: boolean
 } = {}) => {
   const hang = () => new Promise<never>(() => {})
+  // How many holds were written, so a test can look while a call runs.
+  let holds = 0
+  const waiting: { count: number; resolve: () => void }[] = []
+  const holding = () => {
+    holds += 1
+    for (const each of waiting) if (holds >= each.count) each.resolve()
+  }
+  const heldTimes = (count: number) =>
+    new Promise<void>((resolve) =>
+      holds >= count ? resolve() : waiting.push({ count, resolve })
+    )
   // A draft held until the test lets it finish, as a slow write would be.
   let drafting = false
   let draft = () => {}
@@ -43,7 +59,11 @@ const coach = ({
   let elsewhere = 0
   const kept = new Map<
     string,
-    Turn & Partial<Pick<Answered, 'messages' | 'toolCalls'>> & { cost: number }
+    Turn &
+      Partial<Pick<Answered, 'messages' | 'toolCalls'>> & {
+        cost: number
+        held: number
+      }
   >()
   const requests: {
     model?: string
@@ -65,7 +85,7 @@ const coach = ({
     spentSince: async () =>
       spent +
       elsewhere +
-      [...kept.values()].reduce((sum, turn) => sum + turn.cost, 0),
+      [...kept.values()].reduce((sum, turn) => sum + turn.cost + turn.held, 0),
     start: async (turn, staleBefore) => {
       const held = kept.get(turn.id)
       if (
@@ -78,14 +98,20 @@ const coach = ({
         answer: '',
         outcome: null,
         askedAt: held?.askedAt ?? NOW,
-        cost: held?.cost ?? 0,
+        cost: (held?.cost ?? 0) + (held?.held ?? 0),
+        held: 0,
       })
       return true
+    },
+    hold: async (id, micros) => {
+      const turn = kept.get(id)
+      if (turn !== undefined) kept.set(id, { ...turn, held: micros })
+      holding()
     },
     spend: async (id, micros) => {
       const turn = kept.get(id)
       if (turn !== undefined)
-        kept.set(id, { ...turn, cost: turn.cost + micros })
+        kept.set(id, { ...turn, cost: turn.cost + micros, held: 0 })
     },
     finish: async ({ id, startedAt }, answered) => {
       if (hangs === 'finish') await hang()
@@ -192,10 +218,13 @@ const coach = ({
       askedAt: NOW,
       startedAt: new Date(NOW.getTime() - minutesAgo * 60_000),
       cost: 0,
+      held: 0,
     })
   return {
     ask,
     requests,
+    heldTimes,
+    spentSince: () => turns.spentSince(NOW),
     clearingRefused,
     nearCap,
     rejected,
@@ -415,6 +444,44 @@ describe('asking the Coach', () => {
         micros: turn?.cost,
       })
     )
+  })
+
+  it('holds at least the most a call may cost while it runs, and counts only what it cost once it ends', async () => {
+    const { ask, heldTimes, spentSince } = coach()
+
+    const asked = ask('slowly 50 Why is Tuesday easy?')
+    await heldTimes(1)
+    const whileRunning = await spentSince()
+    const { outcome } = await asked
+
+    // The fake reads 1,000 tokens, and a call writes at most MAX_TOKENS, then the fake's 100.
+    expect(whileRunning).toBeGreaterThanOrEqual(1000 * 4 + MAX_TOKENS * 20)
+    expect(outcome).toBe('answered')
+    expect(await spentSince()).toBe(1000 * 4 + 100 * 20)
+  })
+
+  it('near the Spend Cap, refuses a message while another one’s call is held past it, and answers once that call ends', async () => {
+    const { ask, requests, heldTimes } = coach({ spent: SPEND_CAP - 100_000 })
+
+    const first = ask('slowly 50 Why is Tuesday easy?')
+    await heldTimes(1)
+    const alongside = await ask('And tomorrow?')
+    const answered = await first
+    const after = await ask('And tomorrow?')
+
+    expect(alongside.outcome).toBe('over cap')
+    expect(answered.outcome).toBe('answered')
+    expect(after.outcome).toBe('answered')
+    expect(requests).toHaveLength(2)
+  })
+
+  it('counts nothing for a call the API refused before it started', async () => {
+    const { ask, spentSince } = coach()
+
+    const { outcome } = await ask('invalid')
+
+    expect(outcome).toBe('failed')
+    expect(await spentSince()).toBe(0)
   })
 
   it('sends a message already answered back as it was kept, without asking the model again', async () => {

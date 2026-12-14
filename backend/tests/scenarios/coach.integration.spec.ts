@@ -93,13 +93,19 @@ const ask = (
   ids?: { id?: string; conversationId?: string }
 ) => askCoach(environment, clerk, userId, text, ids)
 
-const offeredOption = async (userId: string) => {
+// The first option each Workout offers, for Workouts with one.
+const offeredOptions = async (userId: string) => {
   const { workoutOptions = [] } = await updateOf(userId)
-  const [option] = workoutOptions.flatMap(({ workoutId, options }) =>
+  return workoutOptions.flatMap(({ workoutId, options }) =>
     options
       .filter(({ breaks }) => breaks.length === 0)
+      .slice(0, 1)
       .map(({ kind, date, swapWith }) => ({ workoutId, kind, date, swapWith }))
   )
+}
+
+const offeredOption = async (userId: string) => {
+  const [option] = await offeredOptions(userId)
   if (option === undefined) throw new Error('No Workout Option is offered.')
   return option
 }
@@ -180,6 +186,44 @@ describe('the Coach', () => {
       drafted: false,
       reason: 'option not offered',
     })
+  })
+
+  it('drafts one Proposal for each change, however often the Coach proposes it in a turn', async () => {
+    await withSeasonPlan('user_coach_twice')
+    const [option, other] = await offeredOptions('user_coach_twice')
+    if (option === undefined || other === undefined)
+      throw new Error('Two Workout Options are needed.')
+    const proposing = { name: 'propose_workout_option', input: option }
+    const proposingOther = { name: 'propose_workout_option', input: other }
+
+    const asked = await ask(
+      'user_coach_twice',
+      calling(proposing, proposingOther, proposing)
+    )
+
+    const { proposals = [] } = await updateOf('user_coach_twice')
+    expect(asked.events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
+    expect(proposals).toHaveLength(2)
+  })
+
+  it('drafts one Proposal when a turn whose request died is taken over and drafts again', async () => {
+    await withSeasonPlan('user_coach_restarted')
+    const option = await offeredOption('user_coach_restarted')
+    const id = uuidv7()
+    const proposing = calling({ name: 'propose_workout_option', input: option })
+    await ask('user_coach_restarted', proposing, { id })
+    // As if its request died after drafting, past the 10 minutes another may take it over.
+    await asOwner(
+      ownerUrl,
+      `update coaching.turns set outcome = null, settled_seq = null, started_at = now() - interval '11 minutes' where id = $1`,
+      [id]
+    )
+
+    const retaken = await ask('user_coach_restarted', proposing, { id })
+
+    const { proposals = [] } = await updateOf('user_coach_restarted')
+    expect(retaken.events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
+    expect(proposals).toHaveLength(1)
   })
 
   it('brings each settled turn to the phone once, in the order it settled, with the Proposal it drafted', async () => {

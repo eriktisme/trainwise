@@ -2,7 +2,8 @@
 
 The API the TrainWise app talks to, and the database behind it.
 
-The API is a Hono app on Cloudflare Workers, so a request is answered close to the person who sent it.
+The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request.
+A request makes one trip to that region, while the dozens of queries it awaits in turn stay inside it.
 Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database so a Worker does not pay for a new one on every request.
 Work that should not hold up a request, or must survive a failure part-way, runs beside it in the `jobs` Worker, as [Background work](#background-work) describes.
 Alchemy deploys all of it from `alchemy.run.ts`.
@@ -211,7 +212,7 @@ So every query it runs is held to the policies, inside a request's transaction o
 Migrations run as a different login, the owner: locally the server's superuser, and deployed Neon's `neondb_owner`.
 
 Every request runs in one transaction, which `Connection.asUser` in `domain/db/connection.ts` opens.
-Its first statement names the signed-in User in the setting `app.user_id`, with `set_config` and its last argument `true`, which is the same as `SET LOCAL`: the setting lasts only until the transaction ends, and a query outside a transaction sees no User and so no rows.
+Its first statement takes the User's advisory lock and, in the same round trip, names the signed-in User in the setting `app.user_id`, with `set_config` and its last argument `true`, which is the same as `SET LOCAL`: the setting lasts only until the transaction ends, and a query outside a transaction sees no User and so no rows.
 A connection runs one such transaction at a time, and refuses the transaction's handle once its callback has settled.
 
 The database works out the signed-in Athlete from the User itself, in `athletes.current_athlete_id()`, so a policy never trusts an Athlete ID the code chose.

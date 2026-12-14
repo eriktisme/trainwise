@@ -1,0 +1,1 @@
+ALTER TABLE "coaching"."turns" ADD COLUMN "held_micros" integer DEFAULT 0 NOT NULL;

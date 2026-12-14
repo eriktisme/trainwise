@@ -2,13 +2,14 @@ import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
 import {
   type Clock,
+  type CoachTool,
   PainArea,
   PainSeverity,
   ScenarioChange,
 } from '@repo/contracts'
 
 import type { CoachDrafted } from '../app/ports'
-import { v7 as uuidv7 } from 'uuid'
+import { v5 as uuidv5 } from 'uuid'
 import { z } from 'zod'
 
 import { timeZoneOf } from '@/domain/contexts/athletes'
@@ -96,6 +97,31 @@ const bothDays = ({ issues }: { issues: readonly unknown[] }) =>
 const WorkoutId = z
   .uuid()
   .describe('A Workout’s ID, as the week tool gives it.')
+
+// Fixed, so the same turn drafting the same thing always names the same draft.
+const DRAFT_NAMESPACE = 'a98da251-64c8-41bf-b504-dc7a8ecf1040'
+
+// Keys sorted at every level, so the same input written in another order names the same draft.
+const canonical = (value: unknown): string =>
+  Array.isArray(value)
+    ? `[${value.map(canonical).join(',')}]`
+    : value !== null && typeof value === 'object'
+      ? `{${Object.keys(value)
+          .toSorted((a, b) => a.localeCompare(b))
+          .map(
+            (key) =>
+              `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`
+          )
+          .join(',')}}`
+      : JSON.stringify(value)
+
+/**
+ * A draft's ID, from the turn and what it drafts, so drafting the same thing
+ * again in the turn, or in the turn taken over after its request died, names
+ * the same draft, which idempotent drafting answers without a second.
+ */
+const draftIdOf = (turnId: string, tool: CoachTool, input: object): string =>
+  uuidv5(`${turnId}:${tool}:${canonical(input)}`, DRAFT_NAMESPACE)
 
 // What every tool answers: JSON, so text an Athlete or a device wrote stays data.
 const json = (value: unknown): string => JSON.stringify(value)
@@ -242,6 +268,32 @@ const WhatIf = z.object({
   ),
 })
 
+/** The waiting Proposals as the Coach reads them: each Workout changed before by ID and its day in the plan now, so it can say where a change moves it from, and after in full. */
+export const proposalsShown = (
+  athleteId: string,
+  waiting: Awaited<ReturnType<typeof proposalsOf>>,
+  planned: readonly KeyedWorkout[],
+  today: string
+) => {
+  const dayOf = new Map(
+    planned.map(({ key, workout }) => [key, shownDay(workout.date, today)])
+  )
+  return waiting.map(({ proposal, changes }) => ({
+    id: proposal.id,
+    reasons: proposal.reasons,
+    changes: changes.map(({ before, after }) => ({
+      before:
+        before === null
+          ? null
+          : {
+              id: workoutIdOf(athleteId, before),
+              date: dayOf.get(before) ?? null,
+            },
+      after: after === null ? null : workoutFor(athleteId, after, today),
+    })),
+  }))
+}
+
 const inWeek = (startsOn: string, day: string) =>
   startsOn <= day && day <= addDays(startsOn, 6)
 
@@ -262,12 +314,13 @@ const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
  * one moment, so a turn never holds two todays. They read the current Season Plan, the
  * Activities and Proposals, and change nothing themselves: they draft a
  * Proposal through the same checks as the app's Commands, or a Pain Report,
- * each waiting for the Athlete.
+ * each waiting for the Athlete, named from `turnId` and what it drafts.
  */
 export const coachTools = (
   asAthlete: AsAthlete,
   drafted: (event: CoachDrafted) => void,
-  now: Date
+  now: Date,
+  turnId: string
 ): BetaRunnableTool[] => [
   betaZodTool({
     name: 'week',
@@ -314,6 +367,7 @@ export const coachTools = (
                   },
                   week: {
                     startsOn: shownDay(week.startsOn, today),
+                    endsOn: shownDay(until, today),
                     kind: week.kind,
                     trainingLoad: plannedLoad(week.trainingLoad),
                     minutes: minutes(week.minutes),
@@ -564,24 +618,18 @@ export const coachTools = (
   betaZodTool({
     name: 'waiting_proposals',
     description:
-      'The Proposals waiting for the athlete’s approval: why each is made, and each Workout it changes, before by ID and after in full.',
+      'The Proposals waiting for the athlete’s approval: why each is made, and each Workout it changes, before by ID and day and after in full.',
     inputSchema: z.object({}),
     run: async () =>
       json(
         await asAthlete(async (athlete) => {
-          const today = await todayAt(athlete, now)
-          return (await proposalsOf(athlete)).map(({ proposal, changes }) => ({
-            id: proposal.id,
-            reasons: proposal.reasons,
-            changes: changes.map(({ before, after }) => ({
-              before:
-                before === null ? null : workoutIdOf(athlete.athleteId, before),
-              after:
-                after === null
-                  ? null
-                  : workoutFor(athlete.athleteId, after, today),
-            })),
-          }))
+          const current = await currentSeasonPlanOf(athlete)
+          return proposalsShown(
+            athlete.athleteId,
+            await proposalsOf(athlete),
+            current === null ? [] : keyedWorkoutsOf(current.plan),
+            await todayAt(athlete, now)
+          )
         })
       ),
   }),
@@ -628,7 +676,7 @@ export const coachTools = (
       swapWith: WorkoutId.nullable(),
     }),
     run: async (chosen) => {
-      const proposalId = uuidv7()
+      const proposalId = draftIdOf(turnId, 'propose_workout_option', chosen)
       const answer = await asAthlete((athlete) =>
         chooseWorkoutOptionAt(athlete, { proposalId, ...chosen }, now)
       )
@@ -714,7 +762,7 @@ export const coachTools = (
       'Drafts a Proposal from a what-if that explore_scenario said can be one, so it waits for the athlete’s approval in the app, and approving it makes the plan the what-if showed. It changes only Workouts, never a setting such as a Goal Event’s Priority, their Availability or their time off, so never say it does. It explores the change again from the plan as it is now, so name the same change.',
     inputSchema: WhatIf,
     run: async ({ change }) => {
-      const proposalId = uuidv7()
+      const proposalId = draftIdOf(turnId, 'propose_scenario', change)
       const answer = await asAthlete((athlete) =>
         proposeScenarioAt(athlete, { id: proposalId, change }, now)
       )
@@ -741,7 +789,7 @@ export const coachTools = (
     }),
     // Kept only with the turn: the Athlete's tap sends it as reportPain with this ID, so nothing is kept on the Coach's word.
     run: async (report) => {
-      const draft = { id: uuidv7(), ...report }
+      const draft = { id: draftIdOf(turnId, 'report_pain', report), ...report }
       drafted({ type: 'pain', draft })
       return json({
         drafted: true,
