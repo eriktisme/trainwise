@@ -55,6 +55,8 @@ export interface WeekRequest {
   readonly mostMinutes: number
   /** Whether the day before this Monday held a hard or long session or a Goal Event. */
   readonly keyDayBefore: boolean
+  /** Whether the day before this Monday held strength, so no hard session comes on the Monday. */
+  readonly strengthDayBefore: boolean
   /** In the Week of its Anchor's Goal Event, that day of the Week: the opener comes before it. */
   readonly eventDay: number | null
   /** A B race in this Week, which is its long effort: no long session comes before it. */
@@ -394,8 +396,13 @@ const count = (week: FilledWeek, kind: Workout['kind']) =>
 
 const hasStrength = (week: FilledWeek) => count(week, 'strength') > 0
 
+// A race is riding or running too, so a race Week keeps its strength.
 const hasEndurance = (week: FilledWeek) =>
-  count(week, 'easy') + count(week, 'long') + count(week, 'hard') > 0
+  count(week, 'easy') +
+    count(week, 'long') +
+    count(week, 'hard') +
+    count(week, 'goal-event') >
+  0
 
 /** What strength may cost a Week: no long or hard session, and at most 5% of its load, or none in a loading Week, whose load sets every later Week's target. */
 const costsNothing = (
@@ -417,7 +424,11 @@ const costsNothing = (
  */
 export const fillWeek = (request: WeekRequest): FilledWeek => {
   const week = withStrength(request)
-  if (hasEndurance(week) || !hasStrength(week)) return week
+  // Strength the trim took out with the riding and running took their time as much as strength that stayed.
+  if (request.strength === null || hasEndurance(week)) return week
+  // A second session, which only a Scenario asks for, gives way before the first.
+  if ((request.strengthSessions ?? 1) > 1)
+    return fillWeek({ ...request, strengthSessions: 1 })
   // A Week that holds no riding or running even without strength keeps it, as the owner chose: strength alone beats nothing.
   const without = withStrength({ ...request, strength: null })
   if (!hasEndurance(without)) return week
@@ -428,16 +439,18 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
 }
 
 /** Placed before the hard-share cap, strength can find no day and see the cap free one; placed after it, it can cost the Week the easy time that day would have held. */
-const withStrength = (request: WeekRequest): FilledWeek => {
+export const withStrength = (request: WeekRequest): FilledWeek => {
   const before = inOrder(request, false)
   if (request.strength === null || hasStrength(before)) return before
   const after = inOrder(request, true)
   if (!hasStrength(after) || costsNothing(request, after, before)) return after
-  // A day after the cap was there after all, but time off, a race or the trim stays the first cause.
+  // A day after the cap was there, and kept it through the trim, but it cost too much; time off or a race stays the first cause.
   return {
     ...before,
     reasons: before.reasons.map((each) =>
-      each.code === 'strength-no-room' ? reason('strength-turned-back') : each
+      each.code === 'strength-no-room' || each.code === 'strength-trimmed'
+        ? reason('strength-turned-back')
+        : each
     ),
   }
 }
@@ -581,7 +594,8 @@ const fillWithout = (
       )
     ),
     [...longDays.keys()],
-    request.keyDayBefore,
+    // Strength the day before blunts a hard session as much as a hard day does.
+    request.keyDayBefore || request.strengthDayBefore,
     // A hard day with room for a second session keeps strength on a day that is already hard.
     request.strength === null
       ? []
@@ -638,6 +652,7 @@ const fillWithout = (
         ...hardNow,
         ...days.flatMap((rule, i) => (rule.events.length > 0 ? [i] : [])),
       ]
+      // The calendar keeps strength off the day before a race in the next Week too, and the next Week's hard session keeps off a Monday after strength.
       const keyDays = new Set([...hardOrEventDays, ...longDays.keys()])
       const easyDayWhere = (dayAfterAllowed: (i: number) => boolean) =>
         days

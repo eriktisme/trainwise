@@ -15,11 +15,109 @@ import { planSeason } from './plan-season'
 import { dayRule } from './calendar'
 import { THRESHOLDS } from './examples'
 import { reason } from './plan'
-import { fillWeek, hardDaysOf, type WeekRequest } from './week'
+import { fillWeek, hardDaysOf, type WeekRequest, withStrength } from './week'
 
 const weekdayOf = (date: string) => weekdayIndex(dayNumber(date))
 
 describe('filling a Week', () => {
+  it('gives riding or running the only time a Week has, where strength would otherwise stand alone, and counts a race as that time', () => {
+    const monday = dayNumber('2027-05-17')
+    const request = (sunday: 'race' | 'rest'): WeekRequest => {
+      const calendar = {
+        startsOn: monday,
+        availability: {
+          hoursPerWeek: 1,
+          preferredDays: (['tuesday', 'saturday', 'sunday'] as const).map(
+            (day) => ({ day, times: ['morning' as const] })
+          ),
+          doubleDays: [],
+          gymAccess: true,
+        },
+        interruptions: [],
+        goalEvents:
+          sunday === 'race'
+            ? [goalEvent({ date: '2027-05-23', priority: 'C' })]
+            : [],
+        sports: ['running', 'cycling'] as const,
+        strength: true,
+      }
+      return {
+        days: WEEKDAYS.map((_, i) => dayRule(calendar, monday + i)),
+        anchorSport: 'running',
+        shares: { running: 0.6, cycling: 0.4 },
+        anchor: null,
+        longSessions: false,
+        hardTemplates: [],
+        strength: 'strength-maintenance',
+        progress: 0,
+        target: 40,
+        ceiling: 40,
+        mostMinutes: 60,
+        keyDayBefore: false,
+        strengthDayBefore: false,
+        eventDay: null,
+        bRace: null,
+        thresholds: THRESHOLDS,
+        strengthHistory: [],
+        purpose: reason('purpose', { phase: 'base', weekKind: 'recovery' }),
+        share: 1,
+      }
+    }
+    const kinds = (week: { workouts: readonly { kind: string }[] }) =>
+      week.workouts.map(({ kind }) => kind)
+
+    expect(kinds(withStrength(request('rest')))).toEqual(['strength'])
+    const week = fillWeek(request('rest'))
+    expect(kinds(week)).toEqual(['easy'])
+    expect(week.reasons.map(({ code }) => code)).toContain('strength-made-way')
+    expect(kinds(fillWeek(request('race')))).toEqual(['strength', 'goal-event'])
+  })
+
+  it('turns strength back, rather than blaming the trim, when a day the hard-share cap freed would keep it but cost the Week', () => {
+    // From a random season: Monday and Saturday, and the load limit, not the hours, keep the Week small.
+    const monday = dayNumber('2024-07-22')
+    const calendar = {
+      startsOn: monday,
+      availability: {
+        hoursPerWeek: 8,
+        preferredDays: (['monday', 'saturday'] as const).map((day) => ({
+          day,
+          times: ['morning' as const],
+        })),
+        doubleDays: [],
+        gymAccess: false,
+      },
+      interruptions: [],
+      goalEvents: [],
+      sports: ['running', 'cycling'] as const,
+      strength: true,
+    }
+    const { reasons } = fillWeek({
+      days: WEEKDAYS.map((_, i) => dayRule(calendar, monday + i)),
+      anchorSport: 'running',
+      shares: { running: 0.6, cycling: 0.4 },
+      anchor: null,
+      longSessions: true,
+      hardTemplates: ['tempo-run'],
+      strength: 'bodyweight-strength',
+      progress: 0,
+      target: 92,
+      ceiling: 92,
+      mostMinutes: 480,
+      keyDayBefore: false,
+      strengthDayBefore: false,
+      eventDay: null,
+      bRace: null,
+      thresholds: [],
+      strengthHistory: [],
+      purpose: reason('purpose', { phase: 'base', weekKind: 'loading' }),
+      share: 0.95,
+    })
+
+    expect(reasons.map(({ code }) => code)).toContain('strength-turned-back')
+    expect(reasons.map(({ code }) => code)).not.toContain('strength-trimmed')
+  })
+
   it('keeps hard days at least a day apart, planning fewer when the free days sit side by side', () => {
     const plan = planSeason(
       input({
@@ -199,6 +297,7 @@ describe('filling a Week', () => {
       ceiling: 1000,
       mostMinutes: availability.hoursPerWeek * 60,
       keyDayBefore: false,
+      strengthDayBefore: false,
       eventDay: null,
       bRace: null,
       thresholds: THRESHOLDS,
@@ -211,19 +310,19 @@ describe('filling a Week', () => {
     let beforeLong = 0
 
     for (let target = 250; target <= 450; target += 5) {
-      const withStrength = fillWeek(request(target)).workouts
+      const placed = fillWeek(request(target)).workouts
       const without = fillWeek({ ...request(target), strength: null }).workouts
       if (
-        withStrength.some((w) =>
+        placed.some((w) =>
           codesOf(w.reasons).includes('strength-before-long-session')
         )
       )
         beforeLong += 1
 
-      expect(count(withStrength, 'long')).toBeGreaterThanOrEqual(
+      expect(count(placed, 'long')).toBeGreaterThanOrEqual(
         count(without, 'long')
       )
-      expect(count(withStrength, 'hard')).toBeGreaterThanOrEqual(
+      expect(count(placed, 'hard')).toBeGreaterThanOrEqual(
         count(without, 'hard')
       )
     }
@@ -261,6 +360,7 @@ describe('filling a Week', () => {
       ceiling: 257,
       mostMinutes: 270,
       keyDayBefore: false,
+      strengthDayBefore: false,
       eventDay: null,
       bRace: null,
       thresholds: THRESHOLDS,
@@ -369,6 +469,7 @@ describe('filling a Week', () => {
         ceiling,
         mostMinutes: 600,
         keyDayBefore: false,
+        strengthDayBefore: false,
         eventDay: null,
         bRace: null,
         thresholds: THRESHOLDS,

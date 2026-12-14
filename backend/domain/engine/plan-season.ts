@@ -290,6 +290,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     daysOff += 1
   let busiestBefore = Math.max(0, ...history)
   let keyDayBefore = false
+  let strengthDayBefore = false
   let lastDaysOff = daysOff
   let restartBefore = daysOff > 0
   const weeks: { frame: WeekFrame; week: Week }[] = []
@@ -416,6 +417,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
           Math.max(1, preferredCount)
       ),
       keyDayBefore,
+      strengthDayBefore,
       eventDay:
         kind === 'event' && frame.anchor !== null
           ? dayNumber(frame.anchor.date) - frame.monday
@@ -432,6 +434,9 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       (w) =>
         w.date === lastDay &&
         (w.kind === 'hard' || w.kind === 'long' || w.kind === 'goal-event')
+    )
+    strengthDayBefore = filled.workouts.some(
+      (w) => w.date === lastDay && w.kind === 'strength'
     )
     restartBefore = days.some(
       (d) =>
