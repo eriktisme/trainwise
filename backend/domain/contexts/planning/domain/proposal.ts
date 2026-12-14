@@ -6,6 +6,7 @@ import {
   type Reason,
   type SeasonPlan,
   type Week,
+  weekReasonsAfterChange,
   type Workout,
 } from '@/domain/engine'
 
@@ -88,7 +89,8 @@ export interface Changed {
  * or eased in place: each
  * Workout a change names taken out, one changed on its own day put back in
  * its place, each other new one put into its Week after that day's others,
- * and each Week's Training Load and minutes moved by what it lost and gained.
+ * and each Week's Training Load and minutes moved by what it lost and gained,
+ * and its reasons kept only where they still hold.
  * Every Workout on a day a change touched keeps the key it had, and a new one
  * takes a place after every place its day ever used, so no Workout takes the
  * ID of another, nor of one just removed.
@@ -185,6 +187,7 @@ export const applyChanges = (
         })
         return {
           ...week,
+          reasons: weekReasonsAfterChange(week.reasons),
           // Stable, so a day's Workouts keep their order.
           workouts: [...workouts, ...gained].toSorted((a, b) =>
             a.date < b.date ? -1 : a.date > b.date ? 1 : 0
