@@ -1,12 +1,10 @@
 # An Athlete with a Season Plan sees what waits for them on the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, and finds the Conversation again under Earlier.
-# The Coach tab is off until its Stage, so the development build's switch on /changes turns it on, and off again at the end, so tabs.yaml still sees Stage 2.
 # The local API answers through the fake Claude, so no model is called.
 appId: dev.trainwise.app
 ---
 # Leaves the Athlete on Home with an approved Season Plan.
 - runFlow: plan.yaml
 - runFlow: subflows/propose-a-change.yaml
-- runFlow: subflows/coach-switch.yaml
 - tapOn:
     id: tab-coach
 - extendedWaitUntil:
@@ -63,6 +61,3 @@ appId: dev.trainwise.app
     direction: DOWN
 - tapOn:
     id: tab-home
-- runFlow: subflows/coach-switch.yaml
-- assertNotVisible:
-    id: tab-coach

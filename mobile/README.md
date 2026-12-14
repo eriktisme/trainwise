@@ -407,12 +407,11 @@ A tab appears in the Stage of the build plan whose work fills it, so the bar nev
 | Plan      | Stage 2      |
 | Coach     | Stage 3      |
 
-The Coach waits for its evaluation, #120, before Stage 3 turns it on for everyone.
-Until then a development build can show it with Show the Coach tab on `trainwise://changes`, a switch kept in the phone's `dev_settings` table, which `isTabOn` reads only when `__DEV__` is true, so a release build never shows it.
-A Conversation's screen is closed by the same rule.
+The app is at Stage 3, so every tab shows, the Coach's included, which waited for its evaluation, #120, to pass.
+A Conversation's screen is closed by the same rule as its tab.
 
 A piece of a screen that a later Stage fills, rather than a tab, has its Stage in `PIECE_STAGES` beside them, read through `isPieceOn`.
-Readiness on Home turns on in Stage 4; until then a development build shows it with Show Readiness on `trainwise://changes`, kept in `dev_settings` as the Coach's switch is, and the Readiness screen is closed by the same rule.
+Readiness on Home turns on in Stage 4; until then a development build shows it with Show Readiness on `trainwise://changes`, a switch kept in the phone's `dev_settings` table, which `isPieceOn` reads only when `__DEV__` is true, so a release build never shows it, and the Readiness screen is closed by the same rule.
 
 The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing the `TabBar` from `src/ui` in place of their own.
 Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.

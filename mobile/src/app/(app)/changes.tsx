@@ -3,12 +3,7 @@ import { View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
-import {
-  setCoachSwitch,
-  setReadinessSwitch,
-  useCoachSwitch,
-  useReadinessSwitch,
-} from '@/tabs/dev-settings'
+import { setReadinessSwitch, useReadinessSwitch } from '@/tabs/dev-settings'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
@@ -24,7 +19,6 @@ import { Text } from '@/ui/text'
  */
 export default function TryAChange() {
   const db = useDatabase()
-  const coachTab = useCoachSwitch()
   const readiness = useReadinessSwitch()
   const save = (outcome: 'accept' | 'refuse') =>
     saveChange(db, { name: 'noop', payload: { outcome } })
@@ -80,13 +74,6 @@ export default function TryAChange() {
         }}
       />
       <ChangesNotice />
-      <SwitchRow
-        testID="coach-switch"
-        label="Show the Coach tab"
-        detail="Before its Stage turns it on for everyone, once the Coach's evaluation passes."
-        value={coachTab}
-        onChange={(on) => setCoachSwitch(db, on)}
-      />
       <SwitchRow
         testID="readiness-switch"
         label="Show Readiness"

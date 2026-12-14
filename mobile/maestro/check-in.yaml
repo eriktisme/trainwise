@@ -179,7 +179,7 @@ appId: dev.trainwise.app
       id: notify-check-ins
     timeout: 15000
 - takeScreenshot: check-in-settings-${THEME || 'default'}
-# Off again, through /changes, which opens over any screen, so the other flows still see Stage 2, with the fake's wellness as it was.
+# Off again, through /changes, which opens over any screen, so the other flows still see Stage 3, with the fake's wellness as it was.
 - runFlow: subflows/readiness-switch.yaml
 - runScript:
     file: scripts/wellness.js
