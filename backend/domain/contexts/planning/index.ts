@@ -603,6 +603,7 @@ export const {
   approveProposal,
   declineProposal,
   chooseWorkoutOption,
+  proposeScenario,
 } = planningCommands
 
 /** Deletes every Goal Event and its Forecasts, Pain Report, Season Plan, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */

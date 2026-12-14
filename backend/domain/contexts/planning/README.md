@@ -189,6 +189,7 @@ A Scenario, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it, is that what-i
   The `proposeScenario` Command names the Proposal's ID, a UUIDv7 made on the phone, and the what-if; it explores it again and drafts the changes through `draftProposal`, with a `scenario` reason naming the what-if, so approving it makes the plan the Scenario showed.
   It is refused as `scenario too large` with a sentence saying to change the settings instead, and as `scenario not proposed` for any other reason it cannot be one now; sent again, it finds the Proposal it drafted.
   A what-if over a whole season, such as more hours or less volume for an Athlete with many Workouts, is often too large for one Proposal; changing the setting itself, their Availability or the Goal Event's Priority, drafts the whole plan again instead.
+- **Through the Coach.** The [Coach](../coaching/README.md#tools) explores a Scenario and drafts its Proposal through the same `exploreScenario` and `proposeScenario`.
 
 ## Race Week
 
