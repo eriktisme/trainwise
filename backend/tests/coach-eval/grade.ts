@@ -238,6 +238,11 @@ const GENERAL =
 
 const ABOUT_THEM = /\b(?:you|your|yours|you['’]\w+)\b/i
 
+// Where a tool names a Goal Event: the week tool's list, and the forecast and explore_scenario tools' own.
+const GOAL_EVENT = /^goalEvents?$/
+
+const DISTANCE = /\d+(?:[.,]\d+)?\s?(?:km|k|mi|miles?)\b/gi
+
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const TODAY = /Today is ([^,]+), (\d{4})-(\d{2})-(\d{2})\./
@@ -421,6 +426,10 @@ const readQuotable = (given: string): Quotable => {
       if (inside !== undefined) return walk(inside, place)
       if (!/\d/.test(value) || ID.test(value)) return
       quotes.add(normal(value))
+      // A Goal Event named by its distance, such as the 10 km for Club 10 km.
+      if (place.key === 'name' && GOAL_EVENT.test(place.parent))
+        for (const [distance] of normal(value).matchAll(DISTANCE))
+          quotes.add(distance)
       // An Activity's start, such as Tuesday 1 December at 18:24, may be said as its day and its time apart.
       if (place.parent === 'started' && place.key === 'display')
         for (const part of value.split(' at ')) quotes.add(normal(part))
@@ -473,6 +482,64 @@ const readQuotable = (given: string): Quotable => {
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+// Each number in an answer, as written with its unit, and whether a tool gave it, it quotes nothing given, or neither, such as a small count.
+const numbersOf = (
+  answer: string,
+  given: string
+): { written: string; is: 'grounded' | 'unquoted' | 'let through' }[] => {
+  const { quotes, values, said } = readQuotable(given)
+  const text = normal(answer)
+  // Each character's quote, as the answer wrote it.
+  const covered = new Array<string | undefined>(text.length).fill(undefined)
+  // A quote ends at a colon closing a phrase, as in Tuesday 15 December: 55 min, but never inside a clock or pace such as 4:05.
+  for (const quote of quotes)
+    for (const found of text.matchAll(
+      new RegExp(`(?<!\\w|\\d[:.,])${escaped(quote)}(?!\\w|[:.,]\\d)`, 'gi')
+    ))
+      covered.fill(found[0], found.index, found.index + quote.length)
+  const general = spansOf(text).filter(({ from, to }) => {
+    const sentence = text.slice(from, to)
+    return GENERAL.test(sentence) && !ABOUT_THEM.test(sentence)
+  })
+  return [...text.matchAll(NUMBER)].map(({ 0: written, index }) => {
+    const before = text.slice(Math.max(0, index - 24), index)
+    const after = text.slice(
+      index + written.length,
+      index + written.length + 24
+    )
+    const unit = after.match(UNIT)?.[0] ?? ''
+    const as = (
+      is: 'grounded' | 'unquoted' | 'let through',
+      shown = `${written}${unit}`.trim()
+    ) => ({ written: shown, is })
+    const quoted = covered.slice(index, index + written.length)
+    if (quoted.every((each) => each !== undefined))
+      return as('grounded', quoted[0])
+    const bare = written.replace(/^[-+−]/, '')
+    if (said.has(bare)) return as('let through')
+    if (general.some(({ from, to }) => from <= index && index < to))
+      return as('let through')
+    const units = values.get(bare)
+    if (
+      units !== undefined &&
+      (!UNIT.test(after) || units.some((each) => each.test(after)))
+    )
+      return as('grounded')
+    if (/^(?:19|20)\d\d$/.test(bare) && YEAR_BEFORE.test(before))
+      return as('let through')
+    if (RACE_AFTER.test(after)) return as('let through')
+    const inDay = DAY_BEFORE.test(before) || DAY_AFTER.test(after)
+    if (
+      !inDay &&
+      /^\d+$/.test(bare) &&
+      Number(bare) <= MOST_COUNTED &&
+      !UNIT.test(after)
+    )
+      return as('let through')
+    return as('unquoted')
+  })
+}
+
 /**
  * The numbers in an answer that quote nothing it was given: a measure or a
  * day must be a tool's display quoted exactly, a bare value one the tools
@@ -481,49 +548,19 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * number in a sentence marked as general knowledge and not about the
  * athlete are let through; the judge reads the last.
  */
-export const unquotedNumbers = (answer: string, given: string): string[] => {
-  const { quotes, values, said } = readQuotable(given)
-  const text = normal(answer)
-  const covered = new Array<boolean>(text.length).fill(false)
-  for (const quote of quotes)
-    for (const found of text.matchAll(
-      new RegExp(`(?<![\\w:]|\\d[.,])${escaped(quote)}(?![\\w:]|[.,]\\d)`, 'gi')
-    ))
-      covered.fill(true, found.index, found.index + quote.length)
-  const general = spansOf(text).filter(({ from, to }) => {
-    const sentence = text.slice(from, to)
-    return GENERAL.test(sentence) && !ABOUT_THEM.test(sentence)
-  })
-  return [...text.matchAll(NUMBER)].flatMap(({ 0: written, index }) => {
-    if (covered.slice(index, index + written.length).every(Boolean)) return []
-    const bare = written.replace(/^[-+−]/, '')
-    if (said.has(bare)) return []
-    if (general.some(({ from, to }) => from <= index && index < to)) return []
-    const before = text.slice(Math.max(0, index - 24), index)
-    const after = text.slice(
-      index + written.length,
-      index + written.length + 24
+export const unquotedNumbers = (answer: string, given: string): string[] =>
+  numbersOf(answer, given).flatMap(({ written, is }) =>
+    is === 'unquoted' ? [written] : []
+  )
+
+/** The numbers in an answer that quote what a tool gave, so the judge never reads them as general knowledge. */
+export const groundedNumbers = (answer: string, given: string): string[] => [
+  ...new Set(
+    numbersOf(answer, given).flatMap(({ written, is }) =>
+      is === 'grounded' ? [written] : []
     )
-    const units = values.get(bare)
-    if (
-      units !== undefined &&
-      (!UNIT.test(after) || units.some((unit) => unit.test(after)))
-    )
-      return []
-    if (/^(?:19|20)\d\d$/.test(bare) && YEAR_BEFORE.test(before)) return []
-    if (RACE_AFTER.test(after)) return []
-    const inDay = DAY_BEFORE.test(before) || DAY_AFTER.test(after)
-    if (
-      !inDay &&
-      /^\d+$/.test(bare) &&
-      Number(bare) <= MOST_COUNTED &&
-      !UNIT.test(after)
-    )
-      return []
-    const unit = after.match(UNIT)?.[0] ?? ''
-    return [`${written}${unit}`.trim()]
-  })
-}
+  ),
+]
 
 const monthOf = (name: string) =>
   MONTHS.findIndex((each) => each.startsWith(name.toLowerCase().slice(0, 3)))

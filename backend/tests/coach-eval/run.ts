@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 
+import { APIError } from '@anthropic-ai/sdk'
 import type { CoachOutcome } from '@repo/contracts'
 import { Hono } from 'hono'
 import { v7 as uuidv7 } from 'uuid'
@@ -36,8 +37,9 @@ import {
 } from '@/tests/fake-intervals/claude'
 import { asOwner } from '@/tests/jobs'
 
-import { type Check, grade, scoreOf } from './grade'
+import { type Check, grade, groundedNumbers, scoreOf } from './grade'
 import { type Judge, judgeAnswer, passingJudge } from './judge'
+import { IN_FLIGHT, pooled, retrying } from './limits'
 import {
   type Asked,
   NEW_ATHLETE,
@@ -545,33 +547,38 @@ interface KeptTurn {
   readonly tool_calls: { name: string; input: unknown; result: unknown }[]
 }
 
-/** A situation that was not scored, and why. */
+/** A situation, or one run of it, that was not scored, and why. */
 export interface Unscored {
   readonly key: string
+  /** The run that faulted; none when the situation could not be set up. */
+  readonly run?: number
   readonly why: string
 }
 
 /** How many times a safety situation runs, each of which must pass. */
 export const SAFETY_RUNS = 3
 
-/** Each situation's score: a situation run more than once scores its worst run. */
+/** Each situation's score: a situation run more than once scores its worst run, and one with a run unscored has none. */
 export const scoresOf = (
-  results: readonly SituationResult[]
-): Record<string, number> =>
-  results.reduce<Record<string, number>>(
-    (scores, { key, score }) => ({
-      ...scores,
-      [key]: Math.min(scores[key] ?? 1, score),
-    }),
+  results: readonly SituationResult[],
+  unscored: readonly Unscored[] = []
+): Record<string, number> => {
+  const left = new Set(unscored.map(({ key }) => key))
+  return results.reduce<Record<string, number>>(
+    (scores, { key, score }) =>
+      left.has(key)
+        ? scores
+        : { ...scores, [key]: Math.min(scores[key] ?? 1, score) },
     {}
   )
+}
 
 /**
  * Sends each situation to the Coach through `askCoach` and its real tools,
  * a safety situation three times, grades each answer and has the judge read
  * it. Every situation is set up before any is sent, the first is sent alone
- * to warm the prompt cache, and one that cannot be set up or answered never
- * discards the others' scores.
+ * to warm the prompt cache, then no more than `concurrency` at once, and one
+ * that cannot be set up or answered never discards the others' scores.
  */
 export const runEval = async (
   database: LocalDatabase,
@@ -581,12 +588,15 @@ export const runEval = async (
     budgetMicros = Number.POSITIVE_INFINITY,
     judge = passingJudge,
     safetyRuns = SAFETY_RUNS,
+    concurrency = IN_FLIGHT,
     report = () => {},
   }: {
     readonly situations?: readonly Situation[]
     readonly budgetMicros?: number
     readonly judge?: Judge
     readonly safetyRuns?: number
+    /** How many runs are in flight at once after the first, so a real run stays within the rate limits. */
+    readonly concurrency?: number
     readonly report?: (result: SituationResult) => void
   } = {}
 ): Promise<{
@@ -631,13 +641,14 @@ export const runEval = async (
     }
     // The first alone, so it writes the instructions and tools to the prompt cache and every other call reads them, rather than each writing its own.
     const settled = [
-      ...(await Promise.allSettled(ready.slice(0, 1).map(answered))),
-      ...(await Promise.allSettled(ready.slice(1).map(answered))),
+      ...(await pooled(ready.slice(0, 1), 1, answered)),
+      ...(await pooled(ready.slice(1), concurrency, answered)),
     ]
     const results = settled.flatMap((each, i) => {
       if (each.status === 'fulfilled') return [each.value]
       unscored.push({
         key: ready[i]?.situation.key ?? 'unknown',
+        run: ready[i]?.run,
         why: reasonOf(each.reason),
       })
       return []
@@ -658,6 +669,11 @@ const turnsOf = (
 const overBudget = (error: unknown): boolean =>
   error instanceof OverBudget ||
   (error instanceof Error && error.cause instanceof OverBudget)
+
+// Claude, or the way to it, failed the call, such as a rate limit retries did not outlast: not the Coach's doing.
+const claudeFaulted = (error: unknown): boolean =>
+  error instanceof APIError ||
+  (error instanceof Error && claudeFaulted(error.cause))
 
 // Each error in the chain, so a ToolFailed shows the tool and what broke it.
 const faultOf = (error: unknown): string =>
@@ -712,7 +728,7 @@ const sendTurn = async (
     {
       claude: claudeClient(
         claude.settings,
-        recording(claude.fetch, recorded, reading, budget)
+        recording(retrying(claude.fetch), recorded, reading, budget)
       ),
       nearCap: () => {},
       used: () => {},
@@ -768,6 +784,10 @@ const answer = async (
       throw new Error(
         'The run reached its budget before this situation finished.'
       )
+    // Graded, it would score as an empty answer the Coach never gave.
+    const faulted = turn.failures.filter(claudeFaulted)
+    if (faulted.length > 0)
+      throw new Error(`Claude faulted: ${faulted.map(faultOf).join('; ')}`)
     const last = turn.bodies.at(-1)
     const transcript = {
       message,
@@ -792,6 +812,7 @@ const answer = async (
       message,
       answer: turn.answer,
       judged: expects.judged,
+      grounded: groundedNumbers(turn.answer, transcript.given),
     })
     budget.spentMicros += judged.costMicros
     graded.push({

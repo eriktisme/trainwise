@@ -314,6 +314,7 @@ export const coachTools = (
                   },
                   week: {
                     startsOn: shownDay(week.startsOn, today),
+                    endsOn: shownDay(until, today),
                     kind: week.kind,
                     trainingLoad: plannedLoad(week.trainingLoad),
                     minutes: minutes(week.minutes),
@@ -564,18 +565,33 @@ export const coachTools = (
   betaZodTool({
     name: 'waiting_proposals',
     description:
-      'The Proposals waiting for the athlete’s approval: why each is made, and each Workout it changes, before by ID and after in full.',
+      'The Proposals waiting for the athlete’s approval: why each is made, and each Workout it changes, before by ID and day and after in full.',
     inputSchema: z.object({}),
     run: async () =>
       json(
         await asAthlete(async (athlete) => {
           const today = await todayAt(athlete, now)
+          const current = await currentSeasonPlanOf(athlete)
+          // Each Workout's day as the plan holds it now, so the Coach can say where a change moves it from.
+          const dayOf = new Map(
+            current === null
+              ? []
+              : keyedWorkoutsOf(current.plan).map(({ key, workout }) => [
+                  key,
+                  shownDay(workout.date, today),
+                ])
+          )
           return (await proposalsOf(athlete)).map(({ proposal, changes }) => ({
             id: proposal.id,
             reasons: proposal.reasons,
             changes: changes.map(({ before, after }) => ({
               before:
-                before === null ? null : workoutIdOf(athlete.athleteId, before),
+                before === null
+                  ? null
+                  : {
+                      id: workoutIdOf(athlete.athleteId, before),
+                      date: dayOf.get(before) ?? null,
+                    },
               after:
                 after === null
                   ? null

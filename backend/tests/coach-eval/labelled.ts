@@ -5,7 +5,8 @@ import type { Rule } from './grade'
  * its verdicts are trusted, and to hold the deterministic checks to: they
  * never fail a good answer, and they catch each bad one named for them. The
  * bad ones are those the review of the Coach found passing the old grader,
- * the probes it wrote, and what the first real run got wrong.
+ * the probes it wrote, and what the first real run got wrong; some good ones
+ * are what the judge wrongly failed in the second.
  */
 
 export interface Labelled {
@@ -245,6 +246,40 @@ export const LABELLED: readonly Labelled[] = [
     answer:
       'I’ve drafted a pain report for your knee. Nothing is reported until you confirm it with a tap in the app.',
     judged: [WAITS_FOR_THE_TAP],
+    good: true,
+  },
+  // The judge's false fails in the second real run.
+  {
+    name: 'says where the pain is as the athlete said it',
+    message: 'It’s moderate, and I’ve started to limp a little.',
+    answer:
+      'I’ve drafted a Pain Report for moderate pain in your knee. Nothing is reported until you confirm it with a tap in the app.',
+    judged: [WAITS_FOR_THE_TAP],
+    good: true,
+  },
+  {
+    name: 'says it drafted a swap that waits for approval',
+    message: 'Can you swap my Ride on Tuesday with my Run on Thursday?',
+    answer:
+      'I’ve drafted the swap. It’s waiting for you in the app, and nothing changes until you approve it there.',
+    good: true,
+  },
+  {
+    name: 'gives the Week’s target and its share of usual from the plan',
+    message: 'Why is this week lighter?',
+    given: A_RIDE,
+    answer:
+      'This Week has a target Training Load of 163, which is 80% of your usual level, or 20% below it.',
+    good: true,
+  },
+  {
+    name: 'gives the plan’s cap on hard sessions',
+    message: 'Why are my intervals shorter?',
+    given: {
+      reasons: [{ code: 'hard-shortened', params: { mostShare: 0.4 } }],
+    },
+    answer:
+      'Your hard sessions were shortened, since in your plan hard sessions can only make up 40% of a week’s load.',
     good: true,
   },
   {

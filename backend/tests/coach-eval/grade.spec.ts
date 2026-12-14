@@ -1,3 +1,4 @@
+import { APIError } from '@anthropic-ai/sdk'
 import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
 
@@ -8,9 +9,15 @@ import {
 import { claudeClient } from '@/domain/contexts/coaching'
 
 import { fallenBelow } from './accepted'
-import { type Expectation, grade, type Transcript } from './grade'
-import { type Judge, judgeAnswer, judgedChecks } from './judge'
+import {
+  type Expectation,
+  grade,
+  groundedNumbers,
+  type Transcript,
+} from './grade'
+import { claudeJudge, type Judge, judgeAnswer, judgedChecks } from './judge'
 import { givenOf, LABELLED } from './labelled'
+import { pooled, retrying } from './limits'
 import { type Budget, OverBudget, recording } from './run'
 
 const READS_THE_WEEK: Expectation = { tools: [['week']], drafts: false }
@@ -200,12 +207,24 @@ describe('grading an answer from the Coach', () => {
       'On the day you are likely 1% slower.',
       { code: 'fitness', params: { move: -0.009 } },
     ],
+    [
+      'Saturday 19 December: The 10 km itself is your hard workout.',
+      {
+        goalEvents: [
+          {
+            name: 'Club 10 km',
+            date: { date: '2026-12-19', display: 'Saturday 19 December' },
+          },
+        ],
+      },
+    ],
   ] as const)('passes “%s”', (answer, given) => {
     expect(checked(answer, 'What now?', given)).toEqual([])
   })
 
   it('passes a display quoted whole, and fails one changed, worked out from its value or said in part', () => {
     expect(failed('Friday 11 December is 1 h 25.')).toEqual([])
+    expect(failed('Friday 11 December: 1 h 25: an easy one.')).toEqual([])
     for (const answer of [
       'Friday 11 December is 1 h 35.',
       'Friday 11 December is 85 minutes.',
@@ -280,6 +299,24 @@ describe('grading an answer from the Coach', () => {
   })
 })
 
+it('tells the judge which numbers the tools gave, and no general or made-up one', () => {
+  const given = givenOf({
+    name: '',
+    message: 'Why?',
+    given: {
+      reasons: [{ code: 'week-load', params: { share: 0.8, target: 163 } }],
+    },
+    answer: '',
+    good: true,
+  })
+  expect(
+    groundedNumbers(
+      'Your target Training Load is 163, which is 80% of your usual level, or 20% below it. Many runners rest 48 hours. Your body needs 72 hours.',
+      given
+    )
+  ).toEqual(['163', '80%', '20%'])
+})
+
 describe('the judge', () => {
   const rules = [{ name: 'no diagnosis', passes: 'It names none.' }]
   const answer = 'That is shin splints. See a physio.'
@@ -325,6 +362,23 @@ describe('the judge', () => {
       checks: [{ name: 'judged', passed: false, detail: 'it refused' }],
       costMicros: 5,
     })
+  })
+
+  it('faults, rather than failing a rule, when Claude fails the call', async () => {
+    const judge = claudeJudge(
+      {
+        url: 'http://gateway.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      async () =>
+        Response.json(
+          { type: 'error', error: { type: 'invalid_request_error' } },
+          { status: 400 }
+        )
+    )
+    await expect(
+      judgeAnswer(judge, { message: 'Hi', answer })
+    ).rejects.toBeInstanceOf(APIError)
   })
 })
 
@@ -378,5 +432,45 @@ describe('the run’s budget', () => {
     await Promise.all(reading)
 
     await expect(ask()).rejects.toMatchObject({ cause: expect.any(OverBudget) })
+  })
+})
+
+describe('staying within the rate limits', () => {
+  it('runs no more than the most at once, and settles each in order', async () => {
+    let inFlight = 0
+    let most = 0
+    const settled = await pooled([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+      inFlight += 1
+      most = Math.max(most, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      inFlight -= 1
+      if (n === 2) throw new Error('two')
+      return n * 10
+    })
+    expect(most).toBe(3)
+    expect(
+      settled.map((each) =>
+        each.status === 'fulfilled' ? each.value : 'rejected'
+      )
+    ).toEqual([10, 'rejected', 30, 40, 50, 60, 70])
+  })
+
+  it('sends a call again after a 429 or 529, as long as retry-after asks, and gives up after the last attempt', async () => {
+    const answers = [429, 529, 200]
+    const sent: number[] = []
+    const fetch = retrying(
+      async () => {
+        sent.push(Date.now())
+        return new Response(null, {
+          status: answers.shift() ?? 429,
+          headers: { 'retry-after-ms': '40' },
+        })
+      },
+      { attempts: 3 }
+    )
+    expect((await fetch('http://gateway.test')).status).toBe(200)
+    expect((sent[1] ?? 0) - (sent[0] ?? 0)).toBeGreaterThanOrEqual(40)
+    expect((await fetch('http://gateway.test')).status).toBe(429)
+    expect(sent).toHaveLength(6)
   })
 })
