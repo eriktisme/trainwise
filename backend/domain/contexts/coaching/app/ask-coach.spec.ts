@@ -10,6 +10,7 @@ import {
 } from '@/tests/fake-intervals/claude'
 
 import { claudeClient } from '../index'
+import { KEPT_TOOL_CHARS } from '../domain/history'
 import { MAX_CALLS } from '../domain/instructions'
 import { SPEND_CAP, UnpricedModel } from '../domain/spend'
 import { askCoach, CALL_TIMEOUT_MS, TURN_DEADLINE_MS } from './ask-coach'
@@ -23,11 +24,16 @@ const NOW = new Date('2026-12-09T08:00:00Z')
 const call = (...names: string[]) =>
   `call ${JSON.stringify(names.map((name) => ({ name, input: {} })))}`
 
-// `hangs` names a read or write that never answers, as a stuck database connection would.
+// `hangs` names a read or write that never answers, as a stuck database connection would; `dropsBetas` is a gateway that strips beta headers.
 const coach = ({
   spent = 0,
   hangs,
-}: { spent?: number; hangs?: 'history' | 'finish' | 'drafting' } = {}) => {
+  dropsBetas = false,
+}: {
+  spent?: number
+  hangs?: 'history' | 'finish' | 'drafting'
+  dropsBetas?: boolean
+} = {}) => {
   const hang = () => new Promise<never>(() => {})
   // A draft held until the test lets it finish, as a slow write would be.
   let drafting = false
@@ -42,6 +48,8 @@ const coach = ({
   const requests: {
     model?: string
     messages: { role: string; content: unknown }[]
+    context_management?: { edits: { keep: { value: number } }[] }
+    beta: string | null
   }[] = []
   const turns: CoachTurns = {
     find: async (id) => kept.get(id) ?? null,
@@ -86,15 +94,22 @@ const coach = ({
         kept.set(id, { ...turn, ...answered })
     },
   }
+  const clearingRefused = vi.fn()
   const claude = claudeClient(
     { url: 'http://gateway.test/anthropic', gatewayToken: FAKE_GATEWAY_TOKEN },
     async (url, init) => {
-      requests.push(JSON.parse(init?.body as string))
+      const headers = new Headers(init?.headers)
+      if (dropsBetas) headers.delete('anthropic-beta')
+      requests.push({
+        ...JSON.parse(init?.body as string),
+        beta: headers.get('anthropic-beta'),
+      })
       return fakeClaude.request(
         (url as string).replace('http://gateway.test', ''),
-        init
+        { ...init, headers }
       )
-    }
+    },
+    clearingRefused
   )
   const nearCap = vi.fn()
   const failed = vi.fn()
@@ -108,6 +123,12 @@ const coach = ({
         description: 'The Week.',
         inputSchema: z.object({}),
         run: async () => '{"reasons":[{"code":"long-day"}]}',
+      }),
+      betaZodTool({
+        name: 'long',
+        description: 'Answers at length.',
+        inputSchema: z.object({}),
+        run: async () => 'x'.repeat(KEPT_TOOL_CHARS / 2),
       }),
       betaZodTool({
         name: 'propose_workout_option',
@@ -173,6 +194,7 @@ const coach = ({
   return {
     ask,
     requests,
+    clearingRefused,
     nearCap,
     rejected,
     failed,
@@ -368,6 +390,46 @@ describe('asking the Coach', () => {
         -1
       )
     )
+  })
+
+  it('past its bound, has the API clear the older tool answers, keeping the ones this turn reads', async () => {
+    const { ask, requests } = coach()
+    await ask(call('long'))
+    await ask(call('long'))
+    const before = requests.length
+
+    await ask(call('long', 'week'))
+
+    // Every earlier answer is cleared, though at least one is always kept.
+    expect(requests.slice(before)).toMatchObject(
+      [1, 1, 2].map((keep) => ({
+        beta: 'context-management-2025-06-27',
+        context_management: {
+          edits: [
+            {
+              type: 'clear_tool_uses_20250919',
+              trigger: { type: 'tool_uses', value: keep },
+              keep: { type: 'tool_uses', value: keep },
+            },
+          ],
+        },
+      }))
+    )
+    expect(
+      requests.slice(0, before).map((request) => request.context_management)
+    ).toEqual(Array(before).fill(undefined))
+  })
+
+  it('answers when the API refuses to clear old tool answers, by asking again without clearing, and reports it', async () => {
+    const { ask, requests, clearingRefused } = coach({ dropsBetas: true })
+    await ask(call('long'))
+    await ask(call('long'))
+
+    const { outcome } = await ask(call('week'))
+
+    expect(outcome).toBe('answered')
+    expect(clearingRefused).toHaveBeenCalledTimes(2)
+    expect(requests.at(-1)).not.toHaveProperty('context_management')
   })
 
   it('tells the model what was wrong with an input its tool cannot take, and reports no fault', async () => {

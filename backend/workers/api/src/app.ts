@@ -46,6 +46,7 @@ import {
   insightsOf,
   noticeInsights,
   SpendNearCap,
+  ClearingRefused,
   ToolFailed,
 } from '@/domain/contexts/coaching'
 import {
@@ -773,10 +774,20 @@ v1.post('/coach/messages', coachRequestsBudget, async (c) => {
       const answering = askCoach(
         (work) => asSignedInAthlete(c, work),
         {
-          claude: claudeClient({
-            url: c.env.CLAUDE_URL,
-            gatewayToken: c.env.AI_GATEWAY_TOKEN,
-          }),
+          claude: claudeClient(
+            {
+              url: c.env.CLAUDE_URL,
+              gatewayToken: c.env.AI_GATEWAY_TOKEN,
+            },
+            undefined,
+            // The call is sent again without clearing, so the turn goes on, but every later one in the Conversation pays for it until this is fixed.
+            () => {
+              log({ service: SERVICE, event: 'coach clearing refused' })
+              Sentry.captureException(new ClearingRefused(), {
+                contexts: { [ROUTE_CONTEXT]: { pattern } },
+              })
+            }
+          ),
           // Names no one: the alert says only that someone is close to their Spend Cap.
           nearCap: () => {
             log({ service: SERVICE, event: 'coach spend near cap' })

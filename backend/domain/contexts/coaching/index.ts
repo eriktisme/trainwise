@@ -29,8 +29,10 @@ import {
   insightIdOf,
 } from './domain/insight'
 import { insights, turns } from './adapters/tables'
+import { withClearingFallback } from './adapters/clearing'
 import { coachTools } from './adapters/tools'
 
+export { ClearingRefused } from './adapters/clearing'
 export type { AsAthlete } from './adapters/postgres'
 export { ToolFailed } from './app/ask-coach'
 export type { CoachPorts, Emit } from './app/ports'
@@ -51,13 +53,20 @@ export interface ClaudeSettings {
   readonly gatewayToken: string
 }
 
-/** A client that sends no Anthropic key of its own, so the gateway's stored one is the only one used; tests pass the fake's `fetch`. */
+/**
+ * A client that sends no Anthropic key of its own, so the gateway's stored
+ * one is the only one used; tests pass the fake's `fetch`. A call the API
+ * refuses for its clearing of old tool answers is sent again without it,
+ * and `clearingRefused` hears of it.
+ */
 export const claudeClient = (
   { url, gatewayToken }: ClaudeSettings,
-  fetch?: typeof globalThis.fetch
+  fetch: typeof globalThis.fetch = (input, init) =>
+    globalThis.fetch(input, init),
+  clearingRefused: () => void = () => {}
 ) =>
   new Anthropic({
-    fetch,
+    fetch: withClearingFallback(fetch, clearingRefused),
     apiKey: null,
     authToken: null,
     baseURL: url,

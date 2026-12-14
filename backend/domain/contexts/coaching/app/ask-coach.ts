@@ -13,6 +13,7 @@ import type {
 } from '@repo/contracts'
 import { z } from 'zod'
 
+import { clearedToolUses, CLEARING_BETA, clearing } from '../domain/history'
 import { INSTRUCTIONS, MAX_CALLS, turnNote } from '../domain/instructions'
 import {
   type Called,
@@ -151,6 +152,8 @@ export const askCoach = async (
         // After the Athlete's words, so the cached prefix holds every earlier turn.
         { role: 'system', content: turnNote(await ports.today(), spent) },
       ]
+      // Fixed for the whole turn, so each call clears the same old tool answers and the cache holds.
+      const cleared = clearedToolUses(history)
       const tools = ports
         .tools((proposalId) => streaming({ type: 'proposal', proposalId }))
         .map((tool) => recorded(tool, toolCalls, running, streaming, ports))
@@ -174,6 +177,12 @@ export const askCoach = async (
           // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
           tools,
           messages: [...history, ...asked],
+          ...(cleared > 0
+            ? {
+                betas: [CLEARING_BETA],
+                context_management: clearing(history, cleared),
+              }
+            : {}),
         },
         { signal: stop.signal }
       )
@@ -235,17 +244,26 @@ export const askCoach = async (
         const drafting = called.some((name) => DRAFTING.has(name))
         // The next call is the last, so it answers from what the Coach has read rather than paying for reads it could not use.
         const last = unanswered && calls === MAX_CALLS - 1
-        if (drafting || last)
+        if (drafting || last || (unanswered && cleared > 0))
           // The reply goes in too: params hold it only once the next call is sent, and the runner answers the last message's tool calls.
-          runner.setMessagesParams((params) => ({
-            ...params,
-            messages: [
+          runner.setMessagesParams((params) => {
+            const replied: BetaMessageParam[] = [
               ...params.messages,
               { role: 'assistant', content: message.content },
-            ],
-            ...(drafting ? { output_config: { effort: EFFORT.drafting } } : {}),
-            ...(last ? { tool_choice: { type: 'none' } } : {}),
-          }))
+            ]
+            return {
+              ...params,
+              messages: replied,
+              ...(drafting
+                ? { output_config: { effort: EFFORT.drafting } }
+                : {}),
+              ...(last ? { tool_choice: { type: 'none' } } : {}),
+              // The turn's own tool answers are kept as they come.
+              ...(cleared > 0
+                ? { context_management: clearing(replied, cleared) }
+                : {}),
+            }
+          })
       }
       // Still using tools when the calls ran out: there is no answer to keep.
       if (outcome === 'answered' && unanswered) outcome = 'failed'

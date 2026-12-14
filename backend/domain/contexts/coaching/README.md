@@ -47,6 +47,14 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
   They are kept as `json`, not `jsonb`, which would sort a tool input's keys and change what is sent back; a turn kept before keeps the order `jsonb` gave it.
   A turn answered late, such as a message retried after a newer one, joins the end, so what earlier turns were sent is never rewritten.
   A turn that did not end `answered` keeps only the message, with a note of any Proposal it drafted or pain it reported before it stopped, so a later turn knows.
+- **A bound on what a Conversation sends.** Every tool answer stays in the history, and one `workout_options` answer alone can be 13,000 characters, so a long Conversation would send more on every turn, and a turn after the prompt cache expired, 5 minutes after the last, would pay to write all of it again.
+  Once the tool answers sent uncleared pass 60,000 characters, about 15,000 tokens at the 4 characters a token the Spend Cap estimates with, `KEPT_TOOL_CHARS` in `domain/history.ts`, the API is asked to clear every tool answer from before the turn, by context editing (`clear_tool_uses_20250919`, beta `context-management-2025-06-27`), which replaces each with a short placeholder before the model reads it.
+  What TrainWise keeps and sends back is unchanged, so the Coach's thinking stays valid, and the turn's own answers, the Athlete's messages, the Coach's answers and which tools it called with what are never cleared: the Coach remembers what it said and what it looked up, and reads a tool again when it needs the numbers.
+  Which answers are cleared depends only on the turns before, so it stays the same from turn to turn and moves in one jump each time the bound is passed again.
+  A jump writes the prompt cache anew from the first answer it clears.
+  The API is always asked to keep at least one tool answer, so until a tool is used after the jump, the newest answer from before it stays, and the first call after one is used clears it, writing the cache anew from there once more.
+  Between jumps, nothing already cached is rewritten.
+  If the API refuses the clearing, as it would if the gateway dropped the beta header, the call is sent again without it, so the turn still answers, and the API Worker logs `coach clearing refused` and reports `ClearingRefused` to Sentry; until that is fixed, every later call in a Conversation past the bound is refused once and sent twice.
 
 ## Tools
 
