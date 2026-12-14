@@ -15,7 +15,7 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    One whose request died, unanswered for over 10 minutes, is taken over and answered, and only the request that took it over may then settle it, so a request that only seemed to have died changes nothing when it ends.
 2. It adds up what the Athlete's turns cost this calendar month, in UTC.
    At or past the Spend Cap it says so, with the day it resets, and does not call the model.
-3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the spend left, so the Coach can keep a short answer short when little is left.
+3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the share of the month's spend left, never as money, so the Coach can keep a short answer short when little is left.
 4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times, streaming the answer's text as it comes.
    The 8th call may use no tool, so a turn that runs out of calls still answers from what the Coach has read, and the instructions tell the Coach the limit.
    Each call is cut off after 3 minutes, and the turn after 6, reads between calls included, well before another request may take it over; a turn cut off ends `failed`, and `CoachTimedOut` is reported.
@@ -36,7 +36,9 @@ The turn's note and every tool count today from one moment, the turn's start, in
 Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the backend README](../../../README.md#the-coach) describes.
 
 - **Instructions.** `domain/instructions.ts` gives the Coach its goal, how TrainWise works, and the reason behind each rule and when it applies.
-  They carry what each Workout reason means from the Training Engine's [`reasons.ts`](../../engine/reasons.ts), so the Coach reads a reason's numbers as the engine meant them, and they say to state a total only when a tool returned it.
+  They carry what every code the Training Engine gives means, from its [`reasons.ts`](../../engine/reasons.ts): a Workout's, Week's and Phase's reasons, the plan's trade-offs, a Proposal's reasons, Readiness's, a Forecast's factors, gaps and improvements, and the rules a Workout Option breaks, so the Coach reads a code's numbers as the engine meant them; and they say to state a total only when a tool returned it.
+  They hold the limits [`PRODUCT.md`](../../../../PRODUCT.md) sets, each with its reason and its section cited beside it in the code: no session of the Coach's own, no missed session crammed into the Week, no training through pain, and "seek care now" with no training advice for a warning sign such as chest pain or fainting.
+  Two come from the app rather than the brief: plain text with no Markdown, since the phone shows the answer as plain text, and no amount of money, since the app shows the Athlete no prices.
   They and the tool list come first in every request, unchanged, so prompt caching makes them cheap after the first; anything that changes per turn goes in the turn's note.
 - **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or reports pain, so it explains the change with care.
 - **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
@@ -161,11 +163,10 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
 - **A Proposal only when asked.** It drafts one in the situation that asks for a change, and calls none of `propose_workout_option`, `propose_scenario` and `report_pain` in any other.
 
 A situation's score is the share of its checks it passed.
-`tests/coach-eval/accepted.json` keeps the scores a person accepted from the last real run, with a fingerprint of the instructions, tools and model they were for.
+`tests/coach-eval/accepted.json` keeps the scores a person accepted from the last real run, with a fingerprint of the Coach they were for: the model, the instructions, the tool definitions, the source of `adapters/tools.ts`, which shapes what each tool returns, the engine version whose reasons the tools return, the turn's note, the effort, and the token and call limits.
 A run fails when any situation scores below its accepted score, or below full marks before any was accepted, until someone accepts the new scores.
-Once a score is accepted, a unit test fails whenever the instructions, tools or model change, so the change runs the eval again before it merges.
-That includes a tool's description, since the model reads it: once scores are accepted, a change to any tool description needs a new real run.
-The first real run therefore waits until #156, which changes the `activities` tool's description, has merged.
+Once a score is accepted, a unit test fails whenever any of those change, so the change runs the eval again before it merges.
+That includes a tool's description and the code of what it returns, since the model reads both: once scores are accepted, even a change to `adapters/tools.ts` that returns the same needs a new real run, which errs towards running the eval too often rather than too rarely.
 
 Without a switch, the eval rehearses each situation against the fake Claude, sending the steps a good Coach would take as the fake's script, so nothing spends; the integration tests run it so, and a situation that cannot be set up fails there rather than in a paid run:
 

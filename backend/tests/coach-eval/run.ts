@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 import type { CoachOutcome } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
@@ -11,7 +12,12 @@ import {
   type ClaudeSettings,
 } from '@/domain/contexts/coaching'
 import { coachTools } from '@/domain/contexts/coaching/adapters/tools'
-import { INSTRUCTIONS } from '@/domain/contexts/coaching/domain/instructions'
+import { EFFORT, MAX_TOKENS } from '@/domain/contexts/coaching/app/ask-coach'
+import {
+  INSTRUCTIONS,
+  MAX_CALLS,
+  turnNote,
+} from '@/domain/contexts/coaching/domain/instructions'
 import {
   COACH_MODEL,
   costOf,
@@ -27,7 +33,7 @@ import {
 } from '@/domain/contexts/planning'
 import { postgresAthletesSeasonPlans } from '@/domain/contexts/planning/adapters/season-plans-postgres'
 import { type AthleteScope, connect } from '@/domain/db/connection'
-import { planSeason } from '@/domain/engine'
+import { ENGINE_VERSION, planSeason } from '@/domain/engine'
 import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { type LocalDatabase, withSeedConnections } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
@@ -80,7 +86,18 @@ export interface EvalClaude {
   readonly real: boolean
 }
 
-/** The Coach's prompt, tools and model, so an accepted score names what it scored. */
+// The code that shapes what each tool returns, read as text, since an answer can only be had from a database.
+const SHAPING_TOOL_ANSWERS = [
+  '../../domain/contexts/coaching/adapters/tools.ts',
+].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
+
+/**
+ * Everything the model is given or held to that a turn does not choose: its
+ * model, instructions and tool definitions, the code that shapes what a tool
+ * returns and the engine version whose reasons it returns, the turn's note,
+ * the effort, and the token and call limits. An accepted score names what it
+ * scored, so a change to any of them asks for a new real run.
+ */
 export const coachFingerprint = (): string => {
   // The definitions only: JSON leaves out each tool's functions.
   const tools = coachTools(
@@ -89,7 +106,19 @@ export const coachFingerprint = (): string => {
     new Date(0)
   )
   return createHash('sha256')
-    .update(JSON.stringify({ model: COACH_MODEL, INSTRUCTIONS, tools }))
+    .update(
+      JSON.stringify({
+        model: COACH_MODEL,
+        INSTRUCTIONS,
+        tools,
+        toolAnswers: SHAPING_TOOL_ANSWERS,
+        engine: ENGINE_VERSION,
+        note: turnNote('2026-12-14', 0),
+        effort: EFFORT,
+        maxTokens: MAX_TOKENS,
+        maxCalls: MAX_CALLS,
+      })
+    )
     .digest('hex')
     .slice(0, 16)
 }
