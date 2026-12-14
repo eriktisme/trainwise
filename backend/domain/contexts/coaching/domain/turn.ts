@@ -1,4 +1,4 @@
-import type { CoachTurn } from '@repo/contracts'
+import { type CoachTurn, ReportPain } from '@repo/contracts'
 import { z } from 'zod'
 
 /** One tool the Coach called in a turn, as the turn keeps it. */
@@ -7,20 +7,21 @@ export interface CalledTool {
   readonly result: unknown
 }
 
-// A tool answers JSON text; only a drafted Proposal's ID is read back out of it.
+// A tool answers JSON text; only what it drafted is read back out of it.
 const Drafted = z.object({ proposalId: z.uuid() })
+const PainDrafted = z.object({ draft: ReportPain })
 
-const draftedBy = ({ result }: CalledTool): string[] => {
+const parsed = <T>(schema: z.ZodType<T>, result: unknown): T[] => {
   if (typeof result !== 'string') return []
   try {
-    const parsed = Drafted.safeParse(JSON.parse(result))
-    return parsed.success ? [parsed.data.proposalId] : []
+    const read = schema.safeParse(JSON.parse(result))
+    return read.success ? [read.data] : []
   } catch {
     return []
   }
 }
 
-/** A settled turn as the phone keeps it: the tools it called, in order, and each Proposal they drafted. */
+/** A settled turn as the phone keeps it: the tools it called, in order, and each Proposal and Pain Report they drafted. */
 export const turnForPhone = (turn: {
   readonly id: string
   readonly conversationId: string
@@ -37,5 +38,16 @@ export const turnForPhone = (turn: {
   answer: turn.answer,
   outcome: turn.outcome,
   tools: turn.toolCalls.map(({ name }) => name),
-  proposalIds: [...new Set(turn.toolCalls.flatMap(draftedBy))],
+  proposalIds: [
+    ...new Set(
+      turn.toolCalls.flatMap(({ result }) =>
+        parsed(Drafted, result).map(({ proposalId }) => proposalId)
+      )
+    ),
+  ],
+  painDrafts: turn.toolCalls.flatMap(({ name, result }) =>
+    name === 'report_pain'
+      ? parsed(PainDrafted, result).map(({ draft }) => draft)
+      : []
+  ),
 })

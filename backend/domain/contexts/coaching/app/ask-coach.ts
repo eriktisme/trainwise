@@ -172,7 +172,7 @@ export const askCoach = async (
       // Fixed for the whole turn, so each call clears the same old tool answers and the cache holds.
       const cleared = clearedToolUses(history)
       const tools = ports
-        .tools((proposalId) => streaming({ type: 'proposal', proposalId }))
+        .tools(streaming)
         .map((tool) => recorded(tool, toolCalls, running, streaming, ports))
       const runner = ports.claude.beta.messages.toolRunner(
         {

@@ -204,7 +204,7 @@ In the week before an A or B Goal Event the Athlete gets their Race Week: how to
 
 When the Athlete says something hurts, TrainWise stops pushing: it offers a Proposal that takes what is hard or painful out of the coming days, says to see a professional when it may matter, and never names a diagnosis, as section 7 of the [product brief](../../../../PRODUCT.md) asks.
 
-- **One way in.** `reportPain` in `index.ts` is the safety rule, and everything that hears pain hands it there: the `reportPain` Command, the answer "it hurt" to an [Activity Question](../training/README.md#activity-questions), and the Coach later.
+- **One way in.** `reportPain` in `index.ts` is the safety rule, and everything that hears pain hands it there: the `reportPain` Command, the answer "it hurt" to an [Activity Question](../training/README.md#activity-questions), soreness that hurts in a Check-in, and a Pain Report the [Coach](../coaching/README.md) drafted, once the Athlete confirms it in the app as a `reportPain` Command.
   It keeps the Pain Report, then drafts the Proposal, so no model decides what is safe.
 - **What is kept.** A Pain Report is where it hurts, from a closed list, how much, mild, moderate or severe, and whether it changes how the Athlete moves, with no words of their own, since it is health data; the payload is in [`@repo/contracts`](../../../../packages/contracts/README.md).
   Its day is the Athlete's own day when the Command was made, in the time zone their phone last sent, held between three days before the API's today and today, so a phone clock far behind or ahead never puts it outside the days a plan reads.
@@ -217,7 +217,7 @@ When the Athlete says something hurts, TrainWise stops pushing: it offers a Prop
   It reaches today too while no Activity has been matched to a Workout of today, through `workoutDoneOn` as for every Proposal: today's Workout is then eased in place or taken out, never made harder, and a Goal Event today stays, only marked for the Athlete to confirm, and nothing changes until the Athlete approves.
   Once an Activity is matched to one of today's Workouts, it changes only the days after today.
   There is none without a Season Plan, or when nothing in the coming days breaks the Restriction; the report is still kept, so the next plan honours it.
-  The Command is always accepted, and `reportPain` answers what the report limits and what became of the Proposal, for the Coach.
+  The Command is always accepted, and `reportPain` answers what the report limits and what became of the Proposal.
 - **Approving it** makes the next Version as any Proposal does; since the inputs now hold the Pain Report, approving it also drafts the whole plan again on top of it, as [After a Proposal](#proposals) describes.
 
 ## Threshold Proposals

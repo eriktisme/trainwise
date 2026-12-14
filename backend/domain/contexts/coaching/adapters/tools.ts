@@ -6,6 +6,8 @@ import {
   PainSeverity,
   ScenarioChange,
 } from '@repo/contracts'
+
+import type { CoachDrafted } from '../app/ports'
 import { v7 as uuidv7 } from 'uuid'
 import { z } from 'zod'
 
@@ -19,10 +21,8 @@ import {
   type KeyedWorkout,
   keyedWorkoutsOf,
   lastPageOf,
-  painProposalIdOf,
   proposalsOf,
   proposeScenarioAt,
-  reportPain,
   workoutIdOf,
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
@@ -260,13 +260,13 @@ const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
  * none takes an Athlete and no text can point one at someone else. Each runs
  * in a short transaction of its own, and counts today from `now`, the turn's
  * one moment, so a turn never holds two todays. They read the current Season Plan, the
- * Activities and Proposals, and change the plan only by drafting a Proposal
- * through the same checks as the app's Commands, or by handing pain to the
- * safety rule.
+ * Activities and Proposals, and change nothing themselves: they draft a
+ * Proposal through the same checks as the app's Commands, or a Pain Report,
+ * each waiting for the Athlete.
  */
 export const coachTools = (
   asAthlete: AsAthlete,
-  drafted: (proposalId: string) => void,
+  drafted: (event: CoachDrafted) => void,
   now: Date
 ): BetaRunnableTool[] => [
   betaZodTool({
@@ -634,7 +634,7 @@ export const coachTools = (
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })
-      drafted(proposalId)
+      drafted({ type: 'proposal', proposalId })
       return json({
         drafted: true,
         proposalId,
@@ -720,7 +720,7 @@ export const coachTools = (
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })
-      drafted(proposalId)
+      drafted({ type: 'proposal', proposalId })
       return json({
         drafted: true,
         proposalId,
@@ -731,7 +731,7 @@ export const coachTools = (
   betaZodTool({
     name: 'report_pain',
     description:
-      'Hands pain the athlete described, and agreed to report, to TrainWise’s safety rule, which keeps the report and offers a Proposal easing the coming days as far as the Training Engine’s Restriction asks.',
+      'Drafts a Pain Report from what the athlete said hurts, for them to check and confirm with a tap in the app. Nothing is reported, kept or changed until they confirm it; then TrainWise’s safety rule keeps it and offers a Proposal easing the coming days as far as the Training Engine’s Restriction asks.',
     inputSchema: z.object({
       area: PainArea,
       severity: PainSeverity,
@@ -739,19 +739,15 @@ export const coachTools = (
         .boolean()
         .describe('Whether it changes how they move, such as a limp.'),
     }),
+    // Kept only with the turn: the Athlete's tap sends it as reportPain with this ID, so nothing is kept on the Coach's word.
     run: async (report) => {
-      const id = uuidv7()
-      const eased = await asAthlete((athlete) =>
-        reportPain(athlete, { id, ...report }, { createdAt: now, at: now })
-      )
-      if (eased.proposal.status === 'drafted') drafted(painProposalIdOf(id))
+      const draft = { id: uuidv7(), ...report }
+      drafted({ type: 'pain', draft })
       return json({
-        reported: true,
-        easing: eased.easing,
-        proposal: eased.proposal.status,
-        ...(eased.proposal.status === 'drafted'
-          ? { proposalId: painProposalIdOf(id) }
-          : {}),
+        drafted: true,
+        draft,
+        reported: false,
+        waits: 'for the athlete to confirm it in the app',
       })
     },
   }),
