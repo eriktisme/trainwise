@@ -1,4 +1,4 @@
-import type { ChooseWorkoutOption } from '@repo/contracts'
+import type { ChooseWorkoutOption, ProposeScenario } from '@repo/contracts'
 import {
   coachSettingsOf,
   currentAthlete,
@@ -356,8 +356,8 @@ export const lastPageOf = (
 
 export { raceWeekNear } from './app/race-weeks'
 
-const scenarioPortsFor = (athlete: AthleteScope): ScenarioPorts => ({
-  ...proposalPortsFor(athlete),
+const scenarioPortsFor = (athlete: AthleteScope, at?: Date): ScenarioPorts => ({
+  ...proposalPortsFor(athlete, at),
   sourcesFor: forecastSourcesOf(athlete),
 })
 
@@ -368,8 +368,26 @@ const scenarioPortsFor = (athlete: AthleteScope): ScenarioPorts => ({
  */
 export const exploreScenario = (
   athlete: AthleteScope,
-  change: ScenarioChange
-) => scenarioCases.exploreScenario(scenarioPortsFor(athlete), change)
+  change: ScenarioChange,
+  at?: Date
+) => scenarioCases.exploreScenario(scenarioPortsFor(athlete, at), change)
+
+/** Drafts a Proposal from a Scenario, with today at `at`, as the Coach drafts within its turn, or now. */
+export const proposeScenarioAt = async (
+  athlete: AthleteScope,
+  payload: ProposeScenario,
+  at?: Date
+) => {
+  const proposed = await scenarioCases.proposeScenario(
+    scenarioPortsFor(athlete, at),
+    payload
+  )
+  if (proposed.status === 'drafted') return ACCEPTED
+  const tooLarge =
+    (proposed.status === 'not proposed' && proposed.reason === 'too-large') ||
+    (proposed.status === 'not drafted' && proposed.reason === 'too large')
+  return refused(tooLarge ? 'scenario too large' : 'scenario not proposed')
+}
 
 /** Drafts a Proposal from an offered Workout Option, with today at `at`, as the Coach drafts within its turn, or now. */
 export const chooseWorkoutOptionAt = (
@@ -576,17 +594,7 @@ export const planningCommands = {
   },
   chooseWorkoutOption: (athlete, payload) =>
     chooseWorkoutOptionAt(athlete, payload),
-  proposeScenario: async (athlete, payload) => {
-    const proposed = await scenarioCases.proposeScenario(
-      scenarioPortsFor(athlete),
-      payload
-    )
-    if (proposed.status === 'drafted') return ACCEPTED
-    const tooLarge =
-      (proposed.status === 'not proposed' && proposed.reason === 'too-large') ||
-      (proposed.status === 'not drafted' && proposed.reason === 'too large')
-    return refused(tooLarge ? 'scenario too large' : 'scenario not proposed')
-  },
+  proposeScenario: (athlete, payload) => proposeScenarioAt(athlete, payload),
   approveThresholdProposal: (athlete, { id }) =>
     thresholdProposalCases.answerThresholdProposal(
       thresholdProposalPortsFor(athlete),

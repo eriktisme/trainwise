@@ -15,7 +15,7 @@ import {
   keyedWorkoutsOf,
   painProposalIdOf,
   proposalsOf,
-  proposeScenario,
+  proposeScenarioAt,
   reportPain,
   workoutIdOf,
   workoutOptionsOf,
@@ -433,7 +433,7 @@ export const coachTools = (
     run: async ({ change }) =>
       json(
         await asAthlete(async (athlete) => {
-          const explored = await exploreScenario(athlete, change)
+          const explored = await exploreScenario(athlete, change, now)
           if (explored.status === 'refused')
             return {
               explored: false,
@@ -477,7 +477,7 @@ export const coachTools = (
     run: async ({ change }) => {
       const proposalId = uuidv7()
       const answer = await asAthlete((athlete) =>
-        proposeScenario(athlete, { id: proposalId, change })
+        proposeScenarioAt(athlete, { id: proposalId, change }, now)
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })
