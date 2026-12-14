@@ -3,6 +3,12 @@ import type { Hono } from 'hono'
 /** What each call to the fake Claude reports it used. */
 export const FAKE_USAGE = { input_tokens: 1000, output_tokens: 100 } as const
 
+/** What a call answered `cached` also reports it read from and wrote to the prompt cache. */
+export const FAKE_CACHE_USAGE = {
+  cache_read_input_tokens: 800,
+  cache_creation_input_tokens: 200,
+} as const
+
 /** The gateway token the local API sends to the fake Claude; never a real one. */
 export const FAKE_GATEWAY_TOKEN = 'local-only-gateway-token'
 
@@ -66,6 +72,7 @@ type Reply =
   | { readonly kind: 'refusal' }
   | { readonly kind: 'model'; readonly model: string }
   | { readonly kind: 'fail' }
+  | { readonly kind: 'cached' }
 
 /*
  * Answers as a script in the Athlete's last message says, so a test can
@@ -76,6 +83,7 @@ type Reply =
  * named `refuse` refusing there and a last step named `say` adding its input
  * as the answer's last line, `refuse` refuses,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
+ * `cached` is answered reporting prompt cache reads and writes,
  * and anything else is answered in a sentence. `slowly <ms> ` before any of
  * these waits that long before each answer.
  */
@@ -89,6 +97,7 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   if (asked.startsWith('answer as '))
     return { kind: 'model', model: asked.slice('answer as '.length) }
   if (asked === 'fail') return { kind: 'fail' }
+  if (asked === 'cached') return { kind: 'cached' }
   if (!asked.startsWith('call '))
     return { kind: 'text', text: `You asked: ${asked}` }
   const steps = JSON.parse(asked.slice('call '.length)) as (Call | Call[])[]
@@ -110,7 +119,7 @@ export const replyTo = (messages: readonly Message[]): Reply => {
 const event = (data: object) =>
   `event: ${(data as { type: string }).type}\ndata: ${JSON.stringify(data)}\n\n`
 
-const messageStart = (model: string) =>
+const messageStart = (model: string, cache = {}) =>
   event({
     type: 'message_start',
     message: {
@@ -121,7 +130,11 @@ const messageStart = (model: string) =>
       content: [],
       stop_reason: null,
       stop_sequence: null,
-      usage: { input_tokens: FAKE_USAGE.input_tokens, output_tokens: 0 },
+      usage: {
+        input_tokens: FAKE_USAGE.input_tokens,
+        output_tokens: 0,
+        ...cache,
+      },
     },
   })
 
@@ -178,7 +191,13 @@ export const streamOf = (model: string, reply: Reply): string => {
       : [
           {
             start: { type: 'text', text: '' },
-            delta: textDelta(reply.kind === 'text' ? reply.text : ''),
+            delta: textDelta(
+              reply.kind === 'text'
+                ? reply.text
+                : reply.kind === 'cached'
+                  ? 'Tuesday is easy.'
+                  : ''
+            ),
           },
         ]),
   ]
@@ -189,7 +208,7 @@ export const streamOf = (model: string, reply: Reply): string => {
         ? 'refusal'
         : 'end_turn'
   return [
-    messageStart(model),
+    messageStart(model, reply.kind === 'cached' ? FAKE_CACHE_USAGE : {}),
     ...blocks.flatMap((block, index) => [
       event({ type: 'content_block_start', index, content_block: block.start }),
       event({ type: 'content_block_delta', index, delta: block.delta }),

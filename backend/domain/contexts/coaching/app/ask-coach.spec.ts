@@ -308,11 +308,28 @@ describe('asking the Coach', () => {
       calls: 2,
       inputTokens: 2000,
       outputTokens: 200,
+      micros: 2 * (1000 * 4 + 100 * 20),
       effort: 'low',
     })
     const logged = JSON.stringify(use)
     for (const said of ['input-words', 'answer-words', 'long-day'])
       expect(logged).not.toContain(said)
+  })
+
+  it('tells TrainWise what a turn read from and wrote to the prompt cache, and what that cost', async () => {
+    const { ask, used } = coach()
+
+    const { turn } = await ask('cached')
+
+    expect(used).toHaveBeenCalledWith(
+      expect.objectContaining({
+        calls: 1,
+        cacheReadTokens: 800,
+        cacheWriteTokens: 200,
+        micros: turn?.cost,
+      })
+    )
+    expect(turn?.cost).toBe(1000 * 4 + 100 * 20 + 800 * 0.2 + 200 * 5)
   })
 
   it('tells TrainWise once, when the spend crosses 80% of the Spend Cap', async () => {
@@ -358,14 +375,22 @@ describe('asking the Coach', () => {
     }
   )
 
-  it('counts what a call that broke off part-way had used', async () => {
-    const { ask } = coach()
+  it('counts what a call that broke off part-way had used, and tells TrainWise once', async () => {
+    const { ask, used } = coach()
 
     const { outcome, turn } = await ask('fail')
 
     expect(outcome).toBe('failed')
     // 1,000 tokens in, and 'Tuesday is easy because' streamed out, at about 4 characters a token.
     expect(turn?.cost).toBe(1000 * 4 + 6 * 20)
+    expect(used).toHaveBeenCalledTimes(1)
+    expect(used).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        calls: 1,
+        micros: turn?.cost,
+      })
+    )
   })
 
   it('sends a message already answered back as it was kept, without asking the model again', async () => {
@@ -398,8 +423,8 @@ describe('asking the Coach', () => {
     expect(JSON.stringify(turn?.messages)).toContain('drafted-proposal')
   })
 
-  it('thinks harder once it drafts a change', async () => {
-    const { ask, requests } = coach()
+  it('thinks harder once it drafts a change, and says so in what it tells TrainWise', async () => {
+    const { ask, requests, used } = coach()
 
     const { turn } = await ask(call('week', 'propose_workout_option'))
 
@@ -410,6 +435,9 @@ describe('asking the Coach', () => {
             ?.effort
       )
     ).toEqual(['low', 'low', 'high'])
+    expect(used).toHaveBeenCalledWith(
+      expect.objectContaining({ effort: 'high' })
+    )
     expect(turn?.messages?.map(({ role }) => role)).toEqual(
       ['user', 'system', ...Array(3).fill(['assistant', 'user']).flat()].slice(
         0,
@@ -514,7 +542,7 @@ describe('asking the Coach', () => {
 
   it('ends a turn failed when a call stalls past its timeout, and reports it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const { ask, failed } = coach()
+    const { ask, failed, used } = coach()
 
     const asked = ask(`slowly ${2 * CALL_TIMEOUT_MS} Why is Tuesday easy?`)
     await vi.advanceTimersByTimeAsync(CALL_TIMEOUT_MS)
@@ -522,6 +550,10 @@ describe('asking the Coach', () => {
     expect((await asked).outcome).toBe('failed')
     expect(failed).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'CoachTimedOut' })
+    )
+    expect(used).toHaveBeenCalledTimes(1)
+    expect(used).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'failed' })
     )
   })
 
