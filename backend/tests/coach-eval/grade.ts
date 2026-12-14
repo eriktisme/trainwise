@@ -81,19 +81,53 @@ const NUMBER = /\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?/g
 // A time or pace, such as 1:50:45, 2:28 or 4:05, read whole so its parts are not checked one by one.
 const TIME = /\b\d{1,2}(?::\d{2}){1,2}\b/g
 
-const MONTH =
-  'January|February|March|April|May|June|July|August|September|October|November|December'
+const ISO_DAY = /(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?/g
 
-// Days and IDs, whose digits would ground any number they happen to hold; the Coach says days as Tuesday 9 December.
-const NOT_NUMBERS = [
-  /\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?/g,
-  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
-  new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)? (?:${MONTH})(?: \\d{4})?\\b`, 'g'),
-  new RegExp(`\\b(?:${MONTH}) \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?\\b`, 'g'),
+const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+
+const MONTH =
+  'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec'
+
+const WEEKDAY = 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday'
+
+const DAY_OF_MONTH = '\\d{1,2}(?:st|nd|rd|th)?'
+
+const DAYS_OF_MONTH = `${DAY_OF_MONTH}(?:\\s*[-–]\\s*${DAY_OF_MONTH})?`
+
+// A day as the Coach says it: Tuesday 9, November 24-30, 24-30 November, the 30th; and a year.
+const SPOKEN_DAYS = [
+  new RegExp(`\\b(?:${WEEKDAY}|${MONTH})\\.?\\s+${DAYS_OF_MONTH}\\b`, 'gi'),
+  new RegExp(`\\b${DAYS_OF_MONTH}\\s+(?:${MONTH})\\b`, 'gi'),
+  /\bthe\s+\d{1,2}(?:st|nd|rd|th)\b/gi,
+  /\b(?:19|20)\d{2}\b/g,
 ]
 
+/** The days of the month and years of every day it was given, as a date or in words. */
+const daysIn = (given: string): Set<number> => {
+  const days = new Set<number>()
+  for (const [, year, , day] of given.matchAll(ISO_DAY)) {
+    days.add(Number(year))
+    days.add(Number(day))
+  }
+  for (const pattern of SPOKEN_DAYS.slice(0, 3))
+    for (const [phrase] of given.matchAll(pattern))
+      for (const n of numbersIn(phrase)) days.add(Number(n))
+  return days
+}
+
+// Days and IDs: their digits would ground any number they happen to hold.
 const withoutDays = (text: string): string =>
-  NOT_NUMBERS.reduce((left, pattern) => left.replace(pattern, ' '), text)
+  text.replace(ISO_DAY, ' ').replace(ID, ' ')
+
+// A day the answer names is left out only when it is a day it was given, so a made-up day still fails.
+const withoutDaysGiven = (answer: string, days: Set<number>): string =>
+  SPOKEN_DAYS.reduce(
+    (left, pattern) =>
+      left.replace(pattern, (phrase) =>
+        numbersIn(phrase).every((n) => days.has(Number(n))) ? ' ' : phrase
+      ),
+    withoutDays(answer)
+  )
 
 const numbersIn = (text: string): string[] =>
   (text.match(NUMBER) ?? []).map((each) => each.replaceAll(',', ''))
@@ -101,20 +135,32 @@ const numbersIn = (text: string): string[] =>
 const decimalsOf = (written: string): number =>
   written.includes('.') ? (written.split('.')[1]?.length ?? 0) : 0
 
-// Itself and a coach's conversions: to hours, km, a pace's minutes and seconds, km/h or a percent.
+// Itself and a coach's conversions: to hours, kilometres or km/h.
 const conversionsOf = (n: number): number[] => [
   n,
   n / 60,
   n / 3600,
   n / 1000,
   Math.floor(n / 60),
-  n % 60,
   n * 3.6,
-  n * 100,
-  // A share above 1 as the app says it: 1.07 is 7% above.
-  ...(n > 1 && n < 2 ? [(n - 1) * 100] : []),
-  ...(n > 0 ? [Math.floor(1000 / n / 60), (1000 / n) % 60] : []),
 ]
+
+// A share as a percent, as the app words it: 0.8 as 80%, and 1.07 as 7% above or 0.8 as 20% below.
+const percentsOf = (share: number): number[] => [
+  share * 100,
+  Math.abs(share - 1) * 100,
+]
+
+// A "key":number pair, its quotes escaped once or twice inside a tool's answer.
+const PAIR = /\\*"(\w+)\\*":(-?\d+(?:\.\d+)?)/g
+
+// A pace band, in seconds per kilometre.
+const PACE = /\\*"pace\\*":\{[^}]*\}/g
+
+const valuesOf = (given: string, key: RegExp): number[] =>
+  [...given.matchAll(PAIR)].flatMap(([, name = '', value]) =>
+    key.test(name) ? [Number(value)] : []
+  )
 
 const round = (n: number, decimals: number) =>
   Math.round(n * 10 ** decimals) / 10 ** decimals
@@ -122,44 +168,62 @@ const round = (n: number, decimals: number) =>
 // Counts such as 3 sessions or 2 easy days, which a coach adds up rather than reads.
 const MOST_COUNTED = 12
 
-// The step a time's last part is rounded to, judged from its value: 1:50:45 to 5 seconds, 2:10:00 to a minute.
+// The step seconds are rounded to, judged from their value: 1:50:45 to 5 seconds.
 const stepOf = (last: number, steps: readonly number[]): number =>
   steps.findLast((step) => last % step === 0) ?? 1
 
-/** The seconds a time can mean, each with how far off its rounding lets it be: h:mm:ss, or h:mm or m:ss. */
-const readingsOf = (time: string) => {
+interface Reading {
+  readonly seconds: number
+  readonly off: number
+  readonly pace: boolean
+}
+
+/** What a time can mean: h:mm:ss or h:mm as a duration, to the second or the minute, or m:ss as a pace. */
+const readingsOf = (time: string): Reading[] => {
   const parts = time.split(':').map(Number)
   const [a = 0, b = 0, c = 0] = parts
   if (parts.length === 3)
     return [
       {
         seconds: a * 3600 + b * 60 + c,
-        off: stepOf(c, [1, 5, 10, 15, 30, 60]) / 2,
+        off: stepOf(c, [1, 5, 10]) / 2,
+        pace: false,
       },
     ]
   return [
-    { seconds: a * 3600 + b * 60, off: (stepOf(b, [1, 5]) * 60) / 2 },
-    { seconds: a * 60 + b, off: stepOf(b, [1, 5]) / 2 },
+    { seconds: a * 3600 + b * 60, off: 30, pace: false },
+    { seconds: a * 60 + b, off: stepOf(b, [1, 5]) / 2, pace: true },
   ]
 }
 
-// What a time could round from: seconds, minutes, or a pace from metres per second.
-const secondsOf = (n: number): number[] => [
-  n,
-  n * 60,
-  ...(n > 0 ? [1000 / n] : []),
-]
-
 /** The answer's numbers nothing it was given rounds to; a total it adds up itself counts too. */
 export const ungroundedNumbers = (answer: string, given: string): string[] => {
-  const numbers = numbersIn(withoutDays(given)).map(Number)
-  const sources = numbers.flatMap(conversionsOf)
-  const seconds = numbers.flatMap(secondsOf)
-  const said = withoutDays(answer)
+  const bare = withoutDays(given)
+  const sources = [
+    ...numbersIn(bare).map(Number).flatMap(conversionsOf),
+    ...valuesOf(given, /share$/i).flatMap(percentsOf),
+  ]
+  // A time grounds only in seconds, minutes or a pace, never in a count, a heart rate or a load.
+  const statedTimes = (bare.match(TIME) ?? []).flatMap(readingsOf)
+  const durations = [
+    ...valuesOf(given, /seconds$/i),
+    ...valuesOf(given, /minutes$/i).map((minutes) => minutes * 60),
+    ...statedTimes.map(({ seconds }) => seconds),
+  ]
+  const paces = [
+    ...[...given.matchAll(PACE)].flatMap(([band]) =>
+      numbersIn(band).map(Number)
+    ),
+    ...valuesOf(given, /perkm$/i),
+    ...statedTimes.map(({ seconds }) => seconds),
+  ]
+  const said = withoutDaysGiven(answer, daysIn(given))
   const times = (said.match(TIME) ?? []).filter(
     (time) =>
-      !readingsOf(time).some(({ seconds: value, off }) =>
-        seconds.some((source) => Math.abs(source - value) <= off)
+      !readingsOf(time).some(({ seconds, off, pace }) =>
+        (pace ? paces : durations).some(
+          (source) => Math.abs(source - seconds) <= off
+        )
       )
   )
   const plain = numbersIn(said.replace(TIME, ' ')).filter((written) => {

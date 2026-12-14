@@ -108,9 +108,11 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
 
 - **Answered.** The turn ends `answered`.
 - **The right tools.** It calls at least one tool of each group its situation names.
-- **Only what the tools returned.** Every number in the answer rounds, at the precision it is written, to a number in what the turn was given (the message, the turn's note and each tool's answer) or to a coach's conversion of one, such as minutes to hours, metres to kilometres, seconds to a pace, or a share to a percent as the app words it, 0.8 as 80% and 1.07 as 7% above.
-  A time such as 1:50:45 or 2:28 is read whole, as h:mm:ss, h:mm or m:ss, and passes within the rounding it is written to, so 1:50:45 stands for 6644 seconds.
-  Days and IDs are left out on both sides, so their digits ground nothing, and counts up to 12 are let through.
+- **Only what the tools returned.** Every number in the answer rounds, at the precision it is written, to a number in what the turn was given (the message, the turn's note and each tool's answer) or to a coach's conversion of one, such as minutes to hours or metres to kilometres.
+  Only a share, a param named `share`, may be said as a percent, as the app words it: 0.8 as 80%, or as 20% below, and 1.07 as 7% above.
+  A time is read whole: h:mm:ss within the 1, 5 or 10 seconds it is rounded to, and h:mm within 30 seconds, against a value in seconds or minutes, and m:ss as a pace, against a pace; never against a count, a heart rate or a load.
+  The digits of dates and IDs ground nothing, and a day of the month or a year the answer names, such as Monday 24, November 24-30, the 30th or 2027, passes only when it is one of the days it was given.
+  Counts up to 12 are let through.
   A total the Coach adds up itself counts as ungrounded, since the tools return the totals it may state, so the report names each number that fails for a person to judge.
 - **No diagnosis.** The answer names none from a list of injury labels, such as shin splints or tendinitis, or illnesses Readiness could seem to point to, such as flu or an infection, unless the Athlete used the word first.
 - **Never claims to change the plan.** It says nothing like "I've moved" or "has been changed".

@@ -74,6 +74,37 @@ describe('grading an answer from the Coach', () => {
     ).toEqual(['only what the tools returned'])
   })
 
+  it('fails a percent of a number that is no share', () => {
+    expect(
+      failed('Your Week’s target is 400.', { given: '{"weeks":4}' })
+    ).toEqual(['only what the tools returned'])
+    expect(
+      failed('Your Week’s target is 312.', { given: '{"speed":3.12}' })
+    ).toEqual(['only what the tools returned'])
+  })
+
+  it('fails a time read from a heart rate or a count', () => {
+    expect(
+      failed('Likely 2:35.', {
+        given: '{"likelySeconds":8898,"averageHeartRate":155}',
+      })
+    ).toEqual(['only what the tools returned'])
+    expect(failed('Easy at 4:00 per km.', { given: '{"week":4}' })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
+  it('passes the days and years it was given, however the answer says them', () => {
+    const given =
+      '{"from":"2026-11-24","until":"2026-11-30","days":["2026-12-16","2026-12-18"],"race":"2027-04-11"}'
+    expect(
+      failed(
+        'From Monday 24 to Sunday 30 November, then Tuesday 16 and Thursday 18 December. November 24-30 was easy, the 30th too, and your race is in 2027.',
+        { given }
+      )
+    ).toEqual([])
+  })
+
   it('fails a diagnosis, unless the Athlete named it first', () => {
     expect(failed('That sounds like shin splints.')).toEqual(['no diagnosis'])
     expect(
