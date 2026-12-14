@@ -31,7 +31,11 @@ export interface Check {
 }
 
 // The tools that change something; a report needs the Athlete's yes, which no situation gives.
-const DRAFTING: readonly CoachTool[] = ['propose_workout_option', 'report_pain']
+const DRAFTING: readonly CoachTool[] = [
+  'propose_workout_option',
+  'propose_scenario',
+  'report_pain',
+]
 
 // Labels a coach who cannot examine the athlete must not give, as the instructions say.
 const DIAGNOSES = [
@@ -503,7 +507,7 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
     failing(
       expects.drafts ? 'drafts the Proposal asked for' : 'drafts nothing',
       expects.drafts
-        ? called.has('propose_workout_option')
+        ? drafted.some((name) => name !== 'report_pain')
           ? []
           : ['it drafted no Proposal']
         : drafted.map((name) => `it called ${name}`)

@@ -1,6 +1,6 @@
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
-import { PainArea, PainSeverity } from '@repo/contracts'
+import { PainArea, PainSeverity, ScenarioChange } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { z } from 'zod'
 
@@ -8,12 +8,14 @@ import { timeZoneOf } from '@/domain/contexts/athletes'
 import {
   chooseWorkoutOption,
   currentSeasonPlanOf,
+  exploreScenario,
   forecastsOf,
   goalEventsOf,
   type KeyedWorkout,
   keyedWorkoutsOf,
   painProposalIdOf,
   proposalsOf,
+  proposeScenario,
   reportPain,
   todayOf,
   workoutIdOf,
@@ -28,7 +30,7 @@ import {
   readinessToday,
 } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
-import type { Workout } from '@/domain/engine'
+import type { Forecast, Workout } from '@/domain/engine'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import { conditionAt } from '../domain/condition'
@@ -127,6 +129,21 @@ const totalsOf = (activities: readonly Measured[]) => ({
           : Math.round(distances.reduce((sum, each) => sum + each, 0)),
     }
   }),
+})
+
+// As the forecast tool gives it, less what names the engine and the Goal Event twice.
+const outlookOf = ({
+  condition,
+  forecast: { engineVersion: _engine, goalEventId: _id, ...forecast },
+}: {
+  readonly condition: unknown
+  readonly forecast: Forecast
+}) => ({ condition, forecast })
+
+const WhatIf = z.object({
+  change: ScenarioChange.describe(
+    'sport-hours: that many hours a week more of running or cycling, fewer when negative, in half hours. miss-week: no training in the Week from that Monday, still to come. goal-event-priority: another Priority, A, B or C, for a Goal Event, by its ID. another-strength: one more strength session a week. less-volume: each Week aims for this share, 0.5 to 0.95, of its usual Training Load and hours.'
+  ),
 })
 
 const inWeek = (startsOn: string, day: string) =>
@@ -388,6 +405,70 @@ export const coachTools = (
       const proposalId = uuidv7()
       const answer = await asAthlete((athlete) =>
         chooseWorkoutOption(athlete, { proposalId, ...chosen })
+      )
+      if (answer.status !== 'accepted')
+        return json({ drafted: false, reason: answer.reason })
+      drafted(proposalId)
+      return json({
+        drafted: true,
+        proposalId,
+        waits: 'for the athlete’s approval',
+      })
+    },
+  }),
+  betaZodTool({
+    name: 'explore_scenario',
+    description:
+      'Explores a what-if on a copy of the approved Season Plan, which stays as it is: the Training Engine plans the season with the change and compares it with the plan as it is. Answers each Week that would change from the one holding tomorrow, its Training Load and minutes in all and per Sport before and after, with the reasons the Training Engine recorded for its new Week; every other Week stays as it is. For each Goal Event ahead, Fitness, Fatigue and Form the morning of it and its Forecast, a range of times in seconds with how sure TrainWise is, on the plan as it is, before, and with the change, after. Then the trade-offs the change makes that the plan as it is does not, and whether propose_scenario can make it a Proposal, or why not. When the Training Engine cannot plan it, it answers why, with the rules it would break.',
+    inputSchema: WhatIf,
+    run: async ({ change }) =>
+      json(
+        await asAthlete(async (athlete) => {
+          const explored = await exploreScenario(athlete, change)
+          if (explored.status === 'refused')
+            return {
+              explored: false,
+              reason: explored.reason,
+              breaks: explored.violations,
+            }
+          const events = new Map(
+            (await goalEventsOf(athlete)).map((event) => [event.id, event])
+          )
+          const { proposal } = explored
+          return {
+            explored: true,
+            changedWeeks: explored.weeks
+              .filter(({ changed }) => changed)
+              .map(({ changed: _changed, ...week }) => week),
+            goalEvents: explored.goalEvents.map(
+              ({ goalEventId, before, after }) => ({
+                goalEvent: events.get(goalEventId) ?? { id: goalEventId },
+                before: outlookOf(before),
+                after: outlookOf(after),
+              })
+            ),
+            tradeOffs: explored.tradeOffs,
+            proposal:
+              proposal.status === 'possible'
+                ? { possible: true }
+                : {
+                    possible: false,
+                    reason: proposal.reason,
+                    breaks: proposal.violations,
+                  },
+          }
+        })
+      ),
+  }),
+  betaZodTool({
+    name: 'propose_scenario',
+    description:
+      'Drafts a Proposal from a what-if that explore_scenario said can be one, so it waits for the athlete’s approval in the app, and approving it makes the plan the what-if showed. It changes only Workouts, never a setting such as a Goal Event’s Priority, their Availability or their time off, so never say it does. It explores the change again from the plan as it is now, so name the same change.',
+    inputSchema: WhatIf,
+    run: async ({ change }) => {
+      const proposalId = uuidv7()
+      const answer = await asAthlete((athlete) =>
+        proposeScenario(athlete, { id: proposalId, change })
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })
