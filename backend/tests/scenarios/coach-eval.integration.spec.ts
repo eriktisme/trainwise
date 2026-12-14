@@ -131,4 +131,12 @@ describe('the Coach eval, rehearsed', () => {
       'miss-week',
     ])
   })
+
+  it('gives the resting heart rate situation three raised mornings, so Readiness says to rest if unwell', async () => {
+    const judged = await asOwner(
+      ownerUrl,
+      `select readiness->'reasons' as reasons from wellness.readiness where readiness->'reasons' @> '[{"code":"rest-if-unwell"}]'`
+    )
+    expect(judged).toHaveLength(1)
+  })
 })
