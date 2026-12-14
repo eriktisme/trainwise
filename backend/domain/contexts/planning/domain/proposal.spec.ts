@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { planSeason, type SeasonPlan, type Workout } from '@/domain/engine'
-import { input } from '@/domain/engine/examples'
+import { codesOf, input, weeksOf } from '@/domain/engine/examples'
 
 import { applyChanges, keyedChangesOf, type WorkoutChange } from './proposal'
 import { keyedWorkoutsOf } from './workouts'
@@ -145,5 +145,43 @@ describe('changes to a Season Plan', () => {
     expect(
       applyChanges(plan, shorter, { date: '2027-01-06', done: false })
     ).toBe('day begun')
+  })
+
+  it('leave no Week saying what it held before them', () => {
+    const lifter = planSeason(
+      input({
+        availability: {
+          ...input().availability,
+          preferredDays: (
+            ['tuesday', 'wednesday', 'thursday', 'saturday'] as const
+          ).map((day) => ({ day, times: ['morning'] })),
+          gymAccess: true,
+        },
+      })
+    )
+    const weekOf = (of: SeasonPlan) =>
+      weeksOf(of).find(({ startsOn }) => startsOn === '2027-03-08')
+    // Wednesday is the day before Thursday's hard ride, so no day could take strength.
+    expect(codesOf(weekOf(lifter)?.reasons ?? [])).toEqual([
+      'progression',
+      'strength-no-room',
+    ])
+    const easy = workoutAt(lifter, '2027-03-10/0')
+    const hard = workoutAt(lifter, '2027-03-11/0')
+
+    // The hard ride on Wednesday instead frees Thursday for strength.
+    const swapped = applied(
+      lifter,
+      [
+        { before: '2027-03-11/0', after: { ...hard, date: '2027-03-10' } },
+        { before: '2027-03-10/0', after: { ...easy, date: '2027-03-11' } },
+      ],
+      TODAY
+    )
+
+    expect(codesOf(weekOf(swapped)?.reasons ?? [])).toEqual(['progression'])
+    expect(weeksOf(swapped).filter((week) => week !== weekOf(swapped))).toEqual(
+      weeksOf(lifter).filter((week) => week !== weekOf(lifter))
+    )
   })
 })

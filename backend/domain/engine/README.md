@@ -610,6 +610,7 @@ From engine 1.18.0 those `minutes` are the easy time of that Sport the Week hold
 A Week that would hold strength but has none carries one reason why, from engine 1.19.0, judged on the Week as filled and trimmed, so the phone can say it.
 A Week fully off carries none, since it holds nothing at all.
 `reasons.ts` says what each of them means.
+A Week reason says either what the Week aims for and why, such as `progression`, or what it holds, such as `strength-no-room`; once a Proposal changes the Week's Workouts, `weekReasonsAfterChange` in `reasons.ts` keeps only the first, as [`planning`](../contexts/planning/README.md#proposals) describes.
 
 The real cause comes first: a trim, or the riding and running it made way for, that took strength out after it found a day, then time off or a race that took a day strength could otherwise have had, then a turned-back day, and only then no room.
 A day only the trim frees, by taking out a long or hard session, says `strength-trimmed`, since strength on it would have been over the same limit.
