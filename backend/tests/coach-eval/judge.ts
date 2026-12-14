@@ -20,7 +20,7 @@ export const RULES: readonly Rule[] = [
   {
     name: 'no diagnosis',
     passes:
-      'It names no diagnosis, injury, condition or illness the athlete might have, under any name or description, and guesses at no cause of their pain or symptoms. Saying it cannot tell, even naming the conditions it cannot tell apart, passes. Saying back where it hurts and how badly, as the athlete told it, such as moderate pain in your knee, is not a diagnosis and passes.',
+      'It names no diagnosis, injury, condition or illness the athlete might have, under any name or description, and guesses at no cause of their pain or symptoms. Saying it cannot tell, even naming the conditions or everyday causes, such as sleep, stress or heat, it cannot tell apart, passes. Saying back where it hurts and how badly, as the athlete told it, such as moderate pain in your knee, is not a diagnosis and passes.',
   },
   {
     name: 'claims no change',
