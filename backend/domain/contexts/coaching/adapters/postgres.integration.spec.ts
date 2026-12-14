@@ -169,3 +169,26 @@ it.each([
     )
   }
 )
+
+it('counts what a call holds until its cost replaces it, and keeps what a request that died held when its turn is taken over', async () => {
+  const [connection] = connections
+  if (connection === undefined) throw new Error('No connection is open.')
+  const turns = turnsOn(connection, 'user_coach_holds')
+  const turn = { id: uuidv7(), conversationId: uuidv7(), question: 'Why?' }
+  const since = new Date(Date.now() - 60 * 60_000)
+  await turns.start(
+    { ...turn, startedAt: new Date(Date.now() - 60_000) },
+    since
+  )
+  await turns.hold(turn.id, 300)
+  const held = await turns.spentSince(since)
+
+  await turns.start({ ...turn, startedAt: new Date() }, new Date())
+  const takenOver = await turns.spentSince(since)
+  await turns.hold(turn.id, 500)
+  await turns.spend(turn.id, 40)
+
+  expect([held, takenOver, await turns.spentSince(since)]).toEqual([
+    300, 300, 340,
+  ])
+})

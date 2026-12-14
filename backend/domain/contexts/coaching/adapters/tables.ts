@@ -61,6 +61,8 @@ export const turns = coachingSchema
       toolCalls: jsonb('tool_calls').$type<ToolCall[]>().notNull().default([]),
       // What its calls to the model cost, in millionths of a dollar.
       costMicros: integer('cost_micros').notNull().default(0),
+      // The most its running call may cost, counted until the call ends, so a call the runtime cancels is never counted short.
+      heldMicros: integer('held_micros').notNull().default(0),
       // Its place among the Athlete's settled turns, numbered as it settles, so an Update sends each once and in order.
       settledSeq: bigint('settled_seq', { mode: 'number' }),
     },

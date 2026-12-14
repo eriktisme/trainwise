@@ -85,6 +85,7 @@ type Reply =
  * alone, as a model writes an answer, `refuse` refuses,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
  * `cached` is answered reporting prompt cache reads and writes,
+ * `invalid` is refused before any answer starts,
  * and anything else is answered in a sentence. `slowly <ms> ` before any of
  * these waits that long before each answer.
  */
@@ -265,7 +266,15 @@ export const addFakeClaude = (app: Hono): void => {
         },
         400
       )
-    const { waitMs } = scriptOf(lastAskedOf(body.messages))
+    const { script, waitMs } = scriptOf(lastAskedOf(body.messages))
+    if (script === 'invalid')
+      return c.json(
+        {
+          type: 'error',
+          error: { type: 'invalid_request_error', message: 'Invalid request' },
+        },
+        400
+      )
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
     const reply = replyTo(body.messages)
     // Told to call no tool, it answers with what it has.

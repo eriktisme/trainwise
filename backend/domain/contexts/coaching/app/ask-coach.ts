@@ -1,3 +1,4 @@
+import type { Middleware } from '@anthropic-ai/sdk'
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
 import { ToolError } from '@anthropic-ai/sdk/lib/tools/ToolError'
 import type {
@@ -23,6 +24,7 @@ import {
   crossesAlert,
   isCoachModel,
   monthStartOf,
+  mostOf,
   resumesOn,
   SPEND_CAP,
   UnpricedModel,
@@ -162,6 +164,12 @@ export const askCoach = async (
     stop.abort()
     return new Error('The turn ran past its deadline.')
   })
+  // Held before each call is sent, until it ends, so a call the runtime cancels mid-way still counts; written mid-stream instead, the write hung in workerd.
+  const holding: Middleware = async (request, next) => {
+    const sent = typeof request.body === 'string' ? request.body.length : 0
+    await ports.turns.hold(ask.id, mostOf(MAX_TOKENS, sent))
+    return next(request)
+  }
   const work = async () => {
     if (spent >= SPEND_CAP) outcome = 'over cap'
     else {
@@ -176,35 +184,37 @@ export const askCoach = async (
       const tools = ports
         .tools(streaming)
         .map((tool) => recorded(tool, toolCalls, running, streaming, ports))
-      const runner = ports.claude.beta.messages.toolRunner(
-        {
-          model: COACH_MODEL,
-          max_tokens: MAX_TOKENS,
-          max_iterations: MAX_CALLS,
-          stream: true,
-          // The whole Conversation every time, from what TrainWise keeps, rather than one the API holds.
-          thread: false,
-          system: [
-            {
-              type: 'text',
-              text: INSTRUCTIONS,
-              cache_control: { type: 'ephemeral' },
-            },
-          ],
-          cache_control: { type: 'ephemeral' },
-          output_config: { effort: EFFORT.start },
-          // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
-          tools,
-          messages: [...history, ...asked],
-          ...(cleared > 0
-            ? {
-                betas: [CLEARING_BETA],
-                context_management: clearing(history, cleared),
-              }
-            : {}),
-        },
-        { signal: stop.signal }
-      )
+      const runner = ports.claude
+        .withOptions({ middleware: [holding] })
+        .beta.messages.toolRunner(
+          {
+            model: COACH_MODEL,
+            max_tokens: MAX_TOKENS,
+            max_iterations: MAX_CALLS,
+            stream: true,
+            // The whole Conversation every time, from what TrainWise keeps, rather than one the API holds.
+            thread: false,
+            system: [
+              {
+                type: 'text',
+                text: INSTRUCTIONS,
+                cache_control: { type: 'ephemeral' },
+              },
+            ],
+            cache_control: { type: 'ephemeral' },
+            output_config: { effort: EFFORT.start },
+            // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
+            tools,
+            messages: [...history, ...asked],
+            ...(cleared > 0
+              ? {
+                  betas: [CLEARING_BETA],
+                  context_management: clearing(history, cleared),
+                }
+              : {}),
+          },
+          { signal: stop.signal }
+        )
       let unanswered = false
       let calls = 0
       // The last text written before a tool call, the answer only when the last call writes none.
@@ -323,19 +333,23 @@ export const askCoach = async (
         Promise.allSettled(running),
         new Promise((resolve) => setTimeout(resolve, TOOLS_SETTLE_MS)),
       ])
-    // Anthropic bills what a call used before it broke off.
+    // Anthropic bills what a call used before it broke off, and nothing for one that never started.
     const seen = open?.currentMessage
-    if (broke && seen !== undefined)
-      await count({
-        model: seen.model,
-        usage: {
-          ...seen.usage,
-          output_tokens: Math.max(
-            seen.usage.output_tokens,
-            Math.ceil(streamed / CHARS_PER_TOKEN)
-          ),
-        },
-      }).catch(ports.failed)
+    if (broke && open !== undefined)
+      await (
+        seen === undefined
+          ? ports.turns.spend(ask.id, 0)
+          : count({
+              model: seen.model,
+              usage: {
+                ...seen.usage,
+                output_tokens: Math.max(
+                  seen.usage.output_tokens,
+                  Math.ceil(streamed / CHARS_PER_TOKEN)
+                ),
+              },
+            })
+      ).catch(ports.failed)
     // A request whose turn another took over, after it seemed to have died, leaves it to that one.
     await ports.turns.finish(run, {
       answer,
