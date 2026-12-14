@@ -2,7 +2,8 @@
 
 The API the TrainWise app talks to, and the database behind it.
 
-The API is a Hono app on Cloudflare Workers, so a request is answered close to the person who sent it.
+The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request.
+A request makes one trip to that region, while the dozens of queries it awaits in turn stay inside it.
 Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database so a Worker does not pay for a new one on every request.
 Work that should not hold up a request, or must survive a failure part-way, runs beside it in the `jobs` Worker, as [Background work](#background-work) describes.
 Alchemy deploys all of it from `alchemy.run.ts`.
