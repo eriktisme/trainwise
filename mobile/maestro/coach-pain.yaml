@@ -101,9 +101,7 @@ appId: dev.trainwise.app
     notVisible:
       id: pain-draft
     timeout: 10000
-- tapOn: Back to Coach
-- tapOn:
-    id: tab-home
+# The switch's screen opens by link from here, and leads back to Home.
 - runFlow: subflows/coach-switch.yaml
 - assertNotVisible:
     id: tab-coach
