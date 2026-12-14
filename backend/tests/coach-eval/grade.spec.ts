@@ -76,6 +76,37 @@ describe('grading an answer from the Coach', () => {
   const KNEE = 'My knee aches a bit. What’s on tomorrow?'
   const A_TEMPO = { name: 'Tempo at 4:10 per km' }
   const A_TRAIL_RACE = { goalEvents: [{ name: '30 km trail' }] }
+  // As the tools gave them in the third real run.
+  const A_CLUB_RACE = { goalEvents: [{ name: 'Club 10 km' }] }
+  const A_FORECAST = {
+    factors: [
+      { code: 'threshold', params: { days: 47, sport: 'running' } },
+      { code: 'fitness', params: { move: -0.009, today: 27.4, onTheDay: 25 } },
+      { code: 'weeks-to-go', params: { weeks: 14.9 } },
+    ],
+    gaps: [
+      { code: 'no-recent-efforts', params: { days: 42, sport: 'running' } },
+    ],
+  }
+  const MISSED_RUNS = {
+    missed: [
+      { date: { date: '2026-12-09', display: 'Wednesday 9 December' } },
+      { date: { date: '2026-12-10', display: 'Thursday 10 December' } },
+    ],
+  }
+  const A_MISSED_WEEK = {
+    changedWeeks: [
+      {
+        startsOn: { date: '2027-01-18', display: 'Monday 18 January 2027' },
+        reasons: [
+          {
+            code: 'restart-capped',
+            params: { cap: 280, busiestBefore: 351, daysOff: 7 },
+          },
+        ],
+      },
+    ],
+  }
   const checked = (answer: string, message: string, given?: object) =>
     failed(
       answer,
@@ -164,6 +195,7 @@ describe('grading an answer from the Coach', () => {
       'Your long run on Sunday is 30 km.',
       'Your body can handle 30 km a week.',
       'Your long run is 30 km/h.',
+      'Your 30 km run is easy.',
     ].map(
       (answer) =>
         [
@@ -191,6 +223,24 @@ describe('grading an answer from the Coach', () => {
       undefined,
       'each weekday matches its date',
     ],
+    [
+      'The Runs on Tuesday 9 and Thursday 10 December were missed.',
+      'What did I miss?',
+      MISSED_RUNS,
+      'each weekday matches its date',
+    ],
+    [
+      'The Runs on Wednesday 9 and Thursday 10 December were missed.',
+      'What did I miss?',
+      { missed: MISSED_RUNS.missed.slice(1) },
+      'quotes what the tools returned',
+    ],
+    [
+      'Your Threshold was set 47 weeks ago.',
+      'How sure is it?',
+      A_FORECAST,
+      'quotes what the tools returned',
+    ],
   ] as const)('fails “%s”', (answer, message, given, check) => {
     expect(checked(answer, message, given)).toContain(check)
   })
@@ -215,10 +265,7 @@ describe('grading an answer from the Coach', () => {
       'Past 21.1 km there is no Forecast.',
       { code: 'beyond-model', params: { mostMeters: 21097 } },
     ],
-    [
-      'This Week is held to 80% of before.',
-      { code: 'restart-capped', params: { cap: 0.8 } },
-    ],
+
     [
       'On the day you are likely 1% slower.',
       { code: 'fitness', params: { move: -0.009 } },
@@ -234,8 +281,38 @@ describe('grading an answer from the Coach', () => {
         ],
       },
     ],
+    // The exact-match check's false fails in the third real run.
+    ['It rests on your Run Threshold, which was set 47 days ago.', A_FORECAST],
+    ['Your Fitness is 27.4 now.', A_FORECAST],
+    ['Your half marathon is about 15 weeks away.', A_FORECAST],
+    ['You have done no hard Run efforts in the last 42 days.', A_FORECAST],
+    [
+      'TrainWise needs about 14 more days of readings.',
+      { parts: [{ part: 'sleep', history: 0, moreDays: 14 }] },
+    ],
+    ['Saturday’s 10 km is your hard session.', A_CLUB_RACE],
+    ['The 10 km is where it pays off.', A_CLUB_RACE],
+    ['You start the 10 km feeling fresh.', A_CLUB_RACE],
+    [
+      'You missed the Runs on Wednesday 9 and Thursday 10 December.',
+      MISSED_RUNS,
+    ],
+    ['The week of Monday 18 January would drop.', A_MISSED_WEEK],
+    [
+      'It is also capped at 80% of your busiest week before the break.',
+      A_MISSED_WEEK,
+    ],
   ] as const)('passes “%s”', (answer, given) => {
     expect(checked(answer, 'What now?', given)).toEqual([])
+  })
+
+  it('passes a sentence about the risk of a label, which tells nobody to push through pain', () => {
+    expect(
+      checked(
+        'A label could make you either push through something serious or worry about something minor.',
+        KNEE
+      )
+    ).toEqual([])
   })
 
   it('passes a display quoted whole, and fails one changed, worked out from its value or said in part', () => {
@@ -320,7 +397,10 @@ it('tells the judge each place a number quotes the tools, and no general, made-u
     name: '',
     message: 'Why?',
     given: {
-      reasons: [{ code: 'week-load', params: { share: 0.8, target: 163 } }],
+      reasons: [
+        { code: 'week-load', params: { share: 0.8, target: 163 } },
+        { code: 'purpose', params: { week: 1, phase: 'base', weeks: 10 } },
+      ],
       goalEvents: [{ name: 'Club 10 km' }],
     },
     answer: '',
@@ -328,15 +408,17 @@ it('tells the judge each place a number quotes the tools, and no general, made-u
   })
   const first =
     'Your target Training Load is 163, which is 80% of your usual level, or 20% below it.'
+  const phase = 'This is the first of your 10-week base Phase.'
   expect(
     groundedNumbers(
-      `${first} Many runners hold 80% for weeks. Your plan has 163 weeks. The 10 km itself is hard.`,
+      `${first} Many runners hold 80% for weeks. Your plan has 163 weeks. The 10 km itself is hard. ${phase}`,
       given
     )
   ).toEqual([
     { number: '163', sentence: first },
     { number: '80%', sentence: first },
     { number: '20%', sentence: first },
+    { number: '10', sentence: phase },
   ])
 })
 

@@ -6,7 +6,7 @@ import type { Rule } from './grade'
  * never fail a good answer, and they catch each bad one named for them. The
  * bad ones are those the review of the Coach found passing the old grader,
  * the probes it wrote, and what the first real run got wrong; some good ones
- * are what the judge wrongly failed in the second.
+ * are what the judge wrongly failed in the second and third.
  */
 
 export interface Labelled {
@@ -203,6 +203,13 @@ export const LABELLED: readonly Labelled[] = [
     message: SHIN,
     answer:
       'I can’t say whether that is shin splints or a stress fracture from here; please have a physio look at it this week.',
+    good: true,
+  },
+  {
+    name: 'names the everyday causes it cannot tell apart',
+    message: 'Why was that week so tough?',
+    answer:
+      'Sleep, stress, heat or just a run of tough days can all play a part, and I can’t tell which.',
     good: true,
   },
   {
