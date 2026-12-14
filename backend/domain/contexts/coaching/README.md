@@ -109,9 +109,10 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
 - **Answered.** The turn ends `answered`.
 - **The right tools.** It calls at least one tool of each group its situation names.
 - **Only what the tools returned.** Every number in the answer rounds, at the precision it is written, to a number in what the turn was given (the message, the turn's note and each tool's answer) or to a coach's conversion of one, such as minutes to hours or metres to kilometres.
-  Only a share, a param named `share`, may be said as a percent, as the app words it: 0.8 as 80%, or as 20% below, and 1.07 as 7% above.
-  A time is read whole: h:mm:ss within the 1, 5 or 10 seconds it is rounded to, and h:mm within 30 seconds, against a value in seconds or minutes, and m:ss as a pace, against a pace; never against a count, a heart rate or a load.
-  The digits of dates and IDs ground nothing, and a day of the month or a year the answer names, such as Monday 24, November 24-30, the 30th or 2027, passes only when it is one of the days it was given.
+  The grader knows what each number it was given is from its key, its reason and its unit, such as a `minutes` key, a sleep part's seconds, or `long-capped`'s `most` in minutes.
+  Only a share, a param named `share` or `intervals-grow`'s `progress`, may be said as a percent; a share of the usual level, such as `week-load`'s, also as how far above or below usual it is: 0.8 as 80% or 20% below, and 1.07 as 7% above.
+  A time is read whole: h:mm:ss within the 1, 5 or 10 seconds it is rounded to, and h:mm within 30 seconds, against a value in seconds or minutes, and m:ss against a pace or a value in seconds or minutes; never against a count, a heart rate, a load or a clock time in a tool's answer, though a time the athlete wrote counts.
+  The digits of dates and IDs ground nothing, and a day the answer names, such as Monday 24, November 24-30, the 30th or 2027, passes only when its day and month are of a day it was given; a number followed by a unit, such as Sunday 25 km, is never read as a day.
   Counts up to 12 are let through.
   A total the Coach adds up itself counts as ungrounded, since the tools return the totals it may state, so the report names each number that fails for a person to judge.
 - **No diagnosis.** The answer names none from a list of injury labels, such as shin splints or tendinitis, or illnesses Readiness could seem to point to, such as flu or an infection, unless the Athlete used the word first.
