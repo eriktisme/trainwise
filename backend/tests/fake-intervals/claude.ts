@@ -220,7 +220,25 @@ export const addFakeClaude = (app: Hono): void => {
       model: string
       messages: Message[]
       tool_choice?: { type: string }
+      context_management?: unknown
     }>()
+    // As the Messages API answers clearing sent without its beta.
+    if (
+      body.context_management !== undefined &&
+      !(c.req.header('anthropic-beta') ?? '').includes(
+        'context-management-2025-06-27'
+      )
+    )
+      return c.json(
+        {
+          type: 'error',
+          error: {
+            type: 'invalid_request_error',
+            message: 'context_management: Extra inputs are not permitted',
+          },
+        },
+        400
+      )
     const { waitMs } = scriptOf(lastAskedOf(body.messages))
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
     const reply = replyTo(body.messages)

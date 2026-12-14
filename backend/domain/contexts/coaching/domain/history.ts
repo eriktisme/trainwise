@@ -5,8 +5,9 @@ import type {
 
 /**
  * How many characters of tool answers a Conversation sends uncleared before
- * the older ones are cleared, about 17,000 tokens: a few turns of reading,
- * such as one `workout_options` answer of up to 13,000 characters.
+ * the older ones are cleared, about 15,000 tokens at the 4 characters a token
+ * `spend.ts` estimates with: a few turns of reading, such as one
+ * `workout_options` answer of up to 13,000 characters.
  */
 export const KEPT_TOOL_CHARS = 60_000
 
