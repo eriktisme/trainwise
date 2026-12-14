@@ -30,6 +30,7 @@ import { ChangesNotice } from '@/outbox/changes-notice'
 import { dayOf } from '@/plan/days'
 import { Proposals } from '@/plan/proposal-card'
 import { HomeRaceWeek } from '@/race-week/race-week-view'
+import { HomeInsights } from '@/insights/insights'
 import { HomeReadiness } from '@/readiness/readiness-card'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { ImportNotice } from '@/providers/import-notice'
@@ -119,6 +120,7 @@ export default function Home() {
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />
+            <HomeInsights />
             <HomeQuestion activities={rows} today={today} />
             <HomeReadiness today={today} />
             <TodayPlan plan={plan} today={day} trained={rows} />

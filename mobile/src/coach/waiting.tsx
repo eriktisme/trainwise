@@ -7,6 +7,11 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { useToday } from '@/format/today'
+import {
+  openInsight,
+  useRidingInsights,
+  useStandingInsights,
+} from '@/insights/insights'
 import { useProposalViews } from '@/plan/proposal-card'
 import { useThresholdProposalViews } from '@/thresholds/proposal-card'
 import { ListRow } from '@/ui/list-row'
@@ -36,9 +41,10 @@ interface WaitingItem {
   readonly title: string
   readonly detail: string
   readonly open: () => void
+  readonly testID?: string
 }
 
-/** What waits for the Athlete: Proposals and new Thresholds to answer, and Activities that matched nothing. */
+/** What waits for the Athlete: Proposals and new Thresholds to answer, what TrainWise noticed, and Activities that matched nothing. */
 const useWaitingItems = (): WaitingItem[] => {
   const today = useToday()
   const proposals = useProposalViews().filter(({ answer }) => answer === null)
@@ -46,11 +52,17 @@ const useWaitingItems = (): WaitingItem[] => {
     ({ answer }) => answer === null
   )
   const unmatched = useLiveQuery(readUnmatched, TABLES)
+  const riding = useRidingInsights()
+  const standing = useStandingInsights()
   return [
     ...proposals.map((proposal) => ({
       key: proposal.id,
       title: 'A change to your plan',
-      detail: proposal.gist ?? 'See what changes and why',
+      // An Insight it answers says why first, as it does on the card.
+      detail:
+        riding.get(proposal.id)?.title ??
+        proposal.gist ??
+        'See what changes and why',
       open: () => router.push(`/proposal/${proposal.id}?from=Coach`),
     })),
     ...thresholds.map((proposal) => ({
@@ -58,6 +70,13 @@ const useWaitingItems = (): WaitingItem[] => {
       title: proposal.title,
       detail: `${proposal.was} → ${proposal.now}`,
       open: () => router.push(`/threshold-proposal/${proposal.id}`),
+    })),
+    ...standing.map((insight) => ({
+      key: insight.id,
+      title: insight.title,
+      detail: `Noticed · ${insight.short}`,
+      open: () => openInsight(insight.id),
+      testID: 'insight-row',
     })),
     ...unmatched.map((activity) => ({
       key: activity.id,
@@ -79,6 +98,7 @@ export function WaitingForYou() {
         {items.map((item, at) => (
           <ListRow
             key={item.key}
+            testID={item.testID}
             title={item.title}
             detail={item.detail}
             onPress={item.open}

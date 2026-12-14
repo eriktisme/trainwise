@@ -1,0 +1,71 @@
+# An Athlete whose last three rides beat their threshold power finds what TrainWise noticed on the new Threshold's card, opens it, and dismisses it.
+# Insights show only where the Coach does, so the flow turns the Coach tab on first.
+# A dismissed Insight stays dismissed, so a second run needs `pnpm env:reset backend` first.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow: subflows/coach-switch.yaml
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-insight-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '74'
+      MOVING: '3600'
+      WATTS: '246'
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-insight-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '50'
+      MOVING: '3600'
+      WATTS: '246'
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-insight-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '26'
+      MOVING: '3600'
+      WATTS: '246'
+# The Insight comes with the Threshold Proposal it suggests, in the same Update.
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        id: insight-band
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- assertVisible: Your threshold power may have moved
+- takeScreenshot: insight-band-${THEME || 'default'}
+- tapOn:
+    id: insight-band
+- extendedWaitUntil:
+    visible:
+      id: insight-sheet
+    timeout: 10000
+- assertVisible:
+    id: insight-open
+- takeScreenshot: insight-sheet-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: insight-dismiss
+    centerElement: true
+- tapOn:
+    id: insight-dismiss
+- extendedWaitUntil:
+    notVisible:
+      id: insight-sheet
+    timeout: 10000
+# Dismissed, the Threshold Proposal still waits, without the band.
+- assertVisible:
+    id: threshold-proposal
+- assertNotVisible:
+    id: insight-band

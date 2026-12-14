@@ -458,6 +458,24 @@ Every Update's last page carries every Forecast, `forecasts`, and the phone repl
 
 `maestro/forecast.yaml` walks it signed in as `rising`, and `maestro/goal-events.yaml` opens a new Goal Event's, which has none yet.
 
+## Insights
+
+An Insight is something TrainWise noticed that the Athlete should know before they ask, as [`GLOSSARY.md`](../GLOSSARY.md) names it; the server raises each one as the [coaching README](../backend/domain/contexts/coaching/README.md) describes.
+They show as part of what waits for the Athlete, option B of the [Insights canvas](https://claude.ai/artifact/Pk9YtF16qJj5sEyNQu7VPt), and only where the Coach tab shows, since asking the Coach about one is half of what it offers.
+
+- **Riding on a Proposal.** One that suggests a Proposal or Threshold Proposal still waiting shows as a "TrainWise noticed" band at the top of that card, and in the Coach tab's Waiting for you as the Proposal's detail.
+- **Standing alone.** Every other one is a row of its own in Waiting for you, and Home gains one row, "TrainWise noticed something" or "TrainWise noticed N things", that opens the Coach tab.
+- **The sheet**, `src/app/(app)/insight/[id].tsx`, says what was noticed, the numbers behind it and where it was noticed from, then one next step: opening what it suggests, or asking the Coach about it.
+  Offline or while the Coach is paused, asking is held back with a line saying when it can answer.
+  Once what it suggested is answered, it says so instead of linking to it; a suggestion of a kind this build cannot open shows without a link.
+- **Dismiss**, at the end of the sheet, sends `dismissInsight`, which takes it off this phone at once and off every other phone at its next Update; it stays dismissed, also when it reopens.
+- **The words** come from `src/insights/view.ts`, by reason code; one with a code or numbers this build has no words for is left out.
+- **Notifications.** Each Insight notifies once, opening its sheet, unless the Insights switch in Coach Settings is off; one riding on a Proposal shares that Proposal's Notification, which says the Insight's title, and never notifies of its own.
+
+Every Update's last page carries every open Insight, `insights`, and the phone replaces `insights` with them; a page without the field leaves them alone.
+
+`maestro/insights.yaml` raises a new threshold power with three strong rides, opens the band on its card and dismisses the Insight.
+
 ## The Season Plan
 
 The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek on the design canvas, and is where they approve a Draft.

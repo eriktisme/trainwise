@@ -69,6 +69,7 @@ import { SPORT_FILLS, sportLabel } from '@/ui/sport'
 import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
+import { insightView } from '@/insights/view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
 import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
@@ -626,6 +627,26 @@ const easyRun = {
 }
 
 // A Proposal of each kind the Training Engine drafts: a Missed Workout, pain, a Workout Option, and an easier day for Readiness.
+// Fatigue rising, as an Insight riding on the first sample Proposal.
+const SAMPLE_INSIGHT = insightView(
+  {
+    id: 'gallery-insight',
+    kind: 'fatigue-rising',
+    reason: {
+      code: 'fatigue-rose-weekly',
+      params: { weeks: 4, from: 41, to: 58, through: '2026-12-06' },
+    },
+    suggests: null,
+    raisedOn: '2026-12-08',
+  },
+  {
+    proposals: new Set(),
+    thresholdProposals: new Set(),
+    goalEventName: () => undefined,
+    today: new Date(2026, 11, 9),
+  }
+)
+
 const SAMPLE_PROPOSALS: readonly ProposalView[] = [
   sampleProposal(
     'sample-missed',
@@ -1189,10 +1210,11 @@ export default function Gallery() {
           </Section>
 
           <Section title="A change to your plan">
-            {SAMPLE_PROPOSALS.map((proposal) => (
+            {SAMPLE_PROPOSALS.map((proposal, index) => (
               <ProposalCard
                 key={proposal.id}
                 proposal={proposal}
+                noticed={index === 0 ? SAMPLE_INSIGHT : undefined}
                 onOpen={nothing}
                 onApprove={nothing}
                 onDecline={nothing}
