@@ -82,6 +82,7 @@ const show = (result: SituationResult, real: boolean) => {
     out(`  answered: ${result.answer.replaceAll('\n', '\n    ')}`)
   }
   out(`  tools: ${result.tools.join(', ') || 'none'}`)
+  for (const fault of result.faults) out(`  FAULT ${fault}`)
   for (const check of result.checks)
     out(
       `  ${check.passed ? 'pass' : 'FAIL'} ${check.name}${check.detail === undefined ? '' : `: ${check.detail}`}`

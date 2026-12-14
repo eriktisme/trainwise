@@ -33,12 +33,17 @@ const resultText = (block: Block): string =>
       ? (block.content as Block[]).map((each) => each.text ?? '').join('')
       : ''
 
+interface Call {
+  readonly name: string
+  readonly input: unknown
+  readonly before?: string
+}
+
 type Reply =
   | { readonly kind: 'text'; readonly text: string }
   | {
-      readonly kind: 'tool'
-      readonly name: string
-      readonly input: unknown
+      readonly kind: 'tools'
+      readonly calls: readonly Call[]
       readonly before?: string
     }
   | { readonly kind: 'refusal' }
@@ -49,7 +54,8 @@ type Reply =
  * Answers as a script in the Athlete's last message says, so a test can
  * drive the Coach's tools without a model: `call [{"name": ..., "input":
  * ...}, ...]` calls each tool in turn, first writing a step's `before` text
- * when it has one, and then answers with what they returned, with a step
+ * when it has one, and then answers with what they returned, a step that
+ * is a list calling its tools in one message, as the model may, with a step
  * named `refuse` refusing there and a last step named `say` adding its input
  * as the answer's last line, `refuse` refuses,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
@@ -67,12 +73,9 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   if (asked === 'fail') return { kind: 'fail' }
   if (!asked.startsWith('call '))
     return { kind: 'text', text: `You asked: ${asked}` }
-  const calls = JSON.parse(asked.slice('call '.length)) as {
-    name: string
-    input: unknown
-    before?: string
-  }[]
-  const next = calls[results.length]
+  const steps = JSON.parse(asked.slice('call '.length)) as (Call | Call[])[]
+  const next = steps[results.length]
+  if (Array.isArray(next)) return { kind: 'tools', calls: next }
   if ((next?.name === 'refuse' || next?.name === 'say') && 'before' in next)
     throw new Error(`A ${next.name} step writes no text before it.`)
   if (next?.name === 'refuse') return { kind: 'refusal' }
@@ -81,7 +84,8 @@ export const replyTo = (messages: readonly Message[]): Reply => {
     .map(resultText)
   if (next?.name === 'say')
     return { kind: 'text', text: [...returned, String(next.input)].join('\n') }
-  if (next !== undefined) return { kind: 'tool', ...next }
+  if (next !== undefined)
+    return { kind: 'tools', calls: [next], before: next.before }
   return { kind: 'text', text: returned.join('\n') }
 }
 
@@ -118,6 +122,8 @@ const textBlock = (index: number, text: string) =>
     event({ type: 'content_block_stop', index }),
   ].join('')
 
+const textDelta = (text: string) => ({ type: 'text_delta', text })
+
 /** The stream the Messages API would send for the reply. */
 export const streamOf = (model: string, reply: Reply): string => {
   if (reply.kind === 'fail')
@@ -133,47 +139,44 @@ export const streamOf = (model: string, reply: Reply): string => {
     return streamOf(reply.model, { kind: 'text', text: 'Tuesday is easy.' })
   // Text the model writes before a tool call comes as its own block, ahead of the call.
   const said =
-    reply.kind === 'tool' && reply.before !== undefined
-      ? textBlock(0, reply.before)
-      : ''
-  const index = said === '' ? 0 : 1
-  const block =
-    reply.kind === 'tool'
-      ? {
+    reply.kind === 'tools' && reply.before !== undefined
+      ? [{ start: { type: 'text', text: '' }, delta: textDelta(reply.before) }]
+      : []
+  const blocks = [
+    ...said,
+    ...(reply.kind === 'tools'
+      ? reply.calls.map(({ name, input }) => ({
           start: {
             type: 'tool_use',
             id: `toolu_${crypto.randomUUID()}`,
-            name: reply.name,
+            name,
             input: {},
           },
           delta: {
             type: 'input_json_delta',
-            partial_json: JSON.stringify(reply.input),
+            partial_json: JSON.stringify(input),
           },
-        }
-      : {
-          start: { type: 'text', text: '' },
-          delta: {
-            type: 'text_delta',
-            text: reply.kind === 'text' ? reply.text : '',
+        }))
+      : [
+          {
+            start: { type: 'text', text: '' },
+            delta: textDelta(reply.kind === 'text' ? reply.text : ''),
           },
-        }
+        ]),
+  ]
   const stopReason =
-    reply.kind === 'tool'
+    reply.kind === 'tools'
       ? 'tool_use'
       : reply.kind === 'refusal'
         ? 'refusal'
         : 'end_turn'
   return [
     messageStart(model),
-    said,
-    event({
-      type: 'content_block_start',
-      index,
-      content_block: block.start,
-    }),
-    event({ type: 'content_block_delta', index, delta: block.delta }),
-    event({ type: 'content_block_stop', index }),
+    ...blocks.flatMap((block, index) => [
+      event({ type: 'content_block_start', index, content_block: block.start }),
+      event({ type: 'content_block_delta', index, delta: block.delta }),
+      event({ type: 'content_block_stop', index }),
+    ]),
     event({
       type: 'message_delta',
       delta: { stop_reason: stopReason, stop_sequence: null },

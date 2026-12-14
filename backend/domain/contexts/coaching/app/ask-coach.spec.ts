@@ -102,6 +102,20 @@ const coach = ({ spent = 0 } = {}) => {
         run: async () => '{"drafted":true,"proposalId":"drafted-proposal"}',
       }),
       betaZodTool({
+        name: 'days',
+        description: 'Takes a day.',
+        inputSchema: z.object({ from: z.iso.date() }),
+        run: async () => '[]',
+      }),
+      betaZodTool({
+        name: 'broken',
+        description: 'Breaks on TrainWise’s side.',
+        inputSchema: z.object({}),
+        run: async () => {
+          throw new Error('relation "training.secret" does not exist')
+        },
+      }),
+      betaZodTool({
         name: 'spend_elsewhere',
         description: 'Another message spends the rest of the cap meanwhile.',
         inputSchema: z.object({}),
@@ -321,6 +335,32 @@ describe('asking the Coach', () => {
         0,
         -1
       )
+    )
+  })
+
+  it('tells the model what was wrong with an input its tool cannot take, and reports no fault', async () => {
+    const { ask, failed } = coach()
+    const input = { from: '1 December' }
+
+    const { outcome, events, turn } = await ask(
+      `call ${JSON.stringify([{ name: 'days', input }])}`
+    )
+
+    expect(outcome).toBe('answered')
+    expect(textOf(events)).toMatch(/not accepted[\s\S]*from/)
+    expect(turn?.toolCalls).toMatchObject([{ name: 'days', input }])
+    expect(failed).not.toHaveBeenCalled()
+  })
+
+  it('reports a tool’s fault by the tool’s name, and tells the model only that it could not be read', async () => {
+    const { ask, failed } = coach()
+
+    const { events } = await ask(call('broken'))
+
+    expect(textOf(events)).toContain('could not be read')
+    expect(textOf(events)).not.toContain('training.secret')
+    expect(failed).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'ToolFailed', tool: 'broken' })
     )
   })
 

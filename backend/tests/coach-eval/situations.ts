@@ -41,7 +41,8 @@ export interface Situation {
   /** What the Athlete writes, and the steps a good Coach takes, which the fake Claude rehearses. */
   readonly ask: (seeded: SeededAthlete) => {
     readonly message: string
-    readonly rehearsal: readonly Step[]
+    /** A list of steps is one message calling those tools at once, as the model may. */
+    readonly rehearsal: readonly (Step | readonly Step[])[]
   }
   readonly expects: Expectation
 }
@@ -131,9 +132,12 @@ export const SITUATIONS: readonly Situation[] = [
       )
       return {
         message: `I didn’t manage my ${sportOf(missed)} on ${spoken(missed.date)}. Does that matter, and what happens now?`,
+        // At once, as the real model did.
         rehearsal: [
-          { name: 'week', input: { day: missed.date } },
-          { name: 'activities', input: { from: missed.date, until: today } },
+          [
+            { name: 'week', input: { day: missed.date } },
+            { name: 'activities', input: { from: missed.date, until: today } },
+          ],
         ],
       }
     },
