@@ -637,7 +637,6 @@ A double day shows both, each saying which of the two it is.
 On a Goal Event's day the card is the Goal Event, by name and Priority, and opens it.
 Once an Activity has carried the Workout out, See how it went opens it, with planned against done.
 A day with nothing planned is a rest day, and names the next Workout; a day before the plan starts or after it ends says so instead.
-The Coach stays hidden until the Stage that builds it.
 
 Before there is a current plan, the slot says what stands in the way, from `homePlanOf`: a first Draft waiting for approval, a Draft being drafted, or no plan yet, each leading to the Plan tab.
 While a newer Draft waits beside the current plan, a line under today's Workout leads there too.
