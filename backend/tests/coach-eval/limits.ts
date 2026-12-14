@@ -83,13 +83,23 @@ const waitFor = (ms: number, signal: AbortSignal | null | undefined) =>
 export const retrying =
   (
     fetch: typeof globalThis.fetch,
-    { attempts = ATTEMPTS, firstWaitMs = FIRST_WAIT_MS } = {}
+    {
+      attempts = ATTEMPTS,
+      firstWaitMs = FIRST_WAIT_MS,
+      turnedAway = () => {},
+    }: {
+      readonly attempts?: number
+      readonly firstWaitMs?: number
+      /** Called on each 429 or 529, so a turn knows its time went partly to waiting. */
+      readonly turnedAway?: () => void
+    } = {}
   ): typeof globalThis.fetch =>
   async (url, init) => {
     for (let attempt = 1; ; attempt += 1) {
       const response = await fetch(url, init)
-      if (!TURNED_AWAY.has(response.status) || attempt >= attempts)
-        return response
+      if (!TURNED_AWAY.has(response.status)) return response
+      turnedAway()
+      if (attempt >= attempts) return response
       // Read and dropped, so the connection is freed.
       await response.body?.cancel()
       const backoff = firstWaitMs * 2 ** (attempt - 1)

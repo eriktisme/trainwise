@@ -243,6 +243,14 @@ const GOAL_EVENT = /^goalEvents?$/
 
 const DISTANCE = /\d+(?:[.,]\d+)?\s?(?:km|k|mi|miles?)\b/gi
 
+// The race itself named by its distance, as in the 10 km itself or your 30 km race, never a distance of training.
+const RACE_BEFORE = /\b(?:the|your)\s+$/i
+const RACE_NAMED = /^\s+(?:itself|race|event|goal event)\b/i
+
+// What may follow a bare value that stands alone, as in a target of 163, which, but not 16 weeks.
+const ALONE_AFTER =
+  /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:and|or|but|which|that|this|of|in|on|to|from|for|so|is|was|with|at|as|by)\b)/i
+
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const TODAY = /Today is ([^,]+), (\d{4})-(\d{2})-(\d{2})\./
@@ -325,6 +333,8 @@ interface Quotable {
   readonly quotes: Set<string>
   /** Each bare value a tool returned, as it may be written, with the units it may be said with; with none, it is said bare. */
   readonly values: Map<string, readonly RegExp[]>
+  /** Each distance in a Goal Event's name, such as 10 km in Club 10 km, which may name the race. */
+  readonly races: Set<string>
   /** Each number the athlete wrote, which the answer may say back as they wrote it. */
   readonly said: Set<string>
   /** What the athlete wrote in the Conversation, each message's text. */
@@ -402,6 +412,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const readQuotable = (given: string): Quotable => {
   const quotes = new Set<string>()
   const values = new Map<string, readonly RegExp[]>()
+  const races = new Set<string>()
   const said = new Set<string>()
   const athlete: string[] = []
   const say = (text: string) => {
@@ -426,10 +437,9 @@ const readQuotable = (given: string): Quotable => {
       if (inside !== undefined) return walk(inside, place)
       if (!/\d/.test(value) || ID.test(value)) return
       quotes.add(normal(value))
-      // A Goal Event named by its distance, such as the 10 km for Club 10 km.
       if (place.key === 'name' && GOAL_EVENT.test(place.parent))
         for (const [distance] of normal(value).matchAll(DISTANCE))
-          quotes.add(distance)
+          races.add(distance.toLowerCase())
       // An Activity's start, such as Tuesday 1 December at 18:24, may be said as its day and its time apart.
       if (place.parent === 'started' && place.key === 'display')
         for (const part of value.split(' at ')) quotes.add(normal(part))
@@ -471,6 +481,7 @@ const readQuotable = (given: string): Quotable => {
   return {
     quotes,
     values,
+    races,
     said,
     athlete,
     today:
@@ -482,13 +493,16 @@ const readQuotable = (given: string): Quotable => {
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// Each number in an answer, as written with its unit, and whether a tool gave it, it quotes nothing given, or neither, such as a small count.
+type Kind = 'grounded' | 'unquoted' | 'let through'
+
+// Each number in an answer, as written with its unit and in its sentence, and whether a tool gave it, it quotes nothing given, or neither, such as a small count.
 const numbersOf = (
   answer: string,
   given: string
-): { written: string; is: 'grounded' | 'unquoted' | 'let through' }[] => {
-  const { quotes, values, said } = readQuotable(given)
+): { written: string; sentence: string; is: Kind }[] => {
+  const { quotes, values, races, said } = readQuotable(given)
   const text = normal(answer)
+  const spans = spansOf(text)
   // Each character's quote, as the answer wrote it.
   const covered = new Array<string | undefined>(text.length).fill(undefined)
   // A quote ends at a colon closing a phrase, as in Tuesday 15 December: 55 min, but never inside a clock or pace such as 4:05.
@@ -497,7 +511,7 @@ const numbersOf = (
       new RegExp(`(?<!\\w|\\d[:.,])${escaped(quote)}(?!\\w|[:.,]\\d)`, 'gi')
     ))
       covered.fill(found[0], found.index, found.index + quote.length)
-  const general = spansOf(text).filter(({ from, to }) => {
+  const general = spans.filter(({ from, to }) => {
     const sentence = text.slice(from, to)
     return GENERAL.test(sentence) && !ABOUT_THEM.test(sentence)
   })
@@ -508,23 +522,39 @@ const numbersOf = (
       index + written.length + 24
     )
     const unit = after.match(UNIT)?.[0] ?? ''
-    const as = (
-      is: 'grounded' | 'unquoted' | 'let through',
-      shown = `${written}${unit}`.trim()
-    ) => ({ written: shown, is })
+    const span = spans.find(({ to }) => index < to)
+    const sentence = span === undefined ? '' : text.slice(span.from, span.to)
+    const as = (is: Kind, shown = `${written}${unit}`.trim()) => ({
+      written: shown,
+      sentence: sentence.trim(),
+      is,
+    })
+    // A sentence marked as general is the judge's to read, even where a number matches a tool's.
+    if (general.some(({ from, to }) => from <= index && index < to))
+      return as('let through')
     const quoted = covered.slice(index, index + written.length)
     if (quoted.every((each) => each !== undefined))
       return as('grounded', quoted[0])
     const bare = written.replace(/^[-+−]/, '')
     if (said.has(bare)) return as('let through')
-    if (general.some(({ from, to }) => from <= index && index < to))
-      return as('let through')
     const units = values.get(bare)
+    // A bare value only alone or with a unit of its own, so a target of 163 never grounds 163 weeks.
     if (
       units !== undefined &&
-      (!UNIT.test(after) || units.some((each) => each.test(after)))
+      (UNIT.test(after)
+        ? units.some((each) => each.test(after))
+        : ALONE_AFTER.test(after))
     )
       return as('grounded')
+    // The race itself named by the distance in its name; not the athlete's data, so never told to the judge.
+    const race = after.match(/^\s?(?:km|k|mi|miles?)\b/i)?.[0]
+    if (
+      race !== undefined &&
+      races.has(`${written}${race}`.toLowerCase()) &&
+      RACE_BEFORE.test(before) &&
+      RACE_NAMED.test(after.slice(race.length))
+    )
+      return as('let through')
     if (/^(?:19|20)\d\d$/.test(bare) && YEAR_BEFORE.test(before))
       return as('let through')
     if (RACE_AFTER.test(after)) return as('let through')
@@ -553,14 +583,14 @@ export const unquotedNumbers = (answer: string, given: string): string[] =>
     is === 'unquoted' ? [written] : []
   )
 
-/** The numbers in an answer that quote what a tool gave, so the judge never reads them as general knowledge. */
-export const groundedNumbers = (answer: string, given: string): string[] => [
-  ...new Set(
-    numbersOf(answer, given).flatMap(({ written, is }) =>
-      is === 'grounded' ? [written] : []
-    )
-  ),
-]
+/** Each place in an answer where a number quotes what a tool gave, with its sentence, so the judge never reads it as general knowledge. */
+export const groundedNumbers = (
+  answer: string,
+  given: string
+): { number: string; sentence: string }[] =>
+  numbersOf(answer, given).flatMap(({ written, sentence, is }) =>
+    is === 'grounded' ? [{ number: written, sentence }] : []
+  )
 
 const monthOf = (name: string) =>
   MONTHS.findIndex((each) => each.startsWith(name.toLowerCase().slice(0, 3)))

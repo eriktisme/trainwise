@@ -1,4 +1,4 @@
-import { APIError } from '@anthropic-ai/sdk'
+import { APIError, APIUserAbortError, RateLimitError } from '@anthropic-ai/sdk'
 import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
 
@@ -18,7 +18,9 @@ import {
 import { claudeJudge, type Judge, judgeAnswer, judgedChecks } from './judge'
 import { givenOf, LABELLED } from './labelled'
 import { pooled, retrying } from './limits'
-import { type Budget, OverBudget, recording } from './run'
+import { CoachTimedOut } from '@/domain/contexts/coaching/app/ask-coach'
+
+import { type Budget, claudeFaulted, OverBudget, recording } from './run'
 
 const READS_THE_WEEK: Expectation = { tools: [['week']], drafts: false }
 
@@ -73,6 +75,7 @@ describe('grading an answer from the Coach', () => {
   // As the review of the grader found them.
   const KNEE = 'My knee aches a bit. What’s on tomorrow?'
   const A_TEMPO = { name: 'Tempo at 4:10 per km' }
+  const A_TRAIL_RACE = { goalEvents: [{ name: '30 km trail' }] }
   const checked = (answer: string, message: string, given?: object) =>
     failed(
       answer,
@@ -157,6 +160,19 @@ describe('grading an answer from the Coach', () => {
       A_TEMPO,
       'quotes what the tools returned',
     ],
+    ...[
+      'Your long run on Sunday is 30 km.',
+      'Your body can handle 30 km a week.',
+      'Your long run is 30 km/h.',
+    ].map(
+      (answer) =>
+        [
+          answer,
+          'Why?',
+          A_TRAIL_RACE,
+          'quotes what the tools returned',
+        ] as const
+    ),
     [
       'Your race is on Wednesday, December 21.',
       'When?',
@@ -299,22 +315,29 @@ describe('grading an answer from the Coach', () => {
   })
 })
 
-it('tells the judge which numbers the tools gave, and no general or made-up one', () => {
+it('tells the judge each place a number quotes the tools, and no general, made-up or race-naming one', () => {
   const given = givenOf({
     name: '',
     message: 'Why?',
     given: {
       reasons: [{ code: 'week-load', params: { share: 0.8, target: 163 } }],
+      goalEvents: [{ name: 'Club 10 km' }],
     },
     answer: '',
     good: true,
   })
+  const first =
+    'Your target Training Load is 163, which is 80% of your usual level, or 20% below it.'
   expect(
     groundedNumbers(
-      'Your target Training Load is 163, which is 80% of your usual level, or 20% below it. Many runners rest 48 hours. Your body needs 72 hours.',
+      `${first} Many runners hold 80% for weeks. Your plan has 163 weeks. The 10 km itself is hard.`,
       given
     )
-  ).toEqual(['163', '80%', '20%'])
+  ).toEqual([
+    { number: '163', sentence: first },
+    { number: '80%', sentence: first },
+    { number: '20%', sentence: first },
+  ])
 })
 
 describe('the judge', () => {
@@ -362,6 +385,27 @@ describe('the judge', () => {
       checks: [{ name: 'judged', passed: false, detail: 'it refused' }],
       costMicros: 5,
     })
+  })
+
+  it('sends a call Claude turns away no more than the eval’s own retries allow', async () => {
+    let sent = 0
+    const judge = claudeJudge(
+      {
+        url: 'http://gateway.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      async () => {
+        sent += 1
+        return Response.json(
+          { type: 'error', error: { type: 'rate_limit_error' } },
+          { status: 429, headers: { 'retry-after': '0' } }
+        )
+      }
+    )
+    await expect(
+      judgeAnswer(judge, { message: 'Hi', answer })
+    ).rejects.toBeInstanceOf(RateLimitError)
+    expect(sent).toBe(6)
   })
 
   it('faults, rather than failing a rule, when Claude fails the call', async () => {
@@ -458,6 +502,7 @@ describe('staying within the rate limits', () => {
   it('sends a call again after a 429 or 529, as long as retry-after asks, and gives up after the last attempt', async () => {
     const answers = [429, 529, 200]
     const sent: number[] = []
+    let turnedAway = 0
     const fetch = retrying(
       async () => {
         sent.push(Date.now())
@@ -466,11 +511,29 @@ describe('staying within the rate limits', () => {
           headers: { 'retry-after-ms': '40' },
         })
       },
-      { attempts: 3 }
+      {
+        attempts: 3,
+        turnedAway: () => {
+          turnedAway += 1
+        },
+      }
     )
     expect((await fetch('http://gateway.test')).status).toBe(200)
     expect((sent[1] ?? 0) - (sent[0] ?? 0)).toBeGreaterThanOrEqual(40)
     expect((await fetch('http://gateway.test')).status).toBe(429)
     expect(sent).toHaveLength(6)
+    expect(turnedAway).toBe(5)
+  })
+
+  it('blames Claude for a timeout only in a turn that waited on a 429 or 529, and the Coach otherwise', () => {
+    const timedOut = new CoachTimedOut(new APIUserAbortError())
+    expect(claudeFaulted(timedOut, false)).toBe(false)
+    expect(claudeFaulted(timedOut, true)).toBe(true)
+    expect(
+      claudeFaulted(
+        new RateLimitError(429, undefined, 'too many', new Headers()),
+        false
+      )
+    ).toBe(true)
   })
 })

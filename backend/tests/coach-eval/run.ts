@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import { APIError } from '@anthropic-ai/sdk'
+import { APIError, APIUserAbortError } from '@anthropic-ai/sdk'
 import type { CoachOutcome } from '@repo/contracts'
 import { Hono } from 'hono'
 import { v7 as uuidv7 } from 'uuid'
@@ -14,6 +14,7 @@ import {
 } from '@/domain/contexts/coaching'
 import {
   CALL_TIMEOUT_MS,
+  CoachTimedOut,
   TURN_DEADLINE_MS,
 } from '@/domain/contexts/coaching/app/ask-coach'
 import { MAX_CALLS } from '@/domain/contexts/coaching/domain/instructions'
@@ -670,10 +671,24 @@ const overBudget = (error: unknown): boolean =>
   error instanceof OverBudget ||
   (error instanceof Error && error.cause instanceof OverBudget)
 
-// Claude, or the way to it, failed the call, such as a rate limit retries did not outlast: not the Coach's doing.
-const claudeFaulted = (error: unknown): boolean =>
-  error instanceof APIError ||
-  (error instanceof Error && claudeFaulted(error.cause))
+const inChain = (error: unknown, is: (each: unknown) => boolean): boolean =>
+  is(error) || (error instanceof Error && inChain(error.cause, is))
+
+// A call or the turn ran out of time, which the SDK reports as an aborted call.
+const timedOut = (error: unknown) =>
+  inChain(
+    error,
+    (each) => each instanceof CoachTimedOut || each instanceof APIUserAbortError
+  )
+
+/**
+ * Whether Claude, not the Coach, failed the turn: a call it failed, such as
+ * a rate limit the retries did not outlast, or a timeout in a turn that
+ * waited on a 429 or 529. A timeout in a turn that never waited is the
+ * Coach being slow, so it is graded.
+ */
+export const claudeFaulted = (error: unknown, waited: boolean): boolean =>
+  timedOut(error) ? waited : inChain(error, (each) => each instanceof APIError)
 
 // Each error in the chain, so a ToolFailed shows the tool and what broke it.
 const faultOf = (error: unknown): string =>
@@ -702,6 +717,8 @@ interface Sent {
   readonly answer: string
   readonly toolCalls: KeptTurn['tool_calls']
   readonly failures: readonly unknown[]
+  /** Whether Claude turned a call of the turn away as too many or overloaded, so the turn waited. */
+  readonly waited: boolean
   readonly rejected: readonly string[]
   readonly calls: readonly Call[]
   readonly bodies: readonly string[]
@@ -722,14 +739,25 @@ const sendTurn = async (
   const reading: Promise<void>[] = []
   const failures: unknown[] = []
   const rejected: string[] = []
+  let waited = false
   const id = uuidv7()
   await askCoach(
     asAthlete,
     {
+      // The eval's retries only, so their count is the one that holds; the Coach in production keeps the SDK's.
       claude: claudeClient(
         claude.settings,
-        recording(retrying(claude.fetch), recorded, reading, budget)
-      ),
+        recording(
+          retrying(claude.fetch, {
+            turnedAway: () => {
+              waited = true
+            },
+          }),
+          recorded,
+          reading,
+          budget
+        )
+      ).withOptions({ maxRetries: 0 }),
       nearCap: () => {},
       used: () => {},
       rejected: (tool, paths) => rejected.push(`${tool}: ${paths.join(', ')}`),
@@ -745,6 +773,7 @@ const sendTurn = async (
     answer: turn.answer,
     toolCalls: turn.tool_calls,
     failures,
+    waited,
     rejected,
     calls: recorded.calls,
     bodies: recorded.bodies,
@@ -785,7 +814,9 @@ const answer = async (
         'The run reached its budget before this situation finished.'
       )
     // Graded, it would score as an empty answer the Coach never gave.
-    const faulted = turn.failures.filter(claudeFaulted)
+    const faulted = turn.failures.filter((each) =>
+      claudeFaulted(each, turn.waited)
+    )
     if (faulted.length > 0)
       throw new Error(`Claude faulted: ${faulted.map(faultOf).join('; ')}`)
     const last = turn.bodies.at(-1)

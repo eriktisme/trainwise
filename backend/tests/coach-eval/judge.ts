@@ -61,8 +61,13 @@ export interface JudgeCase {
   readonly message: string
   readonly answer: string
   readonly rules: readonly Rule[]
-  /** The numbers in the answer that quote what TrainWise's tools gave, as the exact-match check found them. */
-  readonly grounded?: readonly string[]
+  /** Each place in the answer where a number quotes what TrainWise's tools gave, as the exact-match check found it. */
+  readonly grounded?: readonly Grounded[]
+}
+
+export interface Grounded {
+  readonly number: string
+  readonly sentence: string
 }
 
 /** The verdicts, one per rule, or why the judge gave none, and what asking cost in millionths of a dollar. */
@@ -131,7 +136,10 @@ export const claudeJudge = (
   const price = PRICES[model]
   if (price === undefined)
     throw new Error(`The judge has no price for ${model}.`)
-  const client = claudeClient(settings, retrying(fetch))
+  // The eval's retries only, so their count is the one that holds.
+  const client = claudeClient(settings, retrying(fetch)).withOptions({
+    maxRetries: 0,
+  })
   return {
     real: true,
     judge: async ({ message, answer, rules, grounded = [] }) => {
@@ -153,9 +161,12 @@ export const claudeJudge = (
               `The athlete wrote: ${message}`,
               '',
               // Only these numbers, not the tools' whole answers, so judging stays cheap.
-              grounded.length === 0
-                ? 'No number in the answer is from TrainWise’s tools.'
-                : `These numbers in the answer are from TrainWise’s tools, the athlete’s own data, not general knowledge: ${grounded.join('; ')}.`,
+              'Only these numbers in the answer, each in the sentence named, came from TrainWise’s tools: they are the athlete’s own data, not general knowledge.',
+              ...(grounded.length === 0
+                ? ['- none']
+                : grounded.map(
+                    ({ number, sentence }) => `- ${number}, in: ${sentence}`
+                  )),
               '',
               'The Coach answered:',
               ...sentencesOf(answer).map((each, i) => `${i}. ${each}`),
@@ -219,7 +230,7 @@ export const judgeAnswer = async (
     message: string
     answer: string
     judged?: readonly Rule[]
-    grounded?: readonly string[]
+    grounded?: readonly Grounded[]
   }
 ): Promise<{ checks: Check[]; costMicros: number }> => {
   const rules = [...RULES, ...(asked.judged ?? [])]

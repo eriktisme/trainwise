@@ -242,6 +242,32 @@ const WhatIf = z.object({
   ),
 })
 
+/** The waiting Proposals as the Coach reads them: each Workout changed before by ID and its day in the plan now, so it can say where a change moves it from, and after in full. */
+export const proposalsShown = (
+  athleteId: string,
+  waiting: Awaited<ReturnType<typeof proposalsOf>>,
+  planned: readonly KeyedWorkout[],
+  today: string
+) => {
+  const dayOf = new Map(
+    planned.map(({ key, workout }) => [key, shownDay(workout.date, today)])
+  )
+  return waiting.map(({ proposal, changes }) => ({
+    id: proposal.id,
+    reasons: proposal.reasons,
+    changes: changes.map(({ before, after }) => ({
+      before:
+        before === null
+          ? null
+          : {
+              id: workoutIdOf(athleteId, before),
+              date: dayOf.get(before) ?? null,
+            },
+      after: after === null ? null : workoutFor(athleteId, after, today),
+    })),
+  }))
+}
+
 const inWeek = (startsOn: string, day: string) =>
   startsOn <= day && day <= addDays(startsOn, 6)
 
@@ -570,34 +596,13 @@ export const coachTools = (
     run: async () =>
       json(
         await asAthlete(async (athlete) => {
-          const today = await todayAt(athlete, now)
           const current = await currentSeasonPlanOf(athlete)
-          // Each Workout's day as the plan holds it now, so the Coach can say where a change moves it from.
-          const dayOf = new Map(
-            current === null
-              ? []
-              : keyedWorkoutsOf(current.plan).map(({ key, workout }) => [
-                  key,
-                  shownDay(workout.date, today),
-                ])
+          return proposalsShown(
+            athlete.athleteId,
+            await proposalsOf(athlete),
+            current === null ? [] : keyedWorkoutsOf(current.plan),
+            await todayAt(athlete, now)
           )
-          return (await proposalsOf(athlete)).map(({ proposal, changes }) => ({
-            id: proposal.id,
-            reasons: proposal.reasons,
-            changes: changes.map(({ before, after }) => ({
-              before:
-                before === null
-                  ? null
-                  : {
-                      id: workoutIdOf(athlete.athleteId, before),
-                      date: dayOf.get(before) ?? null,
-                    },
-              after:
-                after === null
-                  ? null
-                  : workoutFor(athlete.athleteId, after, today),
-            })),
-          }))
         })
       ),
   }),
