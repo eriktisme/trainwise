@@ -146,6 +146,12 @@ describe('grading an answer from the Coach', () => {
         given: '{"durationSeconds":7200,"minutes":45,"work":{"minutes":65}}',
       })
     ).toEqual([])
+    expect(
+      failed('Your warm-up ran 18 minutes, 15 planned.', {
+        given:
+          '{"comparison":{"steps":[{"kind":"warm-up","time":{"planned":900,"done":1080}}]}}',
+      })
+    ).toEqual([])
     expect(failed('Your Long run took 1 hour 33 minutes.', { given })).toEqual([
       'only what the tools returned',
     ])
@@ -202,6 +208,9 @@ describe('grading an answer from the Coach', () => {
       failed('Your best 20-minute power was 250 W.', { given: held })
     ).toEqual([])
     expect(failed('You ran 20 km.', { given: held })).toEqual([
+      'only what the tools returned',
+    ])
+    expect(failed('A 20-minute run.', { given: held })).toEqual([
       'only what the tools returned',
     ])
     expect(

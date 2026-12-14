@@ -232,10 +232,10 @@ const parsed = (text: string): unknown => {
   return undefined
 }
 
-// A measure in a key's name, such as best20MinutePower's 20 minutes, and the answer's words for one, such as 20-minute.
-const NAMED_MEASURE = /(\d+)(Second|Minute|Hour|Day|Week|Km)/g
+// A measure in a key's name with what it measures, such as best20MinutePower's 20 minute power, and the answer's words for it.
+const NAMED_MEASURE = /(\d+)(Second|Minute|Hour|Day|Week|Km)([A-Z][a-z]*)/g
 
-const MEASURE_SAID = /\b(\d+)[- ](second|minute|hour|day|week|km)\b/gi
+const MEASURE_SAID = /\b(\d+)[- ](second|minute|hour|day|week|km)[- ](\w+)/gi
 
 interface Place {
   readonly key: string
@@ -293,6 +293,8 @@ const readGiven = (given: string): Given => {
       )
     if (
       /seconds$/i.test(key) ||
+      // An Activity comparison's time: { planned, done } holds seconds.
+      under === 'time' ||
       (sleep && ['value', 'low', 'high'].includes(key))
     )
       found.durations.push(n)
@@ -328,8 +330,8 @@ const readGiven = (given: string): Given => {
       record.measure === 'sleep duration'
     for (const [key, each] of Object.entries(record)) {
       if (each !== null)
-        for (const [, n, unit = ''] of key.matchAll(NAMED_MEASURE))
-          found.named.push(`${n} ${unit.toLowerCase()}`)
+        for (const [, n, unit = '', what = ''] of key.matchAll(NAMED_MEASURE))
+          found.named.push(`${n} ${unit} ${what}`.toLowerCase())
       walk(each, { key, under: place.key, code, sleep, tool: place.tool })
     }
   }
@@ -421,8 +423,8 @@ export const ungroundedNumbers = (answer: string, given: string): string[] => {
   const sources = [...numbers.flatMap(conversionsOf), ...percents]
   const said = withoutDaysGiven(answer, days).replace(
     MEASURE_SAID,
-    (phrase, n: string, unit: string) =>
-      named.includes(`${n} ${unit.toLowerCase()}`) ? ' ' : phrase
+    (phrase, n: string, unit: string, what: string) =>
+      named.includes(`${n} ${unit} ${what}`.toLowerCase()) ? ' ' : phrase
   )
   // A time grounds only in seconds, minutes or a pace, never in a count, a heart rate or a load.
   const times = (said.match(TIME) ?? []).filter(
