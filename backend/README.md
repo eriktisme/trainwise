@@ -552,7 +552,12 @@ On 9 December 2026, one conversation of three messages, signed in through a one-
 - The prompt cache is read on later messages of a Conversation: the Claude Console's usage showed cache-read tokens for `claude-opus-5-5`.
 - A call answered by any model other than Opus 5.5 is no longer possible, since the Coach sends no server-side fallback.
 
-Not yet seen: raising the effort part-way through a turn, which needs a message the Coach drafts a Proposal for, and whether the cache survives it.
+On 14 December 2026, a real run of the Coach eval (`coach:eval --real`, see [`domain/contexts/coaching/README.md`](domain/contexts/coaching/README.md)) through the same gateway confirmed the last one:
+
+- When the Coach drafts a Proposal and raises its effort from low to high for the rest of the turn, the next call still reads from the prompt cache: 4,995 tokens in the "moving a Workout" situation, about the size of the instructions and tools that the turn's first call wrote.
+  We read that as the instructions and tools surviving the change, while the turn's own messages are written to the cache again; the run shows the token counts, not which blocks they came from.
+- The whole run, 9 situations, cost $0.44.
+
 The gateway logs nothing for a call that succeeds, as its logging is off, so cache use is read in the Claude Console, not in Cloudflare.
 Clerk's Backend API makes sessions only on a development instance, so a scripted sign-in on production redeems a sign-in ticket through the Frontend API instead.
 
