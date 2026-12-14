@@ -93,13 +93,19 @@ const ask = (
   ids?: { id?: string; conversationId?: string }
 ) => askCoach(environment, clerk, userId, text, ids)
 
-const offeredOption = async (userId: string) => {
+// The first option each Workout offers, for Workouts with one.
+const offeredOptions = async (userId: string) => {
   const { workoutOptions = [] } = await updateOf(userId)
-  const [option] = workoutOptions.flatMap(({ workoutId, options }) =>
+  return workoutOptions.flatMap(({ workoutId, options }) =>
     options
       .filter(({ breaks }) => breaks.length === 0)
+      .slice(0, 1)
       .map(({ kind, date, swapWith }) => ({ workoutId, kind, date, swapWith }))
   )
+}
+
+const offeredOption = async (userId: string) => {
+  const [option] = await offeredOptions(userId)
   if (option === undefined) throw new Error('No Workout Option is offered.')
   return option
 }
@@ -182,16 +188,21 @@ describe('the Coach', () => {
     })
   })
 
-  it('drafts one Proposal when the Coach proposes the same change twice in a turn', async () => {
+  it('drafts one Proposal for each change, however often the Coach proposes it in a turn', async () => {
     await withSeasonPlan('user_coach_twice')
-    const option = await offeredOption('user_coach_twice')
+    const [option, other] = await offeredOptions('user_coach_twice')
+    if (other === undefined) throw new Error('Two Workout Options are needed.')
     const proposing = { name: 'propose_workout_option', input: option }
+    const proposingOther = { name: 'propose_workout_option', input: other }
 
-    const asked = await ask('user_coach_twice', calling(proposing, proposing))
+    const asked = await ask(
+      'user_coach_twice',
+      calling(proposing, proposingOther, proposing)
+    )
 
     const { proposals = [] } = await updateOf('user_coach_twice')
     expect(asked.events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
-    expect(proposals).toHaveLength(1)
+    expect(proposals).toHaveLength(2)
   })
 
   it('drafts one Proposal when a turn whose request died is taken over and drafts again', async () => {
