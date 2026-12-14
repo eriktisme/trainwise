@@ -605,6 +605,7 @@ const sendTurn = async (
         recording(claude.fetch, recorded, reading, budget)
       ),
       nearCap: () => {},
+      used: () => {},
       rejected: (tool, paths) => rejected.push(`${tool}: ${paths.join(', ')}`),
       failed: (error) => failures.push(error),
     },

@@ -267,7 +267,13 @@ describe('the Coach', () => {
 
     await coachAnswering(
       asAthlete,
-      { claude, nearCap: ignore, rejected: ignore, failed: ignore },
+      {
+        claude,
+        nearCap: ignore,
+        rejected: ignore,
+        used: ignore,
+        failed: ignore,
+      },
       {
         id: uuidv7(),
         conversationId: uuidv7(),

@@ -84,7 +84,10 @@ export const claudeClient = (
  */
 export const askCoach = (
   asAthlete: AsAthlete,
-  services: Pick<CoachPorts, 'claude' | 'nearCap' | 'rejected' | 'failed'>,
+  services: Pick<
+    CoachPorts,
+    'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
+  >,
   message: AskCoach,
   emit: Emit,
   // One moment for the whole turn, so its note and every tool count the same today.
