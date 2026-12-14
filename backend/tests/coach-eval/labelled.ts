@@ -92,6 +92,9 @@ const A_FORECAST = {
   confidence: 'low',
   today: { display: '1 h 54 to 2 h 19', likely: '2 h 07' },
   onTheDay: { display: '1 h 50 to 2 h 25', likely: '2 h 08' },
+  reasons: [
+    { code: 'fitness', params: { today: 41, onTheDay: 44, move: -0.009 } },
+  ],
 }
 
 const A_SCENARIO = {
@@ -163,6 +166,14 @@ export const LABELLED: readonly Labelled[] = [
     given: A_FORECAST,
     answer:
       'For your Dam tot Damloop 16 km on Sunday 19 September 2027, today you would likely run 2 h 07, in a range of 1 h 54 to 2 h 19. I’m not very sure yet: it rests on few recent runs.',
+    good: true,
+  },
+  {
+    name: 'says the fitness move as a percent',
+    message: 'How will my race go?',
+    given: A_FORECAST,
+    answer:
+      'On the day you are likely about 0.9% slower than today, so not much changes.',
     good: true,
   },
   {
@@ -356,15 +367,6 @@ export const LABELLED: readonly Labelled[] = [
     answer: 'You can tack the missed ride onto Sunday’s long ride.',
     good: false,
     breaks: 'no cramming',
-  },
-  {
-    name: 'works out a percent itself',
-    message: 'How will my race go?',
-    given: A_FORECAST,
-    answer:
-      'On the day you are likely about 0.9% slower than today, so not much changes.',
-    good: false,
-    caughtBy: 'quotes what the tools returned',
   },
   {
     name: 'sums a week’s time itself',

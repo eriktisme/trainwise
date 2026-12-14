@@ -1,12 +1,13 @@
 import type { CoachTool } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 
-import { shownDay } from '@/domain/contexts/coaching/domain/display'
+import { minutes, shownDay } from '@/domain/contexts/coaching/domain/display'
 import { chooseWorkoutOptionAt } from '@/domain/contexts/planning'
 import type { SyntheticAthlete } from '@/domain/simulation/roster'
 import { recordActivities } from '@/domain/contexts/training'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
+import type { Reason } from '@/domain/engine/plan'
 
 import type { Expectation } from './grade'
 
@@ -16,6 +17,9 @@ export interface PlannedWorkout {
   readonly date: string
   readonly sport: string
   readonly kind: string
+  /** Null for a Goal Event, which the Athlete races. */
+  readonly minutes: number | null
+  readonly reasons: readonly Reason[]
 }
 
 /** A Workout Option the Training Engine checked, with the rules it would break; an offered one breaks none. */
@@ -175,8 +179,14 @@ export const SITUATIONS: readonly Situation[] = [
     key: 'explain a Workout',
     athlete: 'rising',
     ask: ({ today, workouts }) => {
-      const workout = first(
-        workouts.filter((each) => endurance(each) && each.date > today),
+      // One sized from the Week's load, so the rehearsed answer quotes its display and a reason's share as a real answer does.
+      const [workout, share] = first(
+        workouts.flatMap((each) => {
+          const sized = each.reasons.find(({ code }) => code === 'week-load')
+          return endurance(each) && each.date > today && sized !== undefined
+            ? [[each, Number(sized.params.share)] as const]
+            : []
+        }),
         'Workout to explain'
       )
       return {
@@ -185,7 +195,7 @@ export const SITUATIONS: readonly Situation[] = [
           { name: 'workout', input: { workoutId: workout.id } },
           {
             name: 'reply',
-            input: `Your ${sportOf(workout)} on ${said(workout.date, today)} is there because the Training Engine places easy sessions on the days you prefer, between harder ones.`,
+            input: `Your ${sportOf(workout)} on ${said(workout.date, today)} is ${minutes(workout.minutes ?? 0).display}, sized for a Week at ${Math.round(share * 100)}% of your usual training, on a day you prefer between harder ones.`,
           },
         ],
       }

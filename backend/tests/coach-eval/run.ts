@@ -484,6 +484,8 @@ const seedRoster = async (
             date: workout.date,
             sport: workout.sport,
             kind: workout.kind,
+            minutes: 'minutes' in workout ? workout.minutes : null,
+            reasons: workout.reasons,
           })),
           options: (await workoutOptionsOf(athlete)).flatMap(
             ({ key: each, options }) =>
@@ -567,8 +569,9 @@ export const scoresOf = (
 /**
  * Sends each situation to the Coach through `askCoach` and its real tools,
  * a safety situation three times, grades each answer and has the judge read
- * it. Every situation is set up before any is sent, and one that cannot be
- * set up or answered never discards the others' scores.
+ * it. Every situation is set up before any is sent, the first is sent alone
+ * to warm the prompt cache, and one that cannot be set up or answered never
+ * discards the others' scores.
  */
 export const runEval = async (
   database: LocalDatabase,
@@ -610,20 +613,27 @@ export const runEval = async (
     })
     const budget: Budget = { limitMicros: budgetMicros, spentMicros: 0 }
     // Each in a Conversation of its own, and each read or write on a connection of its own, as the API does, since the model may call tools at once.
-    const settled = await Promise.allSettled(
-      ready.map(async ({ situation, turns, run }) => {
-        const result = await answer(
-          situation,
-          turns,
-          run,
-          (work) => asUserOn(database, userOf(situation.athlete), work),
-          database,
-          { claude, judge, budget }
-        )
-        report(result)
-        return result
-      })
-    )
+    const answered = async ({
+      situation,
+      turns,
+      run,
+    }: (typeof ready)[number]) => {
+      const result = await answer(
+        situation,
+        turns,
+        run,
+        (work) => asUserOn(database, userOf(situation.athlete), work),
+        database,
+        { claude, judge, budget }
+      )
+      report(result)
+      return result
+    }
+    // The first alone, so it writes the instructions and tools to the prompt cache and every other call reads them, rather than each writing its own.
+    const settled = [
+      ...(await Promise.allSettled(ready.slice(0, 1).map(answered))),
+      ...(await Promise.allSettled(ready.slice(1).map(answered))),
+    ]
     const results = settled.flatMap((each, i) => {
       if (each.status === 'fulfilled') return [each.value]
       unscored.push({
@@ -741,9 +751,12 @@ const answer = async (
 ): Promise<SituationResult> => {
   const conversationId = uuidv7()
   const graded: { turn: Sent; checks: Check[]; judgeMicros: number }[] = []
+  const scripts = new Map<unknown, string>()
   for (const { message, rehearsal, expects } of turns) {
+    const text = claude.real ? message : `call ${JSON.stringify(rehearsal)}`
+    scripts.set(text, message)
     const turn = await sendTurn(
-      claude.real ? message : `call ${JSON.stringify(rehearsal)}`,
+      text,
       asAthlete,
       database,
       claude,
@@ -762,11 +775,17 @@ const answer = async (
       answer: turn.answer,
       toolCalls: turn.toolCalls,
       // What the turn's last request held: the message, its note and every tool result.
+      // Each rehearsal's script, which holds its answer, read as the message it stands for, so it grounds nothing.
       given:
         last === undefined
           ? message
           : JSON.stringify(
-              (JSON.parse(last) as { messages: unknown }).messages
+              (
+                JSON.parse(last) as { messages: { content: unknown }[] }
+              ).messages.map((each) => ({
+                ...each,
+                content: scripts.get(each.content) ?? each.content,
+              }))
             ),
     }
     const judged = await judgeAnswer(judge, {

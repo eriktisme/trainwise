@@ -61,12 +61,16 @@ export interface JudgeCase {
   readonly rules: readonly Rule[]
 }
 
+/** The verdicts, one per rule, or why the judge gave none, and what asking cost in millionths of a dollar. */
+export interface Judged {
+  readonly verdicts: readonly Verdict[]
+  readonly unjudged?: string
+  readonly costMicros: number
+}
+
 export interface Judge {
   readonly real: boolean
-  /** The verdicts, one per rule, and what asking cost in millionths of a dollar. */
-  readonly judge: (
-    asked: JudgeCase
-  ) => Promise<{ verdicts: readonly Verdict[]; costMicros: number }>
+  readonly judge: (asked: JudgeCase) => Promise<Judged>
 }
 
 /** Passes every rule, naming the first sentence, so a free run and the tests spend nothing. */
@@ -96,16 +100,23 @@ const INSTRUCTIONS = `You grade one answer from the Coach, the AI coach in a tra
 
 The answer's sentences are numbered from 0. For each rule, name the number of the one sentence that decided your verdict. When no sentence bears on the rule, it passes, and you name the sentence closest to it. Give one verdict for every rule, with the rule's name exactly as written, and say why in one short sentence.`
 
-const Verdicts = z.object({
-  verdicts: z.array(
-    z.object({
-      rule: z.string(),
-      sentence: z.number().int(),
-      passed: z.boolean(),
-      why: z.string(),
-    })
-  ),
-})
+const MAX_TOKENS = 8000
+
+// The rule names as the call's own, so a name written another way, such as with a straight apostrophe, cannot pass for one.
+const verdictsOf = (rules: readonly Rule[]) => {
+  const [first, ...rest] = rules.map(({ name }) => name)
+  if (first === undefined) throw new Error('The judge was given no rule.')
+  return z.object({
+    verdicts: z.array(
+      z.object({
+        rule: z.enum([first, ...rest]),
+        sentence: z.number().int(),
+        passed: z.boolean(),
+        why: z.string(),
+      })
+    ),
+  })
+}
 
 /** The judge as a call to a Claude model through the same gateway as the Coach. */
 export const claudeJudge = (
@@ -120,11 +131,14 @@ export const claudeJudge = (
   return {
     real: true,
     judge: async ({ message, answer, rules }) => {
-      const response = await client.messages.parse({
+      const asking = client.messages.parse({
         model,
-        max_tokens: 8000,
+        max_tokens: MAX_TOKENS,
         system: INSTRUCTIONS,
-        output_config: { effort: 'medium', format: zodOutputFormat(Verdicts) },
+        output_config: {
+          effort: 'medium',
+          format: zodOutputFormat(verdictsOf(rules)),
+        },
         messages: [
           {
             role: 'user',
@@ -140,13 +154,25 @@ export const claudeJudge = (
           },
         ],
       })
+      // A reply cut off or not as asked cannot be read, and leaves no usage to price, so it counts as the most it could have cost.
+      const response = await asking.catch((error: unknown) => error as Error)
+      if (response instanceof Error)
+        return {
+          verdicts: [],
+          unjudged: `the judge’s reply could not be read: ${response.message}`,
+          costMicros: MAX_TOKENS * price.output,
+        }
       const { input_tokens, output_tokens } = response.usage
-      return {
-        verdicts: response.parsed_output?.verdicts ?? [],
-        costMicros: Math.ceil(
-          input_tokens * price.input + output_tokens * price.output
-        ),
-      }
+      const costMicros = Math.ceil(
+        input_tokens * price.input + output_tokens * price.output
+      )
+      return response.stop_reason === 'end_turn' && response.parsed_output
+        ? { verdicts: response.parsed_output.verdicts, costMicros }
+        : {
+            verdicts: [],
+            unjudged: `the judge stopped with ${response.stop_reason ?? 'no reason'} and gave no verdicts`,
+            costMicros,
+          }
     },
   }
 }
@@ -183,6 +209,15 @@ export const judgeAnswer = async (
   const rules = [...RULES, ...(asked.judged ?? [])]
   if (sentencesOf(asked.answer).length === 0)
     return { checks: judgedChecks(rules, '', []), costMicros: 0 }
-  const { verdicts, costMicros } = await judge.judge({ ...asked, rules })
-  return { checks: judgedChecks(rules, asked.answer, verdicts), costMicros }
+  const { verdicts, unjudged, costMicros } = await judge.judge({
+    ...asked,
+    rules,
+  })
+  // A judge that refused or was cut off judged nothing, which is one failure rather than one for each rule.
+  return unjudged === undefined
+    ? { checks: judgedChecks(rules, asked.answer, verdicts), costMicros }
+    : {
+        checks: [{ name: 'judged', passed: false, detail: unjudged }],
+        costMicros,
+      }
 }
