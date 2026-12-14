@@ -23,6 +23,7 @@ import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
 import { replaceForecasts } from '@/forecast/rows'
+import { replaceInsights } from '@/insights/rows'
 import { replaceRaceWeeks } from '@/race-week/rows'
 import { replaceCheckIn } from '@/readiness/check-in'
 import { replaceReadiness } from '@/readiness/rows'
@@ -347,6 +348,7 @@ export const storePage = (
     if (page.raceWeeks !== undefined)
       replaceRaceWeeks(tx, page.raceWeeks, dayOf(now))
     if (page.forecasts !== undefined) replaceForecasts(tx, page.forecasts)
+    if (page.insights !== undefined) replaceInsights(tx, page.insights)
     if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
     // Both whole on the last page, so the week is replaced with Readiness rather than merged.
     if (page.readiness !== undefined)
