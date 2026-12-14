@@ -336,8 +336,12 @@ describe('a query across athletes', () => {
         const athlete = await signIn(user)
         await recordActivities(
           athlete,
-          simulateSeason(TWO_EVENT, { seed: 'real', endsOn: ENDS_ON, weeks: 1 })
-            .activities
+          simulateSeason(TWO_EVENT, {
+            seed: 'real',
+            // A whole week, since a week ending now holds none on a Monday morning.
+            endsOn: new Date('2026-12-13T23:00:00Z'),
+            weeks: 1,
+          }).activities
         )
         return athlete.athleteId
       }
