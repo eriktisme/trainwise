@@ -19,6 +19,8 @@ const STEP_BUTTON =
   'min-h-11 min-w-11 items-center justify-center rounded-full border border-border p-1 active:opacity-70'
 
 // Square from its own height, since the glyph is far narrower than its line and a circle sized by width cut it off at the largest text sizes.
+const VALUE = 'text-2xl font-semibold'
+
 const STEP_GLYPH =
   'aspect-square text-center font-sans text-xl leading-none font-semibold text-foreground'
 
@@ -57,6 +59,15 @@ export function Stepper({
           <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
             {label}
           </Text>
+          {/* Stacked, the value gets a line of its own, so a long one such as a date never breaks mid-word between the buttons. */}
+          {stacked ? (
+            <Text
+              testID={testID === undefined ? undefined : `${testID}-value`}
+              className={VALUE}
+            >
+              {value}
+            </Text>
+          ) : null}
           <View className="flex-row items-center gap-3">
             <Pressable
               testID={testID === undefined ? undefined : `${testID}-less`}
@@ -66,13 +77,14 @@ export function Stepper({
             >
               <Text className={STEP_GLYPH}>−</Text>
             </Pressable>
-            <Text
-              testID={testID === undefined ? undefined : `${testID}-value`}
-              // Stacked, a long value such as a date wraps between the buttons rather than running off the screen.
-              className={`min-w-16 text-center text-2xl font-semibold ${stacked ? 'flex-1' : ''}`}
-            >
-              {value}
-            </Text>
+            {stacked ? null : (
+              <Text
+                testID={testID === undefined ? undefined : `${testID}-value`}
+                className={`min-w-16 text-center ${VALUE}`}
+              >
+                {value}
+              </Text>
+            )}
             <Pressable
               testID={testID === undefined ? undefined : `${testID}-more`}
               onPress={onIncrease}
