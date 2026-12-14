@@ -55,6 +55,21 @@ export type ReasonCode =
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'
+  | WorkoutReasonCode
+  // Pain: a Proposal easing it
+  | 'pain-eased'
+  | 'pain-lengthened'
+  | 'see-a-professional'
+  // A Missed Workout: how a Proposal answers it
+  | 'missed-workout'
+  | 'skipped'
+  // Readiness: a Proposal easing today, with Readiness's own reasons, and what it changes
+  | 'readiness'
+  | ReadinessCode
+  | 'easier-day'
+
+/** The reasons a Workout itself carries, each worded in `reasons.ts`. */
+export type WorkoutReasonCode =
   // A Workout: what it trains
   | 'purpose'
   | 'goal-event'
@@ -90,20 +105,11 @@ export type ReasonCode =
   | 'eased'
   // A Workout: trimmed so the load builds back gradually after a change that took some away
   | 'builds-back'
-  // Pain: a Goal Event inside its Restriction, and a Proposal easing it
+  // A Workout: a Goal Event inside a Pain Report's Restriction
   | 'confirm-race'
-  | 'pain-eased'
-  | 'pain-lengthened'
-  | 'see-a-professional'
-  // A Missed Workout: how a Proposal answers it, and the Workout it puts in a later one's place
-  | 'missed-workout'
+  // A Workout: a Missed Workout put in its place, or shortened to make room for one
   | 'rescheduled'
   | 'makes-room'
-  | 'skipped'
-  // Readiness: a Proposal easing today, with Readiness's own reasons, and what it changes
-  | 'readiness'
-  | ReadinessCode
-  | 'easier-day'
   // A Workout: eased or shortened for Readiness, which the Athlete never chose themselves
   | 'eased-for-readiness'
   | 'shortened-for-readiness'

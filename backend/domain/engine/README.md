@@ -538,9 +538,8 @@ The planning context stores them in the Version with the rest of the plan, so a 
 Each reason is one of the codes in [`reasons.ts`](reasons.ts), with the params it carries and what it says, written down there once so the Coach's instructions can read them too.
 `purpose` comes first, and the golden scenarios check that every Workout has a `purpose` and a reason for its day, `preferred-day`, `double-day` or, for a Goal Event, `goal-event`.
 
-`restriction`, `easy-restart` and `goal-event-during-interruption` name a Pain Report's Restriction by `pain` instead of `interruption`.
+`goal-event-during-interruption`, like `restriction` and `easy-restart`, names a Pain Report's Restriction by `pain` instead of `interruption`.
 A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
-A Goal Event Workout inside a Pain Report's Restriction carries `confirm-race`, with `pain` and `reportedOn`.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
 From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
 A Week that would hold strength but has none carries one reason why, from engine 1.19.0, judged on the Week as filled and trimmed, so the phone can say it.

@@ -1,4 +1,4 @@
-import type { ReasonCode } from './plan'
+import type { WorkoutReasonCode } from './plan'
 
 /** What a reason on a Workout means, with the params it carries. */
 export interface ReasonMeaning {
@@ -7,14 +7,15 @@ export interface ReasonMeaning {
 }
 
 /**
- * What each reason a Workout carries from engine 1.5.0 means: what it
- * trains, why it is on its day, and why it is as hard and as long as it is.
- * The one place they are written down, for the README and the Coach alike.
+ * What each reason a Workout carries means: what it trains, why it is on
+ * its day, why it is as hard and as long as it is, and how it changed. The
+ * one place they are written down, for the README and the Coach alike, and
+ * every Workout reason must have one.
  */
 export const WORKOUT_REASONS = {
   purpose: {
     params: ['phase', 'weekKind', 'week', 'weeks', 'goalEvent'],
-    says: 'Its Phase, the kind of Week, the Week’s place in the Phase, and the Anchor it builds towards, when there is one',
+    says: 'Its Phase, the kind of Week, the Week’s place in the Phase, and the Goal Event this part of the season builds towards, when there is one',
   },
   'goal-event': {
     params: ['goalEvent', 'priority'],
@@ -74,8 +75,8 @@ export const WORKOUT_REASONS = {
     says: 'The days before (negative) or after a Goal Event, which keep it easy, short or free of running',
   },
   'easy-restart': {
-    params: ['interruption', 'days'],
-    says: 'The easy days after time off',
+    params: ['interruption', 'pain', 'days'],
+    says: 'The easy days after time off, `interruption`, or after a Pain Report, `pain`',
   },
   intensity: {
     params: ['intensity', 'zone', 'by'],
@@ -83,15 +84,15 @@ export const WORKOUT_REASONS = {
   },
   'intervals-grow': {
     params: ['repeats', 'workMinutes', 'progress'],
-    says: 'A hard session’s work, grown from the template’s shortest in the Phase’s first Week (0) to its longest in the last (1)',
+    says: 'A hard session’s work, grown from the shortest the kind of session allows in the Phase’s first Week (0) to its longest in the last (1)',
   },
   'week-load': {
     params: ['share', 'target'],
-    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`; that target is `share` of the Athlete’s usual training level after every limit, so 0.8 is a lighter Week at 80% of usual and 1.07 a harder one 7% above it',
+    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the Athlete’s usual training level. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
   },
   'long-capped': {
     params: ['most', 'goalEvent'],
-    says: 'A long session held at its most minutes: those its Goal Event needs when an Anchor in its Sport sets them, `goalEvent`, or else the most for any long session',
+    says: 'A long session held at its most minutes: those the Goal Event it builds towards needs, `goalEvent`, or else the most for any long session',
   },
   'work-capped': {
     params: ['share'],
@@ -102,8 +103,8 @@ export const WORKOUT_REASONS = {
     says: 'Shortened so the hard sessions hold at most this share of the Week',
   },
   restriction: {
-    params: ['interruption', 'restriction'],
-    says: 'Easy and short because of a Restriction',
+    params: ['interruption', 'pain', 'restriction'],
+    says: 'Easy and short because of a Restriction, from time off, `interruption`, or from a Pain Report, `pain`',
   },
   'no-threshold': {
     params: ['sport'],
@@ -121,10 +122,17 @@ export const WORKOUT_REASONS = {
     params: ['from'],
     says: 'Shortened by hand from that many minutes',
   },
-  eased: { params: ['from'], says: 'Made easier by hand, from that Template' },
+  eased: {
+    params: ['from'],
+    says: 'Made easier by hand, from the kind of session `from` names',
+  },
   'builds-back': {
     params: ['ceiling'],
     says: 'Trimmed under this load limit after a change took load from an earlier Week, so the load builds back gradually',
+  },
+  'confirm-race': {
+    params: ['pain', 'reportedOn'],
+    says: 'A Goal Event inside the Restriction of the Pain Report made that day, so ask whether the Athlete still races',
   },
   rescheduled: {
     params: ['from'],
@@ -134,4 +142,16 @@ export const WORKOUT_REASONS = {
     params: ['from'],
     says: 'Shortened from that many minutes, so a Missed Workout put later in the Week adds nothing to it',
   },
-} as const satisfies Partial<Record<ReasonCode, ReasonMeaning>>
+  'eased-for-readiness': {
+    params: ['from', 'judgement'],
+    says: 'Made easier for today’s Readiness, `judgement`, from the kind of session `from` names; TrainWise offered it, the Athlete did not choose it',
+  },
+  'shortened-for-readiness': {
+    params: ['from', 'judgement'],
+    says: 'Shortened for today’s Readiness, `judgement`, from that many minutes; TrainWise offered it, the Athlete did not choose it',
+  },
+  'swapped-for-readiness': {
+    params: ['from', 'judgement'],
+    says: 'Swapped for today’s Readiness, `judgement`, with the Workout on its day, coming from that day; TrainWise offered it, the Athlete did not choose it',
+  },
+} as const satisfies Record<WorkoutReasonCode, ReasonMeaning>

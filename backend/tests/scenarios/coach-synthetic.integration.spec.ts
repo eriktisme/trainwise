@@ -96,39 +96,32 @@ describe('the Coach, for each Synthetic Athlete', () => {
     }
   )
 
-  it('adds up the Activities it reads, so the Coach states totals it was given', async () => {
+  it('adds up the Activities it reads, per Sport, as they are stored, so the Coach states totals it was given', async () => {
+    const from = inDays(-13)
+    const until = inDays(0)
     const { answer } = await askCoach(
       environment,
       clerk,
       USERS.novice,
-      calling({
-        name: 'activities',
-        input: { from: inDays(-13), until: inDays(0) },
-      })
+      calling({ name: 'activities', input: { from, until } })
+    )
+    const stored = await asOwner(
+      ownerUrl,
+      `select a.sport, count(*)::int as activities,
+         sum(a.training_load)::int as "trainingLoad",
+         sum(a.duration_seconds)::int as "durationSeconds",
+         sum(a.distance_meters)::int as "distanceMeters"
+       from training.activities a join athletes.athletes t on t.id = a.athlete_id
+       where t.user_id = $1 and a.started_at >= $2::date and a.started_at < $3::date + 1
+       group by a.sport`,
+      [USERS.novice, from, until]
     )
 
-    const { activities, totals } = JSON.parse(answer) as {
-      activities: {
-        sport: string
-        durationSeconds: number
-        trainingLoad: number
-      }[]
-      totals: {
-        trainingLoad: number
-        durationSeconds: number
-        bySport: { sport: string; activities: number }[]
-      }
+    const { totals } = JSON.parse(answer) as {
+      totals: { bySport: Record<string, unknown>[] }
     }
-    const runs = activities.filter(({ sport }) => sport === 'running')
-    expect(runs.length).toBeGreaterThan(1)
-    expect(totals.trainingLoad).toBeCloseTo(
-      activities.reduce((sum, { trainingLoad }) => sum + (trainingLoad ?? 0), 0)
-    )
-    expect(totals.durationSeconds).toBe(
-      activities.reduce((sum, { durationSeconds }) => sum + durationSeconds, 0)
-    )
-    expect(totals.bySport).toContainEqual(
-      expect.objectContaining({ sport: 'running', activities: runs.length })
-    )
+    expect(stored.length).toBeGreaterThan(0)
+    expect(totals.bySport).toEqual(expect.arrayContaining(stored))
+    expect(totals.bySport).toHaveLength(stored.length)
   })
 })
