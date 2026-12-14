@@ -85,7 +85,8 @@ export const coachFingerprint = (): string => {
   // The definitions only: JSON leaves out each tool's functions.
   const tools = coachTools(
     () => Promise.reject(new Error('Only the definitions are read.')),
-    () => {}
+    () => {},
+    new Date(0)
   )
   return createHash('sha256')
     .update(JSON.stringify({ model: COACH_MODEL, INSTRUCTIONS, tools }))

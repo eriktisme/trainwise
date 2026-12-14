@@ -4,7 +4,8 @@ import { coachTools } from './tools'
 
 const [activities] = coachTools(
   () => Promise.reject(new Error('Only the input is read.')),
-  () => {}
+  () => {},
+  new Date()
 ).filter(({ name }) => name === 'activities')
 
 const takes = (input: object) => {

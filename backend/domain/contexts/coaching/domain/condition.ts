@@ -1,10 +1,10 @@
 import { type Condition, conditionOn } from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
 
-/** Condition at the end of the Athlete's today, counting each Activity on the day it started where they are. */
+/** Condition at the end of `today`, counting each Activity on the day it started in `timeZone`. */
 export const conditionAt = (
   activities: readonly { startedAt: Date; trainingLoad: number }[],
-  now: Date,
+  today: string,
   timeZone: string
 ): Condition | null =>
   conditionOn(
@@ -12,5 +12,5 @@ export const conditionAt = (
       day: dayIn(startedAt, timeZone),
       trainingLoad,
     })),
-    dayIn(now, timeZone)
+    today
   )

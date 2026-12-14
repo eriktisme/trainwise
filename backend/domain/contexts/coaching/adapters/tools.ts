@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { timeZoneOf } from '@/domain/contexts/athletes'
 import {
-  chooseWorkoutOption,
+  chooseWorkoutOptionAt,
   currentSeasonPlanOf,
   exploreScenario,
   forecastsOf,
@@ -15,9 +15,8 @@ import {
   keyedWorkoutsOf,
   painProposalIdOf,
   proposalsOf,
-  proposeScenario,
+  proposeScenarioAt,
   reportPain,
-  todayOf,
   workoutIdOf,
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
@@ -38,11 +37,15 @@ import type { AsAthlete } from './postgres'
 
 const DAY_MS = 86_400_000
 
-// As todayOf counts: UTC for an Athlete whose phone never sent a zone.
 // Enough to say how a Forecast moved through a block of training, and no more of the context.
 const HISTORY_WEEKS = 12
 
-const zoneOf = async (athlete: AthleteScope) =>
+// Today as the plan counts it, furthest east for an Athlete with no zone, so every tool and the turn's note agree on it.
+const todayAt = async (athlete: AthleteScope, now: Date) =>
+  todayFor(now, (await timeZoneOf(athlete)) ?? null)
+
+// Where the Provider gave no day, an Activity's day in the Athlete's zone, or in UTC without one.
+const activityZoneOf = async (athlete: AthleteScope) =>
   (await timeZoneOf(athlete)) ?? 'UTC'
 
 const addDays = (day: string, days: number): string =>
@@ -162,14 +165,16 @@ const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
 /**
  * The Coach's tools, each bound to the one Athlete `asAthlete` acts for, so
  * none takes an Athlete and no text can point one at someone else. Each runs
- * in a short transaction of its own. They read the current Season Plan, the
+ * in a short transaction of its own, and counts today from `now`, the turn's
+ * one moment, so a turn never holds two todays. They read the current Season Plan, the
  * Activities and Proposals, and change the plan only by drafting a Proposal
  * through the same checks as the app's Commands, or by handing pain to the
  * safety rule.
  */
 export const coachTools = (
   asAthlete: AsAthlete,
-  drafted: (proposalId: string) => void
+  drafted: (proposalId: string) => void,
+  now: Date
 ): BetaRunnableTool[] => [
   betaZodTool({
     name: 'week',
@@ -181,7 +186,7 @@ export const coachTools = (
         await asAthlete(async (athlete) => {
           const current = await currentSeasonPlanOf(athlete)
           if (current === null) return { found: 'no approved season plan' }
-          const today = await todayOf(athlete)
+          const today = await todayAt(athlete, now)
           const asked = day ?? today
           const keyed = keyedWorkoutsOf(current.plan)
           const keyedOf = new Map(keyed.map((each) => [each.workout, each]))
@@ -253,8 +258,8 @@ export const coachTools = (
     run: async ({ from, until }) =>
       json(
         await asAthlete(async (athlete) => {
-          const zone = await zoneOf(athlete)
-          // A day either side, then each kept by the day it started where the Athlete is.
+          const zone = await activityZoneOf(athlete)
+          // A day either side, then each kept by its day as Matches count it: the Provider's own, else where the Athlete is.
           const activities = (
             await activitiesWithMatchesBetween(
               athlete,
@@ -262,12 +267,17 @@ export const coachTools = (
               new Date(`${addDays(until, 2)}T00:00:00Z`)
             )
           )
-            .filter(({ startedAt }) => {
-              const day = dayIn(startedAt, zone)
+            .filter(({ startedAt, startedOn }) => {
+              const day = startedOn ?? dayIn(startedAt, zone)
               return from <= day && day <= until
             })
             .map(
-              ({ athleteId: _athlete, paceByHeartRate: _pace, ...each }) => each
+              ({
+                athleteId: _athlete,
+                paceByHeartRate: _pace,
+                startedOn: _day,
+                ...each
+              }) => each
             )
           return { from, until, activities, totals: totalsOf(activities) }
         })
@@ -281,11 +291,10 @@ export const coachTools = (
     run: async () =>
       json(
         await asAthlete(async (athlete) => {
-          const now = new Date()
           const kept = (await timeZoneOf(athlete)) ?? null
-          const zone = kept ?? 'UTC'
+          const today = todayFor(now, kept)
           // One read for both, Readiness's window being the longer.
-          const window = readinessLoadsWindow(todayFor(now, kept))
+          const window = readinessLoadsWindow(today)
           const loads = await trainingLoadsBetween(
             athlete,
             window.from,
@@ -297,8 +306,8 @@ export const coachTools = (
             loads,
           })
           return {
-            today: dayIn(now, zone),
-            condition: conditionAt(loads, now, zone),
+            today,
+            condition: conditionAt(loads, today, kept ?? 'UTC'),
             readiness: stored.readiness,
           }
         })
@@ -320,7 +329,7 @@ export const coachTools = (
           const events = new Map(
             (await goalEventsOf(athlete)).map((event) => [event.id, event])
           )
-          const forecasts = (await forecastsOf(athlete)).filter(
+          const forecasts = (await forecastsOf(athlete, now)).filter(
             (each) =>
               goalEventId === undefined || each.goalEventId === goalEventId
           )
@@ -374,7 +383,7 @@ export const coachTools = (
     run: async ({ workoutId }) =>
       json(
         await asAthlete(async (athlete) => {
-          const options = (await workoutOptionsOf(athlete)).find(
+          const options = (await workoutOptionsOf(athlete, now)).find(
             ({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId
           )
           return (options?.options ?? []).map((option) => ({
@@ -404,7 +413,7 @@ export const coachTools = (
     run: async (chosen) => {
       const proposalId = uuidv7()
       const answer = await asAthlete((athlete) =>
-        chooseWorkoutOption(athlete, { proposalId, ...chosen })
+        chooseWorkoutOptionAt(athlete, { proposalId, ...chosen }, now)
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })
@@ -424,7 +433,7 @@ export const coachTools = (
     run: async ({ change }) =>
       json(
         await asAthlete(async (athlete) => {
-          const explored = await exploreScenario(athlete, change)
+          const explored = await exploreScenario(athlete, change, now)
           if (explored.status === 'refused')
             return {
               explored: false,
@@ -468,7 +477,7 @@ export const coachTools = (
     run: async ({ change }) => {
       const proposalId = uuidv7()
       const answer = await asAthlete((athlete) =>
-        proposeScenario(athlete, { id: proposalId, change })
+        proposeScenarioAt(athlete, { id: proposalId, change }, now)
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })
@@ -494,7 +503,7 @@ export const coachTools = (
     run: async (report) => {
       const id = uuidv7()
       const eased = await asAthlete((athlete) =>
-        reportPain(athlete, { id, ...report }, { createdAt: new Date() })
+        reportPain(athlete, { id, ...report }, { createdAt: now, at: now })
       )
       if (eased.proposal.status === 'drafted') drafted(painProposalIdOf(id))
       return json({

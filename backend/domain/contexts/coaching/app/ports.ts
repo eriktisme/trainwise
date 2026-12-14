@@ -39,7 +39,7 @@ export interface Answered {
  */
 export interface CoachTurns {
   readonly find: (id: string) => Promise<Turn | null>
-  /** Every message the Conversation's answered turns added, oldest first. */
+  /** Every message the Conversation's answered turns added, in the order they settled, byte for byte as they were kept. */
   readonly history: (conversationId: string) => Promise<BetaMessageParam[]>
   /** What the Athlete's turns have spent since `from`, in millionths of a dollar. */
   readonly spentSince: (from: Date) => Promise<number>

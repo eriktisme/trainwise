@@ -37,11 +37,9 @@ export const knownTimeZone = (value: string): string | undefined => {
   }
 }
 
-// Kiritimati, UTC+14, is the first place a day begins.
-const FURTHEST_EAST_MS = 14 * 60 * 60 * 1000
+/** UTC+14, Kiritimati's offset, where a day begins first: the zone TrainWise counts in for an Athlete whose phone never sent one. */
+export const FURTHEST_EAST = 'Etc/GMT-14'
 
 /** The Athlete's today in their time zone, or with none, the day it is furthest east, so no change reaches a day begun anywhere. */
 export const todayFor = (now: Date, timeZone: string | null): string =>
-  timeZone === null
-    ? new Date(now.getTime() + FURTHEST_EAST_MS).toISOString().slice(0, 10)
-    : dayIn(now, timeZone)
+  dayIn(now, timeZone ?? FURTHEST_EAST)

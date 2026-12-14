@@ -41,7 +41,12 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
               isNotNull(turns.outcome)
             )
           )
-          .orderBy(asc(turns.askedAt), asc(turns.id))
+          // As they settled, so a turn answered late joins the end and never rewrites what earlier ones were sent; only a turn old code settled during the deploy that added the numbering has none, and it comes first.
+          .orderBy(
+            sql`${turns.settledSeq} asc nulls first`,
+            asc(turns.askedAt),
+            asc(turns.id)
+          )
       ).flatMap((row) => row.messages)
     ),
   spentSince: (from) =>

@@ -250,14 +250,16 @@ export const activityChangesAfter = async (
   }
 }
 
-/** The Athlete's Activities that started from `from` up to, not including, `until`, oldest first, each with what it matched, how hard it felt and the question asked about it. */
+/** The Athlete's Activities that started from `from` up to, not including, `until`, oldest first, each with what it matched, how hard it felt, the question asked about it, and the day it started on where the Athlete was, when the Provider said. */
 export const activitiesWithMatchesBetween = async (
   { tx, athleteId }: AthleteScope,
   from: Date,
   until: Date
-): Promise<ChangedActivity[]> => {
-  const { rows } = await tx.execute<ChangeRow>(sql`
-    select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
+): Promise<(ChangedActivity & { readonly startedOn: string | null })[]> => {
+  const { rows } = await tx.execute<
+    ChangeRow & { started_on: string | null }
+  >(sql`
+    select a.id, false as removed, a.sport, a.name, a.started_at, a.started_on::text, a.duration_seconds,
       a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
       a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
       e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
@@ -270,5 +272,8 @@ export const activitiesWithMatchesBetween = async (
       and a.started_at >= ${from.toISOString()} and a.started_at < ${until.toISOString()}
     order by a.started_at, a.id
   `)
-  return rows.map((row) => changedOf(row, athleteId))
+  return rows.map((row) => ({
+    ...changedOf(row, athleteId),
+    startedOn: row.started_on,
+  }))
 }

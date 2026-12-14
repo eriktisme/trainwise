@@ -66,3 +66,45 @@ it('numbers turns that settle at the same time one after another, so an Update n
     ids.map((_, index) => index + 1)
   )
 })
+
+it('sends back a Conversation in the order its turns settled, each message as it was written', async () => {
+  const [connection] = connections
+  if (connection === undefined) throw new Error('No connection is open.')
+  const turns = turnsOn(connection, 'user_coach_settles_late')
+  const conversationId = uuidv7()
+  const late = uuidv7()
+  const newer = uuidv7()
+  // A tool's input as the model wrote it, its keys out of the order jsonb would sort them in.
+  const reading = [
+    { role: 'user', content: 'How did my week go?' },
+    {
+      role: 'assistant',
+      content: [
+        {
+          type: 'tool_use',
+          id: 'toolu_1',
+          name: 'activities',
+          input: { until: '2026-12-13', from: '2026-12-07' },
+        },
+      ],
+    },
+  ] as const
+  const answered = (messages: readonly object[]) => ({
+    answer: 'Steady.',
+    outcome: 'answered' as const,
+    messages: messages as never,
+    toolCalls: [],
+  })
+  await turns.start({ id: late, conversationId, question: 'Late' }, new Date(0))
+  await turns.start(
+    { id: newer, conversationId, question: 'Newer' },
+    new Date(0)
+  )
+
+  await turns.finish(newer, answered([{ role: 'user', content: 'Newer' }]))
+  await turns.finish(late, answered(reading))
+
+  expect(JSON.stringify(await turns.history(conversationId))).toBe(
+    JSON.stringify([{ role: 'user', content: 'Newer' }, ...reading])
+  )
+})

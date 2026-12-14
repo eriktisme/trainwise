@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3fb6a832-12a6-4d27-aa04-c2f8a126b049",
+  "prevIds": [
+    "32f84faa-2514-4eac-a009-67f12f980d22"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "coaching",
+        "turns",
+        "messages"
+      ],
+      "writes": [
+        "s|colprop|coaching.turns.messages.type",
+        "s|colprop|coaching.turns.messages.default"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching",
+        "n|col|coaching.turns.messages"
+      ],
+      "sqlHash": "6a00ba87e54725c4"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"coaching\",\"turns\",\"messages\"]",
+      "set": {
+        "type": "json"
+      }
+    }
+  ]
+}

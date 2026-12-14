@@ -22,6 +22,9 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 
 Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
+The turn's note and every tool count today from one moment, the turn's start, in the Athlete's time zone, or for one whose phone never sent a zone, furthest east, as the plan counts it, so one turn never holds two todays.
+`activities` keeps each Activity on its day as Matches count it: the day the Provider said it started on, or else its start in the Athlete's time zone, or in UTC without one.
+`condition` counts each Activity's Training Load on its start's day in the Athlete's time zone, or in UTC without one, as Readiness counts Form, so the two agree.
 
 ## The model
 
@@ -33,7 +36,9 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 - **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or reports pain, so it explains the change with care.
 - **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
 - **A refusal.** If the model refuses, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
-- **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged after the earlier ones, so the model can keep its reasoning and the cache can hit.
+- **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged, in the order the turns settled, so the model can keep its reasoning and the cache can hit.
+  They are kept as `json`, not `jsonb`, which would sort a tool input's keys and change what is sent back; a turn kept before keeps the order `jsonb` gave it.
+  A turn answered late, such as a message retried after a newer one, joins the end, so what earlier turns were sent is never rewritten.
   A turn that did not end `answered` keeps only the message, with a note of any Proposal it drafted or pain it reported before it stopped, so a later turn knows.
 
 ## Tools
@@ -49,7 +54,7 @@ A fault in a tool is logged with the tool's name and reported as `ToolFailed`, w
 | `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.                                                                                                                                                |
 | `workout`                | One Workout in full, with its reasons.                                                                                                                                                                                                                     |
 | `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match, and their totals, so the Coach never adds them up itself; a longer range is refused, not cut.                                           |
-| `condition`              | Fitness, Fatigue and Form at the end of today, by the days of the Athlete's time zone, as the app works them out, and today's Readiness with each part.                                                                                                    |
+| `condition`              | Fitness, Fatigue and Form at the end of today, each Activity counted on its day as Readiness counts it, as the app works them out, and today's Readiness with each part.                                                                                   |
 | `forecast`               | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.                                                                                                                                               |
 | `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                                                                                                                                                        |
 | `workout_options`        | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.                                                                                                                                             |

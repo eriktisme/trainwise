@@ -1,22 +1,35 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { Hono } from 'hono'
 import { UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { setAvailability, signIn } from '@/domain/contexts/athletes'
 import {
+  type AsAthlete,
+  askCoach as coachAnswering,
+  claudeClient,
+} from '@/domain/contexts/coaching'
+import {
   addGoalEvent,
   approveSeasonPlan,
   draftSeasonPlan,
 } from '@/domain/contexts/planning'
+import { recordActivities } from '@/domain/contexts/training'
 import { connect, type Connection } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { askCoach, calling } from '@/tests/coach'
 import { migratedDatabase } from '@/tests/database'
+import {
+  addFakeClaude,
+  FAKE_GATEWAY_TOKEN,
+} from '@/tests/fake-intervals/claude'
 import { asOwner } from '@/tests/jobs'
-import { AVAILABILITY, halfMarathon, today } from '@/tests/season-plans'
+import { AVAILABILITY, halfMarathon, inDays, today } from '@/tests/season-plans'
 
 const clerk = await localClerk()
+const fakeClaude = new Hono()
+addFakeClaude(fakeClaude)
 let environment: TestEnvironment
 let worker: Connection
 let ownerUrl: string
@@ -197,5 +210,87 @@ describe('the Coach', () => {
     ])
     expect(before.coachTurns).toBeUndefined()
     expect(next.coachTurns).toEqual([])
+  })
+
+  it('counts one today in a turn’s note and every tool, and each Activity on its own day, for an Athlete whose phone never sent a time zone', async () => {
+    const userId = 'user_coach_no_zone'
+    await withSeasonPlan(userId)
+    // Days from the real clock, at noon in UTC, when the furthest-east day the plan counts in is already the next.
+    const now = new Date(`${inDays(9)}T12:00:00Z`)
+    const evening = new Date(`${inDays(9)}T20:00:00Z`)
+    const asAthlete: AsAthlete = (work) =>
+      worker.asUser(userId, async (user) => work(await signIn(user)))
+    await asAthlete((athlete) =>
+      recordActivities(athlete, [
+        {
+          id: uuidv7(),
+          sport: 'running',
+          name: 'Evening run',
+          startedAt: evening,
+          durationSeconds: 1800,
+          distanceMeters: 5000,
+          averageHeartRate: null,
+          averagePower: null,
+          trainingLoad: 40,
+        },
+        // Started the same evening where the Provider says, though already the next day in UTC.
+        {
+          id: uuidv7(),
+          sport: 'running',
+          name: 'Late run',
+          startedAt: new Date(`${inDays(10)}T02:00:00Z`),
+          startedOn: inDays(9),
+          durationSeconds: 1800,
+          distanceMeters: 5000,
+          averageHeartRate: null,
+          averagePower: null,
+          trainingLoad: 40,
+        },
+      ])
+    )
+    const sent: string[] = []
+    const claude = claudeClient(
+      {
+        url: 'http://gateway.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      async (url, init) => {
+        sent.push(init?.body as string)
+        return fakeClaude.request(
+          (url as string).replace('http://gateway.test', ''),
+          init
+        )
+      }
+    )
+    let answer = ''
+    const ignore = () => {}
+
+    await coachAnswering(
+      asAthlete,
+      { claude, nearCap: ignore, rejected: ignore, failed: ignore },
+      {
+        id: uuidv7(),
+        conversationId: uuidv7(),
+        text: calling(
+          { name: 'week', input: {} },
+          { name: 'condition', input: {} },
+          { name: 'activities', input: { from: inDays(9), until: inDays(9) } }
+        ),
+      },
+      (event) => {
+        if (event.type === 'text') answer += event.text
+      },
+      now
+    )
+
+    const [week, condition, activities] = answer
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+    expect(sent[0]).toContain(`Today is ${inDays(10)}.`)
+    expect([week?.today, condition?.today]).toEqual([inDays(10), inDays(10)])
+    expect(activities?.activities).toMatchObject([
+      { name: 'Evening run' },
+      { name: 'Late run' },
+    ])
   })
 })
