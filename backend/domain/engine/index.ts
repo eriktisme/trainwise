@@ -111,4 +111,14 @@ export {
 } from './thresholds'
 export { TEMPLATES, type TemplateName, type WorkoutTemplate } from './templates'
 export { ENGINE_VERSION } from './version'
-export { type ReasonMeaning, WORKOUT_REASONS } from './reasons'
+export {
+  BREAK_REASONS,
+  FORECAST_REASONS,
+  PHASE_REASONS,
+  PROPOSAL_REASONS,
+  READINESS_REASONS,
+  type ReasonMeaning,
+  TRADE_OFF_REASONS,
+  WEEK_REASONS,
+  WORKOUT_REASONS,
+} from './reasons'

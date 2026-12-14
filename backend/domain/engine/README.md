@@ -593,6 +593,10 @@ Whether the Coach writes an Insight's words was settled as no: like everything e
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
 They are structured so that Stage 2 can word them for the Athlete and translate them, and so a test can check them; no prose is stored.
 
+What every code means, with the params it carries, is written down once in [`reasons.ts`](reasons.ts): a Workout's, a Week's, a Phase's, a trade-off's, a Proposal's, Readiness's, a Forecast's, and each rule a Workout Option breaks.
+The Coach's instructions read them from there, and each table is typed by its codes, so a code without a meaning does not compile.
+`reasons.spec.ts` checks that every reason the golden plans carry is described in the table of the place it sits, with every param it carries.
+
 ### Why each Workout
 
 From engine 1.5.0 every Workout says what it trains, why it is on its day, and why it is as hard and as long as it is, so the app and the Coach can explain any Workout without guessing.
@@ -601,22 +605,11 @@ Each reason is one of the codes in [`reasons.ts`](reasons.ts), with the params i
 `purpose` comes first, and the golden scenarios check that every Workout has a `purpose` and a reason for its day, `preferred-day`, `double-day` or, for a Goal Event, `goal-event`.
 
 `goal-event-during-interruption`, like `restriction` and `easy-restart`, names a Pain Report's Restriction by `pain` instead of `interruption`.
-A Proposal easing pain carries its own reasons, `pain-eased` with `pain`, `area`, `severity`, `movement`, `restriction`, `from` and `until`, `pain-lengthened` with the earlier `pain`, and `see-a-professional`, as [Pain](#pain) describes.
 A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
 From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
 A Week that would hold strength but has none carries one reason why, from engine 1.19.0, judged on the Week as filled and trimmed, so the phone can say it.
 A Week fully off carries none, since it holds nothing at all.
-
-- `strength-trimmed`, with its `limit`, `load` or `hours`: the trim took strength out.
-  `load` means the Week was still over its load limit when strength went, so it also carries `trimmed-to-ceiling`; `hours` means it was over the Athlete's hours by then, and it carries the `minutes` the Week held then and the `most` it may hold.
-- `strength-time-off`, with the `interruption` or `pain` and its `kind`, such as `injury` or `holiday`: time off is all that keeps strength off a day that would otherwise take it.
-- `strength-around-goal-event`, with the `goalEvent`: the days just before and after a race are.
-- `strength-turned-back`: the only days strength could take, the day before a long session or a day the hard-share cap freed, would cost the Week a long or hard session or some load, so the Week turned it back.
-  Before 1.21.0 it named only the day before a long session.
-  From 1.21.0 it also replaces `strength-trimmed` where the day the cap freed kept strength through the trim but cost the Week too much, since the trim was not what kept strength out.
-- `strength-made-way`: strength would have been the Week's only Workout, so the Week holds riding or running in its place.
-- `strength-no-room`: no day of the Week could take strength at all, each holding a long session, a race or a hard session it cannot share, or coming the day before a hard session or a race.
-  In the Week the plan starts it names, as `from`, the weekday it starts, since the days before it read as free.
+`reasons.ts` says what each of them means.
 
 The real cause comes first: a trim, or the riding and running it made way for, that took strength out after it found a day, then time off or a race that took a day strength could otherwise have had, then a turned-back day, and only then no room.
 A day only the trim frees, by taking out a long or hard session, says `strength-trimmed`, since strength on it would have been over the same limit.
