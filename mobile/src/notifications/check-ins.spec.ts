@@ -71,8 +71,8 @@ it('notifies once of a Check-in that waits, opening Home, and takes it away once
     const db = openDatabase()
     const tells = phone()
     await update(db, asked)
-    await tellOfCheckIns(db, tells.notifier, now, true)
-    await tellOfCheckIns(db, tells.notifier, now, true)
+    await tellOfCheckIns(db, tells.notifier, now)
+    await tellOfCheckIns(db, tells.notifier, now)
     return { db, ...tells }
   }
   const answered = await told()
@@ -81,21 +81,21 @@ it('notifies once of a Check-in that waits, opening Home, and takes it away once
     ...asked,
     answers: [{ question: 'energy', answer: 'worse' }],
   })
-  await tellOfCheckIns(answered.db, answered.notifier, now, true)
+  await tellOfCheckIns(answered.db, answered.notifier, now)
 
   const turnedOff = await told()
   await update(turnedOff.db, asked, {
     ...DEFAULT_COACH_SETTINGS,
     notifyCheckIns: false,
   })
-  await tellOfCheckIns(turnedOff.db, turnedOff.notifier, now, true)
+  await tellOfCheckIns(turnedOff.db, turnedOff.notifier, now)
   expect([...answered.dismissed, ...turnedOff.dismissed]).toEqual([
     'notification-2026-12-11',
     'notification-2026-12-11',
   ])
 })
 
-it('holds it until quiet hours end, and posts nothing with Check-ins turned off or where Readiness does not show', async () => {
+it('holds it until quiet hours end, and posts nothing with Check-ins turned off', async () => {
   const quietly = async (at: Date) => {
     const quiet = phone()
     const db = openDatabase()
@@ -105,23 +105,19 @@ it('holds it until quiet hours end, and posts nothing with Check-ins turned off 
       quietFrom: '22:00',
       quietUntil: '09:00',
     })
-    await tellOfCheckIns(db, quiet.notifier, at, true)
+    await tellOfCheckIns(db, quiet.notifier, at)
     return quiet.posted.map(({ at: when }) => when)
   }
   expect(await quietly(now)).toEqual([new Date(2026, 11, 11, 9, 0)])
   // Quiet hours ending after the Check-in's day would bring it once it can no longer be answered.
   expect(await quietly(new Date(2026, 11, 11, 23, 0))).toEqual([])
 
-  const hidden = phone()
-  const other = openDatabase()
-  await update(other, asked)
-  await tellOfCheckIns(other, hidden.notifier, now, false)
   const off = phone()
   const turnedOff = openDatabase()
   await update(turnedOff, asked, {
     ...DEFAULT_COACH_SETTINGS,
     notifyCheckIns: false,
   })
-  await tellOfCheckIns(turnedOff, off.notifier, now, true)
-  expect([...hidden.posted, ...off.posted]).toEqual([])
+  await tellOfCheckIns(turnedOff, off.notifier, now)
+  expect(off.posted).toEqual([])
 })

@@ -689,13 +689,6 @@ export const forecasts = sqliteTable('forecasts', {
   history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
 })
 
-/** Settings a development build may change, one row; a release build never reads it. */
-export const devSettings = sqliteTable('dev_settings', {
-  id: integer('id').primaryKey(),
-  /** Shows Readiness on Home before its Stage turns it on. */
-  readiness: integer('readiness', { mode: 'boolean' }).notNull().default(false),
-})
-
 /**
  * The Athlete's latest Readiness, one row, replaced whole by each Update's
  * last page; read only, so it has no confirmed copy.

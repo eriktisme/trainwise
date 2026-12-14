@@ -3,11 +3,9 @@ import { View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
-import { setReadinessSwitch, useReadinessSwitch } from '@/tabs/dev-settings'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
-import { SwitchRow } from '@/ui/switch-row'
 import { Text } from '@/ui/text'
 
 /*
@@ -19,7 +17,6 @@ import { Text } from '@/ui/text'
  */
 export default function TryAChange() {
   const db = useDatabase()
-  const readiness = useReadinessSwitch()
   const save = (outcome: 'accept' | 'refuse') =>
     saveChange(db, { name: 'noop', payload: { outcome } })
 
@@ -74,13 +71,6 @@ export default function TryAChange() {
         }}
       />
       <ChangesNotice />
-      <SwitchRow
-        testID="readiness-switch"
-        label="Show Readiness"
-        detail="On Home and its own screen, before Stage 4 turns it on for everyone."
-        value={readiness}
-        onChange={(on) => setReadinessSwitch(db, on)}
-      />
     </Screen>
   )
 }

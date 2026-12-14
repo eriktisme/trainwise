@@ -307,7 +307,7 @@ Coach opens `coach-settings`, where the Athlete chooses how the Coach reaches th
 `src/coach-settings/coach-settings-form.tsx` draws one list, the direction Erik chose on the [design canvas](https://claude.ai/artifact/PsA6sHxUFGQu2QVkJuRDEK):
 
 - **Notifications.** Proposals, questions after an Activity, Check-ins and a daily reminder, each on or off, and the reminder's time.
-  Check-ins shows only where Readiness shows, and turning it off leaves the Check-in waiting on Home.
+  Turning Check-ins off leaves the Check-in waiting on Home.
 - **Quiet hours,** on or off, from one time until another, on the phone's own clock.
 - **What the Coach may do on its own:** look at Activities, which is what asks the question after one, and prepare Proposals, for a missed Workout or a Threshold that moved; the backend follows both, as [`athletes`](../backend/domain/contexts/athletes/README.md#coach-settings) describes.
 - **What always waits for approval:** changing the plan, sending Workouts to the watch and changing Goal Events, drawn locked, never as switches.
@@ -407,11 +407,11 @@ A tab appears in the Stage of the build plan whose work fills it, so the bar nev
 | Plan      | Stage 2      |
 | Coach     | Stage 3      |
 
-The app is at Stage 3, so every tab shows, the Coach's included, which waited for its evaluation, #120, to pass.
+The app is at Stage 4, so every tab shows, the Coach's included, which waited for its evaluation, #120, to pass.
 A Conversation's screen is closed by the same rule as its tab.
 
-A piece of a screen that a later Stage fills, rather than a tab, has its Stage in `PIECE_STAGES` beside them, read through `isPieceOn`.
-Readiness on Home turns on in Stage 4; until then a development build shows it with Show Readiness on `trainwise://changes`, a switch kept in the phone's `dev_settings` table, which `isPieceOn` reads only when `__DEV__` is true, so a release build never shows it, and the Readiness screen is closed by the same rule.
+Stage 4 also turned on Readiness, on Home and on its own screen, with the Check-ins it asks, for everyone.
+No other piece of a screen waits for a later Stage, so nothing but the tabs reads `STAGE`; a piece that does gets its Stage beside `TAB_STAGES` when it is built.
 
 The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing the `TabBar` from `src/ui` in place of their own.
 Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.
@@ -620,7 +620,7 @@ Home is what an Athlete sees first: today's Workout and why it is planned, once 
 Under the title, the date and when the phone last updated, the notices about changes and the Intervals.icu row, it has, in order:
 
 1. **Race week**: in the Race Week of an A or B Goal Event, the card that leads to it, as [Race week](#race-week) describes.
-2. **Readiness**, today's, once its Stage is on, as [Readiness](#readiness) describes.
+2. **Readiness**, today's, as [Readiness](#readiness) describes.
 3. **Today**, from the current Season Plan, as described below.
 4. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
 5. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, and marks each day done, missed, planned or rest.
@@ -867,7 +867,7 @@ A Notification here is local: the app posts it itself after an Update, because r
   So a Notification can come hours after TrainWise drafted the Proposal, and opening the app is still the surest way to see one.
   On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
 - **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` posts a Notification for each one not yet in `told_notices`, then records it there under the kind `proposal`, with the Notification's identifier.
-  `tellOfCheckIns` in `src/notifications/check-ins.ts` does the same for today's [Check-in](#the-check-in) while a question waits, under the kind `check-in`, opening Home, where the Readiness card asks it; it follows the Check-ins switch and quiet hours, and comes only where Readiness shows.
+  `tellOfCheckIns` in `src/notifications/check-ins.ts` does the same for today's [Check-in](#the-check-in) while a question waits, under the kind `check-in`, opening Home, where the Readiness card asks it; it follows the Check-ins switch and quiet hours.
   `tellOfQuestions` in `src/notifications/questions.ts` does the same for each question about an Activity, under the kind `question`, as [The question after an Activity](#the-question-after-an-activity) describes; another kind adds its own kind, its words and the screen it opens the same way, and shares the permission, the background task and the tap.
   A question counts as held only while it waits, so one answered or past its last day loses its record and its Notification.
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.

@@ -1,4 +1,4 @@
-# A signed-in Athlete in Stage 3 sees the Home, Plan, Coach and Analytics tabs, and moves between them.
+# A signed-in Athlete in Stage 4 sees the Home, Plan, Coach and Analytics tabs, and moves between them.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml

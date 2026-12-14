@@ -13,7 +13,6 @@ import { tellOfQuestions } from '@/notifications/questions'
 import { scheduleReminders } from '@/notifications/reminder'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
-import { readinessOn } from '@/tabs/dev-settings'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
@@ -93,7 +92,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
     await Promise.all([
       tellOfProposals(db, NOTIFIER, new Date()),
       tellOfQuestions(db, NOTIFIER, new Date()),
-      tellOfCheckIns(db, NOTIFIER, new Date(), readinessOn(db)),
+      tellOfCheckIns(db, NOTIFIER, new Date()),
       scheduleReminders(db, NOTIFIER, new Date()),
     ]).catch((error: unknown) => Sentry.captureException(error))
   return updated
@@ -105,8 +104,8 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
  * Notification already scheduled for after quiet hours.
  */
 export const retellCheckIn = (db: Database): void => {
-  tellOfCheckIns(db, NOTIFIER, new Date(), readinessOn(db)).catch(
-    (error: unknown) => Sentry.captureException(error)
+  tellOfCheckIns(db, NOTIFIER, new Date()).catch((error: unknown) =>
+    Sentry.captureException(error)
   )
 }
 

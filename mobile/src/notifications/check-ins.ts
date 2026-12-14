@@ -10,14 +10,12 @@ import { type Notice, type Notifier, tell } from './notice'
  * `tell` describes, opening Home, where the Readiness card asks it. Once
  * answered on any phone, or once its day has passed, its Notification goes,
  * as it does once Check-ins are turned off; so the answer and the switch call
- * this too. It follows the Athlete's Coach Settings, and comes only where
- * Readiness shows.
+ * this too. It follows the Athlete's Coach Settings.
  */
 export const tellOfCheckIns = (
   db: PhoneDatabase,
   notifier: Notifier,
-  now: Date,
-  readinessShows: boolean
+  now: Date
 ): Promise<void> => {
   const checkIn = checkInToday(readCheckIn(db), dayOf(now))
   const settings = readCoachSettings(db)
@@ -25,7 +23,7 @@ export const tellOfCheckIns = (
   // Quiet hours that end on a later day would bring it once it can no longer be answered.
   const inTime = held === null || dayOf(held) === checkIn?.day
   const waiting: Notice[] =
-    readinessShows && checkIn !== undefined && isWaiting(checkIn) && inTime
+    checkIn !== undefined && isWaiting(checkIn) && inTime
       ? [
           {
             id: checkIn.day,

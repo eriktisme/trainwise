@@ -20,7 +20,6 @@ appId: dev.trainwise.app
 - tapOn:
     id: plan-test-hard-workout-today
 - tapOn: Back to Home
-- runFlow: subflows/readiness-switch.yaml
 # A long, hard run yesterday leaves today's Form below its usual range but not far, so soreness and motivation are asked too.
 - runScript:
     file: scripts/watch-sync.js
@@ -165,7 +164,7 @@ appId: dev.trainwise.app
     element: 'Check-in. Saved: energy as usual, sore and it hurts.*'
     direction: UP
 - takeScreenshot: check-in-hurts-${THEME || 'default'}
-# Where Readiness shows, Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
+# Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
 - scrollUntilVisible:
     element:
       id: account
@@ -179,8 +178,7 @@ appId: dev.trainwise.app
       id: notify-check-ins
     timeout: 15000
 - takeScreenshot: check-in-settings-${THEME || 'default'}
-# Off again, through /changes, which opens over any screen, so the other flows still see Stage 3, with the fake's wellness as it was.
-- runFlow: subflows/readiness-switch.yaml
+# The fake's wellness as it was, for the other flows.
 - runScript:
     file: scripts/wellness.js
     env:

@@ -4,7 +4,6 @@ import { useCSSVariable } from 'uniwind'
 
 import { useAvailability } from '@/availability/availability-form'
 import { useChosenSports } from '@/sports/sports-form'
-import { useReadinessOn } from '@/tabs/dev-settings'
 import { isTabOn } from '@/tabs/tabs'
 import { useFirstUpdate } from '@/update/first-update'
 
@@ -18,7 +17,6 @@ export function ConnectedStack() {
   const firstUpdate = useFirstUpdate()
   const availability = useAvailability()
   const chosenSports = useChosenSports()
-  const readinessOn = useReadinessOn()
   if (state.status === 'checking')
     return <View className="flex-1 bg-background" />
   const mustConnect = state.status === 'not connected' && state.required
@@ -63,10 +61,7 @@ export function ConnectedStack() {
               <Stack.Protected guard={isTabOn('coach')}>
                 <Stack.Screen name="conversation/[id]" />
               </Stack.Protected>
-              {/* Only once its Stage is on, as for the card that leads to it. */}
-              <Stack.Protected guard={readinessOn} redirectTo="/">
-                <Stack.Screen name="readiness" />
-              </Stack.Protected>
+              <Stack.Screen name="readiness" />
               <Stack.Screen
                 name="threshold-approved/[id]"
                 options={{

@@ -8,7 +8,6 @@ import {
 } from '@/apple-health/apple-health'
 import { useLiveQuery } from '@/db/live-query'
 import { dayOf } from '@/plan/days'
-import { useReadinessOn } from '@/tabs/dev-settings'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
@@ -24,16 +23,15 @@ import {
 } from './describe'
 import { READINESS_TABLES, readReadiness, type ReadinessRow } from './rows'
 
-/** Today's Readiness on Home, above today's Workout, once its Stage is on. */
+/** Today's Readiness on Home, above today's Workout. */
 export function HomeReadiness({ today }: { readonly today: Date }) {
-  const on = useReadinessOn()
   const status = useAppleHealth().state.status
   const readiness = useLiveQuery(readReadiness, READINESS_TABLES)
   const checkIn = checkInToday(
     useLiveQuery(readCheckIn, CHECK_IN_TABLES),
     dayOf(today)
   )
-  if (!on || readiness === undefined) return null
+  if (readiness === undefined) return null
   return (
     <ReadinessCard
       readiness={readiness}
