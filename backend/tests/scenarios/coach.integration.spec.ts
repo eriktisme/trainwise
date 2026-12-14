@@ -327,7 +327,9 @@ describe('the Coach', () => {
       { id }
     )
     const drafted = asked.events.find((event) => event.type === 'pain')
-    const draft = drafted?.type === 'pain' ? drafted.draft : undefined
+    if (drafted?.type !== 'pain')
+      throw new Error('The Coach drafted no Pain Report')
+    const { draft } = drafted
     const before = await updateOf('user_coach_pain')
 
     expect(draft).toMatchObject(pain)
@@ -340,7 +342,7 @@ describe('the Coach', () => {
     ])
     const after = await updateOf('user_coach_pain')
 
-    expect(after.painReports?.map(({ id }) => id)).toEqual([draft?.id])
+    expect(after.painReports?.map((report) => report.id)).toEqual([draft.id])
     expect(after.proposals).toHaveLength(1)
   })
 })
