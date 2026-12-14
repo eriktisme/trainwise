@@ -73,13 +73,18 @@ const explorations = Object.entries(SCENARIOS).flatMap(([key, input]) =>
 
 describe('a Scenario', () => {
   it.each(explorations)(
-    'is explored for %s under %s, and the Season Plan and its Proposals stay as they were',
+    'is explored for %s under %s, and the Season Plan, its inputs and its Proposals stay as they were',
     async (_, __, input, change) => {
+      const before = structuredClone(input)
       const { ports, versions, approved, proposals } = inMemory(input)
 
       const explored = await exploreScenario(ports, change)
 
-      expect(explored.status).toBe('explored')
+      expect(
+        explored.status === 'explored' &&
+          explored.weeks.some(({ changed }) => changed)
+      ).toBe(true)
+      expect(input).toEqual(before)
       expect(versions).toHaveLength(1)
       expect(approved).toEqual(['current'])
       expect(proposals).toEqual([])
