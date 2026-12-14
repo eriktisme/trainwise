@@ -184,37 +184,35 @@ export const askCoach = async (
       const tools = ports
         .tools(streaming)
         .map((tool) => recorded(tool, toolCalls, running, streaming, ports))
-      const runner = ports.claude
-        .withOptions({ middleware: [holding] })
-        .beta.messages.toolRunner(
-          {
-            model: COACH_MODEL,
-            max_tokens: MAX_TOKENS,
-            max_iterations: MAX_CALLS,
-            stream: true,
-            // The whole Conversation every time, from what TrainWise keeps, rather than one the API holds.
-            thread: false,
-            system: [
-              {
-                type: 'text',
-                text: INSTRUCTIONS,
-                cache_control: { type: 'ephemeral' },
-              },
-            ],
-            cache_control: { type: 'ephemeral' },
-            output_config: { effort: EFFORT.start },
-            // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
-            tools,
-            messages: [...history, ...asked],
-            ...(cleared > 0
-              ? {
-                  betas: [CLEARING_BETA],
-                  context_management: clearing(history, cleared),
-                }
-              : {}),
-          },
-          { signal: stop.signal }
-        )
+      const runner = ports.claude.beta.messages.toolRunner(
+        {
+          model: COACH_MODEL,
+          max_tokens: MAX_TOKENS,
+          max_iterations: MAX_CALLS,
+          stream: true,
+          // The whole Conversation every time, from what TrainWise keeps, rather than one the API holds.
+          thread: false,
+          system: [
+            {
+              type: 'text',
+              text: INSTRUCTIONS,
+              cache_control: { type: 'ephemeral' },
+            },
+          ],
+          cache_control: { type: 'ephemeral' },
+          output_config: { effort: EFFORT.start },
+          // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
+          tools,
+          messages: [...history, ...asked],
+          ...(cleared > 0
+            ? {
+                betas: [CLEARING_BETA],
+                context_management: clearing(history, cleared),
+              }
+            : {}),
+        },
+        { signal: stop.signal, middleware: [holding] }
+      )
       let unanswered = false
       let calls = 0
       // The last text written before a tool call, the answer only when the last call writes none.

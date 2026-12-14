@@ -110,7 +110,7 @@ So just before each call is sent, its turn holds the most it may cost, in `held_
 The hold is written by middleware the SDK runs before each request, never while a call streams, where the write was seen to hang in the local Worker runtime.
 When the call ends, one write adds what it cost and releases the hold, so the two never count together, and a call the API refused before it started releases it and counts nothing.
 A call cancelled mid-way keeps its hold for good, so it counts more than Anthropic billed, never less unless 4 characters a token undercounts what it read; if the message is sent again and its turn taken over, the hold becomes part of the turn's cost.
-A call still running for one message counts for any other sent alongside it, so two messages near the cap cannot both pass it on what neither has spent yet.
+A call running for one message counts for any other sent alongside it, so near the cap a second message no longer passes it on what the first has yet to spend; two that both read the month's spend before either has held a call can still both pass it, by at most one call each.
 It is held here rather than reconciled later from the AI Gateway's logs, which are off so no Conversation is kept outside TrainWise, and a reconciling job would let an Athlete pass the cap until it ran.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
 
