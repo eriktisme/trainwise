@@ -10,6 +10,7 @@ import {
 } from '@/tests/fake-intervals/claude'
 
 import { claudeClient } from '../index'
+import { KEPT_TOOL_CHARS } from '../domain/history'
 import { MAX_CALLS } from '../domain/instructions'
 import { SPEND_CAP, UnpricedModel } from '../domain/spend'
 import { askCoach, CALL_TIMEOUT_MS, TURN_DEADLINE_MS } from './ask-coach'
@@ -42,6 +43,7 @@ const coach = ({
   const requests: {
     model?: string
     messages: { role: string; content: unknown }[]
+    context_management?: { edits: { keep: { value: number } }[] }
   }[] = []
   const turns: CoachTurns = {
     find: async (id) => kept.get(id) ?? null,
@@ -108,6 +110,12 @@ const coach = ({
         description: 'The Week.',
         inputSchema: z.object({}),
         run: async () => '{"reasons":[{"code":"long-day"}]}',
+      }),
+      betaZodTool({
+        name: 'long',
+        description: 'Answers at length.',
+        inputSchema: z.object({}),
+        run: async () => 'x'.repeat(KEPT_TOOL_CHARS / 2),
       }),
       betaZodTool({
         name: 'propose_workout_option',
@@ -368,6 +376,25 @@ describe('asking the Coach', () => {
         -1
       )
     )
+  })
+
+  it('past its bound, has the API clear the older tool answers, keeping the ones this turn reads', async () => {
+    const { ask, requests } = coach()
+    await ask(call('long'))
+    await ask(call('long'))
+    const before = requests.length
+
+    await ask(call('long', 'week'))
+
+    // Every earlier answer is cleared, though at least one is always kept.
+    expect(
+      requests
+        .slice(before)
+        .map((request) => request.context_management?.edits[0]?.keep.value)
+    ).toEqual([1, 1, 2])
+    expect(
+      requests.slice(0, before).map((request) => request.context_management)
+    ).toEqual(Array(before).fill(undefined))
   })
 
   it('tells the model what was wrong with an input its tool cannot take, and reports no fault', async () => {
