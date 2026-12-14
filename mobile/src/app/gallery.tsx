@@ -69,6 +69,12 @@ import { SPORT_FILLS, sportLabel } from '@/ui/sport'
 import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
+import { InsightDetail } from '@/insights/insight-sheet'
+import { HomeInsightsRow } from '@/insights/insights'
+import type { InsightRow } from '@/insights/rows'
+import { type InsightView, insightView } from '@/insights/view'
+import type { CoachStatus } from '@/coach/status'
+import { insightItem, WaitingList } from '@/coach/waiting'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
 import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
@@ -624,6 +630,88 @@ const easyRun = {
   title: 'Easy run',
   detail: 'Run · 40 min · Z2',
 }
+
+// Each sample Insight as of 9 December, with sample-waiting the one Proposal still waiting.
+const sampleInsight = (
+  id: string,
+  reason: InsightRow['reason'],
+  suggests: InsightRow['suggests'] = null
+): InsightView[] => {
+  const view = insightView(
+    { id, kind: 'any', reason, suggests, raisedOn: '2026-12-08' },
+    {
+      proposals: new Set(['sample-waiting']),
+      thresholdProposals: new Set(),
+      goalEventName: () => 'Rotterdam Marathon',
+      today: new Date(2026, 11, 9),
+    }
+  )
+  return view === undefined ? [] : [view]
+}
+
+const FATIGUE_RISING = {
+  code: 'fatigue-rose-weekly',
+  params: { weeks: 4, from: 41, to: 58, through: '2026-12-06' },
+}
+
+const [SAMPLE_INSIGHT] = sampleInsight('gallery-insight', FATIGUE_RISING, {
+  kind: 'proposal',
+  id: 'sample-waiting',
+})
+
+// Insights with no waiting Proposal to ride on, as Home and the Coach tab list them.
+const STANDING_INSIGHTS = [
+  ...sampleInsight('gallery-mornings', {
+    code: 'low-mornings-in-a-row',
+    params: { days: 3, since: '2026-12-07', easyOnly: 1 },
+  }),
+  ...sampleInsight('gallery-weekday', {
+    code: 'weekday-missed',
+    params: { weekday: 'tuesday', missed: 3, allMissed: 4, days: 28 },
+  }),
+  ...sampleInsight(
+    'gallery-forecast',
+    {
+      code: 'forecast-slower',
+      params: {
+        goalEvent: 'g-1',
+        which: 'minimum',
+        targetSeconds: 12_600,
+        likelySeconds: 12_840,
+        wasSeconds: 12_430,
+      },
+    },
+    { kind: 'proposal', id: 'sample-answered' }
+  ),
+]
+
+// The sheet as the Coach can and cannot answer, and once what it suggested no longer waits.
+const INSIGHT_SHEETS: readonly {
+  readonly title: string
+  readonly status: CoachStatus
+  readonly insight: InsightView | undefined
+}[] = [
+  {
+    title: 'Opens a change',
+    status: { kind: 'ready' },
+    insight: SAMPLE_INSIGHT,
+  },
+  {
+    title: 'Offline',
+    status: { kind: 'offline' },
+    insight: STANDING_INSIGHTS[0],
+  },
+  {
+    title: 'Coach paused',
+    status: { kind: 'paused', until: '2027-01-01' },
+    insight: STANDING_INSIGHTS[1],
+  },
+  {
+    title: 'No longer waits',
+    status: { kind: 'ready' },
+    insight: STANDING_INSIGHTS[2],
+  },
+]
 
 // A Proposal of each kind the Training Engine drafts: a Missed Workout, pain, a Workout Option, and an easier day for Readiness.
 const SAMPLE_PROPOSALS: readonly ProposalView[] = [
@@ -1189,10 +1277,11 @@ export default function Gallery() {
           </Section>
 
           <Section title="A change to your plan">
-            {SAMPLE_PROPOSALS.map((proposal) => (
+            {SAMPLE_PROPOSALS.map((proposal, index) => (
               <ProposalCard
                 key={proposal.id}
                 proposal={proposal}
+                noticed={index === 0 ? SAMPLE_INSIGHT : undefined}
                 onOpen={nothing}
                 onApprove={nothing}
                 onDecline={nothing}
@@ -1200,6 +1289,35 @@ export default function Gallery() {
             ))}
             <ProposalAnswered answer="approved" />
             <ProposalAnswered answer="declined" />
+          </Section>
+
+          <Section title="What TrainWise noticed">
+            <HomeInsightsRow
+              standing={STANDING_INSIGHTS.slice(0, 1)}
+              onOpen={nothing}
+            />
+            <HomeInsightsRow standing={STANDING_INSIGHTS} onOpen={nothing} />
+            <WaitingList
+              items={STANDING_INSIGHTS.map((insight) =>
+                insightItem(insight, nothing)
+              )}
+            />
+            {INSIGHT_SHEETS.map(({ title, status, insight }) =>
+              insight === undefined ? null : (
+                <View key={title} className="gap-2">
+                  <Text variant="caption">{title}</Text>
+                  <View className="gap-4 rounded-2xl bg-sheet px-4 pt-6 pb-4">
+                    <InsightDetail
+                      insight={insight}
+                      status={status}
+                      onOpen={nothing}
+                      onAsk={nothing}
+                      onDismiss={nothing}
+                    />
+                  </View>
+                </View>
+              )
+            )}
           </Section>
 
           <Section title="A pain report the Coach drafted">

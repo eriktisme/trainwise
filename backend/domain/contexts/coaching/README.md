@@ -158,9 +158,12 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
   A newer suggestion replaces the one kept; none leaves it while it still waits, so a Proposal the Coach prepares for one later (#233) is not undone, and one answered or withdrawn is dropped, so an Insight never points at a change that no longer waits.
   Fatigue and a drifting Forecast suggest nothing yet: a Scenario (#227) will join as a `suggests_kind` of its own, so a stored link never changes shape.
 - **What is kept.** `coaching.insights` keeps each one's kind, subject, reason code and numbers as first noticed, what it suggests, the day it was raised and the day it passed; one passed stays, so a return within 7 days is known.
-  A request may raise one, pass it, reopen it and change what it suggests, never what was noticed or whose it is, and never delete one; erasing the account deletes them all, through `coachingEraser`.
+  A request may raise one, pass it, reopen it, change what it suggests and dismiss it, never what was noticed or whose it is, and never delete one; erasing the account deletes them all, through `coachingEraser`.
   The grants and policies are in the `insights_access` migration.
-- **On the phone.** `insightsOf` answers the open ones, oldest first, which the API sends as `insights` on an Update's last page, each checked against the contract first, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes; how the app shows them is #232.
+- **Dismissed.** The Athlete dismisses one with the `dismissInsight` Command, which sets `dismissed_at` once and is always accepted, since one passed or unknown has nothing left to dismiss.
+  A dismissed one stays open, so noticing it again never raises it twice, and it keeps `dismissed_at` when it reopens under its own ID within 7 days, so it stays dismissed; one noticed again after that is a new Insight and shows.
+- **On the phone.** `insightsOf` answers the open ones the Athlete has not dismissed, oldest first, which the API sends as `insights` on an Update's last page, each checked against the contract first, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes, so every phone drops a dismissed one at its next Update.
+  How the app shows them, words them and notifies of them is in [`mobile/README.md`](../../../../mobile/README.md#insights).
 
 ## Scoring the Coach
 

@@ -8,6 +8,8 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities, intervalsConnection } from '@/db/schema'
 import { keepTogether } from '@/format/format'
+import { NoticedBand, useRidingInsights } from '@/insights/insights'
+import type { InsightView } from '@/insights/view'
 import { useToday } from '@/format/today'
 import { saveChange } from '@/outbox/send'
 import { useIntervals } from '@/providers/intervals'
@@ -127,12 +129,15 @@ export const useThresholdAnswers = () => {
 /** A Threshold Proposal waiting for the Athlete: the value was and now, why, and Approve, the one next step. */
 export function ThresholdProposalCard({
   proposal,
+  noticed,
   atIntervals,
   onOpen,
   onApprove,
   onDecline,
 }: {
   readonly proposal: ThresholdProposalView
+  /** What TrainWise noticed that this Proposal answers, shown above it. */
+  readonly noticed?: InsightView
   /** Whether the Athlete sets it at Intervals.icu after approving. */
   readonly atIntervals: boolean
   readonly onOpen: () => void
@@ -146,6 +151,7 @@ export function ThresholdProposalCard({
       style={fadeIn(still)}
       className="gap-3 rounded-2xl border border-border bg-accent-soft p-4"
     >
+      {noticed === undefined ? null : <NoticedBand insight={noticed} />}
       <View className="gap-1">
         <Text variant="heading">{proposal.title}</Text>
         <Text variant="caption" tone="foreground">
@@ -369,6 +375,7 @@ function ThresholdAnswered({
 export function ThresholdProposals({ from }: { readonly from: string }) {
   const proposals = useThresholdProposalViews()
   const reminders = useThresholdReminders()
+  const riding = useRidingInsights()
   const { approve, decline, oneStepLeft } = useThresholdAnswers()
   // An approval with a reminder shows as the reminder, once.
   const shown = proposals.filter(
@@ -387,6 +394,7 @@ export function ThresholdProposals({ from }: { readonly from: string }) {
           <ThresholdProposalCard
             key={proposal.id}
             proposal={proposal}
+            noticed={riding.get(proposal.id)}
             atIntervals={oneStepLeft}
             onOpen={() =>
               router.push(

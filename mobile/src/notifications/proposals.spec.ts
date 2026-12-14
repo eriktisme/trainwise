@@ -1,6 +1,7 @@
 import {
   type CoachSettings,
   DEFAULT_COACH_SETTINGS,
+  type Insight,
   type Proposal,
   type ThresholdProposal,
 } from '@repo/contracts'
@@ -12,6 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
+import { tellOfInsights } from './insights'
 import type { AppPlace, Notice, Permission } from './notice'
 import { tellOfProposals } from './proposals'
 
@@ -54,7 +56,8 @@ const update = (
   db: PhoneDatabase,
   proposals: Proposal[],
   thresholdProposals: ThresholdProposal[] = [],
-  coachSettings: CoachSettings | null = null
+  coachSettings: CoachSettings | null = null,
+  insights: Insight[] = []
 ) =>
   runUpdate({
     db,
@@ -65,6 +68,7 @@ const update = (
         proposals,
         thresholdProposals,
         coachSettings,
+        insights,
         cursor: `cursor-${(pages += 1)}`,
         hasMore: false,
       },
@@ -209,5 +213,53 @@ describe('telling the Athlete of a Proposal', () => {
 
     expect(urls(posted)).toEqual(['/proposal/p-1'])
     expect(held).toEqual([new Date(2026, 11, 10, 7, 0)])
+  })
+})
+
+const insight = (
+  id: string,
+  suggests: Insight['suggests'] = null
+): Insight => ({
+  id,
+  kind: 'fatigue-rising',
+  reason: {
+    code: 'fatigue-rose-weekly',
+    params: { weeks: 4, from: 41, to: 58, through: '2026-12-06' },
+  },
+  suggests,
+  raisedOn: '2026-12-08',
+})
+
+describe('telling the Athlete of an Insight', () => {
+  it('tells one with its Proposal in its own words, once, and one standing alone by its own Notification', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    await update(db, [], [threshold('t-1')], null, [
+      insight('i-1', { kind: 'threshold-proposal', id: 't-1' }),
+      insight('i-2'),
+    ])
+
+    for (const _ of [1, 2]) {
+      await tellOfProposals(db, notifier, NOW, true)
+      await tellOfInsights(db, notifier, NOW, true)
+    }
+
+    expect(urls(posted)).toEqual(['/threshold-proposal/t-1', '/insight/i-2'])
+    expect(posted[0]?.body).toContain('Fatigue has risen 4 weeks in a row')
+  })
+
+  it('never tells of one where the Coach does not show, nor once that Proposal is answered', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    const both = [
+      insight('i-1', { kind: 'threshold-proposal', id: 't-1' }),
+      insight('i-2'),
+    ]
+    await update(db, [], [threshold('t-1')], null, both)
+    await tellOfInsights(db, notifier, NOW, false)
+    await update(db, [], [], null, both)
+    await tellOfInsights(db, notifier, NOW, true)
+
+    expect(posted).toEqual([])
   })
 })

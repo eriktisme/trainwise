@@ -63,7 +63,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `CoachTurn` is one message and its settled answer as an Update carries it: its IDs, when it was asked, the question, the answer, the outcome, the tools the Coach called, in order and as open text, the IDs of the Proposals it drafted, and `painDrafts`, the Pain Reports it drafted for the Athlete to confirm, empty from an API that came before them.
   The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md).
 - `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left, the Fuelling Checklist, each step a `FuellingStep`, and a race to `confirm` under pain, as [Updates](#updates) describes.
-- `src/insights.ts`: `Insight`, something TrainWise noticed that the Athlete should know, as an Update carries it while it holds: its kind, its reason code and numbers, the `InsightSuggestion` it points at, and the day it was raised, as [Updates](#updates) describes.
+- `src/insights.ts`: `Insight`, something TrainWise noticed that the Athlete should know, as an Update carries it while it holds: its kind, its reason code and numbers, the `InsightSuggestion` it points at, and the day it was raised, as [Updates](#updates) describes, and `DismissInsight`, the payload of the Command that dismisses one on every phone.
 - `src/forecasts.ts`: `Forecast`, a Goal Event's Forecast as an Update carries it: today and on the day, each a `ResultRange`, how sure TrainWise is, how likely each Target is, what it rests on, holds it back and would most help, each a `ForecastReason`, and its weekly history, each a `ForecastWeek`, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
@@ -184,6 +184,7 @@ The rules are in [the `planning` context's README](../../backend/domain/contexts
 
 `insights` come whole on an Update's last page too, each open `Insight`, oldest first, at most `MOST_INSIGHTS`, so one that passed simply stops arriving; a page without them leaves what the phone has.
 An Insight's ID stays the same while it holds, and when what it noticed comes back within a week, so the phone notifies of each once.
+One the Athlete dismissed stops arriving, also when it comes back under the same ID.
 Its `kind`, such as `fatigue-rising`, and its `reason`, a code and its numbers, are words the phone words and skips when it has none for them, so a new kind never stops an older phone's Update.
 `suggests` is null or names what it points at by its `kind` and ID: a `proposal` or a `threshold-proposal`, which the same Update carries while it waits; a kind the phone does not know, such as a Scenario later, is shown without its link.
 The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md#insights), and each kind's in [the engine's README](../../backend/domain/engine/README.md#noticing-what-the-athlete-should-know).

@@ -8,6 +8,7 @@ import type {
   ForecastWeek,
   FuellingStep,
   HeartRatePace,
+  Insight,
   GoalEventSport,
   InterruptionType,
   Pacing,
@@ -314,6 +315,9 @@ const coachSettingsColumns = () => ({
   notifyProposals: integer('notify_proposals', { mode: 'boolean' }).notNull(),
   notifyQuestions: integer('notify_questions', { mode: 'boolean' }).notNull(),
   notifyCheckIns: integer('notify_check_ins', { mode: 'boolean' })
+    .notNull()
+    .default(true),
+  notifyInsights: integer('notify_insights', { mode: 'boolean' })
     .notNull()
     .default(true),
   dailyReminder: integer('daily_reminder', { mode: 'boolean' }).notNull(),
@@ -688,6 +692,26 @@ export const forecasts = sqliteTable('forecasts', {
     .notNull(),
   history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
 })
+
+const insightColumns = () => ({
+  id: text('id').primaryKey(),
+  /** Such as `fatigue-rising`, or a newer word this build has no words for and leaves out. */
+  kind: text('kind').notNull(),
+  reason: text('reason', { mode: 'json' }).$type<Insight['reason']>().notNull(),
+  /** The Proposal or Threshold Proposal it points at while that waits, or a kind this build cannot open. */
+  suggests: text('suggests', { mode: 'json' }).$type<Insight['suggests']>(),
+  /** The day it was raised, YYYY-MM-DD. */
+  raisedOn: text('raised_on').notNull(),
+})
+
+/** The open Insights, oldest first, with the ones dismissed on this phone and not yet sent taken out. */
+export const insights = sqliteTable('insights', insightColumns())
+
+/** The Insights as TrainWise last sent them, which `insights` is rebuilt from. */
+export const confirmedInsights = sqliteTable(
+  'confirmed_insights',
+  insightColumns()
+)
 
 /** Settings a development build may change, one row; a release build never reads it. */
 export const devSettings = sqliteTable('dev_settings', {

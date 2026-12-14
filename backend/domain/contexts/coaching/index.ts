@@ -11,6 +11,7 @@ import {
   missedWorkoutsOf,
   trainingLoadsBetween,
 } from '@/domain/contexts/training'
+import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import { judgementsBetween } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
@@ -21,7 +22,7 @@ import { dayIn, todayFor } from '@/domain/platform/time-zone'
 import { askCoach as ask, startsAnew } from './app/ask-coach'
 import { noticeInsightsToday } from './app/insights'
 import type { CoachPorts, Emit } from './app/ports'
-import { postgresInsights } from './adapters/insights-postgres'
+import { dismissInsight, postgresInsights } from './adapters/insights-postgres'
 import { type AsAthlete, postgresCoachTurns } from './adapters/postgres'
 import {
   forecastsForInsights,
@@ -116,6 +117,18 @@ export const callsTheModel = async (
   messageId: string
 ): Promise<boolean> =>
   startsAnew(await postgresCoachTurns(asAthlete).find(messageId), new Date())
+
+/**
+ * The Commands coaching owns. Dismissing an Insight is always accepted: one
+ * passed or unknown, or dismissed already, changes nothing, so the same
+ * Command sent again is answered the same.
+ */
+export const coachingCommands = {
+  dismissInsight: async (athlete, { id }) => {
+    await dismissInsight(athlete, id, new Date())
+    return ACCEPTED
+  },
+} satisfies CommandHandlers<AthleteScope>
 
 /** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, and every Insight. */
 export const coachingEraser = eraserOf(turns, insights)

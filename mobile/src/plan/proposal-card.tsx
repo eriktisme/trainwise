@@ -7,6 +7,8 @@ import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
 import { keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
+import { NoticedBand, useRidingInsights } from '@/insights/insights'
+import type { InsightView } from '@/insights/view'
 import { saveChange } from '@/outbox/send'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
@@ -151,11 +153,14 @@ const ON_CARD = 2
  */
 export function ProposalCard({
   proposal,
+  noticed,
   onOpen,
   onApprove,
   onDecline,
 }: {
   readonly proposal: ProposalView
+  /** What TrainWise noticed that this Proposal answers, shown above it. */
+  readonly noticed?: InsightView
   readonly onOpen: () => void
   readonly onApprove: () => unknown
   readonly onDecline: () => unknown
@@ -171,6 +176,7 @@ export function ProposalCard({
       style={fadeIn(still)}
       className="gap-3 rounded-2xl border border-border bg-accent-soft p-4"
     >
+      {noticed === undefined ? null : <NoticedBand insight={noticed} />}
       <View className="gap-1">
         <Text variant="heading">A change to your plan</Text>
         <Text variant="caption" tone="foreground">
@@ -256,6 +262,7 @@ export function ProposalCard({
 /** The Proposals on the phone as cards, for Home and the Plan tab; `from` names the screen for the link back. */
 export function Proposals({ from }: { readonly from: string }) {
   const proposals = useProposalViews()
+  const riding = useRidingInsights()
   const { approve, decline } = useProposalAnswers()
   if (proposals.length === 0) return null
   return (
@@ -264,6 +271,7 @@ export function Proposals({ from }: { readonly from: string }) {
         <ProposalCard
           key={proposal.id}
           proposal={proposal}
+          noticed={riding.get(proposal.id)}
           onOpen={() => router.push(`/proposal/${proposal.id}?from=${from}`)}
           onApprove={() => approve(proposal.id)}
           onDecline={() => decline(proposal.id)}
