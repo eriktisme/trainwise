@@ -18,6 +18,7 @@ import {
   morningOf,
   type PartView,
   readinessDay,
+  shownToday,
   workedOutLine,
 } from './describe'
 import { type HealthLead, wellnessAdvice } from './readiness-card'
@@ -212,17 +213,19 @@ export function ReadinessDetail({
   readiness,
   wellness,
   conditions,
-  today,
+  today: phoneToday,
   health,
 }: {
   readonly readiness: ReadinessRow
   readonly wellness: readonly WellnessDay[]
   /** Fitness, Fatigue and Form by day from the phone's Activities, for Form's week. */
   readonly conditions: readonly Condition[] | undefined
+  /** The phone's YYYY-MM-DD. */
   readonly today: string
   /** Apple Health, where the phone has it, for the wellness Readiness lacks. */
   readonly health?: HealthLead
 }) {
+  const today = shownToday(readiness.day, phoneToday)
   const view = describeReadiness(readiness, today)
   const earlier = readiness.day < today
   const morning = morningOf(readiness.day, today)
@@ -242,7 +245,7 @@ export function ReadinessDetail({
         <View className="flex-row items-center gap-1.5">
           <Icon name="clock" size={16} colorClassName="accent-muted" />
           <Text variant="caption">
-            {workedOutLine(readiness.workedOutAt, today)}
+            {workedOutLine(readiness.workedOutAt, phoneToday)}
           </Text>
         </View>
         {earlier ? (

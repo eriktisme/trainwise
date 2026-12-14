@@ -200,6 +200,10 @@ describe('Readiness in words', () => {
     expect(line(10, 6, 40)).toBe('Worked out at 06:40 this morning')
     expect(line(10, 12)).toBe('Worked out at 12:00 this afternoon')
     expect(line(10, 0, 20)).toBe('Worked out at 00:20 today')
+    expect(line(10, 4, 59)).toBe('Worked out at 04:59 today')
+    expect(line(10, 5)).toBe('Worked out at 05:00 this morning')
+    expect(line(10, 17, 59)).toBe('Worked out at 17:59 this afternoon')
+    expect(line(10, 18)).toBe('Worked out at 18:00 this evening')
     expect(line(9, 23, 10)).toBe('Worked out at 23:10 yesterday')
     expect(line(7, 6, 40)).toBe('Worked out at 06:40 on Monday')
     // The phone's own zone, Amsterdam here, so 23:30 UTC is just after midnight there.
