@@ -96,7 +96,7 @@ describe('the Coach, for each Synthetic Athlete', () => {
     }
   )
 
-  it('adds up the Activities it reads, per Sport, as they are stored, so the Coach states totals it was given', async () => {
+  it('adds up the Activities it reads, per Sport, by the athlete’s own days, as they are stored, so the Coach states totals it was given', async () => {
     const from = inDays(-13)
     const until = inDays(0)
     const { answer } = await askCoach(
@@ -112,7 +112,8 @@ describe('the Coach, for each Synthetic Athlete', () => {
          sum(a.duration_seconds)::int as "durationSeconds",
          sum(a.distance_meters)::int as "distanceMeters"
        from training.activities a join athletes.athletes t on t.id = a.athlete_id
-       where t.user_id = $1 and a.started_at >= $2::date and a.started_at < $3::date + 1
+       where t.user_id = $1
+         and (a.started_at at time zone coalesce(t.time_zone, 'UTC'))::date between $2 and $3
        group by a.sport`,
       [USERS.novice, from, until]
     )

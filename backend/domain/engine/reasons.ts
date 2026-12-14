@@ -88,7 +88,7 @@ export const WORKOUT_REASONS = {
   },
   'week-load': {
     params: ['share', 'target'],
-    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the Athlete’s usual training level. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
+    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the Athlete’s usual training level. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so 0.8 is 80% of usual, or 20% below it, and 1.07 is 7% above it; a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
   },
   'long-capped': {
     params: ['most', 'goalEvent'],
