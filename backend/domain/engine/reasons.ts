@@ -404,6 +404,18 @@ export const PROPOSAL_REASONS = {
     ],
     says: 'What the easier day changes: `eased` makes today’s Workout an easy one of `minutes`; `shortened` takes it from `from` to `minutes`; `swapped` moves it to `to` and brings that day’s Workout of `withSport` and `withKind` to today; `trimmed` shortens a later long session on `date` from `from` to `minutes` so the load builds back gradually',
   },
+  scenario: {
+    params: [
+      'change',
+      'sport',
+      'hours',
+      'weekOf',
+      'goalEventId',
+      'priority',
+      'share',
+    ],
+    says: 'Made from a what-if the Athlete explored, `change`: `sport-hours` adds `hours` a Week of `sport`, or takes them away when negative; `miss-week` trains nothing in the Week of `weekOf`; `goal-event-priority` gives the Goal Event `goalEventId` the priority `priority`; `another-strength` adds a strength session a Week; `less-volume` aims each Week at `share` of its usual Training Load',
+  },
 } as const satisfies Record<ProposalReasonCode, ReasonMeaning>
 
 /** What each reason of Readiness means, on its own or on a Proposal it led to. */
