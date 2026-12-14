@@ -19,6 +19,7 @@ import {
 } from '@/domain/contexts/coaching/domain/spend'
 import {
   currentSeasonPlanOf,
+  goalEventsOf,
   keyedWorkoutsOf,
   todayOf,
   workoutIdOf,
@@ -225,6 +226,14 @@ const seed = async (
                 }))
           ),
           lastWeek: { from: addDays(until, -6), until },
+          goalEvents: (await goalEventsOf(athlete)).map(
+            ({ id: goalEventId, name, date, priority }) => ({
+              id: goalEventId,
+              name,
+              date,
+              priority,
+            })
+          ),
         }
         return [key, seeded] as const
       })

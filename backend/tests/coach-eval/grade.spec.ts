@@ -255,6 +255,20 @@ describe('grading an answer from the Coach', () => {
       })
     ).toEqual(['the right tools', 'drafts nothing'])
   })
+
+  it('counts a Proposal drafted from a Scenario as a Proposal', () => {
+    const proposing = { toolCalls: [{ name: 'propose_scenario' }] }
+    expect(failed('Thursday is easy.', proposing)).toEqual([
+      'the right tools',
+      'drafts nothing',
+    ])
+    expect(
+      grade(
+        { tools: [], drafts: true },
+        turn('It waits for your approval.', proposing)
+      ).filter(({ passed }) => !passed)
+    ).toEqual([])
+  })
 })
 
 describe('accepting a score', () => {

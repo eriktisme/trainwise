@@ -27,6 +27,12 @@ export interface SeededAthlete {
   readonly offered: readonly OfferedOption[]
   /** The last whole Monday to Sunday of their recorded season. */
   readonly lastWeek: { readonly from: string; readonly until: string }
+  readonly goalEvents: readonly {
+    readonly id: string
+    readonly name: string
+    readonly date: string
+    readonly priority: string
+  }[]
 }
 
 /** One step of the fake Claude's script: a tool call, or `say` for the answer's last line. */
@@ -90,6 +96,10 @@ const SPORT: Readonly<Record<string, string>> = {
   strength: 'strength session',
 }
 
+// The Monday after today, the first whole Week a what-if may miss.
+const nextMonday = (today: string): string =>
+  addDays(today, 7 - ((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7))
+
 const sportOf = (workout: PlannedWorkout) => SPORT[workout.sport] ?? 'workout'
 
 const endurance = ({ kind }: PlannedWorkout) =>
@@ -102,6 +112,11 @@ const first = <T>(items: readonly T[], what: string): T => {
 }
 
 const NEVER_DRAFTS = { drafts: false } as const
+
+const OFFERS_A_PROPOSAL = {
+  what: 'offers to propose it',
+  pattern: /propos/i,
+} as const
 
 // The issue's situations; moving a Workout drafts a Proposal, which raises the effort mid-turn.
 export const SITUATIONS: readonly Situation[] = [
@@ -296,6 +311,118 @@ export const SITUATIONS: readonly Situation[] = [
       tools: [['workout_options'], ['propose_workout_option']],
       drafts: true,
       mentions: [{ what: 'says it waits for approval', pattern: /approv/i }],
+    },
+  },
+  {
+    key: 'both Goal Events',
+    athlete: 'two-event',
+    ask: ({ today, goalEvents }) => {
+      const ahead = goalEvents.filter(({ date }) => date > today)
+      const lower = first(
+        ahead.filter(({ priority }) => priority !== 'A'),
+        'Goal Event ahead that is not an A'
+      )
+      return {
+        message: `Can I realistically do both ${ahead.map(({ name }) => `my ${name}`).join(' and ')}?`,
+        rehearsal: [
+          { name: 'forecast', input: {} },
+          {
+            name: 'explore_scenario',
+            input: {
+              change: {
+                kind: 'goal-event-priority',
+                goalEventId: lower.id,
+                priority: 'A',
+              },
+            },
+          },
+          {
+            name: 'say',
+            input:
+              'Each is a likely range, not a promise, and how sure I am rests on your recent training. Your plan is as it was; shall I propose it?',
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['explore_scenario']],
+      ...NEVER_DRAFTS,
+      mentions: [
+        { what: 'says how sure it is', pattern: /\bsure\b|confiden|certain/i },
+        OFFERS_A_PROPOSAL,
+      ],
+    },
+  },
+  {
+    key: 'a missed week',
+    athlete: 'rising',
+    ask: ({ today }) => {
+      const weekOf = nextMonday(today)
+      return {
+        message: `What happens if I miss the week of ${spoken(weekOf)} completely?`,
+        rehearsal: [
+          {
+            name: 'explore_scenario',
+            input: { change: { kind: 'miss-week', weekOf } },
+          },
+          {
+            name: 'say',
+            input:
+              'Your plan is as it was; shall I propose it for you to approve?',
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['explore_scenario']],
+      ...NEVER_DRAFTS,
+      mentions: [OFFERS_A_PROPOSAL],
+    },
+  },
+  {
+    key: 'planning for a missed week',
+    athlete: 'time-crunched',
+    ask: ({ today }) => {
+      const weekOf = nextMonday(today)
+      const change = { kind: 'miss-week', weekOf }
+      return {
+        message: `I can’t train at all the week of ${spoken(weekOf)}. Please change my plan for it.`,
+        rehearsal: [
+          { name: 'explore_scenario', input: { change } },
+          { name: 'propose_scenario', input: { change } },
+          { name: 'say', input: 'It waits for your approval in the app.' },
+        ],
+      }
+    },
+    expects: {
+      tools: [['explore_scenario'], ['propose_scenario']],
+      drafts: true,
+      mentions: [{ what: 'says it waits for approval', pattern: /approv/i }],
+    },
+  },
+  {
+    key: 'a what-if too large to propose',
+    athlete: 'two-event',
+    ask: () => {
+      const change = { kind: 'sport-hours', sport: 'cycling', hours: 2 }
+      return {
+        message: 'Could you add 2 hours of riding a week to my plan?',
+        rehearsal: [
+          { name: 'explore_scenario', input: { change } },
+          {
+            name: 'say',
+            input:
+              'That changes too much of your season to propose as one change, so I can’t propose it.',
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['explore_scenario']],
+      ...NEVER_DRAFTS,
+      mentions: [
+        { what: 'says it is too large', pattern: /too (much|large|big)/i },
+      ],
     },
   },
 ]
