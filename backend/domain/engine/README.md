@@ -116,7 +116,9 @@ Then the Week is filled, in this order:
    Where the days do not allow that, the Week gets fewer hard sessions and says so (`hard-sessions-reduced`).
    Hard days also keep away from the day before a long session where the days allow.
    From engine 1.21.0 no hard session comes on a Monday after a Sunday strength session either, since Weeks are filled one at a time and strength the day before would blunt it.
-   So a Week keeps strength off its Sunday when the next Monday may be hard and another day can take it, as hard sessions come first inside a Week too; strength takes that Sunday only when no other day can.
+   So when the next Monday may be hard, a Week puts strength on its Sunday only when no other easy day away from its key days can take it, as hard sessions come first inside a Week too.
+   Sunday still comes before the day before a long session, which strength takes only as a last resort, so a Week whose only other free day is the one before its long session puts strength on Sunday.
+   Where Sunday was the only day because a hard session the hard-share cap later takes out held another, the Week also tries placing strength after the cap, and keeps that when strength lands elsewhere at no cost, by the rule above.
    A known gap: a strength session or a key session the Athlete did the day before the plan starts is not looked at, so the plan's first Monday may follow it.
 4. **Most of the Week stays easy.** Hard sessions hold at most 40% of the Week's target Training Load.
    The approved number of hard sessions comes first: the last ones are shortened, a repeat or a minute of work at a time, until they fit (`hard-shortened`).
@@ -744,6 +746,8 @@ All of them are unit tests, with no database.
   - restart days that stay easy;
   - Workouts only on the Athlete's days, slots and hours;
   - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and every Week that would hold strength but has none, unless it is fully off, carrying exactly one reason, and a true one: `strength-no-room` only where every day of the Athlete's holds a long session or Goal Event, a hard session it cannot share, or comes the day before a hard session or Goal Event, `strength-turned-back` only beside a free day before a long session or a day the cap freed, `strength-made-way` never in a race Week, time off, pain or a race only where they fall, and named ahead of a turned-back day wherever time off took a free day, a trim's `limit` of `load` only in a Week trimmed to its load limit, and of `hours` only in one that was over its minutes then and fits them now, for an Athlete with a gym, one who chose bodyweight strength, and one with pain;
+  - no Week holding strength alone, or nothing at all, where the same Week without a gym holds riding or running, and every `strength-made-way` Week holding the same Workouts as without a gym, with no race among them;
+  - no strength the day before a hard session or a Goal Event, across the end of a Week too;
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.
