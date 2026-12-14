@@ -235,7 +235,7 @@ describe('asking the Coach', () => {
     ])
   })
 
-  it('keeps what it wrote before a tool call a paragraph apart from what it wrote after, kept as it streamed', async () => {
+  it('answers only with what it wrote after its last tool call, keeping what it wrote before one in the history', async () => {
     const { ask } = coach()
 
     const { events, turn } = await ask(
@@ -250,8 +250,30 @@ describe('asking the Coach', () => {
     )
 
     expect(turn?.answer).toBe(
-      `Sunday breaks no rules, so I'll draft it.\n\n{"reasons":[{"code":"long-day"}]}\nI've set up the change.`
+      `{"reasons":[{"code":"long-day"}]}\nI've set up the change.`
     )
+    expect(textOf(events)).toBe(turn?.answer)
+    expect(JSON.stringify(turn?.messages)).toContain(
+      "Sunday breaks no rules, so I'll draft it."
+    )
+  })
+
+  it('answers with what it last wrote before a tool call when it writes nothing after its last one', async () => {
+    const { ask } = coach()
+
+    const { outcome, events, turn } = await ask(
+      `call ${JSON.stringify([
+        {
+          name: 'week',
+          input: {},
+          before: "Sunday breaks no rules, so I'll draft it.",
+        },
+        { name: 'reply', input: '' },
+      ])}`
+    )
+
+    expect(outcome).toBe('answered')
+    expect(turn?.answer).toBe("Sunday breaks no rules, so I'll draft it.")
     expect(textOf(events)).toBe(turn?.answer)
   })
 
@@ -378,9 +400,11 @@ describe('asking the Coach', () => {
   it('counts what a call that broke off part-way had used, and tells TrainWise once', async () => {
     const { ask, used } = coach()
 
-    const { outcome, turn } = await ask('fail')
+    const { outcome, events, turn } = await ask('fail')
 
     expect(outcome).toBe('failed')
+    expect(textOf(events)).toBe('')
+    expect(turn?.answer).toBe('')
     // 1,000 tokens in, and 'Tuesday is easy because' streamed out, at about 4 characters a token.
     expect(turn?.cost).toBe(1000 * 4 + 6 * 20)
     expect(used).toHaveBeenCalledTimes(1)
