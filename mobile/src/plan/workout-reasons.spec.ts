@@ -292,6 +292,17 @@ describe('why a Week holds what it does, in words', () => {
     expect(strengthLines('hours')[1]).not.toEqual(strengthLines('load')[1])
   })
 
+  it('names the training strength made way for, and never a Sport the Week does not hold', () => {
+    const madeWay = (...workouts: (typeof EASY_RUN | typeof EASY_RIDE)[]) =>
+      weekReasonLines({ reasons: [0], workouts }, [
+        { code: 'strength-made-way', params: {} },
+      ])[0]
+
+    expect(madeWay(EASY_RUN)).toContain('running')
+    expect(madeWay(EASY_RUN)).not.toContain('riding')
+    expect(madeWay(EASY_RUN, EASY_RIDE)).toContain('running and riding')
+  })
+
   it('says which time off keeps strength out, and still says why for a kind it has no words for', () => {
     expect(timeOffLine('injury')).not.toEqual(timeOffLine('holiday'))
     expect(timeOffLine('sabbatical')).toEqual([expect.any(String)])

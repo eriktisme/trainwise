@@ -211,6 +211,10 @@ const SAMPLE_WEEK_NOTES = [
     { code: 'strength-around-goal-event', params: { goalEvent: 'race' } },
     { code: 'strength-turned-back', params: {} },
   ]),
+  ...weekReasonLines(
+    { reasons: [0], workouts: [{ sport: 'running', kind: 'easy' }] },
+    [{ code: 'strength-made-way', params: {} }]
+  ),
 ]
 const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {
   kind: 'hard',

@@ -168,7 +168,7 @@ const STRENGTH_LEFT_OUT = [
   'strength-time-off',
   'strength-around-goal-event',
   'strength-turned-back',
-  'strength-day-freed',
+  'strength-made-way',
 ]
 
 const covers = (each: Interruption, date: string) =>
@@ -487,6 +487,82 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
+  it('never leaves a Week with strength alone, or empty, where riding or running could have had its time', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const weeks = weeksOf(planSeason(input))
+        const bare = weeks.filter(({ workouts }) =>
+          workouts.every(({ kind }) => kind === 'strength')
+        )
+        const madeWay = weeks.filter(({ reasons }) =>
+          reasons.some(({ code }) => code === 'strength-made-way')
+        )
+        if (bare.length + madeWay.length === 0) return
+        const withoutGym = new Map(
+          weeksOf(
+            planSeason({
+              ...input,
+              availability: { ...input.availability, gymAccess: false },
+            })
+          ).map((week) => [week.startsOn, week])
+        )
+        // Compared only where the same Week aims at the same load without a gym, so it was filled from the same request but for strength.
+        const sameWithoutGym = (week: Week) => {
+          const without = withoutGym.get(week.startsOn)
+          return without?.target === week.target &&
+            without.ceiling === week.ceiling
+            ? without
+            : undefined
+        }
+        const sessions = (week: Week) =>
+          week.workouts.map((w) =>
+            w.kind === 'goal-event' ? w.kind : `${w.kind} ${w.minutes}`
+          )
+        for (const week of bare)
+          expect(
+            sameWithoutGym(week)?.workouts.filter(
+              ({ kind }) => kind !== 'strength'
+            ) ?? [],
+            `${week.startsOn} holds no riding or running`
+          ).toEqual([])
+        // Strength made way only for the Week a gym would not have changed, which holds riding or running.
+        for (const week of madeWay) {
+          const without = sameWithoutGym(week)
+          if (without !== undefined)
+            expect(sessions(week), `${week.startsOn} made way`).toEqual(
+              sessions(without)
+            )
+          expect(
+            sessions(week).length,
+            `${week.startsOn} made way`
+          ).toBeGreaterThan(0)
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('keeps strength off the day before a hard session or a Goal Event, across the end of a Week too', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const workouts = workoutsOf(planSeason(input))
+        const key = new Set(
+          workouts.flatMap((w) =>
+            w.kind === 'hard' || w.kind === 'goal-event'
+              ? [dayNumber(w.date)]
+              : []
+          )
+        )
+        for (const w of workouts)
+          if (w.kind === 'strength')
+            expect(key.has(dayNumber(w.date) + 1), `${w.date} strength`).toBe(
+              false
+            )
+      }),
+      RUNS
+    )
+  })
+
   it('says why a Week that would hold strength has none, with one reason that is true, unless it is fully off', () => {
     // Bodyweight strength the Athlete chose as well as strength a gym brings, and pain as well as time off.
     const chosen = inputs.chain((input) =>
@@ -537,7 +613,14 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
                 each.restriction === null ||
                 each.restriction === 'no-training')
           )
-        for (const week of weeksOf(planSeason(input))) {
+        const plan = planSeason(input)
+        // A race on the next Week's Monday keeps strength off this Sunday too.
+        const races = new Set(
+          workoutsOf(plan).flatMap((w) =>
+            w.kind === 'goal-event' ? [dayNumber(w.date)] : []
+          )
+        )
+        for (const week of weeksOf(plan)) {
           const monday = dayNumber(week.startsOn)
           const days = [0, 1, 2, 3, 4, 5, 6].map((i) => monday + i)
           const on = (n: number, ...kinds: string[]) =>
@@ -565,37 +648,34 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
                 expect(
                   on(n, 'long', 'goal-event') ||
                     (on(n, 'hard') && !double(n)) ||
-                    (n < monday + 6 && on(n + 1, 'hard', 'goal-event')),
+                    (n < monday + 6 && on(n + 1, 'hard')) ||
+                    races.has(n + 1),
                   `${week.startsOn} no room on ${dayOf(n)}`
                 ).toBe(true)
             expect(why.params.from, `${week.startsOn} from`).toBe(
               monday < start ? weekdayOf(start) : undefined
             )
           }
-          // A day time off took that strength could otherwise have had makes time off the reason, unless strength found a day and a trim took it.
+          // A day time off took that strength could otherwise have had makes time off the reason, unless strength found a day and a trim, or the riding and running it made way for, took it.
           const away = days.some(
             (n) =>
               preferred(n) &&
               input.interruptions.some((each) => covers(each, dayOf(n))) &&
               !on(n, 'hard', 'long', 'goal-event') &&
-              !(n < monday + 6 && on(n + 1, 'hard', 'goal-event'))
+              !((n < monday + 6 && on(n + 1, 'hard')) || races.has(n + 1))
           )
-          if (away && why !== undefined && why.code !== 'strength-trimmed')
+          if (
+            away &&
+            why !== undefined &&
+            why.code !== 'strength-trimmed' &&
+            why.code !== 'strength-made-way'
+          )
             expect(
               ['strength-time-off', 'strength-around-goal-event'],
               `${week.startsOn} time off first`
             ).toContain(why.code)
+          // A day strength could take: before a long session, or one the hard-share cap freed.
           if (why?.code === 'strength-turned-back')
-            expect(
-              days.some(
-                (n) =>
-                  preferred(n) &&
-                  !on(n, 'hard', 'long', 'goal-event') &&
-                  on(n + 1, 'long')
-              ),
-              `${week.startsOn} turned back`
-            ).toBe(true)
-          if (why?.code === 'strength-day-freed') {
             expect(
               days.some(
                 (n) =>
@@ -604,17 +684,13 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
                   !on(n, 'long', 'goal-event') &&
                   (on(n, 'hard')
                     ? double(n)
-                    : !(n < monday + 6 && on(n + 1, 'hard', 'goal-event')))
+                    : !(
+                        (n < monday + 6 && on(n + 1, 'hard')) ||
+                        races.has(n + 1)
+                      ))
               ),
-              `${week.startsOn} day freed`
+              `${week.startsOn} turned back`
             ).toBe(true)
-            expect(
-              has('hard-share-capped') ||
-                has('trimmed-to-ceiling') ||
-                has('trimmed-to-availability'),
-              `${week.startsOn} day freed by a cut`
-            ).toBe(true)
-          }
           if (why?.code === 'strength-time-off') {
             const id = why.params.interruption ?? why.params.pain
             // Of its kind, inside the Week or the easy days back after it; shrinking can give two the same id.
