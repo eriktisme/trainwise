@@ -182,6 +182,38 @@ describe('the Coach', () => {
     })
   })
 
+  it('drafts one Proposal when the Coach proposes the same change twice in a turn', async () => {
+    await withSeasonPlan('user_coach_twice')
+    const option = await offeredOption('user_coach_twice')
+    const proposing = { name: 'propose_workout_option', input: option }
+
+    const asked = await ask('user_coach_twice', calling(proposing, proposing))
+
+    const { proposals = [] } = await updateOf('user_coach_twice')
+    expect(asked.events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
+    expect(proposals).toHaveLength(1)
+  })
+
+  it('drafts one Proposal when a turn whose request died is taken over and drafts again', async () => {
+    await withSeasonPlan('user_coach_restarted')
+    const option = await offeredOption('user_coach_restarted')
+    const id = uuidv7()
+    const proposing = calling({ name: 'propose_workout_option', input: option })
+    await ask('user_coach_restarted', proposing, { id })
+    // As if its request died after drafting, past the 10 minutes another may take it over.
+    await asOwner(
+      ownerUrl,
+      `update coaching.turns set outcome = null, settled_seq = null, started_at = now() - interval '11 minutes' where id = $1`,
+      [id]
+    )
+
+    const retaken = await ask('user_coach_restarted', proposing, { id })
+
+    const { proposals = [] } = await updateOf('user_coach_restarted')
+    expect(retaken.events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
+    expect(proposals).toHaveLength(1)
+  })
+
   it('brings each settled turn to the phone once, in the order it settled, with the Proposal it drafted', async () => {
     await withSeasonPlan('user_coach_history')
     const option = await offeredOption('user_coach_history')

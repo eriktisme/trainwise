@@ -97,7 +97,7 @@ export const askCoach = (
     {
       ...services,
       turns: postgresCoachTurns(asAthlete),
-      tools: (drafted) => coachTools(asAthlete, drafted, now),
+      tools: (drafted) => coachTools(asAthlete, drafted, now, message.id),
       today: () =>
         asAthlete(async (athlete) => todayFor(now, await timeZoneOf(athlete))),
       now: () => now,

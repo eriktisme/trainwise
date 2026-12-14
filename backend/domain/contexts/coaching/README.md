@@ -97,6 +97,12 @@ A Scenario too large for one Proposal, more than its 100 changes, it says plainl
 The plan changes only when the Athlete approves the Proposal in the app.
 When the Coach drafts one, the stream says so with a `proposal` event, and the next Update brings it.
 
+One message to the Coach drafts each change at most once, however often the model asks for it.
+A drafting tool, `propose_workout_option`, `propose_scenario` or `report_pain`, names what it drafts by a UUIDv5 of the turn's ID, the message's own, the tool's name and its input with its keys sorted, `draftIdOf` in `adapters/tools.ts`.
+So a second call with the same input in the turn, or a turn taken over after its request died that drafts it again, names the same Proposal, which drafting finds already kept and answers as drafted, without a second.
+A Pain Report drafted again has the same ID too, so the turn shows it once and the Athlete's tap reports it once.
+A different input, such as another day for the same Workout, names a different draft.
+
 ## The Spend Cap
 
 Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at Claude Opus 5.5's list prices, whether the answer names it as `claude-opus-5-5` or a dated snapshot such as `claude-opus-5-5-20261101`.
