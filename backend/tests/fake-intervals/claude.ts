@@ -49,8 +49,9 @@ type Reply =
  * Answers as a script in the Athlete's last message says, so a test can
  * drive the Coach's tools without a model: `call [{"name": ..., "input":
  * ...}, ...]` calls each tool in turn, first writing a step's `before` text
- * when it has one, and then answers with what they returned, with a step named `refuse` refusing there and a last step named
- * `say` adding its input as the answer's last line, `refuse` refuses,
+ * when it has one, and then answers with what they returned, with a step
+ * named `refuse` refusing there and a last step named `say` adding its input
+ * as the answer's last line, `refuse` refuses,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
  * and anything else is answered in a sentence.
  */
@@ -72,6 +73,8 @@ export const replyTo = (messages: readonly Message[]): Reply => {
     before?: string
   }[]
   const next = calls[results.length]
+  if ((next?.name === 'refuse' || next?.name === 'say') && 'before' in next)
+    throw new Error(`A ${next.name} step writes no text before it.`)
   if (next?.name === 'refuse') return { kind: 'refusal' }
   const returned = results
     .flatMap((message) => message.content as Block[])
