@@ -178,9 +178,8 @@ const changed = (
       ]
       return { input: { ...input, sports }, whatIf: {} }
     }
-    case 'less-volume':
-      return { input, whatIf: { volume: change.share } }
   }
+  return { input, whatIf: { volume: change.share } }
 }
 
 /**

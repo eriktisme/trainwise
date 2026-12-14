@@ -356,6 +356,29 @@ Choosing one drafts a Proposal of exactly its changes, as [`planning`](../contex
 Options are not part of a Version, so they need no new engine version: a Proposal stores its changes whole.
 Their golden file, below, is still how a changed option is approved.
 
+## Scenarios
+
+An Athlete asking "what if?" gets an answer the engine planned, never a guess.
+A Scenario, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, is a what-if planned on a copy of the Athlete's inputs by the same `planSeason` that plans their real Season Plan; the planning context compares it with the plan as it is and can make it a [Proposal](../contexts/planning/README.md#scenarios).
+`planScenario(input, change, plan, today)` takes the inputs from the current plan's first day, so with nothing changed it plans that plan again, and answers the inputs with the change made and the plan, or why it cannot be planned.
+It changes nothing it is given.
+
+- **More or fewer hours of a Sport** (`sport-hours`): the Availability's hours move by that many, and the Sport's share of the endurance time moves with them, the other Sport's shrinking or growing in proportion, so the hours go to that Sport.
+  Hours for a Sport the Athlete does not train yet bring it in, starting from none of the time.
+  The [load limit](#the-load-limit) still holds, so where the Week's Training Load, not the Athlete's hours, sets how much they train, more of one Sport means less of the other.
+  It is refused under one hour a week (`too-few-hours`), and for fewer hours of a Sport the plan does not train (`sport-not-trained`).
+- **Missing a week** (`miss-week`): busy time off from that Monday to its Sunday, ID `scenario`, so the week holds nothing and the restart after it is planned as after any time off, as [Interruptions and Restrictions](#interruptions-and-restrictions) describes.
+  The week must be a whole week still to come (`week-not-ahead`), one of the plan's (`week-outside-plan`), and not already off (`week-off-already`).
+- **Another Priority for a Goal Event** (`goal-event-priority`): the Goal Event with that Priority, so the season is worked back from its Anchors again, as [The season](#the-season) describes.
+  It is refused for a Goal Event the inputs do not hold, one already past, one with that Priority already, and one inside an Interruption (`goal-event-during-interruption`), since no Priority trains through time off.
+- **Another strength session** (`another-strength`): strength chosen alongside the Sports the plan trains where it plans none, or a second session a week where it plans one.
+  The second is placed as the first is, on a hard day with room for two or an easy day away from the days that matter, with a day between it and the first; a week with no such day, or that trims it to its limits, keeps one.
+- **Less volume overall** (`less-volume`): each Week aims for that share of its usual target and of the Athlete's hours, while the training level each later Week grows from stays the usual one, so the cut never compounds.
+
+The last three need what no input of the Athlete says, so `planSeason` takes them as an optional `WhatIf`, which a Version never holds; without one it plans exactly as before, so every stored Version's input still gives the same plan.
+The decisions it makes with one arrived in engine 1.20.0.
+`golden/what-ifs.ts` explores every what-if for each Synthetic Athlete on the first day of their season into `golden/plans/what-ifs.txt`: only the Weeks it changes, before and after, with the Scenario's reasons and new trade-offs, or why it is refused, and the fingerprint covers it like a plan.
+
 ## Spotting a moved Threshold
 
 Workouts are set from the Athlete's Thresholds, so a Threshold left behind by their fitness sets every Workout too easy or too hard.
@@ -727,6 +750,7 @@ All of them are unit tests, with no database.
 | `build-back.ts`  | Trimming later Weeks after a change that takes load away                |
 | `pain.ts`        | Pain Reports into Restrictions, the Proposal easing them, their numbers |
 | `missed.ts`      | The Resolution of Missed Workouts                                       |
+| `scenario.ts`    | A what-if planned on a copy of the inputs                               |
 | `thresholds.ts`  | Spotting a Threshold that moved, and its numbers                        |
 | `race-week.ts`   | Race Week: pacing, the rest of the Taper and fuelling, and its numbers  |
 | `forecast.ts`    | Forecasting a Goal Event as a range, and its numbers                    |

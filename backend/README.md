@@ -48,6 +48,7 @@ flowchart LR
   `POST /providers/intervals/webhook` takes Intervals.icu's webhooks, as [`providers`](domain/contexts/providers/README.md#webhooks) describes.
   `POST /webhooks/clerk` takes Clerk's `user.deleted` webhook and erases that User's account, as [a User deleted at Clerk](domain/erasure/README.md#a-user-deleted-at-clerk) describes.
   `POST /v1/coach/messages` sends a message to the Coach and streams its answer back, as [the Coach](#the-coach) describes.
+  `POST /v1/scenarios` explores a what-if on a copy of the Season Plan and answers how it compares with the plan as it is, storing nothing, as [the planning context](domain/contexts/planning/README.md#scenarios) describes.
   `POST /v1/commands` takes the changes the Athlete made on the phone, as Commands, and answers each one accepted or refused, as [the sync context](domain/contexts/sync/README.md) describes.
 - `workers/jobs`, the jobs Worker, which relays the outbox, handles each message once and runs the nightly Workflow and the Import, as [Background work](#background-work) describes.
 - `domain/contexts`, the bounded contexts, described under [Contexts](#contexts).
@@ -599,9 +600,11 @@ Each costly operation has a budget per signed-in athlete, counted by a Workers R
 | `INTERVALS_LIMIT` | Connecting and disconnecting Intervals.icu or Hevy, and erasing an account, six routes | 10 a minute |
 | `COACH_LIMIT`     | `POST /v1/coach/messages`, each a message that may call the model several times        | 10 a minute |
 | `DRAFTS_LIMIT`    | Each `draftSeasonPlan` Command, a Draft the phone asks for                             | 3 a minute  |
+| `SCENARIOS_LIMIT` | `POST /v1/scenarios`, each a what-if the Training Engine plans and forecasts           | 20 a minute |
 
 60 pages of 100 Activities a minute outpaces any history import, and caps what an app stuck in a loop can cost.
 10 messages a minute is faster than anyone chats, and the Spend Cap bounds what the Coach costs over a month.
+A what-if plans the season twice and forecasts every Goal Event, so 20 a minute lets the athlete try one after another while a phone stuck in a loop cannot keep the Worker busy.
 Connecting takes two requests, so 10 leaves room to retry, while one athlete cannot get TrainWise's Intervals.icu app throttled for everyone.
 The app asks for a Draft only when the Athlete taps for one, and never while one is on its way, so 3 a minute leaves room to ask again after a refusal such as `no availability`, while a phone stuck in a loop stores at most 180 Versions an hour rather than thousands.
 
