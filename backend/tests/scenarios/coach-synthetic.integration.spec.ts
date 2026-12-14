@@ -112,8 +112,9 @@ describe('the Coach, for each Synthetic Athlete', () => {
          sum(a.duration_seconds)::int as "durationSeconds",
          sum(a.distance_meters)::int as "distanceMeters"
        from training.activities a join athletes.athletes t on t.id = a.athlete_id
+         left join athletes.athlete_profiles p on p.athlete_id = t.id
        where t.user_id = $1
-         and (a.started_at at time zone coalesce(t.time_zone, 'UTC'))::date between $2 and $3
+         and (a.started_at at time zone coalesce(p.time_zone, 'UTC'))::date between $2 and $3
        group by a.sport`,
       [USERS.novice, from, until]
     )
