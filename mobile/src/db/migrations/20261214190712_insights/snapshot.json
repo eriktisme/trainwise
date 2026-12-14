@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "1586152f-c0c3-48fe-a1f8-463189fb13bf",
+  "id": "14b44867-6830-4f19-9cdd-d28a22889ada",
   "prevIds": [
-    "0c56452a-9c69-4d7a-aaf4-23e0106c06e2"
+    "9d905cde-6faa-4c34-9ba2-dfbde306605e"
   ],
   "ddl": [
     {
@@ -1811,16 +1811,6 @@
       "name": "id",
       "type": "integer",
       "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "dev_settings",
-      "name": "coach_tab",
-      "type": "integer",
-      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,

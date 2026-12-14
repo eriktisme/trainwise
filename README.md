@@ -18,7 +18,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 ## What works today
 
 The app turns its tabs and some other parts on in numbered Stages, as each is ready, set in [`mobile/src/tabs/tabs.ts`](mobile/src/tabs/tabs.ts).
-It is at Stage 2, so the Home, Plan and Analytics tabs show.
+It is at Stage 3, so the Home, Plan, Coach and Analytics tabs show.
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength; strength never takes the only time a Week has for riding or running.
@@ -49,9 +49,9 @@ Each notifies once, or with its Proposal in its words, unless the athlete turns 
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 The athlete sees the steps it takes while it reads, then its answer in one piece once written, never its notes to itself about what to look up.
-Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
+Its tab in the app shows for everyone from Stage 3, and its scores against the Synthetic Athletes come from `pnpm --filter backend coach:eval`.
 When the athlete tells it something hurts, the Coach drafts a pain report in the Conversation, and nothing is reported or eased until the athlete taps Report it there, which works with no signal.
-Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.
+Until Stage 4, a development build can show Readiness from its Try a change screen.
 
 Not built yet: Notifications sent from the server rather than posted by the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.

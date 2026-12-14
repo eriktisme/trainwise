@@ -4,7 +4,6 @@ appId: dev.trainwise.app
 ---
 # Leaves the Athlete on Home with an approved Season Plan.
 - runFlow: plan.yaml
-- runFlow: subflows/coach-switch.yaml
 - tapOn:
     id: tab-coach
 - tapOn:
@@ -102,7 +101,3 @@ appId: dev.trainwise.app
     notVisible:
       id: pain-draft
     timeout: 10000
-# The switch's screen opens by link from here, and leads back to Home.
-- runFlow: subflows/coach-switch.yaml
-- assertNotVisible:
-    id: tab-coach

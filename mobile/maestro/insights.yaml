@@ -1,10 +1,8 @@
 # An Athlete whose last three rides beat their threshold power finds what TrainWise noticed on the new Threshold's card, opens it, and dismisses it.
-# Insights show only where the Coach does, so the flow turns the Coach tab on first.
 # A dismissed Insight stays dismissed, so a second run needs `pnpm env:reset backend` first.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-- runFlow: subflows/coach-switch.yaml
 - runScript:
     file: scripts/watch-sync.js
     env:

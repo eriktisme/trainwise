@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
 import { useToday } from '@/format/today'
-import { useCoachTabOn } from '@/tabs/dev-settings'
+import { isTabOn } from '@/tabs/tabs'
 import { Icon } from '@/ui/icon'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -18,8 +18,7 @@ import { type InsightView, insightViews, ridingOn } from './view'
 export const useInsightViews = (): InsightView[] => {
   const inputs = useLiveQuery(readInsightInputs, INSIGHT_TABLES)
   const today = useToday()
-  const coachOn = useCoachTabOn()
-  return coachOn ? insightViews(inputs, today) : []
+  return isTabOn('coach') ? insightViews(inputs, today) : []
 }
 
 /** The Insights riding on a waiting Proposal of either kind, by that Proposal's ID. */

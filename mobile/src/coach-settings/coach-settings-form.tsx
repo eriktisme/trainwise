@@ -20,7 +20,8 @@ import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { scheduleReminders } from '@/notifications/reminder'
 import { saveChange } from '@/outbox/send'
-import { useCoachTabOn, useReadinessOn } from '@/tabs/dev-settings'
+import { useReadinessOn } from '@/tabs/dev-settings'
+import { isTabOn } from '@/tabs/tabs'
 import { retellCheckIn } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
@@ -186,7 +187,7 @@ export function CoachSettingsForm() {
   } | null>(null)
   const shown = notifies(settings)
   const readiness = useReadinessOn()
-  const coachOn = useCoachTabOn()
+  const coachOn = isTabOn('coach')
 
   const save = (section: Section, change: Partial<CoachSettings>) => {
     const next = { ...settings, ...change }
