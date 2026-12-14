@@ -40,6 +40,10 @@ import { painDraftState } from './pain-draft'
 import { answerPainDraft } from './rows'
 import type { TurnRow } from './turn'
 
+// Said once no Proposal is on the phone, which is also so once the Athlete answered one, so it never says none came.
+const KEEPS_TO_IT =
+  'Keep to the advice above, whatever your plan shows. TrainWise keeps to it in every plan it makes.'
+
 /** "Knee, moderate, you move as usual." */
 const toldOf = ({ area, severity, changesMovement }: ReportPain) =>
   `${AREA_NAMES[area]}, ${severity}, ${changesMovement ? 'it changes how you move' : 'you move as usual'}.`
@@ -302,13 +306,22 @@ function ReportedToday({
           </Placeholder>
         }
       >
-        {coming.state === 'offline' ||
-        coming.state === 'failed' ||
-        coming.state === 'refused' ? (
-          <Line icon={coming.state === 'offline' ? 'offline' : 'caution'}>
-            {COMING_DAYS_WORDS[coming.state]}
+        {coming.state === 'waiting' || coming.state === 'arrived' ? null : (
+          <Line
+            icon={
+              coming.state === 'offline'
+                ? 'offline'
+                : coming.state === 'failed' || coming.state === 'refused'
+                  ? 'caution'
+                  : 'check'
+            }
+            testID={`pain-coming-${coming.state.replaceAll(' ', '-')}`}
+          >
+            {coming.state === 'nothing to change'
+              ? KEEPS_TO_IT
+              : COMING_DAYS_WORDS[coming.state]}
           </Line>
-        ) : null}
+        )}
       </Waiting>
       {proposal === undefined ? null : (
         <ProposalCard
@@ -343,13 +356,15 @@ function Box({
 
 function Line({
   icon,
+  testID,
   children,
 }: {
   readonly icon: 'check' | 'offline' | 'caution'
+  readonly testID?: string
   readonly children: string
 }) {
   return (
-    <View className="flex-row items-start gap-2">
+    <View testID={testID} className="flex-row items-start gap-2">
       <Icon
         name={icon}
         size={16}
