@@ -10,6 +10,7 @@ import {
   raceRange,
   shownDay,
   workoutShown,
+  workoutStatus,
 } from './display'
 
 describe('what the Coach is given to quote', () => {
@@ -97,22 +98,36 @@ describe('what the Coach is given to quote', () => {
   })
 
   it('writes a Forecast’s history in a clock of its own, and a planned load with no comma, as the app does', () => {
-    const [week] = historyShown(
-      [
-        {
-          weekOf: '2026-12-07',
-          confidence: 'medium',
-          onTheDay: {
-            fastestSeconds: 5280,
-            likelySeconds: 5460,
-            slowestSeconds: 5640,
-          },
-        },
-      ],
-      '2026-12-14'
+    const week = (weekOf: string, fastest: number, slowest: number) => ({
+      weekOf,
+      confidence: 'medium',
+      onTheDay: {
+        fastestSeconds: fastest,
+        likelySeconds: fastest,
+        slowestSeconds: slowest,
+      },
+    })
+    // A week over the hour before the last one shown still sets the clock.
+    const [shown, ...rest] = historyShown(
+      [week('2026-11-30', 5280, 5640), week('2026-12-07', 2400, 2700)],
+      '2026-12-14',
+      1
     )
 
-    expect(week?.onTheDay?.display).toBe('1 h 28 to 1 h 34')
+    expect(rest).toEqual([])
+    expect(shown?.onTheDay?.display).toBe('0 h 40 to 0 h 45')
     expect(plannedLoad(1037).display).toBe('1037')
+  })
+
+  it('tells a past Workout with no Activity apart from one still to come, until TrainWise marks it missed', () => {
+    const neither = { done: false, missed: false }
+
+    expect(workoutStatus(neither, '2026-12-13', '2026-12-14')).toBe(
+      'no-activity'
+    )
+    expect(workoutStatus(neither, '2026-12-14', '2026-12-14')).toBe('planned')
+    expect(
+      workoutStatus({ done: false, missed: true }, '2026-12-13', '2026-12-14')
+    ).toBe('missed')
   })
 })

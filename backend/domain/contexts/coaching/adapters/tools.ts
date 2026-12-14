@@ -1,6 +1,11 @@
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
-import { PainArea, PainSeverity, ScenarioChange } from '@repo/contracts'
+import {
+  type Clock,
+  PainArea,
+  PainSeverity,
+  ScenarioChange,
+} from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { z } from 'zod'
 
@@ -13,6 +18,7 @@ import {
   goalEventsOf,
   type KeyedWorkout,
   keyedWorkoutsOf,
+  lastPageOf,
   painProposalIdOf,
   proposalsOf,
   proposeScenarioAt,
@@ -53,6 +59,8 @@ import {
   targetTimes,
   trainingLoad,
   workoutShown,
+  workoutStatus,
+  type WorkoutStatus,
 } from '../domain/display'
 import type { AsAthlete } from './postgres'
 
@@ -102,14 +110,11 @@ const workoutFor = (
   ...workoutShown(workout, today),
 })
 
-// Done when an Activity carried it out or stood in for it, missed once TrainWise marked it so, planned from today on, and before today, until TrainWise marks it, without an Activity.
-type Status = 'done' | 'missed' | 'planned' | 'no-activity'
-
 const brief = (
   athleteId: string,
   keyed: KeyedWorkout,
   today: string,
-  status: Status
+  status: WorkoutStatus
 ) => {
   const id = workoutIdOf(athleteId, keyed.key)
   const { workout } = keyed
@@ -178,13 +183,58 @@ const totalsOf = (activities: readonly Measured[]) => ({
 })
 
 // As the forecast tool gives it, less what names the engine and the Goal Event twice.
-const outlookOf = ({
-  condition,
-  forecast: { engineVersion: _engine, goalEventId: _id, ...forecast },
-}: {
-  readonly condition: unknown
-  readonly forecast: Forecast
-}) => ({ condition, forecast })
+interface Totals {
+  readonly trainingLoad: number
+  readonly minutes: number
+  readonly running: number
+  readonly cycling: number
+  readonly strength: number
+}
+
+const totalsShown = (totals: Totals) => ({
+  trainingLoad: plannedLoad(totals.trainingLoad),
+  minutes: minutes(totals.minutes),
+  running: minutes(totals.running),
+  cycling: minutes(totals.cycling),
+  strength: minutes(totals.strength),
+})
+
+const rangesOf = (forecast: Forecast) =>
+  forecast.kind === 'range' ? [forecast.today, forecast.onTheDay] : []
+
+// A what-if's Goal Event the morning of it, its Forecast in the clock both outlooks share.
+const outlookOf = (
+  {
+    condition,
+    forecast,
+  }: {
+    readonly condition: {
+      readonly fitness: number
+      readonly fatigue: number
+    } | null
+    readonly forecast: Forecast
+  },
+  clock: Clock
+) => ({
+  condition: condition === null ? null : conditionShown(condition),
+  forecast: {
+    kind: forecast.kind,
+    confidence: forecast.confidence,
+    ...(forecast.kind === 'range'
+      ? {
+          today: raceRange(forecast.today, clock),
+          onTheDay: raceRange(forecast.onTheDay, clock),
+          targets: forecast.targets.map(({ which, outlook }) => ({
+            which,
+            outlook,
+          })),
+        }
+      : {}),
+    factors: forecast.factors,
+    gaps: forecast.gaps,
+    improvements: forecast.improvements,
+  },
+})
 
 const WhatIf = z.object({
   change: ScenarioChange.describe(
@@ -247,14 +297,13 @@ export const coachTools = (
                     ({ workoutId, date }) => (date <= until ? [workoutId] : [])
                   )
                 )
-                const statusOf = (id: string, date: string): Status =>
-                  done.has(id)
-                    ? 'done'
-                    : missed.has(id)
-                      ? 'missed'
-                      : date >= today
-                        ? 'planned'
-                        : 'no-activity'
+                // Done when an Activity carried it out or stood in for it, missed once TrainWise marked it so.
+                const statusOf = (id: string, date: string) =>
+                  workoutStatus(
+                    { done: done.has(id), missed: missed.has(id) },
+                    date,
+                    today
+                  )
                 return {
                   today: shownDay(today, today),
                   phase: {
@@ -448,9 +497,19 @@ export const coachTools = (
           )
           if (forecasts.length === 0) return { found: 'no forecast yet' }
           const today = await todayOf(athlete)
+          // As the app shows a Race Week under pain: no stretch Target, so nothing nudges towards a faster time.
+          const underPain = new Set(
+            (await lastPageOf(athlete, { raceWeeks: true })).raceWeeks
+              .filter(({ confirm }) => confirm !== null)
+              .map(({ goalEventId: each }) => each)
+          )
           return forecasts.map(
             ({ goalEventId: id, day, forecast, history }) => {
-              const event = events.get(id)
+              const found = events.get(id)
+              const event =
+                found !== undefined && underPain.has(id)
+                  ? { ...found, stretchTarget: null }
+                  : found
               const ranges =
                 forecast.kind === 'range'
                   ? [forecast.today, forecast.onTheDay]
@@ -477,16 +536,21 @@ export const coachTools = (
                   ? {
                       today: range(forecast.today),
                       onTheDay: range(forecast.onTheDay),
-                      targets: forecast.targets.map((each) => ({
-                        which: each.which,
-                        outlook: each.outlook,
-                      })),
+                      targets: forecast.targets
+                        .filter(
+                          ({ which }) =>
+                            which !== 'stretch' || !underPain.has(id)
+                        )
+                        .map((each) => ({
+                          which: each.which,
+                          outlook: each.outlook,
+                        })),
                     }
                   : {}),
                 factors: forecast.factors,
                 gaps: forecast.gaps,
                 improvements: forecast.improvements,
-                history: historyShown(history.slice(-HISTORY_WEEKS), today),
+                history: historyShown(history, today, HISTORY_WEEKS),
               }
             }
           )
@@ -577,7 +641,7 @@ export const coachTools = (
   betaZodTool({
     name: 'explore_scenario',
     description:
-      'Explores a what-if on a copy of the approved Season Plan, which stays as it is: the Training Engine plans the season with the change and compares it with the plan as it is. Answers each Week that would change from the one holding tomorrow, its Training Load and minutes in all and per Sport before and after, with the reasons the Training Engine recorded for its new Week; every other Week stays as it is. For each Goal Event ahead, Fitness, Fatigue and Form the morning of it and its Forecast, a range of times in seconds with how sure TrainWise is, on the plan as it is, before, and with the change, after. Then the trade-offs the change makes that the plan as it is does not, and whether propose_scenario can make it a Proposal, or why not. When the Training Engine cannot plan it, it answers why, with the rules it would break.',
+      'Explores a what-if on a copy of the approved Season Plan, which stays as it is: the Training Engine plans the season with the change and compares it with the plan as it is. Answers each Week that would change from the one holding tomorrow, its Training Load and minutes in all and per Sport before and after, with the reasons the Training Engine recorded for its new Week; every other Week stays as it is. For each Goal Event ahead, Fitness, Fatigue and Form the morning of it and its Forecast, a range of times with how sure TrainWise is, on the plan as it is, before, and with the change, after. Then the trade-offs the change makes that the plan as it is does not, and whether propose_scenario can make it a Proposal, or why not. When the Training Engine cannot plan it, it answers why, with the rules it would break.',
     inputSchema: WhatIf,
     run: async ({ change }) =>
       json(
@@ -593,17 +657,39 @@ export const coachTools = (
             (await goalEventsOf(athlete)).map((event) => [event.id, event])
           )
           const { proposal } = explored
+          const today = await todayOf(athlete)
           return {
             explored: true,
             changedWeeks: explored.weeks
               .filter(({ changed }) => changed)
-              .map(({ changed: _changed, ...week }) => week),
+              .map(({ startsOn, before, after, reasons }) => ({
+                startsOn: shownDay(startsOn, today),
+                before: totalsShown(before),
+                after: totalsShown(after),
+                reasons,
+              })),
             goalEvents: explored.goalEvents.map(
-              ({ goalEventId, before, after }) => ({
-                goalEvent: events.get(goalEventId) ?? { id: goalEventId },
-                before: outlookOf(before),
-                after: outlookOf(after),
-              })
+              ({ goalEventId, before, after }) => {
+                const event = events.get(goalEventId)
+                const clock = raceClockOf([
+                  ...[
+                    ...rangesOf(before.forecast),
+                    ...rangesOf(after.forecast),
+                  ].flatMap((range) => [
+                    range.fastestSeconds,
+                    range.slowestSeconds,
+                  ]),
+                  ...targetTimes(event?.minimumTarget, event?.stretchTarget),
+                ])
+                return {
+                  goalEvent:
+                    event === undefined
+                      ? { id: goalEventId }
+                      : goalEventShown(event, today, clock),
+                  before: outlookOf(before, clock),
+                  after: outlookOf(after, clock),
+                }
+              }
             ),
             tradeOffs: explored.tradeOffs,
             proposal:

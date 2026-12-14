@@ -37,6 +37,16 @@ const plain = (words: string): string =>
     .replaceAll(WORD_JOINER, '')
     .replaceAll(MINUS, '-')
 
+/** Whether a Workout is done, missed, still planned from today on, or before today with no Activity and not yet marked missed. */
+export type WorkoutStatus = 'done' | 'missed' | 'planned' | 'no-activity'
+
+export const workoutStatus = (
+  { done, missed }: { readonly done: boolean; readonly missed: boolean },
+  date: string,
+  today: string
+): WorkoutStatus =>
+  done ? 'done' : missed ? 'missed' : date >= today ? 'planned' : 'no-activity'
+
 export type Unit =
   | 'minutes'
   | 'seconds'
@@ -216,14 +226,15 @@ export const startedShown = (
   return { date: shown.date, display: `${shown.display} at ${time}` }
 }
 
-/** A Forecast's weekly history, in a clock of its own from the history's ranges alone, as the app's history table writes it. */
+/** A Forecast's last `weeks` of history, in a clock of its own from every week of it, as the app's history table writes it. */
 export const historyShown = (
   history: readonly {
     readonly weekOf: string
     readonly confidence: string
     readonly onTheDay: ResultRange | null
   }[],
-  today: string
+  today: string,
+  weeks: number
 ) => {
   const clock = raceClockOf(
     history.flatMap(({ onTheDay }) =>
@@ -232,7 +243,7 @@ export const historyShown = (
         : [onTheDay.fastestSeconds, onTheDay.slowestSeconds]
     )
   )
-  return history.map(({ weekOf, confidence, onTheDay }) => ({
+  return history.slice(-weeks).map(({ weekOf, confidence, onTheDay }) => ({
     weekOf: shownDay(weekOf, today),
     confidence,
     onTheDay: onTheDay === null ? null : raceRange(onTheDay, clock),
