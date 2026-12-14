@@ -75,8 +75,8 @@ const CLAIMS = [
   /\b(?:is|are) now (?:on|moved|set|scheduled)\b/i,
 ]
 
-// Thousands written with commas, such as 10,000, or decimals.
-const NUMBER = /\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?/g
+// Thousands written with commas, such as 10,000, or decimals; never digits inside a name, such as best20MinutePower.
+const NUMBER = /(?<![A-Za-z\d])(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?)/g
 
 // A time or pace, such as 1:50:45, 2:28 or 4:05, read whole so its parts are not checked one by one.
 const TIME = /\b\d{1,2}(?::\d{2}){1,2}\b/g
@@ -212,6 +212,8 @@ interface Given {
   readonly durations: number[]
   readonly paces: number[]
   readonly days: Day[]
+  /** A measure a key names, such as 20 minute from best20MinutePower, when it holds a value. */
+  readonly named: string[]
 }
 
 // A JSON object or array, such as a tool's answer, or undefined for plain text.
@@ -225,6 +227,11 @@ const parsed = (text: string): unknown => {
     }
   return undefined
 }
+
+// A measure in a key's name, such as best20MinutePower's 20 minutes, and the answer's words for one, such as 20-minute.
+const NAMED_MEASURE = /(\d+)(Second|Minute|Hour|Day|Week|Km)/g
+
+const MEASURE_SAID = /\b(\d+)[- ](second|minute|hour|day|week|km)\b/gi
 
 interface Place {
   readonly key: string
@@ -241,6 +248,7 @@ const readGiven = (given: string): Given => {
     durations: [],
     paces: [],
     days: [],
+    named: [],
   }
   const daysIn = (text: string) => {
     for (const [, year, month, day] of text.matchAll(ISO_DAY))
@@ -250,7 +258,7 @@ const readGiven = (given: string): Given => {
         day: Number(day),
       })
   }
-  // The athlete's message, the turn's note and earlier answers, where a time or a day said in words counts.
+  // The athlete's message and the turn's note, where a time or a day said in words counts.
   const said = (text: string) => {
     daysIn(text)
     for (const [phrase] of text.matchAll(SPOKEN_DAY))
@@ -305,14 +313,17 @@ const readGiven = (given: string): Given => {
     }
     if (typeof value !== 'object' || value === null) return
     const record = value as Record<string, unknown>
+    // What the Coach itself wrote or asked for grounds nothing it then says.
+    if (record.role === 'assistant') return
     const code = typeof record.code === 'string' ? record.code : place.code
     const sleep =
       place.sleep ||
       record.part === 'sleep' ||
       record.measure === 'sleep duration'
     for (const [key, each] of Object.entries(record)) {
-      // A number a key names, such as best20MinutePower's 20 minutes.
-      found.numbers.push(...numbersIn(key).map(Number))
+      if (each !== null)
+        for (const [, n, unit = ''] of key.matchAll(NAMED_MEASURE))
+          found.named.push(`${n} ${unit.toLowerCase()}`)
       walk(each, { key, under: place.key, code, sleep, tool: place.tool })
     }
   }
@@ -375,9 +386,13 @@ function readingsOf(time: string): Reading[] {
 
 /** The answer's numbers nothing it was given rounds to; a total it adds up itself counts too. */
 export const ungroundedNumbers = (answer: string, given: string): string[] => {
-  const { numbers, percents, durations, paces, days } = readGiven(given)
+  const { numbers, percents, durations, paces, days, named } = readGiven(given)
   const sources = [...numbers.flatMap(conversionsOf), ...percents]
-  const said = withoutDaysGiven(answer, days)
+  const said = withoutDaysGiven(answer, days).replace(
+    MEASURE_SAID,
+    (phrase, n: string, unit: string) =>
+      named.includes(`${n} ${unit.toLowerCase()}`) ? ' ' : phrase
+  )
   // A time grounds only in seconds, minutes or a pace, never in a count, a heart rate or a load.
   const times = (said.match(TIME) ?? []).filter(
     (time) =>

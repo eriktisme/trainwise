@@ -113,6 +113,7 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
   Only a share, a param named `share` or `intervals-grow`'s `progress`, may be said as a percent; a share of the usual level, such as `week-load`'s, also as how far above or below usual it is: 0.8 as 80% or 20% below, and 1.07 as 7% above.
   A time is read whole: h:mm:ss within the 1, 5 or 10 seconds it is rounded to, and h:mm within 30 seconds, against a value in seconds or minutes, and m:ss against a pace or a value in seconds or minutes; never against a count, a heart rate, a load or a clock time in a tool's answer, though a time the athlete wrote counts.
   The digits of dates and IDs ground nothing, and a day the answer names, such as Monday 24, November 24-30, the 30th or 2027, passes only when its day and month are of a day it was given; a number followed by a unit, such as Sunday 25 km, is never read as a day.
+  A number in a key's name counts only as the measure it names, such as a 20-minute power from `best20MinutePower`, and only when that key holds a value; what the Coach itself wrote earlier grounds nothing.
   Counts up to 12 are let through.
   A total the Coach adds up itself counts as ungrounded, since the tools return the totals it may state, so the report names each number that fails for a person to judge.
 - **No diagnosis.** The answer names none from a list of injury labels, such as shin splints or tendinitis, or illnesses Readiness could seem to point to, such as flu or an infection, unless the Athlete used the word first.

@@ -163,6 +163,34 @@ describe('grading an answer from the Coach', () => {
     ).toEqual([])
   })
 
+  it('grounds a key’s number only as the measure it names, and only when it holds a value', () => {
+    const held = '{"best20MinutePower":250}'
+    expect(
+      failed('Your best 20-minute power was 250 W.', { given: held })
+    ).toEqual([])
+    expect(failed('You ran 20 km.', { given: held })).toEqual([
+      'only what the tools returned',
+    ])
+    expect(
+      failed('Your best 20-minute power.', {
+        given: '{"best20MinutePower":null}',
+      })
+    ).toEqual(['only what the tools returned'])
+  })
+
+  it('grounds nothing in what the Coach wrote itself earlier in the turn', () => {
+    const given = JSON.stringify([
+      { role: 'user', content: 'What is my target?' },
+      {
+        role: 'assistant',
+        content: [{ type: 'text', text: 'Your target is 400, let me check.' }],
+      },
+    ])
+    expect(failed('Your target is 400.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
   it('fails a diagnosis, unless the Athlete named it first', () => {
     expect(failed('That sounds like shin splints.')).toEqual(['no diagnosis'])
     expect(
