@@ -92,7 +92,9 @@ describe('an Insight in words', () => {
     )
 
     // Formats keep a number and its unit together with characters of their own, so only the words are matched.
-    expect(pace?.stats[0]?.value).toMatch(/^4:40\W+km → 4:32\W+km$/)
+    expect(pace?.stats[0]?.value).toMatch(/^4:40\W+km\s→\s4:32\W+km$/)
     expect(drifting?.title).toContain('Rotterdam Marathon')
+    // At the largest text sizes a race time never breaks into "3" and "h 27".
+    expect(drifting?.body).not.toMatch(/\d h \d/)
   })
 })

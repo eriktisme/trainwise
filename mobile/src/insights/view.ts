@@ -7,6 +7,7 @@ import {
   formatPower,
   formatRaceTime,
   formatRecentDay,
+  keepTogether,
 } from '@/format/format'
 import type { IconName } from '@/ui/icon'
 
@@ -288,11 +289,15 @@ export const insightView = (
   return {
     id: row.id,
     icon: words.icon,
-    title: words.title,
-    body: words.body,
-    stats: words.stats,
+    // Large text never breaks inside "3 h 27" or before an arrow.
+    title: keepTogether(words.title),
+    body: keepTogether(words.body),
+    stats: words.stats.map(({ value, label }) => ({
+      value: keepTogether(value),
+      label,
+    })),
     why: words.why,
-    short: words.short,
+    short: keepTogether(words.short),
     question: `${words.title}. What does that mean for my training?`,
     noticed: `TrainWise noticed · ${day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day}`,
     opens:

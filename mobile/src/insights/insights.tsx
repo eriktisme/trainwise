@@ -80,7 +80,8 @@ export function HomeInsightsRow({
   readonly standing: readonly InsightView[]
   readonly onOpen: () => void
 }) {
-  if (standing.length === 0) return null
+  const [first] = standing
+  if (first === undefined) return null
   return (
     <View
       testID="home-insights"
@@ -92,7 +93,12 @@ export function HomeInsightsRow({
             ? 'TrainWise noticed something'
             : `TrainWise noticed ${standing.length} things`
         }
-        detail={standing.map(({ title }) => title).join(' · ')}
+        // The first one by name, so the row stays short at the largest text sizes, whatever the count.
+        detail={
+          standing.length === 1
+            ? first.title
+            : `${first.title} and ${standing.length - 1} more`
+        }
         hint="Opens the Coach, where each one waits"
         onPress={onOpen}
         last
