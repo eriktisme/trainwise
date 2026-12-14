@@ -803,6 +803,14 @@ v1.post('/coach/messages', coachRequestsBudget, async (c) => {
               tool,
               reason: paths.join(', '),
             }),
+          // Counts and the effort only, so a turn's cost shows without anything it said.
+          used: ({ outcome: turnOutcome, ...use }) =>
+            log({
+              service: SERVICE,
+              event: 'coach turn used',
+              reason: turnOutcome,
+              ...use,
+            }),
           failed: (error) => reportCoachFault(error, pattern),
         },
         message.data,

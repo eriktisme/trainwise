@@ -14,6 +14,15 @@ export interface LogEntry {
   readonly count?: number
   /** A Coach tool, by its name. */
   readonly tool?: string
+  /** What a Coach turn used: counts and its effort, never what was said. */
+  readonly calls?: number
+  readonly inputTokens?: number
+  readonly outputTokens?: number
+  readonly cacheReadTokens?: number
+  readonly cacheWriteTokens?: number
+  /** Millionths of a dollar. */
+  readonly micros?: number
+  readonly effort?: string
   /** A webhook's event types, as the Provider names them, so a type TrainWise does not know yet shows. */
   readonly eventTypes?: string
 }

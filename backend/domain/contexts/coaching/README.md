@@ -110,6 +110,8 @@ The migration that added the numbering numbered every turn settled before it in 
 
 `coaching.turns` keeps each message, its answer, its outcome, the messages it adds to the Conversation and every tool call, as the Athlete's own data.
 None of it reaches the logs or Sentry: a log line names only the outcome, and an error only its type.
+Each turn the API runs ends with one `coach turn used` log line, so what the Coach costs, and whether the prompt cache holds, shows without reading anyone's Conversation.
+It carries the outcome, the calls to the model, their input, output, cache-read and cache-write tokens, the cost in millionths of a dollar, the highest effort the turn was sent at, and how long it took, and nothing a message, a tool's input or a tool's answer said.
 Erasing the account deletes every turn, through `coachingEraser`.
 A request may start a turn, take over one whose request died, and set what it answered and spent and its place among the settled turns, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
 

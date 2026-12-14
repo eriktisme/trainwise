@@ -27,7 +27,7 @@ import {
   SPEND_CAP,
   UnpricedModel,
 } from '../domain/spend'
-import type { CoachPorts, Emit, ToolCall, Turn } from './ports'
+import type { CoachPorts, Emit, ToolCall, Turn, TurnUse } from './ports'
 
 // Low to read and explain; high once the Coach drafts a change, where explaining it well matters more.
 export const EFFORT = { start: 'low', drafting: 'high' } as const
@@ -111,12 +111,30 @@ export const askCoach = async (
     emit({ type: 'done', outcome: 'answering' })
     return 'answering'
   }
+  // Elapsed time, on the runtime's own clock.
+  const startedMs = Date.now()
+  const use = {
+    calls: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    micros: 0,
+  }
+  let effort: TurnUse['effort'] = EFFORT.start
   const monthStart = monthStartOf(now)
   let spent = await ports.turns.spentSince(monthStart)
   const count = async (called: Called) => {
     if (!isCoachModel(called.model))
       ports.failed(new UnpricedModel(called.model))
-    await ports.turns.spend(ask.id, costOf(called))
+    const cost = costOf(called)
+    use.calls += 1
+    use.inputTokens += called.usage.input_tokens
+    use.outputTokens += called.usage.output_tokens
+    use.cacheReadTokens += called.usage.cache_read_input_tokens ?? 0
+    use.cacheWriteTokens += called.usage.cache_creation_input_tokens ?? 0
+    use.micros += cost
+    await ports.turns.spend(ask.id, cost)
     // Read again rather than added up here, so a message answered alongside counts too.
     const before = spent
     spent = await ports.turns.spentSince(monthStart)
@@ -133,8 +151,7 @@ export const askCoach = async (
   let answer = ''
   let outcome: CoachOutcome = 'answered'
   let messages: BetaMessageParam[] = []
-  // Elapsed time, on the runtime's own clock.
-  const deadline = Date.now() + TURN_DEADLINE_MS
+  const deadline = startedMs + TURN_DEADLINE_MS
   let timedOut = false
   // Ends the wait for the turn at the deadline, wherever it is; a tool already running goes on, and is waited on briefly after.
   const stop = new AbortController()
@@ -242,6 +259,7 @@ export const askCoach = async (
           break
         }
         const drafting = called.some((name) => DRAFTING.has(name))
+        if (drafting) effort = EFFORT.drafting
         // The next call is the last, so it answers from what the Coach has read rather than paying for reads it could not use.
         const last = unanswered && calls === MAX_CALLS - 1
         if (drafting || last || (unanswered && cleared > 0))
@@ -321,7 +339,10 @@ export const askCoach = async (
     FINISH_TIMEOUT_MS,
     () => new Error('Keeping the turn took too long.')
   )
-  await Promise.race([finishing.expired, settle()]).finally(finishing.clear)
+  await Promise.race([finishing.expired, settle()]).finally(() => {
+    finishing.clear()
+    ports.used({ ...use, outcome, effort, ms: Date.now() - startedMs })
+  })
   // Nothing a tool still running says reaches the phone after the turn's end.
   ended = true
   emit(ending(outcome, now))

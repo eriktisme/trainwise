@@ -61,6 +61,23 @@ export interface CoachTurns {
   ) => Promise<void>
 }
 
+/** What one turn used, in counts and settings only, so it can be logged: never a message, a tool's input or what it returned. */
+export interface TurnUse {
+  readonly outcome: CoachOutcome
+  /** Calls to the model, a call that broke off part-way included. */
+  readonly calls: number
+  readonly inputTokens: number
+  readonly outputTokens: number
+  readonly cacheReadTokens: number
+  readonly cacheWriteTokens: number
+  /** What the turn cost, in millionths of a dollar. */
+  readonly micros: number
+  /** The highest effort the turn's calls were sent at. */
+  readonly effort: 'low' | 'high'
+  /** From the turn's start to its settling, on the runtime's clock. */
+  readonly ms: number
+}
+
 export interface CoachPorts {
   readonly turns: CoachTurns
   /** The Anthropic client, pointed at Cloudflare AI Gateway when deployed. */
@@ -74,6 +91,8 @@ export interface CoachPorts {
   readonly nearCap: () => void
   /** Tells TrainWise the model gave a tool an input it cannot take, by the paths of what was wrong, never the values. */
   readonly rejected: (tool: string, paths: readonly string[]) => void
+  /** Tells TrainWise what a turn it ran used, once it settles. */
+  readonly used: (use: TurnUse) => void
   /** Tells TrainWise a turn failed on its side or the model's. */
   readonly failed: (error: unknown) => void
 }

@@ -114,6 +114,7 @@ const coach = ({
   const nearCap = vi.fn()
   const failed = vi.fn()
   const rejected = vi.fn()
+  const used = vi.fn()
   const ports: CoachPorts = {
     turns,
     claude,
@@ -168,6 +169,7 @@ const coach = ({
     now: () => NOW,
     nearCap,
     rejected,
+    used,
     failed,
   }
   const ask = async (text: string, id: string = crypto.randomUUID()) => {
@@ -197,6 +199,7 @@ const coach = ({
     clearingRefused,
     nearCap,
     rejected,
+    used,
     failed,
     inFlight,
     draft,
@@ -287,6 +290,29 @@ describe('asking the Coach', () => {
 
     expect(outcome).toBe('over cap')
     expect(requests).toHaveLength(2)
+  })
+
+  it('tells TrainWise what a turn used, and nothing it said, read or wrote', async () => {
+    const { ask, used } = coach()
+
+    await ask(
+      `call ${JSON.stringify([
+        { name: 'week', input: { day: 'input-words' }, before: 'answer-words' },
+      ])}`
+    )
+
+    expect(used).toHaveBeenCalledTimes(1)
+    const [use] = used.mock.calls[0] ?? []
+    expect(use).toMatchObject({
+      outcome: 'answered',
+      calls: 2,
+      inputTokens: 2000,
+      outputTokens: 200,
+      effort: 'low',
+    })
+    const logged = JSON.stringify(use)
+    for (const said of ['input-words', 'answer-words', 'long-day'])
+      expect(logged).not.toContain(said)
   })
 
   it('tells TrainWise once, when the spend crosses 80% of the Spend Cap', async () => {
