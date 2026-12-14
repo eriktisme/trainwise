@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { relative } from 'node:path'
 
 import type { CoachOutcome } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
@@ -86,15 +87,46 @@ export interface EvalClaude {
   readonly real: boolean
 }
 
-// The code that shapes what each tool returns, read as text, since an answer can only be had from a database.
-const SHAPING_TOOL_ANSWERS = [
-  '../../domain/contexts/coaching/adapters/tools.ts',
-].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
+// The source of each file a tool's answer is built from, following tools.ts's imports through the backend and the contracts, since an answer can only be had from a database.
+export const shapingSources = (): Record<string, string> => {
+  const backend = new URL('../../', import.meta.url)
+  const contracts = new URL('../../../packages/contracts/src/index.ts', backend)
+  const resolve = (spec: string, from: URL): URL | undefined => {
+    const base = spec.startsWith('@/')
+      ? new URL(spec.slice(2), backend)
+      : spec === '@repo/contracts'
+        ? contracts
+        : spec.startsWith('.')
+          ? new URL(spec, from)
+          : undefined
+    if (base === undefined) return undefined
+    return [`${base.href}.ts`, `${base.href}/index.ts`, base.href]
+      .map((href) => new URL(href))
+      .find((each) => existsSync(each) && statSync(each).isFile())
+  }
+  const sources: Record<string, string> = {}
+  const todo = [new URL('domain/contexts/coaching/adapters/tools.ts', backend)]
+  for (let file = todo.pop(); file !== undefined; file = todo.pop()) {
+    const key = relative(backend.pathname, file.pathname)
+    if (key in sources) continue
+    const text = readFileSync(file, 'utf8')
+    sources[key] = text
+    for (const [, spec = ''] of text.matchAll(
+      /(?:from|import)\s*\(?\s*'([^']+)'/g
+    )) {
+      const next = resolve(spec, file)
+      if (next !== undefined) todo.push(next)
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(sources).toSorted(([a], [b]) => a.localeCompare(b))
+  )
+}
 
 /**
  * Everything the model is given or held to that a turn does not choose: its
- * model, instructions and tool definitions, the code that shapes what a tool
- * returns and the engine version whose reasons it returns, the turn's note,
+ * model, instructions and tool definitions, the source of every file a tool's
+ * answer is built from and the engine version whose reasons it returns, the turn's note,
  * the effort, and the token and call limits. An accepted score names what it
  * scored, so a change to any of them asks for a new real run.
  */
@@ -111,7 +143,7 @@ export const coachFingerprint = (): string => {
         model: COACH_MODEL,
         INSTRUCTIONS,
         tools,
-        toolAnswers: SHAPING_TOOL_ANSWERS,
+        toolAnswers: shapingSources(),
         engine: ENGINE_VERSION,
         note: turnNote('2026-12-14', 0),
         effort: EFFORT,

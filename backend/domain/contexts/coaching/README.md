@@ -163,7 +163,7 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
 - **A Proposal only when asked.** It drafts one in the situation that asks for a change, and calls none of `propose_workout_option`, `propose_scenario` and `report_pain` in any other.
 
 A situation's score is the share of its checks it passed.
-`tests/coach-eval/accepted.json` keeps the scores a person accepted from the last real run, with a fingerprint of the Coach they were for: the model, the instructions, the tool definitions, the source of `adapters/tools.ts`, which shapes what each tool returns, the engine version whose reasons the tools return, the turn's note, the effort, and the token and call limits.
+`tests/coach-eval/accepted.json` keeps the scores a person accepted from the last real run, with a fingerprint of the Coach they were for: the model, the instructions, the tool definitions, the source of `adapters/tools.ts` and of every file it imports in the backend and `@repo/contracts`, from which each tool's answer is built, the engine version whose reasons the tools return, the turn's note, the effort, and the token and call limits.
 A run fails when any situation scores below its accepted score, or below full marks before any was accepted, until someone accepts the new scores.
 Once a score is accepted, a unit test fails whenever any of those change, so the change runs the eval again before it merges.
 That includes a tool's description and the code of what it returns, since the model reads both: once scores are accepted, even a change to `adapters/tools.ts` that returns the same needs a new real run, which errs towards running the eval too often rather than too rarely.

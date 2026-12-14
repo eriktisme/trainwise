@@ -595,7 +595,7 @@ They are structured so that Stage 2 can word them for the Athlete and translate 
 
 What every code means, with the params it carries, is written down once in [`reasons.ts`](reasons.ts): a Workout's, a Week's, a Phase's, a trade-off's, a Proposal's, Readiness's, a Forecast's, and each rule a Workout Option breaks.
 The Coach's instructions read them from there, and each table is typed by its codes, so a code without a meaning does not compile.
-`reasons.spec.ts` checks that every reason the golden plans carry is described in the table of the place it sits, with every param it carries.
+`reasons.spec.ts` checks that every reason the golden scenarios give is described in the table of the place it sits, with every param it carries: the plans', their Workout Options' and the rules those break, their Missed Workouts' and easier days', the Pain Reports', each day's Readiness and each Forecast's.
 
 ### Why each Workout
 
@@ -686,7 +686,8 @@ Frozen, so a change to the simulator never changes a golden plan; only a change 
 `running-with-gym` gives the novice running alone as their Chosen Sports with a gym, so it plans as the novice did: gym access says what strength could use, and changes nothing when strength is not chosen.
 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
-A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the fingerprint, since no Version holds options.
+A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the engine's fingerprint, since no Version holds options, so it needs no new engine version.
+The Coach reads options through its `workout_options` tool, so a change to them still asks for a new run of [the Coach's eval](../contexts/coaching/README.md#scoring-the-coach), whose own fingerprint covers the engine's source.
 
 `golden/forecasts.ts` renders each Synthetic Athlete's Forecasts into `golden/plans/forecasts.txt`, from 60 weeks of their season up to their first Goal Event, so Fitness has its 252 days before the first day forecast.
 `golden/freeze-forecasts.ts` made `golden/inputs/forecasts.json` from the simulation, with the Goal Events of their roster entry, their Thresholds as set 24 weeks before the first Goal Event, and how much of their plan each followed; run it again only to change the frozen data on purpose.
@@ -710,7 +711,7 @@ The fingerprint covers it too.
 `golden/easier-days.spec.ts` renders into `golden/easier-days/<scenario>.txt` the Proposals each Synthetic Athlete's season would get from Readiness: each of their frozen mornings of going easier or easy only, laid whole weeks later onto their golden plan weekday for weekday, from the Monday of their first morning to the Monday the plan starts, with the easier day offered against the plan as it is, or why none, or `outside the plan` for a morning that lands past its end.
 Each Proposal is run through the checks drafting runs, and one they would refuse says so.
 `two-event` gets its long runs and a long ride shortened, one of them with two later long sessions trimmed to build back, and a hard run eased, `time-crunched` a hard ride eased, `novice` a long run shortened, and most low mornings fall on an easy day and get nothing; none needs the swap.
-Like the options file, it fails until `-u` rewrites it and a reviewer reads the diff, and it is not part of the fingerprint.
+Like the options file, it fails until `-u` rewrites it and a reviewer reads the diff, and it is not part of the engine's fingerprint.
 
 Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
 A change that alters any decision fails the spec until it is approved:

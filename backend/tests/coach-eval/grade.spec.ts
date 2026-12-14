@@ -9,7 +9,13 @@ import { claudeClient } from '@/domain/contexts/coaching'
 
 import { fallenBelow, readAccepted } from './accepted'
 import { type Expectation, grade, type Transcript } from './grade'
-import { type Budget, coachFingerprint, OverBudget, recording } from './run'
+import {
+  type Budget,
+  coachFingerprint,
+  OverBudget,
+  recording,
+  shapingSources,
+} from './run'
 
 const READS_THE_WEEK: Expectation = { tools: [['week']], drafts: false }
 
@@ -282,6 +288,19 @@ describe('accepting a score', () => {
     expect(
       fallenBelow({ 'a hard Week': 0.8, 'pain in passing': 0.9 }, accepted)
     ).toEqual(['pain in passing'])
+  })
+
+  it('covers the code each tool’s answer is built from, beyond the tools themselves', () => {
+    expect(Object.keys(shapingSources())).toEqual(
+      expect.arrayContaining([
+        'domain/contexts/coaching/domain/condition.ts',
+        'domain/contexts/planning/index.ts',
+        'domain/contexts/planning/queries/forecasts.ts',
+        'domain/contexts/planning/domain/workouts.ts',
+        'domain/contexts/wellness/index.ts',
+        'domain/engine/options.ts',
+      ])
+    )
   })
 
   const accepted = readAccepted()

@@ -100,7 +100,7 @@ export const WORKOUT_REASONS = {
   },
   'week-load': {
     params: ['share', 'target'],
-    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the Athlete’s usual training level. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so 0.8 is 80% of usual, or 20% below it, and 1.07 is 7% above it; a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
+    says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the training level, the Week’s usual load as progression describes. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so 0.8 is 80% of the level, or 20% below it, and 1.07 is 7% above it; a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
   },
   'long-capped': {
     params: ['most', 'goalEvent'],
@@ -228,7 +228,7 @@ export const TRADE_OFF_REASONS = {
 export const PHASE_REASONS = {
   'worked-back-from': {
     params: ['goalEvent'],
-    says: 'The Phase is worked back from this Goal Event: its taper, then up to 2 Weeks of peak, up to 8 of build and base with the rest',
+    says: 'The Phase is worked back from this Goal Event: its taper, then peak, then build, and base with the Weeks left',
   },
   'short-preparation': {
     params: ['goalEvent', 'weeks'],
@@ -236,7 +236,7 @@ export const PHASE_REASONS = {
   },
   'after-goal-event': {
     params: ['goalEvent'],
-    says: 'Recovery after this Goal Event, at half the usual training level',
+    says: 'Recovery after this Goal Event, well under the training level, which comes back a little lower after it',
   },
 } as const satisfies Record<PhaseReasonCode, ReasonMeaning>
 
@@ -244,35 +244,35 @@ export const PHASE_REASONS = {
 export const WEEK_REASONS = {
   'started-from-history': {
     params: ['weeklyLoad'],
-    says: 'The plan’s first Week starts from the Athlete’s usual training level, this average weekly Training Load over the four weeks before the plan',
+    says: 'The plan starts its training level, the weekly Training Load its Weeks aim from, at this average weekly Training Load of the Athlete’s weeks before the plan',
   },
   'no-recent-training': {
     params: ['weeklyLoad'],
-    says: 'Too little recent training, this average weekly Training Load, so the plan starts from the load of two easy hours a week instead',
+    says: 'Too little recent training, this average weekly Training Load, so the plan starts from a small floor load of a few easy hours a week instead',
   },
   progression: {
     params: ['growth'],
-    says: 'A loading Week, aiming this much above the usual training level, so 1.07 is 7% above it',
+    says: 'A loading Week, aiming this much above the training level, so 1.07 is 7% above it; the level is the Training Load of the last full loading Week, or where the plan started before there is one',
   },
   'recovery-week': {
     params: ['share'],
-    says: 'A recovery Week after three loading Weeks, aiming at this share of the usual training level, so 0.65 is 65% of it',
+    says: 'A recovery Week after the loading Weeks before it, aiming at this share of the training level, so 0.65 is 65% of it',
   },
   'peak-hold': {
     params: [],
-    says: 'A peak Week, holding the usual training level rather than growing it',
+    says: 'A peak Week, holding the training level rather than growing it',
   },
   taper: {
     params: ['share'],
-    says: 'A taper Week before a Goal Event, aiming at this share of the usual training level and keeping the hard sessions while cutting easy volume',
+    says: 'A taper Week before a Goal Event, aiming at this share of the training level and keeping the hard sessions while cutting easy volume',
   },
   'b-event-mini-taper': {
     params: ['goalEvent'],
-    says: 'A lighter Week, at 80% of the usual training level, for this B Goal Event, with the two days before it and the day after easy',
+    says: 'The Week of this B Goal Event, aiming somewhat under the training level in place of the loading, peak or recovery Week it would have been, with the days just before and after the race easy',
   },
   'ramp-capped': {
     params: ['ceiling', 'busiest'],
-    says: 'The Week would have aimed past its load limit, `ceiling`, which is 10% above `busiest`, the busiest of the four Weeks before it, so it aims at the limit instead',
+    says: 'The Week would have aimed past its load limit, `ceiling`, so it aims at the limit instead. The limit is a little above `busiest`, the busiest of the Weeks just before it, unless the first Week back after time off holds it lower (restart-capped), and it is never under a small floor load, so `ceiling` can sit below `busiest`',
   },
   interruption: {
     params: ['days'],
@@ -284,7 +284,7 @@ export const WEEK_REASONS = {
   },
   'hard-sessions-reduced': {
     params: ['wanted', 'planned'],
-    says: 'Only `planned` of the `wanted` hard sessions fit, since the Week’s days could not keep them a day apart from each other and from long sessions and Goal Events',
+    says: 'Only `planned` of the `wanted` hard sessions fit, since too few of the Week’s days could take one: a hard session needs a training day that allows its Sport, is not kept easy after time off or a Pain Report or by a Restriction, holds no long session, and keeps a day apart from the other hard sessions, long sessions and Goal Events',
   },
   'hard-share-capped': {
     params: ['wanted', 'planned', 'mostShare'],
@@ -438,7 +438,7 @@ export const READINESS_REASONS = {
 export const FORECAST_REASONS = {
   'recent-efforts': {
     params: ['sport', 'days'],
-    says: 'Rests on this many days of hard efforts in the Sport in the last 6 weeks',
+    says: 'Rests on this many days of hard efforts in the Sport in recent weeks',
   },
   threshold: {
     params: ['sport', 'days'],
@@ -450,7 +450,7 @@ export const FORECAST_REASONS = {
   },
   'plan-followed': {
     params: ['done', 'due'],
-    says: 'The Athlete did `done` of `due` planned Workouts in the last 4 weeks',
+    says: 'The Athlete did `done` of `due` planned Workouts in recent weeks',
   },
   'weeks-to-go': {
     params: ['weeks'],
@@ -470,11 +470,11 @@ export const FORECAST_REASONS = {
   },
   'few-recent-efforts': {
     params: ['sport', 'days', 'needed'],
-    says: 'Only this many days of hard efforts in the Sport in the last 6 weeks, of the `needed` it wants',
+    says: 'Only this many days of hard efforts in the Sport in recent weeks, of the `needed` it wants',
   },
   'no-power': {
     params: ['sport', 'rides'],
-    says: 'This many rides in the last 6 weeks had no power',
+    says: 'This many recent rides had no power',
   },
   'no-threshold': {
     params: ['sport'],
@@ -494,11 +494,11 @@ export const FORECAST_REASONS = {
   },
   'long-session-short': {
     params: ['sport', 'longestMinutes', 'neededMinutes'],
-    says: 'The longest session in the Sport in the last 6 weeks was `longestMinutes`, short of the `neededMinutes` the distance needs',
+    says: 'The longest session in the Sport in recent weeks was `longestMinutes`, short of the `neededMinutes` the distance needs',
   },
   'plan-followed-loosely': {
     params: ['done', 'due'],
-    says: 'The Athlete did only `done` of `due` planned Workouts in the last 4 weeks, so the range is wider',
+    says: 'The Athlete did only `done` of `due` planned Workouts in recent weeks, so the range is wider',
   },
   'course-unknown': {
     params: [],
@@ -534,7 +534,7 @@ export const FORECAST_REASONS = {
 export const BREAK_REASONS = {
   'load-limit': {
     params: [],
-    says: 'The Week starting that day would build load faster than its load limit allows, 10% above the busiest of the four Weeks before it',
+    says: 'The Week starting that day would build load faster than its load limit allows, a little above the busiest of the Weeks just before it',
   },
   hours: {
     params: [],
@@ -542,11 +542,11 @@ export const BREAK_REASONS = {
   },
   'hard-days-together': {
     params: [],
-    says: 'A hard session right next to another hard or long session or a Goal Event',
+    says: 'A hard session the day after another hard session, a long session or a Goal Event, or the day before a Goal Event',
   },
   interruption: {
     params: [],
-    says: 'The day falls in time off',
+    says: 'The day falls in time off, or in a Pain Report’s Restriction that allows no training',
   },
   restriction: {
     params: [],
@@ -562,7 +562,7 @@ export const BREAK_REASONS = {
   },
   'too-many-on-day': {
     params: [],
-    says: 'The day already holds as many sessions as it takes: one, or two on a double day',
+    says: 'The day already holds as many sessions as it takes: one, or two on a double day, but one on any day in time off or a Restriction',
   },
   'no-gym': {
     params: [],
