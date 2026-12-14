@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { type Href, router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import {
   AccessibilityInfo,
@@ -28,7 +28,7 @@ const close = () => {
 }
 
 // Closes the sheet first, so the screen it opens is not stacked under it.
-const closeThen = (route: string) => {
+const closeThen = (route: Href) => {
   close()
   router.push(route)
 }

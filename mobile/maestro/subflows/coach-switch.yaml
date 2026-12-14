@@ -8,6 +8,14 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible: Try a change
     timeout: 15000
+# At the largest text sizes the switch sits below the fold, and the way back above it.
+- scrollUntilVisible:
+    element:
+      id: coach-switch
+    centerElement: true
 - tapOn:
     id: coach-switch
+- scrollUntilVisible:
+    element: Back to Home
+    direction: UP
 - tapOn: Back to Home

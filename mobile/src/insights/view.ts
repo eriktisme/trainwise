@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router'
+
 import {
   clockFor,
   formatDayOfYear,
@@ -16,7 +18,7 @@ export interface InsightOpens {
   readonly id: string
   /** "See the easier day". */
   readonly label: string
-  readonly route: string
+  readonly route: Href
 }
 
 /** An Insight in words, from its reason code and numbers. */
@@ -126,7 +128,7 @@ const fatigueRising = (params: Params, today: Date): Words | undefined => {
   const sunday = formatDayOfYear(dateOf(through), today)
   const change = `${Math.round(from)} → ${Math.round(to)}`
   return {
-    icon: 'up',
+    icon: 'analytics',
     title: `Fatigue has risen ${weeks} weeks in a row`,
     body: `It went from ${Math.round(from)} to ${Math.round(to)} by Sunday ${sunday}, higher at the end of every week.`,
     stats: [
@@ -162,7 +164,7 @@ const thresholdMoved = (params: Params): Words | undefined => {
   const change = `${format(current)} → ${format(likely)}`
   const sessions = sport === 'running' ? 'runs' : 'rides'
   return {
-    icon: likely > current ? 'up' : 'down',
+    icon: 'analytics',
     title: `Your ${name} may have moved`,
     body: `Your ${sessions} on ${counted(days, 'day', 'days')} point to ${format(likely)}, while your plan still uses ${format(current)}.`,
     stats: [
@@ -256,8 +258,8 @@ const wordsOf = (
 }
 
 const ROUTES = {
-  proposal: (id: string) => `/proposal/${id}?from=Coach`,
-  'threshold-proposal': (id: string) => `/threshold-proposal/${id}`,
+  proposal: (id: string): Href => `/proposal/${id}?from=Coach`,
+  'threshold-proposal': (id: string): Href => `/threshold-proposal/${id}`,
 } as const
 
 const isKnown = (kind: string): kind is keyof typeof ROUTES => kind in ROUTES

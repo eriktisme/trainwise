@@ -54,21 +54,23 @@ const useWaitingItems = (): WaitingItem[] => {
   const unmatched = useLiveQuery(readUnmatched, TABLES)
   const riding = useRidingInsights()
   const standing = useStandingInsights()
+  // An Insight a Proposal answers says why first, as it does on the card.
+  const noticed = (id: string) => {
+    const insight = riding.get(id)
+    return insight === undefined ? undefined : `Noticed · ${insight.title}`
+  }
   return [
     ...proposals.map((proposal) => ({
       key: proposal.id,
       title: 'A change to your plan',
-      // An Insight it answers says why first, as it does on the card.
       detail:
-        riding.get(proposal.id)?.title ??
-        proposal.gist ??
-        'See what changes and why',
+        noticed(proposal.id) ?? proposal.gist ?? 'See what changes and why',
       open: () => router.push(`/proposal/${proposal.id}?from=Coach`),
     })),
     ...thresholds.map((proposal) => ({
       key: proposal.id,
       title: proposal.title,
-      detail: `${proposal.was} → ${proposal.now}`,
+      detail: noticed(proposal.id) ?? `${proposal.was} → ${proposal.now}`,
       open: () => router.push(`/threshold-proposal/${proposal.id}`),
     })),
     ...standing.map((insight) => ({

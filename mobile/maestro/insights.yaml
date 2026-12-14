@@ -43,17 +43,40 @@ appId: dev.trainwise.app
           start: 50%, 30%
           end: 50%, 80%
       - waitForAnimationToEnd
-- assertVisible: Your threshold power may have moved
+# At the largest text sizes the band can sit below the fold.
+- scrollUntilVisible:
+    element:
+      id: insight-band
+    centerElement: true
+# The band reads as one button, so its words are matched within its label.
+- assertVisible: '.*Your threshold power may have moved.*'
 - takeScreenshot: insight-band-${THEME || 'default'}
+# The Coach tab says why the new Threshold waits, in the Insight's words.
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: coach-waiting
+    timeout: 10000
+- assertVisible: '.*Your threshold power may have moved.*'
+- takeScreenshot: insight-coach-${THEME || 'default'}
+- tapOn:
+    id: tab-home
+- scrollUntilVisible:
+    element:
+      id: insight-band
+    centerElement: true
 - tapOn:
     id: insight-band
 - extendedWaitUntil:
     visible:
       id: insight-sheet
     timeout: 10000
-- assertVisible:
-    id: insight-open
 - takeScreenshot: insight-sheet-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: insight-open
+    centerElement: true
 - scrollUntilVisible:
     element:
       id: insight-dismiss
