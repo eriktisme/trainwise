@@ -13,7 +13,7 @@ import type {
 } from '@repo/contracts'
 import { z } from 'zod'
 
-import { INSTRUCTIONS, turnNote } from '../domain/instructions'
+import { INSTRUCTIONS, MAX_CALLS, turnNote } from '../domain/instructions'
 import {
   type Called,
   CHARS_PER_TOKEN,
@@ -26,7 +26,7 @@ import {
   SPEND_CAP,
   UnpricedModel,
 } from '../domain/spend'
-import type { CoachPorts, Emit, ToolCall } from './ports'
+import type { CoachPorts, Emit, ToolCall, Turn } from './ports'
 
 // Low to read and explain; high once the Coach drafts a change, where explaining it well matters more.
 const EFFORT = { start: 'low', drafting: 'high' } as const
@@ -41,11 +41,20 @@ const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
 // A chat answer fits well inside it, and it bounds what one call can cost.
 const MAX_TOKENS = 16_000
 
-// Enough to read a Week, a Workout, its options and draft one, with room to spare.
-const MAX_CALLS = 8
-
 // Longer than any turn takes, so an unanswered turn older than this died with its request.
 const STALE_MS = 10 * 60_000
+
+// Far longer than a chat answer takes, so only a call that stalled is cut off.
+export const CALL_TIMEOUT_MS = 3 * 60_000
+
+// Well under STALE_MS, so a turn always settles before another request may take it over.
+export const TURN_DEADLINE_MS = 6 * 60_000
+
+/** Whether a message calls the model when it is sent: it was never started, or the request answering it died. */
+export const startsAnew = (kept: Turn | null, now: Date): boolean =>
+  kept === null || (kept.outcome === null && kept.startedAt < staleBefore(now))
+
+const staleBefore = (now: Date) => new Date(now.getTime() - STALE_MS)
 
 /**
  * Answers one message from the Athlete, streaming the answer through `emit`
@@ -61,18 +70,23 @@ export const askCoach = async (
 ): Promise<CoachEnding> => {
   emit({ type: 'working' })
   const now = ports.now()
-  const staleBefore = new Date(now.getTime() - STALE_MS)
   const kept = await ports.turns.find(ask.id)
   if (kept?.outcome != null) {
     if (kept.answer !== '') emit({ type: 'text', text: kept.answer })
     emit(ending(kept.outcome, kept.askedAt))
     return kept.outcome
   }
+  // This request's start, which only it may finish the turn with.
+  const run = { id: ask.id, startedAt: now }
   const started =
-    (kept === null || kept.startedAt < staleBefore) &&
+    startsAnew(kept, now) &&
     (await ports.turns.start(
-      { id: ask.id, conversationId: ask.conversationId, question: ask.text },
-      staleBefore
+      {
+        ...run,
+        conversationId: ask.conversationId,
+        question: ask.text,
+      },
+      staleBefore(now)
     ))
   if (!started) {
     emit({ type: 'done', outcome: 'answering' })
@@ -98,6 +112,9 @@ export const askCoach = async (
   let answer = ''
   let outcome: CoachOutcome = 'answered'
   let messages: BetaMessageParam[] = []
+  // Elapsed time, on the runtime's own clock.
+  const deadline = Date.now() + TURN_DEADLINE_MS
+  let timedOut = false
   try {
     if (spent >= SPEND_CAP) outcome = 'over cap'
     else {
@@ -131,31 +148,46 @@ export const askCoach = async (
         messages: [...history, ...asked],
       })
       let unanswered = false
+      let calls = 0
       for await (const stream of runner) {
         open = stream
         streamed = 0
+        calls += 1
+        // Each call stops at its own timeout or the turn's deadline, whichever comes first.
+        const timer = setTimeout(
+          () => {
+            timedOut = true
+            stream.abort()
+          },
+          Math.min(CALL_TIMEOUT_MS, deadline - Date.now())
+        )
         // Each text block starts a paragraph, so words written before a tool call stay apart from those after.
         // This assumes text blocks split only around tool calls; citations would split a sentence into blocks.
         let parted = false
-        for await (const event of stream) {
-          if (event.type === 'content_block_start')
-            parted = answer.trim() !== ''
-          if (event.type !== 'content_block_delta') continue
-          streamed += lengthOf(event.delta)
-          if (event.delta.type === 'text_delta' && event.delta.text !== '') {
-            const text = parted ? `\n\n${event.delta.text}` : event.delta.text
-            parted = false
-            answer += text
-            emit({ type: 'text', text })
+        let message
+        try {
+          for await (const event of stream) {
+            if (event.type === 'content_block_start')
+              parted = answer.trim() !== ''
+            if (event.type !== 'content_block_delta') continue
+            streamed += lengthOf(event.delta)
+            if (event.delta.type === 'text_delta' && event.delta.text !== '') {
+              const text = parted ? `\n\n${event.delta.text}` : event.delta.text
+              parted = false
+              answer += text
+              emit({ type: 'text', text })
+            }
           }
+          message = await stream.finalMessage()
+        } finally {
+          clearTimeout(timer)
         }
-        const message = await stream.finalMessage()
         open = undefined
         await count(message)
-        const calls = message.content.flatMap((block) =>
+        const called = message.content.flatMap((block) =>
           block.type === 'tool_use' ? [block.name] : []
         )
-        unanswered = calls.length > 0
+        unanswered = called.length > 0
         if (message.stop_reason === 'refusal') {
           outcome = 'declined'
           break
@@ -169,7 +201,10 @@ export const askCoach = async (
           outcome = 'over cap'
           break
         }
-        if (calls.some((name) => DRAFTING.has(name)))
+        const drafting = called.some((name) => DRAFTING.has(name))
+        // The next call is the last, so it answers from what the Coach has read rather than paying for reads it could not use.
+        const last = unanswered && calls === MAX_CALLS - 1
+        if (drafting || last)
           // The reply goes in too: params hold it only once the next call is sent, and the runner answers the last message's tool calls.
           runner.setMessagesParams((params) => ({
             ...params,
@@ -177,10 +212,11 @@ export const askCoach = async (
               ...params.messages,
               { role: 'assistant', content: message.content },
             ],
-            output_config: { effort: EFFORT.drafting },
+            ...(drafting ? { output_config: { effort: EFFORT.drafting } } : {}),
+            ...(last ? { tool_choice: { type: 'none' } } : {}),
           }))
       }
-      // Out of calls while still using tools: there is no answer to keep.
+      // Still using tools when the calls ran out: there is no answer to keep.
       if (outcome === 'answered' && unanswered) outcome = 'failed'
       if (outcome === 'answered')
         messages = [
@@ -189,7 +225,7 @@ export const askCoach = async (
         ]
     }
   } catch (error) {
-    ports.failed(error)
+    ports.failed(timedOut ? new CoachTimedOut(error) : error)
     outcome = 'failed'
     // Anthropic bills what a call used before it broke off.
     const seen = open?.currentMessage
@@ -205,7 +241,8 @@ export const askCoach = async (
         },
       }).catch(ports.failed)
   }
-  await ports.turns.finish(ask.id, {
+  // A request whose turn another took over, after it seemed to have died, leaves it to that one.
+  await ports.turns.finish(run, {
     answer,
     outcome,
     // An unfinished turn keeps only the question, and what it drafted, so the Conversation stays one the API accepts.
@@ -251,6 +288,14 @@ const unfinished = (
           .join('; ')}.`,
       },
     ],
+  }
+}
+
+/** A call to the model ran past its timeout or the turn's deadline, so the turn ended failed. */
+export class CoachTimedOut extends Error {
+  override name = 'CoachTimedOut'
+  constructor(cause: unknown) {
+    super('A call to the model took too long.', { cause })
   }
 }
 

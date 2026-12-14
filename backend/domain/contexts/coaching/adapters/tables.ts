@@ -45,7 +45,7 @@ export const turns = coachingSchema
       askedAt: timestamp('asked_at', { withTimezone: true })
         .notNull()
         .defaultNow(),
-      // When a request last began answering it, so one that died can be taken over.
+      // When a request last began answering it, so one that died can be taken over, and only that request settles it.
       startedAt: timestamp('started_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

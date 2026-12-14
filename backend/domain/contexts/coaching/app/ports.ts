@@ -44,16 +44,21 @@ export interface CoachTurns {
   /** What the Athlete's turns have spent since `from`, in millionths of a dollar. */
   readonly spentSince: (from: Date) => Promise<number>
   /**
-   * Keeps a turn being answered, or takes over one still unanswered that a
-   * request began before `staleBefore`; false when another holds it.
+   * Keeps a turn being answered from `startedAt`, or takes over one still
+   * unanswered that a request began before `staleBefore`; false when another
+   * holds it.
    */
   readonly start: (
-    turn: Pick<Turn, 'id' | 'conversationId' | 'question'>,
+    turn: Pick<Turn, 'id' | 'conversationId' | 'question' | 'startedAt'>,
     staleBefore: Date
   ) => Promise<boolean>
   /** Adds what one call to the model cost to the turn. */
   readonly spend: (id: string, micros: number) => Promise<void>
-  readonly finish: (id: string, answered: Answered) => Promise<void>
+  /** Settles the turn, unless another request has taken it over since `startedAt`, which then settles it instead. */
+  readonly finish: (
+    run: Pick<Turn, 'id' | 'startedAt'>,
+    answered: Answered
+  ) => Promise<void>
 }
 
 export interface CoachPorts {

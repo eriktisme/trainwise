@@ -1,7 +1,7 @@
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { CoachEvent } from '@repo/contracts'
 import { Hono } from 'hono'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import {
@@ -10,8 +10,9 @@ import {
 } from '@/tests/fake-intervals/claude'
 
 import { claudeClient } from '../index'
+import { MAX_CALLS } from '../domain/instructions'
 import { SPEND_CAP, UnpricedModel } from '../domain/spend'
-import { askCoach } from './ask-coach'
+import { askCoach, CALL_TIMEOUT_MS } from './ask-coach'
 import type { Answered, CoachPorts, CoachTurns, Turn } from './ports'
 
 const fakeClaude = new Hono()
@@ -58,7 +59,6 @@ const coach = ({ spent = 0 } = {}) => {
         answer: '',
         outcome: null,
         askedAt: held?.askedAt ?? NOW,
-        startedAt: NOW,
         cost: held?.cost ?? 0,
       })
       return true
@@ -68,9 +68,10 @@ const coach = ({ spent = 0 } = {}) => {
       if (turn !== undefined)
         kept.set(id, { ...turn, cost: turn.cost + micros })
     },
-    finish: async (id, answered) => {
+    finish: async ({ id, startedAt }, answered) => {
       const turn = kept.get(id)
-      if (turn !== undefined) kept.set(id, { ...turn, ...answered })
+      if (turn?.outcome === null && turn.startedAt === startedAt)
+        kept.set(id, { ...turn, ...answered })
     },
   }
   const claude = claudeClient(
@@ -160,6 +161,10 @@ const textOf = (events: CoachEvent[]) =>
   events
     .flatMap((event) => (event.type === 'text' ? [event.text] : []))
     .join('')
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('asking the Coach', () => {
   it('answers from what its tool returned, and keeps the turn with the tool it called', async () => {
@@ -380,5 +385,30 @@ describe('asking the Coach', () => {
     expect(waiting.outcome).toBe('answering')
     expect(retried.outcome).toBe('answered')
     expect(requests).toHaveLength(1)
+  })
+
+  it('answers from what it has read once its calls run out, rather than ending with nothing', async () => {
+    const { ask, requests } = coach()
+
+    const { outcome, events } = await ask(
+      call(...Array.from({ length: MAX_CALLS + 1 }, () => 'week'))
+    )
+
+    expect(outcome).toBe('answered')
+    expect(requests).toHaveLength(MAX_CALLS)
+    expect(textOf(events)).toContain('From what I have read so far.')
+  })
+
+  it('ends a turn failed when a call stalls past its timeout, and reports it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask, failed } = coach()
+
+    const asked = ask(`slowly ${2 * CALL_TIMEOUT_MS} Why is Tuesday easy?`)
+    await vi.advanceTimersByTimeAsync(CALL_TIMEOUT_MS)
+
+    expect((await asked).outcome).toBe('failed')
+    expect(failed).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'CoachTimedOut' })
+    )
   })
 })

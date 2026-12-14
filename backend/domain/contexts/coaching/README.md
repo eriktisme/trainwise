@@ -11,12 +11,15 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
 `askCoach`, in `app/ask-coach.ts`, answers it:
 
 1. A message already answered, by its ID, is sent back as it was kept, so a phone retrying after a dropped connection never asks the model twice.
-   One another request is still answering ends `answering`, so the app sends it again shortly.
-   One whose request died, unanswered for over 10 minutes, is taken over and answered.
+   One another request is still answering ends `answering`, so the app sends it again shortly; such a wait spends none of the Coach's budget, only the cheap one every Coach request does, as [the backend README](../../../README.md#budgets-in-the-worker) describes.
+   One whose request died, unanswered for over 10 minutes, is taken over and answered, and only the request that took it over may then settle it, so a request that only seemed to have died changes nothing when it ends.
 2. It adds up what the Athlete's turns cost this calendar month, in UTC.
    At or past the Spend Cap it says so, with the day it resets, and does not call the model.
 3. It sends the Conversation so far, the new message, and a note of today in the Athlete's time zone and the spend left, so the Coach can keep a short answer short when little is left.
 4. The SDK's tool runner calls the model, runs each tool the Coach asks for, and calls the model again, at most 8 times, streaming the answer's text as it comes.
+   The 8th call may use no tool, so a turn that runs out of calls still answers from what the Coach has read, and the instructions tell the Coach the limit.
+   Each call is cut off after 3 minutes, and the turn after 6, well before another request may take it over; a turn cut off ends `failed`, and `CoachTimedOut` is reported.
+   When the phone loses its signal mid-answer, the turn goes on for as long as Cloudflare lets a request's work run after its client has gone, so it can still settle.
    Each block of text starts a new paragraph, so what the Coach writes before a tool call stays apart from what it writes after, in the stream and in the kept answer alike.
 5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.

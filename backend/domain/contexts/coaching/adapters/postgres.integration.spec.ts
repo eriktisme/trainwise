@@ -38,22 +38,26 @@ it('numbers turns that settle at the same time one after another, so an Update n
   const userId = 'user_coach_settles_together'
   const conversationId = uuidv7()
   const ids = Array.from({ length: FINISHING }, () => uuidv7())
+  const startedAt = new Date()
   const [first] = connections
   if (first === undefined) throw new Error('No connection is open.')
   for (const id of ids)
     await turnsOn(first, userId).start(
-      { id, conversationId, question: 'How is my week?' },
+      { id, conversationId, question: 'How is my week?', startedAt },
       new Date(0)
     )
 
   await Promise.all(
     ids.map((id, index) =>
-      turnsOn(connections[index] ?? first, userId).finish(id, {
-        answer: 'Steady.',
-        outcome: 'answered',
-        messages: [],
-        toolCalls: [],
-      })
+      turnsOn(connections[index] ?? first, userId).finish(
+        { id, startedAt },
+        {
+          answer: 'Steady.',
+          outcome: 'answered',
+          messages: [],
+          toolCalls: [],
+        }
+      )
     )
   )
 
@@ -95,16 +99,50 @@ it('sends back a Conversation in the order its turns settled, each message as it
     messages: messages as never,
     toolCalls: [],
   })
-  await turns.start({ id: late, conversationId, question: 'Late' }, new Date(0))
+  const startedAt = new Date()
   await turns.start(
-    { id: newer, conversationId, question: 'Newer' },
+    { id: late, conversationId, question: 'Late', startedAt },
+    new Date(0)
+  )
+  await turns.start(
+    { id: newer, conversationId, question: 'Newer', startedAt },
     new Date(0)
   )
 
-  await turns.finish(newer, answered([{ role: 'user', content: 'Newer' }]))
-  await turns.finish(late, answered(reading))
+  await turns.finish(
+    { id: newer, startedAt },
+    answered([{ role: 'user', content: 'Newer' }])
+  )
+  await turns.finish({ id: late, startedAt }, answered(reading))
 
   expect(JSON.stringify(await turns.history(conversationId))).toBe(
     JSON.stringify([{ role: 'user', content: 'Newer' }, ...reading])
   )
+})
+
+it('lets only the request that took a turn over settle it, so a request that seemed to have died changes nothing', async () => {
+  const [connection] = connections
+  if (connection === undefined) throw new Error('No connection is open.')
+  const turns = turnsOn(connection, 'user_coach_taken_over')
+  const turn = { id: uuidv7(), conversationId: uuidv7(), question: 'Why?' }
+  const died = new Date(Date.now() - 60_000)
+  const takenOver = new Date()
+  const answered = (answer: string) => ({
+    answer,
+    outcome: 'answered' as const,
+    messages: [],
+    toolCalls: [],
+  })
+  await turns.start({ ...turn, startedAt: died }, new Date(0))
+  await turns.start({ ...turn, startedAt: takenOver }, takenOver)
+  await turns.finish({ id: turn.id, startedAt: takenOver }, answered('Kept.'))
+
+  await turns.finish({ id: turn.id, startedAt: died }, answered('Late.'))
+
+  const [row] = await asOwner(
+    ownerUrl,
+    'select answer, settled_seq from coaching.turns where id = $1',
+    [turn.id]
+  )
+  expect(row).toEqual({ answer: 'Kept.', settled_seq: '1' })
 })
