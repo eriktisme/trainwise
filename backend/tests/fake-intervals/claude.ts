@@ -81,7 +81,8 @@ type Reply =
  * when it has one, and then answers with what they returned, a step that
  * is a list calling its tools in one message, as the model may, with a step
  * named `refuse` refusing there and a last step named `say` adding its input
- * as the answer's last line, `refuse` refuses,
+ * as the answer's last line, or one named `reply` answering with its input
+ * alone, as a model writes an answer, `refuse` refuses,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
  * `cached` is answered reporting prompt cache reads and writes,
  * and anything else is answered in a sentence. `slowly <ms> ` before any of
@@ -103,12 +104,18 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   const steps = JSON.parse(asked.slice('call '.length)) as (Call | Call[])[]
   const next = steps[results.length]
   if (Array.isArray(next)) return { kind: 'tools', calls: next }
-  if ((next?.name === 'refuse' || next?.name === 'say') && 'before' in next)
+  if (
+    (next?.name === 'refuse' ||
+      next?.name === 'say' ||
+      next?.name === 'reply') &&
+    'before' in next
+  )
     throw new Error(`A ${next.name} step writes no text before it.`)
   if (next?.name === 'refuse') return { kind: 'refusal' }
   const returned = results
     .flatMap((message) => message.content as Block[])
     .map(resultText)
+  if (next?.name === 'reply') return { kind: 'text', text: String(next.input) }
   if (next?.name === 'say')
     return { kind: 'text', text: [...returned, String(next.input)].join('\n') }
   if (next !== undefined)

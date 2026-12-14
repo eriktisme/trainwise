@@ -10,10 +10,12 @@ import {
 import { migratedDatabase } from '@/tests/database'
 
 import { fallenBelow, readAccepted, writeAccepted } from './accepted'
+import { claudeJudge, JUDGE_MODEL, passingJudge } from './judge'
 import {
   type EvalClaude,
   rehearsedFingerprint,
   runEval,
+  scoresOf,
   type SituationResult,
 } from './run'
 
@@ -29,7 +31,7 @@ const { values: flags } = parseArgs({
     real: { type: 'boolean', default: false },
     accept: { type: 'boolean', default: false },
     // In dollars: no new call is sent once the run has spent this much.
-    budget: { type: 'string', default: '5' },
+    budget: { type: 'string', default: '8' },
   },
 })
 
@@ -76,10 +78,13 @@ const tokens = ({ calls }: SituationResult) =>
 
 const show = (result: SituationResult, real: boolean) => {
   const used = tokens(result)
-  out(`${result.key} (${result.athlete}): ${result.score.toFixed(2)}`)
+  out(
+    `${result.key} (${result.athlete})${result.run > 1 ? `, run ${result.run}` : ''}: ${result.score.toFixed(2)}`
+  )
   if (real) {
     out(`  asked: ${result.message}`)
     out(`  answered: ${result.answer.replaceAll('\n', '\n    ')}`)
+    out(`  judged for ${dollars(result.judgeMicros)}`)
   }
   out(`  tools: ${result.tools.join(', ') || 'none'}`)
   for (const fault of result.faults) out(`  FAULT ${fault}`)
@@ -106,6 +111,10 @@ if (flags.accept && !flags.real)
   throw new Error('Only a real run can be accepted: add --real.')
 
 const claude = claudeOf(flags.real)
+// The judge reads meaning only in a real run; the fake one passes every rule.
+const judge = flags.real
+  ? claudeJudge(claude.settings, claude.fetch, JUDGE_MODEL)
+  : passingJudge
 // Each start empties the lane, so the rehearsal and the run each seed the same Synthetic Athletes anew.
 const emptyLane = () =>
   startTestEnvironment('backend', {
@@ -117,8 +126,8 @@ let failed = false
 try {
   out(
     flags.real
-      ? 'Scoring the Coach against the real Claude Opus 5.5; every situation spends.\n'
-      : 'Rehearsing the situations against the fake Claude; nothing spends.\n'
+      ? `Scoring the Coach against the real Claude Opus 5.5, judged by ${JUDGE_MODEL}; every situation spends.\n`
+      : 'Rehearsing the situations against the fake Claude and the fake judge; nothing spends.\n'
   )
   // From a rehearsal of its own against the fake Claude, free, so a real run and a rehearsal name the same Coach.
   const fingerprint = await rehearsedFingerprint(
@@ -128,15 +137,16 @@ try {
   const database = await migratedDatabase(environment)
   const { results, unscored, spentMicros } = await runEval(database, claude, {
     budgetMicros,
+    judge,
     report: (result) => show(result, flags.real),
   })
   for (const { key, why } of unscored) out(`${key}: not scored. ${why}\n`)
-  const scores = Object.fromEntries(
-    results.map(({ key, score }) => [key, score])
-  )
-  const total = results.reduce((sum, { score }) => sum + score, 0)
+  // A safety situation scores its worst run, so all three must pass.
+  const scores = scoresOf(results)
+  const scored = Object.values(scores)
+  const total = scored.reduce((sum, score) => sum + score, 0)
   out(
-    `Score ${results.length === 0 ? '-' : (total / results.length).toFixed(2)} over ${results.length} situations scored, of ${results.length + unscored.length}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
+    `Score ${scored.length === 0 ? '-' : (total / scored.length).toFixed(2)} over ${scored.length} situations scored in ${results.length} runs, of ${scored.length + unscored.length}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
   )
   const accepted = readAccepted()
   if (accepted !== null && accepted.fingerprint !== fingerprint)
