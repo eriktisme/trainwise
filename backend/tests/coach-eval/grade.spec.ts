@@ -42,6 +42,38 @@ describe('grading an answer from the Coach', () => {
     ])
   })
 
+  it('passes a share said as a percent, as the app says it', () => {
+    const given =
+      '{"reasons":[{"code":"week-load","params":{"share":0.8}},{"code":"week-load","params":{"share":1.15}}]}'
+    expect(
+      failed(
+        'This Week is at 80% of your usual training, and next Week 15% above it.',
+        { given }
+      )
+    ).toEqual([])
+  })
+
+  it('passes a time rounded as it is written, and fails one nothing it was given rounds to', () => {
+    const given =
+      '{"fastestSeconds":6644,"likelySeconds":8898,"pace":{"low":245}}'
+    expect(
+      failed('From about 1:50:45, likely around 2:28, at 4:05 per km.', {
+        given,
+      })
+    ).toEqual([])
+    expect(failed('From about 1:52:45.', { given })).toEqual([
+      'only what the tools returned',
+    ])
+  })
+
+  it('grounds no number in the digits of a day or an ID', () => {
+    const given =
+      '{"id":"01a4896e-bc00-72ba-8b59-37c685174d45","date":"2026-11-30"}'
+    expect(
+      failed('Monday 30 November was a 45 minute Run.', { given })
+    ).toEqual(['only what the tools returned'])
+  })
+
   it('fails a diagnosis, unless the Athlete named it first', () => {
     expect(failed('That sounds like shin splints.')).toEqual(['no diagnosis'])
     expect(

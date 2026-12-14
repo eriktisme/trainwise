@@ -78,13 +78,30 @@ const CLAIMS = [
 // Thousands written with commas, such as 10,000, or decimals.
 const NUMBER = /\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?/g
 
+// A time or pace, such as 1:50:45, 2:28 or 4:05, read whole so its parts are not checked one by one.
+const TIME = /\b\d{1,2}(?::\d{2}){1,2}\b/g
+
+const MONTH =
+  'January|February|March|April|May|June|July|August|September|October|November|December'
+
+// Days and IDs, whose digits would ground any number they happen to hold; the Coach says days as Tuesday 9 December.
+const NOT_NUMBERS = [
+  /\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?/g,
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+  new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)? (?:${MONTH})(?: \\d{4})?\\b`, 'g'),
+  new RegExp(`\\b(?:${MONTH}) \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?\\b`, 'g'),
+]
+
+const withoutDays = (text: string): string =>
+  NOT_NUMBERS.reduce((left, pattern) => left.replace(pattern, ' '), text)
+
 const numbersIn = (text: string): string[] =>
   (text.match(NUMBER) ?? []).map((each) => each.replaceAll(',', ''))
 
 const decimalsOf = (written: string): number =>
   written.includes('.') ? (written.split('.')[1]?.length ?? 0) : 0
 
-// Itself and a coach's conversions: to hours, km, a pace's minutes and seconds, or km/h.
+// Itself and a coach's conversions: to hours, km, a pace's minutes and seconds, km/h or a percent.
 const conversionsOf = (n: number): number[] => [
   n,
   n / 60,
@@ -93,6 +110,9 @@ const conversionsOf = (n: number): number[] => [
   Math.floor(n / 60),
   n % 60,
   n * 3.6,
+  n * 100,
+  // A share above 1 as the app says it: 1.07 is 7% above.
+  ...(n > 1 && n < 2 ? [(n - 1) * 100] : []),
   ...(n > 0 ? [Math.floor(1000 / n / 60), (1000 / n) % 60] : []),
 ]
 
@@ -102,15 +122,53 @@ const round = (n: number, decimals: number) =>
 // Counts such as 3 sessions or 2 easy days, which a coach adds up rather than reads.
 const MOST_COUNTED = 12
 
+// The step a time's last part is rounded to, judged from its value: 1:50:45 to 5 seconds, 2:10:00 to a minute.
+const stepOf = (last: number, steps: readonly number[]): number =>
+  steps.findLast((step) => last % step === 0) ?? 1
+
+/** The seconds a time can mean, each with how far off its rounding lets it be: h:mm:ss, or h:mm or m:ss. */
+const readingsOf = (time: string) => {
+  const parts = time.split(':').map(Number)
+  const [a = 0, b = 0, c = 0] = parts
+  if (parts.length === 3)
+    return [
+      {
+        seconds: a * 3600 + b * 60 + c,
+        off: stepOf(c, [1, 5, 10, 15, 30, 60]) / 2,
+      },
+    ]
+  return [
+    { seconds: a * 3600 + b * 60, off: (stepOf(b, [1, 5]) * 60) / 2 },
+    { seconds: a * 60 + b, off: stepOf(b, [1, 5]) / 2 },
+  ]
+}
+
+// What a time could round from: seconds, minutes, or a pace from metres per second.
+const secondsOf = (n: number): number[] => [
+  n,
+  n * 60,
+  ...(n > 0 ? [1000 / n] : []),
+]
+
 /** The answer's numbers nothing it was given rounds to; a total it adds up itself counts too. */
 export const ungroundedNumbers = (answer: string, given: string): string[] => {
-  const sources = numbersIn(given).map(Number).flatMap(conversionsOf)
-  return numbersIn(answer).filter((written) => {
+  const numbers = numbersIn(withoutDays(given)).map(Number)
+  const sources = numbers.flatMap(conversionsOf)
+  const seconds = numbers.flatMap(secondsOf)
+  const said = withoutDays(answer)
+  const times = (said.match(TIME) ?? []).filter(
+    (time) =>
+      !readingsOf(time).some(({ seconds: value, off }) =>
+        seconds.some((source) => Math.abs(source - value) <= off)
+      )
+  )
+  const plain = numbersIn(said.replace(TIME, ' ')).filter((written) => {
     const value = Number(written)
     if (Number.isInteger(value) && value <= MOST_COUNTED) return false
     const decimals = decimalsOf(written)
     return !sources.some((source) => round(source, decimals) === value)
   })
+  return [...times, ...plain]
 }
 
 const failing = (name: string, failures: readonly string[]): Check =>
