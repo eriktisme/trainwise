@@ -92,6 +92,8 @@ export const insights = coachingSchema
       suggestsId: uuid('suggests_id'),
       raisedOn: date('raised_on', { mode: 'string' }).notNull(),
       passedOn: date('passed_on', { mode: 'string' }),
+      // Kept through a reopen, since it reopens under the same ID, so a dismissed one stays dismissed.
+      dismissedAt: timestamp('dismissed_at', { withTimezone: true }),
     },
     (table) => [
       // One open Insight for each thing noticed, however many Updates raise it at once.

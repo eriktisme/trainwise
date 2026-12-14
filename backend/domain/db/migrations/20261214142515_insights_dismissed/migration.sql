@@ -1,0 +1,2 @@
+ALTER TABLE "athletes"."coach_settings" ADD COLUMN "notify_insights" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "coaching"."insights" ADD COLUMN "dismissed_at" timestamp with time zone;

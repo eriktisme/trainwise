@@ -38,3 +38,11 @@ export const Insight = z.object({
 })
 
 export type Insight = z.infer<typeof Insight>
+
+/**
+ * The payload of the Command that dismisses an Insight on every phone of the
+ * Athlete's: it stops arriving, also when it reopens under the same ID.
+ */
+export const DismissInsight = z.object({ id: z.uuid() })
+
+export type DismissInsight = z.infer<typeof DismissInsight>

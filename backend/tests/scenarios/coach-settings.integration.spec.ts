@@ -36,7 +36,10 @@ describe('The setCoachSettings Command', () => {
     const answers = await send('user_sets_coach', [
       command('setCoachSettings', { quietFrom: '21:30' }),
       command('setCoachSettings', { prepareProposals: false }),
-      command('setCoachSettings', { notifyCheckIns: false }),
+      command('setCoachSettings', {
+        notifyCheckIns: false,
+        notifyInsights: false,
+      }),
     ])
     const page = await firstPage('user_sets_coach')
 
@@ -50,6 +53,7 @@ describe('The setCoachSettings Command', () => {
       quietFrom: '21:30',
       prepareProposals: false,
       notifyCheckIns: false,
+      notifyInsights: false,
     })
   })
 
