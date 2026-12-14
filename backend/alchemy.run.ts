@@ -288,6 +288,8 @@ export default Alchemy.Stack(
 
     const api = yield* Cloudflare.Worker('api', {
       main: `./workers/api/${wrangler.main}`,
+      // Beside the Neon project above: an Update awaits about 60 queries in turn, each a round trip to the database.
+      placement: { mode: 'targeted', region: 'aws:eu-central-1' },
       compatibility: {
         date: wrangler.compatibility_date,
         flags: wrangler.compatibility_flags,
