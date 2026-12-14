@@ -62,6 +62,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   `CoachTurn` is one message and its settled answer as an Update carries it: its IDs, when it was asked, the question, the answer, the outcome, the tools the Coach called, in order and as open text, and the IDs of the Proposals it drafted.
   The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md).
 - `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left, the Fuelling Checklist, each step a `FuellingStep`, and a race to `confirm` under pain, as [Updates](#updates) describes.
+- `src/insights.ts`: `Insight`, something TrainWise noticed that the Athlete should know, as an Update carries it while it holds: its kind, its reason code and numbers, the `InsightSuggestion` it points at, and the day it was raised, as [Updates](#updates) describes.
 - `src/forecasts.ts`: `Forecast`, a Goal Event's Forecast as an Update carries it: today and on the day, each a `ResultRange`, how sure TrainWise is, how likely each Target is, what it rests on, holds it back and would most help, each a `ForecastReason`, and its weekly history, each a `ForecastWeek`, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
@@ -179,6 +180,12 @@ It carries the day it was worked out for, its `confidence`, how likely each Targ
 `history` is how it stood at the end of each week, a `ForecastWeek`, oldest first and ending with the week of `day`, the last `MOST_FORECAST_WEEKS`, 104, at most.
 Its confidence, outlooks and codes are any short word, so a new one never stops an older phone's Update.
 The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#forecasts), and how each is worked out in [the engine's README](../../backend/domain/engine/README.md#forecasting-a-goal-event).
+
+`insights` come whole on an Update's last page too, each open `Insight`, oldest first, at most `MOST_INSIGHTS`, so one that passed simply stops arriving; a page without them leaves what the phone has.
+An Insight's ID stays the same while it holds, and when what it noticed comes back within a week, so the phone notifies of each once.
+Its `kind`, such as `fatigue-rising`, and its `reason`, a code and its numbers, are words the phone words and skips when it has none for them, so a new kind never stops an older phone's Update.
+`suggests` is null or names what it points at by its `kind` and ID: a `proposal` or a `threshold-proposal`, which the same Update carries while it waits; a kind the phone does not know, such as a Scenario later, is shown without its link.
+The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md#insights), and each kind's in [the engine's README](../../backend/domain/engine/README.md#noticing-what-the-athlete-should-know).
 It is absent from an older API.
 
 `readiness` comes whole on an Update's last page too, worked out again as the page is made: today's judgement, `ready`, `go-easier` or `easy-only`, or null when there is too little to judge, its reasons, each a code with its numbers, and every part, each with its value, its Usual Range, where it sits, its Provider and how far it can be trusted, and, when another Provider's value of that day truly disagrees, that value as its `disagreement`, as [the engine's README](../../backend/domain/engine/README.md#readiness) describes.

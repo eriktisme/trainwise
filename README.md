@@ -42,6 +42,9 @@ The server can also explore a what-if on a copy of the Season Plan, a Scenario: 
 The athlete can make one a Proposal and approve it as any other.
 The What if screen (#228) and the Coach exploring Scenarios (#229) are not built yet.
 
+After each Update, the server also notices what the athlete should know before they ask, each kept as an Insight until it passes: Fatigue rising for longer than planned, a Threshold that has likely moved, a Forecast drifting away from its Target, Missed Workouts on the same weekday, and several low Readiness mornings in a row.
+The Update carries them to the phone, which does not show them yet.
+
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 Its tab in the app turns on at Stage 3, once it passes its scores against the Synthetic Athletes (`pnpm --filter backend coach:eval`).
 Until their Stage, a development build can show the Coach tab and Readiness from its Try a change screen.

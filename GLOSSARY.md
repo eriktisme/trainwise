@@ -263,6 +263,7 @@ _Avoid_: quota, budget, credits
 
 **Insight**:
 Something the **Coach** noticed that the **Athlete** should know, such as rising **Fatigue** or a **Threshold** that may have moved.
+It is raised once and kept until what it noticed has passed, and may point at the **Proposal** that would answer it.
 _Avoid_: alert, tip, observation
 
 **Notification**:

@@ -549,6 +549,33 @@ The planning context offers it as a Proposal, as [`planning`](../contexts/planni
 
 Like a Workout Option it is not part of a Version, so it needs no new engine version; a Proposal stores its changes whole.
 
+## Noticing what the Athlete should know
+
+TrainWise should tell the Athlete what it notices before they ask, as sections 5.2 and 5.3 of the [product brief](../../../PRODUCT.md) ask, without telling them the same thing every day.
+`noticeInsights(input)` answers what it notices today, each an Insight, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it: its kind, a subject that tells it apart from another of its kind, such as a weekday or a Goal Event, and one reason, a code with its numbers, which the app words.
+Its input is today, each day's Training Load since at least `CONDITION_DAYS` before, the stored Readiness judgements of the last 14 mornings, the days of the Missed Workouts of the 28 days before today, each Goal Event's latest Forecast with its weekly history, and the Thresholds TrainWise proposes now.
+It remembers nothing, so the same input always gives the same Insights; the [`coaching`](../contexts/coaching/README.md#insights) context runs it after each Update and keeps each Insight raised once until it is no longer noticed.
+
+| Kind                      | Code                     | Noticed when                                                                                                                                                                             | Why                                                                                                                                                                                          |
+| ------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fatigue-rising`          | `fatigue-rose-weekly`    | Fatigue at the end of each of the last 4 Weeks the Athlete finished, Monday to Sunday, was higher than at the end of the Week before, and by at least a tenth in all                     | [The season](#the-season) lightens every 4th Week of Base and Build, so Fatigue rising four Weeks in a row rose through a Week planned lighter; the tenth keeps a steady Athlete's noise out |
+| `threshold-moved`         | `threshold-likely-moved` | A Threshold has [likely moved](#spotting-a-moved-threshold), as a Threshold Proposal offers it, by Sport and measure                                                                     | Every Workout is set from the Thresholds, so one left behind sets them all too easy or too hard                                                                                              |
+| `forecast-drifting`       | `forecast-slower`        | A Goal Event's likely result on the day is at least 2% slower than in the newest weekly Forecast at least 4 weeks before, and now misses a time Target, the minimum before the stretch   | 2% is the Forecast's own narrowest half-width, so a move inside its noise is not news, and four weeks is a block of training, long enough for Fitness to move                                |
+| `missed-workouts-pattern` | `weekday-missed`         | At least 3 Missed Workouts in the 28 days before today fall on one weekday, and that weekday holds at least half of all of them                                                          | A weekday missed again and again says the plan and the Athlete's week disagree; the half keeps weeks missed whole, such as time off ill, from reading as a weekday's pattern                 |
+| `low-readiness-mornings`  | `low-mornings-in-a-row`  | At least 3 mornings in a row, ending today, or yesterday before today is judged, were judged `go-easier` or `easy-only`; a morning ready, too little to judge or not judged ends the run | One low morning in ten comes by chance, as [Readiness](#readiness) says; three in a row rarely do                                                                                            |
+
+Their params:
+
+- `fatigue-rose-weekly`: `weeks`, 4, Fatigue `from` at the end of the first Week and `to` at the end of the last, and `through`, that last Sunday.
+- `threshold-likely-moved`: `sport`, `measure`, the `current` and `likely` values, rounded as a Threshold Proposal rounds them, `confidence` and `days`, how many days show it.
+- `forecast-slower`: `goalEvent`, `which` Target, its `targetSeconds`, `likelySeconds` now, `wasSeconds` then and `weekOf`, the Monday of the Forecast it is set against.
+- `weekday-missed`: the `weekday`, how many were `missed` on it, `allMissed` in the window and `days`, 28.
+- `low-mornings-in-a-row`: `days` in the run, the day it began, `since`, and how many were `easyOnly`.
+
+Every number here is our documented default, chosen to stay quiet rather than alarm, and lives in `insights.ts` rather than `rules.ts`, since none changes a plan.
+An Insight is not part of a Version and stores no engine version, so it needs no new engine version and no golden file: the [simulated seasons](../simulation/README.md#checking-a-season) restate each rule with its limits written out, so a changed rule fails there until the check is changed with it.
+Whether the Coach writes an Insight's words was settled as no: like everything else the engine says, the app words it from its reason code, and the Athlete can ask the Coach about it.
+
 ## Explaining itself
 
 Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
@@ -718,6 +745,7 @@ All of them are unit tests, with no database.
 - `race-week.spec.ts` tests Race Week, through `raceWeeks`, and `golden/race-week.spec.ts` renders each Synthetic Athlete's.
 - `forecast.spec.ts` tests forecasting a Goal Event, through `forecastGoalEvent`.
 - `readiness.spec.ts` tests Readiness, through `judgeReadiness` and `formBetween`, and asking a Check-in, through `checkInFor`.
+- `insights.spec.ts` tests each Insight's rule at its limits, through `noticeInsights`.
 - `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, and `golden/missed.ts` the time-crunched Athlete's Missed Workouts into `golden/plans/missed.txt`, all of which the fingerprint covers too.
 
 ## What it leaves out
@@ -757,6 +785,7 @@ All of them are unit tests, with no database.
 | `condition.ts`   | Fitness, Fatigue and Form, as the app works them out                    |
 | `readiness.ts`   | Judging today's Readiness against the Usual Range, and its numbers      |
 | `check-in.ts`    | Whether to ask a Check-in today, and which questions                    |
+| `insights.ts`    | What TrainWise notices the Athlete should know, and its numbers         |
 | `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources
