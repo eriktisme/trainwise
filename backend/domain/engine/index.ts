@@ -93,3 +93,4 @@ export {
 } from './thresholds'
 export { TEMPLATES, type TemplateName, type WorkoutTemplate } from './templates'
 export { ENGINE_VERSION } from './version'
+export { type ReasonMeaning, WORKOUT_REASONS } from './reasons'

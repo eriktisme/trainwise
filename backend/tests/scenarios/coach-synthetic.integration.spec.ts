@@ -95,4 +95,40 @@ describe('the Coach, for each Synthetic Athlete', () => {
       )
     }
   )
+
+  it('adds up the Activities it reads, so the Coach states totals it was given', async () => {
+    const { answer } = await askCoach(
+      environment,
+      clerk,
+      USERS.novice,
+      calling({
+        name: 'activities',
+        input: { from: inDays(-13), until: inDays(0) },
+      })
+    )
+
+    const { activities, totals } = JSON.parse(answer) as {
+      activities: {
+        sport: string
+        durationSeconds: number
+        trainingLoad: number
+      }[]
+      totals: {
+        trainingLoad: number
+        durationSeconds: number
+        bySport: { sport: string; activities: number }[]
+      }
+    }
+    const runs = activities.filter(({ sport }) => sport === 'running')
+    expect(runs.length).toBeGreaterThan(1)
+    expect(totals.trainingLoad).toBeCloseTo(
+      activities.reduce((sum, { trainingLoad }) => sum + (trainingLoad ?? 0), 0)
+    )
+    expect(totals.durationSeconds).toBe(
+      activities.reduce((sum, { durationSeconds }) => sum + durationSeconds, 0)
+    )
+    expect(totals.bySport).toContainEqual(
+      expect.objectContaining({ sport: 'running', activities: runs.length })
+    )
+  })
 })

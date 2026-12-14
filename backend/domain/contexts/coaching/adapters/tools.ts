@@ -89,6 +89,46 @@ const brief = (athleteId: string, keyed: KeyedWorkout) => {
       }
 }
 
+interface Measured {
+  readonly sport: string
+  readonly durationSeconds: number
+  readonly distanceMeters: number | null
+  readonly trainingLoad: number | null
+}
+
+// A tenth at most, so a sum of decimals reads as the athlete would add it up.
+const tenths = (n: number) => Math.round(n * 10) / 10
+
+const sumOf = (activities: readonly Measured[]) => ({
+  activities: activities.length,
+  trainingLoad: tenths(
+    activities.reduce((sum, each) => sum + (each.trainingLoad ?? 0), 0)
+  ),
+  durationSeconds: activities.reduce(
+    (sum, each) => sum + each.durationSeconds,
+    0
+  ),
+})
+
+/** What the Coach may state as a total, worked out here so it never adds numbers up itself. */
+const totalsOf = (activities: readonly Measured[]) => ({
+  ...sumOf(activities),
+  bySport: [...new Set(activities.map(({ sport }) => sport))].map((sport) => {
+    const ones = activities.filter((each) => each.sport === sport)
+    const distances = ones.flatMap(({ distanceMeters }) =>
+      distanceMeters === null ? [] : [distanceMeters]
+    )
+    return {
+      sport,
+      ...sumOf(ones),
+      distanceMeters:
+        distances.length === 0
+          ? null
+          : Math.round(distances.reduce((sum, each) => sum + each, 0)),
+    }
+  }),
+})
+
 const inWeek = (startsOn: string, day: string) =>
   startsOn <= day && day <= addDays(startsOn, 6)
 
@@ -179,7 +219,7 @@ export const coachTools = (
   }),
   betaZodTool({
     name: 'activities',
-    description: `The Activities the athlete recorded from one day to another, both included, at most ${MOST_ACTIVITY_DAYS} days apart: each one's measures, how hard they said it felt, its Match, the Workout it carried out and how the two compare step by step, and the question asked about how it departed from that Workout with the athlete's answer.`,
+    description: `The Activities the athlete recorded from one day to another, both included, at most ${MOST_ACTIVITY_DAYS} days apart: each one's measures, how hard they said it felt, its Match, the Workout it carried out and how the two compare step by step, and the question asked about how it departed from that Workout with the athlete's answer. With their totals over those days: Training Load and time in all, and per Sport the time, distance and Training Load.`,
     inputSchema: z
       .object({ from: Day, until: Day })
       .refine(({ from, until }) => from <= until, {
@@ -198,7 +238,7 @@ export const coachTools = (
         await asAthlete(async (athlete) => {
           const zone = await zoneOf(athlete)
           // A day either side, then each kept by the day it started where the Athlete is.
-          return (
+          const activities = (
             await activitiesWithMatchesBetween(
               athlete,
               new Date(`${addDays(from, -1)}T00:00:00Z`),
@@ -212,6 +252,7 @@ export const coachTools = (
             .map(
               ({ athleteId: _athlete, paceByHeartRate: _pace, ...each }) => each
             )
+          return { from, until, activities, totals: totalsOf(activities) }
         })
       ),
   }),
