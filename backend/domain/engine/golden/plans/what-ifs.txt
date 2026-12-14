@@ -242,10 +242,10 @@ time-crunched, sport-hours(sport=cycling hours=2)
   Week from 2027-03-22: load 98 -> 117, 130 -> 155 min (run 40 -> 35, ride 60 -> 90, strength 30 -> 30)  [recovery-week(share=0.65), hard-share-capped(wanted=1 planned=0 mostShare=0.4)]
   Week from 2027-03-29: load 163 -> 191, 192 -> 227 min (run 60 -> 50, ride 87 -> 132, strength 45 -> 45)  [progression(growth=1.07), hard-share-capped(wanted=2 planned=1 mostShare=0.4), long-too-short(sport=cycling minutes=80 least=90)]
   Week from 2027-04-05: load 175 -> 205, 204 -> 244 min (run 65 -> 55, ride 94 -> 144, strength 45 -> 45)  [progression(growth=1.07), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
-  Week from 2027-04-12: load 190 -> 220, 221 -> 261 min (run 70 -> 60, ride 106 -> 156, strength 45 -> 45)  [progression(growth=1.07), hard-sessions-reduced(wanted=2 planned=1)]
+  Week from 2027-04-12: load 190 -> 220, 221 -> 261 min (run 70 -> 60, ride 106 -> 156, strength 45 -> 45)  [progression(growth=1.07), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-04-19: load 104 -> 142, 121 -> 171 min (run 45 -> 40, ride 46 -> 101, strength 30 -> 30)  [recovery-week(share=0.65), long-too-short(sport=cycling minutes=55 least=90)]
   Week from 2027-04-26: load 208 -> 235, 240 -> 275 min (run 80 -> 65, ride 115 -> 165, strength 45 -> 45)  [progression(growth=1.07), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
-  Week from 2027-05-03: load 213 -> 235, 251 -> 281 min (run 90 -> 70, ride 131 -> 181, strength 30 -> 30)  [peak-hold, hard-sessions-reduced(wanted=2 planned=1)]
+  Week from 2027-05-03: load 213 -> 235, 251 -> 281 min (run 90 -> 70, ride 131 -> 181, strength 30 -> 30)  [peak-hold, hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-05-10: load 213 -> 235, 251 -> 281 min (run 90 -> 70, ride 131 -> 181, strength 30 -> 30)  [peak-hold, hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-05-17: load 115 -> 127, 150 -> 165 min (run 60 -> 45, ride 90 -> 120, strength 0 -> 0)  [taper(share=0.55), hard-share-capped(wanted=1 planned=0 mostShare=0.4)]
   Week from 2027-05-24: load 104 -> 115, 135 -> 150 min (run 55 -> 40, ride 80 -> 110, strength 0 -> 0)

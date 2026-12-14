@@ -443,8 +443,20 @@ export const fillWeek = (request: WeekRequest): FilledWeek => {
 /** Placed before the hard-share cap, strength can find no day and see the cap free one; placed after it, it can cost the Week the easy time that day would have held. */
 export const withStrength = (request: WeekRequest): FilledWeek => {
   const before = inOrder(request, false)
-  if (request.strength === null || hasStrength(before)) return before
+  if (request.strength === null) return before
+  const sunday = dayOf(request.days[6]?.n ?? 0)
+  const beforeHard = (week: FilledWeek) =>
+    request.hardAfter &&
+    week.workouts.some((w) => w.kind === 'strength' && w.date === sunday)
+  if (hasStrength(before) && !beforeHard(before)) return before
   const after = inOrder(request, true)
+  // Sunday was the only day before the cap, but a day it freed spares the next Monday's hard session.
+  if (hasStrength(before))
+    return hasStrength(after) &&
+      !beforeHard(after) &&
+      costsNothing(request, after, before)
+      ? after
+      : before
   if (!hasStrength(after) || costsNothing(request, after, before)) return after
   // A day after the cap was there, and kept it through the trim, but it cost too much; time off or a race stays the first cause.
   return {

@@ -41,13 +41,59 @@ describe('filling a Week', () => {
         recentActivities: history(300),
       })
     )
-    // Saturday holds the long ride, so Monday is the only other day strength could take.
+    // Saturday holds the long ride, so Monday is the only other day strength could take; a hard Sunday takes it as its second session.
     for (const { startsOn, workouts } of weeksOf(plan)) {
       const on = (weekday: number, kind: string) =>
         workouts.some((w) => weekdayOf(w.date) === weekday && w.kind === kind)
-      if (on(6, 'strength'))
+      if (on(6, 'strength') && !on(6, 'hard'))
         expect(on(0, 'hard'), `${startsOn} Sunday strength`).toBe(true)
     }
+  })
+
+  it('moves strength off a Sunday before a Monday that may be hard once the hard-share cap frees another day', () => {
+    // From a random season: Monday's hard ride holds the only free day until the cap takes it.
+    const monday = dayNumber('2027-05-17')
+    const calendar = {
+      startsOn: monday,
+      availability: {
+        hoursPerWeek: 18,
+        preferredDays: (['monday', 'saturday', 'sunday'] as const).map(
+          (day) => ({ day, times: ['morning' as const] })
+        ),
+        doubleDays: ['sunday' as const],
+        gymAccess: true,
+      },
+      interruptions: [],
+      goalEvents: [],
+      sports: ['running', 'cycling'] as const,
+      strength: true,
+    }
+    const { workouts } = fillWeek({
+      days: WEEKDAYS.map((_, i) => dayRule(calendar, monday + i)),
+      anchorSport: 'cycling',
+      shares: { cycling: 0.6, running: 0.4 },
+      anchor: null,
+      longSessions: true,
+      hardTemplates: ['sweet-spot-ride'],
+      strength: 'strength-endurance',
+      progress: 0.05,
+      target: 98,
+      ceiling: 146,
+      mostMinutes: 1080,
+      keyDayBefore: false,
+      strengthDayBefore: false,
+      hardAfter: true,
+      eventDay: null,
+      bRace: null,
+      thresholds: [],
+      strengthHistory: [],
+      purpose: reason('purpose', { phase: 'base', weekKind: 'loading' }),
+      share: 1,
+    })
+
+    expect(
+      workouts.filter((w) => w.kind === 'strength').map((w) => w.date)
+    ).toEqual(['2027-05-17'])
   })
 
   it('gives riding or running the only time a Week has, where strength would otherwise stand alone, and counts a race as that time', () => {
