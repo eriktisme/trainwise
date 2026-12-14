@@ -55,8 +55,12 @@ import {
  * How a turn with the Coach ended, as the phone keeps it: a `CoachOutcome`,
  * or why the phone has no answer, each of which Try again can mend.
  */
-/** How the Athlete answered a Pain Report the Coach drafted, on this phone. */
-export type PainDraftAnswer = 'reported' | 'declined'
+/** How the Athlete answered a Pain Report the Coach drafted, on this phone: Not now, or the answers it sent, which another phone may have beaten. */
+export type PainDraftAnswer =
+  | 'declined'
+  | {
+      readonly sent: Pick<ReportPain, 'area' | 'severity' | 'changesMovement'>
+    }
 
 export type CoachTurnOutcome =
   | CoachOutcome

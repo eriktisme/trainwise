@@ -213,9 +213,12 @@ function Ending({
 /** One message to the Coach and its answer, as it streams in and once settled. */
 export function TurnView({
   turn,
+  superseded,
   onRetry,
 }: {
   readonly turn: TurnRow
+  /** The Conversation's drafts a newer one from the same day stands in for. */
+  readonly superseded: ReadonlySet<string>
   /** Sends the same message again; TrainWise never asks the model twice for it. */
   readonly onRetry: () => unknown
 }) {
@@ -240,7 +243,7 @@ export function TurnView({
         </View>
       ) : null}
       {turn.answer === '' ? null : <Answer text={turn.answer} />}
-      <PainDrafts turn={turn} />
+      <PainDrafts turn={turn} superseded={superseded} />
       <Drafted turn={turn} />
       <Ending turn={turn} onRetry={onRetry} />
     </Animated.View>

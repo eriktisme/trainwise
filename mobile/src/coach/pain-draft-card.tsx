@@ -20,7 +20,7 @@ import {
   useComingDays,
 } from '@/pain/pain-sheet'
 import { COMING_DAYS_WORDS } from '@/pain/report'
-import { dateOf, dayOf } from '@/plan/days'
+import { dayOf } from '@/plan/days'
 import {
   ProposalCard,
   useProposalAnswers,
@@ -36,7 +36,7 @@ import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
 
-import { painDraftState } from './pain-draft'
+import { painDraftView } from './pain-draft'
 import { answerPainDraft } from './rows'
 import type { TurnRow } from './turn'
 
@@ -44,41 +44,53 @@ import type { TurnRow } from './turn'
 const KEEPS_TO_IT =
   'Keep to the advice above, whatever your plan shows. TrainWise keeps to it in every plan it makes.'
 
-/** "Knee, moderate, you move as usual." */
-const toldOf = ({ area, severity, changesMovement }: ReportPain) =>
-  `${AREA_NAMES[area]}, ${severity}, ${changesMovement ? 'it changes how you move' : 'you move as usual'}.`
-
 /** The Pain Reports the Coach drafted in a turn, each confirmed with a tap before anything is kept. */
-export function PainDrafts({ turn }: { readonly turn: TurnRow }) {
+export function PainDrafts({
+  turn,
+  superseded,
+}: {
+  readonly turn: TurnRow
+  /** Drafts a newer one from the same day stands in for. */
+  readonly superseded: ReadonlySet<string>
+}) {
   return turn.painDrafts.map((draft) => (
-    <PainDraftCard key={draft.id} turn={turn} draft={draft} />
+    <PainDraftCard
+      key={draft.id}
+      turn={turn}
+      draft={draft}
+      superseded={superseded.has(draft.id)}
+    />
   ))
 }
 
 function PainDraftCard({
   turn,
   draft,
+  superseded,
 }: {
   readonly turn: TurnRow
   readonly draft: ReportPain
+  readonly superseded: boolean
 }) {
   const db = useDatabase()
   const today = useToday()
   const reports = useLiveQuery(readPainReports, PAIN_REPORT_TABLES)
-  const state = painDraftState({
-    painId: draft.id,
+  const view = painDraftView({
+    draft,
     askedAt: turn.askedAt,
     today,
     answer: turn.painAnswers[draft.id],
-    reportedIds: new Set(reports.map(({ id }) => id)),
+    reports,
+    superseded,
   })
-  const answer = (given: 'reported' | 'declined') =>
-    answerPainDraft(db, turn.id, draft.id, given)
 
   const report = () => {
     const earlier = readPainReports(db)
     saveChange(db, { name: 'reportPain', payload: draft })
-    answer('reported')
+    const { area, severity, changesMovement } = draft
+    answerPainDraft(db, turn.id, draft.id, {
+      sent: { area, severity, changesMovement },
+    })
     // Reporting pain is not a refusal, so it is the saved-form tap, never the warning.
     saved()
     const advice = painAdvice(
@@ -91,27 +103,32 @@ function PainDraftCard({
     // The Proposal easing the coming days arrives with an Update.
     return updateNow(db)
   }
-  if (state === 'reported') {
-    const kept = reports.find(({ id }) => id === draft.id) ?? {
-      ...draft,
-      reportedOn: dayOf(turn.askedAt),
-    }
-    return kept.reportedOn === today ? (
-      <ReportedToday report={kept} advice={painAdvice(kept, reports)} />
+  if (view.state === 'reported')
+    return view.today ? (
+      <ReportedToday
+        report={view.kept}
+        line={view.line}
+        advice={painAdvice(view.kept, reports)}
+      />
     ) : (
-      <Line icon="check">
-        {`Reported ${formatLongDay(dateOf(kept.reportedOn))}. ${toldOf(draft)}`}
+      <Line icon="check">{view.line}</Line>
+    )
+  if (view.state === 'superseded')
+    return (
+      <Line icon="clock" testID="pain-draft-superseded">
+        The newer draft below stands in for this one, so it is reported once.
       </Line>
     )
-  }
-  if (state === 'stale')
+  if (view.state === 'stale')
     return (
       <StaleDraft
         draftedAt={turn.askedAt}
+        stop={view.stop}
         onTellAgain={() => router.push('/pain?from=Coach')}
       />
     )
-  if (state === 'declined') return <DeclinedDraft onReport={report} />
+  if (view.state === 'declined')
+    return <DeclinedDraft stop={view.stop} onReport={report} />
   return (
     <DraftCard
       draft={draft}
@@ -122,70 +139,95 @@ function PainDraftCard({
           params: { from: 'Coach', turn: turn.id, draft: draft.id },
         })
       }
-      onDecline={() => answer('declined')}
+      onDecline={() => answerPainDraft(db, turn.id, draft.id, 'declined')}
     />
+  )
+}
+
+/** The stop advice a draft's answers call for, kept in sight though nothing was reported. */
+function WithStop({
+  stop,
+  children,
+}: {
+  readonly stop: PainAdvice | undefined
+  readonly children: React.ReactNode
+}) {
+  if (stop === undefined) return children
+  return (
+    <View className="gap-3">
+      <PainAdviceCard advice={stop} />
+      {children}
+    </View>
   )
 }
 
 /** A draft from an earlier day, which can no longer be sent as drafted. */
 export function StaleDraft({
   draftedAt,
+  stop,
   onTellAgain,
 }: {
   readonly draftedAt: Date
+  readonly stop?: PainAdvice
   readonly onTellAgain: () => unknown
 }) {
   return (
-    <Box testID="pain-draft-stale">
-      <View className="flex-row items-start gap-2">
-        <Icon
-          name="clock"
-          size={18}
-          line="body"
-          colorClassName="accent-foreground"
-        />
-        <Text className="flex-1 font-semibold">
-          {`This draft is from ${formatLongDay(draftedAt)}`}
+    <WithStop stop={stop}>
+      <Box testID="pain-draft-stale">
+        <View className="flex-row items-start gap-2">
+          <Icon
+            name="clock"
+            size={18}
+            line="body"
+            colorClassName="accent-foreground"
+          />
+          <Text className="flex-1 font-semibold">
+            {`This draft is from ${formatLongDay(draftedAt)}`}
+          </Text>
+        </View>
+        <Text variant="caption" tone="foreground">
+          A report says how it hurts now. If it still hurts, tell TrainWise how
+          it is today.
         </Text>
-      </View>
-      <Text variant="caption" tone="foreground">
-        A report says how it hurts now. If it still hurts, tell TrainWise how it
-        is today.
-      </Text>
-      <View className="self-start">
-        <Button
-          testID="pain-draft-something-hurts"
-          variant="outline"
-          label="Something hurts"
-          onPress={onTellAgain}
-        />
-      </View>
-    </Box>
+        <View className="self-start">
+          <Button
+            testID="pain-draft-something-hurts"
+            variant="outline"
+            label="Something hurts"
+            onPress={onTellAgain}
+          />
+        </View>
+      </Box>
+    </WithStop>
   )
 }
 
 /** A draft the Athlete chose Not now for, on this phone, which they can still report that day. */
 export function DeclinedDraft({
+  stop,
   onReport,
 }: {
+  readonly stop?: PainAdvice
   readonly onReport: () => unknown
 }) {
   return (
-    <Box testID="pain-draft-declined">
-      <Text className="font-semibold">Not reported</Text>
-      <Text variant="caption" tone="foreground">
-        Nothing was kept, and your plan stays as it is. If it starts to hurt
-        more, tap Something hurts on Home.
-      </Text>
-      <View className="self-start">
-        <Button
-          testID="pain-draft-undo"
-          variant="outline"
-          label="Report it after all"
-          onPress={onReport}
-        />
-      </View>
-    </Box>
+    <WithStop stop={stop}>
+      <Box testID="pain-draft-declined">
+        <Text className="font-semibold">Not reported</Text>
+        <Text variant="caption" tone="foreground">
+          Nothing was kept, and your plan stays as it is. If it starts to hurt
+          more, tap Something hurts on Home.
+        </Text>
+        <View className="self-start">
+          <Button
+            testID="pain-draft-undo"
+            variant="outline"
+            label="Report it after all"
+            onPress={onReport}
+          />
+        </View>
+      </Box>
+    </WithStop>
   )
 }
 
@@ -252,7 +294,8 @@ export function DraftCard({
         ))}
       </View>
       <Button testID="pain-draft-report" label="Report it" onPress={onReport} />
-      <View className="flex-row flex-wrap justify-between gap-x-4">
+      {/* Pulled down by the plain buttons' own padding, so the card is as roomy below as above. */}
+      <View className="-mb-2 flex-row flex-wrap justify-between gap-x-4">
         <Button
           testID="pain-draft-change"
           variant="plain"
@@ -273,9 +316,11 @@ export function DraftCard({
 /** Reported today: the advice, worked out on the phone, then the change easing the coming days once it arrives. */
 function ReportedToday({
   report,
+  line,
   advice,
 }: {
   readonly report: ReportPain
+  readonly line: string
   readonly advice: PainAdvice
 }) {
   const still = useReduceMotion()
@@ -292,7 +337,7 @@ function ReportedToday({
       style={fadeIn(still)}
       className="gap-3"
     >
-      <Line icon="check">{`Reported. ${toldOf(report)}`}</Line>
+      <Line icon="check">{line}</Line>
       <PainAdviceCard advice={advice} />
       <Waiting
         waiting={coming.state === 'waiting'}
@@ -359,7 +404,7 @@ function Line({
   testID,
   children,
 }: {
-  readonly icon: 'check' | 'offline' | 'caution'
+  readonly icon: 'check' | 'offline' | 'caution' | 'clock'
   readonly testID?: string
   readonly children: string
 }) {

@@ -125,7 +125,13 @@ export function PainSheet({
         [advice.title, advice.urgent].filter(Boolean).join('. ')
       )
       if (drafted !== undefined)
-        answerPainDraft(db, drafted.turnId, payload.id, 'reported')
+        answerPainDraft(db, drafted.turnId, payload.id, {
+          sent: {
+            area: payload.area,
+            severity: payload.severity,
+            changesMovement: payload.changesMovement,
+          },
+        })
       if (about !== undefined && 'checkInDay' in about) retellCheckIn(db)
       // The Proposal it drafts arrives with an Update.
       void updateNow(db)

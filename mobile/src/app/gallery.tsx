@@ -37,6 +37,7 @@ import {
   ForecastTargets,
   RaceForecastCard,
 } from '@/forecast/forecast-view'
+import { painAdvice } from '@/pain/advice'
 import { phase, workout } from '@/plan/fixtures'
 import { weeksOf } from '@/plan/week'
 import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
@@ -1209,6 +1210,17 @@ export default function Gallery() {
               onDecline={nothing}
             />
             <DeclinedDraft onReport={nothing} />
+            <DeclinedDraft
+              stop={painAdvice(
+                {
+                  ...SAMPLE_PAIN_DRAFT,
+                  area: 'chest',
+                  reportedOn: '2026-12-14',
+                },
+                []
+              )}
+              onReport={nothing}
+            />
             <StaleDraft
               draftedAt={new Date(2026, 11, 14)}
               onTellAgain={nothing}

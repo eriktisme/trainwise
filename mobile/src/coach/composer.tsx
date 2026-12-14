@@ -9,6 +9,7 @@ import {
 
 import { formatLongDay } from '@/format/format'
 import { Icon } from '@/ui/icon'
+import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
 import type { CoachStatus } from './status'
@@ -84,17 +85,22 @@ export function Composer({
   return (
     <View className="gap-1.5">
       <View className="flex-row items-end gap-2">
-        <TextInput
-          ref={input}
-          testID="coach-composer"
-          accessibilityLabel="Ask the Coach"
-          placeholder="Ask the Coach"
-          multiline
-          maxLength={COACH_MESSAGE_LIMIT}
-          onChangeText={(next) => startTransition(() => setText(next))}
-          className="max-h-32 min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-sans text-(length:--text-base) text-foreground"
-          placeholderTextColorClassName="accent-muted"
-        />
+        <Stacking>
+          {(stacked) => (
+            <TextInput
+              ref={input}
+              testID="coach-composer"
+              accessibilityLabel="Ask the Coach"
+              // A placeholder keeps to one line, so at the accessibility text sizes it is the one word that fits.
+              placeholder={stacked ? 'Ask' : 'Ask the Coach'}
+              multiline
+              maxLength={COACH_MESSAGE_LIMIT}
+              onChangeText={(next) => startTransition(() => setText(next))}
+              className="max-h-32 min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-sans text-(length:--text-base) text-foreground"
+              placeholderTextColorClassName="accent-muted"
+            />
+          )}
+        </Stacking>
         <Pressable
           testID="coach-send"
           accessibilityRole="button"

@@ -17,6 +17,7 @@ import { useInFlight } from './in-flight'
 import { COACH_TABLES, readConversation } from './rows'
 import { useCoachStatus } from './status'
 import { shownTurn } from './turn'
+import { supersededDrafts } from './pain-draft'
 import { TurnView } from './turn-view'
 
 function BackToCoach() {
@@ -58,6 +59,7 @@ export function Conversation({
     shownTurn(turn, inFlight)
   )
   const [first] = turns
+  const superseded = supersededDrafts(turns)
   const busy = turns.some(({ outcome }) => outcome === null)
   const send = (question: string) =>
     askCoach(db, { id: newId(), conversationId, question, askedAt: new Date() })
@@ -82,6 +84,7 @@ export function Conversation({
           <TurnView
             key={turn.id}
             turn={turn}
+            superseded={superseded}
             onRetry={() => tryAgain(db, turn)}
           />
         ))

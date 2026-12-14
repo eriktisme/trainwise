@@ -680,10 +680,15 @@ The draft arrives with the stream's `pain` event and with the settled turn's `pa
 
 - **Report it** sends `reportPain` with the draft's own ID, as Something hurts does, so it saves with no signal, and a second tap or a second phone keeps one report.
   The card then shows the same advice as the sheet, from `painAdvice`, and under it the Proposal easing the coming days, as an Update brings it.
+  The turn's `pain_answers` keeps the answers this phone sent, so when another phone's report of the same draft was kept first, the card says what was kept and to tap Something hurts if it is worse now.
 - **Change answers** opens Something hurts with the draft's answers chosen, which sends it with the same ID.
 - **Not now** is kept on this phone only, in the turn's `pain_answers`, and is never a Command, so the Coach is not told; Report it after all undoes it that day.
-- **A stale draft.** A draft can be sent only on the day it was drafted, since a report says how it hurts now; from the next day it offers Something hurts instead, by `painDraftState` in `src/coach/pain-draft.ts`.
-- **Earlier days.** A draft reported on an earlier day shows one line saying when, and no advice, since its Today no longer applies.
+- **A stale draft.** A draft can be sent only on the day it was drafted, since a report says how it hurts now; from the next day it offers Something hurts instead.
+- **Stop advice stays.** When a declined or stale draft's answers would rule training out, such as severe pain or pain in the chest, the card keeps that advice in sight, with the emergency line for the chest, though nothing is reported and the plan is unchanged.
+- **A newer draft.** When the Coach drafts again in the Conversation that day, the older unreported draft stands aside and cannot be reported, so one pain is reported once.
+- **Earlier days.** A draft reported on an earlier day shows one line saying when and what was kept, and no advice, since its Today no longer applies.
+
+`painDraftView` in `src/coach/pain-draft.ts` decides which of these a card shows.
 
 `maestro/coach-pain.yaml` drafts, declines, reports and changes drafts through the fake Claude.
 
