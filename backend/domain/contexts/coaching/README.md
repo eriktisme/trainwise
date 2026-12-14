@@ -3,6 +3,7 @@
 The Coach: the AI an Athlete talks to about their own training.
 It explains their plan from the reasons the Training Engine recorded, reads what they did, and drafts a Proposal when they ask for a change, so they understand their plan and stay in control of it.
 It never changes the plan itself, as [`PRODUCT.md`](../../../../PRODUCT.md) asks: the Training Engine decides, and the Athlete approves.
+It also keeps what TrainWise noticed that the Athlete should know before they ask, each an Insight, as [Insights](#insights) describes.
 
 ## A message and its answer
 
@@ -85,6 +86,25 @@ The migration that added the numbering numbered every turn settled before it in 
 None of it reaches the logs or Sentry: a log line names only the outcome, and an error only its type.
 Erasing the account deletes every turn, through `coachingEraser`.
 A request may start a turn, take over one whose request died, and set what it answered and spent and its place among the settled turns, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
+
+## Insights
+
+The Athlete should hear what TrainWise notices, such as Fatigue rising for longer than planned, without asking and without being told the same thing every day, as sections 5.2 and 5.3 of [`PRODUCT.md`](../../../../PRODUCT.md) ask.
+
+- **When.** `noticeInsights` in `index.ts` runs on an Update's last page, after Readiness and the easier day, so an Insight can point at an easier day offered in the same Update.
+  It runs in a savepoint and only logs `insights not noticed` on a failure, so it never fails the Update.
+- **What.** The [Training Engine](../../engine/README.md#noticing-what-the-athlete-should-know)'s `noticeInsights` decides, each kind by its own rule, from the Training Load of the last `CONDITION_DAYS`, the Readiness judgements of the last 14 mornings, the Missed Workouts of the 28 days before today, and the Forecasts, Proposals and Threshold Proposals the Update already read.
+  No model is asked: the app words each one from its reason code, and the Athlete can ask the Coach about it.
+- **Raised once.** `insightChanges` in `domain/insight.ts` keeps each one raised once: one newly noticed is raised, with an ID from the Athlete, its kind, its subject and the day; one open stays open, under the same ID, while it is noticed; one no longer noticed passes, with the day it did.
+  One noticed again within 7 days of passing is the same thing coming back, such as a run of low mornings broken by one ready morning, so it is reopened under its own ID rather than raised again.
+  A partial unique index on the open ones, `insights_open`, keeps one open per kind and subject, and two Updates raising one at once insert the same ID, so the second changes nothing.
+- **What it suggests.** Where an Insight suggests a change, it points at it, by its kind and ID: a moved Threshold at its Threshold Proposal, a weekday's Missed Workouts at the waiting Proposal answering one missed on it, and low mornings at the easier day offered.
+  A newer suggestion replaces the one kept; none leaves it while it still waits, so a Proposal the Coach prepares for one later (#233) is not undone, and one answered or withdrawn is dropped, so an Insight never points at a change that no longer waits.
+  Fatigue and a drifting Forecast suggest nothing yet: a Scenario (#227) will join as a `suggests_kind` of its own, so a stored link never changes shape.
+- **What is kept.** `coaching.insights` keeps each one's kind, subject, reason code and numbers as first noticed, what it suggests, the day it was raised and the day it passed; one passed stays, so a return within 7 days is known.
+  A request may raise one, pass it, reopen it and change what it suggests, never what was noticed or whose it is, and never delete one; erasing the account deletes them all, through `coachingEraser`.
+  The grants and policies are in the `insights_access` migration.
+- **On the phone.** `insightsOf` answers the open ones, oldest first, which the API sends as `insights` on an Update's last page, each checked against the contract first, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes; how the app shows them is #232.
 
 ## Scoring the Coach
 

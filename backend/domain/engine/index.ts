@@ -43,6 +43,16 @@ export {
   type TargetForecast,
   type TargetOutlook,
 } from './forecast'
+export {
+  type InsightCode,
+  type InsightInput,
+  type InsightKind,
+  type InsightReason,
+  MISSED_DAYS,
+  type Noticed,
+  noticeInsights,
+  READINESS_DAYS,
+} from './insights'
 export { planSeason } from './plan-season'
 export {
   LEAST_HOURS,

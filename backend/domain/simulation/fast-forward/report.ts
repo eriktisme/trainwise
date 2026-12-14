@@ -189,6 +189,12 @@ const lineOf = (observation: Observation, names: Names): string[] => {
         `  ${dayText(observation.day)}  ${workoutText(workout)}${reasonsText(changed, names)}: ${done === null ? 'not done' : `done ${done.minutes}' load ${done.trainingLoad}`}`,
       ]
     }
+    case 'insight': {
+      const { insight } = observation
+      return [
+        `  ${dayText(observation.day)}  Insight ${insight.kind} ${observation.change}${reasonsText([insight.reason], names)}${insight.suggests === null ? '' : `, suggests a ${insight.suggests.kind}`}`,
+      ]
+    }
     // A Week's own line and its Forecasts head and close it.
     default:
       return []
@@ -283,7 +289,8 @@ export const renderSeason = (run: Simulation): string => {
   lines.push(
     `  Season Plans approved: ${count('season plan', (o) => o.kind === 'season plan' && o.answer === 'approved')}`,
     `  Proposals drafted: ${count('proposal', (o) => o.kind === 'proposal' && o.status === 'drafted')}, approved: ${count('answer', (o) => o.kind === 'answer' && o.answer === 'approved' && o.outcome === 'accepted')}, declined: ${count('answer', (o) => o.kind === 'answer' && o.answer === 'declined')}`,
-    `  Workouts marked missed: ${count('missed', (o) => o.kind === 'missed' && o.missed)}`
+    `  Workouts marked missed: ${count('missed', (o) => o.kind === 'missed' && o.missed)}`,
+    `  Insights raised: ${count('insight', (o) => o.kind === 'insight' && o.change === 'raised')}`
   )
   return `${lines.join('\n')}\n`
 }

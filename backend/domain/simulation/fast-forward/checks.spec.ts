@@ -370,4 +370,48 @@ describe("a season's scorecard", () => {
       })
     )
   })
+
+  it('fails an Insight missing where its rule held, or open where it did not', () => {
+    const raised = season.observations.find(
+      (o) => o.kind === 'insight' && o.change === 'raised'
+    )
+    if (raised?.kind !== 'insight') throw new Error('No Insight raised.')
+    const { day } = raised
+    expect(
+      breaches(
+        changed((o) => (o === raised ? [] : o)),
+        'insights-where-noticed'
+      )
+    ).toContainEqual(expect.objectContaining({ day }))
+    // Raised a week early, on mornings its rule did not hold.
+    expect(
+      breaches(
+        changed((o) =>
+          o.kind === 'readiness' && o.day === addDays(day, -7)
+            ? [o, { ...raised, day: o.day }]
+            : o
+        ),
+        'insights-where-noticed'
+      )
+    ).toContainEqual(expect.objectContaining({ day: addDays(day, -7) }))
+  })
+
+  it('fails an Insight raised again for the same thing within a week of passing', () => {
+    const passed = season.observations.find(
+      (o) => o.kind === 'insight' && o.change === 'passed'
+    )
+    if (passed?.kind !== 'insight') throw new Error('No Insight passed.')
+    const again = {
+      ...passed,
+      day: addDays(passed.day, 3),
+      change: 'raised' as const,
+      insight: { ...passed.insight, id: 'another' },
+    }
+    expect(
+      breaches(
+        changed((o) => (o === passed ? [o, again] : o)),
+        'insights-once'
+      )
+    ).toMatchObject([{ day: again.day }])
+  })
 })

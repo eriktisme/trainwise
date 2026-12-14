@@ -35,6 +35,10 @@ const update = async (userId: string) => {
   return UpdatePage.parse(await response.json())
 }
 
+// The Insights an Update carries that a Threshold may have moved.
+const movedOf = (page: UpdatePage) =>
+  (page.insights ?? []).filter(({ kind }) => kind === 'threshold-moved')
+
 const proposalFor = async (sport: string) =>
   (await update(RISING)).thresholdProposals?.find(
     (proposal) => proposal.sport === sport
@@ -47,8 +51,9 @@ const answer = async (
   (await sendCommands(environment, clerk, RISING, [command(name, { id })]))[0]
 
 describe('Threshold Proposals', () => {
-  it('propose the rising Athlete’s faster pace and higher power with the Workouts they set, and nothing for a steady one', async () => {
-    const { thresholdProposals, seasonPlans } = await update(RISING)
+  it('propose the rising Athlete’s faster pace and higher power with the Workouts they set, with an Insight pointing at each, and nothing for a steady one', async () => {
+    const page = await update(RISING)
+    const { thresholdProposals, seasonPlans } = page
     const steady = await update(STEADY)
 
     expect(
@@ -72,12 +77,20 @@ describe('Threshold Proposals', () => {
     expect(rides.length).toBeGreaterThan(0)
     expect(rides.filter((id) => !planned.has(id))).toEqual([])
     expect(steady.thresholdProposals).toEqual([])
+    expect(new Set(movedOf(page).map(({ suggests }) => suggests?.id))).toEqual(
+      new Set(thresholdProposals?.map(({ id }) => id))
+    )
+    expect(movedOf(steady)).toEqual([])
   })
 
-  it('keeps the Threshold when answered, and stops offering it', async () => {
-    const thresholdsBefore = (await update(RISING)).thresholds
+  it('keeps the Threshold when answered, and stops offering it and its Insight, raised once', async () => {
+    const before = await update(RISING)
+    const thresholdsBefore = before.thresholds
     const ride = await proposalFor('cycling')
     const run = await proposalFor('running')
+    expect(movedOf(await update(RISING)).map(({ id }) => id)).toEqual(
+      movedOf(before).map(({ id }) => id)
+    )
 
     expect(await answer('declineThresholdProposal', ride?.id ?? '')).toEqual({
       id: expect.any(String),
@@ -89,6 +102,7 @@ describe('Threshold Proposals', () => {
     })
     const answered = await update(RISING)
     expect(answered.thresholdProposals).toEqual([])
+    expect(movedOf(answered)).toEqual([])
     expect(answered.thresholds).toEqual(thresholdsBefore)
     expect(
       (await answer('approveThresholdProposal', ride?.id ?? ''))?.status

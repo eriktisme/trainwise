@@ -1,3 +1,5 @@
+import type { InsightStore } from '@/domain/contexts/coaching/app/insights'
+import type { Insight } from '@/domain/contexts/coaching/domain/insight'
 import type { Proposal } from '@/domain/contexts/planning'
 import type {
   AthletesSeasonPlans,
@@ -318,7 +320,15 @@ export const inMemoryWellness = () => {
       if (kept !== undefined) checkIns.set(day, { ...kept, answers })
     },
   }
-  return { store, checkIns: checkInStore }
+  return {
+    store,
+    checkIns: checkInStore,
+    /** Each morning's judgement from `from` to `to`, both included. */
+    judgedBetween: (from: string, to: string) =>
+      [...readiness.values()]
+        .filter(({ day }) => from <= day && day <= to)
+        .map(({ day, readiness: { judgement } }) => ({ day, judgement })),
+  }
 }
 
 /** The planning context's Forecasts kept in memory, one per Goal Event and week. */
@@ -338,5 +348,63 @@ export const inMemoryForecasts = () => {
     forecasts,
     onDay: (day: string): StoredForecast[] =>
       [...kept.values()].filter((each) => each.day === day),
+    /** Each Goal Event's latest Forecast and its weeks, oldest first, as the planning context reads them back. */
+    latest: () => {
+      const weeks = [...kept.values()].toSorted((a, b) =>
+        order(a.weekOf, b.weekOf)
+      )
+      return [...new Set(weeks.map(({ goalEventId }) => goalEventId))].flatMap(
+        (goalEventId) => {
+          const own = weeks.filter((each) => each.goalEventId === goalEventId)
+          const last = own.at(-1)
+          return last === undefined
+            ? []
+            : [
+                {
+                  goalEventId,
+                  forecast: last.forecast,
+                  history: own.map(({ weekOf, forecast }) => ({
+                    weekOf,
+                    onTheDay:
+                      forecast.kind === 'range' ? forecast.onTheDay : null,
+                  })),
+                },
+              ]
+        }
+      )
+    },
+  }
+}
+
+/** The coaching context's kept Insights, in memory. */
+export const inMemoryInsights = (): InsightStore & {
+  readonly all: () => Insight[]
+} => {
+  const kept = new Map<string, Insight>()
+  return {
+    all: () => [...kept.values()],
+    keptSince: async (since) =>
+      [...kept.values()].filter(
+        ({ passedOn }) => passedOn === null || passedOn >= since
+      ),
+    apply: async (changes) => {
+      for (const each of changes) {
+        if (each.change === 'raise') {
+          if (!kept.has(each.insight.id))
+            kept.set(each.insight.id, each.insight)
+          continue
+        }
+        const insight = kept.get(each.id)
+        if (insight === undefined) continue
+        kept.set(
+          each.id,
+          each.change === 'pass'
+            ? { ...insight, passedOn: each.on }
+            : each.change === 'reopen'
+              ? { ...insight, passedOn: null, suggests: each.suggests }
+              : { ...insight, suggests: each.suggests }
+        )
+      }
+    },
   }
 }

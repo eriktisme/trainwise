@@ -1,19 +1,42 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { AskCoach, CoachEnding } from '@repo/contracts'
 
-import { todayOf } from '@/domain/contexts/planning'
+import { timeZoneOf } from '@/domain/contexts/athletes'
+import {
+  type GoalEventForecast,
+  type ThresholdProposal,
+  todayOf,
+} from '@/domain/contexts/planning'
+import {
+  missedWorkoutsOf,
+  trainingLoadsBetween,
+} from '@/domain/contexts/training'
+import { judgementsBetween } from '@/domain/contexts/wellness'
+import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
+import { CONDITION_DAYS, MISSED_DAYS, READINESS_DAYS } from '@/domain/engine'
+import { errorIdentity, log } from '@/domain/platform/log'
+import { dayIn } from '@/domain/platform/time-zone'
 
 import { askCoach as ask } from './app/ask-coach'
+import { noticeInsightsToday } from './app/insights'
 import type { CoachPorts, Emit } from './app/ports'
+import { postgresInsights } from './adapters/insights-postgres'
 import { type AsAthlete, postgresCoachTurns } from './adapters/postgres'
-import { turns } from './adapters/tables'
+import {
+  forecastsForInsights,
+  type InsightChange,
+  insightIdOf,
+} from './domain/insight'
+import { insights, turns } from './adapters/tables'
 import { coachTools } from './adapters/tools'
 
 export type { AsAthlete } from './adapters/postgres'
 export { ToolFailed } from './app/ask-coach'
 export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
+export type { Insight, Suggestion } from './domain/insight'
+export { insightsOf } from './queries/insights'
 export {
   coachTurnsSettledAfter,
   type SettledPosition,
@@ -68,5 +91,89 @@ export const askCoach = (
     emit
   )
 
-/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called. */
-export const coachingEraser = eraserOf(turns)
+/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, and every Insight. */
+export const coachingEraser = eraserOf(turns, insights)
+
+const DAY_MS = 86_400_000
+
+const addDays = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+/** What an Update already read, which an Insight may rest on or point at. */
+export interface UpdateRead {
+  readonly forecasts: readonly GoalEventForecast[]
+  readonly proposals: readonly {
+    readonly id: string
+    readonly reasons: readonly {
+      readonly code: string
+      readonly params: Readonly<Record<string, string | number>>
+    }[]
+  }[]
+  readonly thresholdProposals: readonly ThresholdProposal[]
+}
+
+/**
+ * Asks the Training Engine what it notices for the Athlete today and keeps
+ * each Insight raised once, as coaching/README.md describes under Insights.
+ * An Update's last page calls it, after Readiness and the easier day. It
+ * runs in a savepoint and only logs a failure, so it never fails the Update.
+ */
+export const noticeInsights = async (
+  athlete: AthleteScope,
+  read: UpdateRead
+): Promise<readonly InsightChange[]> => {
+  try {
+    return await athlete.tx.transaction(async (tx) => {
+      const inner = { ...athlete, tx }
+      const zone = (await timeZoneOf(inner)) ?? 'UTC'
+      return noticeInsightsToday({
+        insights: postgresInsights(inner),
+        today: () => todayOf(inner),
+        inputFor: async (today) => {
+          // A day either side, since the Athlete's days need not be UTC's.
+          const loads = await trainingLoadsBetween(
+            inner,
+            new Date(
+              Date.parse(`${addDays(today, -CONDITION_DAYS - 1)}T00:00:00Z`)
+            ),
+            new Date(Date.parse(`${addDays(today, 2)}T00:00:00Z`))
+          )
+          return {
+            today,
+            loads: loads.map(({ startedAt, trainingLoad }) => ({
+              day: dayIn(startedAt, zone),
+              trainingLoad,
+            })),
+            readiness: await judgementsBetween(
+              inner,
+              addDays(today, 1 - READINESS_DAYS),
+              today
+            ),
+            missed: (
+              await missedWorkoutsOf(inner, addDays(today, -MISSED_DAYS))
+            )
+              .filter(({ date }) => date < today)
+              .map(({ date }) => date),
+            forecasts: forecastsForInsights(read.forecasts),
+            thresholds: read.thresholdProposals,
+          }
+        },
+        waiting: async () => ({
+          proposals: read.proposals,
+          thresholdProposals: read.thresholdProposals,
+        }),
+        idOf: (kind, subject, raisedOn) =>
+          insightIdOf(athlete.athleteId, kind, subject, raisedOn),
+      })
+    })
+  } catch (error) {
+    log({
+      service: 'api',
+      event: 'insights not noticed',
+      reason: errorIdentity(error),
+    })
+    return []
+  }
+}

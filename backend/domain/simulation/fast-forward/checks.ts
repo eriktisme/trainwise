@@ -13,6 +13,7 @@ import {
 import { canonical } from '@/domain/platform/canonical'
 
 import { addDays, mondayOf, weekdayOf } from './clock'
+import { insightsOnce, insightsWhereNoticed } from './insight-checks'
 import { type Observation, proposalFor } from './observations'
 import { forecastText } from './report'
 import type { Simulation } from './run'
@@ -38,6 +39,8 @@ export type RuleName =
   | 'rest-after-race'
   | 'hard-share'
   | 'week-not-empty'
+  | 'insights-where-noticed'
+  | 'insights-once'
 
 /** One time a rule was broken: the Week, the day when it is one day's, and what shows it. */
 export interface Breach {
@@ -86,6 +89,10 @@ const RULES: Readonly<Record<RuleName, string>> = {
     "hard sessions hold at most 40% of a drafted Week's target load",
   'week-not-empty':
     'no Week holds only strength, or nothing at all while the athlete could train',
+  'insights-where-noticed':
+    'each Insight is open on exactly the mornings its rule holds, as the season shows it then',
+  'insights-once':
+    'no Insight is raised again while one is open for the same thing, or within 7 days of it passing',
 }
 
 // The engine's limits, restated so a change to them fails here rather than passing unseen.
@@ -822,6 +829,11 @@ export const checkSeason = (run: Simulation): Scorecard => {
     'rest-after-race': restAfterRace(replayed, names),
     'hard-share': hardShare(replayed),
     'week-not-empty': weekNotEmpty(replayed),
+    'insights-where-noticed': insightsWhereNoticed(
+      observations,
+      run.goalEvents
+    ),
+    'insights-once': insightsOnce(observations),
   }
   return {
     athlete: run.athlete.key,

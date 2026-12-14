@@ -9,6 +9,7 @@ import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { CoachSettings } from './coach-settings'
 import { ImportProgress } from './imports'
+import { Insight, MOST_INSIGHTS } from './insights'
 import { Interruption } from './interruptions'
 import { MissedWorkout } from './matches'
 import { PainReport } from './pain'
@@ -126,6 +127,12 @@ export const UpdatePage = z.object({
    * API, which leave what the phone has.
    */
   forecasts: z.array(Forecast).max(100).optional(),
+  /**
+   * The Insights open now, oldest first, whole on an Update's last page, so
+   * one that passed simply stops arriving; absent from other pages and from
+   * an older API, which leave what the phone has.
+   */
+  insights: z.array(Insight).max(MOST_INSIGHTS).optional(),
   /**
    * The Athlete's Readiness today, whole on an Update's last page, worked out
    * again from what has arrived; absent from other pages and from an older

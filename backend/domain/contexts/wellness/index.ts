@@ -45,6 +45,7 @@ export {
   removeWellnessOfOtherAccounts,
 } from './adapters/postgres'
 export { hasMeasure, wellnessOf } from './queries/wellness'
+export { judgementsBetween } from './queries/readiness'
 
 /**
  * The Athlete's Readiness today, worked out again from their Wellness, Form
