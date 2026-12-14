@@ -149,11 +149,10 @@ export async function connect(
         ...(options.login === 'jobs'
           ? [sql`set local role trainwise_api`]
           : []),
+        // One statement, so one round trip; set_config is transaction-local, so it never reaches the next transaction on a pooled connection.
         lock === 'exclusive'
-          ? sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`
-          : sql`select pg_advisory_xact_lock_shared(hashtextextended(${userId}, 0))`,
-        // Transaction-local, so it never reaches the next transaction on a pooled connection.
-        sql`select set_config('app.user_id', ${userId}, true)`,
+          ? sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0)), set_config('app.user_id', ${userId}, true)`
+          : sql`select pg_advisory_xact_lock_shared(hashtextextended(${userId}, 0)), set_config('app.user_id', ${userId}, true)`,
       ],
       (tx) =>
         work({
