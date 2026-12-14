@@ -12,7 +12,7 @@ import {
 import { claudeClient } from '../index'
 import { MAX_CALLS } from '../domain/instructions'
 import { SPEND_CAP, UnpricedModel } from '../domain/spend'
-import { askCoach, CALL_TIMEOUT_MS } from './ask-coach'
+import { askCoach, CALL_TIMEOUT_MS, TURN_DEADLINE_MS } from './ask-coach'
 import type { Answered, CoachPorts, CoachTurns, Turn } from './ports'
 
 const fakeClaude = new Hono()
@@ -23,7 +23,12 @@ const NOW = new Date('2026-12-09T08:00:00Z')
 const call = (...names: string[]) =>
   `call ${JSON.stringify(names.map((name) => ({ name, input: {} })))}`
 
-const coach = ({ spent = 0 } = {}) => {
+// `hangs` names a read or write that never answers, as a stuck database connection would.
+const coach = ({
+  spent = 0,
+  hangs,
+}: { spent?: number; hangs?: 'history' | 'finish' } = {}) => {
+  const hang = () => new Promise<never>(() => {})
   // What messages answered alongside this one spend meanwhile.
   let elsewhere = 0
   const kept = new Map<
@@ -37,12 +42,14 @@ const coach = ({ spent = 0 } = {}) => {
   const turns: CoachTurns = {
     find: async (id) => kept.get(id) ?? null,
     history: async (conversationId) =>
-      [...kept.values()]
-        .filter(
-          (turn) =>
-            turn.conversationId === conversationId && turn.outcome !== null
-        )
-        .flatMap((turn) => turn.messages ?? []),
+      hangs === 'history'
+        ? hang()
+        : [...kept.values()]
+            .filter(
+              (turn) =>
+                turn.conversationId === conversationId && turn.outcome !== null
+            )
+            .flatMap((turn) => turn.messages ?? []),
     spentSince: async () =>
       spent +
       elsewhere +
@@ -69,6 +76,7 @@ const coach = ({ spent = 0 } = {}) => {
         kept.set(id, { ...turn, cost: turn.cost + micros })
     },
     finish: async ({ id, startedAt }, answered) => {
+      if (hangs === 'finish') await hang()
       const turn = kept.get(id)
       if (turn?.outcome === null && turn.startedAt === startedAt)
         kept.set(id, { ...turn, ...answered })
@@ -410,5 +418,32 @@ describe('asking the Coach', () => {
     expect(failed).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'CoachTimedOut' })
     )
+  })
+
+  it('ends a turn failed at its deadline when it hangs outside a call, and keeps it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask, failed } = coach({ hangs: 'history' })
+
+    const asked = ask('Why is Tuesday easy?', 'message')
+    await vi.advanceTimersByTimeAsync(TURN_DEADLINE_MS)
+
+    expect((await asked).outcome).toBe('failed')
+    expect(failed).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'CoachTimedOut' })
+    )
+  })
+
+  it('gives up on keeping a turn whose write hangs, so the request ends', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { ask } = coach({ hangs: 'finish' })
+
+    const settled = expect(ask('Why is Tuesday easy?')).rejects.toThrow(
+      'Keeping the turn took too long.'
+    )
+    // The write starts once the model has answered, so time moves on a minute at a time.
+    for (let minute = 0; minute < 10; minute++)
+      await vi.advanceTimersByTimeAsync(60_000)
+
+    await settled
   })
 })

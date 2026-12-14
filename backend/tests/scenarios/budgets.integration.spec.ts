@@ -161,7 +161,13 @@ describe('a message to the Coach sent again while it is answered', () => {
       endings.push(last?.type === 'done' ? last.outcome : String(status))
     }
 
-    expect(endings).toEqual(endings.map(() => 'answering'))
+    // Once the first request settles, a send replays its answer, which spends the Coach's budget no more than a wait.
+    expect(endings).toEqual(
+      endings.map((ending) =>
+        ending === 'answered' ? 'answered' : 'answering'
+      )
+    )
+    expect(endings[0]).toBe('answering')
     expect((await first).events.at(-1)).toEqual({
       type: 'done',
       outcome: 'answered',

@@ -50,6 +50,17 @@ export const CALL_TIMEOUT_MS = 3 * 60_000
 // Well under STALE_MS, so a turn always settles before another request may take it over.
 export const TURN_DEADLINE_MS = 6 * 60_000
 
+// Keeping the turn is one short write, so one that takes this long is stuck.
+const FINISH_TIMEOUT_MS = 30_000
+
+const rejectAfter = (ms: number, error: () => Error) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(error()), ms)
+  })
+  return { expired, clear: () => clearTimeout(timer) }
+}
+
 /** Whether a message calls the model when it is sent: it was never started, or the request answering it died. */
 export const startsAnew = (kept: Turn | null, now: Date): boolean =>
   kept === null || (kept.outcome === null && kept.startedAt < staleBefore(now))
@@ -115,7 +126,14 @@ export const askCoach = async (
   // Elapsed time, on the runtime's own clock.
   const deadline = Date.now() + TURN_DEADLINE_MS
   let timedOut = false
-  try {
+  // Stops the turn's calls and tool runs at the deadline, wherever it is, a tool that hangs included.
+  const stop = new AbortController()
+  const turnDeadline = rejectAfter(TURN_DEADLINE_MS, () => {
+    timedOut = true
+    stop.abort()
+    return new Error('The turn ran past its deadline.')
+  })
+  const work = async () => {
     if (spent >= SPEND_CAP) outcome = 'over cap'
     else {
       const history = await ports.turns.history(ask.conversationId)
@@ -127,29 +145,33 @@ export const askCoach = async (
       const tools = ports
         .tools((proposalId) => emit({ type: 'proposal', proposalId }))
         .map((tool) => recorded(tool, toolCalls, emit, ports))
-      const runner = ports.claude.beta.messages.toolRunner({
-        model: COACH_MODEL,
-        max_tokens: MAX_TOKENS,
-        max_iterations: MAX_CALLS,
-        stream: true,
-        // The whole Conversation every time, from what TrainWise keeps, rather than one the API holds.
-        thread: false,
-        system: [
-          {
-            type: 'text',
-            text: INSTRUCTIONS,
-            cache_control: { type: 'ephemeral' },
-          },
-        ],
-        cache_control: { type: 'ephemeral' },
-        output_config: { effort: EFFORT.start },
-        // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
-        tools,
-        messages: [...history, ...asked],
-      })
+      const runner = ports.claude.beta.messages.toolRunner(
+        {
+          model: COACH_MODEL,
+          max_tokens: MAX_TOKENS,
+          max_iterations: MAX_CALLS,
+          stream: true,
+          // The whole Conversation every time, from what TrainWise keeps, rather than one the API holds.
+          thread: false,
+          system: [
+            {
+              type: 'text',
+              text: INSTRUCTIONS,
+              cache_control: { type: 'ephemeral' },
+            },
+          ],
+          cache_control: { type: 'ephemeral' },
+          output_config: { effort: EFFORT.start },
+          // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
+          tools,
+          messages: [...history, ...asked],
+        },
+        { signal: stop.signal }
+      )
       let unanswered = false
       let calls = 0
       for await (const stream of runner) {
+        if (stop.signal.aborted) break
         open = stream
         streamed = 0
         calls += 1
@@ -224,6 +246,12 @@ export const askCoach = async (
           ...runner.params.messages.slice(history.length + 2),
         ]
     }
+  }
+  try {
+    const working = work()
+    // Settled however it ends, since the race may leave it running.
+    working.catch(() => {})
+    await Promise.race([working, turnDeadline.expired])
   } catch (error) {
     ports.failed(timedOut ? new CoachTimedOut(error) : error)
     outcome = 'failed'
@@ -240,16 +268,25 @@ export const askCoach = async (
           ),
         },
       }).catch(ports.failed)
+  } finally {
+    turnDeadline.clear()
   }
+  const finishing = rejectAfter(
+    FINISH_TIMEOUT_MS,
+    () => new Error('Keeping the turn took too long.')
+  )
   // A request whose turn another took over, after it seemed to have died, leaves it to that one.
-  await ports.turns.finish(run, {
-    answer,
-    outcome,
-    // An unfinished turn keeps only the question, and what it drafted, so the Conversation stays one the API accepts.
-    messages:
-      outcome === 'answered' ? messages : [unfinished(ask.text, toolCalls)],
-    toolCalls,
-  })
+  await Promise.race([
+    finishing.expired,
+    ports.turns.finish(run, {
+      answer,
+      outcome,
+      // An unfinished turn keeps only the question, and what it drafted, so the Conversation stays one the API accepts.
+      messages:
+        outcome === 'answered' ? messages : [unfinished(ask.text, toolCalls)],
+      toolCalls,
+    }),
+  ]).finally(finishing.clear)
   emit(ending(outcome, now))
   return outcome
 }
