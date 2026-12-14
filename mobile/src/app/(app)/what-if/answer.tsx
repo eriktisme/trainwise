@@ -13,6 +13,7 @@ import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
+import { Stacking } from '@/ui/stacking'
 import { EmptyState, ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
@@ -35,6 +36,7 @@ import { changeOf, paramsOf, questionOf } from '@/what-if/change'
 import { type Explored, explore, useExplored } from '@/what-if/explore'
 
 const GOAL_EVENT_TABLES = [goalEvents]
+const APPROVE_FIRST = 'You approve it before anything changes.'
 
 const tryAnother = () => {
   if (router.canGoBack()) router.back()
@@ -128,9 +130,16 @@ export default function WhatIfAnswer() {
       <>
         {notProposal === undefined ? (
           <>
-            <Text variant="caption" className="text-center">
-              You approve it before anything changes.
-            </Text>
+            {/* At the accessibility text sizes the note moves to the end of the answer, so the footer leaves room to read it. */}
+            <Stacking>
+              {(stacked) =>
+                stacked ? null : (
+                  <Text variant="caption" className="text-center">
+                    {APPROVE_FIRST}
+                  </Text>
+                )
+              }
+            </Stacking>
             <Button
               testID="make-proposal"
               label="Make this a Proposal"
@@ -221,6 +230,15 @@ export default function WhatIfAnswer() {
                 </View>
               )}
               <ChangedWeeks answer={shown.answer} />
+              {notProposal === undefined ? (
+                <Stacking>
+                  {(stacked) =>
+                    stacked ? (
+                      <Text variant="caption">{APPROVE_FIRST}</Text>
+                    ) : null
+                  }
+                </Stacking>
+              ) : null}
             </View>
           ) : null}
         </Waiting>

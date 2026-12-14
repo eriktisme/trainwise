@@ -53,7 +53,10 @@ export function Stepper({
           }}
           className={`gap-3 ${stacked ? '' : 'flex-row items-center'}`}
         >
-          <Text className="flex-1 font-medium">{label}</Text>
+          {/* flex-1 only in a row: in a column it collapses the label to no height. */}
+          <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
+            {label}
+          </Text>
           <View className="flex-row items-center gap-3">
             <Pressable
               testID={testID === undefined ? undefined : `${testID}-less`}
@@ -65,7 +68,8 @@ export function Stepper({
             </Pressable>
             <Text
               testID={testID === undefined ? undefined : `${testID}-value`}
-              className="min-w-16 text-center text-2xl font-semibold"
+              // Stacked, a long value such as a date wraps between the buttons rather than running off the screen.
+              className={`min-w-16 text-center text-2xl font-semibold ${stacked ? 'flex-1' : ''}`}
             >
               {value}
             </Text>

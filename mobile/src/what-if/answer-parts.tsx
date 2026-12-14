@@ -197,7 +197,10 @@ function LoadBar({
 
 function WeekRow({ week }: { readonly week: WeekView }) {
   return (
-    <View testID="what-if-week" className="gap-2 border-b border-border pb-3.5">
+    <View
+      testID="what-if-changed-week"
+      className="gap-2 border-b border-border pb-3.5"
+    >
       <View accessible accessibilityLabel={week.spoken} className="gap-2">
         <Text variant="label">{week.label}</Text>
         <LoadBar week={week} side="before" />
