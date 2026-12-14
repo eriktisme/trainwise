@@ -291,9 +291,18 @@ describe('the Coach', () => {
 
     const [week, condition, activities] = answer
       .split('\n')
-      .map((line) => JSON.parse(line) as Record<string, unknown>)
-    expect(sent[0]).toContain(`Today is ${inDays(10)}.`)
-    expect([week?.today, condition?.today]).toEqual([inDays(10), inDays(10)])
+      .map(
+        (line) =>
+          JSON.parse(line) as { today?: { date: string } } & Record<
+            string,
+            unknown
+          >
+      )
+    expect(sent[0]).toContain(`, ${inDays(10)}. AI spend`)
+    expect([week?.today?.date, condition?.today?.date]).toEqual([
+      inDays(10),
+      inDays(10),
+    ])
     expect(activities?.activities).toMatchObject([
       { name: 'Evening run' },
       { name: 'Late run' },
