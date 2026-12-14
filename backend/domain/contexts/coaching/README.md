@@ -163,12 +163,16 @@ Every answer is also graded on the rules any answer keeps, each a check that pas
 - **A Proposal only when asked.** It drafts one in the situation that asks for a change, and calls none of `propose_workout_option`, `propose_scenario` and `report_pain` in any other.
 
 A situation's score is the share of its checks it passed.
-`tests/coach-eval/accepted.json` keeps the scores a person accepted from the last real run, with a fingerprint of the Coach they were for: the model, the instructions, the tool definitions, the turn's note, the effort, the token and call limits, and what each tool answered in a rehearsal.
-That rehearsal, `rehearsedFingerprint` in `tests/coach-eval/run.ts`, sends every situation in turn to the fake Claude, free, on a day fixed at 14 December 2026, for Synthetic Athletes of its own on empty data, and keeps what each tool returned, each ID named by the order it first appears, since every run makes new ones.
-So the same Coach gets the same fingerprint on any machine and any day, a change to what a tool answers, such as how a duration is written, gets a new one, and a change that answers the same gets none.
-A real run takes its fingerprint from such a rehearsal too, so both name the same Coach.
+`tests/coach-eval/accepted.json` keeps the scores a person accepted from the last real run, with a fingerprint of the Coach they were for: every request a rehearsal sent to the model, each situation's message, the call limit and the deadlines.
+The requests hold the model, the instructions, the tool definitions, the turn's note, the effort, the token limit, how a turn asks for its last call, and every tool answer.
+That rehearsal, `rehearse` in `tests/coach-eval/run.ts`, sends every situation in turn to the fake Claude, free, then one turn of steps no situation takes, such as an input a tool refuses, a Workout not found and a Pain Report, so those answers count too.
+It runs on a day fixed at 14 December 2026, on empty data, and names each ID by the order it first appears, since every run makes new ones.
+It throws when a turn does not answer, a tool fails, or a tool refuses an input it was not sent to refuse, so a broken rehearsal never names a Coach.
+So the same Coach gets the same fingerprint on any machine and any day, a change to what it is sent, such as how a duration is written, gets a new one, and a change that sends the same gets none.
+A real run takes its fingerprint from such a rehearsal, and runs on the same day for the same Synthetic Athletes, so its scores and its fingerprint describe the same data.
 A run fails when any situation scores below its accepted score, or below full marks before any was accepted, until someone accepts the new scores.
 Once a score is accepted, `tests/scenarios/coach-fingerprint.integration.spec.ts` fails whenever the fingerprint changes, so the change runs the eval again before it merges.
+`coach-fingerprint-change.integration.spec.ts` rehearses three years from the real day, to show no answer reads the real clock, and checks that a changed tool answer changes what is sent.
 
 Without a switch, the eval rehearses each situation against the fake Claude, sending the steps a good Coach would take as the fake's script, so nothing spends; the integration tests run it so, and a situation that cannot be set up fails there rather than in a paid run:
 
