@@ -366,7 +366,11 @@ export const coachTools = (
           const found = await findWorkout(athlete, workoutId)
           return found === null
             ? { found: 'no such workout in the approved season plan' }
-            : workoutFor(athlete.athleteId, found.found, await todayOf(athlete))
+            : workoutFor(
+                athlete.athleteId,
+                found.found,
+                await todayAt(athlete, now)
+              )
         })
       ),
   }),
@@ -390,7 +394,7 @@ export const coachTools = (
       json(
         await asAthlete(async (athlete) => {
           const zone = await activityZoneOf(athlete)
-          const today = await todayOf(athlete)
+          const today = await todayAt(athlete, now)
           // A day either side, then each kept by its day as Matches count it: the Provider's own, else where the Athlete is.
           const activities = (
             await activitiesWithMatchesBetween(
@@ -496,7 +500,7 @@ export const coachTools = (
               goalEventId === undefined || each.goalEventId === goalEventId
           )
           if (forecasts.length === 0) return { found: 'no forecast yet' }
-          const today = await todayOf(athlete)
+          const today = await todayAt(athlete, now)
           // As the app shows a Race Week under pain: no stretch Target, so nothing nudges towards a faster time.
           const underPain = new Set(
             (await lastPageOf(athlete, { raceWeeks: true })).raceWeeks
@@ -565,7 +569,7 @@ export const coachTools = (
     run: async () =>
       json(
         await asAthlete(async (athlete) => {
-          const today = await todayOf(athlete)
+          const today = await todayAt(athlete, now)
           return (await proposalsOf(athlete)).map(({ proposal, changes }) => ({
             id: proposal.id,
             reasons: proposal.reasons,
@@ -592,7 +596,7 @@ export const coachTools = (
           const options = (await workoutOptionsOf(athlete, now)).find(
             ({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId
           )
-          const today = await todayOf(athlete)
+          const today = await todayAt(athlete, now)
           return (options?.options ?? []).map((option) => ({
             kind: option.kind,
             date: shownDay(option.workout.date, today),
@@ -657,7 +661,7 @@ export const coachTools = (
             (await goalEventsOf(athlete)).map((event) => [event.id, event])
           )
           const { proposal } = explored
-          const today = await todayOf(athlete)
+          const today = await todayAt(athlete, now)
           return {
             explored: true,
             changedWeeks: explored.weeks
