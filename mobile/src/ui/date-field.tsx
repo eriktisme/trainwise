@@ -88,23 +88,26 @@ export function DateField({
       </Pressable>
       {problem === undefined ? null : <FieldProblem message={problem} />}
       {open ? (
-        <Stacking>
-          {(stacked) => (
-            <DateTimePicker
-              testID={testID === undefined ? undefined : `${testID}-calendar`}
-              mode="date"
-              display={stacked ? 'spinner' : 'inline'}
-              value={value ?? initial}
-              // British English on every phone, as src/format does.
-              locale="en-GB"
-              minimumDate={minimumDate}
-              maximumDate={maximumDate}
-              themeVariant={theme === 'dark' ? 'dark' : 'light'}
-              accentColor={typeof accent === 'string' ? accent : undefined}
-              onValueChange={(_, day) => onChange(day)}
-            />
-          )}
-        </Stacking>
+        // The picker takes its own width, so it is centred under the field.
+        <View className="items-center">
+          <Stacking>
+            {(stacked) => (
+              <DateTimePicker
+                testID={testID === undefined ? undefined : `${testID}-calendar`}
+                mode="date"
+                display={stacked ? 'spinner' : 'inline'}
+                value={value ?? initial}
+                // British English on every phone, as src/format does.
+                locale="en-GB"
+                minimumDate={minimumDate}
+                maximumDate={maximumDate}
+                themeVariant={theme === 'dark' ? 'dark' : 'light'}
+                accentColor={typeof accent === 'string' ? accent : undefined}
+                onValueChange={(_, day) => onChange(day)}
+              />
+            )}
+          </Stacking>
+        </View>
       ) : null}
     </View>
   )
