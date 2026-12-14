@@ -64,9 +64,23 @@ export function NoticedBand({ insight }: { readonly insight: InsightView }) {
 
 /** One row on Home for the Insights that stand alone, opening the Coach tab, where each one waits; left out when there are none. */
 export function HomeInsights() {
-  const standing = useStandingInsights()
-  const [first] = standing
-  if (first === undefined) return null
+  return (
+    <HomeInsightsRow
+      standing={useStandingInsights()}
+      onOpen={() => router.navigate('/coach')}
+    />
+  )
+}
+
+/** The Home row itself, for the Insights given. */
+export function HomeInsightsRow({
+  standing,
+  onOpen,
+}: {
+  readonly standing: readonly InsightView[]
+  readonly onOpen: () => void
+}) {
+  if (standing.length === 0) return null
   return (
     <View
       testID="home-insights"
@@ -80,7 +94,7 @@ export function HomeInsights() {
         }
         detail={standing.map(({ title }) => title).join(' · ')}
         hint="Opens the Coach, where each one waits"
-        onPress={() => router.navigate('/coach')}
+        onPress={onOpen}
         last
       />
     </View>

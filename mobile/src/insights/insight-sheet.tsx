@@ -127,7 +127,6 @@ export function InsightSheet({ id }: { readonly id: string }) {
       </View>
     )
 
-  const when = whenAsking(status)
   const ask = () => {
     const { conversationId } = startConversation(db, insight.question)
     closeThen(`/conversation/${conversationId}`)
@@ -140,8 +139,6 @@ export function InsightSheet({ id }: { readonly id: string }) {
     )
     close()
   }
-  const { opens } = insight
-
   return (
     // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls.
     <ScrollView
@@ -149,6 +146,35 @@ export function InsightSheet({ id }: { readonly id: string }) {
       style={{ maxHeight: height - top }}
       contentContainerClassName="gap-4 bg-sheet px-4 pt-6 pb-4"
     >
+      <InsightDetail
+        insight={insight}
+        status={status}
+        onOpen={closeThen}
+        onAsk={ask}
+        onDismiss={dismiss}
+      />
+    </ScrollView>
+  )
+}
+
+/** One Insight's words, numbers and next steps, as its sheet and the gallery show them, in a parent that spaces them. */
+export function InsightDetail({
+  insight,
+  status,
+  onOpen,
+  onAsk,
+  onDismiss,
+}: {
+  readonly insight: InsightView
+  readonly status: CoachStatus
+  readonly onOpen: (route: Href) => void
+  readonly onAsk: () => void
+  readonly onDismiss: () => void
+}) {
+  const when = whenAsking(status)
+  const { opens } = insight
+  return (
+    <>
       <View className="flex-row items-start gap-2">
         <Icon
           name={insight.icon}
@@ -182,7 +208,7 @@ export function InsightSheet({ id }: { readonly id: string }) {
           <Button
             testID="insight-open"
             label={opens.label}
-            onPress={() => closeThen(opens.route)}
+            onPress={() => onOpen(opens.route)}
           />
         )}
         {when !== undefined ? (
@@ -192,7 +218,7 @@ export function InsightSheet({ id }: { readonly id: string }) {
             testID="insight-ask"
             variant={opens === undefined ? 'filled' : 'outline'}
             label="Ask the Coach about it"
-            onPress={ask}
+            onPress={onAsk}
           />
         )}
       </View>
@@ -202,12 +228,12 @@ export function InsightSheet({ id }: { readonly id: string }) {
           variant="plain"
           label="Dismiss"
           hint="Takes it off every phone of yours"
-          onPress={dismiss}
+          onPress={onDismiss}
         />
         <Text variant="caption">
           It stays dismissed on your other phones too.
         </Text>
       </View>
-    </ScrollView>
+    </>
   )
 }

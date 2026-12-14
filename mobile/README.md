@@ -475,6 +475,7 @@ They show as part of what waits for the Athlete, option B of the [Insights canva
 Every Update's last page carries every open Insight, `insights`, and the phone replaces `insights` with them; a page without the field leaves them alone.
 
 `maestro/insights.yaml` raises a new threshold power with three strong rides, opens the band on its card and dismisses the Insight.
+The gallery shows the states that flow does not reach: Home's row, the Coach tab's rows, and the sheet offline, while the Coach is paused and once what it suggested no longer waits.
 
 ## The Season Plan
 

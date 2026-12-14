@@ -12,6 +12,7 @@ import {
   useRidingInsights,
   useStandingInsights,
 } from '@/insights/insights'
+import type { InsightView } from '@/insights/view'
 import { useProposalViews } from '@/plan/proposal-card'
 import { useThresholdProposalViews } from '@/thresholds/proposal-card'
 import { ListRow } from '@/ui/list-row'
@@ -36,13 +37,25 @@ const readUnmatched = (db: Database) =>
 
 const TABLES = [activities]
 
-interface WaitingItem {
+export interface WaitingItem {
   readonly key: string
   readonly title: string
   readonly detail: string
   readonly open: () => void
   readonly testID?: string
 }
+
+/** A standing Insight as a row of what waits. */
+export const insightItem = (
+  insight: InsightView,
+  open: (id: string) => void
+): WaitingItem => ({
+  key: insight.id,
+  title: insight.title,
+  detail: `Noticed · ${insight.short}`,
+  open: () => open(insight.id),
+  testID: 'insight-row',
+})
 
 /** What waits for the Athlete: Proposals and new Thresholds to answer, what TrainWise noticed, and Activities that matched nothing. */
 const useWaitingItems = (): WaitingItem[] => {
@@ -73,13 +86,7 @@ const useWaitingItems = (): WaitingItem[] => {
       detail: noticed(proposal.id) ?? `${proposal.was} → ${proposal.now}`,
       open: () => router.push(`/threshold-proposal/${proposal.id}`),
     })),
-    ...standing.map((insight) => ({
-      key: insight.id,
-      title: insight.title,
-      detail: `Noticed · ${insight.short}`,
-      open: () => openInsight(insight.id),
-      testID: 'insight-row',
-    })),
+    ...standing.map((insight) => insightItem(insight, openInsight)),
     ...unmatched.map((activity) => ({
       key: activity.id,
       title: `What was ${activity.name}?`,
@@ -91,7 +98,15 @@ const useWaitingItems = (): WaitingItem[] => {
 
 /** The Coach tab's first section, left out when nothing waits. */
 export function WaitingForYou() {
-  const items = useWaitingItems()
+  return <WaitingList items={useWaitingItems()} />
+}
+
+/** The list itself, for the items given. */
+export function WaitingList({
+  items,
+}: {
+  readonly items: readonly WaitingItem[]
+}) {
   if (items.length === 0) return null
   return (
     <View testID="coach-waiting" className="gap-1">
