@@ -11,6 +11,7 @@ import { turns } from './adapters/tables'
 import { coachTools } from './adapters/tools'
 
 export type { AsAthlete } from './adapters/postgres'
+export { ToolFailed } from './app/ask-coach'
 export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
 export {
@@ -51,7 +52,7 @@ export const claudeClient = (
  */
 export const askCoach = (
   asAthlete: AsAthlete,
-  services: Pick<CoachPorts, 'claude' | 'nearCap' | 'failed'>,
+  services: Pick<CoachPorts, 'claude' | 'nearCap' | 'rejected' | 'failed'>,
   message: AskCoach,
   emit: Emit
 ): Promise<CoachEnding> =>

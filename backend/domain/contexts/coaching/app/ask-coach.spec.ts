@@ -85,6 +85,7 @@ const coach = ({ spent = 0 } = {}) => {
   )
   const nearCap = vi.fn()
   const failed = vi.fn()
+  const rejected = vi.fn()
   const ports: CoachPorts = {
     turns,
     claude,
@@ -128,6 +129,7 @@ const coach = ({ spent = 0 } = {}) => {
     today: async () => '2026-12-09',
     now: () => NOW,
     nearCap,
+    rejected,
     failed,
   }
   const ask = async (text: string, id: string = crypto.randomUUID()) => {
@@ -151,7 +153,7 @@ const coach = ({ spent = 0 } = {}) => {
       startedAt: new Date(NOW.getTime() - minutesAgo * 60_000),
       cost: 0,
     })
-  return { ask, requests, nearCap, failed, inFlight }
+  return { ask, requests, nearCap, rejected, failed, inFlight }
 }
 
 const textOf = (events: CoachEvent[]) =>
@@ -339,25 +341,28 @@ describe('asking the Coach', () => {
   })
 
   it('tells the model what was wrong with an input its tool cannot take, and reports no fault', async () => {
-    const { ask, failed } = coach()
+    const { ask, requests, rejected, failed } = coach()
     const input = { from: '1 December' }
 
-    const { outcome, events, turn } = await ask(
+    const { outcome, turn } = await ask(
       `call ${JSON.stringify([{ name: 'days', input }])}`
     )
 
     expect(outcome).toBe('answered')
-    expect(textOf(events)).toMatch(/not accepted[\s\S]*from/)
     expect(turn?.toolCalls).toMatchObject([{ name: 'days', input }])
+    // The model hears the refusal, so it can ask again.
+    expect(requests.at(-1)?.messages.at(-1)).toMatchObject({
+      content: [{ type: 'tool_result', is_error: true }],
+    })
+    expect(rejected).toHaveBeenCalledWith('days', ['from'])
     expect(failed).not.toHaveBeenCalled()
   })
 
-  it('reports a tool’s fault by the tool’s name, and tells the model only that it could not be read', async () => {
+  it('reports a tool’s fault by the tool’s name, and never tells the model the error', async () => {
     const { ask, failed } = coach()
 
     const { events } = await ask(call('broken'))
 
-    expect(textOf(events)).toContain('could not be read')
     expect(textOf(events)).not.toContain('training.secret')
     expect(failed).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'ToolFailed', tool: 'broken' })

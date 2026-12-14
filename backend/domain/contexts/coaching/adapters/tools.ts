@@ -188,8 +188,8 @@ export const coachTools = (
         when: bothDays,
       })
       // Refused rather than cut short, so the Coach never reads the days it left out as days without training.
-      .refine(({ from, until }) => until < addDays(from, MOST_ACTIVITY_DAYS), {
-        message: `from to until covers more than ${MOST_ACTIVITY_DAYS} days; ask for the days in parts`,
+      .refine(({ from, until }) => until <= addDays(from, MOST_ACTIVITY_DAYS), {
+        message: `from and until are more than ${MOST_ACTIVITY_DAYS} days apart; ask for the days in parts`,
         path: ['until'],
         when: bothDays,
       }),

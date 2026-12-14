@@ -12,6 +12,8 @@ export interface LogEntry {
   readonly proposalId?: string
   readonly workoutId?: string
   readonly count?: number
+  /** A Coach tool, by its name. */
+  readonly tool?: string
   /** A webhook's event types, as the Provider names them, so a type TrainWise does not know yet shows. */
   readonly eventTypes?: string
 }

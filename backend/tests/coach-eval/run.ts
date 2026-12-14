@@ -62,6 +62,8 @@ export interface SituationResult {
   readonly score: number
   /** What the Coach reported failing, each with its message, for the person running the eval. */
   readonly faults: readonly string[]
+  /** Each input a tool refused, as the tool and the paths of what was wrong, so a person sees the model ask again. */
+  readonly rejected: readonly string[]
   readonly calls: readonly Call[]
   /** What the turn cost at Claude Opus 5.5's prices, in millionths of a dollar. */
   readonly costMicros: number
@@ -357,6 +359,7 @@ const answer = async (
   const recorded: Recorded = { calls: [], bodies: [] }
   const reading: Promise<void>[] = []
   const failures: unknown[] = []
+  const rejected: string[] = []
   const id = uuidv7()
   await askCoach(
     asAthlete,
@@ -366,6 +369,7 @@ const answer = async (
         recording(claude.fetch, recorded, reading, budget)
       ),
       nearCap: () => {},
+      rejected: (tool, paths) => rejected.push(`${tool}: ${paths.join(', ')}`),
       failed: (error) => failures.push(error),
     },
     {
@@ -404,6 +408,7 @@ const answer = async (
     checks,
     score: scoreOf(checks),
     faults: failures.map(faultOf),
+    rejected,
     calls: recorded.calls,
     costMicros: recorded.calls.reduce((sum, call) => sum + costOf(call), 0),
     sentChars: recorded.bodies.reduce((sum, body) => sum + body.length, 0),

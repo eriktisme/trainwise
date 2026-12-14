@@ -108,7 +108,7 @@ export const askCoach = async (
       ]
       const tools = ports
         .tools((proposalId) => emit({ type: 'proposal', proposalId }))
-        .map((tool) => recorded(tool, toolCalls, emit, ports.failed))
+        .map((tool) => recorded(tool, toolCalls, emit, ports))
       const runner = ports.claude.beta.messages.toolRunner({
         model: COACH_MODEL,
         max_tokens: MAX_TOKENS,
@@ -269,7 +269,7 @@ const recorded = (
   tool: BetaRunnableTool,
   calls: ToolCall[],
   emit: Emit,
-  failed: (error: unknown) => void
+  { failed, rejected }: Pick<CoachPorts, 'failed' | 'rejected'>
 ): BetaRunnableTool => ({
   ...tool,
   // Parsed in `run` instead, so an input the tool cannot take is kept with the turn.
@@ -282,9 +282,13 @@ const recorded = (
     } catch (error) {
       if (!(error instanceof z.ZodError)) throw error
       // What was wrong, and no more, so the model can ask again.
-      const rejected = `This input was not accepted:\n${z.prettifyError(error)}`
-      calls.push({ name: tool.name, input, result: rejected })
-      throw new ToolError(rejected)
+      rejected(
+        tool.name,
+        error.issues.map(({ path }) => path.join('.'))
+      )
+      const why = `This input was not accepted:\n${z.prettifyError(error)}`
+      calls.push({ name: tool.name, input, result: why })
+      throw new ToolError(why)
     }
     try {
       const result = await tool.run(args, context)

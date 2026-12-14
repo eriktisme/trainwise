@@ -42,6 +42,7 @@ import {
   claudeClient,
   coachTurnsSettledAfter,
   SpendNearCap,
+  ToolFailed,
 } from '@/domain/contexts/coaching'
 import {
   appReturnUrl,
@@ -690,7 +691,14 @@ v1.post('/commands', commandsBudget, async (c) => {
 })
 
 const reportCoachFault = (error: unknown, pattern: string) => {
-  log({ service: SERVICE, event: 'coach failed', reason: errorIdentity(error) })
+  log({
+    service: SERVICE,
+    event: 'coach failed',
+    // The tool goes in a field of its own, so the cause keeps every layer errorIdentity names.
+    ...(error instanceof ToolFailed
+      ? { tool: error.tool, reason: errorIdentity(error.cause) }
+      : { reason: errorIdentity(error) }),
+  })
   Sentry.captureException(error, {
     contexts: { [ROUTE_CONTEXT]: { pattern } },
   })
@@ -729,6 +737,14 @@ v1.post('/coach/messages', coachBudget, async (c) => {
               contexts: { [ROUTE_CONTEXT]: { pattern } },
             })
           },
+          // The paths of what was wrong, never the values, which the Athlete's words may have shaped.
+          rejected: (tool, paths) =>
+            log({
+              service: SERVICE,
+              event: 'coach tool input rejected',
+              tool,
+              reason: paths.join(', '),
+            }),
           failed: (error) => reportCoachFault(error, pattern),
         },
         message.data,

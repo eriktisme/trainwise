@@ -67,6 +67,8 @@ export interface CoachPorts {
   readonly now: () => Date
   /** Tells TrainWise the Athlete has spent 80% of their Spend Cap. */
   readonly nearCap: () => void
+  /** Tells TrainWise the model gave a tool an input it cannot take, by the paths of what was wrong, never the values. */
+  readonly rejected: (tool: string, paths: readonly string[]) => void
   /** Tells TrainWise a turn failed on its side or the model's. */
   readonly failed: (error: unknown) => void
 }
