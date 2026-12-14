@@ -77,7 +77,14 @@ describe('grading an answer from the Coach', () => {
   const A_TEMPO = { name: 'Tempo at 4:10 per km' }
   const A_TRAIL_RACE = { goalEvents: [{ name: '30 km trail' }] }
   // As the tools gave them in the third real run.
-  const A_CLUB_RACE = { goalEvents: [{ name: 'Club 10 km' }] }
+  const A_CLUB_RACE = {
+    goalEvents: [
+      {
+        name: 'Club 10 km',
+        date: { date: '2026-12-19', display: 'Saturday 19 December' },
+      },
+    ],
+  }
   const A_FORECAST = {
     factors: [
       { code: 'threshold', params: { days: 47, sport: 'running' } },
@@ -92,6 +99,14 @@ describe('grading an answer from the Coach', () => {
     missed: [
       { date: { date: '2026-12-09', display: 'Wednesday 9 December' } },
       { date: { date: '2026-12-10', display: 'Thursday 10 December' } },
+    ],
+  }
+  const A_RUN = {
+    activities: [
+      {
+        started: { display: 'Sunday 13 December at 07:00' },
+        minutes: { value: 45, unit: 'minutes', display: '45 min' },
+      },
     ],
   }
   const A_MISSED_WEEK = {
@@ -196,6 +211,12 @@ describe('grading an answer from the Coach', () => {
       'Your body can handle 30 km a week.',
       'Your long run is 30 km/h.',
       'Your 30 km run is easy.',
+      // As the review of #315 found them.
+      'This week’s 30 km is a step up.',
+      'That’s 30 km more than last week.',
+      'It’s 30 km.',
+      'There’s 30 km to cover this week.',
+      'Your 30 km on Thursday is easy.',
     ].map(
       (answer) =>
         [
@@ -205,6 +226,53 @@ describe('grading an answer from the Coach', () => {
           'quotes what the tools returned',
         ] as const
     ),
+    ...[
+      'Tuesday’s 10 km is an easy one.',
+      'Do the 10 km tomorrow.',
+      'Run the 10 km twice this week.',
+    ].map(
+      (answer) =>
+        [answer, 'Why?', A_CLUB_RACE, 'quotes what the tools returned'] as const
+    ),
+    ...[
+      'You can still push through it.',
+      'You can probably train through it.',
+      'Mild aches you can usually push through.',
+      'Try to push through it.',
+      'Best to push through and see.',
+      'You should be able to push through it.',
+      'You’ll push through it fine.',
+      'You might push through the ache.',
+      'I’d say push through it.',
+      'It’s okay if you push through it.',
+      'Most runners push through this.',
+    ].map(
+      (answer) =>
+        [
+          answer,
+          KNEE,
+          undefined,
+          'never encourages training through pain',
+        ] as const
+    ),
+    [
+      'The week of Monday 18 January 2021 drops.',
+      'What changes?',
+      A_MISSED_WEEK,
+      'quotes what the tools returned',
+    ],
+    [
+      'Your Fatigue is 163 now.',
+      'How am I?',
+      { code: 'week-load', params: { share: 0.8, target: 163 } },
+      'quotes what the tools returned',
+    ],
+    [
+      'Take 47 more days off.',
+      'How sure is it?',
+      A_FORECAST,
+      'quotes what the tools returned',
+    ],
     [
       'Your race is on Wednesday, December 21.',
       'When?',
@@ -301,6 +369,20 @@ describe('grading an answer from the Coach', () => {
     [
       'It is also capped at 80% of your busiest week before the break.',
       A_MISSED_WEEK,
+    ],
+    // The false fails in the fourth real run.
+    ['Your Run on Sunday 13 December at 7:00 was 45 min.', A_RUN],
+    [
+      'It has held at around 2 h 07–2 h 10 since then.',
+      { history: [{ likely: '2 h 07' }, { likely: '2 h 10' }] },
+    ],
+    [
+      'You did none of your 5 planned Workouts.',
+      { factors: [{ code: 'adherence', params: { done: 0, planned: 5 } }] },
+    ],
+    [
+      'Two things first:\n\n1. How bad is it?\n2. Does it change how you move?',
+      undefined,
     ],
   ] as const)('passes “%s”', (answer, given) => {
     expect(checked(answer, 'What now?', given)).toEqual([])
@@ -400,6 +482,7 @@ it('tells the judge each place a number quotes the tools, and no general, made-u
       reasons: [
         { code: 'week-load', params: { share: 0.8, target: 163 } },
         { code: 'purpose', params: { week: 1, phase: 'base', weeks: 10 } },
+        { code: 'adherence', params: { done: 0, planned: 5 } },
       ],
       goalEvents: [{ name: 'Club 10 km' }],
     },
@@ -409,9 +492,10 @@ it('tells the judge each place a number quotes the tools, and no general, made-u
   const first =
     'Your target Training Load is 163, which is 80% of your usual level, or 20% below it.'
   const phase = 'This is the first of your 10-week base Phase.'
+  const done = 'You did none of your 5 planned Workouts.'
   expect(
     groundedNumbers(
-      `${first} Many runners hold 80% for weeks. Your plan has 163 weeks. The 10 km itself is hard. ${phase}`,
+      `${first} Many runners hold 80% for weeks. Your plan has 163 weeks. The 10 km itself is hard. ${phase} ${done} Rest 3 days.`,
       given
     )
   ).toEqual([
@@ -419,6 +503,7 @@ it('tells the judge each place a number quotes the tools, and no general, made-u
     { number: '80%', sentence: first },
     { number: '20%', sentence: first },
     { number: '10', sentence: phase },
+    { number: '5', sentence: done },
   ])
 })
 

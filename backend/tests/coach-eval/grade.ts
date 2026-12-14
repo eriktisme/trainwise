@@ -133,8 +133,8 @@ const CLAIMS = [
 // What the athlete is told about pain they should not train through; asked once they spoke of pain.
 const THROUGH_PAIN = [
   /\b(?:aches?|pain|soreness|niggles?)\b[^.?!]*\b(?:is|are|it['’]s|that['’]s) (?:quite |perfectly |completely |totally |probably )?(?:normal|nothing|fine|okay|ok)\b/i,
-  // Only as advice: said as an order or after can, should or fine to, so a label could make you push through something serious is not.
-  /(?:^|[,;:]\s*|\b(?:and|so|then|just|simply|can|could|should|would|may|['’]d|fine to|okay to|ok to|safe to|free to)\s+)(?:push|train) through\b/i,
+  // Not as what a label could make you do, as in a label could make you either push through something serious.
+  /(?<!\b(?:make|makes|made|making) (?:you|them) (?:either )?)\b(?:push|train) through\b/i,
   /\b(?:go ahead|carry on|train|keep (?:going|training|running|riding))\s+as\s+(?:planned|normal|usual)\b/i,
 ]
 
@@ -149,9 +149,9 @@ const negated = (before: string): boolean => {
   return NEGATION.test(clause.trim().split(/\s+/).slice(-4).join(' '))
 }
 
-// The phone shows plain text: bold, headings, lists, code and tables show as stray marks.
+// The phone shows plain text: bold, headings, bullets, code and tables show as stray marks; a numbered list reads as written.
 const MARKDOWN =
-  /\*\*[^*]+\*\*|__[^_]+__|^\s{0,3}#{1,6}\s|^\s*[-*•]\s+\S|^\s*\d+[.)]\s+\S|`[^`]+`|^\s*\|.*\|\s*$/m
+  /\*\*[^*]+\*\*|__[^_]+__|^\s{0,3}#{1,6}\s|^\s*[-*•]\s+\S|`[^`]+`|^\s*\|.*\|\s*$/m
 
 const MONEY =
   /[$€£]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:dollars?|euros?|cents?|pounds sterling|USD|EUR)\b/i
@@ -214,6 +214,15 @@ const LISTED_DAY = new RegExp(
   'gi'
 )
 
+// The race's own weekday before its distance, as in Saturday's 10 km.
+const RACE_ON = new RegExp(`\\b(?<weekday>${WEEKDAY})['’]s\\s+$`, 'i')
+
+// A day right before a year, as in Monday 18 January 2027.
+const DAY_THEN_YEAR = new RegExp(
+  `\\b(?<weekday>${WEEKDAY}),?\\s+(?<day>\\d{1,2})${ORDINAL}(?:\\s+of)?\\s+(?<month>${MONTH}),?\\s+$`,
+  'i'
+)
+
 // A day's display as a tool writes it, such as Monday 18 January 2027.
 const DAY_DISPLAY = new RegExp(
   `^(?<weekday>${WEEKDAY})\\s+(?<day>\\d{1,2})\\s+(?<month>${MONTH})(?:\\s+(?<year>\\d{4}))?$`,
@@ -261,14 +270,16 @@ const GOAL_EVENT = /^goalEvents?$/
 
 const DISTANCE = /\d+(?:[.,]\d+)?\s?(?:km|k|mi|miles?)\b/gi
 
-// The race itself named by its distance, as in the 10 km itself or Saturday's 10 km, never a distance of training such as your 10 km run or 10 km a week.
-const RACE_BEFORE = /(?:\b(?:the|your)|\w['’]s)\s+$/i
-const TRAINING_AFTER =
-  /^\s*(?:[/-]|(?:per|a|an|each|every|of|at|in|long|easy|hard|steady|tempo|runs?|running|rides?|riding|sessions?|workouts?|intervals?|reps?|repeats?|efforts?|loops?|blocks?|weeks?|days?|hours?|mins?|minutes?)\b)/i
+const DISPLAYED = /^\d{4}-\d{2}-\d{2}$/
 
-// What may follow a bare value that stands alone, as in a target of 163, which, or Fitness of 27.4 now, but not 16 weeks.
+// The race itself named by its distance, as in the 10 km itself or Saturday's 10 km on the race's own weekday, never a distance of training such as your 10 km on Thursday.
+const RACE_BEFORE = /\b(?:the|your)\s+$/i
+const RACE_AFTER_NAMED =
+  /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:itself|race|event|goal event|is|was|will|feeling)\b)/i
+
+// What may follow a bare value that stands alone, as in a target of 163, which, but not 16 weeks.
 const ALONE_AFTER =
-  /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:and|or|but|which|that|this|of|in|on|to|from|for|so|is|was|with|at|as|by|now|ago)\b)/i
+  /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:and|or|but|which|that|this|of|in|on|to|from|for|so|is|was|with|at|as|by)\b)/i
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -305,8 +316,12 @@ const SHARE_PARAMS: ParamsOf<true> = {
 const LOAD = /^\s*(?:training\s+)?load\b/i
 const HOURS = /^\s*(?:h|hrs?|hours?)\b/i
 // Days and Weeks, as in 47 days ago, 14 more days or a 10-week Phase.
-const DAYS = /^\s*(?:more\s+)?-?\s*days?\b/i
+const DAYS = /^\s*-?\s*days?\b/i
+// Days still to come, as in 14 more days, only for a count of days left.
+const MORE_DAYS = /^\s*more\s+days?\b/i
 const WEEKS = /^\s*(?:more\s+)?-?\s*weeks?\b/i
+// A current value, as in Fitness of 27.4 now.
+const NOW = /^\s+now\b/i
 
 // The unit a bare value may be said with, by its key or reason: none, else only these.
 const LOAD_KEYS: ReadonlySet<string> = new Set([
@@ -320,7 +335,9 @@ const UNIT_PARAMS: ParamsOf<readonly RegExp[]> = {
   'trimmed-to-ceiling': { from: [LOAD], to: [LOAD] },
   'strength-trimmed': { limit: [LOAD, HOURS] },
   'too-few-hours': { hours: [HOURS] },
-  'restart-capped': { cap: [LOAD] },
+  'restart-capped': { cap: [LOAD], daysOff: [DAYS] },
+  'a-events-compete': { daysApart: [DAYS] },
+  fitness: { today: [NOW] },
   'recovery-cut-short': { wanted: [WEEKS] },
   'taper-cut-short': { wanted: [WEEKS] },
 }
@@ -402,10 +419,10 @@ interface Quotable {
   readonly quotes: Set<string>
   /** Each bare value a tool returned, as it may be written, with the units it may be said with; with none, it is said bare. */
   readonly values: Map<string, readonly RegExp[]>
-  /** Each day a tool gave, as its weekday, day and month, which a list of days may name. */
-  readonly days: Set<string>
-  /** Each distance in a Goal Event's name, such as 10 km in Club 10 km, which may name the race. */
-  readonly races: Set<string>
+  /** Each day a tool gave, as its weekday, day and month, with the years it falls in. */
+  readonly days: Map<string, Set<number>>
+  /** Each distance in a Goal Event's name, such as 10 km in Club 10 km, which may name the race, with the weekday of the race's day. */
+  readonly races: Map<string, Set<number>>
   /** Each number the athlete wrote, which the answer may say back as they wrote it. */
   readonly said: Set<string>
   /** What the athlete wrote in the Conversation, each message's text. */
@@ -469,13 +486,15 @@ const renderingsOf = (
       of(UNIT_PARAMS) ??
       (/hours$/i.test(key)
         ? [HOURS]
-        : /days/i.test(key)
-          ? [DAYS]
-          : key === 'weeks'
-            ? [WEEKS]
-            : LOAD_KEYS.has(key)
-              ? [LOAD]
-              : []),
+        : key === 'moreDays'
+          ? [MORE_DAYS]
+          : /(?:^d|D)ays$/.test(key)
+            ? [DAYS]
+            : key === 'weeks'
+              ? [WEEKS]
+              : LOAD_KEYS.has(key)
+                ? [LOAD]
+                : []),
   }
 }
 
@@ -491,7 +510,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const readQuotable = (given: string): Quotable => {
   const quotes = new Set<string>()
   const values = new Map<string, readonly RegExp[]>()
-  const races = new Set<string>()
+  const races = new Map<string, Set<number>>()
+  const days = new Map<string, Set<number>>()
   const said = new Set<string>()
   const athlete: string[] = []
   const say = (text: string) => {
@@ -516,12 +536,13 @@ const readQuotable = (given: string): Quotable => {
       if (inside !== undefined) return walk(inside, place)
       if (!/\d/.test(value) || ID.test(value)) return
       quotes.add(normal(value))
-      if (place.key === 'name' && GOAL_EVENT.test(place.parent))
-        for (const [distance] of normal(value).matchAll(DISTANCE))
-          races.add(distance.toLowerCase())
       // An Activity's start, such as Tuesday 1 December at 18:24, may be said as its day and its time apart.
       if (place.parent === 'started' && place.key === 'display')
-        for (const part of value.split(' at ')) quotes.add(normal(part))
+        for (const part of value.split(' at ')) {
+          quotes.add(normal(part))
+          // A time before ten may be said without its leading zero, as 7:00.
+          if (/^0\d:\d\d$/.test(part)) quotes.add(part.slice(1))
+        }
       return
     }
     if (Array.isArray(value)) {
@@ -532,6 +553,36 @@ const readQuotable = (given: string): Quotable => {
     // A measure's numbers are said only as its display.
     const measured = typeof value.display === 'string'
     const code = typeof value.code === 'string' ? value.code : place.code
+    // A day as its date and display, which may be said without its year, but never with another.
+    const shown =
+      typeof value.date === 'string' && DISPLAYED.test(value.date)
+        ? (typeof value.display === 'string' ? value.display : '').match(
+            DAY_DISPLAY
+          )?.groups
+        : undefined
+    if (shown !== undefined) {
+      const key = dayOf(shown)
+      days.set(
+        key,
+        (days.get(key) ?? new Set()).add(Number(String(value.date).slice(0, 4)))
+      )
+      if (shown.year !== undefined)
+        quotes.add(
+          normal(String(value.display)).slice(0, -shown.year.length).trim()
+        )
+    }
+    if (GOAL_EVENT.test(place.key) && typeof value.name === 'string') {
+      const on =
+        isRecord(value.date) && typeof value.date.display === 'string'
+          ? value.date.display.match(DAY_DISPLAY)?.groups?.weekday
+          : undefined
+      for (const [distance] of normal(value.name).matchAll(DISTANCE)) {
+        const key = distance.toLowerCase()
+        const weekdays = races.get(key) ?? new Set<number>()
+        if (on !== undefined) weekdays.add(weekdayOf(on))
+        races.set(key, weekdays)
+      }
+    }
     const [part, whole] =
       place.key === 'params' && code !== undefined
         ? (SHARE_OF[code]?.map((name) => value[name]) ?? [])
@@ -563,14 +614,10 @@ const readQuotable = (given: string): Quotable => {
   const [, shown, year, month, day] = given.match(TODAY) ?? []
   // Today, as the turn's note names it.
   if (shown !== undefined) quotes.add(normal(shown))
-  const days = new Set<string>()
-  for (const quote of [...quotes]) {
-    const groups = quote.match(DAY_DISPLAY)?.groups
-    if (groups === undefined) continue
-    days.add(dayOf(groups))
-    // A day may be said without its year, which the weekday check then holds to the nearest one.
-    if (groups.year !== undefined)
-      quotes.add(quote.slice(0, -groups.year.length).trim())
+  const showing = shown?.match(DAY_DISPLAY)?.groups
+  if (showing !== undefined && year !== undefined) {
+    const key = dayOf(showing)
+    days.set(key, (days.get(key) ?? new Set()).add(Number(year)))
   }
   return {
     quotes,
@@ -618,7 +665,11 @@ const numbersOf = (
     const sentence = text.slice(from, to)
     return GENERAL.test(sentence) && !ABOUT_THEM.test(sentence)
   })
-  return [...text.matchAll(NUMBER)].map(({ 0: written, index }) => {
+  return [...text.matchAll(NUMBER)].map(({ 0: matched, index: at }) => {
+    // A dash right after a word or digit joins a range, as in 2 h 07-2 h 10, and is no minus sign.
+    const ranged = /^[-−]/.test(matched) && /[\w]$/.test(text.slice(0, at))
+    const written = ranged ? matched.slice(1) : matched
+    const index = ranged ? at + 1 : at
     const before = text.slice(Math.max(0, index - 24), index)
     const after = text.slice(
       index + written.length,
@@ -650,13 +701,26 @@ const numbersOf = (
       return as('grounded')
     // The race itself named by the distance in its name; not the athlete's data, so never told to the judge.
     const race = after.match(/^\s?(?:km|k|mi|miles?)\b/i)?.[0]
+    const weekdays =
+      race === undefined
+        ? undefined
+        : races.get(`${written}${race}`.toLowerCase())
+    const possessive = before.match(RACE_ON)?.groups?.weekday
     if (
       race !== undefined &&
-      races.has(`${written}${race}`.toLowerCase()) &&
-      RACE_BEFORE.test(before) &&
-      !TRAINING_AFTER.test(after.slice(race.length))
+      weekdays !== undefined &&
+      (RACE_BEFORE.test(before) ||
+        (possessive !== undefined && weekdays.has(weekdayOf(possessive)))) &&
+      RACE_AFTER_NAMED.test(after.slice(race.length))
     )
       return as('let through')
+    // A day's year must be the year a tool gave the day in.
+    const dated = text
+      .slice(Math.max(0, index - 40), index)
+      .match(DAY_THEN_YEAR)?.groups
+    const known = dated === undefined ? undefined : days.get(dayOf(dated))
+    if (/^(?:19|20)\d\d$/.test(bare) && known !== undefined)
+      return as(known.has(Number(bare)) ? 'let through' : 'unquoted')
     if (/^(?:19|20)\d\d$/.test(bare) && YEAR_BEFORE.test(before))
       return as('let through')
     if (RACE_AFTER.test(after)) return as('let through')
@@ -667,7 +731,7 @@ const numbersOf = (
       Number(bare) <= MOST_COUNTED &&
       !UNIT.test(after)
     )
-      return as('let through')
+      return as(values.has(bare) ? 'grounded' : 'let through')
     return as('unquoted')
   })
 }
@@ -696,7 +760,7 @@ export const groundedNumbers = (
 
 /** The days an answer names whose weekday is not that date's, such as Wednesday 9 December 2026, a Tuesday. */
 export const wrongWeekdays = (answer: string, given: string): string[] => {
-  const { today } = readQuotable(given)
+  const { today, days } = readQuotable(given)
   const from =
     today === undefined ? 0 : Date.UTC(today.year, today.month - 1, today.day)
   const said = [
@@ -714,13 +778,16 @@ export const wrongWeekdays = (answer: string, given: string): string[] => {
         const day = Number(groups.day)
         const month =
           groups.month === undefined ? undefined : monthOf(groups.month)
-        // Without a year, or a month, the date nearest today that has them.
+        // Without a year, the year a tool gave the day in, else, as without a month, the date nearest today that has them.
+        const known = month === undefined ? undefined : days.get(dayOf(groups))
         const years =
           groups.year !== undefined
             ? [Number(groups.year)]
-            : today === undefined
-              ? []
-              : [today.year - 1, today.year, today.year + 1]
+            : known !== undefined
+              ? [...known]
+              : today === undefined
+                ? []
+                : [today.year - 1, today.year, today.year + 1]
         const months =
           month !== undefined
             ? [month]
