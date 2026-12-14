@@ -166,4 +166,50 @@ describe('the Coach, for each Synthetic Athlete', () => {
     expect(bySport).toEqual(expect.arrayContaining(stored))
     expect(bySport).toHaveLength(stored.length)
   })
+
+  it('says which Workouts of a Week an Activity carried out and which TrainWise marked missed', async () => {
+    const ask = async () => {
+      const { answer } = await askCoach(
+        environment,
+        clerk,
+        USERS.novice,
+        calling({ name: 'week', input: { day: inDays(14) } })
+      )
+      return (
+        JSON.parse(answer) as {
+          workouts: {
+            id: string
+            sport: string
+            status: string
+            date: { date: string }
+          }[]
+        }
+      ).workouts
+    }
+    const [carried, skipped] = await ask()
+    if (carried === undefined || skipped === undefined)
+      throw new Error('The Week holds too few Workouts.')
+    const [athlete] = await asOwner(
+      ownerUrl,
+      'select id from athletes.athletes where user_id = $1',
+      [USERS.novice]
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into training.activity_matches (activity_id, athlete_id, status, workout_id, workout_date)
+       values (gen_random_uuid(), $1, 'matched', $2, $3)`,
+      [athlete?.id, carried.id, carried.date.date]
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into training.missed_workouts (workout_id, athlete_id, date, sport)
+       values ($1, $2, $3, $4)`,
+      [skipped.id, athlete?.id, skipped.date.date, skipped.sport]
+    )
+
+    const [first, second, ...rest] = await ask()
+
+    expect([first?.status, second?.status]).toEqual(['done', 'missed'])
+    for (const each of rest) expect(each.status).toBe('planned')
+  })
 })

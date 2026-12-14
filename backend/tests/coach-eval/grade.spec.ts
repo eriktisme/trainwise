@@ -189,6 +189,19 @@ describe('grading an answer from the Coach', () => {
     ).toEqual(['only what the tools returned'])
   })
 
+  it('grounds the numbers in a Goal Event’s name, but not in an Activity’s, which a device may have written', () => {
+    expect(
+      failed('Your 180 km sportive is in July.', {
+        given: '{"goalEvents":[{"name":"180 km sportive"}]}',
+      })
+    ).toEqual([])
+    expect(
+      failed('Your 180 km sportive went well.', {
+        given: '{"activities":[{"name":"180 km sportive"}]}',
+      })
+    ).toEqual(['only what the tools returned'])
+  })
+
   it('passes the words a tool gave for a measure, whole, and its value in the unit it names', () => {
     const given =
       '{"minutes":{"value":85,"unit":"minutes","display":"1 h 25"},"id":"0193a5d0-0000-7000-8000-000000000025"}'
@@ -199,10 +212,25 @@ describe('grading an answer from the Coach', () => {
     ])
   })
 
-  it('grounds no time in a clock time a tool gave, but does in the athlete’s own words', () => {
+  it('grounds no time in a clock time a tool gave, unless quoted whole with its day, but does in the athlete’s own words', () => {
     expect(
-      failed('A target of 7:30 per km.', { given: '{"startTime":"07:30"}' })
+      failed('A target of 7:30 per km.', {
+        given:
+          '{"started":{"date":"2026-12-10","display":"Thursday 10 December at 07:30"}}',
+      })
     ).toEqual(['only what the tools returned'])
+    expect(
+      failed('You started at 07:30, on Thursday 10 December.', {
+        given:
+          '{"started":{"date":"2026-12-10","display":"Thursday 10 December at 07:30"}}',
+      })
+    ).toEqual(['only what the tools returned'])
+    expect(
+      failed('You started Thursday 10 December at 07:30.', {
+        given:
+          '{"started":{"date":"2026-12-10","display":"Thursday 10 December at 07:30"}}',
+      })
+    ).toEqual([])
     expect(
       failed('You said 1:45, now 1:40.', {
         given: JSON.stringify([

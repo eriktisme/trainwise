@@ -26,14 +26,9 @@ describe('the time off an Update carries', () => {
       })
     )
 
-    expect(Object.keys(parsed.interruptions?.[0] ?? {}).toSorted()).toEqual([
-      'easeBack',
-      'endsOn',
-      'id',
-      'restriction',
-      'startsOn',
-      'type',
-    ])
+    expect(new Set(Object.keys(parsed.interruptions?.[0] ?? {}))).toEqual(
+      new Set(['easeBack', 'endsOn', 'id', 'restriction', 'startsOn', 'type'])
+    )
   })
 })
 

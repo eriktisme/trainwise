@@ -87,6 +87,10 @@ export const metres = (value: number): Measure =>
 export const trainingLoad = (value: number): Measure =>
   measure(value, 'Training Load', formatCount(value))
 
+/** A planned Workout's or Week's load, which the app writes rounded and with no thousands comma, such as load 1037. */
+export const plannedLoad = (value: number): Measure =>
+  measure(value, 'Training Load', String(Math.round(value)))
+
 export const heartRate = (value: number): Measure =>
   measure(value, 'beats per minute', formatHeartRate(value))
 
@@ -202,6 +206,39 @@ export const raceRange = (
   likely: plain(formatRaceTime(likelySeconds, clock)),
 })
 
+/** When an Activity started, as one phrase, such as Monday 7 December at 18:28, so its clock time is only ever quoted whole. */
+export const startedShown = (
+  day: string,
+  time: string,
+  today: string
+): ShownDay => {
+  const shown = shownDay(day, today)
+  return { date: shown.date, display: `${shown.display} at ${time}` }
+}
+
+/** A Forecast's weekly history, in a clock of its own from the history's ranges alone, as the app's history table writes it. */
+export const historyShown = (
+  history: readonly {
+    readonly weekOf: string
+    readonly confidence: string
+    readonly onTheDay: ResultRange | null
+  }[],
+  today: string
+) => {
+  const clock = raceClockOf(
+    history.flatMap(({ onTheDay }) =>
+      onTheDay === null
+        ? []
+        : [onTheDay.fastestSeconds, onTheDay.slowestSeconds]
+    )
+  )
+  return history.map(({ weekOf, confidence, onTheDay }) => ({
+    weekOf: shownDay(weekOf, today),
+    confidence,
+    onTheDay: onTheDay === null ? null : raceRange(onTheDay, clock),
+  }))
+}
+
 /** A race time, such as a Target's, as the app shows it. */
 export const raceTime = (value: number, clock: Clock): Measure =>
   measure(value, 'seconds', formatRaceTime(value, clock))
@@ -281,6 +318,16 @@ const step = (each: ShownStep) => ({
   },
 })
 
+// As the app words a rest: whole minutes in minutes, else seconds, and none after the last of a circuit.
+const restOf = (value: number): Measure | null =>
+  value <= 0
+    ? null
+    : measure(
+        value,
+        'seconds',
+        value % 60 === 0 ? `${value / 60} min` : `${value} s`
+      )
+
 const exercise = (each: ShownExercise | string) =>
   typeof each === 'string'
     ? each
@@ -288,10 +335,12 @@ const exercise = (each: ShownExercise | string) =>
         exercise: each.exercise,
         name: each.name,
         sets: each.sets.map(({ reps, seconds: held }) =>
-          held === null ? { reps } : { hold: seconds(held) }
+          held === null
+            ? { reps }
+            : { hold: measure(held, 'seconds', `${held} s`) }
         ),
         eachSide: each.eachSide,
-        rest: seconds(each.restSeconds),
+        rest: restOf(each.restSeconds),
         weight:
           each.weight?.kind === 'kilograms'
             ? { kind: 'kilograms', kilograms: kilograms(each.weight.kilograms) }
@@ -315,7 +364,7 @@ export const workoutShown = (workout: ShownWorkout, today: string) => {
     kind: workout.kind,
     template: workout.template,
     minutes: minutes(workout.minutes),
-    trainingLoad: trainingLoad(workout.trainingLoad),
+    trainingLoad: plannedLoad(workout.trainingLoad),
   }
   if (workout.kind === 'strength')
     return {

@@ -222,17 +222,16 @@ interface Given {
   readonly days: Day[]
   /** A measure a key names, such as 20 minute from best20MinutePower, when it holds a value. */
   readonly named: string[]
-  /** The words a tool gave for a measure, a day or a name, such as 1 h 25 or Tuesday 9 December, which an answer may quote as they are. */
+  /** The words a tool gave for a measure, a day or a Goal Event's name, such as 1 h 25 or Tuesday 9 December, which an answer may quote as they are. */
   readonly quoted: string[]
 }
 
-// Where a tool's answer gives the app's words for a measure, a day or a time of day, or a name such as a Goal Event's.
-const QUOTED_KEYS: ReadonlySet<string> = new Set([
-  'display',
-  'likely',
-  'time',
-  'name',
-])
+// Where a tool's answer gives the app's words for a measure or a day; a clock time grounds no number.
+const QUOTED_KEYS: ReadonlySet<string> = new Set(['display', 'likely'])
+
+// A Goal Event's name, which the athlete chose to name a race by, unlike an Activity's, which a device or another app may have written.
+const quotedName = ({ key, under }: Place) =>
+  key === 'name' && (under === 'goalEvent' || under === 'goalEvents')
 
 // A JSON object or array, such as a tool's answer, or undefined for plain text.
 const parsed = (text: string): unknown => {
@@ -330,7 +329,8 @@ const readGiven = (given: string): Given => {
     if (typeof value === 'string') {
       const inside = parsed(value)
       if (inside !== undefined) return walk(inside, { ...place, tool: true })
-      if (place.tool && QUOTED_KEYS.has(place.key)) found.quoted.push(value)
+      if (place.tool && (QUOTED_KEYS.has(place.key) || quotedName(place)))
+        found.quoted.push(value)
       // Text inside a tool's answer, such as an Activity's name, grounds only its days.
       return place.tool || !['text', 'content', ''].includes(place.key)
         ? daysIn(value)
