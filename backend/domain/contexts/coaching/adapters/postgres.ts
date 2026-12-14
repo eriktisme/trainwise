@@ -52,7 +52,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
   spentSince: (from) =>
     asAthlete(async ({ tx, athleteId }) => {
       const [row] = await tx
-        .select({ spent: sum(turns.costMicros) })
+        .select({ spent: sum(sql`${turns.costMicros} + ${turns.heldMicros}`) })
         .from(turns)
         .where(and(eq(turns.athleteId, athleteId), gte(turns.askedAt, from)))
       return Number(row?.spent ?? 0)
@@ -74,7 +74,14 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
       // An update, not ON CONFLICT DO UPDATE, so another Athlete's turn is simply not seen rather than an error.
       const taken = await tx
         .update(turns)
-        .set({ startedAt: turn.startedAt, answer: '', toolCalls: [] })
+        .set({
+          startedAt: turn.startedAt,
+          answer: '',
+          toolCalls: [],
+          // The request that died never ended its call, so the most it held stays spent.
+          costMicros: sql`${turns.costMicros} + ${turns.heldMicros}`,
+          heldMicros: 0,
+        })
         .where(
           and(
             eq(turns.athleteId, athleteId),
@@ -86,11 +93,21 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
         .returning({ id: turns.id })
       return taken.length === 1
     }),
+  hold: (id, micros) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      await tx
+        .update(turns)
+        .set({ heldMicros: micros })
+        .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
+    }),
   spend: (id, micros) =>
     asAthlete(async ({ tx, athleteId }) => {
       await tx
         .update(turns)
-        .set({ costMicros: sql`${turns.costMicros} + ${micros}` })
+        .set({
+          costMicros: sql`${turns.costMicros} + ${micros}`,
+          heldMicros: 0,
+        })
         .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
     }),
   finish: ({ id, startedAt }, answered) =>

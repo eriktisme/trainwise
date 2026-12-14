@@ -56,6 +56,21 @@ export const costOf = ({ model, usage }: Called): number => {
   )
 }
 
+/**
+ * The most a call may cost, held against the Spend Cap while it runs: what it
+ * sends, `sentChars` characters at 4 a token priced as a prompt cache write,
+ * the dearest way to read them, and `maxTokens` written.
+ */
+export const mostOf = (maxTokens: number, sentChars: number): number =>
+  costOf({
+    model: COACH_MODEL,
+    usage: {
+      input_tokens: 0,
+      output_tokens: maxTokens,
+      cache_creation_input_tokens: Math.ceil(sentChars / CHARS_PER_TOKEN),
+    },
+  })
+
 /** The first moment of the calendar month `now` is in, in UTC, from which spend counts. */
 export const monthStartOf = (now: Date): Date =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))

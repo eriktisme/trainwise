@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0b33edab-8d47-490d-9351-db93ff9dcd3d",
+  "prevIds": [
+    "3fb6a832-12a6-4d27-aa04-c2f8a126b049"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "coaching",
+        "turns",
+        "held_micros"
+      ],
+      "writes": [
+        "s|col|coaching.turns.held_micros",
+        "n|col|coaching.turns.held_micros",
+        "e|col|coaching.turns.held_micros"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "held_micros",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

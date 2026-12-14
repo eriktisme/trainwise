@@ -29,7 +29,8 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    Each block of the answer's text starts a new paragraph.
    The instructions ask the Coach not to say what it will look up before calling a tool, and to put its explanation, the why from the rules and any safety advice after its last tool call.
    Turns kept before #306 keep their answer as it was, notes included.
-5. After each call it records what the call cost, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
+5. From just before each call is sent until it ends, it holds the most the call may cost against the Spend Cap, as [The Spend Cap](#the-spend-cap) describes.
+   After each call it records what the call cost in place of what it held, a call that broke off part-way included, then reads the month's spend again, so messages answered at the same time count, and checks the Spend Cap before the next call.
 6. It keeps the message, the answer, every tool call with what it returned, and the cost.
 
 Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
@@ -103,6 +104,14 @@ Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPE
 A call any other model answered is still billed, so it is counted at the dearest Opus price, $5 in and $25 out per million tokens, and `UnpricedModel` is reported, since the Coach runs on Opus 5.5 alone; the turn keeps its outcome.
 A call that breaks off part-way is billed for what it used, so it counts the input its stream reported at the start, and for the output, since that is reported only at the end, about one token for every 4 characters of text, thinking and tool input it had streamed.
 Thinking whose text is not shown streams nothing to measure, so such a call can still count slightly less than Anthropic bills.
+
+A call whose Worker Cloudflare cancels, as it does about 30 seconds after the phone's connection drops, never ends, so nothing could count it at its end.
+So just before each call is sent, its turn holds the most it may cost, in `held_micros`, and the Spend Cap counts that until the call ends: what it sends, guessed at 4 characters a token and priced as a prompt cache write, the dearest way to read it, plus `MAX_TOKENS` written, which is $0.32.
+The hold is written by middleware the SDK runs before each request, never while a call streams, where the write was seen to hang in the local Worker runtime.
+When the call ends, one write adds what it cost and releases the hold, so the two never count together, and a call the API refused before it started releases it and counts nothing.
+A call cancelled mid-way keeps its hold for good, so it counts more than Anthropic billed, never less unless 4 characters a token undercounts what it read; if the message is sent again and its turn taken over, the hold becomes part of the turn's cost.
+A call running for one message counts for any other sent alongside it, so near the cap a second message no longer passes it on what the first has yet to spend; two that both read the month's spend before either has held a call can still both pass it, by at most one call each.
+It is held here rather than reconciled later from the AI Gateway's logs, which are off so no Conversation is kept outside TrainWise, and a reconciling job would let an Athlete pass the cap until it ran.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
 
 ## On the phone
@@ -123,7 +132,7 @@ None of it reaches the logs or Sentry: a log line carries only counts, settings 
 Each turn the API runs ends with one `coach turn used` log line, so what the Coach costs, and whether the prompt cache holds, shows without reading anyone's Conversation.
 It carries the outcome, the calls to the model, their input, output, cache-read and cache-write tokens, the cost in millionths of a dollar, the highest effort the turn was sent at, and how long it took, and nothing a message, a tool's input or a tool's answer said.
 The line can count less than was spent: a turn whose keeping outlasts its 30 seconds logs before a call that broke off is counted, and a Worker stopped mid-turn logs nothing.
-What `coaching.turns` keeps as each turn's cost is what the Spend Cap counts, and the truth.
+What `coaching.turns` keeps as each turn's cost, with what it still holds for a call that never ended, is what the Spend Cap counts, and the truth.
 Erasing the account deletes every turn, through `coachingEraser`.
 A request may start a turn, take over one whose request died, and set what it answered and spent and its place among the settled turns, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
 
