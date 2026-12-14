@@ -138,30 +138,48 @@ describe('a message to the Coach sent again while it is answered', () => {
     const userId = `user_waiter_${run}`
     const ids = { id: uuidv7(), conversationId: uuidv7() }
     // As a phone that lost its signal sends it again, while the first request still waits on the model.
-    // Far longer than the sends take, so every one lands while it is answered; the test does not wait for it.
-    const text = 'slowly 20000 Why is Tuesday easy?'
-    void askCoach(environment, clerk, userId, text, ids).catch(() => {})
-    while (
-      (
-        await asOwner(ownerUrl, 'select 1 from coaching.turns where id = $1', [
-          ids.id,
-        ])
-      ).length === 0
-    );
-
+    // Longer than the sends take, yet short enough to wait for: Miniflare keeps a request its client left running, so aborting it would not stop its writes.
+    const text = 'slowly 6000 Why is Tuesday easy?'
+    const first = askCoach(environment, clerk, userId, text, ids)
     const endings: string[] = []
-    for (let send = 0; send <= 2 * coach.limit; send++) {
-      const { status, events } = await askCoach(
-        environment,
-        clerk,
-        userId,
-        text,
-        ids
-      )
-      const last = events.at(-1)
-      endings.push(last?.type === 'done' ? last.outcome : String(status))
+    try {
+      while (
+        (
+          await asOwner(
+            ownerUrl,
+            'select 1 from coaching.turns where id = $1',
+            [ids.id]
+          )
+        ).length === 0
+      );
+      for (let send = 0; send <= 2 * coach.limit; send++) {
+        const { status, events } = await askCoach(
+          environment,
+          clerk,
+          userId,
+          text,
+          ids
+        )
+        const last = events.at(-1)
+        endings.push(last?.type === 'done' ? last.outcome : String(status))
+      }
+    } finally {
+      // Settled before the test ends, so it writes nothing while others run.
+      await first.catch(() => {})
     }
 
-    expect(endings).toEqual(endings.map(() => 'answering'))
+    // Once the first request settles, a send replays its answer, which spends the Coach's budget no more than a wait.
+    expect(endings).toEqual(
+      endings.map((ending) =>
+        ending === 'answered' ? 'answered' : 'answering'
+      )
+    )
+    expect(
+      endings.filter((ending) => ending === 'answering').length
+    ).toBeGreaterThan(coach.limit)
+    expect((await first).events.at(-1)).toEqual({
+      type: 'done',
+      outcome: 'answered',
+    })
   })
 })
