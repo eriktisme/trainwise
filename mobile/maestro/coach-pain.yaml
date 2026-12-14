@@ -31,8 +31,9 @@ appId: dev.trainwise.app
     visible:
       id: pain-draft-reported
     timeout: 10000
+# The advice, at once; stopping when earlier pain from another run still rules training out.
 - assertVisible:
-    id: pain-ease
+    id: pain-ease|pain-stop
 # The Proposal easing the coming days arrives with an Update, under the advice, and the first one asks to send Notifications.
 - extendedWaitUntil:
     visible: Would Like to Send You Notifications
