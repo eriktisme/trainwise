@@ -121,5 +121,6 @@ export {
   type ReasonMeaning,
   TRADE_OFF_REASONS,
   WEEK_REASONS,
+  weekReasonsAfterChange,
   WORKOUT_REASONS,
 } from './reasons'
