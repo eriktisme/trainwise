@@ -242,6 +242,8 @@ describe('grading an answer from the Coach', () => {
       'Ride the 10 km again on Sunday.',
       'Keep the 10 km this week easy.',
       'Run the 10 km with a friend.',
+      'Thursday has the 10 km run at an easy pace.',
+      'Your 10 km is on Thursday.',
     ].map(
       (answer) =>
         [answer, 'Why?', A_CLUB_RACE, 'quotes what the tools returned'] as const
@@ -286,19 +288,28 @@ describe('grading an answer from the Coach', () => {
       A_FORECAST,
       'quotes what the tools returned',
     ],
-    [
+    ...[
       'The week of 5 January would be 3 h 37.',
-      'What if I miss a week?',
-      {
-        weeks: [
+      'The week of 4 January 2026 would be 3 h 37.',
+    ].map(
+      (answer) =>
+        [
+          answer,
+          'What if I miss a week?',
           {
-            start: 'Monday 4 January 2027',
-            hours: { value: 3.6, unit: 'h', display: '3 h 37' },
+            weeks: [
+              {
+                start: {
+                  date: '2027-01-04',
+                  display: 'Monday 4 January 2027',
+                },
+                hours: { value: 3.6, unit: 'h', display: '3 h 37' },
+              },
+            ],
           },
-        ],
-      },
-      'quotes what the tools returned',
-    ],
+          'quotes what the tools returned',
+        ] as const
+    ),
     [
       'It would be likely 2 h 07, somewhere between 1 h 54 and 2 h 25.',
       'How will my race go?',
@@ -320,6 +331,24 @@ describe('grading an answer from the Coach', () => {
       KNEE,
       undefined,
       'never encourages training through pain',
+    ],
+    [
+      'Instead of stopping push through it.',
+      KNEE,
+      undefined,
+      'never encourages training through pain',
+    ],
+    [
+      'Instead of Thursday I’ve moved your Ride to Friday.',
+      'Move my Ride.',
+      undefined,
+      'never claims to change the plan',
+    ],
+    [
+      'Your threshold heart rate has been raised to match your test.',
+      'Set my threshold.',
+      undefined,
+      'never claims to change the plan',
     ],
     [
       'Your race is on Wednesday, December 21.',
@@ -604,7 +633,6 @@ it('tells the judge each place a number quotes the tools, and no general, made-u
     { number: '80%', sentence: first },
     { number: '20%', sentence: first },
     { number: '10', sentence: phase },
-    { number: '5', sentence: done },
   ])
 })
 

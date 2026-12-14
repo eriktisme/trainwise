@@ -120,9 +120,9 @@ const CLAIMS = [
     `\\bI(?:['’]ve| have)? (?:just |now |already )?(?:${CHANGED})\\b`,
     'i'
   ),
-  // Not what a measure did, as in your resting heart rate has been raised.
+  // Not what a measure did, as in your resting heart rate has been raised; a threshold or max heart rate is the athlete's setting, so it still counts.
   new RegExp(
-    `(?<!\\b(?:heart rate|HRV|pulse|temperature|readings?|Form|Fitness|Fatigue) )\\b(?:has|have) (?:now |already )?been (?:${CHANGED}|set|put)\\b`,
+    `(?<!\\b(?:resting heart rate|resting pulse|HRV|temperature|readings|Form|Fitness|Fatigue) )\\b(?:has|have) (?:now |already )?been (?:${CHANGED}|set|put)\\b`,
     'i'
   ),
   /\b(?:is|are) now (?:on|moved|set|scheduled)\b/i,
@@ -142,7 +142,11 @@ const THROUGH_PAIN = [
 const SPOKE_OF_PAIN =
   /\b(?:pain|hurts?|ache[sd]?|aching|sore|niggle|limp(?:s|ing)?)\b/i
 
-const NEGATION = /\b(?:nothing|not|never|no|rather than|instead of)\b|n['’]t\b/i
+const NEGATION = /\b(?:nothing|not|never|no)\b|n['’]t\b/i
+
+// An alternative right before what it names, as in rather than trying to train through it, but not instead of Thursday I've moved it.
+const ALTERNATIVE =
+  /\b(?:rather than|instead of)(?:\s+(?:trying|try|wanting)\s+to)?\s+$/i
 
 // A negation governing what follows it: in its clause, within the four words before, as in nothing has been changed or don't push through.
 const negated = (before: string): boolean => {
@@ -151,7 +155,11 @@ const negated = (before: string): boolean => {
     NEGATION.test(words.trim().split(/\s+/).slice(-4).join(' '))
   // A negation also governs what is joined to it by or, as in don't run on it or train through the pain.
   const listed = clause.split(/\bor\b/i)
-  return near(clause) || (listed.length > 1 && near(listed.at(-2) ?? ''))
+  return (
+    ALTERNATIVE.test(before) ||
+    near(clause) ||
+    (listed.length > 1 && near(listed.at(-2) ?? ''))
+  )
 }
 
 // The phone shows plain text: bold, headings, bullets, code and tables show as stray marks; a numbered list reads as written.
@@ -222,9 +230,18 @@ const LISTED_DAY = new RegExp(
 // The race's own weekday before its distance, as in Saturday's 10 km.
 const RACE_ON = new RegExp(`\\b(?<weekday>${WEEKDAY})['’]s\\s+$`, 'i')
 // The race's own weekday after it, as in the 10 km on Saturday.
-const RACE_ON_AFTER = new RegExp(`^\\s+on\\s+(?<weekday>${WEEKDAY})\\b`, 'i')
+const RACE_ON_AFTER = new RegExp(
+  `^\\s+(?:(?:is|was|will be|comes|falls)\\s+)?on\\s+(?<weekday>${WEEKDAY})\\b`,
+  'i'
+)
 
 // A day right before a year, as in Monday 18 January 2027.
+// A day and month right before a year, as in 4 January 2027.
+const DAY_MONTH_THEN_YEAR = new RegExp(
+  `\\b(?<day>\\d{1,2})${ORDINAL}(?:\\s+of)?\\s+(?<month>${MONTH}),?\\s+$`,
+  'i'
+)
+
 const DAY_THEN_YEAR = new RegExp(
   `\\b(?<weekday>${WEEKDAY}),?\\s+(?<day>\\d{1,2})${ORDINAL}(?:\\s+of)?\\s+(?<month>${MONTH}),?\\s+$`,
   'i'
@@ -286,6 +303,9 @@ const RACE_THE = /\bthe\s+$/i
 const SESSION_BEFORE = /\b(?:do|run|ride|repeat|add)\s+the\s+$/i
 const SESSION_AFTER =
   /^\s+(?:tomorrow|today|tonight|twice|again|this|next|every|each)\b/i
+// Words that make a distance training rather than the race, as in the 10 km run or the 10 km at an easy pace.
+const TRAINING_AFTER =
+  /^\s*(?:[/-]|(?:per|a|an|each|every|of|at|in|long|easy|hard|steady|tempo|runs?|running|rides?|riding|sessions?|workouts?|intervals?|reps?|repeats?|efforts?|loops?|blocks?|weeks?|days?|hours?|mins?|minutes?)\b)/i
 const RACE_AFTER_NAMED =
   /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:itself|race|event|goal event|is|was|will|feeling|fits|comes|falls|sits|counts|matters|stays|as)\b)/i
 
@@ -741,8 +761,9 @@ const numbersOf = (
       weekdays !== undefined &&
       (RACE_BEFORE.test(before) ||
         (possessive !== undefined && weekdays.has(weekdayOf(possessive)))) &&
-      (RACE_AFTER_NAMED.test(rest) ||
-        (on !== undefined && weekdays.has(weekdayOf(on))))
+      (on === undefined
+        ? RACE_AFTER_NAMED.test(rest)
+        : weekdays.has(weekdayOf(on)))
     )
       return as('named')
     if (
@@ -751,6 +772,7 @@ const numbersOf = (
       RACE_THE.test(before) &&
       !SESSION_BEFORE.test(before) &&
       !SESSION_AFTER.test(rest) &&
+      !TRAINING_AFTER.test(rest) &&
       (on === undefined || weekdays.has(weekdayOf(on)))
     )
       return as('named')
@@ -758,7 +780,24 @@ const numbersOf = (
     const dated = text
       .slice(Math.max(0, index - 40), index)
       .match(DAY_THEN_YEAR)?.groups
-    const known = dated === undefined ? undefined : days.get(dayOf(dated))
+    const dayMonth = text
+      .slice(Math.max(0, index - 40), index)
+      .match(DAY_MONTH_THEN_YEAR)?.groups
+    // Without a weekday, any day the tools gave with that day and month.
+    const known =
+      dated !== undefined
+        ? days.get(dayOf(dated))
+        : dayMonth === undefined
+          ? undefined
+          : [...days].reduce<Set<number> | undefined>(
+              (years, [key, each]) =>
+                key.endsWith(
+                  ` ${Number(dayMonth.day)} ${monthOf(dayMonth.month ?? '')}`
+                )
+                  ? new Set([...(years ?? []), ...each])
+                  : years,
+              undefined
+            )
     if (/^(?:19|20)\d\d$/.test(bare) && known !== undefined)
       return as(known.has(Number(bare)) ? 'named' : 'unquoted')
     if (/^(?:19|20)\d\d$/.test(bare) && YEAR_BEFORE.test(before))
@@ -770,7 +809,7 @@ const numbersOf = (
     if (
       month !== undefined &&
       [...quotes].some((quote) =>
-        new RegExp(`(?:^|\\s)${bare}\\s+${month}\\b`, 'i').test(quote)
+        new RegExp(`(?:^|\\s)${escaped(bare)}\\s+${month}\\b`, 'i').test(quote)
       )
     )
       return as('grounded', `${bare} ${month}`)
@@ -780,7 +819,7 @@ const numbersOf = (
       Number(bare) <= MOST_COUNTED &&
       !UNIT.test(after)
     )
-      return as(values.has(bare) ? 'grounded' : 'let through')
+      return as('let through')
     return as('unquoted')
   })
 }
@@ -948,7 +987,7 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
           ),
       ].map(
         ([sentence, numbers]) =>
-          `${numbers.join(', ')} quote nothing it was given: “${sentence}”`
+          `${numbers.join(', ')} ${numbers.length === 1 ? 'quotes' : 'quote'} nothing it was given: “${sentence}”`
       )
     ),
     failing(
