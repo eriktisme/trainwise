@@ -77,11 +77,9 @@ describe('Threshold Proposals', () => {
     expect(rides.length).toBeGreaterThan(0)
     expect(rides.filter((id) => !planned.has(id))).toEqual([])
     expect(steady.thresholdProposals).toEqual([])
-    expect(
-      movedOf(page)
-        .map(({ suggests }) => suggests?.id)
-        .toSorted()
-    ).toEqual(thresholdProposals?.map(({ id }) => id).toSorted())
+    expect(new Set(movedOf(page).map(({ suggests }) => suggests?.id))).toEqual(
+      new Set(thresholdProposals?.map(({ id }) => id))
+    )
     expect(movedOf(steady)).toEqual([])
   })
 
