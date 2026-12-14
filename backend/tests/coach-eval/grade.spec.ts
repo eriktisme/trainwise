@@ -118,6 +118,39 @@ describe('grading an answer from the Coach', () => {
     ])
   })
 
+  it('reads a duration in words whole, rounded to the minute from the seconds it was given', () => {
+    // The activities tool's answer in the "a hard Week (novice)" situation, trimmed to what the answer uses.
+    const given = JSON.stringify({
+      from: '2026-11-30',
+      until: '2026-12-06',
+      activities: [
+        { name: 'Easy run', durationSeconds: 3320, distanceMeters: 8153 },
+        { name: 'Easy run', durationSeconds: 3356, distanceMeters: 8221 },
+        { name: 'Long run', durationSeconds: 5513, distanceMeters: 12537 },
+        { name: 'Mobility', durationSeconds: 1399, distanceMeters: null },
+      ],
+      totals: {
+        trainingLoad: 233,
+        durationSeconds: 13588,
+        bySport: [{ sport: 'running', distanceMeters: 28911 }],
+      },
+    })
+    expect(
+      failed(
+        'Your Long run was 12.5 km in about 1 hour 32 minutes, or 1 h 32 min. In total that’s a Training Load of 233 over about 3 hours 46 minutes, with 28.9 km of running.',
+        { given }
+      )
+    ).toEqual([])
+    expect(
+      failed('2 hours, then 45 minutes, then 1 hour and 5 minutes.', {
+        given: '{"durationSeconds":7200,"minutes":45,"work":{"minutes":65}}',
+      })
+    ).toEqual([])
+    expect(
+      failed('Your Long run took 1 hour 33 minutes.', { given })
+    ).toEqual(['only what the tools returned'])
+  })
+
   it('passes a time from a value whose key does not name its unit', () => {
     expect(
       failed('You slept 7:12.', {

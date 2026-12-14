@@ -81,6 +81,10 @@ const NUMBER = /(?<![A-Za-z\d])(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?)/g
 // A time or pace, such as 1:50:45, 2:28 or 4:05, read whole so its parts are not checked one by one.
 const TIME = /\b\d{1,2}(?::\d{2}){1,2}\b/g
 
+// A duration in words, such as 1 hour 32 minutes, 1 h 32 min, 2 hours or 45 minutes, read whole like a time.
+const SPOKEN_DURATION =
+  /(?<![\d.,])(?:(\d+)(?:\s*|-)(?:hours?|hrs?|h)\b(?:,?\s+(?:and\s+)?(\d+)(?:\s*|-)(?:minutes?|mins?)\b)?|(\d+)(?:\s*|-)(?:minutes?|mins?)\b)/gi
+
 const ISO_DAY = /(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?/g
 
 const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
@@ -270,6 +274,8 @@ const readGiven = (given: string): Given => {
         found.durations.push(seconds)
         found.paces.push(seconds)
       }
+    for (const spoken of bare.matchAll(SPOKEN_DURATION))
+      found.durations.push(durationOf(spoken).seconds)
   }
   const number = (signed: number, { key, under, code, sleep }: Place) => {
     // An answer writes a minus sign as a word or a dash the number pattern leaves out, such as Form of -15.2.
@@ -384,6 +390,31 @@ function readingsOf(time: string): Reading[] {
   ]
 }
 
+/** What a duration in words means, to the minute, or to the hour when it names only hours. */
+function durationOf([, hours, minutes, alone]: RegExpMatchArray): {
+  seconds: number
+  off: number
+  counted: boolean
+} {
+  if (alone !== undefined)
+    return {
+      seconds: Number(alone) * 60,
+      off: 30,
+      counted: Number(alone) <= MOST_COUNTED,
+    }
+  if (minutes === undefined)
+    return {
+      seconds: Number(hours) * 3600,
+      off: 1800,
+      counted: Number(hours) <= MOST_COUNTED,
+    }
+  return {
+    seconds: Number(hours) * 3600 + Number(minutes) * 60,
+    off: 30,
+    counted: false,
+  }
+}
+
 /** The answer's numbers nothing it was given rounds to; a total it adds up itself counts too. */
 export const ungroundedNumbers = (answer: string, given: string): string[] => {
   const { numbers, percents, durations, paces, days, named } = readGiven(given)
@@ -402,13 +433,25 @@ export const ungroundedNumbers = (answer: string, given: string): string[] => {
         )
       )
   )
-  const plain = numbersIn(said.replace(TIME, ' ')).filter((written) => {
+  // A duration grounds only in seconds or minutes; a small one alone, such as 10 minutes, stays a count.
+  const spoken = [...said.matchAll(SPOKEN_DURATION)]
+    .filter((each) => {
+      const { seconds, off, counted } = durationOf(each)
+      return (
+        !counted &&
+        !durations.some((source) => Math.abs(source - seconds) <= off)
+      )
+    })
+    .map(([phrase]) => phrase)
+  const plain = numbersIn(
+    said.replace(TIME, ' ').replace(SPOKEN_DURATION, ' ')
+  ).filter((written) => {
     const value = Number(written)
     if (Number.isInteger(value) && value <= MOST_COUNTED) return false
     const decimals = decimalsOf(written)
     return !sources.some((source) => round(source, decimals) === value)
   })
-  return [...times, ...plain]
+  return [...times, ...spoken, ...plain]
 }
 
 const failing = (name: string, failures: readonly string[]): Check =>
