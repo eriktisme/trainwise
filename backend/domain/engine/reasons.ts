@@ -8,6 +8,7 @@ import type {
   WorkoutReasonCode,
 } from './plan'
 import type { ReadinessCode } from './readiness'
+import type { ScenarioRefusal } from './scenario'
 
 /*
  * What every code the Training Engine gives means, with the params it
@@ -581,3 +582,43 @@ export const BREAK_REASONS = {
     says: 'A strength session that needs a gym the Athlete does not have',
   },
 } as const satisfies Record<ViolationCode, ReasonMeaning>
+
+/** What each reason a what-if cannot be explored means, as explore_scenario answers it. */
+export const SCENARIO_REFUSALS = {
+  'too-few-hours': {
+    params: ['hours'],
+    says: 'The change would leave the Athlete only `hours` a Week, fewer than any plan can be made from',
+  },
+  'sport-not-trained': {
+    params: ['sport'],
+    says: 'Fewer hours of a Sport the plan does not train',
+  },
+  'week-not-ahead': {
+    params: ['weekOf'],
+    says: 'The Week to miss must be a whole Week still to come, from its Monday, and `weekOf` is not',
+  },
+  'week-outside-plan': {
+    params: ['weekOf'],
+    says: 'The Week of `weekOf` is not in the Season Plan',
+  },
+  'week-off-already': {
+    params: ['weekOf', 'interruption'],
+    says: 'The Week of `weekOf` is already all time off, `interruption`',
+  },
+  'goal-event-not-found': {
+    params: ['goalEvent'],
+    says: 'No Goal Event of the Athlete’s has this ID',
+  },
+  'goal-event-passed': {
+    params: ['goalEvent'],
+    says: 'The Goal Event has passed',
+  },
+  'same-priority': {
+    params: ['goalEvent', 'priority'],
+    says: 'The Goal Event already has this Priority',
+  },
+  'goal-event-during-interruption': {
+    params: ['goalEvent', 'interruption'],
+    says: 'The Goal Event falls in time off, `interruption`, which no Priority trains through',
+  },
+} as const satisfies Record<ScenarioRefusal['code'], ReasonMeaning>

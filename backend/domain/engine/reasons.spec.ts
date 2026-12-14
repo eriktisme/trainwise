@@ -13,6 +13,7 @@ import { optionsFor } from './options'
 import type { PlanInput } from './index'
 import type { Workout } from './plan'
 import { planSeason } from './plan-season'
+import { planScenario, type ScenarioChange } from './scenario'
 import {
   BREAK_REASONS,
   FORECAST_REASONS,
@@ -20,6 +21,7 @@ import {
   PROPOSAL_REASONS,
   READINESS_REASONS,
   type ReasonMeaning,
+  SCENARIO_REFUSALS,
   TRADE_OFF_REASONS,
   WEEK_REASONS,
   WORKOUT_REASONS,
@@ -166,4 +168,37 @@ describe('what each reason means', () => {
       ])
     ).toEqual([])
   })
+
+  it.each(SEASONS)(
+    'describes why each what-if of the %s season that cannot be explored was refused',
+    (_, input) => {
+      const plan = planSeason(input)
+      const [event] = input.goalEvents
+      const refusing: ScenarioChange[] = [
+        { kind: 'sport-hours', sport: 'running', hours: -1000 },
+        { kind: 'sport-hours', sport: 'cycling', hours: -1 },
+        { kind: 'miss-week', weekOf: plan.startsOn },
+        { kind: 'miss-week', weekOf: '2040-01-02' },
+        { kind: 'goal-event-priority', goalEventId: 'none', priority: 'A' },
+        ...(event === undefined
+          ? []
+          : [
+              {
+                kind: 'goal-event-priority' as const,
+                goalEventId: event.id,
+                priority: event.priority,
+              },
+            ]),
+      ]
+      const refusals = refusing.flatMap((change) => {
+        const planned = planScenario(input, change, plan, input.startsOn)
+        return 'refused' in planned ? [planned.refused] : []
+      })
+
+      expect(refusals.length).toBeGreaterThan(0)
+      expect(
+        unique(undescribed('what-if', SCENARIO_REFUSALS, refusals))
+      ).toEqual([])
+    }
+  )
 })

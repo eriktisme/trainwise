@@ -595,7 +595,7 @@ They are structured so that Stage 2 can word them for the Athlete and translate 
 
 What every code means, with the params it carries, is written down once in [`reasons.ts`](reasons.ts): a Workout's, a Week's, a Phase's, a trade-off's, a Proposal's, Readiness's, a Forecast's, and each rule a Workout Option breaks.
 The Coach's instructions read them from there, and each table is typed by its codes, so a code without a meaning does not compile.
-`reasons.spec.ts` checks that every reason the golden scenarios give is described in the table of the place it sits, with every param it carries: the plans', their Workout Options' and the rules those break, their Missed Workouts' and easier days', the Pain Reports', each day's Readiness and each Forecast's.
+`reasons.spec.ts` checks that every reason the golden scenarios give is described in the table of the place it sits, with every param it carries: the plans', their Workout Options' and the rules those break, their Missed Workouts' and easier days', the Pain Reports', each day's Readiness, each Forecast's, and why a what-if was refused.
 
 ### Why each Workout
 
