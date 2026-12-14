@@ -375,7 +375,7 @@ It changes nothing it is given.
   The second is placed as the first is, on a hard day with room for two or an easy day away from the days that matter, with a day between it and the first; a week with no such day, or that trims it to its limits, keeps one.
 - **Less volume overall** (`less-volume`): each Week aims for that share of its usual target and of the Athlete's hours, while the training level each later Week grows from stays the usual one, so the cut never compounds.
 
-The last three need what no input of the Athlete says, so `planSeason` takes them as an optional `WhatIf`, which a Version never holds; without one it plans exactly as before, so every stored Version's input still gives the same plan.
+Moving a Sport's share, a second strength session and less volume need what no input of the Athlete says, so `planSeason` takes them as an optional `WhatIf`, which a Version never holds; without one it plans exactly as before, so every stored Version's input still gives the same plan.
 The decisions it makes with one arrived in engine 1.20.0.
 `golden/what-ifs.ts` explores every what-if for each Synthetic Athlete on the first day of their season into `golden/plans/what-ifs.txt`: only the Weeks it changes, before and after, with the Scenario's reasons and new trade-offs, or why it is refused, and the fingerprint covers it like a plan.
 

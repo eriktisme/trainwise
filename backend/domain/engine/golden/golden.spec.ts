@@ -26,7 +26,7 @@ const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
   'goal-event',
 ])
 
-// What each Pain Report limits, each what-if a Scenario plans, the Proposal that eases it, each likely Threshold, how each Missed Workout is answered, each forecast, each day's Readiness and each Check-in asked are decisions too.
+// What each Pain Report limits, the Proposal that eases it, each what-if a Scenario plans, each likely Threshold, how each Missed Workout is answered, each forecast, each day's Readiness and each Check-in asked are decisions too.
 const rendered = [
   ...Object.entries(SCENARIOS).map(
     ([key, scenario]) => [key, renderPlan(planSeason(scenario))] as const
