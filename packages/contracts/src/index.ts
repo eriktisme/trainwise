@@ -7,6 +7,7 @@ export {
   Sport,
 } from './activities'
 export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
+export { Insight, InsightSuggestion, MOST_INSIGHTS } from './insights'
 export {
   CheckIn,
   CheckInAnswer,

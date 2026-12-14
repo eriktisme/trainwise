@@ -42,6 +42,8 @@ import {
   askCoach,
   claudeClient,
   coachTurnsSettledAfter,
+  insightsOf,
+  noticeInsights,
   SpendNearCap,
   ToolFailed,
 } from '@/domain/contexts/coaching'
@@ -111,6 +113,7 @@ import { proposalsForPhone, seasonPlansForPhone } from './season-plans'
 import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
 import { forecastsForPhone } from './forecasts'
+import { insightsForPhone } from './insights'
 import { raceWeeksForPhone } from './race-weeks'
 import { scenarioForPhone } from './scenarios'
 import { workoutOptionsForPhone } from './workout-options'
@@ -442,6 +445,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     raceWeeks,
     forecasts,
     thresholdProposals,
+    insights,
     readiness,
     coachTurns,
     athleteId,
@@ -498,6 +502,23 @@ v1.get('/updates', updatesBudget, async (c) => {
       : null
     // Before the Proposals are read, so an easier day offered or withdrawn now goes in this Update.
     if (ready !== null) await offerEasierDay(scope, ready.stored.readiness)
+    const waiting = await proposalsOf(scope)
+    // Only the last page, as for Race Weeks, so an Import's quick Updates stay small.
+    const forecastsNow = last ? await forecastsOf(scope) : null
+    // Evidence still arrives while an Import runs, so only the last page carries them.
+    const likelyThresholds = page.hasMore
+      ? null
+      : await thresholdProposalsOf(scope, {
+          thresholds: held,
+          currentPlan: plans.current?.plan ?? null,
+        })
+    // After the easier day, so an Insight can point at it, and from what this Update read.
+    if (last)
+      await noticeInsights(scope, {
+        forecasts: forecastsNow ?? [],
+        proposals: waiting.map(({ proposal }) => proposal),
+        thresholdProposals: likelyThresholds ?? [],
+      })
     return {
       readiness: ready,
       timeZone: keptZone,
@@ -518,19 +539,13 @@ v1.get('/updates', updatesBudget, async (c) => {
         plans.current === null
           ? []
           : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
-      proposals: await proposalsOf(scope),
+      proposals: waiting,
       painReports: await recentPainReportsOf(scope),
       workoutOptions: worked?.workoutOptions ?? null,
       raceWeeks: worked?.raceWeeks ?? null,
-      // Only the last page, as for Race Weeks, so an Import's quick Updates stay small.
-      forecasts: last ? await forecastsOf(scope) : null,
-      // Evidence still arrives while an Import runs, so only the last page carries them.
-      thresholdProposals: page.hasMore
-        ? null
-        : await thresholdProposalsOf(scope, {
-            thresholds: held,
-            currentPlan: plans.current?.plan ?? null,
-          }),
+      forecasts: forecastsNow,
+      thresholdProposals: likelyThresholds,
+      insights: last ? await insightsOf(scope) : null,
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -621,6 +636,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       ...(forecasts === null
         ? {}
         : { forecasts: forecastsForPhone(forecasts) }),
+      ...(insights === null ? {} : { insights: insightsForPhone(insights) }),
       ...(thresholdProposals === null
         ? {}
         : {

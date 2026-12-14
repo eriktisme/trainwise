@@ -1,17 +1,24 @@
 import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta'
 import type { CoachOutcome } from '@repo/contracts'
+import { sql } from 'drizzle-orm'
 import {
   bigint,
+  check,
+  date,
   index,
   integer,
   jsonb,
   pgSchema,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
+import type { InsightKind, InsightReason } from '@/domain/engine'
+
 import type { ToolCall } from '../app/ports'
+import type { Suggestion } from '../domain/insight'
 
 // Grants, policies and FORCE are in the coaching_access migration, which drizzle-kit cannot write.
 export const coachingSchema = pgSchema('coaching')
@@ -64,6 +71,37 @@ export const turns = coachingSchema
       ),
       index('turns_athlete_asked_at').on(table.athleteId, table.askedAt),
       index('turns_athlete_settled').on(table.athleteId, table.settledSeq),
+    ]
+  )
+  .enableRLS()
+
+/** What TrainWise noticed that the Athlete should know, kept from the day it was raised until it passed. */
+export const insights = coachingSchema
+  .table(
+    'insights',
+    {
+      // From the Athlete, its kind, its subject and the day it was raised.
+      id: uuid('id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      kind: text('kind').$type<InsightKind>().notNull(),
+      subject: text('subject').notNull(),
+      reason: jsonb('reason').$type<InsightReason>().notNull(),
+      // A Scenario joins as a kind of its own, so a stored link keeps its shape.
+      suggestsKind: text('suggests_kind').$type<Suggestion['kind']>(),
+      suggestsId: uuid('suggests_id'),
+      raisedOn: date('raised_on', { mode: 'string' }).notNull(),
+      passedOn: date('passed_on', { mode: 'string' }),
+    },
+    (table) => [
+      // One open Insight for each thing noticed, however many Updates raise it at once.
+      uniqueIndex('insights_open')
+        .on(table.athleteId, table.kind, table.subject)
+        .where(sql`${table.passedOn} is null`),
+      index('insights_athlete_passed').on(table.athleteId, table.passedOn),
+      check(
+        'insights_suggests_whole',
+        sql`(${table.suggestsKind} is null) = (${table.suggestsId} is null)`
+      ),
     ]
   )
   .enableRLS()
