@@ -692,8 +692,6 @@ export const forecasts = sqliteTable('forecasts', {
 /** Settings a development build may change, one row; a release build never reads it. */
 export const devSettings = sqliteTable('dev_settings', {
   id: integer('id').primaryKey(),
-  /** Shows the Coach tab before its Stage turns it on. */
-  coachTab: integer('coach_tab', { mode: 'boolean' }).notNull(),
   /** Shows Readiness on Home before its Stage turns it on. */
   readiness: integer('readiness', { mode: 'boolean' }).notNull().default(false),
 })

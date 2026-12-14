@@ -37,6 +37,7 @@ import m0033 from './20261211092130_check-ins/migration.sql';
 import m0034 from './20261211193103_step-bands/migration.sql';
 import m0035 from './20261211202444_apple-health/migration.sql';
 import m0036 from './20261214110010_coach-pain-drafts/migration.sql';
+import m0037 from './20261214170700_coach-tab-on/migration.sql';
 
   export default {
     migrations: {
@@ -76,7 +77,8 @@ import m0036 from './20261214110010_coach-pain-drafts/migration.sql';
 "20261211092130_check-ins": m0033,
 "20261211193103_step-bands": m0034,
 "20261211202444_apple-health": m0035,
-"20261214110010_coach-pain-drafts": m0036
+"20261214110010_coach-pain-drafts": m0036,
+"20261214170700_coach-tab-on": m0037
 }
   }
   
