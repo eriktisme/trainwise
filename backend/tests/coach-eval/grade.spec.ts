@@ -146,9 +146,9 @@ describe('grading an answer from the Coach', () => {
         given: '{"durationSeconds":7200,"minutes":45,"work":{"minutes":65}}',
       })
     ).toEqual([])
-    expect(
-      failed('Your Long run took 1 hour 33 minutes.', { given })
-    ).toEqual(['only what the tools returned'])
+    expect(failed('Your Long run took 1 hour 33 minutes.', { given })).toEqual([
+      'only what the tools returned',
+    ])
   })
 
   it('passes a time from a value whose key does not name its unit', () => {
