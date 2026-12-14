@@ -155,6 +155,16 @@ export {
   ZoneChange,
 } from './thresholds'
 export { FuellingStep, MOST_RACE_WEEKS, Pacing, RaceWeek } from './race-weeks'
+export {
+  ExploreScenario,
+  GoalEventOutlook,
+  ProposeScenario,
+  Scenario,
+  ScenarioChange,
+  ScenarioGoalEvent,
+  ScenarioWeek,
+  WeekTotals,
+} from './scenarios'
 export { FOREGROUND_PARAMETER, TIME_ZONE_HEADER, UpdatePage } from './updates'
 export {
   ChooseWorkoutOption,

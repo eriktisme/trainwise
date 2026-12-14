@@ -11,6 +11,7 @@ import {
   ConnectIntervals,
   ErasedAccount,
   ErasureRefusal,
+  ExploreScenario,
   heldSeasonPlans,
   HevyRefusal,
   type ImportProgress,
@@ -68,6 +69,7 @@ import {
   webhookEventsOf,
 } from '@/domain/contexts/providers'
 import {
+  exploreScenario,
   forecastsOf,
   goalEventsOf,
   lastPageOf,
@@ -110,6 +112,7 @@ import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
 import { forecastsForPhone } from './forecasts'
 import { raceWeeksForPhone } from './race-weeks'
+import { scenarioForPhone } from './scenarios'
 import { workoutOptionsForPhone } from './workout-options'
 
 const SERVICE = 'api'
@@ -247,6 +250,9 @@ const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 
 // Each message can call the model several times, so 10 a minute is a chat's pace and caps an app stuck in a loop.
 const coachBudget = withinBudget('COACH_LIMIT')
+
+// Each what-if plans the season twice and forecasts every Goal Event, so 20 a minute is a person trying them, and caps an app stuck in a loop.
+const scenariosBudget = withinBudget('SCENARIOS_LIMIT')
 
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
 const nudgeRelay = <E extends { Bindings: ApiEnv }>(c: Context<E>): void => {
@@ -688,6 +694,20 @@ v1.post('/commands', commandsBudget, async (c) => {
     })
   )
   return c.json(CommandAnswers.parse({ answers }))
+})
+
+/*
+ * Explores a what-if on a copy of the signed-in Athlete's Season Plan and
+ * compares it with the plan as it is. It only reads, so the Season Plan and
+ * the watch stay as they were; `proposeScenario` makes one a Proposal.
+ */
+v1.post('/scenarios', scenariosBudget, async (c) => {
+  const body = ExploreScenario.safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'invalid scenario' }, 400)
+  const explored = await asSignedInAthlete(c, (athlete) =>
+    exploreScenario(athlete, body.data.change)
+  )
+  return c.json(scenarioForPhone(explored))
 })
 
 const reportCoachFault = (error: unknown, pattern: string) => {
