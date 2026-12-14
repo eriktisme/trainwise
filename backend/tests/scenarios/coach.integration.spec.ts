@@ -191,7 +191,8 @@ describe('the Coach', () => {
   it('drafts one Proposal for each change, however often the Coach proposes it in a turn', async () => {
     await withSeasonPlan('user_coach_twice')
     const [option, other] = await offeredOptions('user_coach_twice')
-    if (other === undefined) throw new Error('Two Workout Options are needed.')
+    if (option === undefined || other === undefined)
+      throw new Error('Two Workout Options are needed.')
     const proposing = { name: 'propose_workout_option', input: option }
     const proposingOther = { name: 'propose_workout_option', input: other }
 
