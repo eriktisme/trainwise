@@ -20,6 +20,36 @@ import { fillWeek, hardDaysOf, type WeekRequest, withStrength } from './week'
 const weekdayOf = (date: string) => weekdayIndex(dayNumber(date))
 
 describe('filling a Week', () => {
+  it('keeps strength off a Sunday before a Monday that may be hard, unless the Week has no other day for it', () => {
+    const plan = planSeason(
+      input({
+        availability: {
+          hoursPerWeek: 6,
+          preferredDays: (['monday', 'saturday', 'sunday'] as const).map(
+            (day) => ({ day, times: ['morning' as const] })
+          ),
+          doubleDays: ['sunday'],
+          gymAccess: true,
+        },
+        goalEvents: [
+          goalEvent({
+            date: '2027-02-28',
+            sport: 'cycling',
+            distanceMeters: 100_000,
+          }),
+        ],
+        recentActivities: history(300),
+      })
+    )
+    // Saturday holds the long ride, so Monday is the only other day strength could take.
+    for (const { startsOn, workouts } of weeksOf(plan)) {
+      const on = (weekday: number, kind: string) =>
+        workouts.some((w) => weekdayOf(w.date) === weekday && w.kind === kind)
+      if (on(6, 'strength'))
+        expect(on(0, 'hard'), `${startsOn} Sunday strength`).toBe(true)
+    }
+  })
+
   it('gives riding or running the only time a Week has, where strength would otherwise stand alone, and counts a race as that time', () => {
     const monday = dayNumber('2027-05-17')
     const request = (sunday: 'race' | 'rest'): WeekRequest => {
@@ -55,6 +85,7 @@ describe('filling a Week', () => {
         mostMinutes: 60,
         keyDayBefore: false,
         strengthDayBefore: false,
+        hardAfter: false,
         eventDay: null,
         bRace: null,
         thresholds: THRESHOLDS,
@@ -106,6 +137,7 @@ describe('filling a Week', () => {
       mostMinutes: 480,
       keyDayBefore: false,
       strengthDayBefore: false,
+      hardAfter: false,
       eventDay: null,
       bRace: null,
       thresholds: [],
@@ -298,6 +330,7 @@ describe('filling a Week', () => {
       mostMinutes: availability.hoursPerWeek * 60,
       keyDayBefore: false,
       strengthDayBefore: false,
+      hardAfter: false,
       eventDay: null,
       bRace: null,
       thresholds: THRESHOLDS,
@@ -361,6 +394,7 @@ describe('filling a Week', () => {
       mostMinutes: 270,
       keyDayBefore: false,
       strengthDayBefore: false,
+      hardAfter: false,
       eventDay: null,
       bRace: null,
       thresholds: THRESHOLDS,
@@ -470,6 +504,7 @@ describe('filling a Week', () => {
         mostMinutes: 600,
         keyDayBefore: false,
         strengthDayBefore: false,
+        hardAfter: false,
         eventDay: null,
         bRace: null,
         thresholds: THRESHOLDS,

@@ -57,6 +57,8 @@ export interface WeekRequest {
   readonly keyDayBefore: boolean
   /** Whether the day before this Monday held strength, so no hard session comes on the Monday. */
   readonly strengthDayBefore: boolean
+  /** Whether the next Monday may hold a hard session, so strength keeps off this Sunday where another day takes it. */
+  readonly hardAfter: boolean
   /** In the Week of its Anchor's Goal Event, that day of the Week: the opener comes before it. */
   readonly eventDay: number | null
   /** A B race in this Week, which is its long effort: no long session comes before it. */
@@ -652,7 +654,7 @@ const fillWithout = (
         ...hardNow,
         ...days.flatMap((rule, i) => (rule.events.length > 0 ? [i] : [])),
       ]
-      // The calendar keeps strength off the day before a race in the next Week too, and the next Week's hard session keeps off a Monday after strength.
+      // The calendar keeps strength off the day before a race in the next Week too; before a Monday that may be hard, Sunday is the last easy day strength takes, as hard sessions come first.
       const keyDays = new Set([...hardOrEventDays, ...longDays.keys()])
       const easyDayWhere = (dayAfterAllowed: (i: number) => boolean) =>
         days
@@ -666,11 +668,16 @@ const fillWithout = (
               dayAfterAllowed(i + 1)
           )
           .toSorted((a, b) => b.rule.slots - a.rule.slots || a.i - b.i)[0]?.i
-      const easyDay = easyDayWhere((next) => !keyDays.has(next))
+      const notBeforeHard = (next: number) => !(request.hardAfter && next === 7)
+      const easyDay =
+        easyDayWhere((next) => !keyDays.has(next) && notBeforeHard(next)) ??
+        easyDayWhere((next) => !keyDays.has(next))
       // Rønnestad and Mujika protect the hard sessions; keeping off the day before a long one is only our caution, so it gives way before strength does.
       const beforeLong =
         fallback && hardDouble === undefined && easyDay === undefined
-          ? easyDayWhere((next) => !hardOrEventDays.includes(next))
+          ? (easyDayWhere(
+              (next) => !hardOrEventDays.includes(next) && notBeforeHard(next)
+            ) ?? easyDayWhere((next) => !hardOrEventDays.includes(next)))
           : undefined
       const day = hardDouble ?? easyDay ?? beforeLong
       if (day === undefined) {

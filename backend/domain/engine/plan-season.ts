@@ -418,6 +418,9 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       ),
       keyDayBefore,
       strengthDayBefore,
+      hardAfter: (({ hard, slots, off }) => hard && slots > 0 && !off)(
+        dayRule(calendar, frame.monday + 7)
+      ),
       eventDay:
         kind === 'event' && frame.anchor !== null
           ? dayNumber(frame.anchor.date) - frame.monday
