@@ -44,7 +44,7 @@ const HISTORY_WEEKS = 12
 const todayAt = async (athlete: AthleteScope, now: Date) =>
   todayFor(now, (await timeZoneOf(athlete)) ?? null)
 
-// An Activity's day as Matches, Readiness and Forecasts count it: in UTC for an Athlete with no zone.
+// Where the Provider gave no day, an Activity's day in the Athlete's zone, or in UTC without one.
 const activityZoneOf = async (athlete: AthleteScope) =>
   (await timeZoneOf(athlete)) ?? 'UTC'
 
@@ -259,7 +259,7 @@ export const coachTools = (
       json(
         await asAthlete(async (athlete) => {
           const zone = await activityZoneOf(athlete)
-          // A day either side, then each kept by the day it started where the Athlete is.
+          // A day either side, then each kept by its day as Matches count it: the Provider's own, else where the Athlete is.
           const activities = (
             await activitiesWithMatchesBetween(
               athlete,
@@ -267,12 +267,17 @@ export const coachTools = (
               new Date(`${addDays(until, 2)}T00:00:00Z`)
             )
           )
-            .filter(({ startedAt }) => {
-              const day = dayIn(startedAt, zone)
+            .filter(({ startedAt, startedOn }) => {
+              const day = startedOn ?? dayIn(startedAt, zone)
               return from <= day && day <= until
             })
             .map(
-              ({ athleteId: _athlete, paceByHeartRate: _pace, ...each }) => each
+              ({
+                athleteId: _athlete,
+                paceByHeartRate: _pace,
+                startedOn: _day,
+                ...each
+              }) => each
             )
           return { from, until, activities, totals: totalsOf(activities) }
         })

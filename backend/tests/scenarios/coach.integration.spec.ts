@@ -233,6 +233,19 @@ describe('the Coach', () => {
           averagePower: null,
           trainingLoad: 40,
         },
+        // Started the same evening where the Provider says, though already the next day in UTC.
+        {
+          id: uuidv7(),
+          sport: 'running',
+          name: 'Late run',
+          startedAt: new Date(`${inDays(10)}T02:00:00Z`),
+          startedOn: inDays(9),
+          durationSeconds: 1800,
+          distanceMeters: 5000,
+          averageHeartRate: null,
+          averagePower: null,
+          trainingLoad: 40,
+        },
       ])
     )
     const sent: string[] = []
@@ -275,6 +288,9 @@ describe('the Coach', () => {
       .map((line) => JSON.parse(line) as Record<string, unknown>)
     expect(sent[0]).toContain(`Today is ${inDays(10)}.`)
     expect([week?.today, condition?.today]).toEqual([inDays(10), inDays(10)])
-    expect(activities?.activities).toMatchObject([{ name: 'Evening run' }])
+    expect(activities?.activities).toMatchObject([
+      { name: 'Evening run' },
+      { name: 'Late run' },
+    ])
   })
 })

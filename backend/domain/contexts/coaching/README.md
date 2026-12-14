@@ -23,7 +23,8 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
 
 Each database read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete, so nothing is held while the model thinks.
 The turn's note and every tool count today from one moment, the turn's start, in the Athlete's time zone, or for one whose phone never sent a zone, furthest east, as the plan counts it, so one turn never holds two todays.
-An Activity's day is counted as Matches, Readiness and Forecasts count it: in the Athlete's time zone, or in UTC without one.
+`activities` keeps each Activity on its day as Matches count it: the day the Provider said it started on, or else its start in the Athlete's time zone, or in UTC without one.
+`condition` counts each Activity's Training Load on its start's day in the Athlete's time zone, or in UTC without one, as Readiness counts Form, so the two agree.
 
 ## The model
 
@@ -53,7 +54,7 @@ A fault in a tool is logged with the tool's name and reported as `ToolFailed`, w
 | `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts and every recorded reason.                                                                                                                                                |
 | `workout`                | One Workout in full, with its reasons.                                                                                                                                                                                                                     |
 | `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match, and their totals, so the Coach never adds them up itself; a longer range is refused, not cut.                                           |
-| `condition`              | Fitness, Fatigue and Form at the end of today, each Activity counted on its day as above, as the app works them out, and today's Readiness with each part.                                                                                                 |
+| `condition`              | Fitness, Fatigue and Form at the end of today, each Activity counted on its day as Readiness counts it, as the app works them out, and today's Readiness with each part.                                                                                   |
 | `forecast`               | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.                                                                                                                                               |
 | `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                                                                                                                                                        |
 | `workout_options`        | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.                                                                                                                                             |
