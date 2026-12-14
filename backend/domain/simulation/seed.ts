@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from 'uuid'
 import {
   addSyntheticAthlete,
   availabilityOf,
+  keepTimeZone,
   mirrorThresholds,
   setAvailability,
 } from '@/domain/contexts/athletes'
@@ -242,6 +243,9 @@ export const seedSyntheticAthletes = async (
       // So the local app has this morning's wellness on every later start.
       if (added.outcome === 'already synthetic')
         await extendWellness(added.bound, athlete, userId, options)
+      // As a phone sends it, so today is counted where their season was lived, not furthest east.
+      if (added.outcome !== 'real athlete')
+        await keepTimeZone(added.bound, athlete.timeZone)
       return added.outcome === 'real athlete'
         ? { outcome: added.outcome }
         : { outcome: added.outcome, athleteId: added.bound.athleteId }

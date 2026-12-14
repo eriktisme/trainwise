@@ -4,6 +4,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { setAvailability, signIn } from '@/domain/contexts/athletes'
+import { coachTools } from '@/domain/contexts/coaching/adapters/tools'
 import {
   addGoalEvent,
   approveSeasonPlan,
@@ -14,7 +15,7 @@ import { localClerk } from '@/tests/clerk'
 import { askCoach, calling } from '@/tests/coach'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
-import { AVAILABILITY, halfMarathon, today } from '@/tests/season-plans'
+import { AVAILABILITY, halfMarathon, inDays, today } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -197,5 +198,30 @@ describe('the Coach', () => {
     ])
     expect(before.coachTurns).toBeUndefined()
     expect(next.coachTurns).toEqual([])
+  })
+
+  it('counts one today in every tool for an Athlete whose phone never sent a time zone', async () => {
+    await withSeasonPlan('user_coach_no_zone')
+    // Noon in UTC, when the furthest-east day the plan counts in is already tomorrow.
+    const now = new Date(`${today()}T12:00:00Z`)
+    const tools = coachTools(
+      (work) =>
+        worker.asUser('user_coach_no_zone', async (user) =>
+          work(await signIn(user))
+        ),
+      () => {},
+      now
+    )
+    const todayOf = async (name: string) => {
+      const tool = tools.find((each) => each.name === name)
+      const answer = await tool?.run(tool.parse({}))
+      if (typeof answer !== 'string') throw new Error(`No ${name} answer.`)
+      return (JSON.parse(answer) as { today?: string }).today
+    }
+
+    expect([await todayOf('week'), await todayOf('condition')]).toEqual([
+      inDays(1),
+      inDays(1),
+    ])
   })
 })

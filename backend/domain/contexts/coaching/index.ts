@@ -16,7 +16,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import { CONDITION_DAYS, MISSED_DAYS, READINESS_DAYS } from '@/domain/engine'
 import { errorIdentity, log } from '@/domain/platform/log'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import { askCoach as ask } from './app/ask-coach'
 import { noticeInsightsToday } from './app/insights'
@@ -78,18 +78,22 @@ export const askCoach = (
   services: Pick<CoachPorts, 'claude' | 'nearCap' | 'rejected' | 'failed'>,
   message: AskCoach,
   emit: Emit
-): Promise<CoachEnding> =>
-  ask(
+): Promise<CoachEnding> => {
+  // One moment for the whole turn, so its note and every tool count the same today.
+  const now = new Date()
+  return ask(
     {
       ...services,
       turns: postgresCoachTurns(asAthlete),
-      tools: (drafted) => coachTools(asAthlete, drafted),
-      today: () => asAthlete(todayOf),
-      now: () => new Date(),
+      tools: (drafted) => coachTools(asAthlete, drafted, now),
+      today: () =>
+        asAthlete(async (athlete) => todayFor(now, await timeZoneOf(athlete))),
+      now: () => now,
     },
     message,
     emit
   )
+}
 
 /** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, and every Insight. */
 export const coachingEraser = eraserOf(turns, insights)

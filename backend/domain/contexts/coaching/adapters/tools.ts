@@ -17,7 +17,6 @@ import {
   proposalsOf,
   proposeScenario,
   reportPain,
-  todayOf,
   workoutIdOf,
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
@@ -31,19 +30,19 @@ import {
 } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { Forecast, Workout } from '@/domain/engine'
-import { dayIn, todayFor } from '@/domain/platform/time-zone'
+import { dayIn, FURTHEST_EAST, todayFor } from '@/domain/platform/time-zone'
 
 import { conditionAt } from '../domain/condition'
 import type { AsAthlete } from './postgres'
 
 const DAY_MS = 86_400_000
 
-// As todayOf counts: UTC for an Athlete whose phone never sent a zone.
 // Enough to say how a Forecast moved through a block of training, and no more of the context.
 const HISTORY_WEEKS = 12
 
+// As the plan counts today, so every tool and the turn's note agree on it.
 const zoneOf = async (athlete: AthleteScope) =>
-  (await timeZoneOf(athlete)) ?? 'UTC'
+  (await timeZoneOf(athlete)) ?? FURTHEST_EAST
 
 const addDays = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
@@ -162,14 +161,16 @@ const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
 /**
  * The Coach's tools, each bound to the one Athlete `asAthlete` acts for, so
  * none takes an Athlete and no text can point one at someone else. Each runs
- * in a short transaction of its own. They read the current Season Plan, the
+ * in a short transaction of its own, and counts today from `now`, the turn's
+ * one moment, so a turn never holds two todays. They read the current Season Plan, the
  * Activities and Proposals, and change the plan only by drafting a Proposal
  * through the same checks as the app's Commands, or by handing pain to the
  * safety rule.
  */
 export const coachTools = (
   asAthlete: AsAthlete,
-  drafted: (proposalId: string) => void
+  drafted: (proposalId: string) => void,
+  now: Date
 ): BetaRunnableTool[] => [
   betaZodTool({
     name: 'week',
@@ -181,7 +182,7 @@ export const coachTools = (
         await asAthlete(async (athlete) => {
           const current = await currentSeasonPlanOf(athlete)
           if (current === null) return { found: 'no approved season plan' }
-          const today = await todayOf(athlete)
+          const today = dayIn(now, await zoneOf(athlete))
           const asked = day ?? today
           const keyed = keyedWorkoutsOf(current.plan)
           const keyedOf = new Map(keyed.map((each) => [each.workout, each]))
@@ -281,9 +282,8 @@ export const coachTools = (
     run: async () =>
       json(
         await asAthlete(async (athlete) => {
-          const now = new Date()
           const kept = (await timeZoneOf(athlete)) ?? null
-          const zone = kept ?? 'UTC'
+          const zone = kept ?? FURTHEST_EAST
           // One read for both, Readiness's window being the longer.
           const window = readinessLoadsWindow(todayFor(now, kept))
           const loads = await trainingLoadsBetween(
@@ -494,7 +494,7 @@ export const coachTools = (
     run: async (report) => {
       const id = uuidv7()
       const eased = await asAthlete((athlete) =>
-        reportPain(athlete, { id, ...report }, { createdAt: new Date() })
+        reportPain(athlete, { id, ...report }, { createdAt: now })
       )
       if (eased.proposal.status === 'drafted') drafted(painProposalIdOf(id))
       return json({
