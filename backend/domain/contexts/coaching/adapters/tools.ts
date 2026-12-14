@@ -463,7 +463,7 @@ export const coachTools = (
   betaZodTool({
     name: 'propose_scenario',
     description:
-      'Drafts a Proposal from a what-if that explore_scenario said can be one, so it waits for the athlete’s approval in the app, and approving it makes the plan the what-if showed. It explores the change again from the plan as it is now, so name the same change.',
+      'Drafts a Proposal from a what-if that explore_scenario said can be one, so it waits for the athlete’s approval in the app, and approving it makes the plan the what-if showed. It changes only Workouts, never a setting such as a Goal Event’s Priority, their Availability or their time off, so never say it does. It explores the change again from the plan as it is now, so name the same change.',
     inputSchema: WhatIf,
     run: async ({ change }) => {
       const proposalId = uuidv7()
