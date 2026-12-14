@@ -191,12 +191,20 @@ describe('Readiness in words', () => {
   it('names today and yesterday in a sentence, and keeps a weekday as it is', () => {
     expect(readinessDay('2026-12-09', TODAY)).toBe('yesterday')
     expect(readinessDay('2026-12-07', TODAY)).toBe('Monday')
-    const at = new Date(2026, 11, 9, 6, 40)
-    expect(workedOutLine(at, '2026-12-09', TODAY)).toBe(
-      'Worked out at 06:40 yesterday'
-    )
-    expect(workedOutLine(at, '2026-12-07', TODAY)).toBe(
-      'Worked out at 06:40 on Monday'
+  })
+
+  it('says when Readiness was worked out in words that fit the hour and the day', () => {
+    const line = (day: number, hours: number, minutes = 0) =>
+      workedOutLine(new Date(2026, 11, day, hours, minutes), TODAY)
+    expect(line(10, 20, 17)).toBe('Worked out at 20:17 this evening')
+    expect(line(10, 6, 40)).toBe('Worked out at 06:40 this morning')
+    expect(line(10, 12)).toBe('Worked out at 12:00 this afternoon')
+    expect(line(10, 0, 20)).toBe('Worked out at 00:20 today')
+    expect(line(9, 23, 10)).toBe('Worked out at 23:10 yesterday')
+    expect(line(7, 6, 40)).toBe('Worked out at 06:40 on Monday')
+    // The phone's own zone, Amsterdam here, so 23:30 UTC is just after midnight there.
+    expect(workedOutLine(new Date('2026-12-09T23:30:00Z'), TODAY)).toBe(
+      'Worked out at 00:30 today'
     )
   })
 

@@ -242,7 +242,7 @@ export function ReadinessDetail({
         <View className="flex-row items-center gap-1.5">
           <Icon name="clock" size={16} colorClassName="accent-muted" />
           <Text variant="caption">
-            {workedOutLine(readiness.workedOutAt, readiness.day, today)}
+            {workedOutLine(readiness.workedOutAt, today)}
           </Text>
         </View>
         {earlier ? (
