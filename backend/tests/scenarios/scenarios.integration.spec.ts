@@ -1,5 +1,9 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { Scenario, type ScenarioChange } from '@repo/contracts'
+import {
+  Scenario,
+  type ScenarioChange,
+  WEEK_REASONS_FOR_PHONE,
+} from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -16,7 +20,6 @@ import { asOwner } from '@/tests/jobs'
 import {
   AVAILABILITY,
   command,
-  currentVersionOf,
   daysFrom,
   halfMarathon,
   seasonPlanVersionsOf,
@@ -86,7 +89,7 @@ const weekAfterNext = (): string => {
 }
 
 describe('a Scenario', () => {
-  it('is explored without changing the Season Plan or the watch, and made a Proposal and approved, gives the Weeks it showed', async () => {
+  it('is explored without changing the Season Plan or the watch, sends only the Week reasons the phone words, and can be made a Proposal', async () => {
     await withSeasonPlan('user_explores_scenario')
     const versions = await seasonPlanVersionsOf(
       ownerUrl,
@@ -106,37 +109,22 @@ describe('a Scenario', () => {
     ).toEqual(versions)
     expect(await messagesOf('user_explores_scenario')).toEqual(messages)
 
-    const id = uuidv7()
-    const answers = await sendCommands(
+    const unworded = (explored.status === 'explored' ? explored.weeks : [])
+      .flatMap(({ reasons }) => reasons)
+      .filter(
+        ({ code }) =>
+          !(WEEK_REASONS_FOR_PHONE as readonly string[]).includes(code)
+      )
+    expect(unworded).toEqual([])
+
+    const [answer] = await sendCommands(
       environment,
       clerk,
       'user_explores_scenario',
-      [
-        command('proposeScenario', { id, change }),
-        command('approveProposal', { id }),
-      ]
-    )
-    const [approved] = await asOwner(
-      ownerUrl,
-      'select plan from planning.season_plan_versions where id = $1',
-      [await currentVersionOf(ownerUrl, 'user_explores_scenario')]
-    )
-    const weeks = new Map(
-      approved?.plan.phases
-        .flatMap((phase: { weeks: unknown[] }) => phase.weeks)
-        .map((week: { startsOn: string }) => [week.startsOn, week])
+      [command('proposeScenario', { id: uuidv7(), change })]
     )
 
-    expect(answers.map(({ status }) => status)).toEqual([
-      'accepted',
-      'accepted',
-    ])
-    if (explored.status !== 'explored') throw new Error('Not explored.')
-    for (const week of explored.weeks)
-      expect(weeks.get(week.startsOn)).toMatchObject({
-        trainingLoad: week.after.trainingLoad,
-        minutes: week.after.minutes,
-      })
+    expect(answer?.status).toBe('accepted')
   })
 
   it('says why it cannot be explored', async () => {

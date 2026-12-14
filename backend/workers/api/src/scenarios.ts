@@ -1,10 +1,12 @@
-import { Scenario } from '@repo/contracts'
+import { Scenario, WEEK_REASONS_FOR_PHONE } from '@repo/contracts'
 
 import type {
   GoalEventOutlook,
   ScenarioExplored,
   ScenarioRefused,
 } from '@/domain/contexts/planning'
+
+const WEEK_REASONS: ReadonlySet<string> = new Set(WEEK_REASONS_FOR_PHONE)
 
 const outlookOf = ({ condition, forecast }: GoalEventOutlook) => ({
   condition,
@@ -27,7 +29,11 @@ export const scenarioForPhone = (
         }
       : {
           status: 'explored',
-          weeks: explored.weeks,
+          // Only the Week reasons the phone words, as a Version's; the rest stay on the server.
+          weeks: explored.weeks.map((week) => ({
+            ...week,
+            reasons: week.reasons.filter(({ code }) => WEEK_REASONS.has(code)),
+          })),
           goalEvents: explored.goalEvents.map(
             ({ goalEventId, before, after }) => ({
               goalEventId,

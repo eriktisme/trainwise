@@ -72,7 +72,7 @@ export const ScenarioWeek = z.object({
   changed: z.boolean(),
   before: WeekTotals,
   after: WeekTotals,
-  /** For a week that changes, the Training Engine's reasons for the Scenario's week, such as `interruption` or `restart-capped`; the phone skips one it has no words for. */
+  /** For a week that changes, the Training Engine's reasons for the Scenario's week, only those in `WEEK_REASONS_FOR_PHONE`, as a Version's week sends. */
   reasons: z.array(PlannedReason).max(40),
 })
 
