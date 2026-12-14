@@ -213,7 +213,8 @@ const reachesTheRest = ({ today, workouts }: SeededAthlete) => {
  */
 export const rehearse = async (
   database: LocalDatabase,
-  at = REHEARSED_AT
+  at = REHEARSED_AT,
+  situations: readonly Situation[] = SITUATIONS
 ): Promise<string> => {
   const fake = new Hono()
   addFakeClaude(fake)
@@ -241,7 +242,7 @@ export const rehearse = async (
         asUserOn(database, EVAL_USERS[key], work)
     const each: unknown[] = []
     // One at a time, so a Proposal one drafts is there in the same order for the next.
-    for (const situation of SITUATIONS) {
+    for (const situation of situations) {
       const athlete = seededOf(seeded, situation.athlete)
       const { message, rehearsal } = situation.ask(athlete)
       const turn = await sendTurn(

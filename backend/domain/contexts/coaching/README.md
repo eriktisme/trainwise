@@ -188,6 +188,7 @@ A real run takes its fingerprint from such a rehearsal, and runs on the same day
 A run fails when any situation scores below its accepted score, or below full marks before any was accepted, until someone accepts the new scores.
 Once a score is accepted, `tests/scenarios/coach-fingerprint.integration.spec.ts` fails whenever the fingerprint changes, so the change runs the eval again before it merges.
 `coach-fingerprint-change.integration.spec.ts` rehearses three years from the real day, to show no answer reads the real clock, and checks that a changed tool answer changes what is sent.
+`coach-fingerprint-message.integration.spec.ts` checks that rewording an Athlete's message changes it too, though the fake Claude is sent the same script.
 
 Without a switch, the eval rehearses each situation against the fake Claude, sending the steps a good Coach would take as the fake's script, so nothing spends; the integration tests run it so, and a situation that cannot be set up fails there rather than in a paid run:
 
