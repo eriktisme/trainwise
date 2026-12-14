@@ -45,6 +45,14 @@ export {
 } from './forecast'
 export { planSeason } from './plan-season'
 export {
+  LEAST_HOURS,
+  type PlannedScenario,
+  planScenario,
+  SCENARIO_INTERRUPTION,
+  type ScenarioChange,
+  type ScenarioRefusal,
+} from './scenario'
+export {
   type Condition,
   CONDITION_DAYS,
   conditionOn,

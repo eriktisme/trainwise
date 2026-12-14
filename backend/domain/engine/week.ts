@@ -47,6 +47,8 @@ export interface WeekRequest {
   readonly longSessions: boolean
   readonly hardTemplates: readonly TemplateName[]
   readonly strength: TemplateName | null
+  /** How many strength sessions the Week holds; two only when a Scenario asks for another, absent for one. */
+  readonly strengthSessions?: number
   readonly progress: number
   readonly target: number
   readonly ceiling: number
@@ -565,10 +567,23 @@ const fillWithout = (
 
   // Strength on a hard day's second session, or else away from the days that matter.
   let noRoom = false
-  if (request.strength !== null) {
+  const strengthDays: number[] = []
+  // A second session, which only a Scenario asks for, keeps a day between it and the first.
+  const nearStrength = (i: number) =>
+    strengthDays.some((day) => Math.abs(day - i) <= 1)
+  for (
+    let session = 0;
+    request.strength !== null && session < (request.strengthSessions ?? 1);
+    session++
+  ) {
     const hardDouble = hardDays.find((day) => {
       const rule = days[day]
-      return rule !== undefined && rule.slots >= 2 && rule.strength
+      return (
+        rule !== undefined &&
+        rule.slots >= 2 &&
+        rule.strength &&
+        !nearStrength(day)
+      )
     })
     const hardOrEventDays = [
       ...hardDays,
@@ -583,6 +598,7 @@ const fillWithout = (
             rule.slots - (usedSlots[i] ?? 0) > 0 &&
             rule.strength &&
             !keyDays.has(i) &&
+            !nearStrength(i) &&
             dayAfterAllowed(i + 1)
         )
         .toSorted((a, b) => b.rule.slots - a.rule.slots || a.i - b.i)[0]?.i
@@ -593,25 +609,27 @@ const fillWithout = (
         ? easyDayWhere((next) => !hardOrEventDays.includes(next))
         : undefined
     const day = hardDouble ?? easyDay ?? beforeLong
-    if (day === undefined) noRoom = true
-    else {
-      drafts.push({
-        day,
-        kind: 'strength',
-        sport: 'strength',
-        template: request.strength,
-        minutes: 0,
-        form: NO_FORM,
-        reasons: [
-          hardDouble !== undefined
-            ? reason('strength-on-hard-day')
-            : easyDay !== undefined
-              ? reason('strength-away-from-key-days')
-              : reason('strength-before-long-session'),
-        ],
-      })
-      usedSlots[day] = (usedSlots[day] ?? 0) + 1
+    if (day === undefined) {
+      noRoom = session === 0
+      break
     }
+    drafts.push({
+      day,
+      kind: 'strength',
+      sport: 'strength',
+      template: request.strength,
+      minutes: 0,
+      form: NO_FORM,
+      reasons: [
+        hardDouble !== undefined
+          ? reason('strength-on-hard-day')
+          : easyDay !== undefined
+            ? reason('strength-away-from-key-days')
+            : reason('strength-before-long-session'),
+      ],
+    })
+    usedSlots[day] = (usedSlots[day] ?? 0) + 1
+    strengthDays.push(day)
   }
 
   // Minutes: the hard and strength sessions are set; the rest of the target is easy riding and running.

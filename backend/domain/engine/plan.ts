@@ -67,6 +67,8 @@ export type ReasonCode =
   | 'readiness'
   | ReadinessCode
   | 'easier-day'
+  // A Scenario: the what-if a Proposal made from one carries
+  | 'scenario'
 
 /** The reasons a Workout itself carries, each worded in `reasons.ts`. */
 export type WorkoutReasonCode =
