@@ -304,8 +304,9 @@ export const askCoach = async (
             }
           })
       }
-      // Still using tools when the calls ran out: there is no answer to keep.
-      if (outcome === 'answered' && unanswered) outcome = 'failed'
+      // Still using tools when the calls ran out, or a last word with nothing to fall back on: there is no answer to keep.
+      if (outcome === 'answered' && (unanswered || answer === ''))
+        outcome = 'failed'
       if (outcome === 'answered')
         messages = [
           ...asked,

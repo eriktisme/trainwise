@@ -306,6 +306,20 @@ describe('asking the Coach', () => {
     expect(textOf(events)).toBe(turn?.answer)
   })
 
+  it('fails, rather than answering with nothing, when it writes nothing at all', async () => {
+    const { ask } = coach()
+
+    const { outcome, events } = await ask(
+      `call ${JSON.stringify([
+        { name: 'week', input: {} },
+        { name: 'reply', input: '' },
+      ])}`
+    )
+
+    expect(outcome).toBe('failed')
+    expect(textOf(events)).toBe('')
+  })
+
   it('sends an earlier turn back unchanged, before the new message and its note of the spend left', async () => {
     const { ask, requests } = coach({ spent: SPEND_CAP - 2_500_000 })
     const first = await ask(call('week'))

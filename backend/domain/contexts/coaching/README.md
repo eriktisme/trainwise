@@ -26,6 +26,7 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    While the model writes, there is no telling whether a tool call will follow, so each call's text is held until the call ends, and sent to the phone in one piece only when the call ended with no tool call.
    Text written before a tool call stays in the Conversation's history that the model reads, and never reaches the phone or the kept answer.
    When the last call writes nothing, the answer is the last text written before a tool call instead, so an answered turn never shows an empty answer.
+   If it wrote nothing before a tool call either, the turn fails rather than answer with nothing.
    Each block of the answer's text starts a new paragraph.
    The instructions ask the Coach not to say what it will look up before calling a tool, and to put its explanation, the why from the rules and any safety advice after its last tool call.
    Turns kept before #306 keep their answer as it was, notes included.
