@@ -1,5 +1,3 @@
-import { View } from 'react-native'
-
 import { useAppleHealth } from '@/apple-health/apple-health'
 import { conditionOf } from '@/condition/condition'
 import { readTraining, TRAINING_TABLES } from '@/condition/training'
@@ -18,7 +16,6 @@ import {
   WELLNESS_TABLES,
 } from '@/readiness/rows'
 import { updateNow } from '@/update/background'
-import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -66,9 +63,7 @@ export default function ReadinessScreen() {
   }
   return (
     <Screen title="Readiness" back="Home">
-      <View className="gap-1">
-        <LastUpdatedLine />
-      </View>
+      {/* No "Updated at" line: the detail opens with when Readiness was worked out, the one time that matters here, as Home's card says it. */}
       <ReadinessDetail
         readiness={readiness}
         wellness={wellness}
