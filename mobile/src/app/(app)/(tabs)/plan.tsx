@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
@@ -18,6 +18,7 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
+import { approveDraft } from '@/plan/approve'
 import { DraftCard } from '@/plan/draft-card'
 import { approving } from '@/plan/kept-days'
 import { Proposals } from '@/plan/proposal-card'
@@ -57,7 +58,6 @@ import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
-import { planApproved } from '@/ui/haptics'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -108,6 +108,12 @@ const statusOf = (
 }
 
 export default function Plan() {
+  // A Phase's screen opens a Week here; `at` starts the screen afresh each time, so a second tap opens it again.
+  const { week, at } = useLocalSearchParams<{ week?: string; at?: string }>()
+  return <PlanScreen key={`${week ?? ''}-${at ?? ''}`} week={week} />
+}
+
+function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
   const db = useDatabase()
   const today = useToday()
   const plans = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
@@ -118,7 +124,7 @@ export default function Plan() {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
-  // As approving makes it, so the card and Look at the draft show only what approving changes.
+  // As approving makes it, so the card shows only what approving changes.
   const draft =
     plans.draft && approving(plans.draft, current, today, doneOf(trained))
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
@@ -126,16 +132,21 @@ export default function Plan() {
   const options = useLiveQuery(readWorkoutOptions, WORKOUT_OPTION_TABLES)
   const { state: intervals } = useIntervals()
   const availability = useAvailability()
-  const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
-  const [looking, look] = useActionState(choose<boolean>, false)
+  const [view, chooseView] = useActionState(
+    choose<PlanView>,
+    asked === undefined ? 'Season' : 'Week'
+  )
   // The Monday of the Week shown, or null for the Week today is in.
-  const [monday, showWeek] = useActionState(choose<string | null>, null)
+  const [monday, showWeek] = useActionState(
+    choose<string | null>,
+    asked ?? null
+  )
   const [, refresh, refreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)
 
-  const shown =
-    current === undefined || (looking && draft !== undefined) ? draft : current
+  // Before a first approval the Draft is the plan to look through; after, the review shows a Draft.
+  const shown = current ?? draft
   const facts = events.map(({ id, name, priority }) => ({ id, name, priority }))
 
   // Returned, so the button ignores a second tap until the Update is done.
@@ -148,13 +159,7 @@ export default function Plan() {
     return updateNow(db)
   }
 
-  const approve = (id: string) => {
-    saveChange(db, { name: 'approveSeasonPlan', payload: { id } })
-    planApproved()
-    startTransition(() => look(false))
-    // An Update sends first, then brings when TrainWise approved it.
-    return updateNow(db)
-  }
+  const approve = (id: string) => approveDraft(db, id)
 
   return (
     <Screen
@@ -200,8 +205,6 @@ export default function Plan() {
             <DraftCard
               current={current}
               draft={draft}
-              looking={shown === draft && current !== undefined}
-              onLook={() => startTransition(() => look(!looking))}
               onApprove={() => approve(draft.id)}
               today={today}
               tradeOffs={tradeOffLines(draft.tradeOffs, {

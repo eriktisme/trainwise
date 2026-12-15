@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { View } from 'react-native'
 
 import { formatDayOfYear } from '@/format/format'
@@ -10,23 +11,18 @@ import type { PlanRow } from './rows'
 
 /**
  * The Draft waiting for approval: what it changes from the current Season
- * Plan, what it gives up and why, the way to look at it, and Approve, which
+ * Plan, what it gives up and why, the way to its review, and Approve, which
  * is the one next step.
  */
 export function DraftCard({
   current,
   draft,
-  looking,
-  onLook,
   onApprove,
   today,
   tradeOffs,
 }: {
   readonly current: PlanRow | undefined
   readonly draft: PlanRow
-  /** Whether the screen shows the Draft rather than the current Season Plan. */
-  readonly looking: boolean
-  readonly onLook: () => void
   readonly onApprove: () => unknown
   readonly today: string
   /** What the Draft gave up and why, in words. */
@@ -91,10 +87,10 @@ export function DraftCard({
       />
       {current === undefined ? null : (
         <Button
-          testID="look-at-draft"
+          testID="see-draft-changes"
           variant="outline"
-          label={looking ? 'Back to your current plan' : 'Look at the draft'}
-          onPress={onLook}
+          label="See what changes"
+          onPress={() => router.push('/draft')}
         />
       )}
     </View>

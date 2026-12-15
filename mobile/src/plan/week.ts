@@ -289,7 +289,7 @@ export const doneSeconds = (
     readonly startedAt: Date
     readonly durationSeconds: number
   }[],
-  week: SeasonWeek
+  week: { readonly startsOn: string }
 ): number => {
   const end = addDays(week.startsOn, 7)
   return activities

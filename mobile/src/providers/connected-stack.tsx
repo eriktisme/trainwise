@@ -56,6 +56,10 @@ export function ConnectedStack() {
               <Stack.Screen name="time-off/[id]" />
               <Stack.Screen name="workout/[id]" />
               <Stack.Screen name="proposal/[id]" />
+              <Stack.Screen name="phase/[index]" />
+              <Stack.Screen name="draft/index" />
+              <Stack.Screen name="draft/phase/[index]" />
+              <Stack.Screen name="draft/week/[monday]" />
               <Stack.Screen name="threshold-proposal/[id]" />
               {/* Only once the Coach tab is on, so no link reaches a Conversation before it. */}
               <Stack.Protected guard={isTabOn('coach')}>
