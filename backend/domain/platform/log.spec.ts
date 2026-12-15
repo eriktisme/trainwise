@@ -21,4 +21,12 @@ describe('errorIdentity', () => {
 
     expect(errorIdentity(error)).toBe('TypeError < Error ECONNREFUSED')
   })
+
+  it('names at most five fields, and none that reads like a value', () => {
+    const error = Object.assign(new Error('unknown shape'), {
+      fields: ['a', 'b', 'c', 'd', 'Long run with Sam', 'e', 'f'],
+    })
+
+    expect(errorIdentity(error)).toBe('Error at a, b, c, d, e and 1 more')
+  })
 })

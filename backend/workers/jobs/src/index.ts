@@ -138,12 +138,13 @@ const startImport = async (
 
 /** Names its message type as its code, so a log line and Sentry say which, without a message. */
 class MessageFailed extends Error {
+  // Hyphens for the spaces, such as `sync-activity`, since errorIdentity names no code with a space in it.
   readonly code: string
 
   constructor(name: string, type: string, cause?: unknown) {
     super(name, cause === undefined ? undefined : { cause })
     this.name = name
-    this.code = type
+    this.code = type.replaceAll(' ', '-')
   }
 }
 

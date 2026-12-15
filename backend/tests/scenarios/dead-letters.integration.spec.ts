@@ -31,7 +31,7 @@ describe('a message that keeps failing', () => {
     // A type no handler knows, as a producer deployed before its handler would leave.
     await asOwner(
       ownerUrl,
-      `insert into outbox.messages (id, athlete_id, type, payload) values ($1, $2, 'retired.kind', '{}')`,
+      `insert into outbox.messages (id, athlete_id, type, payload) values ($1, $2, 'retired kind', '{}')`,
       [id, athleteId]
     )
 
@@ -45,7 +45,7 @@ describe('a message that keeps failing', () => {
     )
     const sent = await sentry.nextEvent()
     expect(sent.event.exception?.values?.at(-1)?.value).toBe(
-      'MessageDeadLettered retired.kind < UnknownMessageType retired.kind'
+      'MessageDeadLettered retired-kind < UnknownMessageType retired-kind'
     )
     expect(sent.raw).not.toContain(id)
     expect(sent.raw).not.toContain(athleteId)

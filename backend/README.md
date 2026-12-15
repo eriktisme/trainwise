@@ -382,8 +382,8 @@ The queue retries it up to 20 times, each after a wait that is never zero: as lo
 It is logged as `message delayed`, and only once the queue gives up does it move to the `dead-letters` queue.
 Any other failure, such as a bug or a message type no handler knows, is retried a second later, and after 4 tries the jobs Worker sets it aside as dead itself.
 Either way, the jobs Worker, which consumes the `dead-letters` queue too, sets the message's `dead_at` in Postgres, logs `message dead`, and reports a `MessageDeadLettered` error to Sentry, named by the message's type and never by its IDs, through the same scrubbing as the API's errors.
-When the jobs Worker set it aside itself, the log line's reason and the report name its last failure as the cause, such as `MessageDeadLettered sync activity < UnknownShape intervals.activity at icu_average_watts`, so a dead message says why it died.
-That report is the alert: a deploy refuses to run without `SENTRY_DSN`, and Sentry emails a new issue, as step 8 of [`first_deploy.md`](first_deploy.md) sets up.
+When the jobs Worker set it aside itself, the log line's reason and the report name its last failure as the cause, such as `MessageDeadLettered sync-activity < UnknownShape intervals.activity at icu_average_watts`, with a hyphen for each space in the type, so a dead message says why it died.
+That report is the alert: a deploy fails without `SENTRY_DSN`, and Sentry emails a new issue, as step 8 of [`first_deploy.md`](first_deploy.md) sets up.
 A dead message stays in `outbox.messages` until someone has looked at it; clearing its `relayed_at` and `dead_at` sends it again.
 
 Every queue hands a batch over at once, with `max_batch_timeout` at 0; every retry names its own delay, and `retry_delay`, 60 seconds, covers any that does not.

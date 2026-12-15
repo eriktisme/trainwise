@@ -35,6 +35,7 @@ export const log = (entry: LogEntry): void => {
 const NAME = /^\w{1,60}$/
 const CODE = /^[\w.-]{1,40}$/
 // A field's path in an answer, such as `icu_intervals.*.average_watts`: names from a schema, never a value.
+// A key taken from the data itself, as z.record reads one, would pass too, so a schema never keys on data.
 const FIELD = /^(\(root\)|[\w*?]{1,40}(\.[\w*?]{1,40}){0,5})$/
 const MOST_FIELDS = 5
 

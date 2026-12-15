@@ -101,7 +101,7 @@ export default Alchemy.Stack(
     ),
   },
   Effect.gen(function* () {
-    // Required, and read first, so a deploy without it stops before it changes anything: without Sentry a dead message, a lost one or silent webhooks alert no one.
+    // Required: without Sentry a dead message, a lost one or silent webhooks alert no one. A deploy with drift repair on repairs drift before this program reads it.
     const sentryDsn = yield* Config.NonEmptyString('SENTRY_DSN')
 
     const database = yield* Neon.Project('database', {

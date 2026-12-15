@@ -169,7 +169,7 @@ If it is ever lost, nothing can read the secrets in the record again, and every 
 Sentry is how TrainWise tells you something broke in the background, where no one is looking.
 It is the only alert for a message that failed every try and died, as a `MessageDeadLettered` issue that names the message's type and why it died, described in [When a message keeps failing](README.md#when-a-message-keeps-failing).
 It is also the only alert when Intervals.icu stops sending webhooks, as an `IntervalsWebhooksSilent` issue from the nightly catch-up, described in [Noticing silent webhooks](domain/contexts/providers/README.md#noticing-silent-webhooks).
-So a deploy refuses to run without it.
+So a deploy fails without it.
 
 Open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes.
 Note it as `SENTRY_DSN`.
