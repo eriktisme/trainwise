@@ -455,9 +455,11 @@ const handler = {
       /*
        * The hour's first query usually wakes Neon's compute, which sleeps after
        * 5 idle minutes. Hyperdrive gives up on reaching it after 15 seconds,
-       * which a slow wake passes, and by the second try the compute is awake.
+       * which a slow wake passes. That the second try finds the compute awake
+       * is reasoning from production's timings, where the slowest wake that
+       * worked took 13 seconds, not a measurement of Neon itself.
        */
-      await tryTwice(
+      const relayFailure = await tryTwice(
         () => relay(env, 'hourly'),
         (error) => {
           log({
@@ -465,8 +467,16 @@ const handler = {
             event: 'hourly relay failed, trying again',
             reason: errorIdentity(error),
           })
+          Sentry.captureException(error, {
+            level: 'warning',
+            contexts: { [ROUTE_CONTEXT]: { pattern: 'hourly relay' } },
+          })
         }
+      ).then(
+        () => undefined,
+        (error: unknown) => ({ error })
       )
+      // Each step below has its own connection, so a relay that failed twice never costs the hour its sweep or its 04:00 asks.
       const failed = await withConnection(env, (connection) =>
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
@@ -479,6 +489,8 @@ const handler = {
       await askDailyAlone(env, 'forecasts', (connection, forecastsFailed) =>
         askForDailyForecasts(connection, at, forecastsFailed)
       )
+      // Last, so the run still fails where Cloudflare and Sentry show it.
+      if (relayFailure !== undefined) throw relayFailure.error
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.

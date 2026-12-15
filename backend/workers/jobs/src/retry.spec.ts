@@ -38,19 +38,16 @@ describe('retryDelaySeconds', () => {
 
 describe('tryTwice', () => {
   it('tries again once the first try fails, as when the hourly run wakes the database', async () => {
-    const tries = [
-      () => Promise.reject(new Error('Failed query: begin')),
-      () => Promise.resolve(3),
-    ]
+    const first = new Error('Failed query: begin')
+    const tries = [() => Promise.reject(first), () => Promise.resolve(3)]
     const failures: unknown[] = []
     const relayed = await tryTwice(
       () => tries.shift()!(),
       (error) => failures.push(error)
     )
-    expect({ relayed, failures: failures.length }).toEqual({
-      relayed: 3,
-      failures: 1,
-    })
+    expect(relayed).toBe(3)
+    expect(failures).toHaveLength(1)
+    expect(failures[0]).toBe(first)
   })
 
   it('fails with the second failure when the database is still out of reach', async () => {
