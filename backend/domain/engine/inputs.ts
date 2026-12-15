@@ -9,6 +9,9 @@ import type { SeasonPlan, Workout } from './plan'
 
 export type EnduranceSport = 'running' | 'cycling'
 
+/** How hilly a Goal Event's course is, each a band of climbing per kilometre for its Sport. */
+export type CourseType = 'flat' | 'rolling' | 'hilly' | 'mountainous'
+
 /** What strength sessions train: the legs and trunk for running and cycling, or the whole body. */
 export type StrengthFocus = 'lower body' | 'full body'
 
@@ -26,8 +29,10 @@ export interface GoalEvent {
   readonly date: Day
   readonly sport: EnduranceSport
   readonly distanceMeters: number
-  /** A ride's total climbing, in metres; null or absent when the course is unknown. */
+  /** The course's total climbing, in metres, which outweighs its type; null or absent when not given. */
   readonly climbingMeters?: number | null
+  /** How hilly the course is, the quick answer to its climbing; null or absent when not given. */
+  readonly courseType?: CourseType | null
   readonly priority: Priority
   readonly minimumTarget: Target
   readonly stretchTarget: {

@@ -120,11 +120,11 @@ export const inputsMoved = (
     })
   )
 
-// A ride's climbing shapes only its Forecast, never the plan, and a Version stored before it has none.
+// A course shapes only its Forecast, never the plan, and a Version stored before it has none.
 const withoutCourses = (input: PlanInput): PlanInput => ({
   ...input,
   goalEvents: input.goalEvents.map(
-    ({ climbingMeters: _climbing, ...event }) => event
+    ({ climbingMeters: _climbing, courseType: _type, ...event }) => event
   ),
 })
 

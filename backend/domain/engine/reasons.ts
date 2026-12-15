@@ -521,8 +521,15 @@ export const FORECAST_REASONS = {
     says: 'This many weeks to the Goal Event, so the range on the day is wider than today’s',
   },
   course: {
-    params: ['sport', 'meters', 'climbingMeters'],
-    says: 'Rests on the ride’s course as the Athlete gave it: `meters` long, climbing `climbingMeters` in all',
+    params: [
+      'sport',
+      'meters',
+      'climbingMeters',
+      'courseType',
+      'leastMeters',
+      'mostMeters',
+    ],
+    says: 'Rests on the course as the Athlete gave it: `meters` long, climbing `climbingMeters` in all when given exactly; given as a course type, `courseType`, it climbs between `leastMeters` and `mostMeters` instead',
   },
   weight: {
     params: ['kilograms'],
@@ -580,6 +587,10 @@ export const FORECAST_REASONS = {
     params: [],
     says: 'TrainWise does not know the course, so climbs could make a ride slower',
   },
+  'course-type-only': {
+    params: ['courseType'],
+    says: 'The course is given only as a type, `courseType`, a band of climbing, so the range is wider than with its exact climbing',
+  },
   'weight-unknown': {
     params: [],
     says: 'The Provider does not hold the Athlete’s weight, so a typical rider’s stands in on the ride’s climbs',
@@ -610,7 +621,11 @@ export const FORECAST_REASONS = {
   },
   'add-course': {
     params: [],
-    says: 'Would help: adding the ride’s total climbing to the Goal Event',
+    says: 'Would help: adding the ride’s course to the Goal Event, its type or its exact total climbing',
+  },
+  'add-climbing': {
+    params: [],
+    says: 'Would help: adding the exact total climbing to the Goal Event, rather than only its course type',
   },
   'set-weight': {
     params: [],

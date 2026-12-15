@@ -1,5 +1,6 @@
 import { dayNumber } from './days'
 import type {
+  CourseType,
   EnduranceSport,
   ForecastActivity,
   ForecastInput,
@@ -93,6 +94,34 @@ export const BIKE_KILOGRAMS = 9
 export const CLIMB_GRADE = 0.05
 /** The fastest a descent is ridden, braking for its bends, 54 km/h: our choice. */
 export const DESCENT_MOST_METERS_PER_SECOND = 15
+/**
+ * The metres of climbing per kilometre, least and most, each course type
+ * stands for, as the engine README sources them. A ride turns Mountainous at
+ * Wahoo's 100 ft per mile, about 19 m/km; a run's bands are lower, for the
+ * road runs TrainWise forecasts, as trail grading starts rolling at 40 m/km.
+ */
+export const COURSE_BANDS: Readonly<
+  Record<
+    EnduranceSport,
+    Readonly<Record<CourseType, readonly [number, number]>>
+  >
+> = {
+  cycling: {
+    flat: [0, 5],
+    rolling: [5, 10],
+    hilly: [10, 19],
+    mountainous: [19, 30],
+  },
+  running: {
+    flat: [0, 3],
+    rolling: [3, 8],
+    hilly: [8, 15],
+    mountainous: [15, 30],
+  },
+}
+/** A run's metre of climbing costs as much as this many metres on the flat, as UTMB's effort, km plus metres climbed over 100, counts it. */
+export const RUN_CLIMB_COST = 10
+
 /** The most the Athlete's races move a result, either way: our choice, unsourced. */
 export const MOST_RACE_MOVE = 0.05
 
@@ -133,6 +162,7 @@ export type ForecastCode =
   | 'long-session-short'
   | 'plan-followed-loosely'
   | 'course-unknown'
+  | 'course-type-only'
   | 'weight-unknown'
   // What would most help
   | 'show-effort'
@@ -142,6 +172,7 @@ export type ForecastCode =
   | 'build-long-session'
   | 'follow-plan'
   | 'add-course'
+  | 'add-climbing'
   | 'set-weight'
 
 /** Why, as a stable code and its numbers, so the app and the Coach word it. */
@@ -356,10 +387,16 @@ interface Evidence {
 
 const evidenceOf = (
   { today, goalEvent, thresholds, weightKilograms }: ForecastInput,
-  recent: readonly ForecastActivity[]
+  recent: readonly ForecastActivity[],
+  climbingMeters: number
 ): Evidence => {
-  const { sport, distanceMeters } = goalEvent
-  const ride = rideOf(distanceMeters, goalEvent.climbingMeters, weightKilograms)
+  const { sport } = goalEvent
+  const ride = rideOf(goalEvent.distanceMeters, climbingMeters, weightKilograms)
+  // A run is scaled as the flat distance its climbing costs as much as; a ride climbs in its own model.
+  const distanceMeters =
+    sport === 'running'
+      ? goalEvent.distanceMeters + RUN_CLIMB_COST * climbingMeters
+      : goalEvent.distanceMeters
   const held = thresholds.find((each) => each.sport === sport)
   const fromThreshold =
     sport === 'running'
@@ -418,6 +455,39 @@ const evidenceOf = (
   }
 }
 
+/** The climbing a course was given as: one total, or a course type's band; null when neither was given. */
+interface Course {
+  readonly leastMeters: number
+  readonly middleMeters: number
+  readonly mostMeters: number
+  /** The type it rests on, or null when the exact climbing was given, which outweighs it. */
+  readonly courseType: CourseType | null
+}
+
+const courseOf = ({
+  sport,
+  distanceMeters,
+  climbingMeters,
+  courseType,
+}: GoalEvent): Course | null => {
+  if (climbingMeters != null)
+    return {
+      leastMeters: climbingMeters,
+      middleMeters: climbingMeters,
+      mostMeters: climbingMeters,
+      courseType: null,
+    }
+  if (courseType == null) return null
+  const [least, most] = COURSE_BANDS[sport][courseType]
+  const kilometres = distanceMeters / 1000
+  return {
+    leastMeters: Math.round(least * kilometres),
+    middleMeters: Math.round(((least + most) / 2) * kilometres),
+    mostMeters: Math.round(most * kilometres),
+    courseType,
+  }
+}
+
 interface Raced {
   /** How many of the Athlete's races in the Sport compared with their training. */
   readonly races: number
@@ -456,18 +526,15 @@ const racesOf = (input: ForecastInput): Raced => {
         {
           ...input,
           today: race.on,
-          goalEvent: {
-            ...goalEvent,
-            distanceMeters: race.distanceMeters ?? 0,
-            // A device that recorded no climb was indoors, on the flat.
-            climbingMeters: race.elevationGainMeters ?? 0,
-          },
+          goalEvent: { ...goalEvent, distanceMeters: race.distanceMeters ?? 0 },
           // A Threshold set after the race did not hold on it.
           thresholds: thresholds.filter(
             ({ setOn }) => setOn === null || setOn <= race.on
           ),
         },
-        before
+        before,
+        // A device that recorded no climb was indoors, on the flat.
+        race.elevationGainMeters ?? 0
       )
       return estimate === null ? [] : [race.durationSeconds / estimate.seconds]
     })
@@ -649,7 +716,8 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
       dayNumber(activity.on) <= now &&
       dayNumber(activity.on) > now - EFFORT_WINDOW_DAYS
   )
-  const evidence = evidenceOf(input, recent)
+  const course = courseOf(goalEvent)
+  const evidence = evidenceOf(input, recent, course?.middleMeters ?? 0)
   const weeksToGo = round(daysToGo / 7, 1)
 
   const gaps: ForecastReason[] = []
@@ -736,17 +804,35 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
     gaps.push(reason('plan-followed-loosely', { ...planFollowed }))
     improvements.push(reason('follow-plan'))
   }
-  const climbingMeters =
-    sport === 'cycling' ? (goalEvent.climbingMeters ?? null) : null
-  const courseUnknown = sport === 'cycling' && climbingMeters === null
+  // A run with no course is taken as flat, as before courses; a ride's could hide any climb.
+  const courseUnknown = sport === 'cycling' && course === null
   if (courseUnknown) {
     gaps.push(reason('course-unknown'))
     improvements.push(reason('add-course'))
   }
+  const courseTypeOnly = course !== null && course.courseType !== null
+  if (courseTypeOnly) {
+    gaps.push(reason('course-type-only', { courseType: course.courseType }))
+    improvements.push(reason('add-climbing'))
+  }
+  // How much wider the range is for a band of climbing rather than one number.
+  const bandShare =
+    course === null || course.leastMeters === course.mostMeters
+      ? 0
+      : (() => {
+          const least = evidenceOf(input, recent, course.leastMeters).estimate
+          const most = evidenceOf(input, recent, course.mostMeters).estimate
+          return least === null || most === null
+            ? 0
+            : (most.seconds - least.seconds) / (2 * evidence.estimate.seconds)
+        })()
   const weightKilograms = input.weightKilograms ?? null
   // The Athlete's weight matters to a ride for its climbs, which a typical rider's only guesses.
   const weightUnknown =
-    climbingMeters !== null && climbingMeters > 0 && weightKilograms === null
+    sport === 'cycling' &&
+    course !== null &&
+    course.mostMeters > 0 &&
+    weightKilograms === null
   if (weightUnknown) {
     gaps.push(reason('weight-unknown'))
     improvements.push(reason('set-weight'))
@@ -774,18 +860,19 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
       : 0
 
   // A race narrows it, since it shows how training turns into a result, but never below the least.
-  const todayWidth = Math.max(
-    WIDTH.least,
-    WIDTH.least +
-      (evidence.effortDays === 0
-        ? WIDTH.noEfforts
-        : evidence.effortDays < ENOUGH_EFFORT_DAYS
-          ? WIDTH.fewEfforts
-          : 0) +
-      (evidence.freshThreshold ? 0 : WIDTH.oldThreshold) +
-      WIDTH.perScaling * estimate.scaled +
-      (raced.races > 0 ? WIDTH.raced : 0)
-  )
+  const todayWidth =
+    Math.max(
+      WIDTH.least,
+      WIDTH.least +
+        (evidence.effortDays === 0
+          ? WIDTH.noEfforts
+          : evidence.effortDays < ENOUGH_EFFORT_DAYS
+            ? WIDTH.fewEfforts
+            : 0) +
+        (evidence.freshThreshold ? 0 : WIDTH.oldThreshold) +
+        WIDTH.perScaling * estimate.scaled +
+        (raced.races > 0 ? WIDTH.raced : 0)
+    ) + bandShare
   const onTheDayWidth =
     todayWidth +
     Math.min(WIDTH.mostForWeeksToGo, (WIDTH.per4WeeksToGo * daysToGo) / 28) +
@@ -812,7 +899,7 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
   const cap: ForecastConfidence =
     courseUnknown || evidence.effortDays === 0 || beyondRiegel
       ? 'low'
-      : !longEnough || shortHistory || weightUnknown
+      : !longEnough || shortHistory || weightUnknown || courseTypeOnly
         ? 'medium'
         : 'high'
   const confidence = lowest(scored, cap)
@@ -847,14 +934,25 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
         onTheDay: round(fitness.onTheDay, 1),
         move: round(move, 3),
       }),
-      ...(climbingMeters === null
+      ...(course === null
         ? []
         : [
-            reason('course', {
-              sport,
-              meters: goalEvent.distanceMeters,
-              climbingMeters,
-            }),
+            reason(
+              'course',
+              course.courseType === null
+                ? {
+                    sport,
+                    meters: goalEvent.distanceMeters,
+                    climbingMeters: course.middleMeters,
+                  }
+                : {
+                    sport,
+                    meters: goalEvent.distanceMeters,
+                    courseType: course.courseType,
+                    leastMeters: course.leastMeters,
+                    mostMeters: course.mostMeters,
+                  }
+            ),
           ]),
       ...(sport === 'cycling' && weightKilograms !== null
         ? [reason('weight', { kilograms: weightKilograms })]

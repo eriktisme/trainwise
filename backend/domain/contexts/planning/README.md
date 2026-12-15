@@ -8,7 +8,7 @@ When their recent Activities show a Threshold has likely moved, it proposes the 
 When their Readiness says to go easier on a hard or long day, it offers an easier version of today, as [Easier days](#easier-days) describes.
 It keeps each Goal Event's Forecast current and its history over the season, as [Forecasts](#forecasts) describes.
 
-A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, for a ride its Course, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
+A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Course, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
 The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, through [the `sync` context](../sync/README.md), which accepts it or refuses it with a reason; the payloads are in [`@repo/contracts`](../../../../packages/contracts/README.md#goal-events).
 
 ## The rules
@@ -300,7 +300,7 @@ Each Goal Event's Forecast, how it will likely go today and on its day, which th
   Both ask only for an Athlete with no approved Season Plan, since they ask for matching for the others first, and matching asks for the Forecasts.
   A message with a later one for the same Athlete still waiting does nothing, so a burst of Activities, an Import or a night's asks work them out once.
   Working it out is a few reads and the engine, so it never runs on an Update or a Command.
-- **A ride's course.** A ride Goal Event holds its total climbing, `climbingMeters`, which with its distance is its course; null while the Athlete has not given it, and always null for a run.
+- **A course.** A Goal Event holds its course type, `courseType`, and its total climbing, `climbingMeters`, which with its distance are its course, for a run as for a ride; each is null while the Athlete has not given it, and the climbing outweighs the type in the Forecast.
   A change from a phone that predates it leaves it out, which keeps the course stored, so an older app never forgets one.
   The course shapes only the Forecast, so a Season Plan never redrafts for it: the redraft's comparison of inputs leaves it out, as does every Version stored before it.
 - **Races.** An Activity raced counts for every later Forecast, as the [engine](../../engine/README.md#forecasting-a-goal-event) describes: one that carried out a Goal Event's Workout of an approved Season Plan, through the training context's `activitiesDoing`, or one that Intervals.icu marks a race.

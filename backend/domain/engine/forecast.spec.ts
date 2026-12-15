@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { goalEvent, THRESHOLDS } from './examples'
 import { type Forecast, forecastGoalEvent } from './forecast'
-import type { ForecastActivity, ForecastInput } from './inputs'
+import type { ForecastActivity, ForecastInput, GoalEvent } from './inputs'
 
 const TODAY = '2027-03-01'
 
@@ -277,6 +277,42 @@ describe('forecasting a Goal Event', () => {
     expect(likely(ride(1500))).toBeGreaterThan(likely(ride(0)))
     expect(likely(ride(1500, 90))).toBeGreaterThan(likely(ride(1500)))
     expect(codes(ride(1500, null))).toContain('weight-unknown')
+  })
+
+  it('takes a course type as its whole band: wider and less sure than its exact climbing, which outweighs it', () => {
+    const course = (
+      sport: 'cycling' | 'running',
+      goalEvent: Partial<GoalEvent>
+    ) =>
+      ranged(
+        forecastGoalEvent(
+          input({
+            goalEvent: tenK({
+              sport,
+              distanceMeters: sport === 'cycling' ? 100_000 : 10_000,
+              ...goalEvent,
+            }),
+            ...(sport === 'cycling' ? { activities: rides(260) } : {}),
+            weightKilograms: 70,
+          })
+        )
+      )
+    const width = ({ today }: ReturnType<typeof ranged>) =>
+      today.slowestSeconds - today.fastestSeconds
+
+    const hilly = course('cycling', { courseType: 'hilly' })
+    const exact = course('cycling', {
+      courseType: 'hilly',
+      climbingMeters: 1450,
+    })
+    expect(width(hilly)).toBeGreaterThan(width(exact))
+    expect(codes(hilly)).toContain('course-type-only')
+    expect(codes(exact)).not.toContain('course-type-only')
+    // A run climbs too, and one with no course stays flat.
+    const run = (goalEvent: Partial<GoalEvent>) =>
+      course('running', goalEvent).today.likelySeconds
+    expect(run({ courseType: 'hilly' })).toBeGreaterThan(run({}))
+    expect(run({ climbingMeters: 0 })).toBe(run({}))
   })
 
   it('goes faster for an Athlete who races faster than they train, by at most 5%', () => {

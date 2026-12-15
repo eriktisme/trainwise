@@ -10,6 +10,11 @@ export const GoalEventSport = z.enum(['running', 'cycling'])
 
 export type GoalEventSport = z.infer<typeof GoalEventSport>
 
+/** How hilly a Goal Event's course is, the quick answer to its total climbing. */
+export const CourseType = z.enum(['flat', 'rolling', 'hilly', 'mountainous'])
+
+export type CourseType = z.infer<typeof CourseType>
+
 // Bounds no real Goal Event reaches, so whatever passes them the database can store.
 const LONGEST_SECONDS = 14 * 24 * 60 * 60
 const LONGEST_METERS = 2_000_000
@@ -51,11 +56,13 @@ const GoalEventDetails = {
   /** At most 2,000 km. */
   distanceMeters: z.int().positive().max(LONGEST_METERS),
   /**
-   * A ride's total climbing in whole metres, its course with the distance, at
-   * most 100 km; null while unknown. Left out by a phone from before it was
-   * kept, which keeps what TrainWise holds.
+   * The course's total climbing in whole metres, at most 100 km, which
+   * outweighs its type; null while not given. Left out by a phone from before
+   * it was kept, which keeps what TrainWise holds.
    */
   climbingMeters: z.int().nonnegative().max(MOST_CLIMBING_METERS).nullish(),
+  /** How hilly the course is, when the Athlete gave its type; null while not given, and left out as the climbing is. */
+  courseType: CourseType.nullish(),
   priority: Priority,
   minimumTarget: Target,
   /** Harder than the minimum Target, so always a time, or null for none. */

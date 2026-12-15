@@ -39,6 +39,7 @@ const halfMarathon = (): GoalEvent => ({
   sport: 'running',
   distanceMeters: 21_097,
   climbingMeters: null,
+  courseType: null,
   priority: 'B',
   minimumTarget: { kind: 'time', seconds: 6300 },
   stretchTarget: { kind: 'time', seconds: 6000 },
@@ -204,23 +205,27 @@ describe('addGoalEvent', () => {
 })
 
 describe('changeGoalEvent', () => {
-  it('keeps a ride’s course when an older phone leaves its climbing out, and gives a run none', async () => {
+  it('keeps a course when an older phone leaves it out', async () => {
     const { ports, stored } = inMemory()
-    const sportive = {
+    const hilly = {
       ...halfMarathon(),
-      sport: 'cycling' as const,
-      distanceMeters: 100_000,
-      climbingMeters: 1200,
+      climbingMeters: 250,
+      courseType: 'hilly' as const,
     }
-    await addGoalEvent(ports, sportive, NOW)
-    const { climbingMeters: _left, ...fromOlderPhone } = sportive
+    await addGoalEvent(ports, hilly, NOW)
+    const {
+      climbingMeters: _climbing,
+      courseType: _type,
+      ...fromOlderPhone
+    } = hilly
 
     await changeGoalEvent(ports, { ...fromOlderPhone, name: 'Hills' }, NOW)
-    const kept = stored.get(sportive.id)
-    await changeGoalEvent(ports, { ...sportive, sport: 'running' }, NOW)
 
-    expect(kept).toMatchObject({ name: 'Hills', climbingMeters: 1200 })
-    expect(stored.get(sportive.id)?.climbingMeters).toBeNull()
+    expect(stored.get(hilly.id)).toMatchObject({
+      name: 'Hills',
+      climbingMeters: 250,
+      courseType: 'hilly',
+    })
   })
 
   it('replaces every detail', async () => {

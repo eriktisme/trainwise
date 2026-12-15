@@ -98,6 +98,7 @@ export const forecastInputOf = (
       sport: goalEvent.sport,
       distanceMeters: goalEvent.distanceMeters,
       climbingMeters: goalEvent.climbingMeters ?? null,
+      courseType: goalEvent.courseType ?? null,
       priority: goalEvent.priority,
       minimumTarget: goalEvent.minimumTarget,
       stretchTarget: goalEvent.stretchTarget,

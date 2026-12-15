@@ -238,7 +238,7 @@ Each payload refuses values no real Goal Event has, such as a distance over 2,00
 A Target is either `finish`, simply finishing, or `time`, finishing within a number of seconds.
 Every Goal Event has a minimum Target, which is `finish` when the Athlete has no time in mind, and may have a stretch Target, which must be a faster time than the minimum.
 The date is a calendar date where the Goal Event is held, not a time, so it carries no time zone.
-A ride's course is its distance and `climbingMeters`, its total climbing in whole metres, null while the Athlete has not given it; a run's is always null, since only a ride's Forecast reads it.
+A Goal Event's course is its distance with `courseType`, how hilly it is, `flat`, `rolling`, `hilly` or `mountainous`, and `climbingMeters`, its total climbing in whole metres, which outweighs the type; each is null while the Athlete has not given it, for a run as for a ride.
 
 The rules behind each refusal are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md).
 

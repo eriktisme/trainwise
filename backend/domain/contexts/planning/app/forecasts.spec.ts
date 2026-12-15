@@ -20,6 +20,7 @@ const tenK = (overrides: Partial<GoalEvent> = {}): GoalEvent => ({
   sport: 'running',
   distanceMeters: 10_000,
   climbingMeters: null,
+  courseType: null,
   priority: 'A',
   minimumTarget: { kind: 'time', seconds: 2700 },
   stretchTarget: null,

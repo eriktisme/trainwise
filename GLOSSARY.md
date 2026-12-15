@@ -37,8 +37,8 @@ Each **Goal Event** has one minimum **Target** and may have a stretch **Target**
 _Avoid_: goal, A-goal, aim
 
 **Course**:
-What a ride **Goal Event** is ridden over, as the **Athlete** types it in: its distance and its total climbing.
-A ride's **Forecast** reads it; TrainWise plans no routes, so there is no map or route file.
+What a **Goal Event** is raced over, as the **Athlete** gives it: its distance with how hilly it is, its course type, Flat, Rolling, Hilly or Mountainous, or its exact total climbing, which outweighs the type.
+Its **Forecast** reads it; TrainWise plans no routes, so there is no map or route file.
 _Avoid_: route, profile, track
 
 **Race Week**:

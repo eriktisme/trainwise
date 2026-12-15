@@ -304,7 +304,7 @@ describe('the API', () => {
         table: 'planning.goal_events',
         privilege: 'UPDATE',
         columns:
-          'climbing_meters, date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
+          'climbing_meters, course_type, date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
       },
       {
         table: 'planning.pain_reports',
