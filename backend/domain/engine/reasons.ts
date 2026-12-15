@@ -460,8 +460,9 @@ export const PROPOSAL_REASONS = {
       'goalEventId',
       'priority',
       'share',
+      'focus',
     ],
-    says: 'Made from a what-if the Athlete explored, `change`: `sport-hours` adds `hours` a Week of `sport`, or takes them away when negative; `miss-week` trains nothing in the Week of `weekOf`; `goal-event-priority` gives the Goal Event `goalEventId` the priority `priority`; `another-strength` adds a strength session a Week; `less-volume` aims each Week at `share` of its usual Training Load',
+    says: 'Made from a what-if the Athlete explored, `change`: `sport-hours` adds `hours` a Week of `sport`, or takes them away when negative; `miss-week` trains nothing in the Week of `weekOf`; `goal-event-priority` gives the Goal Event `goalEventId` the priority `priority`; `another-strength` adds a strength session a Week; `less-volume` aims each Week at `share` of its usual Training Load; `strength-focus` builds every strength session for the Strength Focus `focus`',
   },
 } as const satisfies Record<ProposalReasonCode, ReasonMeaning>
 
@@ -666,5 +667,13 @@ export const SCENARIO_REFUSALS = {
   'goal-event-during-interruption': {
     params: ['goalEvent', 'interruption'],
     says: 'The Goal Event falls in time off, `interruption`, which no Priority trains through',
+  },
+  'no-strength': {
+    params: [],
+    says: 'The plan holds no strength sessions, so their Strength Focus changes nothing',
+  },
+  'same-strength-focus': {
+    params: ['focus'],
+    says: 'Strength sessions are already built for the Strength Focus `focus`',
   },
 } as const satisfies Record<ScenarioRefusal['code'], ReasonMeaning>

@@ -9,6 +9,9 @@ import type { SeasonPlan, Workout } from './plan'
 
 export type EnduranceSport = 'running' | 'cycling'
 
+/** What strength sessions train: the legs and trunk for running and cycling, or the whole body. */
+export type StrengthFocus = 'lower body' | 'full body'
+
 export type PlannedSport = EnduranceSport | 'strength'
 
 export type Priority = 'A' | 'B' | 'C'
@@ -204,6 +207,8 @@ export interface PlanInput {
    * who gets strength whenever they can get to a gym.
    */
   readonly sports?: readonly PlannedSport[]
+  /** What the Athlete's strength sessions train; absent, as in an input stored before engine 1.22.0, is lower body. */
+  readonly strengthFocus?: StrengthFocus
   /** The Athlete's recent Pain Reports; absent from an input stored before engine 1.6.0. */
   readonly painReports?: readonly PainReport[]
 }

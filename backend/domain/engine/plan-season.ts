@@ -405,7 +405,12 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       longSessions: kind !== 'event' && kind !== 'after-event',
       hardTemplates: hardTemplatesFor(frame, anchorSport, sports, wanted),
       strength: strength
-        ? strengthFor(frame.phase, kind, input.availability.gymAccess)
+        ? strengthFor(
+            frame.phase,
+            kind,
+            input.availability.gymAccess,
+            input.strengthFocus
+          )
         : null,
       ...(whatIf.strengthTwice === true ? { strengthSessions: 2 } : {}),
       progress: frame.progress,

@@ -27,4 +27,11 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
   'chosen-sports': chosenSports as PlanInput,
   // The novice choosing running alone, with a gym: gym access says only what strength could use, so it plans as the novice did before 1.9.0.
   'running-with-gym': runningWithGym as PlanInput,
+  // The two-event athlete with a full-body Strength Focus: strength keeps its days and minutes, with a push, a pull and a press.
+  'full-body': { ...(twoEvent as PlanInput), strengthFocus: 'full body' },
+  // The chosen-sports athlete, with no gym, choosing full body: bodyweight full-body strength.
+  'bodyweight-full-body': {
+    ...(chosenSports as PlanInput),
+    strengthFocus: 'full body',
+  },
 }
