@@ -389,10 +389,9 @@ interface Reason {
   readonly params: Readonly<Record<string, string | number>>
 }
 
+// HRV and Form keep their capitals in a sentence, Form because GLOSSARY.md names it as a term.
 const subject = (part: PartName) =>
-  part === 'sleep'
-    ? 'Your sleep'
-    : `Your ${part === 'hrv' ? 'HRV' : NAMES[part].toLowerCase()}`
+  `Your ${part === 'hrv' || part === 'form' ? NAMES[part] : NAMES[part].toLowerCase()}`
 
 const sideWord = (part: PartName, position: unknown) =>
   SIDES[part][
