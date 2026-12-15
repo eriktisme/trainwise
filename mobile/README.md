@@ -314,7 +314,7 @@ Coach opens `coach-settings`, where the Athlete chooses how the Coach reaches th
 - **Notifications.** Proposals, questions after an Activity, Check-ins and a daily reminder, each on or off, and the reminder's time.
   Turning Check-ins off leaves the Check-in waiting on Home.
 - **Quiet hours,** on or off, from one time until another, on the phone's own clock.
-- **What the Coach may do on its own:** look at Activities, which is what asks the question after one, and prepare Proposals, for a missed Workout or a Threshold that moved; the backend follows both, as [`athletes`](../backend/domain/contexts/athletes/README.md#coach-settings) describes.
+- **What the Coach may do on its own:** look at Activities, which is what asks the question after one, and prepare Proposals, for a missed Workout, a Threshold that moved or an Insight that calls for a change; the backend follows both, as [`athletes`](../backend/domain/contexts/athletes/README.md#coach-settings) describes.
 - **What always waits for approval:** changing the plan, sending Workouts to the watch and changing Goal Events, drawn locked, never as switches.
 
 A notification for something the Coach no longer does on its own shows as off and cannot change, with a line saying why, so turning off preparing Proposals turns off their Notifications too.
@@ -829,6 +829,8 @@ Asking anything starts a new Conversation, `trainwise://conversation/<id>`, abov
   One message is answered at a time in a Conversation; when an earlier request is still answering it, the app asks again every 3 seconds for 2 minutes, then says the Coach is still answering and to try again in a few minutes, since the API takes a turn over only after 10.
 - **A turn left unanswered.** The app keeps in memory which messages it is sending, `src/coach/in-flight.ts`, so a message whose app closed part-way shows as dropped, with Try again, rather than Thinking forever.
 - **A Proposal.** One the Coach drafts shows in the Conversation as the same card as on Home, approved the same way, once the Update the app runs after the answer brings it.
+- **A turn the Coach took on its own.** When the Coach prepared a Proposal unasked, for an Insight, as the [coaching context](../backend/domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes, an Update brings its turn with the Insight's ID in `insight_id`, in a Conversation of its own titled "What TrainWise noticed, and a change for it".
+  It shows a line saying the Coach looked into it without being asked in place of a question, since the Athlete asked nothing, then the answer and the Proposal's card as for any turn.
 - **Settled turns** come with each Update, which asks for them with `?coachTurns=1`, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and replace the phone's own copy by ID, so past Conversations open with no signal and on a reinstalled phone.
   A cursor the API cannot read, such as one from a build it rolled back, starts the Update over from the beginning, once.
 - **No signal.** While the last Update found no signal, the composer says the Coach needs a connection, and nothing is kept as if sent.

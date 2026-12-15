@@ -50,6 +50,8 @@ Asked to change the exercises in one strength session, the Coach drafts a Propos
 After each Update, the server also notices what the athlete should know before they ask, each kept as an Insight until it passes: Fatigue rising for longer than planned, a Threshold that has likely moved, a Forecast drifting away from its Target, Missed Workouts on the same weekday, and several low Readiness mornings in a row.
 Where the Coach tab shows, the phone shows each with what waits for the athlete: on the Proposal it suggests, or as a row of its own in the Coach tab with one row on Home, each opening a sheet with its numbers, a way to ask the Coach, and Dismiss, which holds on every phone.
 Each notifies once, or with its Proposal in its words, unless the athlete turns Insights off in Coach Settings.
+When a new Insight calls for a change and nothing waits for it yet, a weekday missed again and again, Fatigue rising or a Forecast drifting, the Coach looks into it on its own: it explores the alternatives the Training Engine offers and leaves one Proposal with its explanation, which the Insight then points at, so the athlete only reads it and accepts or declines it.
+It does so once per Insight, never past 80% of the month's Spend Cap, and not at all when the athlete turns off preparing Proposals in Coach Settings; its turn shows as a Conversation of its own, saying the Coach looked into it unasked.
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 The athlete sees the steps it takes while it reads, then its answer in one piece once written, never its notes to itself about what to look up.
