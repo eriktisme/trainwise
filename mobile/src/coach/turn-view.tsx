@@ -39,7 +39,7 @@ function Question({ text }: { readonly text: string }) {
 }
 
 /** In place of a question for a turn the Coach took on its own, since the Athlete asked nothing. */
-function Unasked() {
+export function Unasked() {
   return (
     <View testID="coach-unasked" className="flex-row items-start gap-1.5">
       <Icon
