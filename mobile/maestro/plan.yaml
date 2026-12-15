@@ -39,7 +39,7 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: plan-status
-            text: 'Approved \d+ .*'
+            text: 'Accepted \d+ .*'
           direction: UP
           timeout: 30000
 - assertVisible:

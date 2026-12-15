@@ -103,7 +103,7 @@ export default function ThresholdProposalScreen() {
         <>
           <Button
             testID="approve-threshold-proposal-screen"
-            label="Approve"
+            label="Accept"
             onPress={() => {
               router.setParams({ answered: 'here' })
               const sent = approve(proposal.id)
@@ -135,8 +135,8 @@ export default function ThresholdProposalScreen() {
       >
         {proposal.label}, {proposal.was} → {proposal.now}.{' '}
         {oneStepLeft
-          ? 'TrainWise follows your threshold in Intervals.icu, so you approve it here and then set it there.'
-          : 'Nothing changes until you approve it.'}
+          ? 'TrainWise follows your threshold in Intervals.icu, so you accept it here and then set it there.'
+          : 'Nothing changes until you accept it.'}
       </Text>
       <View className="gap-3">
         <Text variant="heading">Why</Text>
@@ -183,7 +183,7 @@ export default function ThresholdProposalScreen() {
         {proposal.plan === undefined ? null : <Text>{proposal.plan}</Text>}
         <Text>
           Once your new threshold reaches TrainWise, it redrafts your plan and
-          you approve it.
+          you accept it.
         </Text>
       </View>
     </Screen>

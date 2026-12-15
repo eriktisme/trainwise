@@ -94,12 +94,12 @@ const statusOf = (
   sent: readonly string[],
   today: string
 ): string => {
-  if (!shown.approved) return `Draft · waiting for your approval`
+  if (!shown.approved) return `Draft · waiting for you to accept it`
   if (shown.approvedAt === null)
     return sent.includes(shown.id)
-      ? 'Approved and sent'
-      : 'Approved on this phone, not sent yet'
-  return `Approved ${formatDayOfYear(shown.approvedAt, dateOf(today))}`
+      ? 'Accepted and sent'
+      : 'Accepted on this phone, not sent yet'
+  return `Accepted ${formatDayOfYear(shown.approvedAt, dateOf(today))}`
 }
 
 export default function Plan() {
@@ -394,7 +394,7 @@ function NoPlan({
         title="No plan yet"
         message={
           hasAvailability
-            ? 'TrainWise drafts your season from your goal events and when you can train. You approve it before anything changes.'
+            ? 'TrainWise drafts your season from your goal events and when you can train. You accept it before anything changes.'
             : 'TrainWise drafts your season from your goal events and when you can train. Start by saying when you can train.'
         }
         action={

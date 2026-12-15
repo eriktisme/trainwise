@@ -40,7 +40,7 @@ export default function ThresholdApprovedSheet() {
         />
         <View className="flex-1 gap-0.5">
           <Text variant="heading">
-            {reminder === undefined ? 'Approved' : 'Approved. One step left.'}
+            {reminder === undefined ? 'Accepted' : 'Accepted. One step left.'}
           </Text>
           {reminder === undefined ? null : (
             <Text variant="caption">{reminder.change}</Text>

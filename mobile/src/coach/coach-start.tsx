@@ -126,7 +126,7 @@ export function CoachStart() {
       {earlier.length === 0 && archived.length === 0 ? (
         <Text variant="caption">
           Ask the Coach about your plan, your training or what to change. It
-          explains and suggests, and your plan changes only when you approve.
+          explains and suggests, and your plan changes only when you accept.
         </Text>
       ) : (
         <View className="gap-1">

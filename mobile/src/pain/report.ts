@@ -137,7 +137,7 @@ export const COMING_DAYS_WORDS: Readonly<
   Record<Exclude<ComingDays['state'], 'waiting'>, string>
 > = {
   arrived:
-    'A change to your plan is ready. Nothing changes until you approve it.',
+    'A change to your plan is ready. Nothing changes until you accept it.',
   offline:
     'No signal. Your report is saved on this phone, and TrainWise eases your coming days once you are back online.',
   refused:

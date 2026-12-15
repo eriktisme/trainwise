@@ -156,8 +156,9 @@ const PRIORITIES = [
   },
   {
     value: 'B',
-    title: 'B · important',
-    detail: 'A short taper, but training carries on around it.',
+    title: 'B · a race that counts',
+    detail:
+      'A chance to test your pacing and fuelling. Training eases off for a few days before, then carries on.',
   },
 ] as const
 const KINDS = [
@@ -1315,7 +1316,7 @@ export default function Gallery() {
               simulator has none.
             </Text>
             <Button
-              label="Plan approved"
+              label="Plan accepted"
               onPress={haptics.planApproved}
               variant="plain"
             />

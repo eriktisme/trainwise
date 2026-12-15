@@ -15,7 +15,7 @@ import type { PhoneDatabase } from '@/update/update'
 import { heldUntil, notifies, readCoachSettings } from './coach-settings'
 import { type Notice, type Notifier, tell } from './notice'
 
-const ANSWER = 'Open it to approve or decline.'
+const ANSWER = 'Open it to accept or decline.'
 
 const OPTION_CODES = new Set(['moved', 'swapped', 'shortened', 'eased'])
 const PAIN_CODES = new Set([

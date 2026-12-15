@@ -113,7 +113,7 @@ export const useThresholdAnswers = () => {
       if (stepLeft) rememberApproval(db, id, commandId, new Date())
       planApproved()
       AccessibilityInfo.announceForAccessibility(
-        stepLeft ? 'Approved. One step left.' : 'Approved.'
+        stepLeft ? 'Accepted. One step left.' : 'Accepted.'
       )
       // Returned, so the button waits for the Update that sends it.
       return updateNow(db)
@@ -155,7 +155,7 @@ export function ThresholdProposalCard({
       <View className="gap-1">
         <Text variant="heading">{proposal.title}</Text>
         <Text variant="caption" tone="foreground">
-          {proposal.forWhom}. Nothing changes until you approve it
+          {proposal.forWhom}. Nothing changes until you accept it
           {atIntervals ? ' and set it at Intervals.icu' : ''}.
         </Text>
       </View>
@@ -192,7 +192,7 @@ export function ThresholdProposalCard({
       />
       <Button
         testID="approve-threshold-proposal"
-        label="Approve"
+        label="Accept"
         onPress={onApprove}
       />
       <Button
@@ -206,7 +206,7 @@ export function ThresholdProposalCard({
 }
 
 const LATER =
-  'TrainWise brings it in at the next sync and redrafts your plan for you to approve.'
+  'TrainWise brings it in at the next sync and redrafts your plan for you to accept.'
 
 function StepNumber({
   n,
@@ -253,12 +253,12 @@ export function OneStepLeft({
         <View accessibilityRole="list" className="gap-3">
           <View
             accessible
-            accessibilityLabel="Step 1, done: Approved in TrainWise"
+            accessibilityLabel="Step 1, done: Accepted in TrainWise"
             className={stacked ? 'gap-1.5' : 'flex-row gap-2.5'}
           >
             <StepNumber n={1} state="done" />
             <Text tone="muted" className="flex-1">
-              Approved in TrainWise
+              Accepted in TrainWise
             </Text>
           </View>
           <View
@@ -313,7 +313,7 @@ export function ThresholdReminderCard({
                 />
               </Animated.View>
               <View className="flex-1 gap-0.5">
-                <Text variant="heading">Approved. One step left.</Text>
+                <Text variant="heading">Accepted. One step left.</Text>
                 <Text variant="caption">{keepTogether(reminder.change)}</Text>
               </View>
             </View>
@@ -338,9 +338,9 @@ function ThresholdAnswered({
 }) {
   const still = useReduceMotion()
   const approved = proposal.answer === 'approved'
-  const title = approved ? 'Approved' : 'Declined'
+  const title = approved ? 'Accepted' : 'Declined'
   const words = approved
-    ? `${proposal.label} ${proposal.now}, approved.`
+    ? `${proposal.label} ${proposal.now}, accepted.`
     : proposal.kept
   return (
     <View

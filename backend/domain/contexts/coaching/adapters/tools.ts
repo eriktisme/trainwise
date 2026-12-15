@@ -637,7 +637,7 @@ export const coachTools = (
   betaZodTool({
     name: 'waiting_proposals',
     description:
-      'The Proposals waiting for the athlete’s approval: why each is made, and each Workout it changes, before by ID and day and after in full.',
+      'The Proposals waiting for the athlete to accept them: why each is made, and each Workout it changes, before by ID and day and after in full.',
     inputSchema: z.object({}),
     run: async () =>
       json(
@@ -687,7 +687,7 @@ export const coachTools = (
   betaZodTool({
     name: 'propose_workout_option',
     description:
-      'Drafts a Proposal from one Workout Option that workout_options offered, so it waits for the athlete’s approval in the app. Name the option by its Workout, kind, day and, for a swap, the other Workout.',
+      'Drafts a Proposal from one Workout Option that workout_options offered, so it waits for the athlete to accept it in the app. Name the option by its Workout, kind, day and, for a swap, the other Workout.',
     inputSchema: z.object({
       workoutId: WorkoutId,
       kind: z.enum(['move', 'swap', 'shorten', 'ease']),
@@ -705,13 +705,13 @@ export const coachTools = (
       return json({
         drafted: true,
         proposalId,
-        waits: 'for the athlete’s approval',
+        waits: 'for the athlete to accept it in the app',
       })
     },
   }),
   betaZodTool({
     name: 'propose_exercise_change',
-    description: `Drafts a Proposal changing the Exercises of one strength Workout, so it waits for the athlete’s approval in the app: swap one for another, add or take some out, only from the catalogue. The Training Engine sets the sets, reps, rest and weight of each new one, and the Workout keeps its day, minutes and Training Load; Exercises it keeps stay as planned. Name the ones to swap or take out by the keys the workout tool shows. It refuses an Exercise that needs a gym the athlete lacks, one listed twice, none left or more than ${MOST_EXERCISES}, and answers which. Approving it changes that one Workout, and its routine in Hevy where they use it.`,
+    description: `Drafts a Proposal changing the Exercises of one strength Workout, so it waits for the athlete to accept it in the app: swap one for another, add or take some out, only from the catalogue. The Training Engine sets the sets, reps, rest and weight of each new one, and the Workout keeps its day, minutes and Training Load; Exercises it keeps stay as planned. Name the ones to swap or take out by the keys the workout tool shows. It refuses an Exercise that needs a gym the athlete lacks, one listed twice, none left or more than ${MOST_EXERCISES}, and answers which. Accepting it changes that one Workout, and its routine in Hevy where they use it.`,
     inputSchema: z.object({
       workoutId: WorkoutId,
       replace: z
@@ -736,7 +736,7 @@ export const coachTools = (
       return json({
         drafted: true,
         proposalId,
-        waits: 'for the athlete’s approval',
+        waits: 'for the athlete to accept it in the app',
       })
     },
   }),
@@ -809,7 +809,7 @@ export const coachTools = (
   betaZodTool({
     name: 'propose_scenario',
     description:
-      'Drafts a Proposal from a what-if that explore_scenario said can be one, so it waits for the athlete’s approval in the app, and approving it makes the plan the what-if showed. It changes only Workouts, never a setting such as a Goal Event’s Priority, their Availability or their time off, so never say it does. It explores the change again from the plan as it is now, so name the same change.',
+      'Drafts a Proposal from a what-if that explore_scenario said can be one, so it waits for the athlete to accept it in the app, and accepting it makes the plan the what-if showed. It changes only Workouts, never a setting such as a Goal Event’s Priority, their Availability or their time off, so never say it does. It explores the change again from the plan as it is now, so name the same change.',
     inputSchema: WhatIf,
     run: async ({ change }) => {
       const proposalId = draftIdOf(turnId, 'propose_scenario', change)
@@ -822,7 +822,7 @@ export const coachTools = (
       return json({
         drafted: true,
         proposalId,
-        waits: 'for the athlete’s approval',
+        waits: 'for the athlete to accept it in the app',
       })
     },
   }),

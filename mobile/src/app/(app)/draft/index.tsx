@@ -67,7 +67,7 @@ export default function DraftReviewScreen() {
       footer={<ApproveFooter />}
     >
       <Text testID="draft-review" className="-mt-2">
-        Your plan stays as it is until you approve this.
+        Your plan stays as it is until you accept this.
       </Text>
       <View
         accessible

@@ -57,7 +57,7 @@ export const useProposalAnswers = () => {
     approve: (id: string) => {
       saveChange(db, { name: 'approveProposal', payload: { id } })
       planApproved()
-      AccessibilityInfo.announceForAccessibility(`Approved. ${APPROVED}`)
+      AccessibilityInfo.announceForAccessibility(`Accepted. ${APPROVED}`)
       // Returned, so the button waits for the Update that sends it and brings the plan back.
       return updateNow(db)
     },
@@ -95,7 +95,7 @@ export function ProposalAnswered({
 }) {
   const still = useReduceMotion()
   const approved = answer === 'approved'
-  const title = approved ? 'Approved' : 'Declined'
+  const title = approved ? 'Accepted' : 'Declined'
   const words = approved ? APPROVED : DECLINED
   return (
     <View
@@ -182,7 +182,7 @@ export function ProposalCard({
       <View className="gap-1">
         <Text variant="heading">A change to your plan</Text>
         <Text variant="caption" tone="foreground">
-          {proposal.drafted}. Nothing changes until you approve it.
+          {proposal.drafted}. Nothing changes until you accept it.
         </Text>
       </View>
       {proposal.gist === undefined ? null : <Text>{proposal.gist}</Text>}
@@ -244,11 +244,11 @@ export function ProposalCard({
         onPress={onOpen}
       />
       {proposal.approvable ? (
-        <Button testID="approve-proposal" label="Approve" onPress={onApprove} />
+        <Button testID="approve-proposal" label="Accept" onPress={onApprove} />
       ) : (
         <Text variant="caption" tone="foreground">
           Your plan changed since this was proposed, so it can no longer be
-          approved.
+          accepted.
         </Text>
       )}
       <Button

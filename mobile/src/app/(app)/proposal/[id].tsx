@@ -98,7 +98,7 @@ export default function ProposalScreen() {
             {proposal.approvable ? (
               <Button
                 testID="approve-proposal-screen"
-                label="Approve"
+                label="Accept"
                 onPress={answer(approve)}
               />
             ) : null}
@@ -115,8 +115,8 @@ export default function ProposalScreen() {
       <Text testID="proposal-summary" className="-mt-2">
         {proposal.count}.{' '}
         {proposal.approvable
-          ? 'Nothing changes until you approve it.'
-          : 'Your plan changed since this was proposed, so it can no longer be approved.'}
+          ? 'Nothing changes until you accept it.'
+          : 'Your plan changed since this was proposed, so it can no longer be accepted.'}
       </Text>
       {proposal.answer === null ? null : (
         <ProposalAnswered answer={proposal.answer} />
