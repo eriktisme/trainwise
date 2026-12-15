@@ -41,7 +41,7 @@ const apiUrl = (): string | undefined => {
 /*
  * Inter, built into the app rather than loaded at start, so the first frame
  * already draws in it. Every weight joins one family named Inter, which
- * `--font-sans` in src/global.css names: iOS reads the family from the
+ * `--font-sans` in @repo/brand's quiet.css names: iOS reads the family from the
  * files, and Android from the definitions below.
  */
 const INTER = (
@@ -63,7 +63,7 @@ export default (): ExpoConfig => ({
   version: '0.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
-  // Drawn by scripts/icons.mjs; run `pnpm icons` after changing the mark.
+  // Rendered from @repo/brand's logo SVGs by scripts/icons.mjs; run `pnpm icons` after changing them.
   icon: './assets/icon.png',
   ios: {
     bundleIdentifier: BUNDLE_ID,
@@ -84,7 +84,7 @@ export default (): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    // The page colours are --color-background in src/global.css.
+    // The page colours are --color-background in @repo/brand's quiet.css.
     [
       'expo-splash-screen',
       {
