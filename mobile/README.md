@@ -740,7 +740,7 @@ A Readiness dated after the phone's own day, as when the phone's clock is behind
 Each part draws the `RangeBar` from `src/ui`: the Usual Range as a band in the `band` token, its edges in `muted` so the band holds its contrast, and the value as a mark, with the value, the range and where it sits read aloud.
 Its last 7 days open behind a tap, as a chart and as a table: a Wellness part from the source Readiness read, so the week matches its range, with a gap for a day with none and a value no body produces shown as left out and never drawn, and Form as the Athlete woke each day, from the Activities on the phone, since the Update sends no Form.
 The gallery shows the range bar and the card and screen for seven made-up Athletes from `src/readiness/fixtures.ts`.
-`maestro/readiness.yaml` walks it: turning Readiness on, the card on Home, the screen, a part's week and back.
+`maestro/readiness.yaml` walks it: the card on Home, the screen, a part's week and back.
 
 ### The Check-in
 
