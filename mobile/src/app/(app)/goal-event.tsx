@@ -15,6 +15,7 @@ import {
   furthestDate,
   type GoalEventInput,
   inputOf,
+  RUN_DISTANCES,
   slowTargetWarning,
   timeReading,
 } from '@/goal-events/form'
@@ -28,6 +29,7 @@ import { newId, saveChange } from '@/outbox/send'
 import { AboveKeyboard } from '@/ui/above-keyboard'
 import { Button } from '@/ui/button'
 import { ChoiceList } from '@/ui/choice-list'
+import { Chip } from '@/ui/chip'
 import { DateField } from '@/ui/date-field'
 import { FieldProblem } from '@/ui/field-problem'
 import { Stacking } from '@/ui/stacking'
@@ -206,15 +208,30 @@ function GoalEventForm({
             onChange={(label) => edit({ sport: SPORT_OF[label] })}
           />
         </View>
-        <TextField
-          testID="goal-event-distance"
-          label="Distance in km"
-          defaultValue={start.distance}
-          onChangeText={(distance) => edit({ distance })}
-          placeholder="e.g. 21.1"
-          keyboardType="decimal-pad"
-          problem={problems.distance}
-        />
+        <View className="gap-2">
+          <TextField
+            key={state.presets}
+            testID="goal-event-distance"
+            label="Distance in km"
+            defaultValue={state.presets === 0 ? start.distance : input.distance}
+            onChangeText={(distance) => edit({ distance })}
+            placeholder="e.g. 21.1"
+            keyboardType="decimal-pad"
+            problem={problems.distance}
+          />
+          {input.sport === 'running' ? (
+            <View className="flex-row flex-wrap gap-2">
+              {RUN_DISTANCES.map(({ label, distance }) => (
+                <Chip
+                  key={label}
+                  testID={`goal-event-distance-${label}`}
+                  label={label}
+                  onPress={() => act({ type: 'preset', distance })}
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
 
         <ChoiceList
           label="How much does it matter?"

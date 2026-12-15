@@ -471,7 +471,15 @@ export const describeForecast = (
     reasons,
     stale,
   }
-  if (onTheDay === null) return { ...shared, range: undefined }
+  if (onTheDay === null)
+    return {
+      ...shared,
+      range: undefined,
+      // More training data cannot bring a range back to these.
+      outOfReach: forecast.gaps.some(
+        ({ code }) => code === 'beyond-model' || code === 'goal-event-passed'
+      ),
+    }
   const rows = [
     ...(forecast.today === null
       ? []

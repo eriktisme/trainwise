@@ -49,6 +49,14 @@ const MOST_GOAL_EVENTS = 100
 
 const CONTROL_CHARACTER = /\p{Cc}/u
 
+/** The run distances most races are, at their exact length, so a marathon is never typed as 42.2. */
+export const RUN_DISTANCES = [
+  { label: '5K', distance: '5' },
+  { label: '10K', distance: '10' },
+  { label: 'Half marathon', distance: '21.0975' },
+  { label: 'Marathon', distance: '42.195' },
+] as const
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /**

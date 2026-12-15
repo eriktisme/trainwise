@@ -73,6 +73,13 @@ appId: dev.trainwise.app
 - inputText: '21.1'
 # A number pad has no return key; a tap outside the field puts it away.
 - tapOn: Distance in km
+# A preset puts in the exact distance, over what was typed.
+- tapOn:
+    id: goal-event-distance-Half marathon
+- assertVisible:
+    id: goal-event-distance
+    text: '21.0975'
+- takeScreenshot: goal-event-distance-presets-${THEME || 'default'}
 - tapOn: A · the main goal.*
 - scrollUntilVisible:
     element:
