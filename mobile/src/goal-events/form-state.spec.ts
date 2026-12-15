@@ -1,7 +1,7 @@
 import type { GoalEvent } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
-import { EMPTY_INPUT, inputOf } from './form'
+import { EMPTY_INPUT, inputOf, RUN_DISTANCES } from './form'
 import {
   type GoalEventFormDeps,
   goalEventFormReducer,
@@ -64,6 +64,27 @@ describe('the goal event form', () => {
     expect(saved).toEqual([])
     expect(Object.keys(refused.problems)).toEqual(['distance'])
     expect(retyped.problems).toEqual({})
+  })
+
+  it('saves a marathon chosen from the presets at its exact length, over what was typed', () => {
+    const { reduce, saved } = formFor()
+    const marathon = RUN_DISTANCES.find(({ label }) => label === 'Marathon')
+
+    const typed = reduce(startGoalEventForm(filled), {
+      type: 'edit',
+      change: { distance: '42.2' },
+    })
+    const chosen = reduce(typed, {
+      type: 'preset',
+      distance: marathon?.distance ?? '',
+    })
+    reduce(chosen, { type: 'save' })
+
+    expect(saved).toEqual([
+      expect.objectContaining({
+        payload: expect.objectContaining({ distanceMeters: 42_195 }),
+      }),
+    ])
   })
 
   it('chooses the day the calendar opens on, so that day can be kept in one step', () => {
