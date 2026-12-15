@@ -214,6 +214,9 @@ sequenceDiagram
   Each message carries only IDs, so the event's own Activity data is never kept.
 - **Answering fast.** The API only checks the header and hands the events to the jobs Worker, in groups of at most 500 so a long webhook is never refused, which records the messages and answers; Intervals.icu gets its 200 once they are committed, and a failure in between gets a 5xx, which Intervals.icu sends again with a growing delay.
   The API cannot look across Athletes itself, since its login holds only `trainwise_api`, so it reaches the jobs Worker through a service binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint.
+- **While the database wakes.** A webhook after 5 quiet minutes is often the query that wakes Neon's compute, which can take longer than Intervals.icu waits: in the week to 15 December, 7 of the 63 webhooks were hung up on after 1.3 to 2.0 seconds, each after at least 10 idle minutes, and none was recorded until Intervals.icu sent it again a second or two later.
+  So the API keeps recording after Intervals.icu hangs up, through `waitUntil`, which Cloudflare lets run for 30 seconds more.
+  And as the [hourly relay](../../../README.md#relaying-it-to-the-queue) does, it hands the events to the jobs Worker once more if the first try fails, as when Hyperdrive gives up on reaching the compute after 15 seconds, after a `webhook not recorded, trying again` log line and a warning in Sentry; the repeat records nothing twice, since each message's ID comes from its event.
 - **Once each.** A message's ID is made from the Athlete, the event's type, its Activity and its `timestamp`, so Intervals.icu sending the same event again records nothing new, while a later change to the same Activity, with its own time, does.
   An event without a `timestamp` gets its ID from every field it came with instead.
 - **What each event does.**
