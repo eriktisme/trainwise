@@ -1,5 +1,5 @@
 import type { CoachTurn } from '@repo/contracts'
-import { and, asc, eq, gt, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, eq, gt, isNotNull, isNull, or } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -33,6 +33,7 @@ export const coachTurnsSettledAfter = async (
       outcome: turns.outcome,
       toolCalls: turns.toolCalls,
       settledSeq: turns.settledSeq,
+      insightId: turns.insightId,
     })
     .from(turns)
     .where(
@@ -42,6 +43,8 @@ export const coachTurnsSettledAfter = async (
         isNotNull(turns.settledSeq),
         // A deleted Conversation's are erased, and the Update's list of deleted ones tells a phone to drop them.
         isNull(turns.erasedAt),
+        // One the Coach prepared unasked reaches the phone only once it answered, since the Athlete never asked for it.
+        or(isNull(turns.insightId), eq(turns.outcome, 'answered')),
         after === null ? undefined : gt(turns.settledSeq, after)
       )
     )

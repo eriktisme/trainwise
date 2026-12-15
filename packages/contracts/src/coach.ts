@@ -102,6 +102,12 @@ export const CoachTurn = z.object({
   proposalIds: z.array(z.uuid()),
   // Defaulted, so a phone reads an Update from an API that came before drafts.
   painDrafts: z.array(ReportPain).default([]),
+  /**
+   * The Insight TrainWise asked the Coach to prepare a Proposal for, unasked,
+   * whose question is then TrainWise's words, not the Athlete's; null for the
+   * Athlete's own message, and defaulted for an API that came before.
+   */
+  insightId: z.uuid().nullable().default(null),
 })
 
 export type CoachTurn = z.infer<typeof CoachTurn>

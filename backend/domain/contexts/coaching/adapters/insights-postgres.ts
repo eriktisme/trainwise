@@ -94,3 +94,21 @@ export const dismissInsight = async (
       )
     )
 }
+
+/** Points an Insight that suggests nothing yet at the Proposal the Coach prepared for it. */
+export const suggestPrepared = async (
+  { tx, athleteId }: AthleteScope,
+  id: string,
+  proposalId: string
+): Promise<void> => {
+  await tx
+    .update(insights)
+    .set({ suggestsKind: 'proposal', suggestsId: proposalId })
+    .where(
+      and(
+        eq(insights.athleteId, athleteId),
+        eq(insights.id, id),
+        isNull(insights.suggestsId)
+      )
+    )
+}

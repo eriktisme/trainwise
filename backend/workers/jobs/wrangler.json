@@ -19,6 +19,10 @@
       {
         "binding": "MEASURING",
         "queue": "trainwise-measuring"
+      },
+      {
+        "binding": "COACHING",
+        "queue": "trainwise-coaching"
       }
     ],
     "consumers": [
@@ -41,6 +45,14 @@
         "queue": "trainwise-measuring",
         "max_batch_size": 10,
         "max_concurrency": 1,
+        "max_batch_timeout": 0,
+        "max_retries": 20,
+        "retry_delay": 60,
+        "dead_letter_queue": "trainwise-dead-letters"
+      },
+      {
+        "queue": "trainwise-coaching",
+        "max_batch_size": 1,
         "max_batch_timeout": 0,
         "max_retries": 20,
         "retry_delay": 60,
@@ -71,6 +83,8 @@
     "HEVY_CLIENT_ID": "",
     "HEVY_CLIENT_SECRET": "",
     "PROVIDER_TOKEN_KEY": "",
+    "CLAUDE_URL": "",
+    "AI_GATEWAY_TOKEN": "",
     "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2",
     "RETRY_DELAY_CAP_SECONDS": "2"
   },

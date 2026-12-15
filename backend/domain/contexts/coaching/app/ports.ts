@@ -49,7 +49,10 @@ export interface CoachTurns {
    * request still held as spent; false when another holds it.
    */
   readonly start: (
-    turn: Pick<Turn, 'id' | 'conversationId' | 'question' | 'startedAt'>,
+    turn: Pick<Turn, 'id' | 'conversationId' | 'question' | 'startedAt'> & {
+      /** The Insight TrainWise asked the Coach to prepare a Proposal for; none for the Athlete's own message. */
+      readonly insightId?: string
+    },
     staleBefore: Date
   ) => Promise<boolean>
   /** Holds the most the turn's running call may cost, in place of what it held before; its calls run one at a time. */

@@ -7,6 +7,9 @@ export const SPEND_CAP = 10_000_000
 /** The share of the Spend Cap at which TrainWise is told, before the Athlete reaches it. */
 const ALERT_SHARE = 0.8
 
+/** Where the Coach stops working on its own, so what is left of the Spend Cap stays for the Athlete's own questions. */
+export const NEAR_CAP = SPEND_CAP * ALERT_SHARE
+
 // Millionths of a dollar per token, from Anthropic's price list; a cache write lasts the default 5 minutes.
 const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } as const
 
@@ -83,7 +86,7 @@ export const resumesOn = (now: Date): string =>
 
 /** Whether spending moved from below the alert share of the Spend Cap to at or past it. */
 export const crossesAlert = (before: number, after: number): boolean =>
-  before < SPEND_CAP * ALERT_SHARE && after >= SPEND_CAP * ALERT_SHARE
+  before < NEAR_CAP && after >= NEAR_CAP
 
 /** Raised to Sentry when an Athlete has spent 80% of their Spend Cap; it names no one. */
 export class SpendNearCap extends Error {
