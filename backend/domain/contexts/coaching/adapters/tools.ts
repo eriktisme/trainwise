@@ -264,7 +264,7 @@ const outlookOf = (
 
 const WhatIf = z.object({
   change: ScenarioChange.describe(
-    'sport-hours: that many hours a week more of running or cycling, fewer when negative, in half hours. miss-week: no training in the Week from that Monday, still to come. goal-event-priority: another Priority, A, B or C, for a Goal Event, by its ID. another-strength: one more strength session a week. less-volume: each Week aims for this share, 0.5 to 0.95, of its usual Training Load and hours.'
+    'sport-hours: that many hours a week more of running or cycling, fewer when negative, in half hours. miss-week: no training in the Week from that Monday, still to come. goal-event-priority: another Priority, A, B or C, for a Goal Event, by its ID. another-strength: one more strength session a week. less-volume: each Week aims for this share, 0.5 to 0.95, of its usual Training Load and hours. strength-focus: every strength session built for lower body or full body, the Training Engine choosing the exercises; it changes the plan, not the Strength Focus they chose under What you train, which they change there to keep it.'
   ),
 })
 

@@ -414,7 +414,7 @@ describe('the API', () => {
       {
         table: 'athletes.chosen_sports',
         privilege: 'UPDATE',
-        columns: 'sports',
+        columns: 'sports, strength_focus',
       },
       {
         table: 'athletes.coach_settings',

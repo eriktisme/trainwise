@@ -116,6 +116,12 @@ The **Training Engine** plans only these, except that a **Goal Event** in a **Sp
 On screen it is called what you train.
 _Avoid_: disciplines, sport selection, sport preferences, training sports
 
+**Strength Focus**:
+What the **Athlete**'s strength sessions train: the lower body, the legs and trunk that carry running and cycling, or the full body, which adds a push, a pull and a press.
+It belongs with the **Chosen Sports**, matters only when strength is among them, and is lower body until the **Athlete** chooses otherwise.
+The **Training Engine** builds every strength **Workout** for it, keeping the same days, minutes and **Training Load** either way.
+_Avoid_: strength type, strength goal, split, program
+
 **Interruption**:
 A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, an illness, an injury or surgery.
 An illness, injury or surgery may carry a **Restriction**.

@@ -5,14 +5,21 @@ export const ChosenSport = z.enum(['running', 'cycling', 'strength'])
 
 export type ChosenSport = z.infer<typeof ChosenSport>
 
-/** The Sports the Athlete chose to train, as `GLOSSARY.md` defines Chosen Sports. */
+/** What the Athlete's strength sessions train, as `GLOSSARY.md` defines Strength Focus. */
+export const StrengthFocus = z.enum(['lower body', 'full body'])
+
+export type StrengthFocus = z.infer<typeof StrengthFocus>
+
+/** The Sports the Athlete chose to train, as `GLOSSARY.md` defines Chosen Sports, with their Strength Focus. */
 export const ChosenSports = z.object({
   sports: z.array(ChosenSport).max(3),
+  // Optional, since an API before it sends none; the phone reads none as lower body.
+  strengthFocus: StrengthFocus.optional(),
 })
 
 export type ChosenSports = z.infer<typeof ChosenSports>
 
-/** The payload of the command that replaces the Athlete's Chosen Sports as a whole. */
+/** The payload of the command that replaces the Athlete's Chosen Sports as a whole; with no Strength Focus, as an app before it sends, the focus stays as it was. */
 export const ChooseSports = ChosenSports
 
 export type ChooseSports = z.infer<typeof ChooseSports>

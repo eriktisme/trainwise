@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import type { PreferredDay, Weekday } from '../domain/availability'
-import type { ChosenSport } from '../domain/chosen-sports'
+import type { ChosenSport, StrengthFocus } from '../domain/chosen-sports'
 import { INTERRUPTION_TYPES, RESTRICTIONS } from '../domain/interruption'
 
 import { THRESHOLD_SPORTS, type Zone } from '../domain/thresholds'
@@ -91,12 +91,25 @@ export const availabilities = athletesSchema
 
 // In the order of CHOSEN_SPORTS, as chooseSports stores them.
 export const chosenSports = athletesSchema
-  .table('chosen_sports', {
-    athleteId: uuid('athlete_id')
-      .primaryKey()
-      .references(() => athletes.id),
-    sports: jsonb('sports').$type<readonly ChosenSport[]>().notNull(),
-  })
+  .table(
+    'chosen_sports',
+    {
+      athleteId: uuid('athlete_id')
+        .primaryKey()
+        .references(() => athletes.id),
+      sports: jsonb('sports').$type<readonly ChosenSport[]>().notNull(),
+      strengthFocus: text('strength_focus')
+        .$type<StrengthFocus>()
+        .notNull()
+        .default('lower body'),
+    },
+    (table) => [
+      check(
+        'chosen_sports_strength_focus',
+        sql`${table.strengthFocus} in ('lower body', 'full body')`
+      ),
+    ]
+  )
   .enableRLS()
 
 // One row per Athlete, written whole by setCoachSettings; times are HH:MM on the phone's clock.

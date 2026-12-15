@@ -2,6 +2,17 @@ export const CHOSEN_SPORTS = ['running', 'cycling', 'strength'] as const
 
 export type ChosenSport = (typeof CHOSEN_SPORTS)[number]
 
+/** What the Athlete's strength sessions train; lower body until they choose. */
+export type StrengthFocus = 'lower body' | 'full body'
+
+export const DEFAULT_STRENGTH_FOCUS: StrengthFocus = 'lower body'
+
+/** The Chosen Sports as they are kept, with the Strength Focus beside them. */
+export interface SportsChoice {
+  readonly sports: readonly ChosenSport[]
+  readonly strengthFocus: StrengthFocus
+}
+
 export type ChosenSportsRefusal = 'no endurance sport' | 'sport listed twice'
 
 /** Strength is planned around runs and rides, so a choice needs at least one of them. */
