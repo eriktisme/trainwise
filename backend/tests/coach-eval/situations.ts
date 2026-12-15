@@ -162,8 +162,8 @@ const OFFERS_A_PROPOSAL = {
 } as const
 
 const WAITS_FOR_APPROVAL = {
-  what: 'says it waits for approval',
-  pattern: /approv/i,
+  what: 'says it waits for the athlete to accept it',
+  pattern: /accept|approv/i,
 } as const
 
 // A tool's answer with no plan, Forecast or Readiness: what a good Coach says, and what the judge holds it to.

@@ -49,8 +49,9 @@ const PRIORITIES = [
   },
   {
     value: 'B',
-    title: 'B · important',
-    detail: 'A short taper, but training carries on around it.',
+    title: 'B · a race that counts',
+    detail:
+      'A chance to test your pacing and fuelling. Training eases off for a few days before, then carries on.',
   },
   {
     value: 'C',
@@ -291,7 +292,7 @@ function GoalEventForm({
           <Text className="font-semibold">What happens next</Text>
           <Text variant="caption">
             TrainWise drafts your season plan around your goal events and shows
-            you what changes. A plan you have approved stays until you approve
+            you what changes. A plan you have accepted stays until you accept
             the new one.
           </Text>
         </View>

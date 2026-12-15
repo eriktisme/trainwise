@@ -62,20 +62,20 @@ const TOOL_WORDS: Readonly<
     done: 'Checked ways to change the workout',
   },
   propose_workout_option: {
-    now: 'Drafting a change for you to approve',
-    done: 'Drafted a change for you to approve',
+    now: 'Drafting a change for you to accept',
+    done: 'Drafted a change for you to accept',
   },
   propose_exercise_change: {
-    now: 'Drafting new exercises for you to approve',
-    done: 'Drafted new exercises for you to approve',
+    now: 'Drafting new exercises for you to accept',
+    done: 'Drafted new exercises for you to accept',
   },
   explore_scenario: {
     now: 'Trying the what-if on a copy of your plan',
     done: 'Tried the what-if on a copy of your plan',
   },
   propose_scenario: {
-    now: 'Drafting a change for you to approve',
-    done: 'Drafted a change for you to approve',
+    now: 'Drafting a change for you to accept',
+    done: 'Drafted a change for you to accept',
   },
   report_pain: {
     now: 'Drafting a pain report',

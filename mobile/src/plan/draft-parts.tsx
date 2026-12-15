@@ -14,7 +14,7 @@ export function ApproveFooter() {
   return (
     <Button
       testID="approve-draft-review"
-      label="Approve the draft"
+      label="Accept the draft"
       onPress={() => {
         if (draft === undefined) return undefined
         const sent = approveDraft(db, draft.id)
@@ -31,7 +31,7 @@ export function NoDraft({ title }: { readonly title: string }) {
     <Screen title={title} back="Plan" backTo="/plan">
       <EmptyState
         title="No draft is waiting"
-        message="It was approved, or a newer one replaced it. The Plan tab shows your plan as it is."
+        message="It was accepted, or a newer one replaced it. The Plan tab shows your plan as it is."
       />
     </Screen>
   )

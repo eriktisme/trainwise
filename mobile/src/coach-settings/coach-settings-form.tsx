@@ -393,9 +393,9 @@ export function CoachSettingsForm() {
         />
       </SectionOf>
       <SectionOf
-        title="Always waits for your approval"
+        title="Always waits for you to accept it"
         mark={null}
-        note="The Coach prepares these as a Proposal. Nothing changes until you approve it."
+        note="The Coach prepares these as a Proposal. Nothing changes until you accept it."
       >
         <FixedRow title="Changing your plan" />
         <FixedRow title="Sending Workouts to your watch" />

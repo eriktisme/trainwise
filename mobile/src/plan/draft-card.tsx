@@ -44,8 +44,8 @@ export function DraftCard({
         </Text>
         <Text variant="caption" tone="foreground">
           {current === undefined
-            ? `Drafted ${drafted}. Look through it, then approve it to start.`
-            : `Drafted ${drafted} from your latest changes. Your plan stays as it is until you approve this.`}
+            ? `Drafted ${drafted}. Look through it, then accept it to start.`
+            : `Drafted ${drafted} from your latest changes. Your plan stays as it is until you accept this.`}
         </Text>
       </View>
       {changes.length === 0 ? null : (
@@ -80,9 +80,7 @@ export function DraftCard({
       )}
       <Button
         testID="approve-draft"
-        label={
-          current === undefined ? 'Approve this plan' : 'Approve the draft'
-        }
+        label={current === undefined ? 'Accept this plan' : 'Accept the draft'}
         onPress={onApprove}
       />
       {current === undefined ? null : (

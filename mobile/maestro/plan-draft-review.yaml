@@ -99,7 +99,7 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible:
       id: plan-status
-      text: 'Approved.*'
+      text: 'Accepted.*'
     timeout: 30000
 - assertNotVisible:
     id: plan-draft

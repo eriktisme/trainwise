@@ -157,7 +157,7 @@ export default function WatchScreen() {
         <LastUpdatedLine />
       </View>
       <Text variant="caption" tone="foreground">
-        Approved workouts go to Intervals.icu, which puts them on your Garmin
+        Accepted workouts go to Intervals.icu, which puts them on your Garmin
         calendar. Today and the next six days are kept in step.
       </Text>
       {state === 'loading' ? (
@@ -165,7 +165,7 @@ export default function WatchScreen() {
       ) : current === undefined ? (
         <EmptyState
           title="Nothing on your watch yet"
-          message="Once you approve a season plan, its runs and rides for the coming week go to your watch."
+          message="Once you accept a season plan, its runs and rides for the coming week go to your watch."
           action={{
             label: 'Go to your plan',
             onPress: () => router.navigate('/plan'),
