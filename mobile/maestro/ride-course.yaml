@@ -1,0 +1,127 @@
+# An Athlete adds a ride Goal Event with its course, its distance and total climbing, is told what to fix in the climbing first, sees it kept when they change the Goal Event, and removes it.
+# The climbing field shows only for a ride, and keeps what was typed when the sport flips to Run and back.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-events-link
+    centerElement: true
+- tapOn:
+    id: goal-events-link
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+# A Goal Event left by an earlier run is removed first.
+- runFlow:
+    when:
+      visible:
+        id: goal-event-Maestro sportive
+    commands:
+      - tapOn:
+          id: goal-event-Maestro sportive
+      - scrollUntilVisible:
+          element:
+            id: change-goal-event
+      - tapOn:
+          id: change-goal-event
+      - scrollUntilVisible:
+          element:
+            id: remove-goal-event
+      - tapOn:
+          id: remove-goal-event
+      - tapOn: Remove
+- scrollUntilVisible:
+    element: Add a goal event
+- tapOn: Add a goal event
+- extendedWaitUntil:
+    visible: Add a goal event
+    timeout: 15000
+- tapOn:
+    id: goal-event-name
+- inputText: Maestro sportive
+- tapOn:
+    id: goal-event-date
+- tapOn: Next Month
+- tapOn: '20'
+# A run has no course to give.
+- assertNotVisible:
+    id: goal-event-climbing
+- tapOn: Ride
+- scrollUntilVisible:
+    element:
+      id: goal-event-climbing
+- tapOn:
+    id: goal-event-distance
+- inputText: '100'
+# A number pad has no return key; a tap outside the field puts it away.
+- tapOn: Distance in km
+- tapOn:
+    id: goal-event-climbing
+- inputText: '1.2'
+- tapOn: Total climbing in m
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+# Climbing that is not whole metres is refused before it is saved.
+- scrollUntilVisible:
+    element: Write the climbing in whole metres.*
+    direction: UP
+- takeScreenshot: ride-course-problem-${THEME || 'default'}
+- tapOn:
+    id: goal-event-climbing
+- eraseText: 5
+- inputText: '1,200'
+- tapOn: Total climbing in m
+- takeScreenshot: ride-course-${THEME || 'default'}
+# Flipping to Run hides the climbing, and back to Ride brings back what was typed.
+- tapOn: Run
+- assertNotVisible:
+    id: goal-event-climbing
+- tapOn: Ride
+- assertVisible:
+    id: goal-event-climbing
+    text: '1,200'
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+- tapOn:
+    id: goal-event-Maestro sportive
+- extendedWaitUntil:
+    visible:
+      id: change-goal-event
+    timeout: 15000
+# Changing it opens the form with the course as saved, in whole metres.
+- tapOn:
+    id: change-goal-event
+- extendedWaitUntil:
+    visible: Change goal event
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: goal-event-climbing
+- assertVisible:
+    id: goal-event-climbing
+    text: '1200'
+- takeScreenshot: ride-course-change-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: remove-goal-event
+- tapOn:
+    id: remove-goal-event
+- tapOn: Remove
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+- assertNotVisible:
+    id: goal-event-Maestro sportive

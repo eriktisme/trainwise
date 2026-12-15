@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  describeForecast,
-  formatRange,
-  reasonWords,
-  rowLine,
-} from './describe'
+import { describeForecast, formatRange, reasonWords, rowLine } from './describe'
 import type { ForecastRow } from './rows'
 
 const at = (hours: number, minutes: number, seconds = 0) =>
@@ -103,8 +98,10 @@ describe('a Forecast in words', () => {
   })
 
   it('says what a ride rests on and what would help it, and which way a race moved it', () => {
-    const words = (code: string, params: Record<string, number | string> = {}) =>
-      reasonWords({ code, params: { sport: 'cycling', ...params } })
+    const words = (
+      code: string,
+      params: Record<string, number | string> = {}
+    ) => reasonWords({ code, params: { sport: 'cycling', ...params } })
 
     for (const [code, params] of [
       ['course', { meters: 100_000, climbingMeters: 1200 }],
