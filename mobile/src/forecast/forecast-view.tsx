@@ -25,11 +25,18 @@ import type { ForecastRow } from './rows'
 
 type Described = ReturnType<typeof describeForecast>
 
-const BARS = ['h-1.5', 'h-2.5', 'h-3.5'] as const
+// Each bar's height in points at the default text size, as `h-1.5`, `h-2.5` and `h-3.5` drew them; each is 4 wide with 2 between.
+const BARS = [6, 10, 14] as const
 const FILLED: Record<Sure, number> = { low: 1, medium: 2, high: 3 }
 
-/** How sure TrainWise is, as a word with three rising bars, as many filled as it is sure; never colour alone. */
+/**
+ * How sure TrainWise is, as a word with three rising bars, as many filled as
+ * it is sure; never colour alone. The bars grow with the word, as `Icon` does,
+ * so they never sit as specks beside large text.
+ */
 export function SureChip({ sure }: { readonly sure: Sure }) {
+  const { fontScale } = useWindowDimensions()
+  const scale = markSize(1, fontScale)
   return (
     <View
       testID="forecast-sure"
@@ -38,12 +45,14 @@ export function SureChip({ sure }: { readonly sure: Sure }) {
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="flex-row items-end gap-0.5"
+        style={{ gap: 2 * scale }}
+        className="flex-row items-end"
       >
         {BARS.map((height, index) => (
           <View
             key={height}
-            className={`w-1 rounded-sm ${height} ${index < FILLED[sure] ? 'bg-foreground' : 'bg-border'}`}
+            style={{ width: 4 * scale, height: height * scale }}
+            className={`rounded-sm ${index < FILLED[sure] ? 'bg-foreground' : 'bg-border'}`}
           />
         ))}
       </View>
