@@ -63,14 +63,12 @@ appId: dev.trainwise.app
     id: conversation-row
     index: 0
     text: 'How was my week\?, Pinned · .* · 2 messages'
-# A swipe left archives it, out of Earlier and under Archived, where a swipe brings it back.
-- swipe:
-    from:
-      id: conversation-row
-      index: 0
-    direction: LEFT
-- tapOn:
-    id: conversation-archive
+# A long press offers the swipe's actions too: archiving moves it from Earlier to Archived, where it comes back.
+# Maestro's swipe from a row's middle stops short of the two actions a swipe left uncovers, so the flow reaches them this way.
+- longPressOn:
+    id: conversation-row
+    index: 0
+- tapOn: Archive
 - tapOn:
     id: archived-row
 - extendedWaitUntil:
@@ -78,25 +76,22 @@ appId: dev.trainwise.app
       id: archived-conversations
     timeout: 10000
 - takeScreenshot: coach-archived-${THEME || 'default'}
-- swipe:
-    from:
-      id: conversation-row
-      index: 0
-    direction: LEFT
-- tapOn:
-    id: conversation-unarchive
+- longPressOn:
+    id: conversation-row
+    index: 0
+- tapOn: Unarchive
 - assertVisible: Nothing archived
 - tapOn: Back to Coach
 # Delete asks first, then erases it.
-- swipe:
-    from:
-      id: conversation-row
-      index: 0
-    direction: LEFT
-- tapOn:
-    id: conversation-delete
-- assertVisible: Delete this conversation?
+- longPressOn:
+    id: conversation-row
+    index: 0
 - tapOn: Delete
+- assertVisible: Delete this conversation?
+# The menu's own Delete lingers out of sight, so the flow taps the one under the question.
+- tapOn:
+    text: Delete
+    below: Delete this conversation\?
 - assertNotVisible:
     id: conversation-row
     text: 'How was my week\?, .* · 2 messages'

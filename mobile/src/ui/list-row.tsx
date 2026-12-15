@@ -1,7 +1,8 @@
 import { Pressable, View } from 'react-native'
 
 import { Icon } from './icon'
-import { type RowAction, showRowActions } from './row-actions'
+import type { RowAction } from './row-actions'
+import { RowMenu } from './row-menu'
 import { Stacking } from './stacking'
 import { Text } from './text'
 
@@ -88,7 +89,7 @@ export function ListRow({
         {content}
       </View>
     )
-  return (
+  const pressable = (
     <Pressable
       testID={testID}
       accessibilityRole="button"
@@ -105,12 +106,14 @@ export function ListRow({
         actions.find(({ label }) => label === nativeEvent.actionName)?.onPress()
       }
       onPress={onPress}
-      onLongPress={
-        actions.length === 0 ? undefined : () => showRowActions(title, actions)
-      }
       className={`${row} active:opacity-70`}
     >
       {content}
     </Pressable>
+  )
+  return (
+    <RowMenu title={title} actions={actions}>
+      {pressable}
+    </RowMenu>
   )
 }

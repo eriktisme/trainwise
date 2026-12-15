@@ -61,12 +61,14 @@ export function ConversationRow({
   const pin: SwipeAction = conversation.pinned
     ? {
         label: 'Unpin',
+        symbol: 'pin.slash',
         icon: 'pin',
         testID: 'conversation-unpin',
         onPress: () => change('unpinConversation'),
       }
     : {
         label: 'Pin',
+        symbol: 'pin',
         icon: 'pin',
         testID: 'conversation-pin',
         onPress: () => change('pinConversation'),
@@ -74,6 +76,7 @@ export function ConversationRow({
   const archive: SwipeAction = archived
     ? {
         label: 'Unarchive',
+        symbol: 'tray.and.arrow.up',
         icon: 'archive',
         tone: 'muted',
         testID: 'conversation-unarchive',
@@ -81,6 +84,7 @@ export function ConversationRow({
       }
     : {
         label: 'Archive',
+        symbol: 'archivebox',
         icon: 'archive',
         tone: 'muted',
         testID: 'conversation-archive',
@@ -88,6 +92,7 @@ export function ConversationRow({
       }
   const remove: SwipeAction = {
     label: 'Delete',
+    symbol: 'trash',
     icon: 'trash',
     destructive: true,
     testID: 'conversation-delete',

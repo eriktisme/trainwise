@@ -100,7 +100,10 @@ export function SwipeRow({
   return (
     <Swipeable
       ref={swipeable}
-      friction={2}
+      // The row follows the finger and opens past a short drag, as iOS Mail does, so two actions do not need a swipe half the screen wide.
+      friction={1}
+      leftThreshold={40}
+      rightThreshold={40}
       overshootLeft={false}
       overshootRight={false}
       containerStyle={{ marginHorizontal: -16 }}

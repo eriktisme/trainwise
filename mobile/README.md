@@ -823,7 +823,7 @@ Asking anything starts a new Conversation, `trainwise://conversation/<id>`, abov
 - **Why today's workout?** With no signal or past the limit, it opens today's Workout, whose Why this workout reads the reasons the plan recorded.
 
 - **Pinning, archiving and deleting.** A swipe right on a Conversation uncovers Pin or Unpin, and a swipe left Archive and Delete, through `SwipeRow` in `src/ui/swipe-row.tsx`, on react-native-gesture-handler's `ReanimatedSwipeable`.
-  A swipe shows nothing until someone knows to try it, so a long press offers the same actions as the system's menu, and VoiceOver and TalkBack as actions, through `ListRow`'s `actions`.
+  A swipe shows nothing until someone knows to try it, so a long press offers the same actions, through `ListRow`'s `actions`: on iOS as its own context menu, lifted from the row with a symbol beside each, from `@expo/ui`'s SwiftUI `ContextMenu` in `src/ui/row-menu.ios.tsx`, and elsewhere as a dialog; VoiceOver and TalkBack offer them as actions.
   Each is a Command, as the [coaching context](../backend/domain/contexts/coaching/README.md#pinning-archiving-and-deleting) describes, saved with `saveChange`, so it shows at once with no signal; `src/coach/conversations.ts` applies it to `conversations`, rebuilt from `confirmed_conversations` as any Command's table is.
   `conversationsOf` in `src/coach/turn.ts` sorts the lists: an archived Conversation stays under Archived only while no message is newer than when it was archived, so asking it something brings it back.
   Delete asks first, and erases the messages on the phone at once; an Update's list of deleted Conversations erases them on every other phone.

@@ -1,4 +1,5 @@
-import { ActionSheetIOS, Alert, Platform } from 'react-native'
+import type { ButtonProps } from '@expo/ui/swift-ui'
+import { Alert } from 'react-native'
 
 /** Something a person can do to a row besides opening it, such as pinning a Conversation. */
 export interface RowAction {
@@ -6,28 +7,15 @@ export interface RowAction {
   readonly onPress: () => void
   /** Destroys something for good, so it shows in red. */
   readonly destructive?: boolean
+  /** The SF Symbol iOS's context menu shows beside the label. */
+  readonly symbol?: ButtonProps['systemImage']
 }
 
-/** Shows a row's actions as the system's own menu, titled with the row, with Cancel last. */
+/** Shows a row's actions as a dialog titled with the row; Android's holds three buttons, and a tap outside it cancels. */
 export const showRowActions = (
   title: string,
   actions: readonly RowAction[]
 ): void => {
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title,
-        options: [...actions.map(({ label }) => label), 'Cancel'],
-        cancelButtonIndex: actions.length,
-        destructiveButtonIndex: actions.flatMap(({ destructive }, at) =>
-          destructive === true ? [at] : []
-        ),
-      },
-      (chosen) => actions[chosen]?.onPress()
-    )
-    return
-  }
-  // Android's dialog holds three buttons, and a tap outside it cancels.
   Alert.alert(
     title,
     undefined,
