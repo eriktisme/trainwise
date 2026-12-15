@@ -189,15 +189,17 @@ The local API talks to a fake Intervals.icu, whose consent page has Approve and 
 
 ## Connecting Hevy
 
-An Athlete who lifts with Hevy connects it from Connections in the account menu, on `trainwise://hevy`, by pasting the API key Hevy shows under Settings, then Developer; Hevy has no sign-in sheet for apps.
-The phone sends the key once, to the API, which checks it with Hevy and keeps it sealed, as [`providers`](../backend/domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, and never stores it.
-A key Hevy does not accept says so under the field, and connecting shows the saved confirmation beside Connected.
+An Athlete who lifts with Hevy connects it from Connections in the account menu, on `trainwise://hevy`, through Hevy's own sign-in, as Intervals.icu connects: the API answers where to send them, iOS's sign-in sheet opens Hevy, and Hevy's return closes it on `trainwise://hevy`, `HEVY_RETURN_URL` in `src/providers/approval.ts`.
+The phone hands the code and state to the API, which exchanges them with the client secret and keeps both tokens sealed, as [`providers`](../backend/domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, so no token ever reaches the phone.
+Closing the sheet or saying no there says why it is not connected, and connecting shows the saved confirmation beside Connected.
 Disconnecting asks first, then waits while TrainWise empties its routines in Hevy.
-Hevy is optional, so no step of setup asks for it.
+
+Hevy is optional, so setup offers it without asking for it: an Athlete who ticks strength in setup's third step goes on to `setup-hevy`, which connects Hevy or lets them say Not now, and then to the last step.
+An Athlete with Hevy already connected, or one who chose no strength, goes straight on.
 
 A strength Workout's screen and today's card say where it stands with Hevy, from its Delivery in `workout_deliveries`: In Hevy, Waiting to go to Hevy, or Not in Hevy with why, such as a free account already holding its 4 routines.
 Without a Delivery, such as when Hevy is not connected or the Workout is not one of the next two, it stays in the app.
-`maestro/connect-hevy.yaml` connects with a wrong key, then the fake Hevy's, and disconnects.
+`maestro/connect-hevy.yaml` says no at the fake Hevy, then connects and disconnects; `maestro/setup-hevy.yaml` skips the setup step, then connects from it.
 
 ## Apple Health
 

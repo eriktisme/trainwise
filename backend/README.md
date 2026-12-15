@@ -530,7 +530,7 @@ For data a deploy has damaged, Neon's point-in-time restore is the last resort.
 The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to and which holds everything the deploy needs.
 The repository's plan does not allow required reviewers on a private repository, so starting the workflow is the approval; only people with write access can start it.
 
-[`first_deploy.md`](first_deploy.md) walks through filling it in, step by step: the Cloudflare token and its permissions, the Neon API key, the Intervals.icu app, the production Clerk instance, the state passphrase and Sentry.
+[`first_deploy.md`](first_deploy.md) walks through filling it in, step by step: the Cloudflare token and its permissions, the Neon API key, the Intervals.icu and Hevy apps, the production Clerk instance, the state passphrase and Sentry.
 Values that are secret, such as the tokens and the passphrase, are Environment secrets; the rest, such as the Clerk issuer and its public key, are Environment variables.
 They reach only the deploy step, never the install before it, so no dependency's install script can read them.
 

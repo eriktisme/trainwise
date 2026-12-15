@@ -26,6 +26,7 @@ It is at Stage 4, so the Home, Plan, Coach and Analytics tabs show, and Readines
 - **What was done**, imported from Intervals.icu and Hevy and matched to the planned Workouts, with planned and done side by side.
 - **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu, and on an iPhone read from Apple Health once the athlete turns it on, as one summary a day.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
+- **Strength sessions in Hevy**, for an athlete who connects it through Hevy's own sign-in, offered in setup after choosing strength: the next two as routines, and each finished workout back within moments, as Hevy's webhook says it was saved.
 - **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
 - **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
 - **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.

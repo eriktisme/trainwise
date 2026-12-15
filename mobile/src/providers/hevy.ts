@@ -1,15 +1,18 @@
 import { useAuth } from '@clerk/expo'
-import { ConnectHevy, HevyConnection } from '@repo/contracts'
+import { ConnectHevy, HevyAuthorization, HevyConnection } from '@repo/contracts'
+import * as WebBrowser from 'expo-web-browser'
 import { useSyncExternalStore } from 'react'
 
 import { callApi } from '@/api/client'
 import { useDatabase } from '@/db/context'
 import { updateNow } from '@/update/background'
 
+import { approvalOf, HEVY_RETURN_URL, type NotConnected } from './approval'
+
 export type HevyState =
   | { readonly status: 'checking' }
   | { readonly status: 'connected'; readonly connectedAt: string }
-  /** Hevy stopped accepting the key, such as after the Athlete deleted it there. */
+  /** Hevy stopped accepting TrainWise's access, such as after the Athlete removed it there. */
   | {
       readonly status: 'lost'
       readonly connectedAt: string
@@ -19,8 +22,8 @@ export type HevyState =
   /** No answer, such as with no signal. */
   | { readonly status: 'unknown' }
 
-/** Why connecting did not work: Hevy refused the key, or TrainWise or Hevy did not answer. */
-export type HevyNotConnected = 'refused' | 'failed'
+/** Why connecting did not work: the Athlete closed Hevy or said no, or TrainWise or Hevy did not answer. */
+export type HevyNotConnected = NotConnected
 
 const CHECKING: HevyState = { status: 'checking' }
 const UNKNOWN: HevyState = { status: 'unknown' }
@@ -54,22 +57,30 @@ const checkAgain = async (sessionId: string): Promise<undefined> => {
   return undefined
 }
 
+// As with Intervals.icu: Hevy's sign-in sheet, then the API exchanges the code, so the client secret never reaches the phone.
 const connect = async (
-  sessionId: string,
-  apiKey: string
+  sessionId: string
 ): Promise<HevyNotConnected | undefined> => {
-  const request = ConnectHevy.safeParse({ apiKey })
-  if (!request.success) return 'refused'
+  const authorization = await callApi(
+    '/v1/providers/hevy/authorize',
+    HevyAuthorization,
+    { method: 'POST' }
+  )
+  if (!authorization.ok) return 'failed'
+  const approval = approvalOf(
+    await WebBrowser.openAuthSessionAsync(
+      authorization.data.authorizeUrl,
+      HEVY_RETURN_URL
+    )
+  )
+  if (approval.outcome !== 'approved') return approval.outcome
   const connected = await callApi('/v1/providers/hevy', HevyConnection, {
     method: 'PUT',
-    body: request.data,
+    body: ConnectHevy.parse({ code: approval.code, state: approval.state }),
   })
-  if (connected.ok && connected.data.status === 'connected') {
-    settle(sessionId, connected.data)
-    return undefined
-  }
-  // The API answers 409 only when Hevy refused the key, with HevyRefusal's `refused`.
-  return !connected.ok && connected.status === 409 ? 'refused' : 'failed'
+  if (!connected.ok || connected.data.status !== 'connected') return 'failed'
+  settle(sessionId, connected.data)
+  return undefined
 }
 
 const disconnect = async (sessionId: string): Promise<'failed' | undefined> => {
@@ -101,7 +112,7 @@ export const useHevy = () => {
   }
   return {
     state: current,
-    connect: (apiKey: string) => connect(id, apiKey).then(thenUpdate),
+    connect: () => connect(id).then(thenUpdate),
     disconnect: () => disconnect(id).then(thenUpdate),
     recheck: () => checkAgain(id),
   }

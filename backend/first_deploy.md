@@ -15,6 +15,7 @@ You need:
 - A Neon account.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
+- The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
 - Admin access to the GitHub repository, and the GitHub CLI signed in: `gh auth status`.
 - A password manager, for the one value nobody can recover: the state passphrase.
 
