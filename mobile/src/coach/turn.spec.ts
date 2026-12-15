@@ -53,6 +53,8 @@ describe('the Spend Cap on the phone', () => {
 })
 
 const at = (iso: string) => new Date(`2026-12-${iso}:00Z`)
+const idsOf = (list: readonly { conversationId: string }[]) =>
+  list.map(({ conversationId }) => conversationId)
 
 describe('the list of Conversations', () => {
   it('names each by its first message, newest first', () => {
@@ -70,10 +72,42 @@ describe('the list of Conversations', () => {
       { conversationId: 'a', question: 'And Friday?', askedAt: at('07T08:05') },
     ])
 
-    expect(list.map(({ title, messages }) => [title, messages])).toEqual([
+    expect(
+      list.earlier.map(({ title, messages }) => [title, messages])
+    ).toEqual([
       ['How was my week?', 1],
       ['Can it move?', 2],
     ])
+  })
+
+  const three = [
+    { conversationId: 'a', question: 'A?', askedAt: at('07T08:00') },
+    { conversationId: 'b', question: 'B?', askedAt: at('08T08:00') },
+    { conversationId: 'c', question: 'C?', askedAt: at('09T08:00') },
+  ]
+
+  it('puts pinned ones first, the last pinned on top, and an archived one only under Archived', () => {
+    const { earlier, archived } = conversationsOf(three, [
+      { id: 'a', pinnedAt: at('10T09:00'), archivedAt: null },
+      { id: 'b', pinnedAt: at('10T08:00'), archivedAt: null },
+      { id: 'c', pinnedAt: null, archivedAt: at('10T08:00') },
+    ])
+
+    expect(idsOf(earlier)).toEqual(['a', 'b'])
+    expect(idsOf(archived)).toEqual(['c'])
+  })
+
+  it('brings an archived one back once it has a newer message', () => {
+    const { earlier, archived } = conversationsOf(
+      [
+        ...three,
+        { conversationId: 'a', question: 'Again?', askedAt: at('11T08:00') },
+      ],
+      [{ id: 'a', pinnedAt: null, archivedAt: at('10T08:00') }]
+    )
+
+    expect(idsOf(earlier)).toEqual(['a', 'c', 'b'])
+    expect(archived).toEqual([])
   })
 })
 

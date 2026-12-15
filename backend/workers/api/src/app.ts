@@ -45,6 +45,7 @@ import {
   callsTheModel,
   claudeClient,
   coachTurnsSettledAfter,
+  conversationsOf,
   insightsOf,
   noticeInsights,
   SpendNearCap,
@@ -459,6 +460,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     insights,
     readiness,
     coachTurns,
+    conversations,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -557,6 +559,9 @@ v1.get('/updates', updatesBudget, async (c) => {
       forecasts: forecastsNow,
       thresholdProposals: likelyThresholds,
       insights: last ? await insightsOf(scope) : null,
+      // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
+      conversations:
+        last && wantsCoachTurns ? await conversationsOf(scope) : null,
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -685,6 +690,18 @@ v1.get('/updates', updatesBudget, async (c) => {
                 : readiness.checkIn,
           }),
       ...(coachTurns === null ? {} : { coachTurns: coachTurns.turns }),
+      ...(conversations === null
+        ? {}
+        : {
+            conversations: conversations.map(
+              ({ id, pinnedAt, archivedAt, deletedAt }) => ({
+                id,
+                pinnedAt: pinnedAt?.toISOString() ?? null,
+                archivedAt: archivedAt?.toISOString() ?? null,
+                deletedAt: deletedAt?.toISOString() ?? null,
+              })
+            ),
+          }),
       cursor: encodeCursor({
         position: stored.position,
         coach: coachTurns === null ? after.coach : coachTurns.position,

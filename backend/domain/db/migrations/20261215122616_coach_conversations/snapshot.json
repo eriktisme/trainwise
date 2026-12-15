@@ -1,0 +1,169 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cee39425-6847-443d-a0f6-0768be427fe9",
+  "prevIds": [
+    "b981a723-57a7-45fc-8aa9-e52f95745ada"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "coaching",
+        "conversations"
+      ],
+      "writes": [
+        "s|tbl|coaching.conversations",
+        "n|tbl|coaching.conversations",
+        "e|tbl|coaching.conversations",
+        "n|rel|coaching.conversations",
+        "n|type|coaching.conversations",
+        "n|rel|coaching.conversations_pkey"
+      ],
+      "reads": [
+        "n|sch|coaching"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "coaching",
+        "turns",
+        "erased_at"
+      ],
+      "writes": [
+        "s|col|coaching.turns.erased_at",
+        "n|col|coaching.turns.erased_at",
+        "e|col|coaching.turns.erased_at"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "name": "conversations",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "conversations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "conversations",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "conversations",
+        "name": "pinned_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "conversations",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "conversations",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "erased_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "conversations",
+        "name": "conversations_pkey",
+        "columns": [
+          "athlete_id",
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

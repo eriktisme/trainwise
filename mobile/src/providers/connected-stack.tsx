@@ -64,6 +64,7 @@ export function ConnectedStack() {
               {/* Only once the Coach tab is on, so no link reaches a Conversation before it. */}
               <Stack.Protected guard={isTabOn('coach')}>
                 <Stack.Screen name="conversation/[id]" />
+                <Stack.Screen name="archived-conversations" />
               </Stack.Protected>
               <Stack.Screen name="readiness" />
               <Stack.Screen

@@ -23,6 +23,7 @@ import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
 import { replaceForecasts } from '@/forecast/rows'
+import { replaceConversations } from '@/coach/conversations'
 import { replaceInsights } from '@/insights/rows'
 import { replaceRaceWeeks } from '@/race-week/rows'
 import { replaceCheckIn } from '@/readiness/check-in'
@@ -367,6 +368,9 @@ export const storePage = (
     if (page.checkIn !== undefined) replaceCheckIn(tx, page.checkIn)
     // Absent from an API older than them, which leaves what the phone has.
     if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
+    // After the turns, so a message another phone deleted goes even when this page brought it.
+    if (page.conversations !== undefined)
+      replaceConversations(tx, page.conversations)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

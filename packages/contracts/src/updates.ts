@@ -8,6 +8,7 @@ import { ChosenSports } from './chosen-sports'
 import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { CoachSettings } from './coach-settings'
+import { ConversationState, MOST_CONVERSATIONS } from './conversations'
 import { ImportProgress } from './imports'
 import { Insight, MOST_INSIGHTS } from './insights'
 import { Interruption } from './interruptions'
@@ -165,6 +166,13 @@ export const UpdatePage = z.object({
    * an older API.
    */
   coachTurns: z.array(CoachTurn).max(COACH_TURNS_PER_PAGE).optional(),
+  /**
+   * Every Conversation the Athlete pinned, archived or deleted, whole on an
+   * Update's last page for a phone that keeps Coach turns, so one unpinned
+   * or unarchived simply stops arriving; absent from other pages and from
+   * an older API, which leave what the phone has.
+   */
+  conversations: z.array(ConversationState).max(MOST_CONVERSATIONS).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

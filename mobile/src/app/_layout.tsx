@@ -7,6 +7,7 @@ import { tokenCache } from '@clerk/expo/token-cache'
 import * as Sentry from '@sentry/react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaListener } from 'react-native-safe-area-context'
 import { Uniwind } from 'uniwind'
 
@@ -74,10 +75,13 @@ function Layout() {
       onChange={({ insets }) => Uniwind.updateInsets(insets)}
       style={{ flex: 1 }}
     >
-      <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-        <Routes />
-        <StatusBar style="auto" />
-      </ClerkProvider>
+      {/* Lets a row slide aside to uncover its actions, as a Conversation's do. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+          <Routes />
+          <StatusBar style="auto" />
+        </ClerkProvider>
+      </GestureHandlerRootView>
     </SafeAreaListener>
   )
 }

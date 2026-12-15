@@ -1,6 +1,8 @@
 import { Pressable, View } from 'react-native'
 
 import { Icon } from './icon'
+import type { RowAction } from './row-actions'
+import { RowMenu } from './row-menu'
 import { Stacking } from './stacking'
 import { Text } from './text'
 
@@ -27,6 +29,8 @@ interface ListRowProps {
   readonly testID?: string
   /** What VoiceOver reads, when the shown words alone would mislead it. */
   readonly accessibilityLabel?: string
+  /** What else a row with `onPress` can do, offered on a long press and to VoiceOver and TalkBack as actions. */
+  readonly actions?: readonly RowAction[]
 }
 
 /**
@@ -45,6 +49,7 @@ export function ListRow({
   last = false,
   testID,
   accessibilityLabel,
+  actions = [],
 }: ListRowProps) {
   const content = (
     <>
@@ -84,7 +89,7 @@ export function ListRow({
         {content}
       </View>
     )
-  return (
+  const pressable = (
     <Pressable
       testID={testID}
       accessibilityRole="button"
@@ -93,10 +98,22 @@ export function ListRow({
         [title, detail, value].filter((part) => part !== undefined).join(', ')
       }
       accessibilityHint={hint}
+      accessibilityActions={actions.map(({ label }) => ({
+        name: label,
+        label,
+      }))}
+      onAccessibilityAction={({ nativeEvent }) =>
+        actions.find(({ label }) => label === nativeEvent.actionName)?.onPress()
+      }
       onPress={onPress}
       className={`${row} active:opacity-70`}
     >
       {content}
     </Pressable>
+  )
+  return (
+    <RowMenu title={title} actions={actions}>
+      {pressable}
+    </RowMenu>
   )
 }

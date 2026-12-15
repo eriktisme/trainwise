@@ -143,8 +143,25 @@ Each turn the API runs ends with one `coach turn used` log line, so what the Coa
 It carries the outcome, the calls to the model, their input, output, cache-read and cache-write tokens, the cost in millionths of a dollar, the highest effort the turn was sent at, and how long it took, and nothing a message, a tool's input or a tool's answer said.
 The line can count less than was spent: a turn whose keeping outlasts its 30 seconds logs before a call that broke off is counted, and a Worker stopped mid-turn logs nothing.
 What `coaching.turns` keeps as each turn's cost, with what it still holds for a call that never ended, is what the Spend Cap counts, and the truth.
-Erasing the account deletes every turn, through `coachingEraser`.
-A request may start a turn, take over one whose request died, and set what it answered and spent and its place among the settled turns, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
+Erasing the account deletes every turn, and what the Athlete pinned, archived or deleted, through `coachingEraser`.
+A request may start a turn, take over one whose request died, set what it answered and spent and its place among the settled turns, and erase its words when its Conversation is deleted, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` and `coach_conversations_access` migrations.
+
+## Pinning, archiving and deleting
+
+An Athlete with many Conversations keeps the ones they come back to at the top, puts finished ones aside, and removes ones they no longer want kept.
+Five Commands do it, each by the ID the phone made with the Conversation's first message: `pinConversation`, `unpinConversation`, `archiveConversation`, `unarchiveConversation` and `deleteConversation`.
+Each is always accepted, also for a Conversation with no message on the server yet, and `coaching.conversations` keeps when each was done, a row only for a Conversation one of them touched.
+Pinning takes a Conversation out of the archive and archiving unpins it, as on the phone.
+
+A Conversation stays archived only while no message is newer than `archived_at`, so asking it something new brings it back without another Command.
+
+Deleting erases the words of every message in it, the Coach's answers, the messages the model reads and the tool calls, and settles one still being answered as failed, so its answer is never kept.
+Each turn stays with only what it cost, `erased_at` set, because the Spend Cap counts it: deleting a Conversation never gives back what it spent.
+An erased turn reaches no Update and no later question's history, so a message asked in the same Conversation afterwards starts afresh.
+`deleted_at` is never before the newest message it erased, whatever the phone's clock said.
+Proposals and Pain Reports drafted in it stay, since they belong to the plan, not the Conversation.
+
+An Update's last page carries every pinned, archived or deleted Conversation to a phone that keeps Coach turns, as `conversationsOf` reads them, and a phone drops what it still has of a deleted one, up to `deleted_at`.
 
 ## Insights
 

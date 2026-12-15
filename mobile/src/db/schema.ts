@@ -699,6 +699,25 @@ export const forecasts = sqliteTable('forecasts', {
   history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
 })
 
+const conversationColumns = () => ({
+  /** The ID the phone made with the Conversation's first message. */
+  id: text('id').primaryKey(),
+  pinnedAt: integer('pinned_at', { mode: 'timestamp_ms' }),
+  /** Archived while no message is newer, so asking again brings it back. */
+  archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+  /** Its messages up to then are erased, here and on every other phone. */
+  deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
+})
+
+/** What the Athlete did to each Conversation they pinned, archived or deleted, with the changes not yet sent applied. */
+export const conversations = sqliteTable('conversations', conversationColumns())
+
+/** The pinned, archived and deleted Conversations as TrainWise last sent them, which `conversations` is rebuilt from. */
+export const confirmedConversations = sqliteTable(
+  'confirmed_conversations',
+  conversationColumns()
+)
+
 const insightColumns = () => ({
   id: text('id').primaryKey(),
   /** Such as `fatigue-rising`, or a newer word this build has no words for and leaves out. */

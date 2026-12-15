@@ -8,6 +8,8 @@ import type { TurnRow } from './turn'
 
 export const COACH_TABLES = [schema.coachTurns]
 
+export const CONVERSATION_TABLES = [schema.conversations]
+
 /** Adds or replaces each settled turn an Update brought, by its ID, over the phone's own copy. */
 export const storeCoachTurns = (
   tx: PhoneDatabase,

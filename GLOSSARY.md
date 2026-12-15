@@ -255,7 +255,9 @@ The AI the **Athlete** talks to, which explains, suggests and asks, but never ov
 _Avoid_: assistant, chatbot, AI
 
 **Conversation**:
-One thread of messages between the **Athlete** and the **Coach**, each message kept with the **Coach**'s answer and the tools it used to answer, until the **Athlete** erases their account.
+One thread of messages between the **Athlete** and the **Coach**, each message kept with the **Coach**'s answer and the tools it used to answer, until the **Athlete** deletes the Conversation or erases their account.
+The **Athlete** may pin a Conversation to the top of their list, or archive it out of the list until they send it a new message.
+Deleting one erases its messages everywhere, but not the **Proposals** or **Pain Reports** made in it.
 _Avoid_: chat, thread, session
 
 **Coach Settings**:

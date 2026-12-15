@@ -33,6 +33,11 @@ const PATHS = {
   ready: 'M5 12h14M13 6l6 6-6 6',
   'go-easier': 'M4 7c7 0 8 10 16 10M16 13l4 4-4 4',
   'easy-only': 'M3 12c3-4 6-4 9 0s6 4 9 0',
+  // A Conversation's actions: pin it to the top, archive it out of the list, or delete it.
+  pin: 'M12 17v5M9 4h6l-1 6 4 3v2H6v-2l4-3z',
+  archive: 'M3 4h18v4H3zM5 8v11a1 1 0 001 1h12a1 1 0 001-1V8M10 12h4',
+  trash:
+    'M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 001 1h8a1 1 0 001-1l1-12M9 7V4h6v3',
   up: 'M6 15l6-6 6 6',
   down: 'M6 9l6 6 6-6',
 } as const

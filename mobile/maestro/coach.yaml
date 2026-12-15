@@ -1,4 +1,4 @@
-# An Athlete with a Season Plan sees what waits for them on the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, and finds the Conversation again under Earlier.
+# An Athlete with a Season Plan sees what waits for them on the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, finds the Conversation again under Earlier, and pins, archives, unarchives and deletes it.
 # The local API answers through the fake Claude, so no model is called.
 appId: dev.trainwise.app
 ---
@@ -50,6 +50,50 @@ appId: dev.trainwise.app
 - assertVisible:
     id: conversation-row
     index: 0
+    text: 'How was my week\?, .* · 2 messages'
+# A swipe right pins it, which puts it first and says so.
+- swipe:
+    from:
+      id: conversation-row
+      index: 0
+    direction: RIGHT
+- tapOn:
+    id: conversation-pin
+- assertVisible:
+    id: conversation-row
+    index: 0
+    text: 'How was my week\?, Pinned · .* · 2 messages'
+# A long press offers the swipe's actions too: archiving moves it from Earlier to Archived, where it comes back.
+# Maestro's swipe from a row's middle stops short of the two actions a swipe left uncovers, so the flow reaches them this way.
+- longPressOn:
+    id: conversation-row
+    index: 0
+- tapOn: Archive
+- tapOn:
+    id: archived-row
+- extendedWaitUntil:
+    visible:
+      id: archived-conversations
+    timeout: 10000
+- takeScreenshot: coach-archived-${THEME || 'default'}
+- longPressOn:
+    id: conversation-row
+    index: 0
+- tapOn: Unarchive
+- assertVisible: Nothing archived
+- tapOn: Back to Coach
+# Delete asks first, then erases it.
+- longPressOn:
+    id: conversation-row
+    index: 0
+- tapOn: Delete
+- assertVisible: Delete this conversation?
+# The menu's own Delete lingers out of sight, so the flow taps the one under the question.
+- tapOn:
+    text: Delete
+    below: Delete this conversation\?
+- assertNotVisible:
+    id: conversation-row
     text: 'How was my week\?, .* · 2 messages'
 # Something hurts opens the pain sheet, never a message.
 - tapOn:
