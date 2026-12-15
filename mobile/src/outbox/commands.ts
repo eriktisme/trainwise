@@ -44,9 +44,18 @@ const setAvailability = (tx: PhoneDatabase, availability: Availability) => {
 
 const CHOSEN_SPORTS_ID = 1
 
-const chooseSports = (tx: PhoneDatabase, { sports }: ChooseSports) => {
+// With no Strength Focus the focus stays as it was, as TrainWise keeps it.
+const chooseSports = (
+  tx: PhoneDatabase,
+  { sports, strengthFocus }: ChooseSports
+) => {
   if (whySportsRefused(sports) !== undefined) return
-  const row = { id: CHOSEN_SPORTS_ID, sports: inSportOrder(sports) }
+  const held = tx.select().from(schema.chosenSports).get()
+  const row = {
+    id: CHOSEN_SPORTS_ID,
+    sports: inSportOrder(sports),
+    strengthFocus: strengthFocus ?? held?.strengthFocus ?? 'lower body',
+  }
   tx.insert(schema.chosenSports)
     .values(row)
     .onConflictDoUpdate({ target: schema.chosenSports.id, set: row })

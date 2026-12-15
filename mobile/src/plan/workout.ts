@@ -20,6 +20,11 @@ const TEMPLATE_NAMES: Readonly<Record<string, string>> = {
   'bodyweight-strength': 'Bodyweight strength',
   'bodyweight-power': 'Bodyweight power',
   'bodyweight-maintenance': 'Bodyweight strength, shorter',
+  'full-body-endurance': 'Full-body strength',
+  'full-body-maintenance': 'Full-body strength, shorter',
+  'bodyweight-full-body': 'Bodyweight full body',
+  'bodyweight-full-body-power': 'Bodyweight full-body power',
+  'bodyweight-full-body-maintenance': 'Bodyweight full body, shorter',
 }
 
 const SPORT_WORDS: Readonly<Record<string, string>> = {

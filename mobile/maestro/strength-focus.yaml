@@ -1,0 +1,62 @@
+# An Athlete who trains strength chooses a full-body Strength Focus under What you train, sees it kept, and goes back to lower body.
+# The choice shows only once strength is ticked, so the flow ticks it first when an earlier run left it off.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- tapOn:
+    id: open-sports
+- extendedWaitUntil:
+    visible:
+      id: sport-strength
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: sport-strength
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: sport-strength
+- scrollUntilVisible:
+    element:
+      id: strength-focus-full-body
+- tapOn:
+    id: strength-focus-full-body
+- assertVisible:
+    id: strength-focus-full-body
+    text: 'radio button, checked'
+- takeScreenshot: strength-focus-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: save-sports
+- tapOn:
+    id: save-sports
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+    timeout: 15000
+# Opened again, it shows what was saved, on the phone at once and offline.
+- tapOn:
+    id: account
+- tapOn:
+    id: open-sports
+- scrollUntilVisible:
+    element:
+      id: strength-focus-full-body
+    timeout: 15000
+- assertVisible:
+    id: strength-focus-full-body
+    text: 'radio button, checked'
+- tapOn:
+    id: strength-focus-lower-body
+- scrollUntilVisible:
+    element:
+      id: save-sports
+- tapOn:
+    id: save-sports
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+    timeout: 15000

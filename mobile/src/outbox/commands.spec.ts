@@ -156,6 +156,23 @@ describe('choosing what the Athlete trains', () => {
     expect(sportsShown(db)).toEqual(['running', 'strength'])
   })
 
+  it('keeps the Strength Focus when a choice names none, as an older app sends', () => {
+    const db = openDatabase()
+
+    save(db, 'chooseSports', {
+      sports: ['running', 'strength'],
+      strengthFocus: 'full body',
+    })
+    save(db, 'chooseSports', { sports: ['running', 'cycling', 'strength'] })
+
+    expect(
+      db
+        .select({ focus: schema.chosenSports.strengthFocus })
+        .from(schema.chosenSports)
+        .get()?.focus
+    ).toBe('full body')
+  })
+
   it('shows what an Update brings once TrainWise confirmed it', async () => {
     const db = openDatabase()
 
