@@ -32,6 +32,12 @@ jobs:
           persist-credentials: false
       # Installs without any secret in the environment, so no dependency's install script can read one.
       - uses: ./.github/actions/setup
+      # Before alchemy, whose drift repair runs before the stack reads SENTRY_DSN: without Sentry a dead message alerts no one.
+      - name: Require Sentry
+        if: vars.SENTRY_DSN == ''
+        run: |
+          echo "::error::The production environment has no SENTRY_DSN variable; backend/first_deploy.md, step 8, says how to set it."
+          exit 1
       - name: Deploy
         working-directory: backend
         # Nobody is at a terminal, so --yes applies the plan and repairs any drift --detect-drift finds.
