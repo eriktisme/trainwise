@@ -280,24 +280,21 @@ describe('forecasting a Goal Event', () => {
   })
 
   it('takes a course type as its whole band: wider and less sure than its exact climbing, which outweighs it', () => {
-    const course = (
-      sport: 'cycling' | 'running',
-      goalEvent: Partial<GoalEvent>
-    ) =>
+    const course = (sport: 'cycling' | 'running', given: Partial<GoalEvent>) =>
       ranged(
         forecastGoalEvent(
           input({
             goalEvent: tenK({
               sport,
               distanceMeters: sport === 'cycling' ? 100_000 : 10_000,
-              ...goalEvent,
+              ...given,
             }),
             ...(sport === 'cycling' ? { activities: rides(260) } : {}),
             weightKilograms: 70,
           })
         )
       )
-    const width = ({ today }: ReturnType<typeof ranged>) =>
+    const spread = ({ today }: ReturnType<typeof ranged>) =>
       today.slowestSeconds - today.fastestSeconds
 
     const hilly = course('cycling', { courseType: 'hilly' })
@@ -305,14 +302,14 @@ describe('forecasting a Goal Event', () => {
       courseType: 'hilly',
       climbingMeters: 1450,
     })
-    expect(width(hilly)).toBeGreaterThan(width(exact))
+    expect(spread(hilly)).toBeGreaterThan(spread(exact))
     expect(codes(hilly)).toContain('course-type-only')
     expect(codes(exact)).not.toContain('course-type-only')
     // A run climbs too, and one with no course stays flat.
-    const run = (goalEvent: Partial<GoalEvent>) =>
-      course('running', goalEvent).today.likelySeconds
-    expect(run({ courseType: 'hilly' })).toBeGreaterThan(run({}))
-    expect(run({ climbingMeters: 0 })).toBe(run({}))
+    const runTime = (given: Partial<GoalEvent>) =>
+      course('running', given).today.likelySeconds
+    expect(runTime({ courseType: 'hilly' })).toBeGreaterThan(runTime({}))
+    expect(runTime({ climbingMeters: 0 })).toBe(runTime({}))
   })
 
   it('goes faster for an Athlete who races faster than they train, by at most 5%', () => {
