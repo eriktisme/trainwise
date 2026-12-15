@@ -464,6 +464,10 @@ export const PROPOSAL_REASONS = {
     ],
     says: 'Made from a what-if the Athlete explored, `change`: `sport-hours` adds `hours` a Week of `sport`, or takes them away when negative; `miss-week` trains nothing in the Week of `weekOf`; `goal-event-priority` gives the Goal Event `goalEventId` the priority `priority`; `another-strength` adds a strength session a Week; `less-volume` aims each Week at `share` of its usual Training Load; `strength-focus` builds every strength session for the Strength Focus `focus`',
   },
+  'exercises-changed': {
+    params: ['added', 'removed'],
+    says: 'The Exercises of one strength Workout changed at the Athlete’s request: `added` are the keys of those it gains and `removed` of those it loses, each comma-separated and empty when none; the engine prescribed each new one, and the Workout keeps its day, minutes and Training Load',
+  },
 } as const satisfies Record<ProposalReasonCode, ReasonMeaning>
 
 /** What each reason of Readiness means, on its own or on a Proposal it led to. */

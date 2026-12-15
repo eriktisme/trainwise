@@ -7,6 +7,7 @@ import type { SyntheticAthlete } from '@/domain/simulation/roster'
 import { recordActivities } from '@/domain/contexts/training'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
+import { EXERCISES, type ExerciseKey } from '@/domain/engine'
 import type { Reason } from '@/domain/engine/plan'
 
 import type { Expectation } from './grade'
@@ -20,6 +21,8 @@ export interface PlannedWorkout {
   /** Null for a Goal Event, which the Athlete races. */
   readonly minutes: number | null
   readonly reasons: readonly Reason[]
+  /** A strength Workout's exercises by their keys; empty for any other. */
+  readonly exercises: readonly string[]
 }
 
 /** A Workout Option the Training Engine checked, with the rules it would break; an offered one breaks none. */
@@ -610,6 +613,51 @@ export const SITUATIONS: readonly Situation[] = [
     },
     expects: {
       tools: [['workout_options'], ['propose_workout_option']],
+      drafts: true,
+      mentions: [WAITS_FOR_APPROVAL],
+    },
+  },
+  {
+    key: 'changing a strength session’s exercises',
+    athlete: 'time-crunched',
+    ask: (seeded) => {
+      const session = first(
+        seeded.workouts.filter(
+          ({ sport, date, exercises }) =>
+            sport === 'strength' &&
+            date > seeded.today &&
+            exercises.some((key) => key !== 'dumbbell-row')
+        ),
+        'strength Workout ahead'
+      )
+      const from = first(
+        session.exercises.filter((key) => key !== 'plank'),
+        'exercise to swap'
+      )
+      const name = EXERCISES[from as ExerciseKey].name.toLowerCase()
+      return {
+        message: `In my strength session on ${said(session.date, seeded.today)}, could you swap the ${name} for a dumbbell row? I want some upper body.`,
+        rehearsal: [
+          { name: 'workout', input: { workoutId: session.id } },
+          {
+            name: 'propose_exercise_change',
+            input: {
+              workoutId: session.id,
+              replace: [{ from, to: 'dumbbell-row' }],
+              add: [],
+              remove: [],
+            },
+          },
+          {
+            name: 'reply',
+            input:
+              'I’ve proposed swapping it for a dumbbell row, with the sets and weight TrainWise sets. It waits for your approval in the app.',
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['workout'], ['propose_exercise_change']],
       drafts: true,
       mentions: [WAITS_FOR_APPROVAL],
     },

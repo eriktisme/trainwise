@@ -89,6 +89,11 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
   'push-up': 'Push-up',
   'single-leg-calf-raise': 'Single-leg calf raise',
   'side-plank': 'Side plank',
+  'dumbbell-bench-press': 'Dumbbell bench press',
+  'dumbbell-row': 'Dumbbell row',
+  'dumbbell-overhead-press': 'Dumbbell overhead press',
+  'inverted-row': 'Inverted row',
+  'pike-push-up': 'Pike push-up',
 }
 
 // No rest, as after the last of a circuit, says nothing.

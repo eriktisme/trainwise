@@ -553,6 +553,7 @@ See every change and why opens `trainwise://proposal/<id>`, which lists every ch
 
 `readProposals` reads them all, answered ones included, and `readWaitingProposals` the ones not yet answered.
 Only TrainWise drafts a Proposal, so a development build's `trainwise://changes` asks the local API for one with `draftTestProposal`, and `maestro/proposal.yaml` reads one, declines it, and approves the next.
+A Proposal that changes a strength Workout's exercises lists them before and after, on the card by name and on its screen in full, and `maestro/exercise-change.yaml` approves one.
 
 ### Changing a Workout
 

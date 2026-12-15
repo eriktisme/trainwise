@@ -344,6 +344,13 @@ For sending them to Hevy (#84), two things the engine's shape does not say the s
 - A Hevy set has no field for each side, so an Exercise with `eachSide` must carry it in the routine exercise's notes, such as "each leg", or in the reps, as twice the reps.
 - A dumbbell Exercise's weight, the split squat and calf raise here, is for each dumbbell, as Hevy records it; the history Hevy brings back is in the same terms.
 
+### Changing one Workout's Exercises
+
+`withExercises` changes the Exercises of one strength Workout at the Athlete's request, which the Coach drafts as a Proposal, as [Planning](../contexts/planning/README.md#changing-a-strength-workouts-exercises) describes.
+It takes only keys from the catalogue in `exercises.ts`, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
+An Exercise it keeps stays as planned, and the Workout keeps its day, minutes and Training Load, so nothing else in its Week moves.
+It refuses an unknown key, one the Workout does not hold, one twice, one with weights without a gym, none left, and more than six, the most any template holds; `exerciseChangeReason` gives the Proposal its `exercises-changed` reason.
+
 ### Targets from the Athlete's Zones
 
 Each step has an intensity, from recovery to VO2max, with a band as a share of the Threshold in `intensity.ts`, close to Intervals.icu's default seven Zones.

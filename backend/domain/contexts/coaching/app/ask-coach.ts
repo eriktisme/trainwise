@@ -37,6 +37,7 @@ export const EFFORT = { start: 'low', drafting: 'high' } as const
 // The tools that change something outside the turn, which a turn that ends early must still remember.
 const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
   'propose_workout_option',
+  'propose_exercise_change',
   'propose_scenario',
   'report_pain',
 ])
