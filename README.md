@@ -22,14 +22,16 @@ It is at Stage 4, so the Home, Plan, Coach and Analytics tabs show, and Readines
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength; strength never takes the only time a Week has for riding or running.
-  Each Phase opens its weeks, and a new Draft opens a review of what it changes, the season, each Phase week by week and each week day by day, before the athlete approves it.
+  Each Phase opens its weeks, and a new Draft opens a review of what it changes, the season, each Phase week by week and each week day by day, before the athlete accepts it.
+  Two Goal Events close together share the weeks between them by Priority, then by Sport: the one that matters more, or the first of two in one Sport, keeps its whole recovery, and a second race with no taper left is raced at the end of it, while two equal ones in different Sports give the second its taper after a week to recover.
+  The Draft says what each gave up and why, and a Forecast whose taper gives way says so and is slower for it.
 - **What was done**, imported from Intervals.icu and Hevy and matched to the planned Workouts, with planned and done side by side.
 - **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu, and on an iPhone read from Apple Health once the athlete turns it on, as one summary a day.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
 - **A Strength Focus**, lower body or full body, chosen under What you train and in setup once strength is ticked; full body adds a push, a pull and a press to every strength session, in the same minutes.
 - **Strength sessions in Hevy**, for an athlete who connects it through Hevy's own sign-in, offered in setup after choosing strength: the next two as routines, and each finished workout back within moments, as Hevy's webhook says it was saved.
 - **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
-- **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
+- **Proposals** the athlete accepts or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
 - **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
 - **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
 - **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, a daily reminder of the day's Workout, and one on a morning a Check-in is asked.
