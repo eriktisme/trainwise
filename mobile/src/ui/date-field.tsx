@@ -1,9 +1,17 @@
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker'
-import { Keyboard, Platform, Pressable, View } from 'react-native'
+import { useRef } from 'react'
+import {
+  type HostInstance,
+  Keyboard,
+  Platform,
+  Pressable,
+  View,
+} from 'react-native'
 import { useCSSVariable, useUniwind } from 'uniwind'
 
+import { useShowWhenOpened } from './above-keyboard'
 import { FieldProblem } from './field-problem'
 import { Icon } from './icon'
 import { Stacking } from './stacking'
@@ -57,6 +65,8 @@ export function DateField({
 }: DateFieldProps) {
   const { theme } = useUniwind()
   const accent = useCSSVariable('--color-accent')
+  const showWhenOpened = useShowWhenOpened()
+  const picker = useRef<HostInstance>(null)
   return (
     <View className="gap-1.5">
       <Text variant="label">{label}</Text>
@@ -93,7 +103,16 @@ export function DateField({
       {problem === undefined ? null : <FieldProblem message={problem} />}
       {open ? (
         // The picker takes its own width, so it is centred under the field.
-        <View className="items-center">
+        // At the largest text sizes the chosen day can fill the field over
+        // several lines and push the wheels' chosen row off the screen, so it
+        // scrolls into view as it opens.
+        <View
+          className="items-center"
+          ref={picker}
+          onLayout={() => {
+            if (picker.current !== null) showWhenOpened(picker.current)
+          }}
+        >
           <Stacking>
             {(stacked) => (
               <DateTimePicker

@@ -31,6 +31,8 @@ interface Groups {
   readonly add: (group: HostInstance) => () => void
   /** Scrolls the group around the focused field above the keyboard, once things settle. */
   readonly revealSoon: () => void
+  /** Scrolls a part just opened under a control, such as a calendar, up into view, once things settle. */
+  readonly showSoon: (part: HostInstance) => void
 }
 
 const GroupsContext = createContext<Groups | null>(null)
@@ -85,7 +87,22 @@ export const useAboveKeyboard = () => {
     }, SETTLE_MS)
   }
 
+  // Up only, as the part opened below what was tapped, and never past the
+  // part's own top, so a part taller than the screen shows its start.
+  const show = async (part: HostInstance) => {
+    const scroll = scrollView.current
+    if (scroll === null) return
+    const [shown, room] = await Promise.all([measure(part), measure(scroll)])
+    const below = shown.y + shown.height + GAP - (room.y + room.height)
+    const above = shown.y - room.y - GAP
+    const by = Math.min(below, above)
+    if (by > 0) scroll.scrollTo({ y: offset.current + by, animated: true })
+  }
+
   const groups: Groups = {
+    showSoon: (part) => {
+      setTimeout(() => void show(part), SETTLE_MS)
+    },
     add: (group) => {
       members.current.add(group)
       return () => {
@@ -141,4 +158,13 @@ export function AboveKeyboard({
 export const useRevealOnFocus = (): (() => void) => {
   const groups = useContext(GroupsContext)
   return () => groups?.revealSoon()
+}
+
+/**
+ * Scrolls a part that opens under a control, such as a calendar under a date,
+ * into view as it opens or changes size, so what it shows first is on screen.
+ */
+export const useShowWhenOpened = (): ((part: HostInstance) => void) => {
+  const groups = useContext(GroupsContext)
+  return (part) => groups?.showSoon(part)
 }
