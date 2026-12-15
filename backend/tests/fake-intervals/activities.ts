@@ -27,6 +27,8 @@ export interface HistoryShape {
   readonly unordered?: boolean
   /** The newest one's number in its ID, so another account's history has IDs of its own, as Intervals.icu's are unique. */
   readonly newestId?: number
+  /** Moves the whole history this many days further back, such as out of the week a Season Plan starts in. */
+  readonly daysBack?: number
 }
 
 const isStrava = (index: number, shape: HistoryShape) =>
@@ -46,7 +48,7 @@ export const fakeHistory = (
   shape: HistoryShape = {}
 ) => {
   const day = 24 * 60 * 60 * 1000
-  const lastMidnight = Math.floor(now / day) * day
+  const lastMidnight = (Math.floor(now / day) - (shape.daysBack ?? 0)) * day
   const listed = Array.from({ length: count }, (_, index) => {
     const type = TYPES[index % TYPES.length] ?? 'Run'
     const start = new Date(
