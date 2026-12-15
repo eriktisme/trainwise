@@ -234,7 +234,7 @@ function GoalEventForm({
             </View>
           ) : null}
         </View>
-        <View className="gap-2">
+        <View className="gap-3">
           <Text className="font-semibold">
             Course{' '}
             <Text tone="muted" className="font-normal">

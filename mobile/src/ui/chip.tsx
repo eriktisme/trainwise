@@ -1,6 +1,5 @@
-import { Pressable, View } from 'react-native'
+import { Pressable } from 'react-native'
 
-import { Icon } from './icon'
 import { Text } from './text'
 
 interface ChipProps {
@@ -16,8 +15,9 @@ interface ChipProps {
 /**
  * A short choice that acts at once, such as a topic to ask the Coach about,
  * sitting in a wrapping row with others. Outlined, so a filled button stays
- * the one next step on the screen; a chosen one is tinted, bold and ticked,
- * so it never rests on colour alone.
+ * the one next step on the screen; a chosen one is tinted, outlined in the
+ * accent and bold, so it never rests on colour alone, and grows no wider for
+ * a tick at the largest text sizes.
  */
 export function Chip({
   label,
@@ -36,18 +36,13 @@ export function Chip({
       }
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-11 justify-center rounded-full border px-3.5 py-2 active:opacity-70 ${selected === true ? 'border-accent bg-accent-soft' : 'border-border'}`}
+      className={`min-h-11 max-w-full justify-center rounded-full border px-3.5 py-2 active:opacity-70 ${selected === true ? 'border-accent bg-accent-soft' : 'border-border'}`}
     >
-      <View className="flex-row items-center gap-1.5">
-        {selected === true ? (
-          <Icon name="check" size={16} colorClassName="accent-accent" />
-        ) : null}
-        <Text
-          className={`text-md ${selected === true ? 'font-semibold' : 'font-medium'} ${disabled ? 'text-muted' : 'text-foreground'}`}
-        >
-          {label}
-        </Text>
-      </View>
+      <Text
+        className={`text-md ${selected === true ? 'font-semibold' : 'font-medium'} ${disabled ? 'text-muted' : 'text-foreground'}`}
+      >
+        {label}
+      </Text>
     </Pressable>
   )
 }
