@@ -28,12 +28,13 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
 - `src/coach`, the Coach tab and its Conversations, described under [The Coach](#the-coach).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
-- `src/global.css`, the Quiet design system: every colour the app draws, as light and dark theme tokens, and the type, spacing and corner scales.
+- `src/global.css`, which loads Tailwind, Uniwind and the Quiet design system.
+  Quiet's tokens, every colour the app draws in light and dark and the type, spacing and corner scales, live in `packages/brand/src/quiet.css`, which the brand book shows.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
 - `app.config.ts`, the app's name, identifiers and native configuration, from which Expo generates the `ios` and `android` projects.
-- `assets`, the home-screen icon and the splash screen's mark, three chevrons climbing upwards.
-  `scripts/icons.mjs` draws each as an SVG and renders its PNG, so change the mark or its colours there and run `pnpm icons`, rather than editing a PNG.
-  iOS gets a light, a dark and a tinted icon, Android an adaptive icon with a themed one, and the splash follows the theme on the page colour from `src/global.css`.
+- `assets`, the home-screen icon and the splash screen's mark, the Intervals mark from `@repo/brand`.
+  `scripts/icons.mjs` renders each PNG from its SVG in `packages/brand/src/logo`, so change the mark or its colours there and run `pnpm icons`, rather than editing a PNG.
+  iOS gets a light, a dark and a tinted icon, Android an adaptive icon with a themed one, and the splash follows the theme on the page colour from `packages/brand/src/quiet.css`.
   A new icon or splash shows only after a new build, `pnpm ios`.
 
 ## Running it
@@ -877,7 +878,7 @@ VoiceOver reads the readout as the chart's value, and swiping up or down steps a
 At the accessibility text sizes the axis numbers, which cannot grow, give way to a pointer to the table.
 The table of Fitness and Fatigue has a row a week, with that week's highest Fatigue as its Peak, so a hard day between rows is not lost.
 
-Fitness and Fatigue have their own colours, `fitness` and `fatigue` in `src/global.css`, apart from the Sports', since a colour stands for one thing.
+Fitness and Fatigue have their own colours, `fitness` and `fatigue` in `packages/brand/src/quiet.css`, apart from the Sports', since a colour stands for one thing.
 The three Sport colours and those two pass the dataviz skill's validator together with `--pairs all`, in both themes, and Fatigue's line is also dashed, so none relies on colour alone.
 Mobility's bars keep the muted grey, as everywhere else, and the legend names it.
 

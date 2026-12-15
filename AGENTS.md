@@ -19,6 +19,7 @@ The default branch is `master`.
 | Integration tests your branch reaches, Docker | `pnpm tests:integration:affected`      |
 | Every integration test, Docker required       | `pnpm tests:integration`               |
 | Start the backend                             | `pnpm env:start backend`               |
+| Run the brand book                            | `pnpm env:start brand`                 |
 | Where this checkout's services are            | `pnpm env:info --json`                 |
 | Stop what this checkout started               | `pnpm env:stop`                        |
 | Wipe the backend's local data                 | `pnpm env:reset backend`               |

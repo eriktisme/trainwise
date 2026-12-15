@@ -38,3 +38,5 @@ expo-env.d.ts
 
 # Personal goals and plans, kept on this machine only.
 .private/
+# The brand book's static build, from `pnpm --filter @repo/brand brandbook:build`.
+storybook-static/
