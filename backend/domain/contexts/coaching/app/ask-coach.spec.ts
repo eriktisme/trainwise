@@ -562,7 +562,7 @@ describe('asking the Coach', () => {
     // Every earlier answer is cleared, though at least one is always kept.
     expect(requests.slice(before)).toMatchObject(
       [1, 1, 2].map((keep) => ({
-        beta: 'context-management-2025-06-27',
+        beta: 'thinking-binding-controls-2026-08-01,context-management-2025-06-27',
         context_management: {
           edits: [
             {
