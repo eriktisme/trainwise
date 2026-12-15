@@ -15,6 +15,7 @@ You need:
 - A Neon account.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
+- The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
 - Admin access to the GitHub repository, and the GitHub CLI signed in: `gh auth status`.
 - A password manager, for the one value nobody can recover: the state passphrase.
 
@@ -126,6 +127,29 @@ TrainWise sends each Athlete's planned Workouts to their Intervals.icu calendar,
 The scope is asked for on each connection, not set on the Manage App page, as the [OAuth support post](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) describes, so there is nothing to tick.
 To see their Workouts on the watch, an Athlete also switches on "Upload planned workouts" in the Garmin part of their own Intervals.icu settings.
 
+## 5b. Hevy: the OAuth app
+
+Athletes connect Hevy through TrainWise's OAuth app, and the deploy will not start without its ID and secret.
+Making one needs Hevy Pro; the Athletes who connect need none.
+
+1. Sign in at [developers.hevy.com/apps](https://developers.hevy.com/apps) with the Hevy account that will own the app, and create one.
+2. Give it this redirect URI:
+
+   ```text
+   https://api.trainwise.dev/providers/hevy/callback
+   ```
+
+3. Tick the scopes `read-workout` and `modify-routine`: TrainWise reads finished workouts back, and keeps its routines in a TrainWise folder.
+   They are fixed once the app is made, and Athletes see them before they connect.
+4. Set its webhook URL to `https://api.trainwise.dev/providers/hevy/webhook`.
+   Hevy signs each webhook with the client secret, so there is no separate webhook secret.
+   If the API does not answer 200 three times running, Hevy removes the URL and emails the owner; add it again once the API is fixed.
+5. Until Hevy has reviewed the app, only its owner can connect; apply for review on the same page before offering it to other Athletes.
+
+The steps follow Hevy's [authentication guide](https://developers.hevy.com/authentication).
+
+Note them as `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET`.
+
 ## 6. Clerk: the production instance
 
 The API only accepts sign-ins signed by the production Clerk instance, so it needs that instance's address and public key.
@@ -206,6 +230,7 @@ gh secret set NEON_API_KEY --env production
 gh secret set ALCHEMY_STATE_PASSPHRASE --env production
 gh secret set INTERVALS_CLIENT_SECRET --env production
 gh secret set INTERVALS_WEBHOOK_SECRET --env production
+gh secret set HEVY_CLIENT_SECRET --env production
 gh secret set CLERK_SECRET_KEY --env production
 gh secret set CLERK_WEBHOOK_SIGNING_SECRET --env production
 gh secret set AI_GATEWAY_TOKEN --env production
@@ -214,6 +239,7 @@ gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
 gh variable set CLERK_ISSUER --env production
 gh variable set INTERVALS_CLIENT_ID --env production
+gh variable set HEVY_CLIENT_ID --env production
 gh variable set CLERK_JWT_KEY --env production < /path/to/clerk-jwt.pem
 gh variable set SENTRY_DSN --env production
 ```
@@ -222,8 +248,8 @@ With no value on the command line, [`gh secret set`](https://cli.github.com/manu
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 8 secrets
-gh variable list --env production   # 5 variables, or 6 after step 12
+gh secret list --env production     # 9 secrets
+gh variable list --env production   # 6 variables, or 7 after step 12
 ```
 
 Delete `clerk-jwt.pem` and your scratch note.

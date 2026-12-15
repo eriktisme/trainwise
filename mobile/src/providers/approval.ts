@@ -1,6 +1,9 @@
 // iOS's sign-in sheet closes once the API sends it to this link.
 export const RETURN_URL = 'trainwise://connect-intervals'
 
+// The same for Hevy, whose return the API sends to its screen.
+export const HEVY_RETURN_URL = 'trainwise://hevy'
+
 /** Why the Athlete is not connected yet, which the connect screen explains. */
 export type NotConnected = 'cancelled' | 'declined' | 'failed'
 

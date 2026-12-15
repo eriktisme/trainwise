@@ -26,9 +26,10 @@ export const athletesConnectedToIntervals = (tx: Transaction) =>
 export const athletesConnectedToHevy = (tx: Transaction) =>
   athletesConnectedTo(tx, HEVY)
 
-/** Every real Athlete connected to each of these Intervals.icu accounts, lost or not, by account; run as trainwise_jobs, which reads no token. */
-export const athletesHoldingIntervalsAccounts = async (
+/** Every real Athlete connected to each of these accounts at the Provider, lost or not, by account; run as trainwise_jobs, which reads no token. */
+export const athletesHoldingAccounts = async (
   tx: Transaction,
+  provider: Provider,
   providerAthleteIds: readonly string[]
 ): Promise<Map<string, string[]>> => {
   const holders = new Map<string, string[]>()
@@ -41,7 +42,7 @@ export const athletesHoldingIntervalsAccounts = async (
     .from(connections)
     .where(
       and(
-        eq(connections.provider, INTERVALS),
+        eq(connections.provider, provider),
         inArray(connections.providerAthleteId, [...new Set(providerAthleteIds)])
       )
     )

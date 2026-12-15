@@ -211,8 +211,11 @@ export default Alchemy.Stack(
         DEAD_LETTER_QUEUE: deadLetters.queueName,
         // Reads with each Athlete's own token, so it needs no client secret.
         INTERVALS_URL: 'https://intervals.icu',
-        // Hevy's public API, which each Athlete's own API key opens; there is no client to register.
+        // Hevy's public API, with each Athlete's own access token, which lasts an hour and is renewed with the client secret.
         HEVY_URL: 'https://api.hevyapp.com',
+        HEVY_AUTH_URL: 'https://hevy.com',
+        HEVY_CLIENT_ID: Config.String('HEVY_CLIENT_ID'),
+        HEVY_CLIENT_SECRET: Config.Redacted('HEVY_CLIENT_SECRET'),
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
@@ -306,7 +309,7 @@ export default Alchemy.Stack(
         CLERK_ISSUER: Config.String('CLERK_ISSUER'),
         // Asks the jobs Worker to relay once a request's transaction commits.
         JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
-        // Records what an Intervals.icu webhook asks, for every Athlete holding the account it names.
+        // Records what an Intervals.icu or Hevy webhook asks, for every Athlete holding the account it names.
         WEBHOOKS: Cloudflare.WorkerEntrypoint(jobs, webhooksBinding.entrypoint),
         // Erases an account: the jobs Worker revokes the token through the budget and deletes the rows as trainwise_erasure.
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
@@ -322,8 +325,11 @@ export default Alchemy.Stack(
         INTERVALS_URL: 'https://intervals.icu',
         INTERVALS_CLIENT_ID: Config.String('INTERVALS_CLIENT_ID'),
         INTERVALS_CLIENT_SECRET: Config.Redacted('INTERVALS_CLIENT_SECRET'),
-        // Checks an Athlete's Hevy API key when they connect, and empties their routines when they leave.
+        // Connects Hevy through OAuth, checks its webhook's signature with the client secret, and empties the routines when the Athlete leaves.
         HEVY_URL: 'https://api.hevyapp.com',
+        HEVY_AUTH_URL: 'https://hevy.com',
+        HEVY_CLIENT_ID: Config.String('HEVY_CLIENT_ID'),
+        HEVY_CLIENT_SECRET: Config.Redacted('HEVY_CLIENT_SECRET'),
         // Replacing it means every Athlete connects again.
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The webhook secret set on the Intervals.icu app's management page; empty refuses every webhook.

@@ -61,7 +61,7 @@ export const syncHevyWorkouts = async (
   for (let page = 1; page <= MOST_PAGES; page += 1) {
     const answer = await askHevy(
       key,
-      ports.hevy.workoutEvents(key.apiKey, since, page)
+      ports.hevy.workoutEvents(key.accessToken, since, page)
     )
     if (answer.outcome === 'missing') break
     if (answer.outcome !== 'answered') return answer

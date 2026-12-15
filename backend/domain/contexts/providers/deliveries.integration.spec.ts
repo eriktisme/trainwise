@@ -104,7 +104,16 @@ const deliver = (athleteId: string) =>
   deliverIntervalsWorkouts(
     jobs,
     athleteId,
-    { intervalsUrl, hevyUrl: intervalsUrl, tokenKey: KEY },
+    {
+      intervalsUrl,
+      hevyUrl: intervalsUrl,
+      hevyAuth: {
+        authUrl: intervalsUrl,
+        clientId: 'none',
+        clientSecret: 'none',
+      },
+      tokenKey: KEY,
+    },
     budget
   )
 

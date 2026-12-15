@@ -140,10 +140,26 @@ A test environment always uses the fake one, whatever `backend/.env` says, becau
 
 ## Hevy
 
-Athletes connect Hevy by pasting an API key, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, so TrainWise registers nothing with Hevy.
-Both Workers get Hevy's address as `HEVY_URL`, `https://api.hevyapp.com` deployed, and seal and open the key with the same `PROVIDER_TOKEN_KEY`.
-Locally and in tests `HEVY_URL` points at the fake Hevy, which the same `intervals` Worker serves, and which knows the key `fake-hevy-key`.
-To use the real Hevy locally, add `HEVY=real` to `backend/.env` and restart the backend; Hevy's API may need the account to have Hevy Pro.
+Athletes connect Hevy through OAuth, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes.
+TrainWise is registered with Hevy as an OAuth app, at `https://developers.hevy.com/apps`, by an owner with Hevy Pro; Athletes who connect need no Pro.
+Its scopes are `read-workout` and `modify-routine`, fixed when the app is made, and Hevy reviews it before anyone but its owner can connect.
+Its redirect URI is the API's return address, and its webhook URL where Hevy says a workout was saved:
+
+```text
+https://api.trainwise.dev/providers/hevy/callback
+https://api.trainwise.dev/providers/hevy/webhook
+```
+
+Both Workers need two values, since the jobs Worker renews each Athlete's access token, which lasts an hour, and the API checks each webhook's signature with the secret:
+
+```bash
+HEVY_CLIENT_ID=...       # the app's page at developers.hevy.com
+HEVY_CLIENT_SECRET=...   # the same page; a secret, never committed
+```
+
+They also get Hevy's addresses: `HEVY_URL`, its API, `https://api.hevyapp.com` deployed, and `HEVY_AUTH_URL`, its OAuth pages and token endpoint, `https://hevy.com`.
+Locally and in tests both point at the fake Hevy, which the same `intervals` Worker serves, with `HEVY_AUTH_URL` under its `/hevy` path, and with its own client, `FAKE_HEVY_CLIENT` in `tests/fake-intervals/hevy.ts`, even when `backend/.env` holds the deploy's.
+To use the real Hevy locally, add `HEVY=real`, `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET` to `backend/.env` and restart the backend; Hevy accepts `http://localhost` redirect URIs for development, but sends webhooks only to a public address.
 
 ## The Coach
 
@@ -514,7 +530,7 @@ For data a deploy has damaged, Neon's point-in-time restore is the last resort.
 The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to and which holds everything the deploy needs.
 The repository's plan does not allow required reviewers on a private repository, so starting the workflow is the approval; only people with write access can start it.
 
-[`first_deploy.md`](first_deploy.md) walks through filling it in, step by step: the Cloudflare token and its permissions, the Neon API key, the Intervals.icu app, the production Clerk instance, the state passphrase and Sentry.
+[`first_deploy.md`](first_deploy.md) walks through filling it in, step by step: the Cloudflare token and its permissions, the Neon API key, the Intervals.icu and Hevy apps, the production Clerk instance, the state passphrase and Sentry.
 Values that are secret, such as the tokens and the passphrase, are Environment secrets; the rest, such as the Clerk issuer and its public key, are Environment variables.
 They reach only the deploy step, never the install before it, so no dependency's install script can read them.
 

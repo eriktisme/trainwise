@@ -41,26 +41,27 @@ export type IntervalsRefusal = z.infer<typeof IntervalsRefusal>
 /**
  * Whether the Athlete has connected Hevy, which `GET`, `PUT` and
  * `DELETE /v1/providers/hevy` answer, in the same shape as Intervals.icu's.
- * `lost` means Hevy stopped accepting the API key, such as after the Athlete
- * deleted it there: nothing reaches Hevy until they connect again.
+ * `lost` means Hevy stopped accepting TrainWise's access, such as after the
+ * Athlete removed it there: nothing reaches Hevy until they connect again.
  */
 export const HevyConnection = IntervalsConnection
 
 export type HevyConnection = IntervalsConnection
 
-/** The API key the Athlete made in Hevy's settings, which `PUT /v1/providers/hevy` connects with. */
-export const ConnectHevy = z.object({
-  apiKey: z.string().trim().min(1).max(256),
-})
+/** Where the app sends the Athlete to let TrainWise into Hevy, which `POST /v1/providers/hevy/authorize` answers. */
+export const HevyAuthorization = IntervalsAuthorization
 
-export type ConnectHevy = z.infer<typeof ConnectHevy>
+export type HevyAuthorization = IntervalsAuthorization
 
-/** Why `PUT /v1/providers/hevy` did not connect: Hevy does not know the key, or did not answer. */
-export const HevyRefusal = z.object({
-  error: z.enum(['refused', 'unavailable']),
-})
+/** What Hevy handed back to the app, which `PUT /v1/providers/hevy` turns into a connection. */
+export const ConnectHevy = ConnectIntervals
 
-export type HevyRefusal = z.infer<typeof HevyRefusal>
+export type ConnectHevy = ConnectIntervals
+
+/** Why `PUT /v1/providers/hevy` did not connect: too late or someone else's, refused, or no answer. */
+export const HevyRefusal = IntervalsRefusal
+
+export type HevyRefusal = IntervalsRefusal
 
 // A word the providers context uses, such as `sent` or `unreachable`: open, so a new one never stops an older phone's Update.
 const DeliveryWord = z.string().min(1).max(64)

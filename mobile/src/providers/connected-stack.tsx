@@ -99,6 +99,8 @@ export function ConnectedStack() {
               </Stack.Protected>
             </Stack.Protected>
           </Stack.Protected>
+          {/* Offered after choosing strength, before the last step; skipping it is a button, not a swipe back to a choice already saved. */}
+          <Stack.Screen name="setup-hevy" options={{ gestureEnabled: false }} />
           {/* The last step of setup, reached once the Sports are chosen, so swiping back cannot skip it. */}
           <Stack.Screen
             name="setup-availability"

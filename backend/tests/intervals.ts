@@ -9,7 +9,8 @@ export const approveAt = async (
   const page = await fetcher(authorizeUrl)
   if (!page.ok) throw new Error(`The consent page answered ${page.status}.`)
   const url = new URL(authorizeUrl)
-  url.pathname = '/oauth/decide'
+  // The fake Hevy serves its pages under /hevy, beside the fake Intervals.icu's.
+  url.pathname = url.pathname.replace(/authorize$/, 'decide')
   url.searchParams.set('approve', String(approve))
   const decided = await fetcher(url.toString())
   const location = decided.headers.get('Location')

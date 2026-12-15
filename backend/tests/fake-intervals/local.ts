@@ -1,6 +1,7 @@
 import { FAKE_CLIENT } from './app'
 import { FAKE_GATEWAY_TOKEN } from './claude'
 import { FAKE_CLERK_SECRET } from './clerk'
+import { FAKE_HEVY_CLIENT } from './hevy'
 
 // backend/.env also holds the deploy's real client, so only INTERVALS=real outside a test reaches the real Intervals.icu.
 export const localIntervalsBindings = async (
@@ -43,7 +44,7 @@ export const localClerkBindings = async (
   return { CLERK_API_URL: await fakeUrl(), CLERK_SECRET_KEY: FAKE_CLERK_SECRET }
 }
 
-// Like Intervals.icu: only HEVY=real outside a test reaches the real Hevy, which then needs the Athlete's own API key.
+// Like Intervals.icu: backend/.env may hold the deploy's Hevy client, so only HEVY=real outside a test reaches the real Hevy.
 export const localHevyBindings = async (
   settings: Readonly<Record<string, string>>,
   env: Readonly<Record<string, string | undefined>>,
@@ -51,8 +52,20 @@ export const localHevyBindings = async (
 ): Promise<Record<string, string>> => {
   const isTest = Object.keys(settings).length > 0
   if (!isTest && env.HEVY === 'real')
-    return { HEVY_URL: 'https://api.hevyapp.com' }
-  return { HEVY_URL: settings.hevyUrl ?? (await fakeUrl()) }
+    return {
+      HEVY_URL: 'https://api.hevyapp.com',
+      HEVY_AUTH_URL: 'https://hevy.com',
+      HEVY_CLIENT_ID: env.HEVY_CLIENT_ID ?? '',
+      HEVY_CLIENT_SECRET: env.HEVY_CLIENT_SECRET ?? '',
+    }
+  const url = settings.hevyUrl ?? (await fakeUrl())
+  return {
+    HEVY_URL: url,
+    // Under its own path, since the fake Intervals.icu's OAuth pages sit at the root of the same Worker.
+    HEVY_AUTH_URL: `${url}/hevy`,
+    HEVY_CLIENT_ID: FAKE_HEVY_CLIENT.clientId,
+    HEVY_CLIENT_SECRET: FAKE_HEVY_CLIENT.clientSecret,
+  }
 }
 
 // Like Intervals.icu: only CLAUDE=real outside a test calls the model, through the developer's own AI Gateway, and spends on it.

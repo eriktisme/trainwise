@@ -31,6 +31,11 @@ export const connections = providersSchema
       scope: text('scope').notNull(),
       // Sealed with the Worker's key, so the database alone never hands out a token.
       sealedAccessToken: text('sealed_access_token').notNull(),
+      // Hevy's access token lasts an hour and each refresh token works once; Intervals.icu's never expires, so both stay null.
+      sealedRefreshToken: text('sealed_refresh_token'),
+      expiresAt: timestamp('expires_at', { withTimezone: true }),
+      // Set while one job refreshes, so no other spends the same single-use refresh token.
+      refreshingUntil: timestamp('refreshing_until', { withTimezone: true }),
       connectedAt: timestamp('connected_at', { withTimezone: true }).notNull(),
       // Set once Intervals.icu refused the token; nothing calls it again until the Athlete connects again.
       lostAt: timestamp('lost_at', { withTimezone: true }),

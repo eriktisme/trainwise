@@ -24,6 +24,10 @@ export INTERVALS_CLIENT_ID=
 export INTERVALS_CLIENT_SECRET=
 export INTERVALS_WEBHOOK_SECRET=
 
+# Hevy, the OAuth app (step 5b).
+export HEVY_CLIENT_ID=
+export HEVY_CLIENT_SECRET=
+
 # The Coach's AI Gateway token (step 8b), sent as cf-aig-authorization.
 export AI_GATEWAY_TOKEN=
 

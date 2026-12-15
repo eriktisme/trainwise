@@ -10,6 +10,8 @@ import {
   type Clearing,
   clearIntervalsCalendar,
   failStalledImports,
+  type HevyWorkoutSaved,
+  receiveHevyWebhook,
   receiveIntervalsWebhook,
   type WebhookEvent,
   type ImportEnd,
@@ -165,6 +167,11 @@ const handled =
 const importSettings = (env: JobsEnv) => ({
   intervalsUrl: env.INTERVALS_URL,
   hevyUrl: env.HEVY_URL,
+  hevyAuth: {
+    authUrl: env.HEVY_AUTH_URL,
+    clientId: env.HEVY_CLIENT_ID,
+    clientSecret: env.HEVY_CLIENT_SECRET,
+  },
   tokenKey: env.PROVIDER_TOKEN_KEY,
 })
 
@@ -553,17 +560,30 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
         .join(',')
         .slice(0, 200),
     })
-    if (recorded > 0)
-      this.ctx.waitUntil(
-        relay(this.env, 'on webhook').catch((error: unknown) => {
-          log({
-            service: SERVICE,
-            event: 'relay nudge failed',
-            reason: errorIdentity(error),
-          })
-        })
-      )
+    if (recorded > 0) this.nudge()
     return recorded
+  }
+
+  /** Hevy's webhook for a saved workout, which the API has already checked Hevy signed. */
+  async receiveHevy(saved: HevyWorkoutSaved): Promise<number> {
+    const recorded = await withConnection(this.env, (connection) =>
+      receiveHevyWebhook(connection, saved)
+    )
+    log({ service: SERVICE, event: 'hevy webhook received', count: recorded })
+    if (recorded > 0) this.nudge()
+    return recorded
+  }
+
+  private nudge() {
+    this.ctx.waitUntil(
+      relay(this.env, 'on webhook').catch((error: unknown) => {
+        log({
+          service: SERVICE,
+          event: 'relay nudge failed',
+          reason: errorIdentity(error),
+        })
+      })
+    )
   }
 }
 
