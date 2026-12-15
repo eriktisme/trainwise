@@ -39,9 +39,10 @@ function ReadMeFirst() {
         heading="Running it"
         intro={
           <>
-            <Code>pnpm --filter @repo/brand brandbook</Code> opens it on port
-            6006, and <Code>brandbook:build</Code> writes a static copy. Neither
-            runs in CI; the specs do.
+            <Code>pnpm env:start brand</Code> runs it on this checkout's own
+            port, which <Code>pnpm env:info --json</Code> gives, and{' '}
+            <Code>brandbook:build</Code> writes a static copy. Neither runs in
+            CI; the specs do.
           </>
         }
       />

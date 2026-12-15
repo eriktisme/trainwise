@@ -22,6 +22,7 @@ The app imports its colours, type and spacing from here, and a brand book shows 
 
 ## Running the brand book
 
-From the repository root: `pnpm --filter @repo/brand brandbook`, then open `http://localhost:6006`.
+From the repository root: `pnpm env:start brand`, then `pnpm env:info --json` for the `brandbook` service's address.
+It runs through dev-env, so each checkout gets its own port and several worktrees can each run their own copy; `pnpm env:stop` stops it.
 `pnpm --filter @repo/brand brandbook:build` writes a static copy to `storybook-static`.
 Neither is a Turbo task, and nothing deploys the book: it is for reading locally.

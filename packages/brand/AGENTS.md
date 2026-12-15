@@ -6,3 +6,4 @@
 - Change the mark in the SVGs under `src/logo`, then run `pnpm --filter mobile icons`, and rebuild the app for the icon to change.
 - Stories read `src/quiet.css` through `src/book/tokens.ts`; never copy a value into a story.
 - Only the app imports this package, through `./quiet.css`, `./voice` and `./logo/*`; keep it free of React Native code so the book runs on the web.
+- Run the book with `pnpm env:start brand` and read its address from `pnpm env:info --json`; never assume a port, since each checkout gets its own.

@@ -9,13 +9,14 @@
     "./logo/*": "./src/logo/*"
   },
   "scripts": {
-    "brandbook": "storybook dev -p 6006 --no-open",
+    "brandbook": "storybook dev --ci",
     "brandbook:build": "storybook build -o storybook-static",
     "lint": "oxlint .",
     "tests": "vitest run --config vitest.unit.ts",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {
+    "@evandam93/dev-env": "catalog:",
     "@expo-google-fonts/inter": "0.4.2",
     "@repo/config": "workspace:*",
     "@storybook/react-vite": "11.0.6",
