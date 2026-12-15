@@ -82,12 +82,11 @@ const inBand = (
 const paceOf = (seconds: number, meters: number | null): number | null =>
   meters === null || meters <= 0 ? null : Math.round(seconds / (meters / 1000))
 
-const compareStep = (
-  step: PlannedStep,
-  done: Omit<DoneActivity, 'intervals' | 'trainingLoad'> & {
-    readonly trainingLoad: number | null
-  }
-): StepComparison => ({
+type Done = Omit<DoneActivity, 'intervals' | 'trainingLoad'> & {
+  readonly trainingLoad: number | null
+}
+
+const compareStep = (step: PlannedStep, done: Done): StepComparison => ({
   kind: step.kind,
   time: amount(step.seconds, done.seconds),
   pace: inBand(step.pace, paceOf(done.seconds, done.distanceMeters), true),
@@ -108,11 +107,96 @@ const notDone = (step: PlannedStep): StepComparison => ({
   trainingLoad: null,
 })
 
+// An average over the seconds of each part that has the reading; null when none has.
+const averageOver = (
+  shares: readonly { readonly seconds: number; readonly value: number | null }[]
+): number | null => {
+  const read = shares.filter((share) => share.value !== null)
+  const seconds = read.reduce((sum, share) => sum + share.seconds, 0)
+  return seconds === 0
+    ? null
+    : Math.round(
+        read.reduce(
+          (sum, share) => sum + share.seconds * (share.value ?? 0),
+          0
+        ) / seconds
+      )
+}
+
+// A total of each part's share of it; null when a part that overlaps has none.
+const totalOver = (
+  shares: readonly { readonly share: number; readonly value: number | null }[]
+): number | null =>
+  shares.some((share) => share.value === null)
+    ? null
+    : Math.round(
+        shares.reduce((sum, share) => sum + share.share * (share.value ?? 0), 0)
+      )
+
+/*
+ * Lays the planned steps along the Activity, stretched to the time it
+ * took, and gives each step what was done in its stretch, since laps a
+ * watch splits by the kilometre end where they fall, not where a step does.
+ */
+const byTime = (
+  steps: readonly PlannedStep[],
+  parts: readonly ActivityInterval[]
+): StepComparison[] => {
+  const planned = steps.reduce((sum, step) => sum + step.seconds, 0)
+  const took = parts.reduce((sum, part) => sum + part.seconds, 0)
+  const stretch = planned === 0 ? 0 : took / planned
+  let from = 0
+  return steps.map((step) => {
+    const to = from + step.seconds * stretch
+    let start = 0
+    const overlaps = parts.flatMap((part) => {
+      const end = start + part.seconds
+      const seconds = Math.min(end, to) - Math.max(start, from)
+      start = end
+      return seconds > 0
+        ? [{ part, seconds, share: seconds / part.seconds }]
+        : []
+    })
+    from = to
+    if (overlaps.length === 0) return notDone(step)
+    return compareStep(step, {
+      seconds: Math.round(
+        overlaps.reduce((sum, each) => sum + each.seconds, 0)
+      ),
+      distanceMeters: totalOver(
+        overlaps.map((each) => ({
+          share: each.share,
+          value: each.part.distanceMeters,
+        }))
+      ),
+      averageHeartRate: averageOver(
+        overlaps.map((each) => ({
+          seconds: each.seconds,
+          value: each.part.averageHeartRate,
+        }))
+      ),
+      averagePower: averageOver(
+        overlaps.map((each) => ({
+          seconds: each.seconds,
+          value: each.part.averagePower,
+        }))
+      ),
+      trainingLoad: totalOver(
+        overlaps.map((each) => ({
+          share: each.share,
+          value: each.part.trainingLoad,
+        }))
+      ),
+    })
+  })
+}
+
 /*
  * Pairs each planned step with the part of the Activity that carried it
  * out: one step with the whole Activity, steps one for one when the
- * Provider told apart as many parts as were planned, and otherwise each
- * planned repeat with the next part done as work.
+ * Provider told apart as many parts as were planned, each planned repeat
+ * with the next part done as work when it told work from rest, and
+ * otherwise each step with its stretch of the Activity.
  */
 const compareSteps = (
   steps: readonly PlannedStep[],
@@ -128,6 +212,7 @@ const compareSteps = (
       const part = intervals[index]
       return part === undefined ? notDone(step) : compareStep(step, part)
     })
+  if (!toldApart(intervals)) return byTime(steps, intervals)
   const work = intervals.filter((part) => part.kind === 'work')
   let next = 0
   return steps.map((step) => {
@@ -147,8 +232,16 @@ const partsOf = (activity: DoneActivity): readonly ActivityInterval[] | null =>
     ? null
     : activity.intervals
 
-export const workDoneIn = (activity: DoneActivity): number | null =>
-  partsOf(activity)?.filter((part) => part.kind === 'work').length ?? null
+// Parts all of one kind, such as a watch's laps by the kilometre, say nothing of which were the repeats.
+const toldApart = (parts: readonly ActivityInterval[]): boolean =>
+  new Set(parts.map((part) => part.kind)).size > 1
+
+export const workDoneIn = (activity: DoneActivity): number | null => {
+  const parts = partsOf(activity)
+  return parts === null || !toldApart(parts)
+    ? null
+    : parts.filter((part) => part.kind === 'work').length
+}
 
 /** Compares an Activity with the Workout it carried out, as a whole and step by step. */
 export const compare = (

@@ -70,6 +70,7 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   An Activity without one, such as a Synthetic Athlete's, counts on its day in UTC.
 - **Matching.** An Activity matches a Workout of the same Sport on the same day, lasting from half to twice its planned time; a Goal Event has no planned time, so racing it on its day is it.
   When several could pair, the closest pairs go first: nearest in time, and for intervals nearest in the number of repeats done, a repeat more or fewer weighing as much as a tenth of the time.
+  Laps all of one kind count as no repeats told apart, so they never make a Workout look partly done.
   Each Activity matches at most one Workout and each Workout at most one Activity, and ties go by ID, so the same day always pairs the same way.
   TrainWise never plans mobility, so a mobility Activity is filed as extra without asking.
 - **Moved Workouts.** A Workout the Athlete moved off today to a later day, through a [Workout Option](../planning/README.md#workout-options), carries the day it came from as `movedFrom`, and an Activity of its Sport on that day matches it as if it were still there, after any Workout still planned on that day.
@@ -84,6 +85,8 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
 - **Comparing.** A matched or replacing Activity is compared with its Workout as a whole, its time and Training Load, and step by step: time, pace, power, heart rate and Training Load for each.
   A Workout of one step is compared with the whole Activity.
   For more steps, the Activity's intervals are used, which Intervals.icu sends when one Activity is fetched with `?intervals=true`, in the request a webhook makes anyway: one for one when it told apart as many parts as were planned, and otherwise each planned repeat with the next part done as work.
+  Parts all of one kind are the watch's laps, such as one per kilometre, which end where they fall rather than where a step does, and Intervals.icu labels every one of them work.
+  Then the planned steps are laid along the Activity, stretched to the time it took, and each step gets what was done in its stretch: heart rate and power averaged over its seconds, distance and Training Load by each lap's share.
   An Activity that came only from a list, as the Import and the nightly catch-up fetch them, has no intervals, so only the whole is compared until a webhook brings them.
   Time and Training Load within a tenth either way are on target; pace, power and heart rate are on target inside the planned band.
   A Workout is partly completed when the Activity lasted under four fifths of its time or did fewer repeats than planned, and completed otherwise.
