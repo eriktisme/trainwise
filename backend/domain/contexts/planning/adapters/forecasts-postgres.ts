@@ -143,7 +143,7 @@ export const forecastSourcesOf =
     const yesterday = daysBefore(until, 1)
     return {
       thresholds:
-        thresholds === undefined ? [] : engineThresholdsOf(thresholds),
+        thresholds === undefined ? [] : engineThresholdsOf(thresholds, zone),
       weightKilograms: thresholds?.weightKilograms ?? null,
       activities: all.map((activity) => ({
         on: dayIn(activity.startedAt, zone),

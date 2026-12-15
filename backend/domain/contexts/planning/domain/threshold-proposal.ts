@@ -7,12 +7,16 @@ import {
   type Day,
   type EnduranceWorkout,
   type LikelyThreshold,
+  type MeasuredActivity,
   type SeasonPlan,
   type Step,
+  THRESHOLD_WINDOW_DAYS,
   type ThresholdMeasure,
   type ThresholdsInput,
 } from '@/domain/engine'
+import { dayIn } from '@/domain/platform/time-zone'
 
+import { daysBefore } from './season-plan'
 import { keyedWorkoutsOf } from './workouts'
 
 // Fixed, so the same evidence always gives the same Threshold Proposal ID.
@@ -86,9 +90,55 @@ export const workoutsSetBy = (
       : []
   )
 
-/** The Thresholds and Zones, field by field, with the day each was last set at the Provider. */
+/** An Activity as it is recorded, with what measuring found in it. */
+export interface RecordedMeasures {
+  readonly id: string
+  readonly sport: string
+  readonly startedAt: Date
+  readonly best20MinutePower?: number | null
+  readonly paceByHeartRate?: MeasuredActivity['paceByHeartRate'] | undefined
+}
+
+/** The day an Activity counts on: where the Athlete is, or with no time zone, its UTC date. */
+const dayWhere = (at: Date, timeZone: string | null): Day =>
+  dayIn(at, timeZone ?? 'UTC')
+
+/**
+ * The engine's input: the Thresholds and the runs and rides of the six weeks
+ * up to today, each on the day it started where the Athlete is, so two on one
+ * of their days count as one day. Read a day either side of the window, since
+ * which Activities fall in it depends on the time zone.
+ */
+export const thresholdsInputFrom = (
+  today: Day,
+  thresholds: MirroredThresholds,
+  activities: readonly RecordedMeasures[],
+  timeZone: string | null
+): ThresholdsInput => ({
+  today,
+  thresholds: engineThresholdsOf(thresholds, timeZone),
+  activities: activities.flatMap(({ id, sport, startedAt, ...measures }) => {
+    const on = dayWhere(startedAt, timeZone)
+    return (sport === 'running' || sport === 'cycling') &&
+      on <= today &&
+      on > daysBefore(today, THRESHOLD_WINDOW_DAYS)
+      ? [
+          {
+            id,
+            on,
+            sport,
+            best20MinutePower: measures.best20MinutePower ?? null,
+            paceByHeartRate: measures.paceByHeartRate ?? null,
+          },
+        ]
+      : []
+  }),
+})
+
+/** The Thresholds and Zones, field by field, with the day each was last set at the Provider, where the Athlete is. */
 export const engineThresholdsOf = (
-  thresholds: MirroredThresholds
+  thresholds: MirroredThresholds,
+  timeZone: string | null
 ): ThresholdsInput['thresholds'] =>
   thresholds.sports.map((each) => ({
     sport: each.sport,
@@ -101,5 +151,5 @@ export const engineThresholdsOf = (
       name,
       upTo,
     })),
-    setOn: each.setAt === null ? null : each.setAt.toISOString().slice(0, 10),
+    setOn: each.setAt === null ? null : dayWhere(each.setAt, timeZone),
   }))
