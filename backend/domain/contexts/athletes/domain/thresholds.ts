@@ -43,6 +43,8 @@ export interface SportThresholds {
 /** Everything the Provider says about the Athlete's Thresholds and Zones at one moment. */
 export interface Thresholds {
   readonly restingHeartRate: number | null
+  /** The Athlete's weight in kilograms, which a ride's Forecast carries up its climbs; null when the Provider holds none. */
+  readonly weightKilograms: number | null
   readonly sports: readonly SportThresholds[]
 }
 
@@ -71,6 +73,7 @@ export const canCarry = (thresholds: Thresholds): boolean =>
 const comparable = (thresholds: Thresholds): string =>
   canonical({
     restingHeartRate: thresholds.restingHeartRate,
+    weightKilograms: thresholds.weightKilograms,
     sports: thresholds.sports
       .map((each) => ({ ...each, setAt: each.setAt?.toISOString() ?? null }))
       .toSorted(

@@ -50,6 +50,8 @@ export const goalEvents = planningSchema
       date: date('date', { mode: 'string' }).notNull(),
       sport: goalEventSport('sport').notNull(),
       distanceMeters: integer('distance_meters').notNull(),
+      // A ride's total climbing, its course with the distance; null while unknown, and for a run.
+      climbingMeters: integer('climbing_meters'),
       priority: priority('priority').notNull(),
       // Null when the minimum Target is simply finishing.
       minimumTargetSeconds: integer('minimum_target_seconds'),
@@ -65,6 +67,10 @@ export const goalEvents = planningSchema
       index('goal_events_athlete_date').on(table.athleteId, table.date),
       check('goal_events_name_not_blank', sql`btrim(${table.name}) <> ''`),
       check('goal_events_distance_positive', sql`${table.distanceMeters} > 0`),
+      check(
+        'goal_events_climbing_not_negative',
+        sql`${table.climbingMeters} >= 0`
+      ),
       check(
         'goal_events_minimum_target_positive',
         sql`${table.minimumTargetSeconds} > 0`

@@ -52,6 +52,7 @@ afterAll(async () => {
 
 const THRESHOLDS = {
   restingHeartRate: 50,
+  weightKilograms: null,
   sports: [
     {
       sport: 'cycling' as const,

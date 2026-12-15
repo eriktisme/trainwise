@@ -26,6 +26,8 @@ export interface GoalEvent {
   readonly date: Day
   readonly sport: EnduranceSport
   readonly distanceMeters: number
+  /** A ride's total climbing, in metres; null or absent when the course is unknown. */
+  readonly climbingMeters?: number | null
   readonly priority: Priority
   readonly minimumTarget: Target
   readonly stretchTarget: {
@@ -138,6 +140,10 @@ export interface ForecastActivity {
   readonly trainingLoad: number
   readonly best20MinutePower: number | null
   readonly paceByHeartRate: readonly HeartRatePace[] | null
+  /** How far it climbed, in metres; null when the device recorded none, as indoors. Absent from an input stored before engine 1.23.0. */
+  readonly elevationGainMeters?: number | null
+  /** Whether the Athlete raced it: it carried out a Goal Event, or the Provider marks it a race. Absent is not. */
+  readonly race?: boolean
 }
 
 export interface ForecastInput {
@@ -154,6 +160,8 @@ export interface ForecastInput {
   readonly plan: SeasonPlan | null
   /** How many of the approved Season Plan's Workouts were due in the four weeks before today, and how many were done; null with none due. */
   readonly planFollowed: { readonly due: number; readonly done: number } | null
+  /** The Athlete's own weight in kilograms, as the Provider holds it; null or absent when it does not say. */
+  readonly weightKilograms?: number | null
 }
 
 /** One set the Athlete lifted, from their strength history: the heaviest recent set of an exercise is enough. */

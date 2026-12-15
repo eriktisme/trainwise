@@ -20,10 +20,34 @@ export interface GoalEvent {
   readonly date: string
   readonly sport: GoalEventSport
   readonly distanceMeters: number
+  /** A ride's total climbing in metres, which with its distance is its course; null while unknown, and always for a run. */
+  readonly climbingMeters: number | null
   readonly priority: Priority
   readonly minimumTarget: Target
   readonly stretchTarget: TimeTarget | null
 }
+
+/** A Goal Event as a Command gives it: a phone older than the course leaves its climbing out. */
+export type GoalEventDetails = Omit<GoalEvent, 'climbingMeters'> & {
+  readonly climbingMeters?: number | null
+}
+
+/**
+ * The Goal Event these details make: climbing left out keeps what `before`
+ * held, so an older phone's change never forgets a course, and a run has none.
+ */
+export const goalEventOf = (
+  details: GoalEventDetails,
+  before: GoalEvent | null = null
+): GoalEvent => ({
+  ...details,
+  climbingMeters:
+    details.sport !== 'cycling'
+      ? null
+      : details.climbingMeters === undefined
+        ? (before?.climbingMeters ?? null)
+        : details.climbingMeters,
+})
 
 /** The most Goal Events an Athlete may have at once, which keeps every Update small enough to carry them all. */
 export const MOST_GOAL_EVENTS = 100

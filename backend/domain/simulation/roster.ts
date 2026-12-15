@@ -27,6 +27,8 @@ export interface Body {
   readonly thresholdHeartRate: number
   readonly maxHeartRate: number
   readonly restingHeartRate: number
+  /** As the Provider holds it, which a ride's Forecast carries up its climbs. */
+  readonly weightKilograms: number
   // Usual overnight HRV as RMSSD, in milliseconds; null for a device that records none.
   readonly hrvRmssd: number | null
   readonly sleepHours: number
@@ -79,6 +81,7 @@ const twoEvent: SyntheticAthlete = {
     thresholdHeartRate: 174,
     maxHeartRate: 190,
     restingHeartRate: 46,
+    weightKilograms: 74,
     hrvRmssd: 72,
     sleepHours: 7.4,
     unwornNights: 0.03,
@@ -102,6 +105,7 @@ const twoEvent: SyntheticAthlete = {
       inDays: 153,
       sport: 'running',
       distanceMeters: 10_000,
+      climbingMeters: null,
       priority: 'A',
       minimumTarget: { kind: 'time', seconds: 2700 },
       stretchTarget: { kind: 'time', seconds: 2580 },
@@ -112,6 +116,7 @@ const twoEvent: SyntheticAthlete = {
       inDays: 223,
       sport: 'cycling',
       distanceMeters: 180_000,
+      climbingMeters: null,
       priority: 'B',
       minimumTarget: { kind: 'finish' },
       stretchTarget: null,
@@ -191,6 +196,7 @@ const novice: SyntheticAthlete = {
     thresholdHeartRate: 176,
     maxHeartRate: 195,
     restingHeartRate: 58,
+    weightKilograms: 68,
     hrvRmssd: null,
     sleepHours: 7,
     unwornNights: 0.05,
@@ -212,6 +218,7 @@ const novice: SyntheticAthlete = {
       inDays: 104,
       sport: 'running',
       distanceMeters: 21_097,
+      climbingMeters: null,
       priority: 'A',
       minimumTarget: { kind: 'finish' },
       stretchTarget: { kind: 'time', seconds: 7800 },
@@ -268,6 +275,7 @@ const timeCrunched: SyntheticAthlete = {
     thresholdHeartRate: 172,
     maxHeartRate: 188,
     restingHeartRate: 52,
+    weightKilograms: 80,
     hrvRmssd: 48,
     sleepHours: 6.6,
     unwornNights: 0.08,
@@ -290,6 +298,7 @@ const timeCrunched: SyntheticAthlete = {
       inDays: 69,
       sport: 'running',
       distanceMeters: 10_000,
+      climbingMeters: null,
       priority: 'C',
       minimumTarget: { kind: 'finish' },
       stretchTarget: null,
@@ -299,6 +308,8 @@ const timeCrunched: SyntheticAthlete = {
       inDays: 139,
       sport: 'cycling',
       distanceMeters: 100_000,
+      // Its course, so its Forecast shows one known; the two-event sportive's stays unknown.
+      climbingMeters: 1_200,
       priority: 'B',
       minimumTarget: { kind: 'finish' },
       stretchTarget: null,
@@ -365,6 +376,7 @@ const rising: SyntheticAthlete = {
     thresholdHeartRate: 175,
     maxHeartRate: 192,
     restingHeartRate: 50,
+    weightKilograms: 63,
     hrvRmssd: 65,
     sleepHours: 7.6,
     unwornNights: 0.03,
@@ -388,6 +400,7 @@ const rising: SyntheticAthlete = {
       inDays: 5,
       sport: 'running',
       distanceMeters: 10_000,
+      climbingMeters: null,
       priority: 'B',
       minimumTarget: { kind: 'time', seconds: 2640 },
       stretchTarget: { kind: 'time', seconds: 2520 },
@@ -397,6 +410,7 @@ const rising: SyntheticAthlete = {
       inDays: 84,
       sport: 'running',
       distanceMeters: 21_097,
+      climbingMeters: null,
       priority: 'A',
       minimumTarget: { kind: 'time', seconds: 6000 },
       stretchTarget: { kind: 'time', seconds: 5640 },

@@ -1,0 +1,144 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "44c8cb6b-f20d-4c5b-bc56-852116ea0f86",
+  "prevIds": [
+    "6275bc7b-e878-4209-9842-e72f3a2c9073"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "weight_kilograms"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.weight_kilograms",
+        "n|col|athletes.athlete_profiles.weight_kilograms",
+        "e|col|athletes.athlete_profiles.weight_kilograms"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "planning",
+        "goal_events",
+        "climbing_meters"
+      ],
+      "writes": [
+        "s|col|planning.goal_events.climbing_meters",
+        "n|col|planning.goal_events.climbing_meters",
+        "e|col|planning.goal_events.climbing_meters"
+      ],
+      "reads": [
+        "n|tbl|planning.goal_events",
+        "n|sch|planning"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "race"
+      ],
+      "writes": [
+        "s|col|training.activities.race",
+        "n|col|training.activities.race",
+        "e|col|training.activities.race"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "planning",
+        "goal_events"
+      ],
+      "writes": [
+        "s|ck|planning.goal_events.goal_events_climbing_not_negative",
+        "n|ck|planning.goal_events.goal_events_climbing_not_negative",
+        "e|ck|planning.goal_events.goal_events_climbing_not_negative",
+        "n|con|planning.goal_events.goal_events_climbing_not_negative"
+      ],
+      "reads": [
+        "n|tbl|planning.goal_events",
+        "n|sch|planning",
+        "n|col|planning.goal_events.climbing_meters"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "weight_kilograms",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "goal_events",
+        "name": "climbing_meters",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "race",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "goal_events",
+        "name": "goal_events_climbing_not_negative",
+        "value": "\"climbing_meters\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

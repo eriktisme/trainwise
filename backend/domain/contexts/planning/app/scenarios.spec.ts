@@ -40,6 +40,7 @@ const inMemory = (input: PlanInput) => {
     todayDone: async () => false,
     sourcesFor: async () => ({
       thresholds: [],
+      weightKilograms: null,
       activities: [],
       plan: null,
       planned: [],

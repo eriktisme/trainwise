@@ -304,7 +304,7 @@ describe('the API', () => {
         table: 'planning.goal_events',
         privilege: 'UPDATE',
         columns:
-          'date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
+          'climbing_meters, date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
       },
       {
         table: 'planning.pain_reports',
@@ -578,7 +578,7 @@ describe('the mirror', () => {
       {
         table: 'athletes.athlete_profiles',
         privilege: 'UPDATE',
-        columns: 'resting_heart_rate, thresholds_mirrored_at',
+        columns: 'resting_heart_rate, thresholds_mirrored_at, weight_kilograms',
       },
       {
         table: 'athletes.sport_thresholds',

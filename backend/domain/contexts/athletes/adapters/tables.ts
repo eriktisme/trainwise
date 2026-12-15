@@ -56,6 +56,8 @@ export const athleteProfiles = athletesSchema
       .notNull()
       .defaultNow(),
     restingHeartRate: integer('resting_heart_rate'),
+    // As the Provider holds it, beside the Thresholds; null when it holds none.
+    weightKilograms: doublePrecision('weight_kilograms'),
     // Null until the Thresholds were first copied from a Provider.
     thresholdsMirroredAt: timestamp('thresholds_mirrored_at', {
       withTimezone: true,

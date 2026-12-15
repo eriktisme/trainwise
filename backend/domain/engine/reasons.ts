@@ -520,6 +520,18 @@ export const FORECAST_REASONS = {
     params: ['weeks'],
     says: 'This many weeks to the Goal Event, so the range on the day is wider than today’s',
   },
+  course: {
+    params: ['sport', 'meters', 'climbingMeters'],
+    says: 'Rests on the ride’s course as the Athlete gave it: `meters` long, climbing `climbingMeters` in all',
+  },
+  weight: {
+    params: ['kilograms'],
+    says: 'Rests on the Athlete’s weight, as the Provider holds it, which a ride carries up its climbs',
+  },
+  races: {
+    params: ['sport', 'races', 'faster'],
+    says: 'Rests on this many of the Athlete’s recent races in the Sport, which went faster than their training said by the share `faster`, negative being slower, so the result moves by as much',
+  },
   'goal-event-passed': {
     params: [],
     says: 'The Goal Event has passed, so there is no forecast',
@@ -568,6 +580,10 @@ export const FORECAST_REASONS = {
     params: [],
     says: 'TrainWise does not know the course, so climbs could make a ride slower',
   },
+  'weight-unknown': {
+    params: [],
+    says: 'The Provider does not hold the Athlete’s weight, so a typical rider’s stands in on the ride’s climbs',
+  },
   'show-effort': {
     params: ['sport'],
     says: 'Would help: for a run, racing a short race or a sustained hard run; for a ride, a sustained hard ride with power',
@@ -591,6 +607,14 @@ export const FORECAST_REASONS = {
   'follow-plan': {
     params: [],
     says: 'Would help: following the plan more closely, which is what moves the range on the day',
+  },
+  'add-course': {
+    params: [],
+    says: 'Would help: adding the ride’s total climbing to the Goal Event',
+  },
+  'set-weight': {
+    params: [],
+    says: 'Would help: adding the Athlete’s weight at the Provider',
   },
 } as const satisfies Record<ForecastCode, ReasonMeaning>
 

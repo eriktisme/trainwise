@@ -32,6 +32,8 @@ const ListedActivity = z.object({
   // Only the check for missed webhooks reads it, so an odd value blinds that check and fails nothing else.
   created: z.string().optional().catch(undefined),
   source: optional(z.string()),
+  // An odd value only loses what it says, never the page.
+  race: z.boolean().optional().catch(undefined),
   _note: optional(z.string()),
 })
 

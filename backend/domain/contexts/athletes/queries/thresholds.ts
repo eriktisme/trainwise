@@ -13,6 +13,7 @@ export const thresholdsOf = async ({
   const [profile] = await tx
     .select({
       restingHeartRate: athleteProfiles.restingHeartRate,
+      weightKilograms: athleteProfiles.weightKilograms,
       mirroredAt: athleteProfiles.thresholdsMirroredAt,
     })
     .from(athleteProfiles)
@@ -34,6 +35,7 @@ export const thresholdsOf = async ({
     .where(eq(sportThresholds.athleteId, athleteId))
   return {
     restingHeartRate: profile.restingHeartRate,
+    weightKilograms: profile.weightKilograms,
     mirroredAt: profile.mirroredAt,
     sports: sports.toSorted(
       (a, b) =>

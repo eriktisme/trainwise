@@ -69,13 +69,14 @@ const WIDTH = {
   mostForWeeksToGo: 0.06,
   followedLoosely: 0.02,
   followedVeryLoosely: 0.04,
+  raced: -0.01,
   courseUnknown: 0.2,
 } as const
 
 /*
- * A ride on a flat course with no wind, from Martin and others (1998):
- * power at the pedals moves the rider against rolling resistance and air.
- * The rider is unknown, so a typical one stands in.
+ * A ride with no wind, from Martin and others (1998): power at the pedals
+ * moves the rider against rolling resistance, air and the climbs. Without
+ * the Athlete's weight, a typical rider and bike stand in.
  */
 const RIDE = {
   kilograms: 85,
@@ -85,6 +86,15 @@ const RIDE = {
   drivetrain: 0.976,
   gravity: 9.81,
 } as const
+
+/** A bike with its kit and bottles, added to the Athlete's own weight: our choice. */
+export const BIKE_KILOGRAMS = 9
+/** A course's climbing is taken at this gradient, about a typical road climb, and descended again at the same: our choice. */
+export const CLIMB_GRADE = 0.05
+/** The fastest a descent is ridden, braking for its bends, 54 km/h: our choice. */
+export const DESCENT_MOST_METERS_PER_SECOND = 15
+/** The most the Athlete's races move a result, either way: our choice, unsourced. */
+export const MOST_RACE_MOVE = 0.05
 
 /** The share of threshold power held for a ride of so many hours, within Coggan and Allen's intensity factors for events of each length. */
 const HELD_SHARE_BY_HOURS: readonly (readonly [number, number])[] = [
@@ -107,6 +117,9 @@ export type ForecastCode =
   | 'fitness'
   | 'plan-followed'
   | 'weeks-to-go'
+  | 'course'
+  | 'weight'
+  | 'races'
   // What is missing or holds it back
   | 'goal-event-passed'
   | 'beyond-model'
@@ -120,6 +133,7 @@ export type ForecastCode =
   | 'long-session-short'
   | 'plan-followed-loosely'
   | 'course-unknown'
+  | 'weight-unknown'
   // What would most help
   | 'show-effort'
   | 'ride-with-power'
@@ -127,6 +141,8 @@ export type ForecastCode =
   | 'refresh-threshold'
   | 'build-long-session'
   | 'follow-plan'
+  | 'add-course'
+  | 'set-weight'
 
 /** Why, as a stable code and its numbers, so the app and the Coach word it. */
 export interface ForecastReason {
@@ -210,11 +226,33 @@ const heldShare = (hours: number): number => {
   return HELD_SHARE_BY_HOURS.at(-1)?.[1] ?? first[1]
 }
 
-// Halving the range of speeds, so the answer is the same on every machine.
-const flatSpeed = (watts: number): number => {
-  const { kilograms, rollingResistance, dragArea, airDensity } = RIDE
+/** A ride's course and what it carries round it: its distance, its total climbing and the rider with their bike. */
+interface Ride {
+  readonly meters: number
+  readonly climbingMeters: number
+  readonly kilograms: number
+}
+
+const rideOf = (
+  meters: number,
+  climbingMeters: number | null | undefined,
+  weightKilograms: number | null | undefined
+): Ride => ({
+  meters,
+  climbingMeters: climbingMeters ?? 0,
+  kilograms:
+    weightKilograms == null ? RIDE.kilograms : weightKilograms + BIKE_KILOGRAMS,
+})
+
+/*
+ * The speed this power holds on a gradient, by halving the range of speeds,
+ * so the answer is the same on every machine. Downhill the power needed dips
+ * below nothing before it rises, so the speeds below the answer all need less.
+ */
+const speedOn = (watts: number, grade: number, kilograms: number): number => {
+  const { rollingResistance, dragArea, airDensity } = RIDE
   const needs = (speed: number) =>
-    (rollingResistance * kilograms * RIDE.gravity * speed +
+    ((rollingResistance + grade) * kilograms * RIDE.gravity * speed +
       0.5 * airDensity * dragArea * speed ** 3) /
     RIDE.drivetrain
   let low = 0
@@ -227,11 +265,32 @@ const flatSpeed = (watts: number): number => {
   return low
 }
 
+/*
+ * The time a course takes at this power: its climbing up and down again at
+ * CLIMB_GRADE, steeper on a course too short for that, and the rest flat,
+ * so a course is taken to end where it starts.
+ */
+const courseSeconds = (watts: number, ride: Ride): number => {
+  const { meters, climbingMeters, kilograms } = ride
+  const climb = Math.min(climbingMeters / CLIMB_GRADE, meters / 2)
+  if (climb <= 0) return meters / speedOn(watts, 0, kilograms)
+  const grade = climbingMeters / climb
+  return (
+    (meters - 2 * climb) / speedOn(watts, 0, kilograms) +
+    climb / speedOn(watts, grade, kilograms) +
+    climb /
+      Math.min(
+        DESCENT_MOST_METERS_PER_SECOND,
+        speedOn(watts, -grade, kilograms)
+      )
+  )
+}
+
 /** The time a ride takes at the share of threshold power held for that long, worked out until it settles; scaled from an hour's effort. */
-const rideSeconds = (thresholdWatts: number, meters: number): Estimate => {
+const rideSeconds = (thresholdWatts: number, ride: Ride): Estimate => {
   let seconds = 3 * 3600
   for (let i = 0; i < 30; i++)
-    seconds = meters / flatSpeed(thresholdWatts * heldShare(seconds / 3600))
+    seconds = courseSeconds(thresholdWatts * heldShare(seconds / 3600), ride)
   return { seconds, scaled: Math.abs(Math.log(seconds / 3600)) }
 }
 
@@ -277,10 +336,10 @@ const runEstimate = (
 
 const rideEstimate = (
   activity: ForecastActivity,
-  meters: number
+  ride: Ride
 ): Estimate | null =>
   activity.best20MinutePower !== null && activity.best20MinutePower > 0
-    ? rideSeconds(activity.best20MinutePower * SHARE_OF_20_MINUTES, meters)
+    ? rideSeconds(activity.best20MinutePower * SHARE_OF_20_MINUTES, ride)
     : null
 
 interface Evidence {
@@ -296,10 +355,11 @@ interface Evidence {
 }
 
 const evidenceOf = (
-  { today, goalEvent, thresholds }: ForecastInput,
+  { today, goalEvent, thresholds, weightKilograms }: ForecastInput,
   recent: readonly ForecastActivity[]
 ): Evidence => {
   const { sport, distanceMeters } = goalEvent
+  const ride = rideOf(distanceMeters, goalEvent.climbingMeters, weightKilograms)
   const held = thresholds.find((each) => each.sport === sport)
   const fromThreshold =
     sport === 'running'
@@ -307,10 +367,12 @@ const evidenceOf = (
         ? riegel(3600, held.thresholdPace * 3600, distanceMeters)
         : null
       : held?.thresholdPower
-        ? rideSeconds(held.thresholdPower, distanceMeters)
+        ? rideSeconds(held.thresholdPower, ride)
         : null
   const bestEachDay = new Map<string, Estimate>()
   for (const activity of recent) {
+    // A race counts by how it compared with training, in racesOf, so never twice.
+    if (activity.race === true) continue
     const estimate =
       sport === 'running'
         ? runEstimate(
@@ -318,7 +380,7 @@ const evidenceOf = (
             held?.thresholdHeartRate ?? null,
             distanceMeters
           )
-        : rideEstimate(activity, distanceMeters)
+        : rideEstimate(activity, ride)
     if (estimate === null) continue
     bestEachDay.set(
       activity.on,
@@ -344,13 +406,76 @@ const evidenceOf = (
     estimate,
     effortDays: days.length,
     ridesWithoutPower:
-      sport === 'cycling' && days.length === 0 ? recent.length : 0,
+      sport === 'cycling' && days.length === 0
+        ? recent.filter((each) => each.race !== true).length
+        : 0,
     thresholdSetDaysAgo,
     freshThreshold,
     hasThreshold: fromThreshold !== null,
     longestMinutes: Math.round(
       Math.max(0, ...recent.map((each) => each.durationSeconds)) / 60
     ),
+  }
+}
+
+interface Raced {
+  /** How many of the Athlete's races in the Sport compared with their training. */
+  readonly races: number
+  /** How much faster than their training said they raced, as a share, negative being slower. */
+  readonly faster: number
+}
+
+/*
+ * How the Athlete races compared with how they train: each race in the
+ * Sport of the last 252 days against the likely time the efforts of the
+ * 42 days before it gave for its distance and climbing, averaged, and held
+ * within MOST_RACE_MOVE.
+ */
+const racesOf = (input: ForecastInput): Raced => {
+  const { today, goalEvent, activities, thresholds } = input
+  const now = dayNumber(today)
+  const shares = activities
+    .filter(
+      (each) =>
+        each.race === true &&
+        each.sport === goalEvent.sport &&
+        each.distanceMeters !== null &&
+        each.distanceMeters > 0 &&
+        dayNumber(each.on) <= now &&
+        dayNumber(each.on) > now - FITNESS_HISTORY_DAYS
+    )
+    .flatMap((race) => {
+      const day = dayNumber(race.on)
+      const before = activities.filter(
+        (each) =>
+          each.sport === goalEvent.sport &&
+          dayNumber(each.on) < day &&
+          dayNumber(each.on) > day - EFFORT_WINDOW_DAYS
+      )
+      const { estimate } = evidenceOf(
+        {
+          ...input,
+          today: race.on,
+          goalEvent: {
+            ...goalEvent,
+            distanceMeters: race.distanceMeters ?? 0,
+            // A device that recorded no climb was indoors, on the flat.
+            climbingMeters: race.elevationGainMeters ?? 0,
+          },
+          // A Threshold set after the race did not hold on it.
+          thresholds: thresholds.filter(
+            ({ setOn }) => setOn === null || setOn <= race.on
+          ),
+        },
+        before
+      )
+      return estimate === null ? [] : [race.durationSeconds / estimate.seconds]
+    })
+  if (shares.length === 0) return { races: 0, faster: 0 }
+  const share = shares.reduce((sum, each) => sum + each, 0) / shares.length
+  return {
+    races: shares.length,
+    faster: Math.max(-MOST_RACE_MOVE, Math.min(MOST_RACE_MOVE, 1 - share)),
   }
 }
 
@@ -557,8 +682,13 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
     )
     improvements.push(reason('refresh-threshold', { sport }))
   }
-  const estimate = evidence.estimate
-  if (estimate === null) return noForecast(goalEvent, gaps, improvements)
+  if (evidence.estimate === null)
+    return noForecast(goalEvent, gaps, improvements)
+  const raced = racesOf(input)
+  const estimate: Estimate = {
+    ...evidence.estimate,
+    seconds: evidence.estimate.seconds * (1 - raced.faster),
+  }
   if (sport === 'cycling' && estimate.seconds > RIDE_MOST_SECONDS)
     return noForecast(
       goalEvent,
@@ -606,8 +736,21 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
     gaps.push(reason('plan-followed-loosely', { ...planFollowed }))
     improvements.push(reason('follow-plan'))
   }
-  const courseUnknown = sport === 'cycling'
-  if (courseUnknown) gaps.push(reason('course-unknown'))
+  const climbingMeters =
+    sport === 'cycling' ? (goalEvent.climbingMeters ?? null) : null
+  const courseUnknown = sport === 'cycling' && climbingMeters === null
+  if (courseUnknown) {
+    gaps.push(reason('course-unknown'))
+    improvements.push(reason('add-course'))
+  }
+  const weightKilograms = input.weightKilograms ?? null
+  // The Athlete's weight matters to a ride for its climbs, which a typical rider's only guesses.
+  const weightUnknown =
+    climbingMeters !== null && climbingMeters > 0 && weightKilograms === null
+  if (weightUnknown) {
+    gaps.push(reason('weight-unknown'))
+    improvements.push(reason('set-weight'))
+  }
 
   const fitness = fitnessOf(input)
   const shortHistory = fitness.historyDays < ENOUGH_HISTORY_DAYS
@@ -630,15 +773,19 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
         )
       : 0
 
-  const todayWidth =
+  // A race narrows it, since it shows how training turns into a result, but never below the least.
+  const todayWidth = Math.max(
+    WIDTH.least,
     WIDTH.least +
-    (evidence.effortDays === 0
-      ? WIDTH.noEfforts
-      : evidence.effortDays < ENOUGH_EFFORT_DAYS
-        ? WIDTH.fewEfforts
-        : 0) +
-    (evidence.freshThreshold ? 0 : WIDTH.oldThreshold) +
-    WIDTH.perScaling * estimate.scaled
+      (evidence.effortDays === 0
+        ? WIDTH.noEfforts
+        : evidence.effortDays < ENOUGH_EFFORT_DAYS
+          ? WIDTH.fewEfforts
+          : 0) +
+      (evidence.freshThreshold ? 0 : WIDTH.oldThreshold) +
+      WIDTH.perScaling * estimate.scaled +
+      (raced.races > 0 ? WIDTH.raced : 0)
+  )
   const onTheDayWidth =
     todayWidth +
     Math.min(WIDTH.mostForWeeksToGo, (WIDTH.per4WeeksToGo * daysToGo) / 28) +
@@ -656,15 +803,16 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
         ? 1
         : 0) +
     (evidence.freshThreshold ? 1 : 0) +
-    (followedShare !== null && !loosely ? 1 : 0) -
+    (followedShare !== null && !loosely ? 1 : 0) +
+    (raced.races > 0 ? 1 : 0) -
     (weeksToGo > FAR_OFF_WEEKS ? 1 : 0)
   const scored: ForecastConfidence =
     score >= 4 ? 'high' : score >= 2 ? 'medium' : 'low'
-  // A ride's course is unknown, a Threshold alone shows no effort, and Riegel's formula stops at its edges.
+  // An unknown course could hide any climb, a Threshold alone shows no effort, and Riegel's formula stops at its edges.
   const cap: ForecastConfidence =
     courseUnknown || evidence.effortDays === 0 || beyondRiegel
       ? 'low'
-      : !longEnough || shortHistory
+      : !longEnough || shortHistory || weightUnknown
         ? 'medium'
         : 'high'
   const confidence = lowest(scored, cap)
@@ -699,6 +847,27 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
         onTheDay: round(fitness.onTheDay, 1),
         move: round(move, 3),
       }),
+      ...(climbingMeters === null
+        ? []
+        : [
+            reason('course', {
+              sport,
+              meters: goalEvent.distanceMeters,
+              climbingMeters,
+            }),
+          ]),
+      ...(sport === 'cycling' && weightKilograms !== null
+        ? [reason('weight', { kilograms: weightKilograms })]
+        : []),
+      ...(raced.races === 0
+        ? []
+        : [
+            reason('races', {
+              sport,
+              races: raced.races,
+              faster: round(raced.faster, 3),
+            }),
+          ]),
       ...(planFollowed === null
         ? []
         : [reason('plan-followed', { ...planFollowed })]),

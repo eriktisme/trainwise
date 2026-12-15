@@ -253,6 +253,48 @@ describe('forecasting a Goal Event', () => {
     ).toContain('no-power')
   })
 
+  it('gives a ride with its course a range above low, slower for its climbs and for a heavier rider', () => {
+    const ride = (
+      climbingMeters: number | null,
+      weightKilograms: number | null = 70
+    ) =>
+      forecastGoalEvent(
+        input({
+          goalEvent: tenK({
+            sport: 'cycling',
+            distanceMeters: 100_000,
+            climbingMeters,
+          }),
+          activities: rides(260),
+          weightKilograms,
+        })
+      )
+    const likely = (forecast: Forecast) => ranged(forecast).today.likelySeconds
+
+    expect(ride(null).confidence).toBe('low')
+    expect(ride(1500).confidence).toBe('medium')
+    expect(codes(ride(1500))).not.toContain('course-unknown')
+    expect(likely(ride(1500))).toBeGreaterThan(likely(ride(0)))
+    expect(likely(ride(1500, 90))).toBeGreaterThan(likely(ride(1500)))
+    expect(codes(ride(1500, null))).toContain('weight-unknown')
+  })
+
+  it('goes faster for an Athlete who races faster than they train, by at most 5%', () => {
+    const raced = (seconds: number) =>
+      ranged(
+        forecastGoalEvent(
+          input({
+            activities: [...runs(), { ...run(10, seconds), race: true }],
+            thresholds: [],
+          })
+        )
+      )
+
+    expect(raced(2580).today.likelySeconds).toBe(2580)
+    expect(raced(2000).today.likelySeconds).toBe(2565)
+    expect(raced(2580).factors.map(({ code }) => code)).toContain('races')
+  })
+
   it('moves nothing by the day, and says so, on less history than Fitness needs', () => {
     const forecast = forecastGoalEvent(
       input({ activities: runs().slice(0, 30) })

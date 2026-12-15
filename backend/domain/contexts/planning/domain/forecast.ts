@@ -4,10 +4,10 @@ import {
   type Forecast,
   type ForecastActivity,
   type ForecastInput,
+  type GoalEvent,
   type SeasonPlan,
 } from '@/domain/engine'
 
-import type { GoalEvent } from './goal-event'
 import { daysBefore } from './season-plan'
 
 /** The four weeks before today whose Workouts say how closely the plan was followed. */
@@ -19,6 +19,8 @@ export type StoredForecastInput = Omit<ForecastInput, 'plan'>
 /** What a run of Forecasts reads once, for every Goal Event and every day it works one out for. */
 export interface ForecastSources {
   readonly thresholds: ForecastInput['thresholds']
+  /** The Athlete's weight, as the Provider holds it; null when it holds none. */
+  readonly weightKilograms: number | null
   /** The Activities from a Fitness history before the first day to the last, oldest first, measures included. */
   readonly activities: readonly ForecastActivity[]
   readonly plan: {
@@ -66,9 +68,9 @@ export const planFollowedOf = (
 
 /*
  * The engine's input for a Goal Event on `today`, field by field. Only the
- * Activities the engine counts go in, and only the recent ones keep their
- * measures, the only ones it reads, so a stored input stays small and still
- * gives the same Forecast.
+ * Activities the engine counts go in, and only the recent ones and those of
+ * the weeks before a race keep their measures, the only ones it reads, so a
+ * stored input stays small and still gives the same Forecast.
  */
 export const forecastInputOf = (
   sources: ForecastSources,
@@ -77,6 +79,16 @@ export const forecastInputOf = (
 ): ForecastInput => {
   const fitnessFrom = daysBefore(today, FITNESS_HISTORY_DAYS)
   const effortsFrom = daysBefore(today, EFFORT_WINDOW_DAYS)
+  const counted = sources.activities.filter(
+    ({ on }) => fitnessFrom < on && on <= today
+  )
+  // A race is set against the efforts of the weeks before it.
+  const raceDays = counted.flatMap(({ on, race }) =>
+    race === true ? [on] : []
+  )
+  const measured = (on: string) =>
+    on > effortsFrom ||
+    raceDays.some((day) => on < day && on > daysBefore(day, EFFORT_WINDOW_DAYS))
   return {
     today,
     goalEvent: {
@@ -85,6 +97,7 @@ export const forecastInputOf = (
       date: goalEvent.date,
       sport: goalEvent.sport,
       distanceMeters: goalEvent.distanceMeters,
+      climbingMeters: goalEvent.climbingMeters ?? null,
       priority: goalEvent.priority,
       minimumTarget: goalEvent.minimumTarget,
       stretchTarget: goalEvent.stretchTarget,
@@ -93,14 +106,13 @@ export const forecastInputOf = (
     thresholds: sources.thresholds.filter(
       ({ setOn }) => setOn === null || setOn <= today
     ),
-    activities: sources.activities
-      .filter(({ on }) => fitnessFrom < on && on <= today)
-      .map((activity) =>
-        activity.on > effortsFrom
-          ? activity
-          : { ...activity, best20MinutePower: null, paceByHeartRate: null }
-      ),
+    activities: counted.map((activity) =>
+      measured(activity.on)
+        ? activity
+        : { ...activity, best20MinutePower: null, paceByHeartRate: null }
+    ),
     plan: sources.plan?.plan ?? null,
     planFollowed: planFollowedOf(sources, today),
+    weightKilograms: sources.weightKilograms,
   }
 }

@@ -1,6 +1,7 @@
 import {
   checkChange,
   forecastGoalEvent,
+  type GoalEvent,
   planScenario,
   planSeason,
   type Reason,
@@ -14,7 +15,6 @@ import {
   forecastInputOf,
   weekOf,
 } from '../domain/forecast'
-import type { GoalEvent } from '../domain/goal-event'
 import { tooLarge, type WorkoutChange } from '../domain/proposal'
 import { daysBefore } from '../domain/season-plan'
 import {

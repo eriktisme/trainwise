@@ -19,6 +19,7 @@ const tenK = (overrides: Partial<GoalEvent> = {}): GoalEvent => ({
   date: '2027-04-25',
   sport: 'running',
   distanceMeters: 10_000,
+  climbingMeters: null,
   priority: 'A',
   minimumTarget: { kind: 'time', seconds: 2700 },
   stretchTarget: null,
@@ -55,6 +56,7 @@ const athlete = (
     today: async () => TODAY,
     sourcesFor: async () => ({
       thresholds: THRESHOLDS.map((each) => ({ ...each, setOn: '2027-03-01' })),
+      weightKilograms: null,
       activities: ['2027-02-20', '2027-02-27', '2027-03-06'].map(run),
       plan: null,
       planned: [],

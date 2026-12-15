@@ -35,6 +35,7 @@ const marathon = (): GoalEvent => ({
   date: inDays(120),
   sport: 'running',
   distanceMeters: 42_195,
+  climbingMeters: null,
   priority: 'A',
   minimumTarget: { kind: 'time', seconds: 15_300 },
   stretchTarget: { kind: 'time', seconds: 13_500 },

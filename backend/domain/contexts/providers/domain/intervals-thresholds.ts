@@ -32,6 +32,8 @@ const SportSettings = z.object({
 
 export const IntervalsAthlete = z.object({
   icu_resting_hr: z.number().nullish(),
+  // In kilograms, whatever unit the Athlete reads it in.
+  icu_weight: z.number().nullish(),
   sportSettings: z.array(SportSettings).nullish(),
 })
 
@@ -109,5 +111,11 @@ export const thresholdsFromIntervals = (
       setAt: dateOf(settings.updated),
     })
   }
-  return { restingHeartRate: whole(athlete.icu_resting_hr), sports }
+  const weight = positive(athlete.icu_weight)
+  return {
+    restingHeartRate: whole(athlete.icu_resting_hr),
+    // To 100 g, as a scale shows it.
+    weightKilograms: weight === null ? null : Math.round(weight * 10) / 10,
+    sports,
+  }
 }

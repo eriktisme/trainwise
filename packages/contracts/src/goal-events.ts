@@ -13,6 +13,7 @@ export type GoalEventSport = z.infer<typeof GoalEventSport>
 // Bounds no real Goal Event reaches, so whatever passes them the database can store.
 const LONGEST_SECONDS = 14 * 24 * 60 * 60
 const LONGEST_METERS = 2_000_000
+const MOST_CLIMBING_METERS = 100_000
 const EARLIEST_DATE = '2000-01-01'
 const LATEST_DATE = '2999-12-31'
 
@@ -49,6 +50,12 @@ const GoalEventDetails = {
   sport: GoalEventSport,
   /** At most 2,000 km. */
   distanceMeters: z.int().positive().max(LONGEST_METERS),
+  /**
+   * A ride's total climbing in whole metres, its course with the distance, at
+   * most 100 km; null while unknown. Left out by a phone from before it was
+   * kept, which keeps what TrainWise holds.
+   */
+  climbingMeters: z.int().nonnegative().max(MOST_CLIMBING_METERS).nullish(),
   priority: Priority,
   minimumTarget: Target,
   /** Harder than the minimum Target, so always a time, or null for none. */

@@ -2,7 +2,8 @@ import {
   ACCEPTED,
   type Answer,
   allowedDates,
-  type GoalEvent,
+  type GoalEventDetails,
+  goalEventOf,
   refusalFor,
   MOST_GOAL_EVENTS,
   refused,
@@ -13,9 +14,10 @@ import type { GoalEventPorts } from './ports'
 
 export const addGoalEvent = async (
   { goalEvents, now }: GoalEventPorts,
-  event: GoalEvent,
+  details: GoalEventDetails,
   madeAt: Date
 ): Promise<Answer> => {
+  const event = goalEventOf(details)
   if ((await goalEvents.find(event.id)) !== null) return ACCEPTED
   const refusal = refusalFor(event, allowedDates(madeAt, now()))
   if (refusal !== null) return refused(refusal)
@@ -27,11 +29,12 @@ export const addGoalEvent = async (
 
 export const changeGoalEvent = async (
   { goalEvents, now }: GoalEventPorts,
-  event: GoalEvent,
+  details: GoalEventDetails,
   madeAt: Date
 ): Promise<Answer> => {
-  const stored = await goalEvents.find(event.id)
+  const stored = await goalEvents.find(details.id)
   if (stored === null) return refused('goal event not found')
+  const event = goalEventOf(details, stored)
   const refusal = refusalFor(event, allowedDates(madeAt, now()), stored)
   if (refusal !== null) return refused(refusal)
   await goalEvents.change(event)

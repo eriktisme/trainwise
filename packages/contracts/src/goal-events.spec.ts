@@ -21,6 +21,7 @@ describe('AddGoalEvent', () => {
       ...marathon,
       date: '2999-12-31',
       distanceMeters: 2_000_000,
+      climbingMeters: 100_000,
       minimumTarget: { kind: 'finish' },
       stretchTarget: { kind: 'time', seconds: FOURTEEN_DAYS },
     }
@@ -33,6 +34,8 @@ describe('AddGoalEvent', () => {
 
   it.each([
     ['a distance over 2,000 km', { distanceMeters: 2_000_001 }],
+    ['climbing over 100 km', { climbingMeters: 100_001 }],
+    ['climbing below nothing', { climbingMeters: -1 }],
     [
       'a minimum Target over 14 days',
       { minimumTarget: { kind: 'time', seconds: FOURTEEN_DAYS + 1 } },
