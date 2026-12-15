@@ -126,6 +126,23 @@ describe('a Forecast in words', () => {
     expect(thin.range === undefined && thin.outOfReach).toBe(false)
   })
 
+  it('says why a row has no range when more training cannot give it one', () => {
+    const noRange = { ...HALF, today: null, onTheDay: null }
+    const ride = rowLine({
+      ...noRange,
+      gaps: [
+        { code: 'beyond-model', params: { sport: 'cycling', mostHours: 6 } },
+      ],
+    })
+    const thin = rowLine({
+      ...noRange,
+      gaps: [{ code: 'no-recent-efforts', params: {} }],
+    })
+
+    expect(ride.value).not.toBe(thin.value)
+    expect(ride.ranged || thin.ranged).toBe(false)
+  })
+
   it("counts a Forecast a day behind as the server's time zone, and two days behind as old", () => {
     expect(
       describeForecast({ ...HALF, day: '2026-12-09' }, { today: TODAY }).stale

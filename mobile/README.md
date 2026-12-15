@@ -426,7 +426,8 @@ A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)`
 ## Goal Events
 
 An Athlete adds the events they train for, says how much each matters, and the time they would be happy with, as [`GLOSSARY.md`](../GLOSSARY.md) names Goal Events, Priority and Target.
-Home is where they are reached, since the Plan tab's boards have no list of them: its Goal events section lists the next three still ahead, soonest first, each opening its [Forecast](#forecasts), and its link opens `goal-events`, the list, soonest first, where each row shows its Priority and its range on the day and opens its Forecast too.
+Home is where they are reached, since the Plan tab's boards have no list of them: its Goal events section lists the next three still ahead, soonest first, each opening its [Forecast](#forecasts), and its link opens `goal-events`, the list, soonest first, where each row shows its range on the day first, with how sure, then its date, distance and Priority, and opens its Forecast too.
+A row with no range says why: a Goal Event beyond what TrainWise forecasts says so in the Forecast screen's own words, so only a row more training could help says No range yet.
 The list's Add a goal event opens `goal-event`, the form that adds one, and the Forecast's Change goal event opens it with `?id=` to change or remove it, one tap further, as the owner chose; removing it from there returns to whatever opened the Forecast, since the Forecast goes with it, keyed on the form's `opener` route parameter.
 
 The form checks what TrainWise would refuse before it saves, in `src/goal-events/form.ts`: a name, a day that has not passed, a distance up to 2,000 km, times in hours and minutes with the stretch one faster than the one the Athlete would be happy with, and no more than 100 Goal Events.
