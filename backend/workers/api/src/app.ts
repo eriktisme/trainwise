@@ -1111,12 +1111,40 @@ app.post('/providers/intervals/webhook', async (c) => {
   const body = IntervalsWebhookBody.safeParse(sent)
   if (!body.success) return c.json({ error: 'invalid webhook' }, 400)
   const events = webhookEventsOf(body.data)
-  // In groups, so one long webhook never makes one huge call or transaction.
-  for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
-    await c.env.WEBHOOKS.receive(events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
+  const receiving = (async () => {
+    // In groups, so one long webhook never makes one huge call or transaction.
+    for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
+      await receiveTwice(c, events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
+  })()
+  // Intervals.icu hangs up after about 2 seconds, which waking Neon's compute can take; this keeps recording after it does.
+  c.executionCtx.waitUntil(receiving.catch(() => {}))
+  await receiving
   // A body, since Intervals.icu has sent an empty 204 again as if it failed.
   return c.json({ received: true })
 })
+
+/*
+ * Hands the events to the jobs Worker, and once more if that fails, as when
+ * Hyperdrive gives up after 15 seconds on reaching a compute still waking.
+ * Repeating records nothing twice, since each message's ID comes from its event.
+ */
+const receiveTwice = (
+  c: Context<{ Bindings: ApiEnv }>,
+  events: readonly WebhookEvent[]
+): Promise<number> =>
+  c.env.WEBHOOKS.receive(events).catch((error: unknown) => {
+    log({
+      service: SERVICE,
+      event: 'webhook not recorded, trying again',
+      route: c.req.routePath,
+      reason: errorIdentity(error),
+    })
+    Sentry.captureException(error, {
+      level: 'warning',
+      contexts: { [ROUTE_CONTEXT]: { pattern: 'intervals webhook' } },
+    })
+    return c.env.WEBHOOKS.receive(events)
+  })
 
 /*
  * Asks the jobs Worker to erase the account of a User deleted at Clerk, in
