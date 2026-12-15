@@ -1,3 +1,4 @@
+import { BadRequestError } from '@anthropic-ai/sdk'
 import {
   AskCoach,
   Athlete,
@@ -741,6 +742,19 @@ v1.post('/scenarios', scenariosBudget, async (c) => {
   return c.json(scenarioForPhone(explored))
 })
 
+// Anthropic's error body, { type: 'error', error: { type, message } }, as the AI Gateway passes it on.
+const refusalOf = (body: unknown): string => {
+  const inner =
+    typeof body === 'object' && body !== null && 'error' in body
+      ? body.error
+      : undefined
+  const message =
+    typeof inner === 'object' && inner !== null && 'message' in inner
+      ? inner.message
+      : undefined
+  return typeof message === 'string' ? message.slice(0, 300) : 'no message'
+}
+
 const reportCoachFault = (error: unknown, pattern: string) => {
   log({
     service: SERVICE,
@@ -749,6 +763,10 @@ const reportCoachFault = (error: unknown, pattern: string) => {
     ...(error instanceof ToolFailed
       ? { tool: error.tool, reason: errorIdentity(error.cause) }
       : { reason: errorIdentity(error) }),
+    // The model's own words for a request it refused, which name a part of the request, such as messages.5.content.1, never what the Athlete wrote.
+    ...(error instanceof BadRequestError
+      ? { refusal: refusalOf(error.error) }
+      : {}),
   })
   Sentry.captureException(error, {
     contexts: { [ROUTE_CONTEXT]: { pattern } },
