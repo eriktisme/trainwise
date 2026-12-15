@@ -109,4 +109,60 @@ describe('comparing an Activity with its Workout', () => {
       steps: null,
     })
   })
+
+  it('pairs each step with the stretch of the run that carried it out when the parts are only the watch laps', () => {
+    const lap = (seconds: number, heartRate: number): ActivityInterval => ({
+      kind: 'work',
+      seconds,
+      distanceMeters: 1000,
+      averageHeartRate: heartRate,
+      averagePower: null,
+      trainingLoad: null,
+    })
+    const inBand = (
+      kind: PlannedStep['kind'],
+      minutes: number,
+      heartRate: { low: number; high: number }
+    ): PlannedStep => ({ ...step(kind, minutes, null), heartRate })
+    // A Tempo run that came back as the watch's laps, every one of them labelled work.
+    const comparison = compare(
+      {
+        ...thresholdRun,
+        seconds: 45 * 60,
+        trainingLoad: 42,
+        steps: [
+          inBand('warm-up', 15, { low: 120, high: 145 }),
+          inBand('work', 20, { low: 152, high: 157 }),
+          inBand('cool-down', 10, { low: 120, high: 145 }),
+        ],
+      },
+      {
+        ...done([
+          lap(365, 136),
+          lap(1, 134),
+          lap(338, 149),
+          lap(248, 147),
+          lap(297, 154),
+          lap(305, 162),
+          lap(302, 160),
+          lap(296, 160),
+          lap(395, 149),
+        ]),
+        seconds: 2547,
+      }
+    )
+
+    expect(comparison.steps?.map((each) => each.heartRate?.done)).toEqual([
+      143, 158, 152,
+    ])
+  })
+
+  it('does not count laps the watch split by distance as repeats left out', () => {
+    const comparison = compare(
+      thresholdRun,
+      done([part('work', 23, 300), part('work', 24, 300)])
+    )
+
+    expect(comparison.completion).toBe('completed')
+  })
 })
