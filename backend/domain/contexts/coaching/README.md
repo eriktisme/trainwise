@@ -52,6 +52,8 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 - **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
 - **A refusal.** If the model refuses, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
 - **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged, in the order the turns settled, so the model can keep its reasoning and the cache can hit.
+  The model accepts a thinking block only in a request that begins as the one it came from, so a deploy that changes the tools or the instructions would make every Conversation started before it fail with a 400.
+  Each call therefore asks the API to drop such a block instead (`block_binding.prefix_mismatch_behavior: 'drop_block'`, beta `thinking-binding-controls-2026-08-01`): the Coach loses its earlier reasoning in that Conversation, never its words or its tool calls.
   They are kept as `json`, not `jsonb`, which would sort a tool input's keys and change what is sent back; a turn kept before keeps the order `jsonb` gave it.
   A turn answered late, such as a message retried after a newer one, joins the end, so what earlier turns were sent is never rewritten.
   A turn that did not end `answered` keeps only the message, with a note of any Proposal or Pain Report it drafted before it stopped, so a later turn knows.
