@@ -360,19 +360,6 @@ function WorkoutCard({
             <Text variant="caption">{workout.missedNote}</Text>
           )}
         </View>
-        {workout.exercises.length === 0 ? null : (
-          <View className="gap-0.5">
-            {workout.exercises.map(({ key, text }) => (
-              <Text
-                key={key}
-                variant="caption"
-                accessibilityLabel={spokenDetail(text)}
-              >
-                {text}
-              </Text>
-            ))}
-          </View>
-        )}
         {watch === undefined ? null : <Watch line={watch} />}
         {steps === undefined ? null : (
           <IntensityStrip workout={planned} steps={steps} />

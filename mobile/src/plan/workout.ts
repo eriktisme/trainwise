@@ -155,23 +155,13 @@ export const exerciseRows = (
     rest: restText(each.restSeconds),
   }))
 
-export interface ExerciseLine {
-  /** Stable while the Workout is, even when one exercise comes twice. */
-  readonly key: string
-  /** "Back squat", "3 × 6", "2 reps in reserve", "rest 3 min": what the line shows, part by part. */
-  readonly parts: readonly string[]
-  /** The whole line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
-  readonly text: string
-}
-
-/** A strength Workout's exercises, one a line. */
+/** A strength Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
 export const exerciseLines = (
   exercises: readonly PlannedExercise[]
-): ExerciseLine[] =>
-  exerciseRows(exercises).map(({ key, name, sets, load, rest }) => {
-    const parts = [name, sets, load, rest].filter((part) => part !== null)
-    return { key, parts, text: parts.join(' · ') }
-  })
+): string[] =>
+  exerciseRows(exercises).map(({ name, sets, load, rest }) =>
+    [name, sets, load, rest].filter((part) => part !== null).join(' · ')
+  )
 
 /** How VoiceOver reads a Zone, which the screen shortens to "Z4". */
 export const spokenDetail = (detail: string): string =>

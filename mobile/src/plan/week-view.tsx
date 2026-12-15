@@ -102,7 +102,6 @@ const spokenWorkout = (workout: DayWorkout): string =>
   [
     workout.title,
     spokenDetail(workout.detail),
-    ...workout.exercises.map(({ text }) => spokenDetail(text)),
     workout.status === undefined || workout.status === 'today'
       ? ''
       : STATUS_WORDS[workout.status],
@@ -146,16 +145,6 @@ function WorkoutLine({
         {workout.missedNote === undefined ? null : (
           <Text variant="caption">{workout.missedNote}</Text>
         )}
-        {workout.exercises.map(({ key, parts }) => (
-          // Each part wraps as a whole with its dot behind it, so no line starts with a dot or holds one alone.
-          <View key={key} className="flex-row flex-wrap gap-x-1">
-            {parts.map((part, at) => (
-              <Text key={part} variant="caption">
-                {at === parts.length - 1 ? part : `${part}\u00a0·`}
-              </Text>
-            ))}
-          </View>
-        ))}
         {/* At the largest text sizes the status goes under the detail, so the title keeps the width. */}
         {stacked ? status : null}
       </View>
@@ -163,41 +152,12 @@ function WorkoutLine({
   )
 }
 
-function Change({
-  id,
-  title,
-  stacked,
-}: {
-  readonly id: string
-  readonly title: string
-  readonly stacked: boolean
-}) {
-  return (
-    <Pressable
-      testID="week-change"
-      accessibilityRole="button"
-      accessibilityLabel={`Change ${title}`}
-      onPress={() => router.push(`/change-workout/${id}?from=Plan`)}
-      // Stacked, it lines up with the Workout's detail rather than its dot.
-      className={`min-h-11 justify-center self-start active:opacity-70 ${stacked ? 'ml-4' : ''}`}
-    >
-      <View className="rounded-lg border border-border px-2.5 py-1.5">
-        <NativeText className="font-sans text-xs font-semibold text-foreground">
-          Change
-        </NativeText>
-      </View>
-    </Pressable>
-  )
-}
-
 function Day({
   day,
   versionId,
-  changeable,
 }: {
   readonly day: WeekDay
   readonly versionId: string
-  readonly changeable: ReadonlySet<string>
 }) {
   const when = `${day.longWeekday} ${day.date}${day.isToday ? ', today' : ''}`
   const rest = day.workouts.length === 0
@@ -264,35 +224,27 @@ function Day({
                     <WorkoutLine workout={workout} stacked={stacked} />
                   </View>
                 ) : (
-                  // At the largest text sizes Change goes under the Workout, so the title keeps the width.
-                  <View
+                  <Pressable
                     key={workout.key}
-                    className={`gap-x-2 ${stacked ? '' : 'flex-row items-center'}`}
+                    testID="week-workout"
+                    accessibilityRole="button"
+                    accessibilityLabel={spokenWorkout(workout)}
+                    accessibilityHint="Opens the workout"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/workout/[id]',
+                        params: { id, version: versionId },
+                      })
+                    }
+                    className="min-h-11 flex-row items-center gap-x-2 active:opacity-70"
                   >
-                    <Pressable
-                      testID="week-workout"
-                      accessibilityRole="button"
-                      accessibilityLabel={spokenWorkout(workout)}
-                      accessibilityHint="Opens the workout"
-                      onPress={() =>
-                        router.push({
-                          pathname: '/workout/[id]',
-                          params: { id, version: versionId },
-                        })
-                      }
-                      className={`min-h-11 flex-row items-center gap-x-2 active:opacity-70 ${stacked ? '' : 'flex-1'}`}
-                    >
-                      <WorkoutLine workout={workout} stacked={stacked} />
-                      <Icon
-                        name="forward"
-                        size={16}
-                        colorClassName="accent-muted"
-                      />
-                    </Pressable>
-                    {changeable.has(id) ? (
-                      <Change id={id} title={workout.title} stacked={stacked} />
-                    ) : null}
-                  </View>
+                    <WorkoutLine workout={workout} stacked={stacked} />
+                    <Icon
+                      name="forward"
+                      size={16}
+                      colorClassName="accent-muted"
+                    />
+                  </Pressable>
                 )
               })}
               {day.waiting.map((activity) => (
@@ -309,7 +261,6 @@ function Day({
 /** One Week of the season, day by day, with its load by Sport, and the way to the Weeks either side. */
 export function WeekView({
   week,
-  changeable,
   isFirst,
   isLast,
   isThisWeek,
@@ -327,8 +278,6 @@ export function WeekView({
   readonly week: SeasonWeek
   /** Why the Week holds what it does, such as a long workout left out, one sentence each. */
   readonly notes: readonly string[]
-  /** The Workouts of the Week that can still change by hand, by ID. */
-  readonly changeable: ReadonlySet<string>
   /** The Version the Week comes from, which a Workout it opens names. */
   readonly versionId: string
   readonly isFirst: boolean
@@ -423,12 +372,7 @@ export function WeekView({
 
       <View>
         {daysOf(week, goalEvents, today, season, track).map((day) => (
-          <Day
-            key={day.day}
-            day={day}
-            versionId={versionId}
-            changeable={changeable}
-          />
+          <Day key={day.day} day={day} versionId={versionId} />
         ))}
       </View>
 

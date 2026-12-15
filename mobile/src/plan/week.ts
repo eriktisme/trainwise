@@ -12,12 +12,7 @@ import { sportLabel } from '@/ui/sport'
 import { addDays, dateOf, dayOf, daysBetween } from './days'
 import { phaseNames } from './season'
 import type { GoalEventFacts } from './season'
-import {
-  type ExerciseLine,
-  exerciseLines,
-  workoutDetail,
-  workoutTitle,
-} from './workout'
+import { workoutDetail, workoutTitle } from './workout'
 import { missedLines } from './workout-reasons'
 
 /** Every Week of the season in order, with the Phase it belongs to, and each strength Workout with its exercises. */
@@ -180,8 +175,6 @@ export interface DayWorkout {
   readonly sport: Sport
   readonly title: string
   readonly detail: string
-  /** A strength Workout's exercises, one a line; empty for any other. */
-  readonly exercises: readonly ExerciseLine[]
   readonly status: WorkoutStatus
   /** How TrainWise answered it once missed, such as not made up; undefined until it says. */
   readonly missedNote: string | undefined
@@ -239,7 +232,6 @@ export const daysOf = (
           title: workoutTitle(workout, event?.name),
           // The Sport by name, so its colour is never the only way to tell.
           detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, event?.priority)}`,
-          exercises: exerciseLines(workout.exercises),
           status,
           missedNote:
             status === 'missed' && workout.id !== undefined

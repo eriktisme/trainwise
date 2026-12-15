@@ -557,7 +557,8 @@ A Proposal that changes a strength Workout's exercises lists them before and aft
 
 ### Changing a Workout
 
-An Athlete can move, swap, shorten or ease a Workout of the current plan from today to the end of next week, from Change this workout on its screen or Change beside it on the Week.
+An Athlete can move, swap, shorten or ease a Workout of the current plan from today to the end of next week, from Change this workout on its screen.
+The Week and Home show only what each Workout is, so its details and the way to change it are one tap away, on its screen.
 Each Workout Option is checked on the server, and the Update's last page carries them all, which the phone keeps whole in `workout_options` with when they were checked, so the screen opens offline.
 A Workout offers Change only while the last Update brought its options, its day has not passed and nothing has been done for it, nor, for one of today, for any Workout of today, as TrainWise refuses those; `canChange` in `src/plan/workout-options.ts` decides.
 A second tap on an option, before the Proposal screen opens, does nothing, so one choice drafts one Proposal.
@@ -641,7 +642,7 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
   The Week's Workouts open this screen, so the reasons for any Workout in the Week are a tap away.
 - **Whether it is on the watch**, from `watchLine`, which asks `watchStatusOf` in `src/plan/watch.ts`, as the watch screen does, so the two always agree: on the watch, on the way, not sent and why, or in the app for strength.
   A Workout done or past says nothing, one beyond the coming week says it goes in the week before it, and a Draft never goes to the watch.
-- **A strength Workout** lists its exercises instead of steps, from its Version's `exerciseLists`: each one's sets and reps or seconds, the weight or the reps to leave in reserve, and the rest, from `exerciseRows`, which the Week's exercise lines use too.
+- **A strength Workout** lists its exercises instead of steps, from its Version's `exerciseLists`: each one's sets and reps or seconds, the weight or the reps to leave in reserve, and the rest, from `exerciseRows`, which a Proposal's exercise lines use too.
   One drafted before TrainWise listed exercises says the next plan lists them.
 
 `maestro/workout.yaml` walks it: opening a Workout from the Week, reading it and going back.

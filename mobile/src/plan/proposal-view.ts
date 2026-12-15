@@ -261,7 +261,7 @@ const sideOf = (
     ...(exercises === undefined
       ? {}
       : {
-          exercises: exerciseLines(exercises).map((line) => line.text),
+          exercises: exerciseLines(exercises),
           exerciseNames: exerciseRows(exercises)
             .map(({ name }) => name)
             .join(', '),
