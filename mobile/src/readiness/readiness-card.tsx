@@ -170,9 +170,10 @@ export function ReadinessCard({
         ]
       : []
   // The same line the Readiness screen shows, so both say one time for one judgement.
-  const caption = needs
-    ? 'Readiness'
-    : `Readiness · ${lowerFirst(workedOutLine(readiness.workedOutAt, today))}`
+  const worked = lowerFirst(workedOutLine(readiness.workedOutAt, today))
+  const caption = needs ? 'Readiness' : `Readiness · ${worked}`
+  // A comma where the caption has a dot, so VoiceOver reads a pause rather than the dot.
+  const spoken = needs ? 'Readiness' : `Readiness, ${worked}`
   const parts = briefs
     .map(({ name, brief, against }) =>
       against
@@ -185,7 +186,7 @@ export function ReadinessCard({
       <Pressable
         testID="home-readiness"
         accessibilityRole="button"
-        accessibilityLabel={[caption, heading, body, parts]
+        accessibilityLabel={[spoken, heading, body, parts]
           .filter(Boolean)
           .map((line) => line.replace(/\.$/, ''))
           .join('. ')}

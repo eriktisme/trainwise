@@ -754,7 +754,7 @@ Both are read only, so they have no confirmed copy, and every screen reads them 
 - **Newer words** from a later engine never stop the screen: a part or question the phone does not know is skipped, a quality it has no words for is not counted, and an unknown reason on a day to ease off adds a line saying another sign counted too.
 
 Home's card sits above Today and opens `trainwise://readiness`, which shows the judgement and every part in groups: counting against today, within or better than usual, what you said, and not counted today.
-Both say when Readiness was worked out in the same words, such as "Worked out at 06:40 this morning", and the screen shows no "Updated at" line beside it, so one judgement never carries two times.
+Both say when Readiness was worked out in the same words, such as "Worked out at 06:40 this morning", and the screen shows no plain "Updated at" line beside it, so one judgement never carries two times; when the phone is offline or still saving a change, the screen says so above it with `UpdateProblemLine`.
 On Home a part that counts says so in a word as well as in colour, with no arrow, so every value in its grid starts at the same edge.
 A Readiness dated after the phone's own day, as when the phone's clock is behind, shows as today's.
 Each part draws the `RangeBar` from `src/ui`: the Usual Range as a band in the `band` token, its edges in `muted` so the band holds its contrast, and the value as a mark, with the value, the range and where it sits read aloud.
