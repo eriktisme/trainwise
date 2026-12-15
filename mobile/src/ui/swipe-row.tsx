@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Pressable, Text as NativeText, View } from 'react-native'
 import Swipeable, {
   type SwipeableMethods,
@@ -39,12 +39,19 @@ const toneOf = ({ destructive, tone }: SwipeAction) =>
 function Actions({
   actions,
   close,
+  open,
 }: {
   readonly actions: readonly SwipeAction[]
   readonly close: () => void
+  readonly open: boolean
 }) {
   return (
-    <View className="flex-row">
+    // Closed, the buttons sit behind the row, where VoiceOver would still find them; the row offers the same actions itself.
+    <View
+      className="flex-row"
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+    >
       {actions.map((action) => {
         const { box, words, mark } = toneOf(action)
         return (
@@ -79,6 +86,29 @@ function Actions({
   )
 }
 
+interface OpenStore {
+  readonly subscribe: (listener: () => void) => () => void
+  readonly isOpen: () => boolean
+  readonly set: (open: boolean) => void
+}
+
+/** Whether a row's actions are uncovered, kept outside React so the row needs no state hook. */
+function openStore(): OpenStore {
+  let open = false
+  const listeners = new Set<() => void>()
+  return {
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    isOpen: () => open,
+    set: (next) => {
+      open = next
+      listeners.forEach((listener) => listener())
+    },
+  }
+}
+
 /**
  * A row that slides aside to uncover actions, as a phone's mail and message
  * lists do: a swipe right uncovers `leading`, a swipe left `trailing`. The
@@ -97,9 +127,13 @@ export function SwipeRow({
 }) {
   const swipeable = useRef<SwipeableMethods>(null)
   const close = () => swipeable.current?.close()
+  const { subscribe, isOpen, set } = useMemo(() => openStore(), [])
+  const open = useSyncExternalStore(subscribe, isOpen)
   return (
     <Swipeable
       ref={swipeable}
+      onSwipeableWillOpen={() => set(true)}
+      onSwipeableClose={() => set(false)}
       // The row follows the finger and opens past a short drag, as iOS Mail does, so two actions do not need a swipe half the screen wide.
       friction={1}
       leftThreshold={40}
@@ -110,12 +144,12 @@ export function SwipeRow({
       renderLeftActions={
         leading.length === 0
           ? undefined
-          : () => <Actions actions={leading} close={close} />
+          : () => <Actions actions={leading} close={close} open={open} />
       }
       renderRightActions={
         trailing.length === 0
           ? undefined
-          : () => <Actions actions={trailing} close={close} />
+          : () => <Actions actions={trailing} close={close} open={open} />
       }
     >
       <View className="bg-background px-4">{children}</View>
