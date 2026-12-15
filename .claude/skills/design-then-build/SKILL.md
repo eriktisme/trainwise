@@ -11,7 +11,7 @@ Pictures are cheap to throw away, so the alternatives are drawn first and the co
 ## 1. Read what is there
 
 - Read the screens and components the flow touches, so every option starts from the real data and the real states.
-- Read `.claude/skills/visual-craft/SKILL.md`, and `mobile/src/global.css` for the tokens.
+- Read `.claude/skills/visual-craft/SKILL.md`, and `packages/brand/src/quiet.css` for the tokens.
 - List the states each option must survive: nothing yet, one item, many, offline, syncing, a failed sync, and a permission the person has not granted, such as Health access or notifications.
 - List the product questions the screen raises but cannot answer by itself.
   When there are several, offer Erik a separate session to settle them, with a handoff document, before drawing; options drawn on open questions get chosen by nobody.

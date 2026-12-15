@@ -55,6 +55,12 @@ minimumReleaseAgeExclude:
   - '@clerk/backend@3.36.2'
   - '@clerk/expo@4.18.4'
   - '@evandam93/dev-env@0.6.0 || 0.7.0'
+  - '@storybook/builder-vite@11.0.6'
+  - '@storybook/react-vite@11.0.6'
+  - '@storybook/react@11.0.6'
+  - '@types/react@19.3.4'
+  - storybook@11.0.6
+  - vite@8.4.4
 
 patchedDependencies:
   '@alchemy.run/neon@2.0.0-beta.88': patches/@alchemy.run__neon@2.0.0-beta.88.patch

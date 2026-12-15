@@ -4,7 +4,7 @@
   "tags": ["app"],
   "tasks": {
     "types": {
-      "inputs": ["src/global.css"],
+      "inputs": ["src/global.css", "$TURBO_ROOT$/packages/brand/src/quiet.css"],
       "outputs": ["src/uniwind-types.d.ts"]
     },
     "lint": {

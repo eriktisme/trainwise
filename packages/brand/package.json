@@ -1,0 +1,34 @@
+{
+  "name": "@repo/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./quiet.css": "./src/quiet.css",
+    "./voice": "./src/voice.ts",
+    "./logo/*": "./src/logo/*"
+  },
+  "scripts": {
+    "brandbook": "storybook dev -p 6006 --no-open",
+    "brandbook:build": "storybook build -o storybook-static",
+    "lint": "oxlint .",
+    "tests": "vitest run --config vitest.unit.ts",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/inter": "0.4.2",
+    "@repo/config": "workspace:*",
+    "@storybook/react-vite": "11.0.6",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "catalog:",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "11.0.6",
+    "tailwindcss": "4.3.5",
+    "typescript": "catalog:",
+    "vite": "8.4.4",
+    "vitest": "catalog:"
+  }
+}

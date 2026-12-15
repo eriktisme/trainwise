@@ -4,7 +4,7 @@ import { FieldProblem } from './field-problem'
 import { markSize } from './layout'
 import { Text } from './text'
 
-// The body text's line height in points at the default size, from global.css, so the ring centres on the title's first line.
+// The body text's line height in points at the default size, from @repo/brand's quiet.css, so the ring centres on the title's first line.
 const BODY_LINE = 22
 
 interface Choice<T extends string> {

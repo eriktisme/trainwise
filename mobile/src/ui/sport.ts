@@ -13,7 +13,7 @@ export const sportLabel: Record<Sport, string> = {
 }
 
 /*
- * Each Sport's colour from src/global.css, as a background class. Mobility
+ * Each Sport's colour from @repo/brand's quiet.css, as a background class. Mobility
  * keeps the muted grey by choice rather than getting a fourth sport colour:
  * its name always sits beside it, so the grey only has to stay out of the
  * way of the three sport colours.

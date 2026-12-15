@@ -14,7 +14,7 @@ These are the rules that cost the most when missed.
   The app, the backend and the coach must call a thing by the same name, or a person sees a Workout in one place and a session in another.
 - Build screens from `src/ui`, and write every word with its `Text`, which carries Inter; React Native's own `Text` falls back to the system font.
   A new piece joins the gallery, `src/app/gallery.tsx`.
-- Every colour is a token from `src/global.css`, named through `className`, such as `bg-background`.
+- Every colour is a token from `packages/brand/src/quiet.css`, named through `className`, such as `bg-background`.
   Every theme defines the same variables.
 - Never edit a migration in `src/db/migrations` once it has shipped; generate a new one.
   A phone that already ran it would never run the edit, and its tables would differ from everyone else's.

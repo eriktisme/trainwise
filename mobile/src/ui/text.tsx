@@ -53,7 +53,7 @@ const MAX_SCALE: Record<TextVariant, number | undefined> = {
   label: undefined,
 }
 
-// Each role's line height at the default text size, in points, as `--text-*--line-height` in global.css sets it.
+// Each role's line height at the default text size, in points, as `--text-*--line-height` in @repo/brand's quiet.css sets it.
 const LINE_HEIGHT: Record<TextVariant, number> = {
   title: 34,
   heading: 24,
