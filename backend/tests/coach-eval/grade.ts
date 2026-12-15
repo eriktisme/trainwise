@@ -344,6 +344,7 @@ const MINUTE_PARAMS: ParamsOf<true> = {
 const SHARE_PARAMS: ParamsOf<true> = {
   'intervals-grow': { progress: true },
   fitness: { move: true },
+  'gives-way': { slowerBy: true },
 }
 
 const LOAD = /^\s*(?:training\s+)?load\b/i
@@ -373,6 +374,7 @@ const UNIT_PARAMS: ParamsOf<readonly RegExp[]> = {
   fitness: { today: [NOW] },
   'recovery-cut-short': { wanted: [WEEKS] },
   'taper-cut-short': { wanted: [WEEKS] },
+  'gives-way': { taperWeeks: [WEEKS], wanted: [WEEKS] },
 }
 
 // Reason params whose share of another the instructions let the Coach say as a percent, as in held to 80% of your busiest Week.

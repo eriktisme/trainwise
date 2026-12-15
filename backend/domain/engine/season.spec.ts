@@ -8,6 +8,7 @@ import {
   weeksOf,
   workoutsOf,
 } from './examples'
+import type { GoalEvent } from './inputs'
 import { planSeason } from './plan-season'
 
 const phasesOf = (plan: ReturnType<typeof planSeason>) =>
@@ -120,11 +121,11 @@ describe('the Phases of a season', () => {
       expect.arrayContaining([
         {
           code: 'recovery-cut-short',
-          params: { goalEvent: 'marathon', weeks: 1, wanted: 2 },
+          params: { goalEvent: 'marathon', weeks: 1, wanted: 2, for: 'ride' },
         },
         {
           code: 'taper-cut-short',
-          params: { goalEvent: 'ride', weeks: 1, wanted: 2 },
+          params: { goalEvent: 'ride', weeks: 1, wanted: 2, for: 'marathon' },
         },
         {
           code: 'a-events-compete',
@@ -135,6 +136,73 @@ describe('the Phases of a season', () => {
     expect(
       workoutsOf(plan).filter((w) => w.kind === 'goal-event')
     ).toHaveLength(2)
+  })
+
+  it('weighs two close Goal Events by Priority, then by whether they share a Sport', () => {
+    // A marathon, then a second Goal Event three weeks on: two Weeks of recovery and a two-Week taper do not both fit.
+    const weighed = (second: Partial<GoalEvent>) => {
+      const plan = planSeason(
+        input({
+          goalEvents: [
+            goalEvent({
+              id: 'marathon',
+              date: '2027-04-25',
+              distanceMeters: 42_195,
+            }),
+            goalEvent({ id: 'second', date: '2027-05-16', ...second }),
+          ],
+        })
+      )
+      return {
+        phases: phasesOf(plan).slice(-3),
+        by: plan.tradeOffs.find(({ code }) => code === 'goal-events-weighed')
+          ?.params.by,
+      }
+    }
+
+    // In another Sport, the ride keeps its taper and the marathon one Week of recovery.
+    expect(weighed({ sport: 'cycling', distanceMeters: 200_000 })).toEqual({
+      phases: ['recovery 1', 'taper 2', 'recovery 1'],
+      by: 'other-sport',
+    })
+    // Running again, the legs recover in full first.
+    expect(weighed({ distanceMeters: 42_195 })).toEqual({
+      phases: ['recovery 2', 'taper 1', 'recovery 2'],
+      by: 'same-sport',
+    })
+    // A B Goal Event fits around the A, raced in the last Week of its recovery when nothing is left.
+    expect(
+      weighed({
+        sport: 'cycling',
+        distanceMeters: 200_000,
+        priority: 'B',
+        date: '2027-05-09',
+      })
+    ).toEqual({
+      phases: ['taper 3', 'recovery 2', 'recovery 1'],
+      by: 'priority',
+    })
+  })
+
+  it('races a B Goal Event inside an A’s taper with no lighter Week of its own, and says so', () => {
+    const plan = planSeason(
+      input({
+        goalEvents: [
+          goalEvent({ id: 'tune-up', date: '2027-04-11', priority: 'B' }),
+          goalEvent({
+            id: 'marathon',
+            date: '2027-04-25',
+            distanceMeters: 42_195,
+          }),
+        ],
+      })
+    )
+
+    expect(plan.tradeOffs).toContainEqual({
+      code: 'b-event-in-taper',
+      params: { goalEvent: 'tune-up', before: 'marathon' },
+    })
+    expect(phasesOf(plan).slice(-2)).toEqual(['taper 3', 'recovery 2'])
   })
 
   it('plans no running for a week after a marathon', () => {

@@ -30,9 +30,11 @@ export type TradeOffReasonCode =
   | 'anchored-on-lower-priority'
   | 'a-events-compete'
   | 'a-events-same-week'
+  | 'goal-events-weighed'
   | 'recovery-cut-short'
   | 'taper-cut-short'
   | 'event-during-recovery'
+  | 'b-event-in-taper'
   | 'until-cleared'
 
 /** The reasons a Phase carries, each worded in `reasons.ts`. */

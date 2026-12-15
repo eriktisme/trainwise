@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { goalEvent, THRESHOLDS } from './examples'
+import { goalEvent, input as planInput, THRESHOLDS } from './examples'
 import { type Forecast, forecastGoalEvent } from './forecast'
 import type { ForecastActivity, ForecastInput, GoalEvent } from './inputs'
+import { planSeason } from './plan-season'
 
 const TODAY = '2027-03-01'
 
@@ -116,6 +117,35 @@ describe('forecasting a Goal Event', () => {
     expect(width(far)).toBeGreaterThan(width(close))
     expect(forecastGoalEvent(input({ planFollowed: null })).confidence).toBe(
       'medium'
+    )
+  })
+
+  it('is slower on the day, and says why, when another Goal Event close before it takes its taper', () => {
+    // An A half marathon a week before a B 10 km: the 10 km is raced in the half's recovery.
+    const plan = planSeason(
+      planInput({
+        goalEvents: [
+          goalEvent({ id: 'half', date: '2027-03-14' }),
+          tenK({ id: 'ten', priority: 'B' }),
+        ],
+      })
+    )
+    const forecast = (tradeOffs = plan.tradeOffs) =>
+      ranged(
+        forecastGoalEvent(
+          input({
+            goalEvent: tenK({ id: 'ten', priority: 'B' }),
+            plan: { ...plan, tradeOffs },
+          })
+        )
+      )
+
+    expect(forecast().gaps).toContainEqual({
+      code: 'gives-way',
+      params: { goalEvent: 'half', taperWeeks: 0, wanted: 1, slowerBy: 0.02 },
+    })
+    expect(forecast().onTheDay.likelySeconds).toBe(
+      Math.round(forecast([]).onTheDay.likelySeconds * 1.02)
     )
   })
 

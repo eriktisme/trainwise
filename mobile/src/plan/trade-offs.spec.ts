@@ -84,4 +84,48 @@ describe('what a Draft gave up, in words', () => {
       'Recovery after Gran Fondo is 1 week rather than 2 weeks, to fit what comes next.',
     ])
   })
+
+  it('names both goal events in each trade two close ones make, and skips a reason it does not know', () => {
+    const lines = tradeOffLines(
+      [
+        {
+          code: 'goal-events-weighed',
+          params: {
+            first: FONDO,
+            second: MARATHON,
+            daysApart: 14,
+            by: 'priority',
+          },
+        },
+        {
+          code: 'recovery-cut-short',
+          params: { goalEvent: FONDO, weeks: 1, wanted: 2, for: MARATHON },
+        },
+        {
+          code: 'taper-cut-short',
+          params: { goalEvent: MARATHON, weeks: 0, wanted: 3, for: FONDO },
+        },
+        {
+          code: 'b-event-in-taper',
+          params: { goalEvent: FONDO, before: MARATHON },
+        },
+        {
+          code: 'goal-events-weighed',
+          params: {
+            first: FONDO,
+            second: MARATHON,
+            daysApart: 14,
+            by: 'a-newer-reason',
+          },
+        },
+      ],
+      facts
+    )
+
+    expect(lines).toHaveLength(4)
+    for (const line of lines) {
+      expect(line).toContain('Gran Fondo')
+      expect(line).toContain('Autumn marathon')
+    }
+  })
 })
