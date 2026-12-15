@@ -27,5 +27,5 @@ export INTERVALS_WEBHOOK_SECRET=
 # The Coach's AI Gateway token (step 8b), sent as cf-aig-authorization.
 export AI_GATEWAY_TOKEN=
 
-# Sentry (step 8), optional: left empty, nothing is reported.
+# Sentry (step 8): required to deploy, which stops without it.
 export SENTRY_DSN=
