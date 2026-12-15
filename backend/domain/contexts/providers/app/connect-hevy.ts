@@ -1,3 +1,4 @@
+import { type Approval, isCurrent } from '../domain/approval'
 import {
   type Connection,
   HEVY,
@@ -5,14 +6,25 @@ import {
   type StoredConnection,
 } from '../domain/connection'
 import { LEFT_ROUTINE, type HevySlot } from '../domain/hevy'
-import { type AskHevyPorts, askHevy, type HevyApi, hevyKey } from './ask-hevy'
+import {
+  type AskHevyPorts,
+  askHevy,
+  type HevyApi,
+  type HevyAuth,
+  hevyKey,
+} from './ask-hevy'
 import type { Claim } from './deliver-workouts'
 import type { Secrets } from './ports'
 
 export interface ConnectHevyPorts {
   readonly athleteId: string
-  readonly hevy: Pick<HevyApi, 'userInfo'>
-  readonly secrets: Pick<Secrets, 'sealToken'>
+  readonly auth: Pick<HevyAuth, 'authorizeUrl' | 'exchange'>
+  readonly secrets: Pick<
+    Secrets,
+    'sealToken' | 'newVerifier' | 'sealApproval' | 'openApproval'
+  >
+  /** The Athlete's Hevy Connection as it stands, to answer a retried request. */
+  readonly find: () => Promise<StoredConnection | undefined>
   /** Saves the Connection as the Athlete, in a transaction of its own. */
   readonly save: (connection: StoredConnection) => Promise<void>
   readonly now: () => Date
@@ -20,36 +32,89 @@ export interface ConnectHevyPorts {
 
 export type ConnectingHevy =
   | { readonly outcome: 'connected'; readonly connection: Connection }
-  /** Hevy does not know the key, or it was revoked. */
+  /** The approval is too old or someone else's. */
+  | { readonly outcome: 'expired' }
+  /** Hevy did not take the code. */
   | { readonly outcome: 'refused' }
   | { readonly outcome: 'unavailable' }
 
-/**
- * Connects Hevy with an API key the Athlete made in Hevy's settings, once
- * Hevy says it works, and keeps it sealed like an Intervals.icu token. Hevy
- * documents no OAuth, so the key is the Athlete's whole permission.
- */
-export const connectHevy = async (
+/** Where to send the Athlete to let TrainWise into their Hevy account. */
+export const startConnectingHevy = async (
   ports: ConnectHevyPorts,
-  apiKey: string
-): Promise<ConnectingHevy> => {
-  // Asked before any transaction opens, so a slow Hevy holds no connection.
-  const user = await ports.hevy.userInfo(apiKey)
-  if (user.outcome === 'refused' || user.outcome === 'routine limit')
-    return { outcome: 'refused' }
-  if (user.outcome !== 'answered') return { outcome: 'unavailable' }
-  const connection: Connection = {
-    provider: HEVY,
-    providerAthleteId: user.value.id,
-    scope: HEVY_SCOPE,
-    connectedAt: ports.now(),
-    lostAt: null,
+  redirectUri: string
+): Promise<string> => {
+  // Hevy takes no PKCE, so the verifier only fills the shape the sealed state shares with Intervals.icu's.
+  const approval: Approval = {
+    athleteId: ports.athleteId,
+    verifier: ports.secrets.newVerifier(),
+    issuedAt: ports.now(),
   }
-  await ports.save({
-    ...connection,
-    sealedAccessToken: await ports.secrets.sealToken(apiKey, ports.athleteId),
+  return ports.auth.authorizeUrl({
+    state: await ports.secrets.sealApproval(approval),
+    redirectUri,
   })
-  return { outcome: 'connected', connection }
+}
+
+// Exchanged on the server, so the client secret never reaches the phone.
+export const finishConnectingHevy = async (
+  ports: ConnectHevyPorts,
+  request: {
+    readonly code: string
+    readonly state: string
+    readonly redirectUri: string
+  }
+): Promise<ConnectingHevy> => {
+  const approval = await ports.secrets.openApproval(request.state)
+  if (
+    approval === undefined ||
+    !isCurrent(approval, ports.athleteId, ports.now())
+  )
+    return { outcome: 'expired' }
+  const grant = await ports.auth.exchange({
+    code: request.code,
+    redirectUri: request.redirectUri,
+  })
+  if (grant.outcome === 'granted' && grant.userId !== undefined) {
+    const connectedAt = ports.now()
+    const connection: Connection = {
+      provider: HEVY,
+      providerAthleteId: grant.userId,
+      scope: HEVY_SCOPE,
+      connectedAt,
+      lostAt: null,
+    }
+    await ports.save({
+      ...connection,
+      sealedAccessToken: await ports.secrets.sealToken(
+        grant.accessToken,
+        ports.athleteId
+      ),
+      sealedRefreshToken: await ports.secrets.sealToken(
+        grant.refreshToken,
+        ports.athleteId
+      ),
+      expiresAt: new Date(
+        connectedAt.getTime() + grant.expiresInSeconds * 1000
+      ),
+    })
+    return { outcome: 'connected', connection }
+  }
+  if (grant.outcome === 'granted')
+    throw new Error('Hevy granted a token without its user.')
+  // A code works once, so a retried request whose first answer was lost finds the Connection it made.
+  if (grant.outcome === 'refused') {
+    const existing = await ports.find()
+    if (existing !== undefined && existing.connectedAt >= approval.issuedAt) {
+      const {
+        sealedAccessToken: _access,
+        sealedRefreshToken: _refresh,
+        expiresAt: _expires,
+        ...connection
+      } = existing
+      return { outcome: 'connected', connection }
+    }
+  }
+  return { outcome: grant.outcome }
 }
 
 /** A run that empties the routines holds the lease with this ID, so no run sending lands a session after it. */
@@ -89,7 +154,7 @@ export const clearHevyRoutines = async (
     const answer = await askHevy(
       key,
       ports.hevy.updateRoutine(
-        key.apiKey,
+        key.accessToken,
         slot.routineId,
         slot.folderId,
         LEFT_ROUTINE

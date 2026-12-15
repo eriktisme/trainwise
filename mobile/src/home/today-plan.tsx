@@ -101,7 +101,7 @@ export function TodayPlan({
       <View testID="home-drafting" className="gap-1">
         <LoadingState label="Drafting your season plan" />
         <Text variant="caption">
-          Today's workout shows here once you approve it.
+          Today's workout shows here once you accept it.
         </Text>
       </View>
     )
@@ -114,7 +114,7 @@ export function TodayPlan({
         <View className="gap-1">
           <Text variant="heading">Your first season plan is ready</Text>
           <Text variant="caption" tone="foreground">
-            Look through it and approve it, and today's workout shows here.
+            Look through it and accept it, and today's workout shows here.
           </Text>
         </View>
         <Button
@@ -148,7 +148,7 @@ export function TodayPlan({
       <View testID="home-no-plan">
         <EmptyState
           title="No plan yet"
-          message="TrainWise drafts your season from your goal events and when you can train. Once you approve it, today's workout shows here."
+          message="TrainWise drafts your season from your goal events and when you can train. Once you accept it, today's workout shows here."
           action={{ label: 'Plan my season', onPress: toPlan }}
         />
       </View>
@@ -225,13 +225,13 @@ export function TodayPlan({
         <Pressable
           testID="home-draft-waiting"
           accessibilityRole="button"
-          accessibilityLabel="A new draft of your plan waits for you. Look at it and approve it on the Plan tab"
+          accessibilityLabel="A new draft of your plan waits for you. Look at it and accept it on the Plan tab"
           onPress={toPlan}
           className="min-h-11 flex-row items-center gap-3 rounded-xl bg-accent-soft px-3.5 py-3 active:opacity-70"
         >
           <View className="flex-1 gap-0.5">
             <Text className="font-semibold">A new draft waits for you</Text>
-            <Text variant="caption">Look at it and approve it</Text>
+            <Text variant="caption">Look at it and accept it</Text>
           </View>
           <Icon name="forward" size={18} colorClassName="accent-foreground" />
         </Pressable>
@@ -360,19 +360,6 @@ function WorkoutCard({
             <Text variant="caption">{workout.missedNote}</Text>
           )}
         </View>
-        {workout.exercises.length === 0 ? null : (
-          <View className="gap-0.5">
-            {workout.exercises.map(({ key, text }) => (
-              <Text
-                key={key}
-                variant="caption"
-                accessibilityLabel={spokenDetail(text)}
-              >
-                {text}
-              </Text>
-            ))}
-          </View>
-        )}
         {watch === undefined ? null : <Watch line={watch} />}
         {steps === undefined ? null : (
           <IntensityStrip workout={planned} steps={steps} />

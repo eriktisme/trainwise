@@ -781,7 +781,7 @@ describe('a phone upgraded to the app that asks which Sports to train', () => {
     await runUpdate({ db, fetchPage, now })
     expect(updatedAt(db)).toEqual(now())
     expect(db.select().from(schema.chosenSports).all()).toEqual([
-      { id: 1, sports: ['cycling'] },
+      { id: 1, sports: ['cycling'], strengthFocus: 'lower body' },
     ])
   })
 })

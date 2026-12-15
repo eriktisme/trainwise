@@ -118,6 +118,11 @@ export const TITLES: Readonly<Record<TemplateName, string>> = {
   'bodyweight-strength': 'Bodyweight strength',
   'bodyweight-power': 'Bodyweight power',
   'bodyweight-maintenance': 'Bodyweight maintenance',
+  'full-body-endurance': 'Full-body strength',
+  'full-body-maintenance': 'Full-body maintenance',
+  'bodyweight-full-body': 'Bodyweight full body',
+  'bodyweight-full-body-power': 'Bodyweight full-body power',
+  'bodyweight-full-body-maintenance': 'Bodyweight full-body maintenance',
 }
 
 const CUES: Readonly<Record<Step['kind'], string | null>> = {

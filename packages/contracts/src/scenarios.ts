@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { StrengthFocus } from './chosen-sports'
 import { ForecastReason, ResultRange } from './forecasts'
 import { Priority, Target } from './goal-events'
 import { PlannedReason } from './season-plans'
@@ -35,6 +36,8 @@ export const ScenarioChange = z.discriminatedUnion('kind', [
     kind: z.literal('less-volume'),
     share: z.number().min(0.5).max(0.95).multipleOf(0.05),
   }),
+  /** Every strength session built for this Strength Focus. */
+  z.object({ kind: z.literal('strength-focus'), focus: StrengthFocus }),
 ])
 
 export type ScenarioChange = z.infer<typeof ScenarioChange>

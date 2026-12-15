@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { IntervalsWellnessApi } from '../app/sync-wellness'
 import { retryAfterMs } from '../domain/budget'
 import { INTERVALS_WELLNESS_FIELDS } from '../domain/wellness'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
 
@@ -75,7 +76,7 @@ export const httpIntervalsWellness = (
       if (!response.ok) return { outcome: 'unavailable' }
       const body = Listed.safeParse(await response.json().catch(() => null))
       if (!body.success)
-        throw new Error('Intervals.icu answered wellness in an unknown shape.')
+        throw new UnknownShape('intervals.wellness', body.error)
       return { outcome: 'answered', value: body.data }
     },
   }

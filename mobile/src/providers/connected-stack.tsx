@@ -4,7 +4,7 @@ import { useCSSVariable } from 'uniwind'
 
 import { useAvailability } from '@/availability/availability-form'
 import { useChosenSports } from '@/sports/sports-form'
-import { useCoachTabOn, useReadinessOn } from '@/tabs/dev-settings'
+import { isTabOn } from '@/tabs/tabs'
 import { useFirstUpdate } from '@/update/first-update'
 
 import { useIntervals } from './intervals'
@@ -17,8 +17,6 @@ export function ConnectedStack() {
   const firstUpdate = useFirstUpdate()
   const availability = useAvailability()
   const chosenSports = useChosenSports()
-  const coachOn = useCoachTabOn()
-  const readinessOn = useReadinessOn()
   if (state.status === 'checking')
     return <View className="flex-1 bg-background" />
   const mustConnect = state.status === 'not connected' && state.required
@@ -58,6 +56,10 @@ export function ConnectedStack() {
               <Stack.Screen name="time-off/[id]" />
               <Stack.Screen name="workout/[id]" />
               <Stack.Screen name="proposal/[id]" />
+              <Stack.Screen name="phase/[index]" />
+              <Stack.Screen name="draft/index" />
+              <Stack.Screen name="draft/phase/[index]" />
+              <Stack.Screen name="draft/week/[monday]" />
               <Stack.Screen name="threshold-proposal/[id]" />
               <Stack.Screen name="what-if/index" />
               <Stack.Screen name="what-if/answer" />
@@ -71,15 +73,22 @@ export function ConnectedStack() {
                 }}
               />
               {/* Only once the Coach tab is on, so no link reaches a Conversation before it. */}
-              <Stack.Protected guard={coachOn}>
+              <Stack.Protected guard={isTabOn('coach')}>
                 <Stack.Screen name="conversation/[id]" />
+                <Stack.Screen name="archived-conversations" />
               </Stack.Protected>
-              {/* Only once its Stage is on, as for the card that leads to it. */}
-              <Stack.Protected guard={readinessOn} redirectTo="/">
-                <Stack.Screen name="readiness" />
-              </Stack.Protected>
+              <Stack.Screen name="readiness" />
               <Stack.Screen
                 name="threshold-approved/[id]"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  contentStyle: { backgroundColor: String(sheet) },
+                }}
+              />
+              <Stack.Screen
+                name="insight/[id]"
                 options={{
                   presentation: 'formSheet',
                   sheetAllowedDetents: 'fitToContents',
@@ -102,6 +111,8 @@ export function ConnectedStack() {
               </Stack.Protected>
             </Stack.Protected>
           </Stack.Protected>
+          {/* Offered after choosing strength, before the last step; skipping it is a button, not a swipe back to a choice already saved. */}
+          <Stack.Screen name="setup-hevy" options={{ gestureEnabled: false }} />
           {/* The last step of setup, reached once the Sports are chosen, so swiping back cannot skip it. */}
           <Stack.Screen
             name="setup-availability"

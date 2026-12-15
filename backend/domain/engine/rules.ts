@@ -1,4 +1,9 @@
-import type { EnduranceSport, GoalEvent, Interruption } from './inputs'
+import type {
+  EnduranceSport,
+  GoalEvent,
+  Interruption,
+  StrengthFocus,
+} from './inputs'
 import { ENDURANCE_LOAD_PER_MINUTE } from './intensity'
 import type { PhaseKind, WeekKind } from './plan'
 import type { TemplateName } from './templates'
@@ -125,21 +130,26 @@ export const hardSessionsWanted = (
   return hoursPerWeek < FEW_HOURS ? 1 : 2
 }
 
-/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build. */
+/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build, for their Strength Focus. */
 export const strengthFor = (
   phase: PhaseKind,
   kind: WeekKind,
-  gymAccess: boolean
+  gymAccess: boolean,
+  focus: StrengthFocus = 'lower body'
 ): TemplateName | null => {
   if (kind === 'event' || kind === 'after-event') return null
   const loading = kind === 'loading'
-  if (gymAccess)
-    return loading && (phase === 'base' || phase === 'build')
-      ? 'strength-endurance'
-      : 'strength-maintenance'
-  if (loading && phase === 'base') return 'bodyweight-strength'
-  if (loading && phase === 'build') return 'bodyweight-power'
-  return 'bodyweight-maintenance'
+  const full = focus === 'full body'
+  if (gymAccess) {
+    if (loading && (phase === 'base' || phase === 'build'))
+      return full ? 'full-body-endurance' : 'strength-endurance'
+    return full ? 'full-body-maintenance' : 'strength-maintenance'
+  }
+  if (loading && phase === 'base')
+    return full ? 'bodyweight-full-body' : 'bodyweight-strength'
+  if (loading && phase === 'build')
+    return full ? 'bodyweight-full-body-power' : 'bodyweight-power'
+  return full ? 'bodyweight-full-body-maintenance' : 'bodyweight-maintenance'
 }
 
 const HARD: Readonly<

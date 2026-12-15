@@ -1,4 +1,4 @@
-# Waits for the Thresholds to arrive on the second step of setup, says they look right, chooses what to train in the third, and finishes the fourth.
+# Waits for the Thresholds to arrive on the second step of setup, says they look right, chooses what to train in the third, skips Hevy if offered, and finishes the fourth.
 appId: dev.trainwise.app
 ---
 - extendedWaitUntil:
@@ -49,6 +49,18 @@ appId: dev.trainwise.app
       id: save-sports
 - tapOn:
     id: save-sports
+# The fake history holds strength, so Hevy is offered next unless it is connected; setup-hevy.yaml covers that step.
+- extendedWaitUntil:
+    visible:
+      id: setup-hevy|setup-availability
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: setup-hevy
+    commands:
+      - tapOn:
+          id: skip-hevy
 # The fourth step follows: one day is enough to finish, and any saved before are kept.
 - extendedWaitUntil:
     visible:

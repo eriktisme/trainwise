@@ -59,18 +59,18 @@ _Avoid_: prediction, projection, event readiness, race estimate
 
 **Season Plan**:
 All the training the **Athlete** is meant to do towards their **Goal Events**, made of **Phases**.
-It is what the **Athlete** approves, and only a **Draft** or a **Proposal** they approve changes it.
+It is what the **Athlete** accepts, and only a **Draft** or a **Proposal** they accept changes it.
 _Avoid_: plan, training plan, programme, schedule
 
 **Version**:
 One **Season Plan** exactly as the **Training Engine** made it, kept unchanged with what it was made from, so the **Athlete** can see what changed and when.
-The **Version** the **Athlete** approved last is their current **Season Plan**.
+The **Version** the **Athlete** accepted last is their current **Season Plan**.
 _Avoid_: revision, snapshot, copy
 
 **Draft**:
-A **Version** that waits for the **Athlete**'s approval, made when they ask for one or when something the **Season Plan** is built from changes, such as their **Goal Events**, **Availability**, **Interruptions** or **Thresholds**.
+A **Version** that waits for the **Athlete** to accept it, made when they ask for one or when something the **Season Plan** is built from changes, such as their **Goal Events**, **Availability**, **Interruptions** or **Thresholds**.
 Where a **Proposal** changes part of the **Season Plan**, a **Draft** is the whole of it, made again.
-A **Draft** made before another **Version** was approved, or replaced by a newer **Draft**, can no longer be approved.
+A **Draft** made before another **Version** was accepted, or replaced by a newer **Draft**, can no longer be accepted.
 _Avoid_: candidate, pending plan, new plan
 
 **Phase**:
@@ -91,9 +91,10 @@ The **Goal Event** a stretch of the **Season Plan** is built towards: an A event
 _Avoid_: target event, key event, focus event
 
 **Proposal**:
-A change to the **Season Plan** that waits for the **Athlete**'s approval, from moving one **Workout** to reshaping a **Phase**, or a new value for a **Threshold** that recent **Activities** show has likely moved.
+A change to the **Season Plan** that waits for the **Athlete** to accept or decline it, from moving one **Workout** to reshaping a **Phase**, or a new value for a **Threshold** that recent **Activities** show has likely moved.
 One is withdrawn when what it answers changes before the **Athlete** answers it, such as a **Missed Workout** done after all.
-_Avoid_: recommendation, suggestion, plan change
+The **Athlete** accepts one, the word other training apps use; the code's commands still say approve.
+_Avoid_: recommendation, suggestion, plan change; approve, to the **Athlete**
 
 **Workout Option**:
 One way the **Athlete** may change a **Workout** by hand: move it to another day of its **Week**, swap days with another **Workout**, shorten it or make it easier.
@@ -115,6 +116,12 @@ The **Sports** the **Athlete** wants their **Season Plan** to train: running, cy
 The **Training Engine** plans only these, except that a **Goal Event** in a **Sport** left out brings that **Sport** back, and the **Draft** says so.
 On screen it is called what you train.
 _Avoid_: disciplines, sport selection, sport preferences, training sports
+
+**Strength Focus**:
+What the **Athlete**'s strength sessions train: the lower body, the legs and trunk that carry running and cycling, or the full body, which adds a push, a pull and a press.
+It belongs with the **Chosen Sports**, matters only when strength is among them, and is lower body until the **Athlete** chooses otherwise.
+The **Training Engine** builds every strength **Workout** for it, keeping the same days, minutes and **Training Load** either way.
+_Avoid_: strength type, strength goal, split, program
 
 **Interruption**:
 A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, an illness, an injury or surgery.
@@ -249,7 +256,9 @@ The AI the **Athlete** talks to, which explains, suggests and asks, but never ov
 _Avoid_: assistant, chatbot, AI
 
 **Conversation**:
-One thread of messages between the **Athlete** and the **Coach**, each message kept with the **Coach**'s answer and the tools it used to answer, until the **Athlete** erases their account.
+One thread of messages between the **Athlete** and the **Coach**, each message kept with the **Coach**'s answer and the tools it used to answer, until the **Athlete** deletes the Conversation or erases their account.
+The **Athlete** may pin a Conversation to the top of their list, or archive it out of the list until they send it a new message.
+Deleting one erases its messages everywhere, but not the **Proposals** or **Pain Reports** made in it.
 _Avoid_: chat, thread, session
 
 **Coach Settings**:
@@ -263,12 +272,12 @@ _Avoid_: quota, budget, credits
 
 **Insight**:
 Something the **Coach** noticed that the **Athlete** should know, such as rising **Fatigue** or a **Threshold** that may have moved.
-It is raised once and kept until what it noticed has passed, and may point at the **Proposal** that would answer it.
+It is raised once and kept until what it noticed has passed or the **Athlete** dismisses it, and may point at the **Proposal** that would answer it.
+It reaches the **Athlete** in one **Notification** of its own, or, while the **Proposal** it points at waits, in that **Proposal**'s.
 _Avoid_: alert, tip, observation
 
 **Notification**:
 How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
-Most **Insights** never become one.
 _Avoid_: alert, push, message
 
 ## Data
@@ -296,7 +305,7 @@ _Avoid_: refresh, pull
 
 **Delivery**:
 One **Workout** or **Goal Event** sent to a **Provider**, so it reaches the **Athlete**'s watch, and whether it got there.
-Only the approved **Season Plan**'s runs, rides and **Goal Events** of the coming days are sent, a **Goal Event** as a race of its **Priority**; strength stays in the app.
+Only the accepted **Season Plan**'s runs, rides and **Goal Events** of the coming days are sent, a **Goal Event** as a race of its **Priority**; strength stays in the app.
 Sending it again updates the same **Workout** there rather than adding another.
 Where a **Sync** brings data into TrainWise, a **Delivery** takes a **Workout** out of it.
 _Avoid_: push, export, upload, sync

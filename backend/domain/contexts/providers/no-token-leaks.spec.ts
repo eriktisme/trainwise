@@ -9,9 +9,9 @@ import { FAKE_CLIENT, fakeIntervals } from '@/tests/fake-intervals/app'
 import { importHarness } from '@/tests/import'
 import { approveAt, inMemory } from '@/tests/intervals'
 
-import { addFakeHevy, FAKE_HEVY_KEY } from '@/tests/fake-intervals/hevy'
+import { addFakeHevy, FAKE_HEVY_CLIENT } from '@/tests/fake-intervals/hevy'
 
-import { httpHevy } from './adapters/hevy'
+import { httpHevyAuth } from './adapters/hevy'
 import { httpIntervals } from './adapters/intervals'
 import { httpIntervalsAthlete } from './adapters/intervals-athlete'
 import { webCryptoSecrets } from './adapters/secrets'
@@ -20,7 +20,7 @@ import {
   finishConnecting,
   startConnecting,
 } from './app/connect'
-import { connectHevy } from './app/connect-hevy'
+import { finishConnectingHevy, startConnectingHevy } from './app/connect-hevy'
 import { disconnect } from './app/disconnect'
 import { syncThresholds } from './app/sync-thresholds'
 import { INTERVALS, type StoredConnection } from './domain/connection'
@@ -128,30 +128,58 @@ describe('an Intervals.icu access token', () => {
   })
 })
 
-describe('a Hevy API key', () => {
-  it('never reaches a log line or a Sentry event, even when saving it fails', async () => {
+describe('Hevy tokens', () => {
+  it('never reach a log line or a Sentry event, even when saving them fails', async () => {
     const hevy = new Hono()
     addFakeHevy(hevy)
-    let sealed = ''
-    const failed = await connectHevy(
-      {
-        athleteId: ATHLETE,
-        hevy: httpHevy('https://hevy.example', inMemory(hevy)),
-        secrets: await webCryptoSecrets('cd'.repeat(32)),
-        save: (connection) => {
-          sealed = connection.sealedAccessToken
-          return Promise.reject(
-            new DrizzleQueryError(
-              'insert into "providers"."connections" values ($1, $2)',
-              [ATHLETE, sealed],
-              new Error('connection terminated')
-            )
+    const reachHevy = inMemory(hevy)
+    const granted: string[] = []
+    // Keeps what the token endpoint answered, to look for it afterwards.
+    const watching: typeof fetch = async (input, init) => {
+      const response = await reachHevy(input, init)
+      if (
+        input instanceof URL || typeof input === 'string'
+          ? String(input).endsWith('/api/token')
+          : input.url.endsWith('/api/token')
+      )
+        granted.push(await response.clone().text())
+      return response
+    }
+    let sealed: StoredConnection | undefined
+    const ports = {
+      athleteId: ATHLETE,
+      auth: httpHevyAuth(
+        { authUrl: 'https://hevy.example/hevy', ...FAKE_HEVY_CLIENT },
+        watching
+      ),
+      secrets: await webCryptoSecrets('cd'.repeat(32)),
+      find: async () => undefined,
+      save: (connection: StoredConnection) => {
+        sealed = connection
+        return Promise.reject(
+          new DrizzleQueryError(
+            'insert into "providers"."connections" values ($1, $2, $3)',
+            [
+              ATHLETE,
+              connection.sealedAccessToken,
+              connection.sealedRefreshToken,
+            ],
+            new Error('connection terminated')
           )
-        },
-        now: () => new Date(),
+        )
       },
-      FAKE_HEVY_KEY
-    ).then(
+      now: () => new Date(),
+    }
+    const redirect = 'https://api.example/providers/hevy/callback'
+    const back = await approveAt(
+      await startConnectingHevy(ports, redirect),
+      reachHevy
+    )
+    const failed = await finishConnectingHevy(ports, {
+      code: back.searchParams.get('code') ?? '',
+      state: back.searchParams.get('state') ?? '',
+      redirectUri: redirect,
+    }).then(
       () => undefined,
       (error: unknown) => {
         log({
@@ -163,10 +191,19 @@ describe('a Hevy API key', () => {
       }
     )
 
+    const { access_token: access, refresh_token: refresh } = JSON.parse(
+      granted[0] ?? '{}'
+    ) as { access_token?: string; refresh_token?: string }
+    expect(access).toBeDefined()
     expect(failed).toBeDefined()
     const everything = JSON.stringify({ lines, failed })
-    expect(everything).not.toContain(FAKE_HEVY_KEY)
-    expect(everything).not.toContain(sealed)
+    for (const secret of [
+      access,
+      refresh,
+      sealed?.sealedAccessToken,
+      sealed?.sealedRefreshToken,
+    ])
+      expect(everything).not.toContain(secret)
   })
 })
 

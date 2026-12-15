@@ -175,10 +175,16 @@ export function CheckInAnswered({
         ref={focusOn}
         accessible
         accessibilityLabel={`Check-in. ${said.replace(/\.$/, '')}`}
-        className="flex-row items-center gap-2"
+        className="flex-row items-start gap-2"
       >
+        {/* On the first line, so the tick stays beside "Saved" when the words wrap at the larger text sizes. */}
         <Animated.View style={settleIn(still)}>
-          <Icon name="check" size={20} colorClassName="accent-positive" />
+          <Icon
+            name="check"
+            size={20}
+            line="body"
+            colorClassName="accent-positive"
+          />
         </Animated.View>
         <Text className="flex-1 font-medium">{said}</Text>
       </View>

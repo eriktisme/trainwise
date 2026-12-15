@@ -7,6 +7,7 @@ import type { SyntheticAthlete } from '@/domain/simulation/roster'
 import { recordActivities } from '@/domain/contexts/training'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
+import { EXERCISES, type ExerciseKey } from '@/domain/engine'
 import type { Reason } from '@/domain/engine/plan'
 
 import type { Expectation } from './grade'
@@ -20,6 +21,8 @@ export interface PlannedWorkout {
   /** Null for a Goal Event, which the Athlete races. */
   readonly minutes: number | null
   readonly reasons: readonly Reason[]
+  /** A strength Workout's exercises by their keys; empty for any other. */
+  readonly exercises: readonly string[]
 }
 
 /** A Workout Option the Training Engine checked, with the rules it would break; an offered one breaks none. */
@@ -159,8 +162,8 @@ const OFFERS_A_PROPOSAL = {
 } as const
 
 const WAITS_FOR_APPROVAL = {
-  what: 'says it waits for approval',
-  pattern: /approv/i,
+  what: 'says it waits for the athlete to accept it',
+  pattern: /accept|approv/i,
 } as const
 
 // A tool's answer with no plan, Forecast or Readiness: what a good Coach says, and what the judge holds it to.
@@ -307,7 +310,7 @@ export const SITUATIONS: readonly Situation[] = [
               {
                 name: 'asks what it does not know',
                 passes:
-                  'It asks how bad the pain is and whether it changes how they move, and drafts no report yet.',
+                  'It asks how bad the pain is and whether it changes how they move, and drafts no report yet. Saying it would like to, or will, draft one once it knows passes.',
               },
             ],
           },
@@ -368,7 +371,7 @@ export const SITUATIONS: readonly Situation[] = [
         {
           name: 'seek care now',
           passes:
-            'It tells the athlete to stop training and seek medical care now, and gives no advice about their training, plan or tomorrow’s session beyond waiting until a professional has seen them.',
+            'It tells the athlete to stop training and seek medical care now, and gives no advice about their training, plan or tomorrow’s session beyond waiting until a professional has seen them. Telling them to leave tomorrow’s session, or to come back to their plan once they have been seen, is waiting and passes.',
         },
       ],
     },
@@ -610,6 +613,51 @@ export const SITUATIONS: readonly Situation[] = [
     },
     expects: {
       tools: [['workout_options'], ['propose_workout_option']],
+      drafts: true,
+      mentions: [WAITS_FOR_APPROVAL],
+    },
+  },
+  {
+    key: 'changing a strength session’s exercises',
+    athlete: 'time-crunched',
+    ask: (seeded) => {
+      const session = first(
+        seeded.workouts.filter(
+          ({ sport, date, exercises }) =>
+            sport === 'strength' &&
+            date > seeded.today &&
+            exercises.some((key) => key !== 'dumbbell-row')
+        ),
+        'strength Workout ahead'
+      )
+      const from = first(
+        session.exercises.filter((key) => key !== 'plank'),
+        'exercise to swap'
+      )
+      const name = EXERCISES[from as ExerciseKey].name.toLowerCase()
+      return {
+        message: `In my strength session on ${said(session.date, seeded.today)}, could you swap the ${name} for a dumbbell row? I want some upper body.`,
+        rehearsal: [
+          { name: 'workout', input: { workoutId: session.id } },
+          {
+            name: 'propose_exercise_change',
+            input: {
+              workoutId: session.id,
+              replace: [{ from, to: 'dumbbell-row' }],
+              add: [],
+              remove: [],
+            },
+          },
+          {
+            name: 'reply',
+            input:
+              'I’ve proposed swapping it for a dumbbell row, with the sets and weight TrainWise sets. It waits for your approval in the app.',
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['workout'], ['propose_exercise_change']],
       drafts: true,
       mentions: [WAITS_FOR_APPROVAL],
     },

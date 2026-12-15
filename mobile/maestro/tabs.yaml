@@ -1,4 +1,4 @@
-# A signed-in Athlete in Stage 2 sees the Home, Plan and Analytics tabs, and not the Coach, and moves between them.
+# A signed-in Athlete in Stage 4 sees the Home, Plan, Coach and Analytics tabs, and moves between them.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
@@ -8,7 +8,7 @@ appId: dev.trainwise.app
     id: tab-analytics
 - assertVisible:
     id: tab-plan
-- assertNotVisible:
+- assertVisible:
     id: tab-coach
 - tapOn:
     id: tab-analytics

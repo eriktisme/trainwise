@@ -69,6 +69,32 @@ export const EXERCISES = {
     hevyTemplateId: 'E3EDA509',
     weighted: false,
   },
+  // For the full-body Templates; each ID is in hevy-gpt's list and both exports, except Inverted Row, which is in the two exports only.
+  'dumbbell-bench-press': {
+    name: 'Dumbbell bench press',
+    hevyTemplateId: '3601968B',
+    weighted: true,
+  },
+  'dumbbell-row': {
+    name: 'Dumbbell row',
+    hevyTemplateId: 'F1E57334',
+    weighted: true,
+  },
+  'dumbbell-overhead-press': {
+    name: 'Dumbbell overhead press',
+    hevyTemplateId: '6AC96645',
+    weighted: true,
+  },
+  'inverted-row': {
+    name: 'Inverted row',
+    hevyTemplateId: '425805F4',
+    weighted: false,
+  },
+  'pike-push-up': {
+    name: 'Pike push-up',
+    hevyTemplateId: '0EFE8162',
+    weighted: false,
+  },
 } as const satisfies Record<string, CatalogueExercise>
 
 export type ExerciseKey = keyof typeof EXERCISES

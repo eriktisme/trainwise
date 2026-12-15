@@ -6,7 +6,7 @@ import { insightOf } from '../adapters/insights-postgres'
 import { insights } from '../adapters/tables'
 import type { Insight } from '../domain/insight'
 
-/** The Athlete's open Insights, oldest first, as an Update carries them. */
+/** The Athlete's open Insights they have not dismissed, oldest first, as an Update carries them. */
 export const insightsOf = async ({
   tx,
   athleteId,
@@ -15,6 +15,12 @@ export const insightsOf = async ({
     await tx
       .select()
       .from(insights)
-      .where(and(eq(insights.athleteId, athleteId), isNull(insights.passedOn)))
+      .where(
+        and(
+          eq(insights.athleteId, athleteId),
+          isNull(insights.passedOn),
+          isNull(insights.dismissedAt)
+        )
+      )
       .orderBy(asc(insights.raisedOn), asc(insights.id))
   ).map(insightOf)

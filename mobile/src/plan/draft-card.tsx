@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { View } from 'react-native'
 
 import { formatDayOfYear } from '@/format/format'
@@ -10,23 +11,18 @@ import type { PlanRow } from './rows'
 
 /**
  * The Draft waiting for approval: what it changes from the current Season
- * Plan, what it gives up and why, the way to look at it, and Approve, which
+ * Plan, what it gives up and why, the way to its review, and Approve, which
  * is the one next step.
  */
 export function DraftCard({
   current,
   draft,
-  looking,
-  onLook,
   onApprove,
   today,
   tradeOffs,
 }: {
   readonly current: PlanRow | undefined
   readonly draft: PlanRow
-  /** Whether the screen shows the Draft rather than the current Season Plan. */
-  readonly looking: boolean
-  readonly onLook: () => void
   readonly onApprove: () => unknown
   readonly today: string
   /** What the Draft gave up and why, in words. */
@@ -48,8 +44,8 @@ export function DraftCard({
         </Text>
         <Text variant="caption" tone="foreground">
           {current === undefined
-            ? `Drafted ${drafted}. Look through it, then approve it to start.`
-            : `Drafted ${drafted} from your latest changes. Your plan stays as it is until you approve this.`}
+            ? `Drafted ${drafted}. Look through it, then accept it to start.`
+            : `Drafted ${drafted} from your latest changes. Your plan stays as it is until you accept this.`}
         </Text>
       </View>
       {changes.length === 0 ? null : (
@@ -84,17 +80,15 @@ export function DraftCard({
       )}
       <Button
         testID="approve-draft"
-        label={
-          current === undefined ? 'Approve this plan' : 'Approve the draft'
-        }
+        label={current === undefined ? 'Accept this plan' : 'Accept the draft'}
         onPress={onApprove}
       />
       {current === undefined ? null : (
         <Button
-          testID="look-at-draft"
+          testID="see-draft-changes"
           variant="outline"
-          label={looking ? 'Back to your current plan' : 'Look at the draft'}
-          onPress={onLook}
+          label="See what changes"
+          onPress={() => router.push('/draft')}
         />
       )}
     </View>

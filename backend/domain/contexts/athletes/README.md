@@ -82,19 +82,23 @@ Setup asks for them, pre-filled from what the Athlete trained lately, and the ap
 - **At least one of running and cycling**, since strength is planned around the runs and rides; a choice without either is refused as `no endurance sport`, and one naming a Sport twice as `sport listed twice`.
 - **Set as a whole**, and stored in one order, running, cycling, strength, so the same choice made in any order writes nothing the second time.
 - **Strength and the gym are two things.** Choosing strength says the Athlete wants it; the gym in their Availability says what equipment they have, as the [Training Engine](../../engine/README.md#which-sports) describes.
+- **A Strength Focus goes with them**, lower body or full body, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines it, sent in the same `chooseSports` as `strengthFocus`, and lower body until the Athlete chooses.
+  An app from before it sends none, and then the focus stays as it was, so an older phone choosing its Sports never resets it.
+  The plan's input carries it only when full body, so an input with no choice is stored as every Version before engine 1.22.0 stored it, and the Training Engine builds every strength Workout for it, as [Full-body strength](../../engine/README.md#full-body-strength) describes.
 - **Nothing is refused for a Goal Event.** A Goal Event in a Sport left out brings that Sport back for the plan, which says so, so the order Commands arrive in never matters.
 - **Until the Athlete chooses** there is no row, `chosenSportsOf` answers undefined, the Update carries null, and the Training Engine works their Sports out from their Goal Events and recent Activities, as it did before.
   The app asks an Athlete without a choice once, so this lasts only until their next setup screen.
-- **Stored** in `athletes.chosen_sports`, one row per Athlete; the API may read, add and change its own Athlete's, and no other role reads it but the erasure, which deletes it with the rest.
+- **Stored** in `athletes.chosen_sports`, one row per Athlete, the Strength Focus in its `strength_focus` column; the API may read, add and change its own Athlete's, and no other role reads it but the erasure, which deletes it with the rest.
 
 ## Coach Settings
 
 The Athlete decides how the Coach reaches them and what it does unasked, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines Coach Settings and section 5.3 of the [product brief](../../../../PRODUCT.md) asks.
 The app sends only those the Athlete changed with `setCoachSettings`, and every Update carries them back whole, so a second phone follows.
 
-- **What they hold.** Whether Proposals, questions after an Activity, Check-ins and a daily reminder notify, the reminder's time, quiet hours from one time to another, and two things the Coach may do alone: look at Activities and prepare Proposals.
+- **What they hold.** Whether Proposals, questions after an Activity, Check-ins, Insights and a daily reminder notify, the reminder's time, quiet hours from one time to another, and two things the Coach may do alone: look at Activities and prepare Proposals.
   Times are `HH:MM` on the phone's own clock, since the phone schedules and holds its own Notifications; the table checks their shape, as the contract does.
   The Check-ins switch came later, so its column defaults to on, as every Athlete's Check-ins notified before it existed; it changes only the Notification, never whether a Check-in is asked.
+  The Insights switch came later too, so its column defaults to on; it changes only the Notification, never whether an Insight is noticed or shown.
 - **Defaults.** Until the Athlete changes one there is no row, the Update carries null, and both sides use `DEFAULT_COACH_SETTINGS` from the contracts: everything TrainWise did before, quiet hours from 22:00 to 07:00, and no reminder.
 - **What the backend follows.** `coachSettingsOf` answers them, or the defaults, and `proposalsOffAtOf` when preparing Proposals was turned off; both read the row `FOR SHARE`, so a change waits for what the Coach does under the settings it read.
   With looking at Activities off, [matching](../training/README.md#activity-questions) asks no new question; with preparing Proposals off, new evidence brings no Proposal for [Missed Workouts](../planning/README.md#missed-workouts) or a [Threshold](../planning/README.md#threshold-proposals), while one already offered stays.

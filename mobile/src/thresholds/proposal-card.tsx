@@ -8,6 +8,8 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities, intervalsConnection } from '@/db/schema'
 import { keepTogether } from '@/format/format'
+import { NoticedBand, useRidingInsights } from '@/insights/insights'
+import type { InsightView } from '@/insights/view'
 import { useToday } from '@/format/today'
 import { saveChange } from '@/outbox/send'
 import { useIntervals } from '@/providers/intervals'
@@ -111,7 +113,7 @@ export const useThresholdAnswers = () => {
       if (stepLeft) rememberApproval(db, id, commandId, new Date())
       planApproved()
       AccessibilityInfo.announceForAccessibility(
-        stepLeft ? 'Approved. One step left.' : 'Approved.'
+        stepLeft ? 'Accepted. One step left.' : 'Accepted.'
       )
       // Returned, so the button waits for the Update that sends it.
       return updateNow(db)
@@ -127,12 +129,15 @@ export const useThresholdAnswers = () => {
 /** A Threshold Proposal waiting for the Athlete: the value was and now, why, and Approve, the one next step. */
 export function ThresholdProposalCard({
   proposal,
+  noticed,
   atIntervals,
   onOpen,
   onApprove,
   onDecline,
 }: {
   readonly proposal: ThresholdProposalView
+  /** What TrainWise noticed that this Proposal answers, shown above it. */
+  readonly noticed?: InsightView
   /** Whether the Athlete sets it at Intervals.icu after approving. */
   readonly atIntervals: boolean
   readonly onOpen: () => void
@@ -146,10 +151,11 @@ export function ThresholdProposalCard({
       style={fadeIn(still)}
       className="gap-3 rounded-2xl border border-border bg-accent-soft p-4"
     >
+      {noticed === undefined ? null : <NoticedBand insight={noticed} />}
       <View className="gap-1">
         <Text variant="heading">{proposal.title}</Text>
         <Text variant="caption" tone="foreground">
-          {proposal.forWhom}. Nothing changes until you approve it
+          {proposal.forWhom}. Nothing changes until you accept it
           {atIntervals ? ' and set it at Intervals.icu' : ''}.
         </Text>
       </View>
@@ -186,7 +192,7 @@ export function ThresholdProposalCard({
       />
       <Button
         testID="approve-threshold-proposal"
-        label="Approve"
+        label="Accept"
         onPress={onApprove}
       />
       <Button
@@ -200,7 +206,7 @@ export function ThresholdProposalCard({
 }
 
 const LATER =
-  'TrainWise brings it in at the next sync and redrafts your plan for you to approve.'
+  'TrainWise brings it in at the next sync and redrafts your plan for you to accept.'
 
 function StepNumber({
   n,
@@ -247,12 +253,12 @@ export function OneStepLeft({
         <View accessibilityRole="list" className="gap-3">
           <View
             accessible
-            accessibilityLabel="Step 1, done: Approved in TrainWise"
+            accessibilityLabel="Step 1, done: Accepted in TrainWise"
             className={stacked ? 'gap-1.5' : 'flex-row gap-2.5'}
           >
             <StepNumber n={1} state="done" />
             <Text tone="muted" className="flex-1">
-              Approved in TrainWise
+              Accepted in TrainWise
             </Text>
           </View>
           <View
@@ -307,7 +313,7 @@ export function ThresholdReminderCard({
                 />
               </Animated.View>
               <View className="flex-1 gap-0.5">
-                <Text variant="heading">Approved. One step left.</Text>
+                <Text variant="heading">Accepted. One step left.</Text>
                 <Text variant="caption">{keepTogether(reminder.change)}</Text>
               </View>
             </View>
@@ -332,9 +338,9 @@ function ThresholdAnswered({
 }) {
   const still = useReduceMotion()
   const approved = proposal.answer === 'approved'
-  const title = approved ? 'Approved' : 'Declined'
+  const title = approved ? 'Accepted' : 'Declined'
   const words = approved
-    ? `${proposal.label} ${proposal.now}, approved.`
+    ? `${proposal.label} ${proposal.now}, accepted.`
     : proposal.kept
   return (
     <View
@@ -369,6 +375,7 @@ function ThresholdAnswered({
 export function ThresholdProposals({ from }: { readonly from: string }) {
   const proposals = useThresholdProposalViews()
   const reminders = useThresholdReminders()
+  const riding = useRidingInsights()
   const { approve, decline, oneStepLeft } = useThresholdAnswers()
   // An approval with a reminder shows as the reminder, once.
   const shown = proposals.filter(
@@ -387,6 +394,7 @@ export function ThresholdProposals({ from }: { readonly from: string }) {
           <ThresholdProposalCard
             key={proposal.id}
             proposal={proposal}
+            noticed={riding.get(proposal.id)}
             atIntervals={oneStepLeft}
             onOpen={() =>
               router.push(

@@ -20,6 +20,11 @@ const TEMPLATE_NAMES: Readonly<Record<string, string>> = {
   'bodyweight-strength': 'Bodyweight strength',
   'bodyweight-power': 'Bodyweight power',
   'bodyweight-maintenance': 'Bodyweight strength, shorter',
+  'full-body-endurance': 'Full-body strength',
+  'full-body-maintenance': 'Full-body strength, shorter',
+  'bodyweight-full-body': 'Bodyweight full body',
+  'bodyweight-full-body-power': 'Bodyweight full-body power',
+  'bodyweight-full-body-maintenance': 'Bodyweight full body, shorter',
 }
 
 const SPORT_WORDS: Readonly<Record<string, string>> = {
@@ -84,6 +89,11 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
   'push-up': 'Push-up',
   'single-leg-calf-raise': 'Single-leg calf raise',
   'side-plank': 'Side plank',
+  'dumbbell-bench-press': 'Dumbbell bench press',
+  'dumbbell-row': 'Dumbbell row',
+  'dumbbell-overhead-press': 'Dumbbell overhead press',
+  'inverted-row': 'Inverted row',
+  'pike-push-up': 'Pike push-up',
 }
 
 // No rest, as after the last of a circuit, says nothing.
@@ -145,23 +155,13 @@ export const exerciseRows = (
     rest: restText(each.restSeconds),
   }))
 
-export interface ExerciseLine {
-  /** Stable while the Workout is, even when one exercise comes twice. */
-  readonly key: string
-  /** "Back squat", "3 × 6", "2 reps in reserve", "rest 3 min": what the line shows, part by part. */
-  readonly parts: readonly string[]
-  /** The whole line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
-  readonly text: string
-}
-
-/** A strength Workout's exercises, one a line. */
+/** A strength Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
 export const exerciseLines = (
   exercises: readonly PlannedExercise[]
-): ExerciseLine[] =>
-  exerciseRows(exercises).map(({ key, name, sets, load, rest }) => {
-    const parts = [name, sets, load, rest].filter((part) => part !== null)
-    return { key, parts, text: parts.join(' · ') }
-  })
+): string[] =>
+  exerciseRows(exercises).map(({ name, sets, load, rest }) =>
+    [name, sets, load, rest].filter((part) => part !== null).join(' · ')
+  )
 
 /** How VoiceOver reads a Zone, which the screen shortens to "Z4". */
 export const spokenDetail = (detail: string): string =>

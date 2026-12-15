@@ -109,14 +109,11 @@ function Drafted({ turn }: { readonly turn: TurnRow }) {
     const arriving =
       turn.outcome === null || updatedAt === null || updatedAt < turn.askedAt
     return arriving ? (
-      <LoadingState
-        key={id}
-        label="Bringing in the change for you to approve"
-      />
+      <LoadingState key={id} label="Bringing in the change for you to accept" />
     ) : (
       <Text key={id} variant="caption">
         This change is no longer waiting for you. Your plan shows what you
-        approved.
+        accepted.
       </Text>
     )
   })

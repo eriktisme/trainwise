@@ -471,7 +471,15 @@ export const describeForecast = (
     reasons,
     stale,
   }
-  if (onTheDay === null) return { ...shared, range: undefined }
+  if (onTheDay === null)
+    return {
+      ...shared,
+      range: undefined,
+      // More training data cannot bring a range back to these.
+      outOfReach: forecast.gaps.some(
+        ({ code }) => code === 'beyond-model' || code === 'goal-event-passed'
+      ),
+    }
   const rows = [
     ...(forecast.today === null
       ? []
@@ -522,26 +530,37 @@ export const rowLine = (
   forecast: ForecastState
 ): {
   readonly value: string
-  readonly sure: string | undefined
+  /** Whether `value` is a range, the row's number, rather than words about why there is none. */
+  readonly ranged: boolean
+  readonly sure: Sure | undefined
   readonly spoken: string
 } => {
   if (forecast === undefined)
     return {
       value: 'No forecast yet',
+      ranged: false,
       sure: undefined,
       spoken: 'No forecast yet',
     }
   if (forecast === 'changed')
     return {
       value: 'Being worked out again',
+      ranged: false,
       sure: undefined,
       spoken: 'Forecast being worked out again after your change',
     }
-  const sure = SURE_WORDS[sureOf(forecast.confidence)]
-  if (forecast.onTheDay === null)
-    return { value: 'No range yet', sure, spoken: 'No range yet' }
+  const sure = sureOf(forecast.confidence)
+  if (forecast.onTheDay === null) {
+    // The Forecast screen's own words, so the row never says data could help when nothing can.
+    const beyond = forecast.gaps.find(({ code }) => code === 'beyond-model')
+    const why = beyond === undefined ? undefined : reasonWords(beyond)
+    return why === undefined
+      ? { value: 'No range yet', ranged: false, sure, spoken: 'No range yet' }
+      : { value: why, ranged: false, sure: undefined, spoken: why }
+  }
   return {
     value: formatRange(forecast.onTheDay),
+    ranged: true,
     sure,
     spoken: `On the day, ${spokenRange(forecast.onTheDay)}`,
   }

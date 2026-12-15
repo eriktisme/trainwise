@@ -15,6 +15,14 @@ import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
 import { setAnswer } from '@/activities/question'
 import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
+import {
+  applyArchive,
+  applyDelete,
+  applyPin,
+  applyUnarchive,
+  applyUnpin,
+} from '@/coach/conversations'
+import { applyDismissInsight } from '@/insights/rows'
 import { applyRecordCheckIn } from '@/readiness/check-in'
 import { dayOf } from '@/plan/days'
 import { applyApprove } from '@/plan/rows'
@@ -43,9 +51,18 @@ const setAvailability = (tx: PhoneDatabase, availability: Availability) => {
 
 const CHOSEN_SPORTS_ID = 1
 
-const chooseSports = (tx: PhoneDatabase, { sports }: ChooseSports) => {
+// With no Strength Focus the focus stays as it was, as TrainWise keeps it.
+const chooseSports = (
+  tx: PhoneDatabase,
+  { sports, strengthFocus }: ChooseSports
+) => {
   if (whySportsRefused(sports) !== undefined) return
-  const row = { id: CHOSEN_SPORTS_ID, sports: inSportOrder(sports) }
+  const held = tx.select().from(schema.chosenSports).get()
+  const row = {
+    id: CHOSEN_SPORTS_ID,
+    sports: inSportOrder(sports),
+    strengthFocus: strengthFocus ?? held?.strengthFocus ?? 'lower body',
+  }
   tx.insert(schema.chosenSports)
     .values(row)
     .onConflictDoUpdate({ target: schema.chosenSports.id, set: row })
@@ -170,6 +187,12 @@ export const COMMAND_APPLIES = {
   declineThresholdProposal: applyDeclineThresholdProposal,
   // The phone keeps no Wellness of its own, so Readiness from it arrives with an Update.
   recordWellness: () => undefined,
+  dismissInsight: applyDismissInsight,
+  pinConversation: applyPin,
+  unpinConversation: applyUnpin,
+  archiveConversation: applyArchive,
+  unarchiveConversation: applyUnarchive,
+  deleteConversation: applyDelete,
 } satisfies Applies
 
 /**

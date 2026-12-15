@@ -83,6 +83,23 @@ describe('Threshold Proposals', () => {
     expect(movedOf(steady)).toEqual([])
   })
 
+  it('dismisses an Insight on every phone, leaving its Threshold Proposal waiting', async () => {
+    const [ride] = movedOf(await update(RISING))
+    const dismissed = await sendCommands(environment, clerk, RISING, [
+      command('dismissInsight', { id: ride?.id ?? '' }),
+      command('dismissInsight', { id: ride?.id ?? '' }),
+    ])
+    const after = await update(RISING)
+
+    expect(dismissed.map(({ status }) => status)).toEqual([
+      'accepted',
+      'accepted',
+    ])
+    expect(movedOf(after).map(({ id }) => id)).not.toContain(ride?.id)
+    expect(movedOf(after)).toHaveLength(1)
+    expect(after.thresholdProposals).toHaveLength(2)
+  })
+
   it('keeps the Threshold when answered, and stops offering it and its Insight, raised once', async () => {
     const before = await update(RISING)
     const thresholdsBefore = before.thresholds

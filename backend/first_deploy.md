@@ -15,6 +15,7 @@ You need:
 - A Neon account.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
+- The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
 - Admin access to the GitHub repository, and the GitHub CLI signed in: `gh auth status`.
 - A password manager, for the one value nobody can recover: the state passphrase.
 
@@ -126,6 +127,29 @@ TrainWise sends each Athlete's planned Workouts to their Intervals.icu calendar,
 The scope is asked for on each connection, not set on the Manage App page, as the [OAuth support post](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) describes, so there is nothing to tick.
 To see their Workouts on the watch, an Athlete also switches on "Upload planned workouts" in the Garmin part of their own Intervals.icu settings.
 
+## 5b. Hevy: the OAuth app
+
+Athletes connect Hevy through TrainWise's OAuth app, and the deploy will not start without its ID and secret.
+Making one needs Hevy Pro; the Athletes who connect need none.
+
+1. Sign in at [developers.hevy.com/apps](https://developers.hevy.com/apps) with the Hevy account that will own the app, and create one.
+2. Give it this redirect URI:
+
+   ```text
+   https://api.trainwise.dev/providers/hevy/callback
+   ```
+
+3. Tick the scopes `read-workout` and `modify-routine`: TrainWise reads finished workouts back, and keeps its routines in a TrainWise folder.
+   They are fixed once the app is made, and Athletes see them before they connect.
+4. Set its webhook URL to `https://api.trainwise.dev/providers/hevy/webhook`.
+   Hevy signs each webhook with the client secret, so there is no separate webhook secret.
+   If the API does not answer 200 three times running, Hevy removes the URL and emails the owner; add it again once the API is fixed.
+5. Until Hevy has reviewed the app, only its owner can connect; apply for review on the same page before offering it to other Athletes.
+
+The steps follow Hevy's [authentication guide](https://developers.hevy.com/authentication).
+
+Note them as `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET`.
+
 ## 6. Clerk: the production instance
 
 The API only accepts sign-ins signed by the production Clerk instance, so it needs that instance's address and public key.
@@ -164,20 +188,20 @@ Alchemy keeps a record of what it deployed, and encrypts the secrets in it, such
 Note it as `ALCHEMY_STATE_PASSPHRASE`.
 If it is ever lost, nothing can read the secrets in the record again, and every deploy after that has to make them anew.
 
-## 8. Sentry, optional
+## 8. Sentry
 
-To see the Workers' errors in Sentry, open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes.
+Sentry is how TrainWise tells you something broke in the background, where no one is looking.
+It is the only alert for a message that failed every try and died, as a `MessageDeadLettered` issue that names the message's type and why it died, described in [When a message keeps failing](README.md#when-a-message-keeps-failing).
+It is also the only alert when Intervals.icu stops sending webhooks, as an `IntervalsWebhooksSilent` issue from the nightly catch-up, described in [Noticing silent webhooks](domain/contexts/providers/README.md#noticing-silent-webhooks).
+So a deploy fails without it.
+
+Open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes.
 Note it as `SENTRY_DSN`.
-Without it, the Workers report errors nowhere but their own logs.
-
-Sentry also tells you when Intervals.icu stops sending webhooks, as an `IntervalsWebhooksSilent` issue from the nightly catch-up, described in [Noticing silent webhooks](domain/contexts/providers/README.md#noticing-silent-webhooks).
-A silent webhook throws no error anywhere else, so this issue is the only alert for it.
-The step is optional because a deploy works without Sentry, but then nothing tells you when webhooks stop.
-With it, make sure the issue reaches you by email:
+Then make sure each new issue reaches you by email:
 
 1. In the project's Alerts, keep or create an issue alert that sends an email to you when a new issue is created and when a resolved issue comes back.
 2. In your own account's Notifications, keep email on for Issue Alerts.
-3. Once webhooks arrive again, resolve the issue, so the next silence emails you again rather than adding to an issue already open.
+3. Once you have fixed what an issue reports, such as webhooks arriving again or a dead message sent again, resolve it, so the next time emails you again rather than adding to an issue already open.
 
 ## 8b. Cloudflare: the Coach's gateway token
 
@@ -206,6 +230,7 @@ gh secret set NEON_API_KEY --env production
 gh secret set ALCHEMY_STATE_PASSPHRASE --env production
 gh secret set INTERVALS_CLIENT_SECRET --env production
 gh secret set INTERVALS_WEBHOOK_SECRET --env production
+gh secret set HEVY_CLIENT_SECRET --env production
 gh secret set CLERK_SECRET_KEY --env production
 gh secret set CLERK_WEBHOOK_SIGNING_SECRET --env production
 gh secret set AI_GATEWAY_TOKEN --env production
@@ -214,16 +239,17 @@ gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
 gh variable set CLERK_ISSUER --env production
 gh variable set INTERVALS_CLIENT_ID --env production
+gh variable set HEVY_CLIENT_ID --env production
 gh variable set CLERK_JWT_KEY --env production < /path/to/clerk-jwt.pem
-gh variable set SENTRY_DSN --env production   # only if you did step 8
+gh variable set SENTRY_DSN --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from the prompt or from standard input, so the JWT key comes from its file and keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 8 secrets
-gh variable list --env production   # 4 variables, or 5 with Sentry
+gh secret list --env production     # 9 secrets
+gh variable list --env production   # 6 variables, or 7 after step 12
 ```
 
 Delete `clerk-jwt.pem` and your scratch note.

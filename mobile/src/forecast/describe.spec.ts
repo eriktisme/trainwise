@@ -108,6 +108,41 @@ describe('a Forecast in words', () => {
     expect(some.range?.label).not.toMatch(/\bwill\b/)
   })
 
+  it('never blames thin data for an event TrainWise cannot forecast at all', () => {
+    const noRange = { ...HALF, today: null, onTheDay: null }
+    const ultra = describeForecast(
+      {
+        ...noRange,
+        gaps: [{ code: 'beyond-model', params: { mostMeters: 42_195 } }],
+      },
+      { today: TODAY }
+    )
+    const thin = describeForecast(
+      { ...noRange, gaps: [{ code: 'no-recent-efforts', params: {} }] },
+      { today: TODAY }
+    )
+
+    expect(ultra.range === undefined && ultra.outOfReach).toBe(true)
+    expect(thin.range === undefined && thin.outOfReach).toBe(false)
+  })
+
+  it('says why a row has no range when more training cannot give it one', () => {
+    const noRange = { ...HALF, today: null, onTheDay: null }
+    const ride = rowLine({
+      ...noRange,
+      gaps: [
+        { code: 'beyond-model', params: { sport: 'cycling', mostHours: 6 } },
+      ],
+    })
+    const thin = rowLine({
+      ...noRange,
+      gaps: [{ code: 'no-recent-efforts', params: {} }],
+    })
+
+    expect(ride.value).not.toBe(thin.value)
+    expect(ride.ranged || thin.ranged).toBe(false)
+  })
+
   it("counts a Forecast a day behind as the server's time zone, and two days behind as old", () => {
     expect(
       describeForecast({ ...HALF, day: '2026-12-09' }, { today: TODAY }).stale

@@ -140,10 +140,26 @@ A test environment always uses the fake one, whatever `backend/.env` says, becau
 
 ## Hevy
 
-Athletes connect Hevy by pasting an API key, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, so TrainWise registers nothing with Hevy.
-Both Workers get Hevy's address as `HEVY_URL`, `https://api.hevyapp.com` deployed, and seal and open the key with the same `PROVIDER_TOKEN_KEY`.
-Locally and in tests `HEVY_URL` points at the fake Hevy, which the same `intervals` Worker serves, and which knows the key `fake-hevy-key`.
-To use the real Hevy locally, add `HEVY=real` to `backend/.env` and restart the backend; Hevy's API may need the account to have Hevy Pro.
+Athletes connect Hevy through OAuth, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes.
+TrainWise is registered with Hevy as an OAuth app, at `https://developers.hevy.com/apps`, by an owner with Hevy Pro; Athletes who connect need no Pro.
+Its scopes are `read-workout` and `modify-routine`, fixed when the app is made, and Hevy reviews it before anyone but its owner can connect.
+Its redirect URI is the API's return address, and its webhook URL where Hevy says a workout was saved:
+
+```text
+https://api.trainwise.dev/providers/hevy/callback
+https://api.trainwise.dev/providers/hevy/webhook
+```
+
+Both Workers need two values, since the jobs Worker renews each Athlete's access token, which lasts an hour, and the API checks each webhook's signature with the secret:
+
+```bash
+HEVY_CLIENT_ID=...       # the app's page at developers.hevy.com
+HEVY_CLIENT_SECRET=...   # the same page; a secret, never committed
+```
+
+They also get Hevy's addresses: `HEVY_URL`, its API, `https://api.hevyapp.com` deployed, and `HEVY_AUTH_URL`, its OAuth pages and token endpoint, `https://hevy.com`.
+Locally and in tests both point at the fake Hevy, which the same `intervals` Worker serves, with `HEVY_AUTH_URL` under its `/hevy` path, and with its own client, `FAKE_HEVY_CLIENT` in `tests/fake-intervals/hevy.ts`, even when `backend/.env` holds the deploy's.
+To use the real Hevy locally, add `HEVY=real`, `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET` to `backend/.env` and restart the backend; Hevy accepts `http://localhost` redirect URIs for development, but sends webhooks only to a public address.
 
 ## The Coach
 
@@ -320,6 +336,9 @@ A database error's message holds the SQL and its parameters, such as a Clerk use
 Before an error report leaves for Sentry, `scrubEvent` in `domain/platform/sentry.ts` keeps only a list of fields: each error's class and code, as a log line names it, its stack frames without local variables, the request's method and route pattern, such as `/v1/athletes/:id`, and, of each breadcrumb, only its category, level and time.
 User, tags, extra data, the log entry, the fingerprint, request headers, the body and the real path are all dropped, since Sentry's console integration turns every log line into a breadcrumb.
 
+An adapter that cannot read a Provider's answer throws `UnknownShape`, whose code names the answer, such as `intervals.activity`, and whose fields name where it broke, from zod's issues.
+`errorIdentity` writes them as `UnknownShape intervals.activity at icu_average_watts, icu_intervals.*.average_watts`: the paths of the fields, with an item's index as `*`, and at most five of them, never a value from the answer.
+
 ## Background work
 
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
@@ -358,6 +377,9 @@ A message a handler records, such as the `season plan inputs changed` a Sync of 
 Two relays at once, such as two requests close together, never send the same message twice, since each locks the rows it takes with `FOR UPDATE SKIP LOCKED` and the other skips them.
 
 A run every minute instead would bound the wait without the binding, but it would keep Neon's compute awake around the clock, where it otherwise sleeps after 5 idle minutes; that is reasoning from Neon's documented scale-to-zero, not a measurement.
+The hour's first relay therefore usually wakes the compute, and Hyperdrive gives up on reaching it after 15 seconds, which a slow wake sometimes passes, failing with `Failed query: begin`.
+So the hourly relay tries once more, after an `hourly relay failed, trying again` log line and a warning in Sentry, and only a second failure fails the run; that the second try finds the compute awake is reasoning from production's timings, where the slowest wake that worked took 13 seconds, not a measurement.
+Even then, the sweep of stalled Imports and the 04:00 asks still run, each on its own connection, and the run fails only after them, so a relay that failed never costs an Athlete their morning matching.
 
 ### Handling each message once
 
@@ -375,7 +397,9 @@ A handler throws `RetryLater` for a failure that passes, such as Intervals.icu r
 The queue retries it up to 20 times, each after a wait that is never zero: as long as the Provider's `Retry-After` asks, or else a backoff that doubles from a minute up to an hour, so the tries span about a day.
 It is logged as `message delayed`, and only once the queue gives up does it move to the `dead-letters` queue.
 Any other failure, such as a bug or a message type no handler knows, is retried a second later, and after 4 tries the jobs Worker sets it aside as dead itself.
-Either way, the jobs Worker, which consumes the `dead-letters` queue too, sets the message's `dead_at` in Postgres and reports a `MessageDeadLettered` error to Sentry, named by the message's type and never by its IDs, through the same scrubbing as the API's errors.
+Either way, the jobs Worker, which consumes the `dead-letters` queue too, sets the message's `dead_at` in Postgres, logs `message dead`, and reports a `MessageDeadLettered` error to Sentry, named by the message's type and never by its IDs, through the same scrubbing as the API's errors.
+When the jobs Worker set it aside itself, the log line's reason and the report name its last failure as the cause, such as `MessageDeadLettered sync-activity < UnknownShape intervals.activity at icu_average_watts`, with a hyphen for each space in the type, so a dead message says why it died.
+That report is the alert: a deploy fails without `SENTRY_DSN`, and Sentry emails a new issue, as step 8 of [`first_deploy.md`](first_deploy.md) sets up.
 A dead message stays in `outbox.messages` until someone has looked at it; clearing its `relayed_at` and `dead_at` sends it again.
 
 Every queue hands a batch over at once, with `max_batch_timeout` at 0; every retry names its own delay, and `retry_delay`, 60 seconds, covers any that does not.
@@ -506,7 +530,7 @@ For data a deploy has damaged, Neon's point-in-time restore is the last resort.
 The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to and which holds everything the deploy needs.
 The repository's plan does not allow required reviewers on a private repository, so starting the workflow is the approval; only people with write access can start it.
 
-[`first_deploy.md`](first_deploy.md) walks through filling it in, step by step: the Cloudflare token and its permissions, the Neon API key, the Intervals.icu app, the production Clerk instance, the state passphrase and Sentry.
+[`first_deploy.md`](first_deploy.md) walks through filling it in, step by step: the Cloudflare token and its permissions, the Neon API key, the Intervals.icu and Hevy apps, the production Clerk instance, the state passphrase and Sentry.
 Values that are secret, such as the tokens and the passphrase, are Environment secrets; the rest, such as the Clerk issuer and its public key, are Environment variables.
 They reach only the deploy step, never the install before it, so no dependency's install script can read them.
 

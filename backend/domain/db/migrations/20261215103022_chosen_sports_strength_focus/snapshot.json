@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b981a723-57a7-45fc-8aa9-e52f95745ada",
+  "prevIds": [
+    "7de6d6fb-5602-479c-b572-79e27e2183f5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "chosen_sports",
+        "strength_focus"
+      ],
+      "writes": [
+        "s|col|athletes.chosen_sports.strength_focus",
+        "n|col|athletes.chosen_sports.strength_focus",
+        "e|col|athletes.chosen_sports.strength_focus"
+      ],
+      "reads": [
+        "n|tbl|athletes.chosen_sports",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "chosen_sports"
+      ],
+      "writes": [
+        "s|ck|athletes.chosen_sports.chosen_sports_strength_focus",
+        "n|ck|athletes.chosen_sports.chosen_sports_strength_focus",
+        "e|ck|athletes.chosen_sports.chosen_sports_strength_focus",
+        "n|con|athletes.chosen_sports.chosen_sports_strength_focus"
+      ],
+      "reads": [
+        "n|tbl|athletes.chosen_sports",
+        "n|sch|athletes",
+        "n|col|athletes.chosen_sports.strength_focus"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "chosen_sports",
+        "name": "strength_focus",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'lower body'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "chosen_sports",
+        "name": "chosen_sports_strength_focus",
+        "value": "\"strength_focus\" in ('lower body', 'full body')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

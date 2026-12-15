@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppleHealth } from '@/apple-health/apple-health'
 import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
-import { connectionLabel } from '@/providers/remembered'
+import { connectionsValue } from '@/providers/connections'
 import { Stacking } from '@/ui/stacking'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -15,8 +15,8 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 
 /**
  * The account menu, a sheet over Home that the avatar opens: the Athlete's
- * profile, what and when they train, their time off, the Coach, their Intervals.icu
- * and Hevy connections, Apple Health on an iPhone, signing out, and deleting the account.
+ * profile, what and when they train, their time off, the Coach, their Connections,
+ * signing out, and deleting the account.
  */
 export default function AccountSheet() {
   const { signOut } = useAuth()
@@ -77,41 +77,16 @@ export default function AccountSheet() {
           onPress={() => router.replace('/coach-settings')}
         />
         <ListRow
-          testID="open-intervals"
-          title="Intervals.icu"
-          value={
-            state.status === 'connected' || state.status === 'lost'
-              ? connectionLabel(state.status, undefined)
-              : undefined
+          testID="open-connections"
+          title="Connections"
+          detail={
+            health.status === 'unavailable'
+              ? 'Intervals.icu and Hevy'
+              : 'Intervals.icu, Hevy and Apple Health'
           }
-          onPress={() => router.replace('/intervals')}
+          value={connectionsValue(state, hevy, health)}
+          onPress={() => router.replace('/connections')}
         />
-        <ListRow
-          testID="open-hevy"
-          title="Hevy"
-          detail="Strength sessions"
-          value={
-            hevy.status === 'connected' || hevy.status === 'lost'
-              ? connectionLabel(hevy.status, undefined)
-              : undefined
-          }
-          onPress={() => router.replace('/hevy')}
-        />
-        {health.status === 'unavailable' ? null : (
-          <ListRow
-            testID="open-apple-health"
-            title="Apple Health"
-            detail="Sleep, resting heart rate and HRV"
-            value={
-              health.status === 'on'
-                ? 'On'
-                : health.status === 'off'
-                  ? 'Off'
-                  : undefined
-            }
-            onPress={() => router.replace('/apple-health')}
-          />
-        )}
         <ListRow
           testID="sign-out"
           title="Sign out"

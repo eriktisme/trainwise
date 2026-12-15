@@ -1,4 +1,4 @@
-# The avatar on Home opens the account menu; Your profile shows the Thresholds and Zones from Intervals.icu, and Sign out signs out.
+# The avatar on Home opens the account menu; Connections lists each Provider and leads back to itself, Your profile shows the Thresholds and Zones from Intervals.icu, and Sign out signs out.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
@@ -15,13 +15,44 @@ appId: dev.trainwise.app
 - assertVisible:
     id: open-time-off
 - assertVisible:
-    id: open-intervals
-# Only on a phone with Apple Health, as every iPhone simulator is.
-- assertVisible:
-    id: open-apple-health
+    id: open-connections
 - assertVisible:
     id: sign-out
 - takeScreenshot: account-menu-${THEME || 'default'}
+- tapOn:
+    id: open-connections
+- extendedWaitUntil:
+    visible:
+      id: connections
+    timeout: 15000
+- assertVisible:
+    id: open-hevy
+# Only on a phone with Apple Health, as every iPhone simulator is.
+- assertVisible:
+    id: open-apple-health
+- takeScreenshot: connections-${THEME || 'default'}
+- tapOn:
+    id: open-intervals
+- extendedWaitUntil:
+    visible:
+      id: intervals
+    timeout: 15000
+- tapOn: Back to Connections
+- extendedWaitUntil:
+    visible:
+      id: connections
+    timeout: 15000
+- tapOn: Back to Home
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+    timeout: 15000
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: account-menu
+    timeout: 15000
 - tapOn:
     id: open-profile
 - extendedWaitUntil:
@@ -56,7 +87,8 @@ appId: dev.trainwise.app
     id: account
 - tapOn:
     id: sign-out
+# Signing out waits on Clerk, which can take as long as signing in, so it gets the same 30 seconds as sign-in.yaml.
 - extendedWaitUntil:
     visible:
       id: sign-in
-    timeout: 15000
+    timeout: 30000

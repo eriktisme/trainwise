@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
@@ -18,6 +18,7 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
+import { approveDraft } from '@/plan/approve'
 import { DraftCard } from '@/plan/draft-card'
 import { approving } from '@/plan/kept-days'
 import { Proposals } from '@/plan/proposal-card'
@@ -46,18 +47,12 @@ import { canSend, watchRows, watchSummary } from '@/plan/watch'
 import { useIntervals } from '@/providers/intervals'
 import { WeekView } from '@/plan/week-view'
 import { weekReasonLines } from '@/plan/workout-reasons'
-import {
-  canChange,
-  readWorkoutOptions,
-  WORKOUT_OPTION_TABLES,
-} from '@/plan/workout-options'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
-import { planApproved } from '@/ui/haptics'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -99,15 +94,21 @@ const statusOf = (
   sent: readonly string[],
   today: string
 ): string => {
-  if (!shown.approved) return `Draft · waiting for your approval`
+  if (!shown.approved) return `Draft · waiting for you to accept it`
   if (shown.approvedAt === null)
     return sent.includes(shown.id)
-      ? 'Approved and sent'
-      : 'Approved on this phone, not sent yet'
-  return `Approved ${formatDayOfYear(shown.approvedAt, dateOf(today))}`
+      ? 'Accepted and sent'
+      : 'Accepted on this phone, not sent yet'
+  return `Accepted ${formatDayOfYear(shown.approvedAt, dateOf(today))}`
 }
 
 export default function Plan() {
+  // A Phase's screen opens a Week here; `at` starts the screen afresh each time, so a second tap opens it again.
+  const { week, at } = useLocalSearchParams<{ week?: string; at?: string }>()
+  return <PlanScreen key={`${week ?? ''}-${at ?? ''}`} week={week} />
+}
+
+function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
   const db = useDatabase()
   const today = useToday()
   const plans = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
@@ -118,24 +119,28 @@ export default function Plan() {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
-  // As approving makes it, so the card and Look at the draft show only what approving changes.
+  // As approving makes it, so the card shows only what approving changes.
   const draft =
     plans.draft && approving(plans.draft, current, today, doneOf(trained))
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
-  const options = useLiveQuery(readWorkoutOptions, WORKOUT_OPTION_TABLES)
   const { state: intervals } = useIntervals()
   const availability = useAvailability()
-  const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
-  const [looking, look] = useActionState(choose<boolean>, false)
+  const [view, chooseView] = useActionState(
+    choose<PlanView>,
+    asked === undefined ? 'Season' : 'Week'
+  )
   // The Monday of the Week shown, or null for the Week today is in.
-  const [monday, showWeek] = useActionState(choose<string | null>, null)
+  const [monday, showWeek] = useActionState(
+    choose<string | null>,
+    asked ?? null
+  )
   const [, refresh, refreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)
 
-  const shown =
-    current === undefined || (looking && draft !== undefined) ? draft : current
+  // Before a first approval the Draft is the plan to look through; after, the review shows a Draft.
+  const shown = current ?? draft
   const facts = events.map(({ id, name, priority }) => ({ id, name, priority }))
 
   // Returned, so the button ignores a second tap until the Update is done.
@@ -148,13 +153,7 @@ export default function Plan() {
     return updateNow(db)
   }
 
-  const approve = (id: string) => {
-    saveChange(db, { name: 'approveSeasonPlan', payload: { id } })
-    planApproved()
-    startTransition(() => look(false))
-    // An Update sends first, then brings when TrainWise approved it.
-    return updateNow(db)
-  }
+  const approve = (id: string) => approveDraft(db, id)
 
   return (
     <Screen
@@ -211,8 +210,6 @@ export default function Plan() {
             <DraftCard
               current={current}
               draft={draft}
-              looking={shown === draft && current !== undefined}
-              onLook={() => startTransition(() => look(!looking))}
               onApprove={() => approve(draft.id)}
               today={today}
               tradeOffs={tradeOffLines(draft.tradeOffs, {
@@ -252,12 +249,6 @@ export default function Plan() {
               }
               availability={availability}
               today={today}
-              // Only the approved plan changes by hand.
-              withOptions={
-                shown === current
-                  ? new Set(options.map(({ workoutId }) => workoutId))
-                  : new Set()
-              }
             />
           )}
         </>
@@ -276,7 +267,6 @@ function Week({
   watch,
   availability,
   today,
-  withOptions,
 }: {
   readonly plan: PlanRow
   readonly monday: string | null
@@ -291,8 +281,6 @@ function Week({
   readonly watch: string | undefined
   readonly availability: ReturnType<typeof useAvailability>
   readonly today: string
-  /** The Workouts the last Update brought options for. */
-  readonly withOptions: ReadonlySet<string>
 }) {
   const weeks = weeksOf(plan.phases, plan.exerciseLists)
   const season = seasonSpanOf(plan)
@@ -313,21 +301,6 @@ function Week({
     <WeekView
       versionId={plan.id}
       notes={weekReasonLines(week, plan.reasons ?? [])}
-      changeable={
-        new Set(
-          week.workouts.flatMap((w) =>
-            w.id !== undefined &&
-            canChange(w, {
-              withOptions,
-              today,
-              done,
-              week: week.workouts,
-            })
-              ? [w.id]
-              : []
-          )
-        )
-      }
       week={week}
       isFirst={at === 0}
       isLast={at === weeks.length - 1}
@@ -432,7 +405,7 @@ function NoPlan({
         title="No plan yet"
         message={
           hasAvailability
-            ? 'TrainWise drafts your season from your goal events and when you can train. You approve it before anything changes.'
+            ? 'TrainWise drafts your season from your goal events and when you can train. You accept it before anything changes.'
             : 'TrainWise drafts your season from your goal events and when you can train. Start by saying when you can train.'
         }
         action={

@@ -38,7 +38,9 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
             and(
               eq(turns.athleteId, athleteId),
               eq(turns.conversationId, conversationId),
-              isNotNull(turns.outcome)
+              isNotNull(turns.outcome),
+              // A message asked after its Conversation was deleted starts afresh.
+              isNull(turns.erasedAt)
             )
           )
           // As they settled, so a turn answered late joins the end and never rewrites what earlier ones were sent; only a turn old code settled during the deploy that added the numbering has none, and it comes first.

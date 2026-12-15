@@ -30,6 +30,7 @@ export const CoachTool = z.enum([
   'waiting_proposals',
   'workout_options',
   'propose_workout_option',
+  'propose_exercise_change',
   'explore_scenario',
   'propose_scenario',
   'report_pain',

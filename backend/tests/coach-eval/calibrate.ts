@@ -57,6 +57,7 @@ const settled = await pooled(calibrated, concurrency, async (labelled) => {
   const { checks, costMicros } = await judgeAnswer(judge, {
     ...labelled,
     grounded: groundedNumbers(labelled.answer, givenOf(labelled)),
+    given: givenOf(labelled),
   })
   const failed = checks.filter(({ passed }) => !passed)
   const agrees = labelled.good

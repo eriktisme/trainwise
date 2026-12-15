@@ -62,16 +62,20 @@ const TOOL_WORDS: Readonly<
     done: 'Checked ways to change the workout',
   },
   propose_workout_option: {
-    now: 'Drafting a change for you to approve',
-    done: 'Drafted a change for you to approve',
+    now: 'Drafting a change for you to accept',
+    done: 'Drafted a change for you to accept',
+  },
+  propose_exercise_change: {
+    now: 'Drafting new exercises for you to accept',
+    done: 'Drafted new exercises for you to accept',
   },
   explore_scenario: {
     now: 'Trying the what-if on a copy of your plan',
     done: 'Tried the what-if on a copy of your plan',
   },
   propose_scenario: {
-    now: 'Drafting a change for you to approve',
-    done: 'Drafted a change for you to approve',
+    now: 'Drafting a change for you to accept',
+    done: 'Drafted a change for you to accept',
   },
   report_pain: {
     now: 'Drafting a pain report',
@@ -144,12 +148,33 @@ export interface ConversationSummary {
   /** When its last message was sent. */
   readonly lastAskedAt: Date
   readonly messages: number
+  readonly pinned: boolean
 }
 
-/** Each Conversation, newest first, named by its first message. */
+/** What the Athlete did to a Conversation, as the phone keeps it. */
+export interface ConversationState {
+  readonly id: string
+  readonly pinnedAt: Date | null
+  readonly archivedAt: Date | null
+}
+
+export interface ConversationLists {
+  /** Pinned ones first, the last pinned on top, then the rest, newest first. */
+  readonly earlier: readonly ConversationSummary[]
+  /** Newest first. */
+  readonly archived: readonly ConversationSummary[]
+}
+
+/**
+ * Each Conversation, named by its first message, in the Coach tab's lists:
+ * an archived one stays archived only while no message is newer than when
+ * it was archived, so asking again brings it back.
+ */
 export const conversationsOf = (
-  turns: readonly Pick<TurnRow, 'conversationId' | 'question' | 'askedAt'>[]
-): ConversationSummary[] => {
+  turns: readonly Pick<TurnRow, 'conversationId' | 'question' | 'askedAt'>[],
+  states: readonly ConversationState[] = []
+): ConversationLists => {
+  const stateOf = new Map(states.map((state) => [state.id, state]))
   const byId = new Map<string, ConversationSummary>()
   // Hermes has no toSorted, so copies are sorted in place.
   const oldestFirst = [...turns]
@@ -161,9 +186,30 @@ export const conversationsOf = (
       title: seen?.title ?? turn.question,
       lastAskedAt: turn.askedAt,
       messages: (seen?.messages ?? 0) + 1,
+      pinned: stateOf.get(turn.conversationId)?.pinnedAt != null,
     })
   }
   const newestFirst = [...byId.values()]
   newestFirst.sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
-  return newestFirst
+  const isArchived = ({ conversationId, lastAskedAt }: ConversationSummary) => {
+    const archivedAt = stateOf.get(conversationId)?.archivedAt
+    return archivedAt != null && lastAskedAt <= archivedAt
+  }
+  const pinnedAt = (summary: ConversationSummary) =>
+    stateOf.get(summary.conversationId)?.pinnedAt?.getTime() ?? 0
+  const pinned = newestFirst.filter(
+    (summary) => summary.pinned && !isArchived(summary)
+  )
+  pinned.sort((a, b) => pinnedAt(b) - pinnedAt(a))
+  return {
+    earlier: [
+      ...pinned,
+      ...newestFirst.filter(
+        (summary) => !summary.pinned && !isArchived(summary)
+      ),
+    ],
+    archived: newestFirst
+      .filter(isArchived)
+      .map((summary) => ({ ...summary, pinned: false })),
+  }
 }

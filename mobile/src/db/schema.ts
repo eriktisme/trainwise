@@ -2,41 +2,43 @@ import type {
   ActivityMatch,
   ActivityQuestion,
   CheckIn,
-  CoachOutcome,
   ChosenSport,
+  CoachOutcome,
   ForecastReason,
   ForecastWeek,
   FuellingStep,
-  HeartRatePace,
   GoalEventSport,
+  HeartRatePace,
+  Insight,
   InterruptionType,
   Pacing,
   PainArea,
   PainSeverity,
   PhoneMeasure,
-  RaceWeek,
-  ResultRange,
   PlannedExercise,
   PlannedPhase,
   PlannedReason,
   PlannedStep,
   PlannedTradeOff,
   PreferredDay,
-  ReadinessPart,
-  WellnessDay,
-  WorkoutChange,
-  WorkoutOption,
   Priority,
+  RaceWeek,
+  ReadinessPart,
+  ReportPain,
   Restriction,
+  ResultRange,
   Sport,
   StepTargets,
+  StrengthFocus,
   Target,
   ThresholdEvidence,
   ThresholdSport,
   Weekday,
+  WellnessDay,
+  WorkoutChange,
+  WorkoutOption,
   Zone,
   ZoneChange,
-  ReportPain,
 } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 
@@ -293,6 +295,11 @@ export const confirmedAvailability = sqliteTable(
 const chosenSportsColumns = () => ({
   id: integer('id').primaryKey(),
   sports: text('sports', { mode: 'json' }).$type<ChosenSport[]>().notNull(),
+  // Lower body for a row from before the Strength Focus, as TrainWise holds it.
+  strengthFocus: text('strength_focus')
+    .$type<StrengthFocus>()
+    .notNull()
+    .default('lower body'),
 })
 
 /** The Sports the Athlete chose to train, in a single row, with their unsent change on top. */
@@ -314,6 +321,9 @@ const coachSettingsColumns = () => ({
   notifyProposals: integer('notify_proposals', { mode: 'boolean' }).notNull(),
   notifyQuestions: integer('notify_questions', { mode: 'boolean' }).notNull(),
   notifyCheckIns: integer('notify_check_ins', { mode: 'boolean' })
+    .notNull()
+    .default(true),
+  notifyInsights: integer('notify_insights', { mode: 'boolean' })
     .notNull()
     .default(true),
   dailyReminder: integer('daily_reminder', { mode: 'boolean' }).notNull(),
@@ -689,14 +699,44 @@ export const forecasts = sqliteTable('forecasts', {
   history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
 })
 
-/** Settings a development build may change, one row; a release build never reads it. */
-export const devSettings = sqliteTable('dev_settings', {
-  id: integer('id').primaryKey(),
-  /** Shows the Coach tab before its Stage turns it on. */
-  coachTab: integer('coach_tab', { mode: 'boolean' }).notNull(),
-  /** Shows Readiness on Home before its Stage turns it on. */
-  readiness: integer('readiness', { mode: 'boolean' }).notNull().default(false),
+const conversationColumns = () => ({
+  /** The ID the phone made with the Conversation's first message. */
+  id: text('id').primaryKey(),
+  pinnedAt: integer('pinned_at', { mode: 'timestamp_ms' }),
+  /** Archived while no message is newer, so asking again brings it back. */
+  archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+  /** Its messages up to then are erased, here and on every other phone. */
+  deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 })
+
+/** What the Athlete did to each Conversation they pinned, archived or deleted, with the changes not yet sent applied. */
+export const conversations = sqliteTable('conversations', conversationColumns())
+
+/** The pinned, archived and deleted Conversations as TrainWise last sent them, which `conversations` is rebuilt from. */
+export const confirmedConversations = sqliteTable(
+  'confirmed_conversations',
+  conversationColumns()
+)
+
+const insightColumns = () => ({
+  id: text('id').primaryKey(),
+  /** Such as `fatigue-rising`, or a newer word this build has no words for and leaves out. */
+  kind: text('kind').notNull(),
+  reason: text('reason', { mode: 'json' }).$type<Insight['reason']>().notNull(),
+  /** The Proposal or Threshold Proposal it points at while that waits, or a kind this build cannot open. */
+  suggests: text('suggests', { mode: 'json' }).$type<Insight['suggests']>(),
+  /** The day it was raised, YYYY-MM-DD. */
+  raisedOn: text('raised_on').notNull(),
+})
+
+/** The open Insights, oldest first, with the ones dismissed on this phone and not yet sent taken out. */
+export const insights = sqliteTable('insights', insightColumns())
+
+/** The Insights as TrainWise last sent them, which `insights` is rebuilt from. */
+export const confirmedInsights = sqliteTable(
+  'confirmed_insights',
+  insightColumns()
+)
 
 /**
  * The Athlete's latest Readiness, one row, replaced whole by each Update's

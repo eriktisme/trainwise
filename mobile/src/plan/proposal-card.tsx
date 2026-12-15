@@ -7,6 +7,8 @@ import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
 import { keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
+import { NoticedBand, useRidingInsights } from '@/insights/insights'
+import type { InsightView } from '@/insights/view'
 import { saveChange } from '@/outbox/send'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
@@ -20,6 +22,7 @@ import { Text } from '@/ui/text'
 
 import {
   type ProposalChange,
+  type ProposalSide,
   type ProposalView,
   proposalView,
 } from './proposal-view'
@@ -54,7 +57,7 @@ export const useProposalAnswers = () => {
     approve: (id: string) => {
       saveChange(db, { name: 'approveProposal', payload: { id } })
       planApproved()
-      AccessibilityInfo.announceForAccessibility(`Approved. ${APPROVED}`)
+      AccessibilityInfo.announceForAccessibility(`Accepted. ${APPROVED}`)
       // Returned, so the button waits for the Update that sends it and brings the plan back.
       return updateNow(db)
     },
@@ -66,12 +69,13 @@ export const useProposalAnswers = () => {
   }
 }
 
+// An exercise change names the exercises, since its title and minutes stay the same.
+const sideLine = (side: ProposalSide) =>
+  `${side.title} · ${side.exerciseNames ?? side.detail}`
 const wasLine = ({ before }: ProposalChange) =>
-  before === undefined
-    ? 'nothing planned'
-    : `${before.title} · ${before.detail}`
+  before === undefined ? 'nothing planned' : sideLine(before)
 const nowLine = ({ after }: ProposalChange) =>
-  after === undefined ? 'removed' : `${after.title} · ${after.detail}`
+  after === undefined ? 'removed' : sideLine(after)
 
 /** "Thursday 10 December. Was Easy run, Run · 40 min · zone 2. Now …", for VoiceOver. */
 export const spokenChange = (change: ProposalChange): string =>
@@ -91,7 +95,7 @@ export function ProposalAnswered({
 }) {
   const still = useReduceMotion()
   const approved = answer === 'approved'
-  const title = approved ? 'Approved' : 'Declined'
+  const title = approved ? 'Accepted' : 'Declined'
   const words = approved ? APPROVED : DECLINED
   return (
     <View
@@ -151,11 +155,14 @@ const ON_CARD = 2
  */
 export function ProposalCard({
   proposal,
+  noticed,
   onOpen,
   onApprove,
   onDecline,
 }: {
   readonly proposal: ProposalView
+  /** What TrainWise noticed that this Proposal answers, shown above it. */
+  readonly noticed?: InsightView
   readonly onOpen: () => void
   readonly onApprove: () => unknown
   readonly onDecline: () => unknown
@@ -171,10 +178,11 @@ export function ProposalCard({
       style={fadeIn(still)}
       className="gap-3 rounded-2xl border border-border bg-accent-soft p-4"
     >
+      {noticed === undefined ? null : <NoticedBand insight={noticed} />}
       <View className="gap-1">
         <Text variant="heading">A change to your plan</Text>
         <Text variant="caption" tone="foreground">
-          {proposal.drafted}. Nothing changes until you approve it.
+          {proposal.drafted}. Nothing changes until you accept it.
         </Text>
       </View>
       {proposal.gist === undefined ? null : <Text>{proposal.gist}</Text>}
@@ -236,11 +244,11 @@ export function ProposalCard({
         onPress={onOpen}
       />
       {proposal.approvable ? (
-        <Button testID="approve-proposal" label="Approve" onPress={onApprove} />
+        <Button testID="approve-proposal" label="Accept" onPress={onApprove} />
       ) : (
         <Text variant="caption" tone="foreground">
           Your plan changed since this was proposed, so it can no longer be
-          approved.
+          accepted.
         </Text>
       )}
       <Button
@@ -256,6 +264,7 @@ export function ProposalCard({
 /** The Proposals on the phone as cards, for Home and the Plan tab; `from` names the screen for the link back. */
 export function Proposals({ from }: { readonly from: string }) {
   const proposals = useProposalViews()
+  const riding = useRidingInsights()
   const { approve, decline } = useProposalAnswers()
   if (proposals.length === 0) return null
   return (
@@ -264,6 +273,7 @@ export function Proposals({ from }: { readonly from: string }) {
         <ProposalCard
           key={proposal.id}
           proposal={proposal}
+          noticed={riding.get(proposal.id)}
           onOpen={() => router.push(`/proposal/${proposal.id}?from=${from}`)}
           onApprove={() => approve(proposal.id)}
           onDecline={() => decline(proposal.id)}

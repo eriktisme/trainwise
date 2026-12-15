@@ -1,5 +1,3 @@
-import { View } from 'react-native'
-
 import { useAppleHealth } from '@/apple-health/apple-health'
 import { conditionOf } from '@/condition/condition'
 import { readTraining, TRAINING_TABLES } from '@/condition/training'
@@ -18,7 +16,7 @@ import {
   WELLNESS_TABLES,
 } from '@/readiness/rows'
 import { updateNow } from '@/update/background'
-import { LastUpdatedLine } from '@/update/last-updated-line'
+import { UpdateProblemLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -66,9 +64,8 @@ export default function ReadinessScreen() {
   }
   return (
     <Screen title="Readiness" back="Home">
-      <View className="gap-1">
-        <LastUpdatedLine />
-      </View>
+      {/* The detail opens with when Readiness was worked out, as Home's card says it, so a plain "Updated at" would be a second time; offline or saving still shows. */}
+      <UpdateProblemLine />
       <ReadinessDetail
         readiness={readiness}
         wellness={wellness}

@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 
 import { ChartSection } from '@/charts/chart-section'
@@ -8,7 +8,9 @@ import { ForecastHistoryChart } from '@/charts/forecast-history-chart'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ForecastRange } from '@/ui/forecast-range'
-import { Text } from '@/ui/text'
+import { markSize } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
+import { firstLineHeight, Text } from '@/ui/text'
 
 import {
   type describeForecast,
@@ -23,10 +25,15 @@ import type { ForecastRow } from './rows'
 
 type Described = ReturnType<typeof describeForecast>
 
-const BARS = ['h-1.5', 'h-2.5', 'h-3.5'] as const
+// Each bar's height in points at the default text size, as `h-1.5`, `h-2.5` and `h-3.5` drew them; each is 4 wide with 2 between.
+const BARS = [6, 10, 14] as const
 const FILLED: Record<Sure, number> = { low: 1, medium: 2, high: 3 }
 
-/** How sure TrainWise is, as a word with three rising bars, as many filled as it is sure; never colour alone. */
+/**
+ * How sure TrainWise is, as a word with three rising bars, as many filled as
+ * it is sure; never colour alone. The bars grow with the word, as `Icon` does,
+ * so they never sit as specks beside large text.
+ */
 export function SureChip({
   sure,
   words = SURE_WORDS[sure],
@@ -35,6 +42,8 @@ export function SureChip({
   /** In place of the word for `sure`, such as how sure on two plans. */
   readonly words?: string
 }) {
+  const { fontScale } = useWindowDimensions()
+  const scale = markSize(1, fontScale)
   return (
     <View
       testID="forecast-sure"
@@ -43,12 +52,14 @@ export function SureChip({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="flex-row items-end gap-0.5"
+        style={{ gap: 2 * scale }}
+        className="flex-row items-end"
       >
         {BARS.map((height, index) => (
           <View
             key={height}
-            className={`w-1 rounded-sm ${height} ${index < FILLED[sure] ? 'bg-foreground' : 'bg-border'}`}
+            style={{ width: 4 * scale, height: height * scale }}
+            className={`rounded-sm ${index < FILLED[sure] ? 'bg-foreground' : 'bg-border'}`}
           />
         ))}
       </View>
@@ -57,17 +68,24 @@ export function SureChip({
   )
 }
 
-/** A filled circle with a tick, a half-filled one and an empty one, so the outlook never rests on colour. */
+// A filled circle with a tick, a half-filled one and an empty one, so the outlook never rests on colour.
+// It grows with the text, as `Icon` does, and centres on the first line of the Target beside it.
 export function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
   const colors = useChartColors()
+  const { fontScale } = useWindowDimensions()
   const ink = outlook === 'unlikely' ? colors.muted : colors.foreground
+  const side = markSize(18, fontScale)
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className="size-4.5"
+      style={{
+        width: side,
+        height: Math.max(side, firstLineHeight('body', fontScale)),
+      }}
+      className="justify-center"
     >
-      <Svg width="100%" height="100%" viewBox="0 0 18 18">
+      <Svg width={side} height={side} viewBox="0 0 18 18">
         {outlook === 'likely' ? (
           <>
             <Circle cx={9} cy={9} r={7.5} fill={ink} />
@@ -118,11 +136,14 @@ export function ForecastSummary({
           className="gap-1 rounded-2xl bg-surface p-4"
         >
           <Text variant="heading" accessibilityRole="none">
-            Not enough to forecast from yet
+            {described.outOfReach
+              ? 'TrainWise cannot forecast this event'
+              : 'Not enough to forecast from yet'}
           </Text>
           <Text tone="muted">
-            TrainWise shows no range rather than a guess. What would help most
-            is below.
+            {described.outOfReach
+              ? 'TrainWise shows no range rather than a guess. Why is below.'
+              : 'TrainWise shows no range rather than a guess. What would help most is below.'}
           </Text>
         </View>
       </View>
@@ -174,18 +195,28 @@ export function ForecastTargets({
       <Text variant="heading">Your targets</Text>
       <View>
         {targets.map((target) => (
-          <View
-            key={target.name}
-            accessible
-            accessibilityLabel={`${target.spoken}: ${target.words.toLowerCase()}`}
-            className="min-h-11 flex-row items-center gap-3 border-b border-border py-2.5"
-          >
-            <OutlookIcon outlook={target.outlook} />
-            <Text className="flex-1 font-medium tabular-nums">
-              {target.name}
-            </Text>
-            <Text className="font-semibold">{target.words}</Text>
-          </View>
+          // At the accessibility text sizes the outlook moves under the Target, or it squeezes the Target until a word or time breaks.
+          <Stacking key={target.name}>
+            {(stacked) => (
+              <View
+                accessible
+                accessibilityLabel={`${target.spoken}: ${target.words.toLowerCase()}`}
+                className={`min-h-11 flex-row gap-3 border-b border-border py-2.5 ${stacked ? 'items-start' : 'items-center'}`}
+              >
+                <OutlookIcon outlook={target.outlook} />
+                <View
+                  className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
+                >
+                  <Text
+                    className={`font-medium tabular-nums ${stacked ? '' : 'flex-1'}`}
+                  >
+                    {target.name}
+                  </Text>
+                  <Text className="font-semibold">{target.words}</Text>
+                </View>
+              </View>
+            )}
+          </Stacking>
         ))}
       </View>
     </View>
@@ -294,7 +325,11 @@ export function RaceForecastCard({
             Your forecast is being worked out again after your change.
           </Text>
         ) : range === undefined ? (
-          <Text tone="muted">Not enough to forecast from yet.</Text>
+          <Text tone="muted">
+            {forecast.range === undefined && forecast.outOfReach
+              ? 'TrainWise cannot forecast this event.'
+              : 'Not enough to forecast from yet.'}
+          </Text>
         ) : (
           <View
             accessible

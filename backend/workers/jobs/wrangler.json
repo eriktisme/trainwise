@@ -67,6 +67,9 @@
     "DEAD_LETTER_QUEUE": "trainwise-dead-letters",
     "INTERVALS_URL": "",
     "HEVY_URL": "",
+    "HEVY_AUTH_URL": "",
+    "HEVY_CLIENT_ID": "",
+    "HEVY_CLIENT_SECRET": "",
     "PROVIDER_TOKEN_KEY": "",
     "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2",
     "RETRY_DELAY_CAP_SECONDS": "2"

@@ -1,4 +1,4 @@
-import { type ReactNode, startTransition, useActionState, useRef } from 'react'
+import { type ReactNode, startTransition, useActionState } from 'react'
 import { Alert, View } from 'react-native'
 
 import { formatDate } from '@/format/format'
@@ -7,6 +7,8 @@ import {
   type HevyState,
   useHevy,
 } from '@/providers/hevy'
+import { useProviderBackLink } from '@/providers/back-link'
+import { HEVY_ACCESS, HEVY_WHY_NOT } from '@/providers/hevy-settings'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
@@ -14,27 +16,21 @@ import { useSavedConfirmation } from '@/ui/saved'
 import { Screen } from '@/ui/screen'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
-import { TextField } from '@/ui/text-field'
 import { Waiting } from '@/ui/waiting'
-
-/** Exactly what TrainWise does in Hevy, said once on the screen that connects it. */
-const HEVY_ACCESS =
-  'TrainWise puts your next two strength sessions in a TrainWise folder of routines, keeps them up to date, and reads back the workouts you finish.'
 
 const keep = (
   _: HevyNotConnected | undefined,
   next: HevyNotConnected | undefined
 ) => next
 
-/** Whether Hevy is connected, the API key that connects it, and the way to disconnect it. */
+/** Whether Hevy is connected, the way to connect it through Hevy's own sign-in, and to disconnect it. */
 export default function HevyScreen() {
+  const backLink = useProviderBackLink()
   const { state, connect, disconnect, recheck } = useHevy()
   const [outcome, show] = useActionState(keep, undefined)
   const { confirm, mark } = useSavedConfirmation()
-  const key = useRef('')
-
   const send = async () => {
-    const next = await connect(key.current)
+    const next = await connect()
     startTransition(() => show(next))
     if (next === undefined) confirm()
   }
@@ -46,7 +42,7 @@ export default function HevyScreen() {
   const confirmDisconnect = () =>
     Alert.alert(
       'Disconnect Hevy?',
-      'TrainWise empties its routines and forgets your key. Delete the key in Hevy too. Your workouts there stay as they are.',
+      'TrainWise empties its routines and forgets its access. Your workouts in Hevy stay as they are.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -59,12 +55,11 @@ export default function HevyScreen() {
 
   return (
     <View testID="hevy" className="flex-1 bg-background">
-      <Screen title="Hevy" back="Home">
-        {outcome === 'failed' || disconnectFailed ? (
-          <ErrorState
-            title="Hevy did not answer"
-            message="Nothing changed. This is usually brief, so try again in a minute."
-          />
+      <Screen title="Hevy" {...backLink}>
+        {outcome !== undefined ? (
+          <ErrorState {...HEVY_WHY_NOT[outcome]} />
+        ) : disconnectFailed ? (
+          <ErrorState {...HEVY_WHY_NOT.failed} />
         ) : null}
         <Waiting
           waiting={state.status === 'checking'}
@@ -81,11 +76,7 @@ export default function HevyScreen() {
           <Connection
             state={state}
             leaving={leaving}
-            refused={outcome === 'refused'}
             saved={mark}
-            onKey={(text) => {
-              key.current = text
-            }}
             send={send}
             disconnect={confirmDisconnect}
             recheck={recheck}
@@ -100,18 +91,14 @@ export default function HevyScreen() {
 function Connection({
   state,
   leaving,
-  refused,
   saved,
-  onKey,
   send,
   disconnect,
   recheck,
 }: {
   readonly state: HevyState
   readonly leaving: boolean
-  readonly refused: boolean
   readonly saved: ReactNode
-  readonly onKey: (text: string) => void
   readonly send: () => Promise<void>
   readonly disconnect: () => void
   readonly recheck: () => Promise<undefined>
@@ -160,22 +147,10 @@ function Connection({
         </Text>
         <Text variant="caption">
           {lost
-            ? `Since ${formatDate(new Date(state.lostAt))}, Hevy no longer accepts your key, usually because it was deleted there. Paste a new one to keep your strength sessions in Hevy.`
-            : 'Connect it so your strength sessions reach Hevy and the workouts you finish there reach TrainWise.'}
+            ? `Since ${formatDate(new Date(state.lostAt))}, Hevy no longer lets TrainWise in, usually because it was removed there. Connect again to keep your strength sessions in Hevy.`
+            : 'Connect it so your strength sessions reach Hevy and the workouts you finish there reach TrainWise. Hevy asks you to sign in and allow it.'}
         </Text>
       </View>
-      <TextField
-        testID="hevy-key"
-        label="API key"
-        defaultValue=""
-        onChangeText={onKey}
-        hint="In Hevy, open Settings, then Developer, and copy your API key."
-        problem={
-          refused
-            ? 'Hevy did not accept this key. Copy it again from Hevy.'
-            : undefined
-        }
-      />
       <Button
         testID="connect-hevy"
         label={lost ? 'Connect again' : 'Connect Hevy'}

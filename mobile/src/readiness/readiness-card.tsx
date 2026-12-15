@@ -8,7 +8,6 @@ import {
 } from '@/apple-health/apple-health'
 import { useLiveQuery } from '@/db/live-query'
 import { dayOf } from '@/plan/days'
-import { useReadinessOn } from '@/tabs/dev-settings'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
@@ -21,19 +20,19 @@ import {
   readinessDay,
   type ReadinessView,
   shownToday,
+  workedOutLine,
 } from './describe'
 import { READINESS_TABLES, readReadiness, type ReadinessRow } from './rows'
 
-/** Today's Readiness on Home, above today's Workout, once its Stage is on. */
+/** Today's Readiness on Home, above today's Workout. */
 export function HomeReadiness({ today }: { readonly today: Date }) {
-  const on = useReadinessOn()
   const status = useAppleHealth().state.status
   const readiness = useLiveQuery(readReadiness, READINESS_TABLES)
   const checkIn = checkInToday(
     useLiveQuery(readCheckIn, CHECK_IN_TABLES),
     dayOf(today)
   )
-  if (!on || readiness === undefined) return null
+  if (readiness === undefined) return null
   return (
     <ReadinessCard
       readiness={readiness}
@@ -50,6 +49,10 @@ export function HomeReadiness({ today }: { readonly today: Date }) {
 const capitalised = (text: string) =>
   `${text[0]?.toUpperCase() ?? ''}${text.slice(1)}`
 
+const lowerFirst = (text: string) =>
+  `${text[0]?.toLowerCase() ?? ''}${text.slice(1)}`
+
+// No arrow beside the word: "shorter" or "lower" already says which way, and an arrow would push only some values in from the column's edge.
 function PartBrief({
   part,
 }: {
@@ -57,7 +60,6 @@ function PartBrief({
     readonly name: string
     readonly brief: string
     readonly against?: boolean
-    readonly arrow?: 'up' | 'down'
   }
 }) {
   const tone = part.against ? 'text-caution font-semibold' : 'text-muted'
@@ -66,18 +68,9 @@ function PartBrief({
       <NativeText className="font-sans text-sm font-medium text-foreground">
         {part.name}
       </NativeText>
-      <View className="flex-row items-center gap-0.5">
-        {part.arrow === undefined ? null : (
-          <Icon
-            name={part.arrow}
-            size={14}
-            colorClassName={part.against ? 'accent-caution' : 'accent-muted'}
-          />
-        )}
-        <NativeText className={`font-sans text-sm ${tone}`}>
-          {part.brief}
-        </NativeText>
-      </View>
+      <NativeText className={`font-sans text-sm ${tone}`}>
+        {part.brief}
+      </NativeText>
     </View>
   )
 }
@@ -173,10 +166,14 @@ export function ReadinessCard({
             name,
             brief: counted ? `${brief}, counts` : brief,
             against: counted,
-            arrow: undefined,
           })),
         ]
       : []
+  // The same line the Readiness screen shows, so both say one time for one judgement.
+  const worked = lowerFirst(workedOutLine(readiness.workedOutAt, today))
+  const caption = needs ? 'Readiness' : `Readiness · ${worked}`
+  // A comma where the caption has a dot, so VoiceOver reads a pause rather than the dot.
+  const spoken = needs ? 'Readiness' : `Readiness, ${worked}`
   const parts = briefs
     .map(({ name, brief, against }) =>
       against
@@ -189,7 +186,7 @@ export function ReadinessCard({
       <Pressable
         testID="home-readiness"
         accessibilityRole="button"
-        accessibilityLabel={[`Readiness, ${day}`, heading, body, parts]
+        accessibilityLabel={[spoken, heading, body, parts]
           .filter(Boolean)
           .map((line) => line.replace(/\.$/, ''))
           .join('. ')}
@@ -207,9 +204,7 @@ export function ReadinessCard({
         }
         className="gap-3 rounded-2xl p-4 active:opacity-70"
       >
-        <Text variant="caption">
-          {needs ? 'Readiness' : `Readiness · ${day}`}
-        </Text>
+        <Text variant="caption">{caption}</Text>
         <View className="gap-1">
           {view.kind === 'judged' ? (
             <View className="flex-row items-center gap-2">
@@ -252,7 +247,8 @@ export function ReadinessCard({
             )}
           </Stacking>
         ) : null}
-        <View className="min-h-11 flex-row items-center gap-1">
+        {/* The whole card is the button, so the link needs no touch target of its own, and its gaps match the card's. */}
+        <View className="flex-row items-center gap-1">
           <NativeText className="font-sans text-md font-semibold text-accent">
             {link}
           </NativeText>

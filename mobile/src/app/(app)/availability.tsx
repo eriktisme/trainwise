@@ -27,7 +27,7 @@ export default function AvailabilityScreen() {
       </Text>
       {moreHours === 0 ? null : (
         <Text testID="availability-from-what-if">
-          {`Filled in with ${formatHours(Math.abs(moreHours))} ${moreHours > 0 ? 'more' : 'less'} a week, as your what-if asked. Save it, and TrainWise drafts your season again for you to approve.`}
+          {`Filled in with ${formatHours(Math.abs(moreHours))} ${moreHours > 0 ? 'more' : 'less'} a week, as your what-if asked. Save it, and TrainWise drafts your season again for you to accept.`}
         </Text>
       )}
       <AfterFirstUpdate what="the days and times you saved before">

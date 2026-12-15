@@ -11,6 +11,7 @@ import {
   missedWorkoutsOf,
   trainingLoadsBetween,
 } from '@/domain/contexts/training'
+import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import { judgementsBetween } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
@@ -21,18 +22,23 @@ import { dayIn, todayFor } from '@/domain/platform/time-zone'
 import { askCoach as ask, startsAnew } from './app/ask-coach'
 import { noticeInsightsToday } from './app/insights'
 import type { CoachPorts, Emit } from './app/ports'
-import { postgresInsights } from './adapters/insights-postgres'
+import {
+  changeConversation,
+  eraseMessages,
+} from './adapters/conversations-postgres'
+import { dismissInsight, postgresInsights } from './adapters/insights-postgres'
 import { type AsAthlete, postgresCoachTurns } from './adapters/postgres'
 import {
   forecastsForInsights,
   type InsightChange,
   insightIdOf,
 } from './domain/insight'
-import { insights, turns } from './adapters/tables'
+import { conversations, insights, turns } from './adapters/tables'
 import { withClearingFallback } from './adapters/clearing'
 import { coachTools } from './adapters/tools'
 
 export { ClearingRefused } from './adapters/clearing'
+export { conversationsOf } from './adapters/conversations-postgres'
 export type { AsAthlete } from './adapters/postgres'
 export { ToolFailed } from './app/ask-coach'
 export type { CoachPorts, Emit } from './app/ports'
@@ -117,8 +123,54 @@ export const callsTheModel = async (
 ): Promise<boolean> =>
   startsAnew(await postgresCoachTurns(asAthlete).find(messageId), new Date())
 
-/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, and every Insight. */
-export const coachingEraser = eraserOf(turns, insights)
+/**
+ * The Commands coaching owns. Dismissing an Insight is always accepted: one
+ * passed or unknown, or dismissed already, changes nothing, so the same
+ * Command sent again is answered the same.
+ */
+export const coachingCommands = {
+  dismissInsight: async (athlete, { id }) => {
+    await dismissInsight(athlete, id, new Date())
+    return ACCEPTED
+  },
+  // Each is always accepted, also for a Conversation TrainWise has no message of yet; a pinned one leaves the archive and an archived one is unpinned.
+  pinConversation: async (athlete, { id }) => {
+    await changeConversation(athlete, id, {
+      pinnedAt: new Date(),
+      archivedAt: null,
+    })
+    return ACCEPTED
+  },
+  unpinConversation: async (athlete, { id }) => {
+    await changeConversation(athlete, id, { pinnedAt: null })
+    return ACCEPTED
+  },
+  archiveConversation: async (athlete, { id }) => {
+    await changeConversation(athlete, id, {
+      archivedAt: new Date(),
+      pinnedAt: null,
+    })
+    return ACCEPTED
+  },
+  unarchiveConversation: async (athlete, { id }) => {
+    await changeConversation(athlete, id, { archivedAt: null })
+    return ACCEPTED
+  },
+  deleteConversation: async (athlete, { id }) => {
+    const now = new Date()
+    const newest = await eraseMessages(athlete, id, now)
+    // Never before a message it erased, whatever the clocks say, so every phone drops them all.
+    await changeConversation(athlete, id, {
+      deletedAt: newest !== undefined && newest > now ? newest : now,
+      pinnedAt: null,
+      archivedAt: null,
+    })
+    return ACCEPTED
+  },
+} satisfies CommandHandlers<AthleteScope>
+
+/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, what they pinned, archived or deleted, and every Insight. */
+export const coachingEraser = eraserOf(turns, conversations, insights)
 
 const DAY_MS = 86_400_000
 

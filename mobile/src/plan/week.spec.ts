@@ -1,4 +1,4 @@
-import type { PlannedExercise, PlannedWeek } from '@repo/contracts'
+import type { PlannedWeek } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import { addDays } from './days'
@@ -20,21 +20,15 @@ const NOTHING = {
 }
 
 // One Week as the Week view gets it, alone in its Phase.
-const alone = (
-  planned: PlannedWeek,
-  exerciseLists: readonly (readonly PlannedExercise[])[] = []
-) => {
-  const [only] = weeksOf(
-    [
-      {
-        kind: 'base',
-        startsOn: planned.startsOn,
-        endsOn: addDays(planned.startsOn, 6),
-        weeks: [planned],
-      },
-    ],
-    exerciseLists
-  )
+const alone = (planned: PlannedWeek) => {
+  const [only] = weeksOf([
+    {
+      kind: 'base',
+      startsOn: planned.startsOn,
+      endsOn: addDays(planned.startsOn, 6),
+      weeks: [planned],
+    },
+  ])
   if (only === undefined) throw new Error('A week expected.')
   return only
 }
@@ -215,119 +209,6 @@ describe("a Week's days", () => {
       title: 'Threshold intervals',
       detail: 'Run · 55 min · 4 × 8 min · Z4',
     })
-  })
-  it("lists a strength Workout's exercises, with the weight or the reps to leave in reserve", () => {
-    const exercise = {
-      sets: 3,
-      reps: null,
-      seconds: null,
-      eachSide: false,
-      restSeconds: 180,
-      kilograms: null,
-      repsInReserve: 2,
-    }
-    const lists: PlannedExercise[][] = [
-      [
-        { ...exercise, exercise: 'back-squat', reps: 6 },
-        {
-          ...exercise,
-          exercise: 'split-squat',
-          reps: 8,
-          eachSide: true,
-          restSeconds: 90,
-          kilograms: 22.5,
-          repsInReserve: null,
-        },
-        {
-          ...exercise,
-          exercise: 'plank',
-          seconds: 40,
-          restSeconds: 60,
-          repsInReserve: null,
-        },
-        { ...exercise, exercise: 'leg-press', restSeconds: 0 },
-      ],
-    ]
-    const gym = week('2026-11-30', [
-      workout('2026-12-02', 'strength', 45, {
-        template: 'strength-endurance',
-        exerciseList: 0,
-      }),
-      workout('2026-12-04', 'strength', 30),
-    ])
-
-    const days = daysOf(alone(gym, lists), [], '2026-12-01', SEASON, NOTHING)
-
-    expect(
-      days[2]?.workouts[0]?.exercises.map(({ text }) =>
-        text.replaceAll('\u00a0', ' ')
-      )
-    ).toEqual([
-      'Back squat · 3 × 6 · 2 reps in reserve · rest 3 min',
-      'Split squat · 3 × 8 each side · 22.5 kg · rest 90 s',
-      'Plank · 3 × 40 s · rest 1 min',
-      'Leg press · 3 sets · 2 reps in reserve',
-    ])
-    // The Week wraps a narrow line between its parts, so it shows them apart.
-    expect(days[2]?.workouts[0]?.exercises[0]?.parts).toHaveLength(4)
-    // A wrapped line never parts a number from its unit.
-    for (const { text } of days[2]?.workouts[0]?.exercises ?? [])
-      expect(text).not.toMatch(/\d (min|s|kg)\b/)
-    // A Version from an older API, or drafted before exercises, has none to list.
-    expect(days[4]?.workouts[0]?.exercises).toEqual([])
-  })
-
-  it('names a bodyweight exercise as a person writes it, its hyphen kept', () => {
-    const lists: PlannedExercise[][] = [
-      ['push-up', 'single-leg-glute-bridge', 'single-leg-calf-raise'].map(
-        (exercise) => ({
-          exercise,
-          sets: 3,
-          reps: 10,
-          seconds: null,
-          eachSide: false,
-          restSeconds: 60,
-          kilograms: null,
-          repsInReserve: null,
-        })
-      ),
-    ]
-    const home = week('2026-11-30', [
-      workout('2026-12-02', 'strength', 45, {
-        template: 'bodyweight-strength',
-        exerciseList: 0,
-      }),
-    ])
-
-    const [line] =
-      daysOf(alone(home, lists), [], '2026-12-01', SEASON, NOTHING)[2]
-        ?.workouts ?? []
-
-    for (const { parts } of line?.exercises ?? [])
-      expect(parts[0]).toMatch(/^(Push-up|Single-leg )/)
-    expect(line?.title).not.toBe('Strength')
-  })
-
-  it('keys each exercise line apart, even when an exercise comes twice', () => {
-    const squat: PlannedExercise = {
-      exercise: 'back-squat',
-      sets: 3,
-      reps: 6,
-      seconds: null,
-      eachSide: false,
-      restSeconds: 180,
-      kilograms: null,
-      repsInReserve: 2,
-    }
-    const gym = week('2026-11-30', [
-      workout('2026-12-02', 'strength', 45, { exerciseList: 0 }),
-    ])
-
-    const [line] =
-      daysOf(alone(gym, [[squat, squat]]), [], '2026-12-01', SEASON, NOTHING)[2]
-        ?.workouts ?? []
-
-    expect(new Set(line?.exercises.map(({ key }) => key)).size).toBe(2)
   })
 })
 

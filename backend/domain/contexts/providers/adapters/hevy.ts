@@ -1,13 +1,91 @@
 import { z } from 'zod'
 
-import type { HevyAnswer, HevyApi } from '../app/ask-hevy'
+import type { HevyAnswer, HevyApi, HevyAuth, HevyGrant } from '../app/ask-hevy'
 import { retryAfterMs } from '../domain/budget'
 import type { HevyWorkoutEvent } from '../domain/hevy'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
 
 // Loose: only the fields TrainWise reads, so a field Hevy adds or leaves out never fails a request.
-const UserInfo = z.object({ data: z.object({ id: z.string().min(1) }) })
+const TokenResponse = z.object({
+  access_token: z.string().min(1),
+  refresh_token: z.string().min(1),
+  expires_in: z.number().positive(),
+  // Only the code's exchange carries it; a refresh leaves it out.
+  user_id: z.string().min(1).optional(),
+})
+
+export interface HevySettings {
+  /** https://hevy.com deployed, where its OAuth endpoints are; a fake one in every test and, by default, locally. */
+  readonly authUrl: string
+  readonly clientId: string
+  readonly clientSecret: string
+}
+
+/*
+ * Hevy's OAuth endpoints, as https://developers.hevy.com/authentication
+ * describes them: the code and each single-use refresh token are exchanged
+ * with the client secret, form-encoded, and no PKCE.
+ */
+export const httpHevyAuth = (
+  settings: HevySettings,
+  fetcher: typeof fetch = fetch
+): HevyAuth => {
+  if (
+    settings.authUrl === '' ||
+    settings.clientId === '' ||
+    settings.clientSecret === ''
+  )
+    throw new Error('Hevy is not configured for this Worker.')
+  const token = async (form: Record<string, string>): Promise<HevyGrant> => {
+    let response: Response
+    try {
+      response = await fetcher(`${settings.authUrl}/api/token`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new URLSearchParams({
+          ...form,
+          client_id: settings.clientId,
+          client_secret: settings.clientSecret,
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+    } catch {
+      return { outcome: 'unavailable' }
+    }
+    if (response.status === 429 || response.status >= 500)
+      return { outcome: 'unavailable' }
+    if (!response.ok) return { outcome: 'refused' }
+    const body = TokenResponse.safeParse(
+      await response.json().catch(() => null)
+    )
+    if (!body.success) throw new UnknownShape('hevy.token', body.error)
+    return {
+      outcome: 'granted',
+      accessToken: body.data.access_token,
+      refreshToken: body.data.refresh_token,
+      expiresInSeconds: body.data.expires_in,
+      ...(body.data.user_id === undefined ? {} : { userId: body.data.user_id }),
+    }
+  }
+  return {
+    authorizeUrl: ({ state, redirectUri }) =>
+      `${settings.authUrl}/oauth/authorize?${new URLSearchParams({
+        client_id: settings.clientId,
+        redirect_uri: redirectUri,
+        state,
+      }).toString()}`,
+    exchange: ({ code, redirectUri }) =>
+      token({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+      }),
+    refresh: (refreshToken) =>
+      token({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+  }
+}
 
 const Paged = z.object({ page_count: z.number().int().nonnegative() })
 
@@ -53,7 +131,7 @@ const Events = Paged.extend({
   ),
 })
 
-// Hevy's public API, as https://developers.hevy.com/openapi.json describes it, with the Athlete's own API key.
+// Hevy's public API, as https://developers.hevy.com/openapi.json describes it, with the Athlete's access token.
 export const httpHevy = (
   url: string,
   fetcher: typeof fetch = fetch,
@@ -61,7 +139,9 @@ export const httpHevy = (
 ): HevyApi => {
   if (url === '') throw new Error('Hevy is not configured for this Worker.')
   const send = async <T>(
-    apiKey: string,
+    accessToken: string,
+    // Names the answer when it comes in an unknown shape, never by its path, which can hold an ID.
+    code: string,
     path: string,
     shape: z.ZodType<T>,
     init: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}
@@ -71,7 +151,7 @@ export const httpHevy = (
       response = await fetcher(new URL(path, url), {
         method: init.method ?? 'GET',
         headers: {
-          'api-key': apiKey,
+          Authorization: `Bearer ${accessToken}`,
           Accept: 'application/json',
           ...(init.body === undefined
             ? {}
@@ -95,7 +175,7 @@ export const httpHevy = (
       const body = (await response.json().catch(() => null)) as {
         error?: unknown
       } | null
-      // Free accounts hold 4 routines; any other 403 means the key may not do it.
+      // Free accounts hold 4 routines; any other 403 means the token may not do it.
       return body?.error === 'routine-limit-exceeded'
         ? { outcome: 'routine limit' }
         : { outcome: 'refused' }
@@ -103,25 +183,15 @@ export const httpHevy = (
     if (response.status === 404) return { outcome: 'missing' }
     if (!response.ok) return { outcome: 'unavailable' }
     const parsed = shape.safeParse(await response.json().catch(() => null))
-    if (!parsed.success)
-      throw new Error(
-        `Hevy answered ${path.split('?')[0]} in an unknown shape.`
-      )
+    if (!parsed.success) throw new UnknownShape(code, parsed.error)
     return { outcome: 'answered', value: parsed.data }
   }
   const pageOf = (page: number) => `page=${page}&pageSize=10`
   return {
-    userInfo: async (apiKey) => {
-      const answer = await send(apiKey, '/v1/user/info', UserInfo)
-      // Hevy answers a key it has no user for with 404.
-      if (answer.outcome === 'missing') return { outcome: 'refused' }
-      return answer.outcome === 'answered'
-        ? { outcome: 'answered', value: { id: answer.value.data.id } }
-        : answer
-    },
-    folders: async (apiKey, page) => {
+    folders: async (accessToken, page) => {
       const answer = await send(
-        apiKey,
+        accessToken,
+        'hevy.folders',
         `/v1/routine_folders?${pageOf(page)}`,
         Folders
       )
@@ -138,18 +208,25 @@ export const httpHevy = (
           }
         : answer
     },
-    createFolder: async (apiKey, title) => {
-      const answer = await send(apiKey, '/v1/routine_folders', Folder, {
-        method: 'POST',
-        body: { routine_folder: { title } },
-      })
+    createFolder: async (accessToken, title) => {
+      const answer = await send(
+        accessToken,
+        'hevy.folder',
+        '/v1/routine_folders',
+        Folder,
+        {
+          method: 'POST',
+          body: { routine_folder: { title } },
+        }
+      )
       return answer.outcome === 'answered'
         ? { outcome: 'answered', value: { id: answer.value.id } }
         : answer
     },
-    routines: async (apiKey, page) => {
+    routines: async (accessToken, page) => {
       const answer = await send(
-        apiKey,
+        accessToken,
+        'hevy.routines',
         `/v1/routines?${pageOf(page)}`,
         Routines
       )
@@ -169,11 +246,17 @@ export const httpHevy = (
           }
         : answer
     },
-    createRoutine: async (apiKey, folderId, routine) => {
-      const answer = await send(apiKey, '/v1/routines', CreatedRoutine, {
-        method: 'POST',
-        body: { routine: { ...routine, folder_id: folderId } },
-      })
+    createRoutine: async (accessToken, folderId, routine) => {
+      const answer = await send(
+        accessToken,
+        'hevy.routine',
+        '/v1/routines',
+        CreatedRoutine,
+        {
+          method: 'POST',
+          body: { routine: { ...routine, folder_id: folderId } },
+        }
+      )
       if (answer.outcome !== 'answered') return answer
       const created = answer.value.routine
       const id = Array.isArray(created) ? created[0]?.id : created.id
@@ -181,9 +264,10 @@ export const httpHevy = (
         throw new Error('Hevy made a routine without an ID.')
       return { outcome: 'answered', value: { id } }
     },
-    updateRoutine: async (apiKey, routineId, folderId, routine) => {
+    updateRoutine: async (accessToken, routineId, folderId, routine) => {
       const answer = await send(
-        apiKey,
+        accessToken,
+        'hevy.routine-update',
         `/v1/routines/${encodeURIComponent(routineId)}`,
         z.unknown(),
         {
@@ -195,9 +279,10 @@ export const httpHevy = (
         ? { outcome: 'answered', value: null }
         : answer
     },
-    workoutEvents: async (apiKey, since, page) => {
+    workoutEvents: async (accessToken, since, page) => {
       const answer = await send(
-        apiKey,
+        accessToken,
+        'hevy.workout-events',
         `/v1/workouts/events?${pageOf(page)}&since=${encodeURIComponent(since)}`,
         Events
       )

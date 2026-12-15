@@ -37,6 +37,7 @@ The inputs mirror the contexts' shapes on purpose, so the mapping is a copy, but
 - **Recent Activities**: the day and the Training Load of each, for where the Athlete's training stands.
 - **Strength history**: the sets the Athlete lifted, each an exercise's key, kilograms and reps, to set the weight of each Exercise; absent or empty, as it is until Hevy (#84) brings it, every weight is a reps-in-reserve cue, as [Strength Exercises](#strength-exercises) describes.
 - **Chosen Sports**: the Sports the Athlete chose to train, as [Which Sports](#which-sports) describes; absent for an Athlete who never chose.
+- **Strength Focus**: what the Athlete's strength sessions train, `lower body` or `full body`, as [Full-body strength](#full-body-strength) describes; absent is lower body.
 
 The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, or for strength their Exercises, plus the trade-offs the season makes.
 
@@ -297,6 +298,32 @@ None of these Exercises takes a weight, so none has one, and checking a change r
 All eight are in both exports above with these titles; `392887AA` and `C6C9B8A0` are in Hevy's own list too.
 Hevy logs the Bulgarian split squat as `weight_reps`, with a dumbbell, and the rest as `reps_only` or, for the planks, `duration`; with no weight sent, the Athlete logs the split squat at body weight.
 
+### Full-body strength
+
+An Athlete whose Strength Focus is full body gets a full-body version of each strength template, from engine 1.22.0.
+Each keeps its lower-body twin's minutes, days and Training Load, so it is placed, trimmed and eased exactly as that twin is, and only what the session holds changes.
+It keeps the squat and Romanian deadlift, or with no gym the single-leg work, which carry the running and cycling economy, and trades the calf raises and split squats for a push, a pull and, in the longer sessions, a press.
+The choice of those three is ours: one movement each way covers the upper body in the time a lower-body accessory took.
+
+| Template                           | Instead of               | What it holds                                                                                                                                         |
+| ---------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `full-body-endurance`              | `strength-endurance`     | 45 min: squat and Romanian deadlift 3 x 6, dumbbell bench press 3 x 8, dumbbell row 3 x 8 on each side, dumbbell overhead press 2 x 8, plank 2 x 40 s |
+| `full-body-maintenance`            | `strength-maintenance`   | 30 min: squat and Romanian deadlift 2 x 5, dumbbell bench press 2 x 6, dumbbell row 2 x 6 on each side                                                |
+| `bodyweight-full-body`             | `bodyweight-strength`    | 45 min: Bulgarian split squat 3 x 10, single-leg glute bridge 3 x 12, push-up 3 x 10, inverted row 3 x 8, pike push-up 2 x 8, plank 2 x 40 s          |
+| `bodyweight-full-body-power`       | `bodyweight-power`       | 45 min: Bulgarian split squat 3 x 12, jump squat 3 x 8, push-up 3 x 12, inverted row 3 x 10, pike push-up 3 x 10, side plank 2 x 40 s                 |
+| `bodyweight-full-body-maintenance` | `bodyweight-maintenance` | 30 min: Bulgarian split squat 2 x 10, push-up 2 x 10, inverted row 2 x 8, plank 2 x 40 s                                                              |
+
+| Key                       | Name                    | Hevy exercise             | Hevy ID    | Where the ID is                  |
+| ------------------------- | ----------------------- | ------------------------- | ---------- | -------------------------------- |
+| `dumbbell-bench-press`    | Dumbbell bench press    | Bench Press (Dumbbell)    | `3601968B` | Hevy's own list and both exports |
+| `dumbbell-row`            | Dumbbell row            | Dumbbell Row              | `F1E57334` | Hevy's own list and both exports |
+| `dumbbell-overhead-press` | Dumbbell overhead press | Overhead Press (Dumbbell) | `6AC96645` | Hevy's own list and both exports |
+| `inverted-row`            | Inverted row            | Inverted Row              | `425805F4` | Both exports only                |
+| `pike-push-up`            | Pike push-up            | Pike Pushup               | `0EFE8162` | Hevy's own list and both exports |
+
+The inverted row needs a bar or a sturdy table at hip height, which most homes have; the first export types it `reps_only`.
+`golden/plans/full-body.txt` is the two-event Athlete with a gym and `golden/plans/bodyweight-full-body.txt` the chosen-sports Athlete without one, both with a full-body Strength Focus: beside `two-event.txt` and `chosen-sports.txt` only their strength sessions differ.
+
 The weight comes from the Athlete's strength history.
 The history should hold the Athlete's recent sets; which ones, and how far back, is the caller's choice, since the engine reads no clock.
 From each set of 1 to 10 reps of an Exercise, the engine estimates the most the Athlete could lift once, with Epley's formula, the weight times one plus the reps over 30, and takes the best estimate.
@@ -316,6 +343,13 @@ For sending them to Hevy (#84), two things the engine's shape does not say the s
 
 - A Hevy set has no field for each side, so an Exercise with `eachSide` must carry it in the routine exercise's notes, such as "each leg", or in the reps, as twice the reps.
 - A dumbbell Exercise's weight, the split squat and calf raise here, is for each dumbbell, as Hevy records it; the history Hevy brings back is in the same terms.
+
+### Changing one Workout's Exercises
+
+`withExercises` changes the Exercises of one strength Workout at the Athlete's request, which the Coach drafts as a Proposal, as [Planning](../contexts/planning/README.md#changing-a-strength-workouts-exercises) describes.
+It takes only keys from the catalogue in `exercises.ts`, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
+An Exercise it keeps stays as planned, and the Workout keeps its day, minutes and Training Load, so nothing else in its Week moves.
+It refuses an unknown key, one the Workout does not hold, one twice, one with weights without a gym, none left, and more than six, the most any template holds; `exerciseChangeReason` gives the Proposal its `exercises-changed` reason.
 
 ### Targets from the Athlete's Zones
 
@@ -386,6 +420,8 @@ It changes nothing it is given.
   The second is placed as the first is, on a hard day with room for two or an easy day away from the days that matter, with a day between it and the first; a week with no such day, or that trims it to its limits, keeps one.
   From engine 1.21.0 a Week whose two sessions would leave it no riding or running keeps one before it gives up both.
 - **Less volume overall** (`less-volume`): each Week aims for that share of its usual target and of the Athlete's hours, while the training level each later Week grows from stays the usual one, so the cut never compounds.
+- **Another Strength Focus** (`strength-focus`): every strength session built for that focus, from engine 1.22.0, as [Full-body strength](#full-body-strength) describes; it changes the Strength Focus in the inputs, so nothing else of the plan moves.
+  It is refused when the plan holds no strength (`no-strength`) or already has that focus (`same-strength-focus`).
 
 Moving a Sport's share, a second strength session and less volume need what no input of the Athlete says, so `planSeason` takes them as an optional `WhatIf`, which a Version never holds; without one it plans exactly as before, so every stored Version's input still gives the same plan.
 The decisions it makes with one arrived in engine 1.20.0.
@@ -767,7 +803,7 @@ All of them are unit tests, with no database.
 - Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
 - Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
 - Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
-- Choosing Exercises for the Athlete beyond gym or no gym: every strength Workout of a template has the same Exercises, the weight grows only as the history does, and a bodyweight Exercise grows only from one Phase to the next.
+- Choosing Exercises for the Athlete beyond gym or no gym and their Strength Focus: every strength Workout of a template has the same Exercises, the weight grows only as the history does, and a bodyweight Exercise grows only from one Phase to the next.
 
 ## Layout
 

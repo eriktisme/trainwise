@@ -29,7 +29,7 @@ import {
 } from '@/domain/contexts/planning'
 import { postgresAthletesSeasonPlans } from '@/domain/contexts/planning/adapters/season-plans-postgres'
 import { type AthleteScope, connect } from '@/domain/db/connection'
-import { planSeason } from '@/domain/engine'
+import { exercisesOf, planSeason } from '@/domain/engine'
 import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { type LocalDatabase, withSeedConnections } from '@/tests/database'
 import {
@@ -489,6 +489,10 @@ const seedRoster = async (
             kind: workout.kind,
             minutes: 'minutes' in workout ? workout.minutes : null,
             reasons: workout.reasons,
+            exercises:
+              workout.kind === 'strength'
+                ? (exercisesOf(workout) ?? []).map(({ exercise }) => exercise)
+                : [],
           })),
           options: (await workoutOptionsOf(athlete)).flatMap(
             ({ key: each, options }) =>
@@ -844,6 +848,7 @@ const answer = async (
       answer: turn.answer,
       judged: expects.judged,
       grounded: groundedNumbers(turn.answer, transcript.given),
+      given: transcript.given,
     })
     budget.spentMicros += judged.costMicros
     graded.push({

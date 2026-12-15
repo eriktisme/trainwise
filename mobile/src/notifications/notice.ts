@@ -6,7 +6,7 @@ import type { PhoneDatabase } from '@/update/update'
 import type { Reminder } from './reminder'
 
 /** What a Notification tells of, kept apart so each kind counts its own as told. */
-export type NoticeKind = 'proposal' | 'question' | 'check-in'
+export type NoticeKind = 'proposal' | 'question' | 'check-in' | 'insight'
 
 /** One Notification, and the screen tapping it opens. */
 export interface Notice {
@@ -96,6 +96,19 @@ const record = (
   id: string,
   notificationId: string | null
 ) => db.insert(told).values({ kind, id, notificationId }).run()
+
+/** Counts each as told without a Notification of its own, such as an Insight told with the Proposal it suggests, so it never notifies later. */
+export const toldWithout = (
+  db: PhoneDatabase,
+  kind: NoticeKind,
+  ids: readonly string[]
+): void => {
+  for (const id of ids)
+    db.insert(told)
+      .values({ kind, id, notificationId: null })
+      .onConflictDoNothing()
+      .run()
+}
 
 /**
  * Tells the Athlete of each thing of one kind waiting for them, once.

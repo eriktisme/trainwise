@@ -6,54 +6,49 @@ import type { IntervalsMeasuresApi } from '../app/measure-activities'
 import { retryAfterMs } from '../domain/budget'
 import { INTERVALS_ACTIVITY_FIELDS } from '../domain/import'
 import { PACE_STREAMS } from '../domain/measures'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
+
+// Intervals.icu answers null for a value it has none of, such as power on a run without a power meter, so null reads as left out.
+const optional = <T extends z.ZodType>(field: T) =>
+  field.nullish().transform((value) => value ?? undefined)
 
 // Loose on purpose: a field Intervals.icu leaves out, or a new one, must not fail the page.
 const ListedActivity = z.object({
   id: z.union([z.string(), z.number()]).transform(String),
-  start_date: z.string().optional(),
-  start_date_local: z.string().optional(),
-  type: z.string().optional(),
-  name: z.string().optional(),
-  moving_time: z.number().optional(),
-  elapsed_time: z.number().optional(),
-  distance: z.number().optional(),
-  average_heartrate: z.number().optional(),
-  icu_average_watts: z.number().optional(),
-  icu_training_load: z.number().optional(),
-  total_elevation_gain: z
-    .number()
-    .nullish()
-    .transform((v) => v ?? undefined),
-  device_name: z
-    .string()
-    .nullish()
-    .transform((v) => v ?? undefined),
+  start_date: optional(z.string()),
+  start_date_local: optional(z.string()),
+  type: optional(z.string()),
+  name: optional(z.string()),
+  moving_time: optional(z.number()),
+  elapsed_time: optional(z.number()),
+  distance: optional(z.number()),
+  average_heartrate: optional(z.number()),
+  icu_average_watts: optional(z.number()),
+  icu_training_load: optional(z.number()),
+  total_elevation_gain: optional(z.number()),
+  device_name: optional(z.string()),
   // Only the check for missed webhooks reads it, so an odd value blinds that check and fails nothing else.
   created: z.string().optional().catch(undefined),
-  source: z.string().optional(),
-  _note: z.string().optional(),
+  source: optional(z.string()),
+  _note: optional(z.string()),
 })
 
 const Page = z.array(ListedActivity)
 
 const Interval = z.object({
-  type: z.string().optional(),
-  moving_time: z.number().optional(),
-  elapsed_time: z.number().optional(),
-  distance: z.number().optional(),
-  average_watts: z.number().optional(),
-  average_heartrate: z.number().optional(),
-  training_load: z.number().optional(),
+  type: optional(z.string()),
+  moving_time: optional(z.number()),
+  elapsed_time: optional(z.number()),
+  distance: optional(z.number()),
+  average_watts: optional(z.number()),
+  average_heartrate: optional(z.number()),
+  training_load: optional(z.number()),
 })
 
-// Intervals.icu sends null for a list it has none of.
 const FetchedActivity = ListedActivity.extend({
-  icu_intervals: z
-    .array(Interval)
-    .nullish()
-    .transform((parts) => parts ?? undefined),
+  icu_intervals: optional(z.array(Interval)),
 })
 
 /** Lists an Athlete's Activities at Intervals.icu, newest first, with only the fields the Import keeps. */
@@ -107,9 +102,7 @@ export const httpIntervalsActivities = (
       if (!response.ok) return { outcome: 'unavailable' }
       const body = Page.safeParse(await response.json().catch(() => null))
       if (!body.success)
-        throw new Error(
-          'Intervals.icu answered a page of Activities in an unknown shape.'
-        )
+        throw new UnknownShape('intervals.activities', body.error)
       return { outcome: 'page', activities: body.data }
     },
     activity: async ({ accessToken, activityId }) => {
@@ -150,9 +143,7 @@ export const httpIntervalsActivities = (
         await response.json().catch(() => null)
       )
       if (!body.success)
-        throw new Error(
-          'Intervals.icu answered an Activity in an unknown shape.'
-        )
+        throw new UnknownShape('intervals.activity', body.error)
       return { outcome: 'answered', value: body.data }
     },
   }
@@ -234,9 +225,7 @@ export const httpIntervalsMeasures = (
       const answer = await get(at, accessToken, (body) => {
         const parsed = PowerCurves.safeParse(body)
         if (!parsed.success)
-          throw new Error(
-            'Intervals.icu answered power curves in an unknown shape.'
-          )
+          throw new UnknownShape('intervals.power-curves', parsed.error)
         return new Map(
           (parsed.data.curves ?? []).flatMap((curve) => {
             const watts = curve.watts?.[0]
@@ -261,7 +250,7 @@ export const httpIntervalsMeasures = (
       return get(at, accessToken, (body) => {
         const parsed = Streams.safeParse(body)
         if (!parsed.success)
-          throw new Error('Intervals.icu answered streams in an unknown shape.')
+          throw new UnknownShape('intervals.streams', parsed.error)
         return Object.fromEntries(
           parsed.data.flatMap((stream) =>
             (PACE_STREAMS as readonly string[]).includes(stream.type) &&

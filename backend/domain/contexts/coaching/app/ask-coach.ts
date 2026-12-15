@@ -34,9 +34,13 @@ import type { CoachPorts, Emit, ToolCall, Turn, TurnUse } from './ports'
 // Low to read and explain; high once the Coach drafts a change, where explaining it well matters more.
 export const EFFORT = { start: 'low', drafting: 'high' } as const
 
+/** The beta that lets a request drop a thinking block bound to a different request, rather than fail. */
+const THINKING_BINDING_BETA = 'thinking-binding-controls-2026-08-01'
+
 // The tools that change something outside the turn, which a turn that ends early must still remember.
 const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
   'propose_workout_option',
+  'propose_exercise_change',
   'propose_scenario',
   'report_pain',
 ])
@@ -202,15 +206,21 @@ export const askCoach = async (
               },
             ],
             cache_control: { type: 'ephemeral' },
+            // A thinking block is bound to the request it came from, so one from before a deploy changed the tools or instructions is dropped rather than failing the turn.
+            thinking: {
+              type: 'adaptive',
+              block_binding: { prefix_mismatch_behavior: 'drop_block' },
+            },
             output_config: { effort: EFFORT.start },
             // No `fallbacks`: Opus 5.5 falls back only to models the Coach never runs on, so a refusal ends the turn.
             tools,
             messages: [...history, ...asked],
+            betas:
+              cleared > 0
+                ? [THINKING_BINDING_BETA, CLEARING_BETA]
+                : [THINKING_BINDING_BETA],
             ...(cleared > 0
-              ? {
-                  betas: [CLEARING_BETA],
-                  context_management: clearing(history, cleared),
-                }
+              ? { context_management: clearing(history, cleared) }
               : {}),
           },
           { signal: stop.signal }
@@ -304,8 +314,9 @@ export const askCoach = async (
             }
           })
       }
-      // Still using tools when the calls ran out: there is no answer to keep.
-      if (outcome === 'answered' && unanswered) outcome = 'failed'
+      // Still using tools when the calls ran out, or a last word with nothing to fall back on: there is no answer to keep.
+      if (outcome === 'answered' && (unanswered || answer === ''))
+        outcome = 'failed'
       if (outcome === 'answered')
         messages = [
           ...asked,

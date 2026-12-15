@@ -138,7 +138,9 @@ const localDayOf = (local: string | undefined): string | null =>
 
 // Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require.
 export const isStravaStub = (listed: IntervalsActivity): boolean =>
-  listed.source === 'STRAVA' || Object.hasOwn(listed, '_note')
+  listed.source === 'STRAVA' ||
+  // oxlint-disable-next-line no-underscore-dangle -- Intervals.icu names the field; its value, not its key, marks a stub, since null reads as left out.
+  listed._note !== undefined
 
 /**
  * An Intervals.icu Activity as TrainWise keeps it, or undefined for one it

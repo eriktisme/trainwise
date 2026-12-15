@@ -137,11 +137,14 @@ export const postgresAthletesChosenSports = (
   athlete: AthleteScope
 ): AthletesChosenSports => ({
   read: () => chosenSportsOf(athlete),
-  set: async (sports) => {
+  set: async ({ sports, strengthFocus }) => {
     await athlete.tx
       .insert(chosenSports)
-      .values({ athleteId: athlete.athleteId, sports })
-      .onConflictDoUpdate({ target: chosenSports.athleteId, set: { sports } })
+      .values({ athleteId: athlete.athleteId, sports, strengthFocus })
+      .onConflictDoUpdate({
+        target: chosenSports.athleteId,
+        set: { sports, strengthFocus },
+      })
   },
 })
 

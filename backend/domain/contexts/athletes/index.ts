@@ -49,7 +49,11 @@ import {
   sportThresholds,
 } from './adapters/tables'
 import type { Availability, AvailabilityRefusal } from './domain/availability'
-import type { ChosenSport, ChosenSportsRefusal } from './domain/chosen-sports'
+import type {
+  ChosenSport,
+  ChosenSportsRefusal,
+  StrengthFocus,
+} from './domain/chosen-sports'
 import type {
   Interruption,
   InterruptionEnd,
@@ -68,7 +72,12 @@ export type {
   TimeOfDay,
   Weekday,
 } from './domain/availability'
-export type { ChosenSport, ChosenSportsRefusal } from './domain/chosen-sports'
+export type {
+  ChosenSport,
+  ChosenSportsRefusal,
+  SportsChoice,
+  StrengthFocus,
+} from './domain/chosen-sports'
 export type {
   Interruption,
   InterruptionEnd,
@@ -129,9 +138,10 @@ export const setAvailability = (
 // Replaces the Chosen Sports as a whole; choosing the same ones again changes nothing.
 export const chooseSports = (
   athlete: AthleteScope,
-  sports: readonly ChosenSport[]
+  sports: readonly ChosenSport[],
+  focus?: StrengthFocus
 ): Promise<Outcome<ChosenSportsRefusal>> =>
-  chooseSportsWith(postgresAthletesChosenSports(athlete), sports)
+  chooseSportsWith(postgresAthletesChosenSports(athlete), sports, focus)
 
 export const addInterruption = (
   athlete: AthleteScope,

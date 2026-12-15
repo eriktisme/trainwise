@@ -72,7 +72,15 @@ export const planInputOf =
       // No Provider brings strength history yet, so every weight is a reps-in-reserve cue.
       strengthHistory: [],
       // Left out until the Athlete chooses, so the engine works their Sports out as it did before.
-      ...(chosen === undefined ? {} : { sports: [...chosen] }),
+      ...(chosen === undefined
+        ? {}
+        : {
+            sports: [...chosen.sports],
+            // Only when full body, so an input with no choice stays as every Version before 1.22.0 stored it.
+            ...(chosen.strengthFocus === 'full body'
+              ? { strengthFocus: chosen.strengthFocus }
+              : {}),
+          }),
       ...painReportsOf(
         await postgresAthletesPainReports(athlete).since(
           daysBefore(startsOn, RECENT_DAYS)

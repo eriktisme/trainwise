@@ -17,11 +17,14 @@ export interface GoalEventFormState {
   readonly saved: boolean
   /** A new Goal Event's ID, made at the first save and kept, so every save sends the same one. */
   readonly newEventId: string | null
+  /** Counts the preset distances chosen, so the distance field, which keeps its own text, is made afresh with each. */
+  readonly presets: number
 }
 
 export type GoalEventFormAction =
   | { readonly type: 'edit'; readonly change: Partial<GoalEventInput> }
   | { readonly type: 'pick' }
+  | { readonly type: 'preset'; readonly distance: string }
   | { readonly type: 'save' }
 
 type GoalEventCommand =
@@ -57,6 +60,7 @@ export const startGoalEventForm = (
   problems: {},
   saved: false,
   newEventId: null,
+  presets: 0,
 })
 
 /** The add or change Goal Event form: what each edit, calendar toggle and save does. */
@@ -76,8 +80,33 @@ export const goalEventFormReducer =
         problems,
       }
     }
-    if (action.type === 'pick')
-      return { ...current, today: today(), picking: !current.picking }
+    if (action.type === 'preset') {
+      const problems = { ...current.problems }
+      delete problems.distance
+      return {
+        ...current,
+        input: { ...current.input, distance: action.distance },
+        problems,
+        presets: current.presets + 1,
+      }
+    }
+    if (action.type === 'pick') {
+      const day = today()
+      // iOS's calendar opens on a day and only reports a change, so tapping
+      // that day, or leaving the wheels on it, would choose nothing. Opening
+      // it with no date chooses the day it opens on, in the field too.
+      if (current.picking || current.input.date !== null)
+        return { ...current, today: day, picking: !current.picking }
+      const problems = { ...current.problems }
+      delete problems.date
+      return {
+        ...current,
+        input: { ...current.input, date: day },
+        today: day,
+        picking: true,
+        problems,
+      }
+    }
     if (current.saved) return current
     const checked = checkGoalEvent(current.input, today(), {
       keptDate: event?.date ?? null,

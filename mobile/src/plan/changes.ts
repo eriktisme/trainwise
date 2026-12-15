@@ -14,7 +14,8 @@ const MOST = 5
 const spanOf = (phase: PlannedPhase, today: Date) =>
   formatDays(dateOf(phase.startsOn), dateOf(phase.endsOn), today)
 
-const workoutKey = (workout: PlannedWorkout) =>
+/** What makes two Workouts the same, so a Draft's day reads as changed only when what is done that day changes. */
+export const workoutKey = (workout: PlannedWorkout) =>
   [
     workout.sport,
     workout.kind,
@@ -41,7 +42,8 @@ const daysOfWorkouts = (plan: Plan, today: string) => {
   return days
 }
 
-const averageHours = (plan: Plan, today: string): number | undefined => {
+/** The hours of a typical Week from today on, to the half hour, or undefined with none left. */
+export const averageHours = (plan: Plan, today: string): number | undefined => {
   const weeks = plan.phases
     .flatMap((phase) => phase.weeks)
     .filter((week) => week.startsOn >= today)
@@ -50,12 +52,12 @@ const averageHours = (plan: Plan, today: string): number | undefined => {
   return Math.round(minutes / weeks.length / 30) / 2
 }
 
-interface Named {
+export interface Named {
   readonly name: string
   readonly phase: PlannedPhase
 }
 
-const named = (phases: readonly PlannedPhase[]): Named[] =>
+export const named = (phases: readonly PlannedPhase[]): Named[] =>
   phaseNames(phases).flatMap((name, index) => {
     const phase = phases[index]
     return phase === undefined ? [] : [{ name, phase }]
@@ -72,7 +74,7 @@ const overlapDays = (a: PlannedPhase, b: PlannedPhase): number => {
  * the same days first, then the same kind it overlaps most. A Phase has no ID
  * and its name ("Build 2") moves when one is added in front, so neither will do.
  */
-const pairPhases = (
+export const pairPhases = (
   before: readonly Named[],
   after: readonly Named[]
 ): Map<Named, Named> => {
@@ -110,6 +112,21 @@ const pairPhases = (
     take(each, best)
   }
   return pairs
+}
+
+/** The days from today on whose Workouts the Draft changes, in order. */
+export const changedDays = (
+  current: Plan,
+  draft: Plan,
+  today: string
+): string[] => {
+  const oldDays = daysOfWorkouts(current, today)
+  const newDays = daysOfWorkouts(draft, today)
+  const changed = [...new Set([...oldDays.keys(), ...newDays.keys()])].filter(
+    (day) => (oldDays.get(day) ?? []).join() !== (newDays.get(day) ?? []).join()
+  )
+  changed.sort()
+  return changed
 }
 
 const hoursText = (hours: number) =>
@@ -157,12 +174,7 @@ export const whatChanged = (
       `About ${hoursText(hoursAfter)} a week ahead, was ${hoursText(hoursBefore)}.`
     )
 
-  const oldDays = daysOfWorkouts(current, today)
-  const newDays = daysOfWorkouts(draft, today)
-  const changed = [...new Set([...oldDays.keys(), ...newDays.keys()])].filter(
-    (day) => (oldDays.get(day) ?? []).join() !== (newDays.get(day) ?? []).join()
-  )
-  changed.sort()
+  const changed = changedDays(current, draft, today)
   const [first] = changed
   if (first !== undefined)
     lines.push(

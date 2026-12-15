@@ -7,8 +7,8 @@ export const INTERVALS: Provider = 'intervals.icu'
 
 export const HEVY: Provider = 'hevy'
 
-// Hevy grants no scopes: an API key reads and writes the whole account.
-export const HEVY_SCOPE = 'api key'
+// Fixed on Hevy's OAuth app when it was made, so each Connection holds what the app asked for: read workouts back, keep routines.
+export const HEVY_SCOPE = 'read-workout,modify-routine'
 
 // Reads Activities, wellness and the settings that hold the Thresholds; writes only the calendar, for planned Workouts.
 export const INTERVALS_SCOPE =
@@ -29,4 +29,8 @@ export interface Connection {
 /** A Connection as it is stored, with its access token sealed. */
 export interface StoredConnection extends Connection {
   readonly sealedAccessToken: string
+  /** Hevy's single-use refresh token, sealed; null for Intervals.icu, whose token never expires. */
+  readonly sealedRefreshToken?: string | null
+  /** When the access token stops working; null when it never does. */
+  readonly expiresAt?: Date | null
 }

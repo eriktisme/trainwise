@@ -8,18 +8,21 @@ import {
 } from 'react-native'
 
 /**
- * The Coach's screens: content that scrolls, and the composer below it in
- * reach of the thumb, which rides up with the keyboard. A Conversation keeps
- * its newest message in view as the answer grows.
+ * The Coach's screens: content that scrolls, an optional bar pinned above it,
+ * and the composer below it in reach of the thumb, which rides up with the
+ * keyboard. A Conversation keeps its newest message in view as the answer grows.
  */
 export function CoachScreen({
   children,
+  header,
   footer,
   followEnd = false,
   aboveTabs = false,
   testID,
 }: {
   readonly children: ReactNode
+  /** Stays in place while the content scrolls, such as the link back. */
+  readonly header?: ReactNode
   readonly footer: ReactNode
   /** Scrolls to the end whenever the content grows, as a Conversation does. */
   readonly followEnd?: boolean
@@ -30,6 +33,11 @@ export function CoachScreen({
   const scroll = useRef<ScrollViewInstance | null>(null)
   return (
     <View testID={testID} className="flex-1 bg-background pt-safe">
+      {header === undefined ? null : (
+        <View className="border-b border-sheet-border bg-background px-4">
+          {header}
+        </View>
+      )}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"

@@ -1,3 +1,4 @@
+import { BadRequestError } from '@anthropic-ai/sdk'
 import {
   AskCoach,
   Athlete,
@@ -8,6 +9,7 @@ import {
   CommandAnswers,
   CommandBatch,
   ConnectHevy,
+  HevyAuthorization,
   ConnectIntervals,
   ErasedAccount,
   ErasureRefusal,
@@ -43,6 +45,7 @@ import {
   callsTheModel,
   claudeClient,
   coachTurnsSettledAfter,
+  conversationsOf,
   insightsOf,
   noticeInsights,
   SpendNearCap,
@@ -55,8 +58,12 @@ import {
   askForMorningWellness,
   type Clearing,
   type Connection,
-  connectHevy,
   disconnectHevy,
+  finishConnectingHevy,
+  HEVY_APP_RETURN_URL,
+  HevyWebhookBody,
+  isFromHevy,
+  startConnectingHevy,
   hevyConnectionOf,
   disconnectIntervals,
   finishConnectingIntervals,
@@ -68,6 +75,7 @@ import {
   workoutDeliveriesOf,
   type ProvidersSettings,
   startConnectingIntervals,
+  type HevyWorkoutSaved,
   type WebhookEvent,
   WEBHOOK_EVENTS_AT_ONCE,
   webhookEventsOf,
@@ -134,6 +142,7 @@ export type ApiEnv = Env & {
   // The jobs Worker's IntervalsWebhooks entrypoint, which records what a webhook asks for every Athlete it names.
   readonly WEBHOOKS: {
     readonly receive: (events: readonly WebhookEvent[]) => Promise<number>
+    readonly receiveHevy: (saved: HevyWorkoutSaved) => Promise<number>
   }
   // The jobs Worker's Erasure entrypoint, which revokes through the Intervals.icu budget and deletes as trainwise_erasure.
   readonly ERASURE: {
@@ -451,11 +460,12 @@ v1.get('/updates', updatesBudget, async (c) => {
     insights,
     readiness,
     coachTurns,
+    conversations,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
     const plans = await seasonPlansOf(scope)
-    // Hevy sends no webhooks, so the phone asking is when a finished workout is looked for.
+    // Hevy's webhook says only when a workout is saved, so the phone asking is when a changed or deleted one is looked for.
     await askForHevyWorkouts(scope, new Date())
     const keptZone = await keepSentTimeZone(
       scope,
@@ -549,6 +559,9 @@ v1.get('/updates', updatesBudget, async (c) => {
       forecasts: forecastsNow,
       thresholdProposals: likelyThresholds,
       insights: last ? await insightsOf(scope) : null,
+      // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
+      conversations:
+        last && wantsCoachTurns ? await conversationsOf(scope) : null,
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -586,7 +599,12 @@ v1.get('/updates', updatesBudget, async (c) => {
       goalEvents,
       availability: availability ?? null,
       chosenSports:
-        chosenSports === undefined ? null : { sports: chosenSports },
+        chosenSports === undefined
+          ? null
+          : {
+              sports: [...chosenSports.sports],
+              strengthFocus: chosenSports.strengthFocus,
+            },
       coachSettings: coachSettings ?? null,
       // Field by field, so nothing but type, dates, restriction and easing back in leaves for the phone.
       interruptions: interruptions.map(
@@ -672,6 +690,18 @@ v1.get('/updates', updatesBudget, async (c) => {
                 : readiness.checkIn,
           }),
       ...(coachTurns === null ? {} : { coachTurns: coachTurns.turns }),
+      ...(conversations === null
+        ? {}
+        : {
+            conversations: conversations.map(
+              ({ id, pinnedAt, archivedAt, deletedAt }) => ({
+                id,
+                pinnedAt: pinnedAt?.toISOString() ?? null,
+                archivedAt: archivedAt?.toISOString() ?? null,
+                deletedAt: deletedAt?.toISOString() ?? null,
+              })
+            ),
+          }),
       cursor: encodeCursor({
         position: stored.position,
         coach: coachTurns === null ? after.coach : coachTurns.position,
@@ -729,6 +759,19 @@ v1.post('/scenarios', scenariosBudget, async (c) => {
   return c.json(scenarioForPhone(explored))
 })
 
+// Anthropic's error body, { type: 'error', error: { type, message } }, as the AI Gateway passes it on.
+const refusalOf = (body: unknown): string => {
+  const inner =
+    typeof body === 'object' && body !== null && 'error' in body
+      ? body.error
+      : undefined
+  const message =
+    typeof inner === 'object' && inner !== null && 'message' in inner
+      ? inner.message
+      : undefined
+  return typeof message === 'string' ? message.slice(0, 300) : 'no message'
+}
+
 const reportCoachFault = (error: unknown, pattern: string) => {
   log({
     service: SERVICE,
@@ -737,6 +780,10 @@ const reportCoachFault = (error: unknown, pattern: string) => {
     ...(error instanceof ToolFailed
       ? { tool: error.tool, reason: errorIdentity(error.cause) }
       : { reason: errorIdentity(error) }),
+    // The model's own words for a request it refused, which name a part of the request, such as messages.5.content.1, never what the Athlete wrote.
+    ...(error instanceof BadRequestError
+      ? { refusal: refusalOf(error.error) }
+      : {}),
   })
   Sentry.captureException(error, {
     contexts: { [ROUTE_CONTEXT]: { pattern } },
@@ -843,6 +890,11 @@ const providersSettings = (env: ApiEnv): ProvidersSettings => ({
     clientSecret: env.INTERVALS_CLIENT_SECRET,
   },
   hevyUrl: env.HEVY_URL,
+  hevyAuth: {
+    authUrl: env.HEVY_AUTH_URL,
+    clientId: env.HEVY_CLIENT_ID,
+    clientSecret: env.HEVY_CLIENT_SECRET,
+  },
   tokenKey: env.PROVIDER_TOKEN_KEY,
 })
 
@@ -851,6 +903,12 @@ const RETURN_PATH = '/providers/intervals/return'
 
 const redirectUriOf = (c: Context): string =>
   `${new URL(c.req.url).origin}${RETURN_PATH}`
+
+// Hevy returns the browser here, so it is the redirect URI registered on TrainWise's Hevy app.
+const HEVY_RETURN_PATH = '/providers/hevy/callback'
+
+const hevyRedirectUriOf = (c: Context): string =>
+  `${new URL(c.req.url).origin}${HEVY_RETURN_PATH}`
 
 const statusOf = (connection: Connection | undefined): IntervalsConnection => {
   if (connection === undefined) return { status: 'not connected' }
@@ -936,7 +994,21 @@ v1.get('/providers/hevy', async (c) =>
   c.json(statusOf(await asSignedInAthlete(c, hevyConnectionOf)))
 )
 
-// The key goes only to Hevy and, sealed, to the database: never into a log line or a refusal.
+v1.post('/providers/hevy/authorize', intervalsBudget, async (c) => {
+  const athleteId = await asSignedInAthlete(
+    c,
+    async (athlete) => athlete.athleteId
+  )
+  const authorizeUrl = await startConnectingHevy(
+    (work) => asSignedInAthlete(c, work),
+    providersSettings(c.env),
+    athleteId,
+    hevyRedirectUriOf(c)
+  )
+  return c.json(HevyAuthorization.parse({ authorizeUrl }))
+})
+
+// The tokens go only to Hevy and, sealed, to the database: never into a log line or a refusal.
 v1.put('/providers/hevy', intervalsBudget, async (c) => {
   const request = ConnectHevy.safeParse(await c.req.json().catch(() => null))
   if (!request.success) return c.json({ error: 'invalid' }, 400)
@@ -944,11 +1016,11 @@ v1.put('/providers/hevy', intervalsBudget, async (c) => {
     c,
     async (athlete) => athlete.athleteId
   )
-  const connecting = await connectHevy(
+  const connecting = await finishConnectingHevy(
     (work) => asSignedInAthlete(c, work),
     providersSettings(c.env),
     athleteId,
-    request.data.apiKey
+    { ...request.data, redirectUri: hevyRedirectUriOf(c) }
   )
   if (connecting.outcome === 'connected')
     return c.json(statusOf(connecting.connection))
@@ -989,6 +1061,50 @@ app.get(RETURN_PATH, (c) =>
   c.redirect(appReturnUrl(new URL(c.req.url).searchParams), 302)
 )
 
+app.get(HEVY_RETURN_PATH, (c) =>
+  c.redirect(
+    appReturnUrl(new URL(c.req.url).searchParams, HEVY_APP_RETURN_URL),
+    302
+  )
+)
+
+/*
+ * Hevy's webhook, sent when a connected user saves a new workout. Only a body
+ * signed with the client secret is taken. Hevy wants a 200 within 5 seconds
+ * and sends again after 1, 5 and 15 minutes otherwise, so the jobs Worker
+ * only records a read for each Athlete holding the account, named after the
+ * workout so a repeat records nothing, and the reading waits in the queue.
+ */
+app.post('/providers/hevy/webhook', async (c) => {
+  const raw = await c.req.text()
+  if (
+    !(await isFromHevy(
+      raw,
+      c.req.header('Hevy-Signature'),
+      c.env.HEVY_CLIENT_SECRET
+    ))
+  ) {
+    log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
+    return c.json({ error: 'unauthorized' }, 401)
+  }
+  const body = HevyWebhookBody.safeParse(
+    (() => {
+      try {
+        return JSON.parse(raw) as unknown
+      } catch {
+        return null
+      }
+    })()
+  )
+  if (!body.success) return c.json({ error: 'invalid webhook' }, 400)
+  if (body.data.type === 'workout.created')
+    await c.env.WEBHOOKS.receiveHevy({
+      userId: body.data.userId,
+      workoutId: body.data.workoutId,
+    })
+  return c.json({ received: true })
+})
+
 /*
  * Intervals.icu's webhooks. Only one carrying the secret set on the app's
  * management page, compared in constant time, is taken. Intervals.icu sends
@@ -1012,12 +1128,40 @@ app.post('/providers/intervals/webhook', async (c) => {
   const body = IntervalsWebhookBody.safeParse(sent)
   if (!body.success) return c.json({ error: 'invalid webhook' }, 400)
   const events = webhookEventsOf(body.data)
-  // In groups, so one long webhook never makes one huge call or transaction.
-  for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
-    await c.env.WEBHOOKS.receive(events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
+  const receiving = (async () => {
+    // In groups, so one long webhook never makes one huge call or transaction.
+    for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
+      await receiveTwice(c, events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
+  })()
+  // Intervals.icu hangs up after about 2 seconds, which waking Neon's compute can take; this keeps recording after it does.
+  c.executionCtx.waitUntil(receiving.catch(() => {}))
+  await receiving
   // A body, since Intervals.icu has sent an empty 204 again as if it failed.
   return c.json({ received: true })
 })
+
+/*
+ * Hands the events to the jobs Worker, and once more if that fails, as when
+ * Hyperdrive gives up after 15 seconds on reaching a compute still waking.
+ * Repeating records nothing twice, since each message's ID comes from its event.
+ */
+const receiveTwice = (
+  c: Context<{ Bindings: ApiEnv }>,
+  events: readonly WebhookEvent[]
+): Promise<number> =>
+  c.env.WEBHOOKS.receive(events).catch((error: unknown) => {
+    log({
+      service: SERVICE,
+      event: 'webhook not recorded, trying again',
+      route: c.req.routePath,
+      reason: errorIdentity(error),
+    })
+    Sentry.captureException(error, {
+      level: 'warning',
+      contexts: { [ROUTE_CONTEXT]: { pattern: 'intervals webhook' } },
+    })
+    return c.env.WEBHOOKS.receive(events)
+  })
 
 /*
  * Asks the jobs Worker to erase the account of a User deleted at Clerk, in

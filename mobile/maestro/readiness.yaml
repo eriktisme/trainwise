@@ -1,10 +1,8 @@
 # An Athlete reads today's Readiness on Home, opens it, reads each part against their usual range, opens a part's last 7 days as a chart and as a table, and goes back.
 # Run it signed in as an Athlete with Wellness, such as a Synthetic Athlete named in backend/.env; any of the card's states will do.
-# Readiness is off until Stage 4, so the development build's switch on /changes turns it on, and off again at the end, so home.yaml still sees Stage 2.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-- runFlow: subflows/readiness-switch.yaml
 # Above today's Workout, after anything waiting for an answer.
 - scrollUntilVisible:
     element:
@@ -42,7 +40,4 @@ appId: dev.trainwise.app
     direction: UP
 - tapOn: Back to Home
 - assertVisible:
-    id: home-readiness
-- runFlow: subflows/readiness-switch.yaml
-- assertNotVisible:
     id: home-readiness

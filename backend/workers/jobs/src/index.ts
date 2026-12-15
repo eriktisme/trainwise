@@ -10,6 +10,8 @@ import {
   type Clearing,
   clearIntervalsCalendar,
   failStalledImports,
+  type HevyWorkoutSaved,
+  receiveHevyWebhook,
   receiveIntervalsWebhook,
   type WebhookEvent,
   type ImportEnd,
@@ -38,7 +40,7 @@ import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
 import { importInstanceId } from './import-instance'
-import { afterFailure, RetryLater } from './retry'
+import { afterFailure, RetryLater, tryTwice } from './retry'
 import { runOf } from './schedule'
 import {
   askForMatching,
@@ -138,12 +140,13 @@ const startImport = async (
 
 /** Names its message type as its code, so a log line and Sentry say which, without a message. */
 class MessageFailed extends Error {
+  // Hyphens for the spaces, such as `sync-activity`, since errorIdentity names no code with a space in it.
   readonly code: string
 
-  constructor(name: string, type: string) {
-    super(name)
+  constructor(name: string, type: string, cause?: unknown) {
+    super(name, cause === undefined ? undefined : { cause })
     this.name = name
-    this.code = type
+    this.code = type.replaceAll(' ', '-')
   }
 }
 
@@ -164,6 +167,11 @@ const handled =
 const importSettings = (env: JobsEnv) => ({
   intervalsUrl: env.INTERVALS_URL,
   hevyUrl: env.HEVY_URL,
+  hevyAuth: {
+    authUrl: env.HEVY_AUTH_URL,
+    clientId: env.HEVY_CLIENT_ID,
+    clientSecret: env.HEVY_CLIENT_SECRET,
+  },
   tokenKey: env.PROVIDER_TOKEN_KEY,
 })
 
@@ -315,7 +323,7 @@ const deliver = async (
               ),
             })
           else {
-            await setAside(connection, message.body)
+            await setAside(connection, message.body, error)
             message.ack()
           }
         }
@@ -369,18 +377,22 @@ const askDailyAlone = async (
   }
 }
 
+// Its last failure, when the jobs Worker saw it, is the cause, so the log line and Sentry say why it died.
 const setAside = async (
   connection: JobsConnection,
-  { id, type }: QueuedMessage
+  { id, type }: QueuedMessage,
+  lastFailure?: unknown
 ): Promise<void> => {
   await markDead(connection, id)
+  const dead = new MessageFailed('MessageDeadLettered', type, lastFailure)
   log({
     service: SERVICE,
     event: 'message dead',
     messageId: id,
     messageType: type,
+    reason: errorIdentity(dead),
   })
-  Sentry.captureException(new MessageFailed('MessageDeadLettered', type), {
+  Sentry.captureException(dead, {
     contexts: { [ROUTE_CONTEXT]: { pattern: 'dead letters' } },
   })
 }
@@ -452,7 +464,31 @@ const handler = {
     if (run === undefined)
       throw new Error('A Cron Trigger has no run in schedule.ts.')
     if (run === 'relay') {
-      await relay(env, 'hourly')
+      /*
+       * The hour's first query usually wakes Neon's compute, which sleeps after
+       * 5 idle minutes. Hyperdrive gives up on reaching it after 15 seconds,
+       * which a slow wake passes. That the second try finds the compute awake
+       * is reasoning from production's timings, where the slowest wake that
+       * worked took 13 seconds, not a measurement of Neon itself.
+       */
+      const relayFailure = await tryTwice(
+        () => relay(env, 'hourly'),
+        (error) => {
+          log({
+            service: SERVICE,
+            event: 'hourly relay failed, trying again',
+            reason: errorIdentity(error),
+          })
+          Sentry.captureException(error, {
+            level: 'warning',
+            contexts: { [ROUTE_CONTEXT]: { pattern: 'hourly relay' } },
+          })
+        }
+      ).then(
+        () => undefined,
+        (error: unknown) => ({ error })
+      )
+      // Each step below has its own connection, so a relay that failed twice never costs the hour its sweep or its 04:00 asks.
       const failed = await withConnection(env, (connection) =>
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
@@ -465,6 +501,8 @@ const handler = {
       await askDailyAlone(env, 'forecasts', (connection, forecastsFailed) =>
         askForDailyForecasts(connection, at, forecastsFailed)
       )
+      // Last, so the run still fails where Cloudflare and Sentry show it.
+      if (relayFailure !== undefined) throw relayFailure.error
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.
@@ -522,17 +560,30 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
         .join(',')
         .slice(0, 200),
     })
-    if (recorded > 0)
-      this.ctx.waitUntil(
-        relay(this.env, 'on webhook').catch((error: unknown) => {
-          log({
-            service: SERVICE,
-            event: 'relay nudge failed',
-            reason: errorIdentity(error),
-          })
-        })
-      )
+    if (recorded > 0) this.nudge()
     return recorded
+  }
+
+  /** Hevy's webhook for a saved workout, which the API has already checked Hevy signed. */
+  async receiveHevy(saved: HevyWorkoutSaved): Promise<number> {
+    const recorded = await withConnection(this.env, (connection) =>
+      receiveHevyWebhook(connection, saved)
+    )
+    log({ service: SERVICE, event: 'hevy webhook received', count: recorded })
+    if (recorded > 0) this.nudge()
+    return recorded
+  }
+
+  private nudge() {
+    this.ctx.waitUntil(
+      relay(this.env, 'on webhook').catch((error: unknown) => {
+        log({
+          service: SERVICE,
+          event: 'relay nudge failed',
+          reason: errorIdentity(error),
+        })
+      })
+    )
   }
 }
 

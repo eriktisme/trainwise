@@ -23,6 +23,8 @@ import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
 import { replaceForecasts } from '@/forecast/rows'
+import { replaceConversations } from '@/coach/conversations'
+import { replaceInsights } from '@/insights/rows'
 import { replaceRaceWeeks } from '@/race-week/rows'
 import { replaceCheckIn } from '@/readiness/check-in'
 import { replaceReadiness } from '@/readiness/rows'
@@ -124,7 +126,17 @@ const replaceChosenSports = (
   tx: PhoneDatabase,
   chosen: ChosenSports | null
 ): void => {
-  const rows = chosen === null ? [] : [{ id: CHOSEN_SPORTS_ID, ...chosen }]
+  const rows =
+    chosen === null
+      ? []
+      : [
+          {
+            id: CHOSEN_SPORTS_ID,
+            sports: chosen.sports,
+            // An API from before the Strength Focus sends none, which is lower body.
+            strengthFocus: chosen.strengthFocus ?? 'lower body',
+          },
+        ]
   const held = tx.select().from(schema.confirmedChosenSports).all()
   if (sameRows(held, rows)) return
   for (const table of [schema.confirmedChosenSports, schema.chosenSports]) {
@@ -347,6 +359,7 @@ export const storePage = (
     if (page.raceWeeks !== undefined)
       replaceRaceWeeks(tx, page.raceWeeks, dayOf(now))
     if (page.forecasts !== undefined) replaceForecasts(tx, page.forecasts)
+    if (page.insights !== undefined) replaceInsights(tx, page.insights)
     if (page.painReports !== undefined) replacePainReports(tx, page.painReports)
     // Both whole on the last page, so the week is replaced with Readiness rather than merged.
     if (page.readiness !== undefined)
@@ -355,6 +368,9 @@ export const storePage = (
     if (page.checkIn !== undefined) replaceCheckIn(tx, page.checkIn)
     // Absent from an API older than them, which leaves what the phone has.
     if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
+    // After the turns, so a message another phone deleted goes even when this page brought it.
+    if (page.conversations !== undefined)
+      replaceConversations(tx, page.conversations)
     if (!page.hasMore && settled.length > 0)
       tx.delete(schema.outbox)
         .where(

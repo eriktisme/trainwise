@@ -26,6 +26,7 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    While the model writes, there is no telling whether a tool call will follow, so each call's text is held until the call ends, and sent to the phone in one piece only when the call ended with no tool call.
    Text written before a tool call stays in the Conversation's history that the model reads, and never reaches the phone or the kept answer.
    When the last call writes nothing, the answer is the last text written before a tool call instead, so an answered turn never shows an empty answer.
+   If it wrote nothing before a tool call either, the turn fails rather than answer with nothing.
    Each block of the answer's text starts a new paragraph.
    The instructions ask the Coach not to say what it will look up before calling a tool, and to put its explanation, the why from the rules and any safety advice after its last tool call.
    Turns kept before #306 keep their answer as it was, notes included.
@@ -51,6 +52,8 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 - **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
 - **A refusal.** If the model refuses, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
 - **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged, in the order the turns settled, so the model can keep its reasoning and the cache can hit.
+  The model accepts a thinking block only in a request that begins as the one it came from, so a deploy that changes the tools or the instructions would make every Conversation started before it fail with a 400.
+  Each call therefore asks the API to drop such a block instead (`block_binding.prefix_mismatch_behavior: 'drop_block'`, beta `thinking-binding-controls-2026-08-01`): the Coach loses its earlier reasoning in that Conversation, never its words or its tool calls.
   They are kept as `json`, not `jsonb`, which would sort a tool input's keys and change what is sent back; a turn kept before keeps the order `jsonb` gave it.
   A turn answered late, such as a message retried after a newer one, joins the end, so what earlier turns were sent is never rewritten.
   A turn that did not end `answered` keeps only the message, with a note of any Proposal or Pain Report it drafted before it stopped, so a later turn knows.
@@ -73,19 +76,20 @@ A reason's params stay bare numbers, read by the meanings in the instructions.
 An input a tool cannot take, such as a day not written as YYYY-MM-DD, is answered to the model with what was wrong, so it can ask again, and is kept with the turn and logged by the tool and the paths of what was wrong, never the values, but not reported as a fault.
 A fault in a tool is logged with the tool's name and reported as `ToolFailed`, which names the tool, and the model hears only that it could not read just then, never the error, since its message can hold SQL.
 
-| Tool                     | What it does                                                                                                                                                                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `week`                   | The Week of the approved Season Plan holding a day, with its Phase, its Workouts, whether each is done, missed, planned, or `no-activity` on a past day not yet marked missed, every recorded reason, and the Goal Events reasons name by ID.              |
-| `workout`                | One Workout in full, with its reasons.                                                                                                                                                                                                                     |
-| `activities`             | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match, and their totals, so the Coach never adds them up itself; a longer range is refused, not cut.                                           |
-| `condition`              | Fitness, Fatigue and Form at the end of today, each Activity counted on its day as Readiness counts it, as the app works them out, and today's Readiness with each part.                                                                                   |
-| `forecast`               | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.                                                                                                                                               |
-| `waiting_proposals`      | The Proposals waiting for approval, with why and what each changes.                                                                                                                                                                                        |
-| `workout_options`        | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.                                                                                                                                             |
-| `propose_workout_option` | Drafts a Proposal from an offered option, through `chooseWorkoutOption`, the same checks as the app's Command.                                                                                                                                             |
-| `explore_scenario`       | Explores a [Scenario](../planning/README.md#scenarios), through `exploreScenario`: each Week it changes, before and after, with the engine's reasons, each Goal Event's Form and Forecast on both plans, its trade-offs, and whether it can be a Proposal. |
-| `propose_scenario`       | Drafts a Proposal from a Scenario, through `proposeScenario`, the same checks as the app's Command; it changes Workouts, never a setting such as a Goal Event's Priority.                                                                                  |
-| `report_pain`            | Drafts a Pain Report for the Athlete to confirm with a tap in the app; it keeps nothing and changes nothing itself.                                                                                                                                        |
+| Tool                      | What it does                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `week`                    | The Week of the approved Season Plan holding a day, with its Phase, its Workouts, whether each is done, missed, planned, or `no-activity` on a past day not yet marked missed, every recorded reason, and the Goal Events reasons name by ID.                                                                    |
+| `workout`                 | One Workout in full, with its reasons.                                                                                                                                                                                                                                                                           |
+| `activities`              | The Activities between two days of the Athlete's time zone, at most 42 days apart, each with its effort and Match, and their totals, so the Coach never adds them up itself; a longer range is refused, not cut.                                                                                                 |
+| `condition`               | Fitness, Fatigue and Form at the end of today, each Activity counted on its day as Readiness counts it, as the app works them out, and today's Readiness with each part.                                                                                                                                         |
+| `forecast`                | Each Goal Event's stored [Forecast](../planning/README.md#forecasts), how sure it is, and its last 12 weeks.                                                                                                                                                                                                     |
+| `waiting_proposals`       | The Proposals waiting for approval, with why and what each changes.                                                                                                                                                                                                                                              |
+| `workout_options`         | The [Workout Options](../planning/README.md#workout-options) for one Workout, with the rules each would break.                                                                                                                                                                                                   |
+| `propose_workout_option`  | Drafts a Proposal from an offered option, through `chooseWorkoutOption`, the same checks as the app's Command.                                                                                                                                                                                                   |
+| `propose_exercise_change` | Drafts a Proposal changing the Exercises of one strength Workout, only from the catalogue, through `draftExerciseChangeAt`: the engine prescribes each new one and refuses what it cannot, as [Changing a strength Workout's Exercises](../planning/README.md#changing-a-strength-workouts-exercises) describes. |
+| `explore_scenario`        | Explores a [Scenario](../planning/README.md#scenarios), through `exploreScenario`: each Week it changes, before and after, with the engine's reasons, each Goal Event's Form and Forecast on both plans, its trade-offs, and whether it can be a Proposal.                                                       |
+| `propose_scenario`        | Drafts a Proposal from a Scenario, through `proposeScenario`, the same checks as the app's Command; it changes Workouts, never a setting such as a Goal Event's Priority.                                                                                                                                        |
+| `report_pain`             | Drafts a Pain Report for the Athlete to confirm with a tap in the app; it keeps nothing and changes nothing itself.                                                                                                                                                                                              |
 
 The Coach only drafts a Pain Report, and the Athlete's tap in the app is what reports it, since a report changes their plan and is their health data.
 The Coach asks for where, how bad and whether it changes how they move if any is missing, then drafts it with no spoken yes, since the tap is the yes.
@@ -99,7 +103,7 @@ The plan changes only when the Athlete approves the Proposal in the app.
 When the Coach drafts one, the stream says so with a `proposal` event, and the next Update brings it.
 
 One message to the Coach drafts each change at most once, however often the model asks for it.
-A drafting tool, `propose_workout_option`, `propose_scenario` or `report_pain`, names what it drafts by a UUIDv5 of the turn's ID, the message's own, the tool's name and its input with its keys sorted, `draftIdOf` in `adapters/tools.ts`.
+A drafting tool, `propose_workout_option`, `propose_exercise_change`, `propose_scenario` or `report_pain`, names what it drafts by a UUIDv5 of the turn's ID, the message's own, the tool's name and its input with its keys sorted, `draftIdOf` in `adapters/tools.ts`.
 So a second call with the same input in the turn, or a turn taken over after its request died that drafts it again, names the same Proposal, which drafting finds already kept and answers as drafted, without a second.
 A Pain Report drafted again has the same ID too, so the turn shows it once and the Athlete's tap reports it once.
 A different input, such as another day for the same Workout, names a different draft.
@@ -139,8 +143,25 @@ Each turn the API runs ends with one `coach turn used` log line, so what the Coa
 It carries the outcome, the calls to the model, their input, output, cache-read and cache-write tokens, the cost in millionths of a dollar, the highest effort the turn was sent at, and how long it took, and nothing a message, a tool's input or a tool's answer said.
 The line can count less than was spent: a turn whose keeping outlasts its 30 seconds logs before a call that broke off is counted, and a Worker stopped mid-turn logs nothing.
 What `coaching.turns` keeps as each turn's cost, with what it still holds for a call that never ended, is what the Spend Cap counts, and the truth.
-Erasing the account deletes every turn, through `coachingEraser`.
-A request may start a turn, take over one whose request died, and set what it answered and spent and its place among the settled turns, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` migration.
+Erasing the account deletes every turn, and what the Athlete pinned, archived or deleted, through `coachingEraser`.
+A request may start a turn, take over one whose request died, set what it answered and spent and its place among the settled turns, and erase its words when its Conversation is deleted, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` and `coach_conversations_access` migrations.
+
+## Pinning, archiving and deleting
+
+An Athlete with many Conversations keeps the ones they come back to at the top, puts finished ones aside, and removes ones they no longer want kept.
+Five Commands do it, each by the ID the phone made with the Conversation's first message: `pinConversation`, `unpinConversation`, `archiveConversation`, `unarchiveConversation` and `deleteConversation`.
+Each is always accepted, also for a Conversation with no message on the server yet, and `coaching.conversations` keeps when each was done, a row only for a Conversation one of them touched.
+Pinning takes a Conversation out of the archive and archiving unpins it, as on the phone.
+
+A Conversation stays archived only while no message is newer than `archived_at`, so asking it something new brings it back without another Command.
+
+Deleting erases the words of every message in it, the Coach's answers, the messages the model reads and the tool calls, and settles one still being answered as failed, so its answer is never kept.
+Each turn stays with only what it cost, `erased_at` set, because the Spend Cap counts it: deleting a Conversation never gives back what it spent.
+An erased turn reaches no Update and no later question's history, so a message asked in the same Conversation afterwards starts afresh.
+`deleted_at` is never before the newest message it erased, whatever the phone's clock said.
+Proposals and Pain Reports drafted in it stay, since they belong to the plan, not the Conversation.
+
+An Update's last page carries every pinned, archived or deleted Conversation to a phone that keeps Coach turns, as `conversationsOf` reads them, and a phone drops what it still has of a deleted one, up to `deleted_at`.
 
 ## Insights
 
@@ -157,9 +178,12 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
   A newer suggestion replaces the one kept; none leaves it while it still waits, so a Proposal the Coach prepares for one later (#233) is not undone, and one answered or withdrawn is dropped, so an Insight never points at a change that no longer waits.
   Fatigue and a drifting Forecast suggest nothing yet: a Scenario (#227) will join as a `suggests_kind` of its own, so a stored link never changes shape.
 - **What is kept.** `coaching.insights` keeps each one's kind, subject, reason code and numbers as first noticed, what it suggests, the day it was raised and the day it passed; one passed stays, so a return within 7 days is known.
-  A request may raise one, pass it, reopen it and change what it suggests, never what was noticed or whose it is, and never delete one; erasing the account deletes them all, through `coachingEraser`.
+  A request may raise one, pass it, reopen it, change what it suggests and dismiss it, never what was noticed or whose it is, and never delete one; erasing the account deletes them all, through `coachingEraser`.
   The grants and policies are in the `insights_access` migration.
-- **On the phone.** `insightsOf` answers the open ones, oldest first, which the API sends as `insights` on an Update's last page, each checked against the contract first, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes; how the app shows them is #232.
+- **Dismissed.** The Athlete dismisses one with the `dismissInsight` Command, which sets `dismissed_at` once and is always accepted, since one passed or unknown has nothing left to dismiss.
+  A dismissed one stays open, so noticing it again never raises it twice, and it keeps `dismissed_at` when it reopens under its own ID within 7 days, so it stays dismissed; one noticed again after that is a new Insight and shows.
+- **On the phone.** `insightsOf` answers the open ones the Athlete has not dismissed, oldest first, which the API sends as `insights` on an Update's last page, each checked against the contract first, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes, so every phone drops a dismissed one at its next Update.
+  How the app shows them, words them and notifies of them is in [`mobile/README.md`](../../../../mobile/README.md#insights).
 
 ## Scoring the Coach
 

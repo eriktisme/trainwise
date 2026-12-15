@@ -1,0 +1,1 @@
+ALTER TABLE `dev_settings` DROP COLUMN `coach_tab`;

@@ -7,6 +7,12 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { useToday } from '@/format/today'
+import {
+  openInsight,
+  useRidingInsights,
+  useStandingInsights,
+} from '@/insights/insights'
+import type { InsightView } from '@/insights/view'
 import { useProposalViews } from '@/plan/proposal-card'
 import { useThresholdProposalViews } from '@/thresholds/proposal-card'
 import { ListRow } from '@/ui/list-row'
@@ -31,14 +37,27 @@ const readUnmatched = (db: Database) =>
 
 const TABLES = [activities]
 
-interface WaitingItem {
+export interface WaitingItem {
   readonly key: string
   readonly title: string
   readonly detail: string
   readonly open: () => void
+  readonly testID?: string
 }
 
-/** What waits for the Athlete: Proposals and new Thresholds to answer, and Activities that matched nothing. */
+/** A standing Insight as a row of what waits. */
+export const insightItem = (
+  insight: InsightView,
+  open: (id: string) => void
+): WaitingItem => ({
+  key: insight.id,
+  title: insight.title,
+  detail: `Noticed · ${insight.short}`,
+  open: () => open(insight.id),
+  testID: 'insight-row',
+})
+
+/** What waits for the Athlete: Proposals and new Thresholds to answer, what TrainWise noticed, and Activities that matched nothing. */
 const useWaitingItems = (): WaitingItem[] => {
   const today = useToday()
   const proposals = useProposalViews().filter(({ answer }) => answer === null)
@@ -46,19 +65,28 @@ const useWaitingItems = (): WaitingItem[] => {
     ({ answer }) => answer === null
   )
   const unmatched = useLiveQuery(readUnmatched, TABLES)
+  const riding = useRidingInsights()
+  const standing = useStandingInsights()
+  // An Insight a Proposal answers says why first, as it does on the card.
+  const noticed = (id: string) => {
+    const insight = riding.get(id)
+    return insight === undefined ? undefined : `Noticed · ${insight.title}`
+  }
   return [
     ...proposals.map((proposal) => ({
       key: proposal.id,
       title: 'A change to your plan',
-      detail: proposal.gist ?? 'See what changes and why',
+      detail:
+        noticed(proposal.id) ?? proposal.gist ?? 'See what changes and why',
       open: () => router.push(`/proposal/${proposal.id}?from=Coach`),
     })),
     ...thresholds.map((proposal) => ({
       key: proposal.id,
       title: proposal.title,
-      detail: `${proposal.was} → ${proposal.now}`,
+      detail: noticed(proposal.id) ?? `${proposal.was} → ${proposal.now}`,
       open: () => router.push(`/threshold-proposal/${proposal.id}`),
     })),
+    ...standing.map((insight) => insightItem(insight, openInsight)),
     ...unmatched.map((activity) => ({
       key: activity.id,
       title: `What was ${activity.name}?`,
@@ -70,7 +98,15 @@ const useWaitingItems = (): WaitingItem[] => {
 
 /** The Coach tab's first section, left out when nothing waits. */
 export function WaitingForYou() {
-  const items = useWaitingItems()
+  return <WaitingList items={useWaitingItems()} />
+}
+
+/** The list itself, for the items given. */
+export function WaitingList({
+  items,
+}: {
+  readonly items: readonly WaitingItem[]
+}) {
   if (items.length === 0) return null
   return (
     <View testID="coach-waiting" className="gap-1">
@@ -79,6 +115,7 @@ export function WaitingForYou() {
         {items.map((item, at) => (
           <ListRow
             key={item.key}
+            testID={item.testID}
             title={item.title}
             detail={item.detail}
             onPress={item.open}

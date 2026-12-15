@@ -52,6 +52,7 @@ import {
 import { CheckInAnswered, CheckInQuestions } from '@/readiness/check-in-card'
 import { ReadinessCard } from '@/readiness/readiness-card'
 import { ReadinessDetail } from '@/readiness/readiness-view'
+import { formatDate } from '@/format/format'
 import { weekOf } from '@/readiness/week'
 import { Avatar } from '@/ui/avatar'
 import { RangeBar } from '@/ui/range-bar'
@@ -62,6 +63,7 @@ import { ChoiceList } from '@/ui/choice-list'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { DateField } from '@/ui/date-field'
 import { ListRow } from '@/ui/list-row'
+import { SwipeRow } from '@/ui/swipe-row'
 import { NumberedSteps } from '@/ui/numbered-steps'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
@@ -69,7 +71,14 @@ import { SPORT_FILLS, sportLabel } from '@/ui/sport'
 import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
+import { InsightDetail } from '@/insights/insight-sheet'
+import { HomeInsightsRow } from '@/insights/insights'
+import type { InsightRow } from '@/insights/rows'
+import { type InsightView, insightView } from '@/insights/view'
+import type { CoachStatus } from '@/coach/status'
+import { insightItem, WaitingList } from '@/coach/waiting'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
+import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
 import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
 import {
@@ -149,8 +158,9 @@ const PRIORITIES = [
   },
   {
     value: 'B',
-    title: 'B · important',
-    detail: 'A short taper, but training carries on around it.',
+    title: 'B · a race that counts',
+    detail:
+      'A chance to test your pacing and fuelling. Training eases off for a few days before, then carries on.',
   },
 ] as const
 const KINDS = [
@@ -371,6 +381,9 @@ function WaitingSample() {
     </>
   )
 }
+
+// The day the gallery's date opens on.
+const EVENT_DAY = new Date(2027, 9, 3)
 
 // A choice the person makes replaces the last one.
 const choose = <T,>(_: T, next: T): T => next
@@ -712,6 +725,88 @@ const easyRun = {
   detail: 'Run · 40 min · Z2',
 }
 
+// Each sample Insight as of 9 December, with sample-waiting the one Proposal still waiting.
+const sampleInsight = (
+  id: string,
+  reason: InsightRow['reason'],
+  suggests: InsightRow['suggests'] = null
+): InsightView[] => {
+  const view = insightView(
+    { id, kind: 'any', reason, suggests, raisedOn: '2026-12-08' },
+    {
+      proposals: new Set(['sample-waiting']),
+      thresholdProposals: new Set(),
+      goalEventName: () => 'Rotterdam Marathon',
+      today: new Date(2026, 11, 9),
+    }
+  )
+  return view === undefined ? [] : [view]
+}
+
+const FATIGUE_RISING = {
+  code: 'fatigue-rose-weekly',
+  params: { weeks: 4, from: 41, to: 58, through: '2026-12-06' },
+}
+
+const [SAMPLE_INSIGHT] = sampleInsight('gallery-insight', FATIGUE_RISING, {
+  kind: 'proposal',
+  id: 'sample-waiting',
+})
+
+// Insights with no waiting Proposal to ride on, as Home and the Coach tab list them.
+const STANDING_INSIGHTS = [
+  ...sampleInsight('gallery-mornings', {
+    code: 'low-mornings-in-a-row',
+    params: { days: 3, since: '2026-12-07', easyOnly: 1 },
+  }),
+  ...sampleInsight('gallery-weekday', {
+    code: 'weekday-missed',
+    params: { weekday: 'tuesday', missed: 3, allMissed: 4, days: 28 },
+  }),
+  ...sampleInsight(
+    'gallery-forecast',
+    {
+      code: 'forecast-slower',
+      params: {
+        goalEvent: 'g-1',
+        which: 'minimum',
+        targetSeconds: 12_600,
+        likelySeconds: 12_840,
+        wasSeconds: 12_430,
+      },
+    },
+    { kind: 'proposal', id: 'sample-answered' }
+  ),
+]
+
+// The sheet as the Coach can and cannot answer, and once what it suggested no longer waits.
+const INSIGHT_SHEETS: readonly {
+  readonly title: string
+  readonly status: CoachStatus
+  readonly insight: InsightView | undefined
+}[] = [
+  {
+    title: 'Opens a change',
+    status: { kind: 'ready' },
+    insight: SAMPLE_INSIGHT,
+  },
+  {
+    title: 'Offline',
+    status: { kind: 'offline' },
+    insight: STANDING_INSIGHTS[0],
+  },
+  {
+    title: 'Coach paused',
+    status: { kind: 'paused', until: '2027-01-01' },
+    insight: STANDING_INSIGHTS[1],
+  },
+  {
+    title: 'No longer waits',
+    status: { kind: 'ready' },
+    insight: STANDING_INSIGHTS[2],
+  },
+]
+
 // A Proposal of each kind the Training Engine drafts: a Missed Workout, pain, a Workout Option, and an easier day for Readiness.
 const SAMPLE_PROPOSALS: readonly ProposalView[] = [
   sampleProposal(
@@ -892,6 +987,11 @@ export default function Gallery() {
   )
   const [tab, chooseTab] = useActionState(choose<Tab>, 'home')
   const [priority, choosePriority] = useActionState(choose<'A' | 'B'>, 'B')
+  const [day, chooseDay] = useActionState(choose<Date | null>, null)
+  const [picking, togglePicking] = useActionState(
+    (open: boolean) => !open,
+    false
+  )
   const [kind, chooseKind] = useActionState(
     choose<(typeof KINDS)[number]>,
     'Injury'
@@ -1051,6 +1151,45 @@ export default function Gallery() {
             </View>
           </Section>
 
+          <Section title="Swipe rows">
+            <Text variant="caption">
+              Swipe right to pin, left to archive or delete, or long-press for
+              the same.
+            </Text>
+            <View>
+              <SwipeRow
+                leading={[{ label: 'Pin', icon: 'pin', onPress: nothing }]}
+                trailing={[
+                  {
+                    label: 'Archive',
+                    icon: 'archive',
+                    tone: 'muted',
+                    onPress: nothing,
+                  },
+                  {
+                    label: 'Delete',
+                    icon: 'trash',
+                    destructive: true,
+                    onPress: nothing,
+                  },
+                ]}
+              >
+                <ListRow
+                  testID="gallery-swipe-row"
+                  title="How was my week?"
+                  detail="Pinned · Tue 15 Dec · 3 messages"
+                  onPress={nothing}
+                  actions={[
+                    { label: 'Pin', onPress: nothing },
+                    { label: 'Archive', onPress: nothing },
+                    { label: 'Delete', onPress: nothing, destructive: true },
+                  ]}
+                  last
+                />
+              </SwipeRow>
+            </View>
+          </Section>
+
           <Section title="Avatar">
             <View className="flex-row gap-3">
               <Avatar initials="EV" />
@@ -1115,12 +1254,18 @@ export default function Gallery() {
             </View>
             <DateField
               label="Date"
-              value={null}
-              valueText={null}
-              initial={new Date(2027, 9, 3)}
-              open={false}
-              onToggle={nothing}
-              onChange={nothing}
+              value={day}
+              valueText={day === null ? null : formatDate(day)}
+              initial={EVENT_DAY}
+              open={picking}
+              // As the Goal Event form does: opening it with no day chooses the day it opens on.
+              onToggle={() =>
+                startTransition(() => {
+                  if (day === null) chooseDay(EVENT_DAY)
+                  togglePicking()
+                })
+              }
+              onChange={act(chooseDay)}
             />
             <ChoiceList
               label="How much does it matter?"
@@ -1192,7 +1337,7 @@ export default function Gallery() {
             />
             <SwitchRow
               label="Check-ins"
-              detail="When TrainWise asks how you feel today. It still waits on Home."
+              detail="When TrainWise asks how you feel today, which waits on Home either way"
               value
               onChange={nothing}
             />
@@ -1258,7 +1403,7 @@ export default function Gallery() {
               simulator has none.
             </Text>
             <Button
-              label="Plan approved"
+              label="Plan accepted"
               onPress={haptics.planApproved}
               variant="plain"
             />
@@ -1275,11 +1420,33 @@ export default function Gallery() {
             <Button label="Saved" onPress={haptics.saved} variant="plain" />
           </Section>
 
+          <Section title="Hours each week">
+            <WeekBars
+              label="A phase of five weeks, the third this week."
+              bars={[60, 75, 90, 45, 105].map((minutes, at) => ({
+                key: `week-${at}`,
+                label: String(at + 1),
+                minutes: { run: minutes, ride: minutes * 1.5, other: 20 },
+                mark: at === 2 ? 'now' : at < 2 ? 'past' : 'plain',
+              }))}
+            />
+            <WeekBars
+              label="The same weeks in a draft, the fourth dropped for time off."
+              bars={[60, 75, 90, 0, 90].map((minutes, at) => ({
+                key: `draft-${at}`,
+                label: String(at + 1),
+                minutes: { run: minutes, ride: 0, other: 0 },
+                was: { run: [60, 75, 90, 45, 105][at] ?? 0, ride: 0, other: 0 },
+                mark: at >= 3 ? 'changed' : 'plain',
+              }))}
+            />
+          </Section>
           <Section title="A change to your plan">
-            {SAMPLE_PROPOSALS.map((proposal) => (
+            {SAMPLE_PROPOSALS.map((proposal, index) => (
               <ProposalCard
                 key={proposal.id}
                 proposal={proposal}
+                noticed={index === 0 ? SAMPLE_INSIGHT : undefined}
                 onOpen={nothing}
                 onApprove={nothing}
                 onDecline={nothing}
@@ -1287,6 +1454,35 @@ export default function Gallery() {
             ))}
             <ProposalAnswered answer="approved" />
             <ProposalAnswered answer="declined" />
+          </Section>
+
+          <Section title="What TrainWise noticed">
+            <HomeInsightsRow
+              standing={STANDING_INSIGHTS.slice(0, 1)}
+              onOpen={nothing}
+            />
+            <HomeInsightsRow standing={STANDING_INSIGHTS} onOpen={nothing} />
+            <WaitingList
+              items={STANDING_INSIGHTS.map((insight) =>
+                insightItem(insight, nothing)
+              )}
+            />
+            {INSIGHT_SHEETS.map(({ title, status, insight }) =>
+              insight === undefined ? null : (
+                <View key={title} className="gap-2">
+                  <Text variant="caption">{title}</Text>
+                  <View className="gap-4 rounded-2xl bg-sheet px-4 pt-6 pb-4">
+                    <InsightDetail
+                      insight={insight}
+                      status={status}
+                      onOpen={nothing}
+                      onAsk={nothing}
+                      onDismiss={nothing}
+                    />
+                  </View>
+                </View>
+              )
+            )}
           </Section>
 
           <Section title="A pain report the Coach drafted">

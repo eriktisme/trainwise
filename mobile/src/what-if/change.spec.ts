@@ -14,6 +14,7 @@ describe('a what-if carried in a route', () => {
     },
     { kind: 'another-strength' },
     { kind: 'less-volume', share: 0.8 },
+    { kind: 'strength-focus', focus: 'lower body' },
   ])('comes back as the same what-if: $kind', (change) => {
     expect(changeOf(paramsOf(change))).toEqual(change)
   })

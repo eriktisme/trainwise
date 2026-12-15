@@ -1,5 +1,6 @@
 import type {
   PainArea,
+  PlannedExercise,
   PlannedTradeOff,
   PlannedWorkout,
   Restriction,
@@ -20,7 +21,12 @@ import type { ProposalRow } from './proposals'
 import type { PlanRow } from './rows'
 import type { TradeOffFacts } from './trade-offs'
 import { weeksOf } from './week'
-import { workoutDetail, workoutTitle } from './workout'
+import {
+  exerciseLines,
+  exerciseRows,
+  workoutDetail,
+  workoutTitle,
+} from './workout'
 import {
   longDayOf,
   minutesOf,
@@ -36,6 +42,10 @@ export interface ProposalSide {
   readonly title: string
   /** "Run · 40 min · Z2". */
   readonly detail: string
+  /** A strength Workout's exercises, one a line, only where the change alters them. */
+  readonly exercises?: readonly string[]
+  /** Their names alone, "Back squat, Plank", for the card. */
+  readonly exerciseNames?: string
 }
 
 export interface ProposalChange {
@@ -232,6 +242,8 @@ const WORDS: Readonly<
     const asked = questionOf(change, facts)
     return `You asked what would happen if you ${asked.charAt(0).toLowerCase()}${asked.slice(1)}.`
   },
+  'exercises-changed': () =>
+    'You asked to change the exercises in a strength session. TrainWise set the sets and weights.',
 }
 
 /** Why a Proposal is made, one sentence a reason, in the engine's order, each said once; a code this build has no words for is left out. */
@@ -252,7 +264,8 @@ export const proposalReasonLines = (
 
 const sideOf = (
   workout: PlannedWorkout,
-  goalEvents: TradeOffFacts['goalEvents']
+  goalEvents: TradeOffFacts['goalEvents'],
+  exercises?: readonly PlannedExercise[]
 ): ProposalSide => {
   const event = goalEvents.find(({ id }) => id === workout.goalEventId)
   return {
@@ -260,8 +273,19 @@ const sideOf = (
     title: workoutTitle(workout, event?.name),
     // The Sport by name, so its colour is never the only way to tell.
     detail: `${sportLabel[workout.sport]} · ${workoutDetail(workout, undefined)}`,
+    ...(exercises === undefined
+      ? {}
+      : {
+          exercises: exerciseLines(exercises),
+          exerciseNames: exerciseRows(exercises)
+            .map(({ name }) => name)
+            .join(', '),
+        }),
   }
 }
+
+const keysOf = (exercises: readonly PlannedExercise[]) =>
+  exercises.map(({ exercise }) => exercise).join()
 
 const changeCount = (n: number) => (n === 1 ? '1 change' : `${n} changes`)
 
@@ -310,6 +334,15 @@ export const proposalView = (
       before === undefined ? undefined : weekOf(before.date)?.startsOn,
       change.after === null ? undefined : weekOf(change.after.date)?.startsOn,
     ])
+    const afterExercises =
+      change.after?.exerciseList === undefined
+        ? undefined
+        : proposal.exerciseLists[change.after.exerciseList]
+    // Shown only where the exercises change, so a moved strength Workout reads as before.
+    const altered =
+      before !== undefined &&
+      afterExercises !== undefined &&
+      keysOf(before.exercises) !== keysOf(afterExercises)
     const lines =
       change.after === null
         ? undefined
@@ -325,11 +358,21 @@ export const proposalView = (
         day: formatDay(dateOf(date), today),
         longDay: formatLongDay(dateOf(date), today),
         before:
-          before === undefined ? undefined : sideOf(before, facts.goalEvents),
+          before === undefined
+            ? undefined
+            : sideOf(
+                before,
+                facts.goalEvents,
+                altered ? before.exercises : undefined
+              ),
         after:
           change.after === null
             ? undefined
-            : sideOf(change.after, facts.goalEvents),
+            : sideOf(
+                change.after,
+                facts.goalEvents,
+                altered ? afterExercises : undefined
+              ),
         why: lines === undefined ? [] : [...lines.day, ...lines.effort],
       },
     ]

@@ -41,7 +41,7 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: plan-status
-            text: 'Approved \d+ .*'
+            text: 'Accepted \d+ .*'
           direction: UP
           timeout: 30000
 # Below the status and Explore a what-if at the largest text size.
@@ -54,6 +54,32 @@ appId: dev.trainwise.app
     element:
       id: season-phase
     visibilityPercentage: 30
+# A phase opens its weeks, and a week opens in the Week view; centred first, so the tap misses the tab bar.
+- scrollUntilVisible:
+    element:
+      id: season-phase
+    centerElement: true
+- takeScreenshot: plan-season-${THEME || 'default'}
+- tapOn:
+    id: season-phase
+- extendedWaitUntil:
+    visible:
+      id: phase-detail
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: week-bars
+- takeScreenshot: phase-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: phase-week-now|phase-week
+    centerElement: true
+- tapOn:
+    id: phase-week-now|phase-week
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 5000
 # Approving can leave the screen scrolled below the switch between Season and Week.
 - scrollUntilVisible:
     element: Week
@@ -127,3 +153,15 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: week-glance
+# The week at a glance opens this Week's Workouts in the Plan tab.
+- tapOn:
+    id: week-glance
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 10000
+# A Proposal waiting above the Week can push its Workouts below the fold.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    timeout: 30000

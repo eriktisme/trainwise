@@ -20,7 +20,7 @@ import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { scheduleReminders } from '@/notifications/reminder'
 import { saveChange } from '@/outbox/send'
-import { useReadinessOn } from '@/tabs/dev-settings'
+import { isTabOn } from '@/tabs/tabs'
 import { retellCheckIn } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
@@ -185,7 +185,7 @@ export function CoachSettingsForm() {
     readonly settle: () => void
   } | null>(null)
   const shown = notifies(settings)
-  const readiness = useReadinessOn()
+  const coachOn = isTabOn('coach')
 
   const save = (section: Section, change: Partial<CoachSettings>) => {
     const next = { ...settings, ...change }
@@ -198,6 +198,7 @@ export function CoachSettingsForm() {
       (after.proposal && !before.proposal) ||
       (after.question && !before.question) ||
       (after.checkIn && !before.checkIn) ||
+      (after.insight && !before.insight) ||
       (next.dailyReminder && !settings.dailyReminder)
     if (turnedOn && permission === 'undetermined') NOTIFIER.ask()
     scheduleReminders(db, NOTIFIER, new Date()).catch((error: unknown) =>
@@ -277,14 +278,28 @@ export function CoachSettingsForm() {
             save('notifications', { notifyProposals: value })
           }
         />
+        {coachOn ? (
+          <>
+            <View className="border-b border-border" />
+            <SwitchRow
+              testID="notify-insights"
+              label="Insights"
+              detail="When TrainWise notices something, with its Proposal when it suggests a change"
+              value={shown.insight}
+              onChange={(value) =>
+                save('notifications', { notifyInsights: value })
+              }
+            />
+          </>
+        ) : null}
         <View className="border-b border-border" />
         <SwitchRow
           testID="notify-questions"
-          label="Questions after an activity"
+          label="Questions after an Activity"
           detail={
             settings.lookAtActivities
-              ? 'When the Coach has a one-tap question about an activity'
-              : 'Off while the Coach does not look at your activities'
+              ? 'When the Coach has a one-tap question about an Activity'
+              : 'Off while the Coach does not look at your Activities'
           }
           value={shown.question}
           disabled={!settings.lookAtActivities}
@@ -292,25 +307,19 @@ export function CoachSettingsForm() {
             save('notifications', { notifyQuestions: value })
           }
         />
-        {readiness ? (
-          <>
-            <View className="border-b border-border" />
-            <SwitchRow
-              testID="notify-check-ins"
-              label="Check-ins"
-              detail="When TrainWise asks how you feel today. It still waits on Home."
-              value={shown.checkIn}
-              onChange={(value) =>
-                save('notifications', { notifyCheckIns: value })
-              }
-            />
-          </>
-        ) : null}
+        <View className="border-b border-border" />
+        <SwitchRow
+          testID="notify-check-ins"
+          label="Check-ins"
+          detail="When TrainWise asks how you feel today, which waits on Home either way"
+          value={shown.checkIn}
+          onChange={(value) => save('notifications', { notifyCheckIns: value })}
+        />
         <View className="border-b border-border" />
         <SwitchRow
           testID="daily-reminder"
           label="Daily reminder"
-          detail="Today's workout, on each day you train"
+          detail="Today’s Workout, on each day you train"
           value={settings.dailyReminder}
           onChange={(value) => save('notifications', { dailyReminder: value })}
         />
@@ -369,8 +378,8 @@ export function CoachSettingsForm() {
       <SectionOf title="The Coach may, on its own" mark={markFor('alone')}>
         <SwitchRow
           testID="look-at-activities"
-          label="Look at your activities"
-          detail="Ask a question when one went differently from its workout"
+          label="Look at your Activities"
+          detail="Ask a question when one went differently from its Workout"
           value={settings.lookAtActivities}
           onChange={(value) => save('alone', { lookAtActivities: value })}
         />
@@ -378,18 +387,18 @@ export function CoachSettingsForm() {
         <SwitchRow
           testID="prepare-proposals"
           label="Prepare Proposals"
-          detail="When you miss a workout or a Threshold moves"
+          detail="When you miss a Workout or a Threshold moves"
           value={settings.prepareProposals}
           onChange={(value) => save('alone', { prepareProposals: value })}
         />
       </SectionOf>
       <SectionOf
-        title="Always waits for your approval"
+        title="Always waits for you to accept it"
         mark={null}
-        note="The Coach prepares these as a Proposal. Nothing changes until you approve it."
+        note="The Coach prepares these as a Proposal. Nothing changes until you accept it."
       >
         <FixedRow title="Changing your plan" />
-        <FixedRow title="Sending workouts to your watch" />
+        <FixedRow title="Sending Workouts to your watch" />
         <FixedRow title="Changing your Goal Events" last />
       </SectionOf>
     </View>

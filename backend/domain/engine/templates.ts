@@ -225,6 +225,88 @@ export const TEMPLATES = {
       ],
     },
   },
+  // The full-body Templates keep each lower-body one's minutes, trading leg accessories for a push, a pull and a press.
+  'full-body-endurance': {
+    name: 'full-body-endurance',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 45,
+      exercises: [
+        reps('back-squat', 3, 6, 180),
+        reps('romanian-deadlift', 3, 6, 180),
+        reps('dumbbell-bench-press', 3, 8, 90),
+        reps('dumbbell-row', 3, 8, 90, true),
+        reps('dumbbell-overhead-press', 2, 8, 90),
+        hold('plank', 2, 40, 60),
+      ],
+    },
+  },
+  'full-body-maintenance': {
+    name: 'full-body-maintenance',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 30,
+      exercises: [
+        reps('back-squat', 2, 5, 180),
+        reps('romanian-deadlift', 2, 5, 180),
+        reps('dumbbell-bench-press', 2, 6, 90),
+        reps('dumbbell-row', 2, 6, 90, true),
+      ],
+    },
+  },
+  'bodyweight-full-body': {
+    name: 'bodyweight-full-body',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 45,
+      exercises: [
+        reps('bulgarian-split-squat', 3, 10, 90, true),
+        reps('single-leg-glute-bridge', 3, 12, 60, true),
+        reps('push-up', 3, 10, 90),
+        reps('inverted-row', 3, 8, 90),
+        reps('pike-push-up', 2, 8, 90),
+        hold('plank', 2, 40, 60),
+      ],
+    },
+  },
+  'bodyweight-full-body-power': {
+    name: 'bodyweight-full-body-power',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 45,
+      exercises: [
+        reps('bulgarian-split-squat', 3, 12, 90, true),
+        reps('jump-squat', 3, 8, 90),
+        reps('push-up', 3, 12, 90),
+        reps('inverted-row', 3, 10, 90),
+        reps('pike-push-up', 3, 10, 90),
+        hold('side-plank', 2, 40, 60, true),
+      ],
+    },
+  },
+  'bodyweight-full-body-maintenance': {
+    name: 'bodyweight-full-body-maintenance',
+    sport: 'strength',
+    kind: 'strength',
+    shape: {
+      kind: 'strength',
+      minutes: 30,
+      exercises: [
+        reps('bulgarian-split-squat', 2, 10, 90, true),
+        reps('push-up', 2, 10, 90),
+        reps('inverted-row', 2, 8, 90),
+        hold('plank', 2, 40, 60),
+      ],
+    },
+  },
 } as const satisfies Record<string, WorkoutTemplate>
 
 export type TemplateName = keyof typeof TEMPLATES

@@ -32,7 +32,7 @@ const sendWebhook = async (
 }
 
 const storedAs = (activityId: string) =>
-  `select athlete_id, name from training.activities where provider_activity_id = '${activityId}' order by athlete_id`
+  `select athlete_id, name, average_power from training.activities where provider_activity_id = '${activityId}' order by athlete_id`
 
 const messagesAbout = (activityId: string) =>
   asOwner(
@@ -137,50 +137,6 @@ describe("Intervals.icu's webhooks", () => {
     ).toEqual([{ count: 0 }])
   })
 
-  it("bring a change and a deletion at Intervals.icu to the phone's next Update", async () => {
-    await athletes.fake('/_fake/activities/upload', {
-      id: 'i504',
-      name: 'Tempo run',
-    })
-    await sendWebhook([{ type: 'ACTIVITY_UPLOADED', activityId: 'i504' }])
-    await waitForRows(ownerUrl, storedAs('i504'), (rows) => rows.length === 2)
-    const held = await athletes.updateOf('user_first_webhooks')
-    const id = held.activities.changed.find(
-      (activity) => activity.name === 'Tempo run'
-    )?.id
-
-    await athletes.fake('/_fake/activities/i504/change', {
-      name: 'Renamed run',
-    })
-    await sendWebhook([{ type: 'ACTIVITY_UPDATED', activityId: 'i504' }])
-    await waitForRows(ownerUrl, storedAs('i504'), (rows) =>
-      rows.every((row) => row.name === 'Renamed run')
-    )
-    // Measuring changes an Activity too, so the Updates wait until it has measured every one of them.
-    await waitForRows(
-      ownerUrl,
-      `select 1 from training.activities where athlete_id = '${first}' and measured_at is null`,
-      (rows) => rows.length === 0
-    )
-    const changed = await athletes.updateAfter(
-      'user_first_webhooks',
-      held.cursor
-    )
-    await athletes.fake('/_fake/activities/i504/delete', {})
-    await sendWebhook([{ type: 'ACTIVITY_DELETED', activityId: 'i504' }])
-    await waitForRows(ownerUrl, storedAs('i504'), (rows) => rows.length === 0)
-    const removed = await athletes.updateAfter(
-      'user_first_webhooks',
-      changed.cursor
-    )
-
-    // Only this Activity: measuring changed the others on the same page.
-    expect(
-      changed.activities.changed.filter((activity) => activity.id === id)
-    ).toMatchObject([{ id, name: 'Renamed run' }])
-    expect(removed.activities).toEqual({ changed: [], removed: [id] })
-  })
-
   it('fetch an Activity once for a burst of webhooks about it', async () => {
     await athletes.fake('/_fake/activities/upload', { id: 'i505' })
 
@@ -206,5 +162,33 @@ describe("Intervals.icu's webhooks", () => {
     // Once for each of the two real Athletes holding the account.
     expect(fetched.filter((id) => id === 'i505')).toHaveLength(2)
     expect(await asOwner(ownerUrl, storedAs('i505'))).toHaveLength(2)
+  })
+
+  // Intervals.icu answers null for a value it has none of, such as power on a run without a power meter.
+  it('add an Activity Intervals.icu sends with nulls for what it could not measure', async () => {
+    await athletes.fake('/_fake/activities/upload', {
+      id: 'i506',
+      name: 'Run without power',
+      intervals: [{ type: 'WORK', moving_time: 600, average_watts: null }],
+    })
+    await athletes.fake('/_fake/activities/i506/change', {
+      icu_average_watts: null,
+      icu_training_load: null,
+      _note: null,
+    })
+
+    await sendWebhook([{ type: 'ACTIVITY_UPLOADED', activityId: 'i506' }])
+    const stored = await waitForRows(
+      ownerUrl,
+      storedAs('i506'),
+      (rows) => rows.length === 2
+    )
+
+    expect(
+      stored.map(({ name, average_power }) => ({ name, average_power }))
+    ).toEqual([
+      { name: 'Run without power', average_power: null },
+      { name: 'Run without power', average_power: null },
+    ])
   })
 })

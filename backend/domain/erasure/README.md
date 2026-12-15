@@ -104,7 +104,7 @@ Nothing about the Athlete at Clerk, at Intervals.icu, which no longer lists Trai
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.
   There are no anonymous counters, since nothing yet needs them.
 - **The Athlete's Intervals.icu calendar.** The planned Workouts and races TrainWise put there for days still to come are deleted before the token is revoked, in the same step, so a 503 and the retry delete what is left; those of days that may already be past stay, as the Athlete's own record, as [`providers`](../contexts/providers/README.md#sending-workouts-to-the-watch) describes.
-- **The Athlete's Hevy account.** The two routines TrainWise made stay, renamed `TrainWise: disconnected` and emptied when Hevy answers, with the workouts the Athlete logged, which were always theirs; the API key stays in Hevy until the Athlete deletes it.
+- **The Athlete's Hevy account.** The two routines TrainWise made stay, renamed `TrainWise: disconnected` and emptied when Hevy answers, with the workouts the Athlete logged, which were always theirs; TrainWise stays listed among their connected apps in Hevy until they remove it, though it holds no token any more.
 - **Webhooks.** An Intervals.icu webhook that arrives after the erasure names an account no Connection holds any more, so it records nothing.
 - **Messages in flight.** A message relayed to Cloudflare's queue before the erasure still arrives, carrying the Athlete's ID and nothing else; its handler finds no Athlete through `asRealAthlete` and does nothing.
   Its handled record holds only the message's own random ID, and the nightly run forgets it after 14 days.

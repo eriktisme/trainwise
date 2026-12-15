@@ -3,16 +3,9 @@ import { View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
-import {
-  setCoachSwitch,
-  setReadinessSwitch,
-  useCoachSwitch,
-  useReadinessSwitch,
-} from '@/tabs/dev-settings'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
-import { SwitchRow } from '@/ui/switch-row'
 import { Text } from '@/ui/text'
 
 /*
@@ -24,8 +17,6 @@ import { Text } from '@/ui/text'
  */
 export default function TryAChange() {
   const db = useDatabase()
-  const coachTab = useCoachSwitch()
-  const readiness = useReadinessSwitch()
   const save = (outcome: 'accept' | 'refuse') =>
     saveChange(db, { name: 'noop', payload: { outcome } })
 
@@ -56,6 +47,18 @@ export default function TryAChange() {
         }}
       />
       <Button
+        testID="propose-test-exercises"
+        label="Propose new exercises for a strength session"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'draftTestProposal',
+            payload: { id: newId(), exercises: true },
+          })
+          return updateNow(db)
+        }}
+      />
+      <Button
         testID="plan-test-workout-today"
         label="Plan a run or ride today"
         variant="outline"
@@ -80,20 +83,6 @@ export default function TryAChange() {
         }}
       />
       <ChangesNotice />
-      <SwitchRow
-        testID="coach-switch"
-        label="Show the Coach tab"
-        detail="Before its Stage turns it on for everyone, once the Coach's evaluation passes."
-        value={coachTab}
-        onChange={(on) => setCoachSwitch(db, on)}
-      />
-      <SwitchRow
-        testID="readiness-switch"
-        label="Show Readiness"
-        detail="On Home and its own screen, before Stage 4 turns it on for everyone."
-        value={readiness}
-        onChange={(on) => setReadinessSwitch(db, on)}
-      />
     </Screen>
   )
 }

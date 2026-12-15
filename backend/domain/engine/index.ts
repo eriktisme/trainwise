@@ -6,6 +6,13 @@ export { checkChange, type Violation, type ViolationCode } from './check'
 export { type EasierDay, easierDay } from './easier-day'
 export { type ChangeOfWorkout, keepsTodayNoHarder } from './today'
 export { EXERCISES, type ExerciseKey, exercisesOf } from './exercises'
+export {
+  type ExerciseChange,
+  type ExerciseChangeRefusal,
+  exerciseChangeReason,
+  MOST_EXERCISES,
+  withExercises,
+} from './exercise-change'
 export { BANDS, type Intensity, loadOf, STRENGTH_FACTOR } from './intensity'
 export {
   type OptionChange,

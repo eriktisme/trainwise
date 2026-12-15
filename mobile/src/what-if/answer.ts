@@ -583,7 +583,7 @@ export const refusalOf = (
       return {
         title: 'No season plan to explore yet',
         message:
-          'Approve a season plan on the Plan tab, then ask what if about it.',
+          'Accept a season plan on the Plan tab, then ask what if about it.',
       }
     case 'no-availability':
       return {

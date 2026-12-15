@@ -133,6 +133,7 @@ const inputs: fc.Arbitrary<PlanInput> = startsOn.chain((first) => {
       }),
       { maxLength: 30 }
     ),
+    strengthFocus: fc.constantFrom('lower body', 'full body'),
   })
 })
 

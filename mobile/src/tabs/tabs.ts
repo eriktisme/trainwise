@@ -1,7 +1,7 @@
 import type { Tab } from '@/ui/tab-bar'
 
 /** The Stage of the build plan the app has reached; each later one turns on more tabs. */
-export const STAGE = 2
+export const STAGE = 4
 
 /** The Stage that turns each tab on, so Stage 1 shows Home and Analytics. */
 export const TAB_STAGES: Readonly<Record<Tab, number>> = {
@@ -21,30 +21,8 @@ export const TAB_ROUTES: Readonly<Record<Tab, string>> = {
 
 export const TABS = Object.keys(TAB_ROUTES) as readonly Tab[]
 
-/**
- * Whether a tab shows: once its Stage is reached, or, for the Coach, in a
- * development build whose switch on the Try a change screen turned it on, so
- * it can be tried before the Coach's evaluation passes and its Stage turns
- * it on for everyone.
- */
-export const isTabOn = (
-  tab: Tab,
-  { development = false, coachSwitch = false } = {}
-): boolean =>
-  TAB_STAGES[tab] <= STAGE || (tab === 'coach' && development && coachSwitch)
+/** Whether a tab shows, which it does once its Stage is reached. */
+export const isTabOn = (tab: Tab): boolean => TAB_STAGES[tab] <= STAGE
 
 export const tabOf = (route: string): Tab =>
   TABS.find((tab) => TAB_ROUTES[tab] === route) ?? 'home'
-
-/** The Stage that turns on each piece that is not a tab, such as Readiness on Home. */
-export const PIECE_STAGES = {
-  readiness: 4,
-} as const
-
-export type Piece = keyof typeof PIECE_STAGES
-
-/** Whether a piece shows: once its Stage is reached, or in a development build whose switch turned it on. */
-export const isPieceOn = (
-  piece: Piece,
-  { development = false, devSwitch = false } = {}
-): boolean => PIECE_STAGES[piece] <= STAGE || (development && devSwitch)

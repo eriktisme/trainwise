@@ -1,4 +1,4 @@
-# An Athlete changes a Workout: they open the ways to change it from its own screen or from the Week, read what each does to the Week and why others are not offered, and choosing one opens the Proposal it drafts.
+# An Athlete changes a Workout: they open it, from Home or from the Week, and the ways to change it from its own screen, read what each does to the Week and why others are not offered, and choosing one opens the Proposal it drafts.
 # The options arrive with an Update, checked on the server, so a Workout offers Change only once they have.
 appId: dev.trainwise.app
 ---
@@ -30,16 +30,26 @@ appId: dev.trainwise.app
       - tapOn: Back to Home
 - tapOn:
     id: tab-plan
+# The Plan tab keeps where it was scrolled to, which can leave the Week and Season switch above the screen.
+- scrollUntilVisible:
+    element: Week
+    direction: UP
 - tapOn: Week
 - extendedWaitUntil:
     visible:
       id: plan-week
     timeout: 5000
-# A Week with nothing left to change, such as one of time off, steps on to the next.
+# The Week's rows can start below the screen, under a card waiting for an answer.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    timeout: 5000
+    optional: true
+# A Week with nothing to open, such as one of time off, steps on to the next.
 - repeat:
     while:
       notVisible:
-        id: week-change
+        id: week-workout
     times: 2
     commands:
       - scrollUntilVisible:
@@ -48,11 +58,30 @@ appId: dev.trainwise.app
           direction: UP
       - tapOn:
           id: next-week
+      - scrollUntilVisible:
+          element:
+            id: week-workout
+          timeout: 5000
+          optional: true
+# The Week shows only what each Workout is; its exercises and the way to change it are on its own screen.
+- assertNotVisible:
+    id: week-change
 - scrollUntilVisible:
     element:
-      id: week-change
+      id: week-workout
+# Not the first, often today's, which the Home path above has opened and which may have no change that fits.
 - tapOn:
-    id: week-change
+    id: week-workout
+    index: 1
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: change-workout
+- tapOn:
+    id: change-workout
 - extendedWaitUntil:
     visible:
       id: options-intro
@@ -68,10 +97,11 @@ appId: dev.trainwise.app
     timeout: 30000
 - assertVisible: What changes
 - takeScreenshot: change-workout-proposal-${THEME || 'default'}
+# Declining goes back to the Workout it was opened from.
 - tapOn:
     id: decline-proposal-screen
 - extendedWaitUntil:
     visible:
-      id: plan-week
+      id: workout-summary
     timeout: 10000
 - assertNotVisible: A change was not saved

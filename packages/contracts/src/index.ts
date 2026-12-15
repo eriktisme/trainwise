@@ -7,7 +7,12 @@ export {
   Sport,
 } from './activities'
 export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
-export { Insight, InsightSuggestion, MOST_INSIGHTS } from './insights'
+export {
+  DismissInsight,
+  Insight,
+  InsightSuggestion,
+  MOST_INSIGHTS,
+} from './insights'
 export {
   CheckIn,
   CheckInAnswer,
@@ -25,6 +30,11 @@ export {
   CoachTool,
   CoachTurn,
 } from './coach'
+export {
+  ConversationCommand,
+  ConversationState,
+  MOST_CONVERSATIONS,
+} from './conversations'
 export {
   ClockTime,
   CoachSettings,
@@ -63,6 +73,7 @@ export {
 export {
   ConnectHevy,
   ConnectIntervals,
+  HevyAuthorization,
   HevyConnection,
   HevyRefusal,
   IntervalsAuthorization,
@@ -83,6 +94,7 @@ export {
   ChosenSport,
   ChosenSports,
   ChosenSportsRefusal,
+  StrengthFocus,
 } from './chosen-sports'
 export {
   AddInterruption,

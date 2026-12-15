@@ -414,7 +414,7 @@ describe('the API', () => {
       {
         table: 'athletes.chosen_sports',
         privilege: 'UPDATE',
-        columns: 'sports',
+        columns: 'sports, strength_focus',
       },
       {
         table: 'athletes.coach_settings',
@@ -430,7 +430,7 @@ describe('the API', () => {
         table: 'athletes.coach_settings',
         privilege: 'UPDATE',
         columns:
-          'daily_reminder, look_at_activities, notify_check_ins, notify_proposals, notify_questions, prepare_proposals, proposals_off_at, quiet_from, quiet_hours, quiet_until, reminder_at',
+          'daily_reminder, look_at_activities, notify_check_ins, notify_insights, notify_proposals, notify_questions, prepare_proposals, proposals_off_at, quiet_from, quiet_hours, quiet_until, reminder_at',
       },
       {
         table: 'athletes.interruptions',
@@ -806,6 +806,16 @@ describe('the erasure', () => {
       },
       {
         table: 'athletes.sport_thresholds',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'coaching.conversations',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'coaching.conversations',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

@@ -144,7 +144,7 @@ export default function ChangeWorkoutScreen() {
       <Text testID="options-intro" className="-mt-2">
         {view.groups.length === 0
           ? 'None fits this week: each way to change it would break a rule that keeps your week sound.'
-          : 'Each one is checked against your plan. Choosing one drafts a change for you to approve.'}
+          : 'Each one is checked against your plan. Choosing one drafts a change for you to accept.'}
       </Text>
       {offline ? (
         <View
@@ -179,7 +179,7 @@ export default function ChangeWorkoutScreen() {
               testID={`option-${row.choice.kind}`}
               accessibilityRole="button"
               accessibilityLabel={row.spoken}
-              accessibilityHint="Drafts this change for you to approve"
+              accessibilityHint="Drafts this change for you to accept"
               onPress={() => choose(row.choice)}
               className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
             >

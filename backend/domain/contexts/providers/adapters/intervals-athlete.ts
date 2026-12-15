@@ -1,6 +1,7 @@
 import type { IntervalsAthleteApi } from '../app/ports'
 import { retryAfterMs } from '../domain/budget'
 import { IntervalsAthlete } from '../domain/intervals-thresholds'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
 
@@ -47,10 +48,7 @@ export const httpIntervalsAthlete = (
         `Intervals.icu answered an athlete read with ${response.status}.`
       )
     const body = IntervalsAthlete.safeParse(await response.json())
-    if (!body.success)
-      throw new Error(
-        'Intervals.icu answered an athlete read in an unknown shape.'
-      )
+    if (!body.success) throw new UnknownShape('intervals.athlete', body.error)
     return { outcome: 'found', athlete: body.data }
   },
 })

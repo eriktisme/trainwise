@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native'
 import { formatDate } from '@/format/format'
 import { type IntervalsState, useIntervals } from '@/providers/intervals'
 import { INTERVALS_ACCESS } from '@/providers/intervals-settings'
+import { useProviderBackLink } from '@/providers/back-link'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
@@ -14,6 +15,7 @@ type Action = 'connect' | 'disconnect' | 'recheck'
 
 /** Whether Intervals.icu is connected, and the way to disconnect it, or connect it again. */
 export default function IntervalsScreen() {
+  const backLink = useProviderBackLink()
   const { state, connect, disconnect, recheck } = useIntervals()
   const [failed, act, busy] = useActionState(
     async (_: boolean, action: Action) =>
@@ -23,7 +25,7 @@ export default function IntervalsScreen() {
 
   return (
     <View testID="intervals" className="flex-1 bg-background">
-      <Screen title="Intervals.icu" back="Home">
+      <Screen title="Intervals.icu" {...backLink}>
         {failed ? (
           <ErrorState
             title="Intervals.icu did not answer"

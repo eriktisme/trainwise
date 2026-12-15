@@ -71,6 +71,7 @@ export const changeOf = (params: Params): ScenarioChange | undefined => {
     goalEventId: textOf(params, 'goalEventId'),
     priority: textOf(params, 'priority'),
     share: numberOf(params, 'share'),
+    focus: textOf(params, 'focus'),
   }
   const parsed = ScenarioChange.safeParse(
     Object.fromEntries(
@@ -110,6 +111,8 @@ export const questionOf = (
     }
     case 'another-strength':
       return 'Add a strength session each week'
+    case 'strength-focus':
+      return `Make every strength session ${change.focus}`
     default:
       return `Train at ${percentOf(change.share)} of usual`
   }

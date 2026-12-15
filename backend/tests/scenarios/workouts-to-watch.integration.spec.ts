@@ -33,7 +33,8 @@ beforeAll(async () => {
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
-  await athletes.fake('/_fake/history', { count: 3 })
+  // A week back, so no Activity falls in the plan's first week and fills it, whatever day the test runs.
+  await athletes.fake('/_fake/history', { count: 3, daysBack: 7 })
   const connection = await athletes.connectAs(USER)
   athleteId = connection.athleteId
   await athletes.importEnded(connection)

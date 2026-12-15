@@ -27,6 +27,8 @@ export interface HistoryShape {
   readonly unordered?: boolean
   /** The newest one's number in its ID, so another account's history has IDs of its own, as Intervals.icu's are unique. */
   readonly newestId?: number
+  /** Moves the whole history this many days further back, such as out of the week a Season Plan starts in. */
+  readonly daysBack?: number
 }
 
 const isStrava = (index: number, shape: HistoryShape) =>
@@ -46,7 +48,7 @@ export const fakeHistory = (
   shape: HistoryShape = {}
 ) => {
   const day = 24 * 60 * 60 * 1000
-  const lastMidnight = Math.floor(now / day) * day
+  const lastMidnight = (Math.floor(now / day) - (shape.daysBack ?? 0)) * day
   const listed = Array.from({ length: count }, (_, index) => {
     const type = TYPES[index % TYPES.length] ?? 'Run'
     const start = new Date(
@@ -377,7 +379,7 @@ export const addFakeActivities = (
       createdAt?: string
       moving?: number
       /** The parts Intervals.icu told apart, as its API sends them. */
-      intervals?: readonly Record<string, string | number>[]
+      intervals?: readonly Record<string, string | number | null>[]
       /** A ride's average power, from a power meter, which also sets its best 20 minutes. */
       watts?: number
     }>()
@@ -405,7 +407,7 @@ export const addFakeActivities = (
   })
   // As the Athlete renames it, corrects its type, or Intervals.icu recalculates its load.
   app.post('/_fake/activities/:id/change', async (c) => {
-    const change = await c.req.json<Record<string, string | number>>()
+    const change = await c.req.json<Record<string, string | number | null>>()
     const id = c.req.param('id')
     history = (history ?? fakeHistory(DEFAULT_HISTORY)).map((activity) =>
       activity.id === id ? { ...activity, ...change } : activity

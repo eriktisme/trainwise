@@ -36,7 +36,7 @@ import { changeOf, paramsOf, questionOf } from '@/what-if/change'
 import { type Explored, explore, useExplored } from '@/what-if/explore'
 
 const GOAL_EVENT_TABLES = [goalEvents]
-const APPROVE_FIRST = 'You approve it before anything changes.'
+const ACCEPT_FIRST = 'You accept it before anything changes.'
 
 const tryAnother = () => {
   if (router.canGoBack()) router.back()
@@ -135,7 +135,7 @@ export default function WhatIfAnswer() {
               {(stacked) =>
                 stacked ? null : (
                   <Text variant="caption" className="text-center">
-                    {APPROVE_FIRST}
+                    {ACCEPT_FIRST}
                   </Text>
                 )
               }
@@ -234,7 +234,7 @@ export default function WhatIfAnswer() {
                 <Stacking>
                   {(stacked) =>
                     stacked ? (
-                      <Text variant="caption">{APPROVE_FIRST}</Text>
+                      <Text variant="caption">{ACCEPT_FIRST}</Text>
                     ) : null
                   }
                 </Stacking>

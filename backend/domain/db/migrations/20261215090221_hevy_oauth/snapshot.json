@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7de6d6fb-5602-479c-b572-79e27e2183f5",
+  "prevIds": [
+    "6b3d3da0-7cef-4634-9f40-6e63da12e448"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "providers",
+        "connections",
+        "sealed_refresh_token"
+      ],
+      "writes": [
+        "s|col|providers.connections.sealed_refresh_token",
+        "n|col|providers.connections.sealed_refresh_token",
+        "e|col|providers.connections.sealed_refresh_token"
+      ],
+      "reads": [
+        "n|tbl|providers.connections",
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "providers",
+        "connections",
+        "expires_at"
+      ],
+      "writes": [
+        "s|col|providers.connections.expires_at",
+        "n|col|providers.connections.expires_at",
+        "e|col|providers.connections.expires_at"
+      ],
+      "reads": [
+        "n|tbl|providers.connections",
+        "n|sch|providers"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "providers",
+        "connections",
+        "refreshing_until"
+      ],
+      "writes": [
+        "s|col|providers.connections.refreshing_until",
+        "n|col|providers.connections.refreshing_until",
+        "e|col|providers.connections.refreshing_until"
+      ],
+      "reads": [
+        "n|tbl|providers.connections",
+        "n|sch|providers"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "sealed_refresh_token",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "connections",
+        "name": "refreshing_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
