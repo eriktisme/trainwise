@@ -1,5 +1,5 @@
 import { covers } from './calendar'
-import { byText, type Day, dayNumber } from './days'
+import { byText, type Day, dayNumber, mondayOf } from './days'
 import type {
   EnduranceSport,
   GoalEvent,
@@ -172,7 +172,7 @@ export interface RaceWeek {
   readonly expectedMinutes: number
   /** One for the minimum Target, then one for the stretch Target when there is one and no pain covers the day. */
   readonly pacing: readonly Pacing[]
-  /** The approved Season Plan's Workouts from today to the day before the Goal Event, with their reasons, and any other Goal Event in those days; never a Recovery phase's. */
+  /** The approved Season Plan's Workouts from today to the day before the Goal Event, with their reasons, and any other Goal Event in those days; never a Recovery phase's, but for a Goal Event raced inside one, the days of its own Week. */
   readonly taper: readonly Workout[]
   /** Set when a Pain Report's Restriction covers the day. */
   readonly confirm: RaceToConfirm | null
@@ -424,6 +424,15 @@ export const raceWeeks = (
         : []
     )
   )
+  // A Goal Event raced inside an earlier one's recovery has no taper of its own, so the days of its own Week lead into it.
+  const leadsIn = (event: GoalEvent, day: Day): boolean =>
+    dayNumber(day) >= mondayOf(dayNumber(event.date)) &&
+    phases.some(
+      ({ workout, phase }) =>
+        workout.kind === 'goal-event' &&
+        workout.goalEventId === event.id &&
+        phase === 'recovery'
+    )
   const { interruptions } = withPain(input)
   const now = dayNumber(today)
   return input.goalEvents
@@ -474,7 +483,7 @@ export const raceWeeks = (
           taper: phases
             .filter(
               ({ workout, phase }) =>
-                phase !== 'recovery' &&
+                (phase !== 'recovery' || leadsIn(event, workout.date)) &&
                 workout.date >= today &&
                 workout.date < event.date
             )

@@ -76,6 +76,16 @@ export const tradeOffLines = (
       : `your ${TIME_OFF_WORDS[found.type]} from ${day(found.startsOn)}`
   }
 
+  // Why two close goal events share their weeks as they do.
+  const WEIGHED: Readonly<Record<string, (params: Params) => string>> = {
+    priority: (p) =>
+      `${name(p, 'second')} is ${count(p, 'daysApart')} days after ${name(p, 'first')}, which matters more, so ${name(p, 'first')} keeps its whole recovery and ${name(p, 'second')} fits around it.`,
+    'same-sport': (p) =>
+      `${name(p, 'first')} and ${name(p, 'second')} are ${count(p, 'daysApart')} days apart in the same sport, so you recover from the first before tapering for the second.`,
+    'other-sport': (p) =>
+      `${name(p, 'first')} and ${name(p, 'second')} are ${count(p, 'daysApart')} days apart in different sports, so after a week to recover, ${name(p, 'second')} gets as much taper as fits.`,
+  }
+
   const WORDS: Readonly<Record<string, (params: Params) => string>> = {
     'goal-event-sport-added': (p) =>
       `Your plan trains ${SPORT_WORDS[text(p, 'sport')] ?? text(p, 'sport')} too, for ${event(p)}.`,
@@ -97,19 +107,32 @@ export const tradeOffLines = (
       `${name(p, 'first')} and ${name(p, 'second')} are in the same week, so your plan builds towards ${name(p, 'first')}.`,
     'a-events-compete': (p) =>
       `${name(p, 'first')} and ${name(p, 'second')} are ${count(p, 'daysApart')} days apart, so you race the second on the fitness built for the first.`,
-    'recovery-cut-short': (p) =>
-      count(p, 'weeks') === 0
-        ? `No recovery after ${name(p, 'goalEvent')}, rather than ${weeks(count(p, 'wanted'))}, to fit what comes next.`
-        : `Recovery after ${name(p, 'goalEvent')} is ${weeks(count(p, 'weeks'))} rather than ${weeks(count(p, 'wanted'))}, to fit what comes next.`,
-    'taper-cut-short': (p) =>
-      `The taper before ${name(p, 'goalEvent')} is ${weeks(count(p, 'weeks'))} rather than ${weeks(count(p, 'wanted'))}.`,
+    'goal-events-weighed': (p) => WEIGHED[text(p, 'by')]?.(p) ?? '',
+    'recovery-cut-short': (p) => {
+      const fits =
+        p.for === undefined
+          ? 'to fit what comes next'
+          : `to fit ${name(p, 'for')}`
+      return count(p, 'weeks') === 0
+        ? `No recovery after ${name(p, 'goalEvent')}, rather than ${weeks(count(p, 'wanted'))}, ${fits}.`
+        : `Recovery after ${name(p, 'goalEvent')} is ${weeks(count(p, 'weeks'))} rather than ${weeks(count(p, 'wanted'))}, ${fits}.`
+    },
+    'taper-cut-short': (p) => {
+      if (p.for === undefined)
+        return `The taper before ${name(p, 'goalEvent')} is ${weeks(count(p, 'weeks'))} rather than ${weeks(count(p, 'wanted'))}.`
+      return count(p, 'weeks') === 0
+        ? `${name(p, 'goalEvent')} has no taper of its own: you race it at the end of your recovery from ${name(p, 'for')}.`
+        : `The taper before ${name(p, 'goalEvent')} is ${weeks(count(p, 'weeks'))} rather than ${weeks(count(p, 'wanted'))}, so you still recover from ${name(p, 'for')} first.`
+    },
     'event-during-recovery': (p) =>
       `${event(p)} falls in your recovery after ${name(p, 'after')}.`,
+    'b-event-in-taper': (p) =>
+      `${event(p)} falls in your taper for ${name(p, 'before')}, so it gets no easier week of its own and ${name(p, 'before')} keeps its whole taper.`,
   }
 
   return tradeOffs.flatMap(({ code, params }) => {
-    const words = WORDS[code]
-    return words === undefined ? [] : [capitalised(words(params))]
+    const line = WORDS[code]?.(params) ?? ''
+    return line === '' ? [] : [capitalised(line)]
   })
 }
 

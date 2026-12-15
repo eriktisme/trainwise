@@ -940,9 +940,13 @@ const fillWithout = (
         reasons: [reason('easy-session')],
       })
     }
-    // What the easy days cannot hold goes to the long session, up to its limit.
+    // What the easy days cannot hold goes to the long session, up to its limit, but never in a taper, which cuts volume.
     const long = drafts.find((d) => d.kind === 'long' && d.sport === sport)
-    if (long !== undefined && left >= 5)
+    if (
+      long !== undefined &&
+      left >= 5 &&
+      request.purpose.params.phase !== 'taper'
+    )
       long.minutes = Math.min(
         longMostMinutes(sport, request.anchor),
         round5(long.minutes + left)

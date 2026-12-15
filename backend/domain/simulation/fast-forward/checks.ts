@@ -668,11 +668,15 @@ const taper = ({ approved }: Replay): Breach[] => {
       let tapered = 0
       while (weeks[index - tapered]?.phase === 'taper') tapered += 1
       const wanted = Math.min(taperWeeks(event), index + 1)
-      const competes = plan.tradeOffs.some(
+      // A taper cut short for another Goal Event close before it says so; before 1.23.0 only two A Goal Events did.
+      const givesWay = plan.tradeOffs.some(
         ({ code, params }) =>
-          code === 'a-events-compete' && params.second === event.id
+          (code === 'a-events-compete' && params.second === event.id) ||
+          (code === 'taper-cut-short' &&
+            params.goalEvent === event.id &&
+            params.for !== undefined)
       )
-      if (tapered < wanted && !competes)
+      if (tapered < wanted && !givesWay)
         breaches.push({
           week: own.week.startsOn,
           day: event.date,

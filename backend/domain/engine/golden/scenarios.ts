@@ -1,5 +1,8 @@
 import type { PlanInput } from '@/domain/engine'
 
+import aEventsAWeekApart from './inputs/a-events-a-week-apart.json'
+import aThenB from './inputs/a-then-b.json'
+import bBeforeA from './inputs/b-before-a.json'
 import chosenSports from './inputs/chosen-sports.json'
 import novice from './inputs/novice.json'
 import runningWithGym from './inputs/running-with-gym.json'
@@ -23,6 +26,12 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
   'time-crunched': timeCrunched as PlanInput,
   // The two-event athlete aiming at a marathon and a 200 km ride eleven days later, both A.
   'two-a-events': twoAEvents as PlanInput,
+  // The same marathon and ride a week apart, both A: in different Sports, so the ride is raced in the marathon's first recovery Week.
+  'a-events-a-week-apart': aEventsAWeekApart as PlanInput,
+  // The same marathon (A) and the ride as a B two weeks later: the marathon keeps its whole recovery, and the ride is raced in its second Week.
+  'a-then-b': aThenB as PlanInput,
+  // A half marathon (B) two weeks before the marathon (A): the marathon keeps its whole taper, and the half is raced in its first Week.
+  'b-before-a': bBeforeA as PlanInput,
   // The two-event athlete choosing running and strength with no gym: the sportive brings cycling back, and strength is bodyweight.
   'chosen-sports': chosenSports as PlanInput,
   // The novice choosing running alone, with a gym: gym access says only what strength could use, so it plans as the novice did before 1.9.0.
