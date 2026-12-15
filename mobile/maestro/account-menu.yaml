@@ -87,7 +87,8 @@ appId: dev.trainwise.app
     id: account
 - tapOn:
     id: sign-out
+# Signing out waits on Clerk, which can take as long as signing in, so it gets the same 30 seconds as sign-in.yaml.
 - extendedWaitUntil:
     visible:
       id: sign-in
-    timeout: 15000
+    timeout: 30000

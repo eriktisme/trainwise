@@ -26,7 +26,7 @@ export default function ConnectionsScreen() {
           <ListRow
             testID="open-intervals"
             title="Intervals.icu"
-            detail="Activities, thresholds and planned workouts"
+            detail="Activities and planned workouts"
             value={
               intervals.status === 'connected' || intervals.status === 'lost'
                 ? connectionLabel(intervals.status, undefined)
