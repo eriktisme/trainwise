@@ -31,7 +31,9 @@ export function RowMenu({
           ))}
         </ContextMenu.Items>
         <ContextMenu.Trigger>
-          <RNHostView matchContents={{ vertical: true }}>{children}</RNHostView>
+          <RNHostView matchContents={{ vertical: true }} boundedByHost>
+            {children}
+          </RNHostView>
         </ContextMenu.Trigger>
       </ContextMenu>
     </Host>
