@@ -6,6 +6,7 @@ import { useCSSVariable, useUniwind } from 'uniwind'
 
 import { FieldProblem } from './field-problem'
 import { Icon } from './icon'
+import { Stacking } from './stacking'
 import { Text } from './text'
 
 interface DateFieldProps {
@@ -30,6 +31,12 @@ interface DateFieldProps {
  * A day to choose, shown in words, that opens the system calendar: under
  * itself on iOS, and as the system's dialog on Android, which has no inline
  * calendar.
+ *
+ * At the accessibility text sizes iOS's calendar grows wider than the screen,
+ * cutting off Saturday and the next month's arrow, and sizes itself whatever
+ * width it is given. There it opens as the date wheels instead, which keep
+ * their width at every text size, so every day can be reached with the same
+ * one tap.
  */
 export function DateField({
   label,
@@ -81,19 +88,26 @@ export function DateField({
       </Pressable>
       {problem === undefined ? null : <FieldProblem message={problem} />}
       {open ? (
-        <DateTimePicker
-          testID={testID === undefined ? undefined : `${testID}-calendar`}
-          mode="date"
-          display="inline"
-          value={value ?? initial}
-          // British English on every phone, as src/format does.
-          locale="en-GB"
-          minimumDate={minimumDate}
-          maximumDate={maximumDate}
-          themeVariant={theme === 'dark' ? 'dark' : 'light'}
-          accentColor={typeof accent === 'string' ? accent : undefined}
-          onValueChange={(_, day) => onChange(day)}
-        />
+        // The picker takes its own width, so it is centred under the field.
+        <View className="items-center">
+          <Stacking>
+            {(stacked) => (
+              <DateTimePicker
+                testID={testID === undefined ? undefined : `${testID}-calendar`}
+                mode="date"
+                display={stacked ? 'spinner' : 'inline'}
+                value={value ?? initial}
+                // British English on every phone, as src/format does.
+                locale="en-GB"
+                minimumDate={minimumDate}
+                maximumDate={maximumDate}
+                themeVariant={theme === 'dark' ? 'dark' : 'light'}
+                accentColor={typeof accent === 'string' ? accent : undefined}
+                onValueChange={(_, day) => onChange(day)}
+              />
+            )}
+          </Stacking>
+        </View>
       ) : null}
     </View>
   )
