@@ -51,3 +51,16 @@ export const retryDelaySeconds = (
     Math.min(60 * 2 ** Math.max(0, attempts - 1), MAX_BACKOFF_SECONDS)
   return Math.min(Math.max(wanted, MIN_DELAY_SECONDS), MAX_DELAY_SECONDS)
 }
+
+/** Runs `work`, and once more if it throws, handing `failedOnce` the first failure so it can say why. */
+export const tryTwice = async <T>(
+  work: () => Promise<T>,
+  failedOnce: (error: unknown) => void
+): Promise<T> => {
+  try {
+    return await work()
+  } catch (error) {
+    failedOnce(error)
+    return work()
+  }
+}
