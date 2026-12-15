@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 
 import { ChartSection } from '@/charts/chart-section'
@@ -8,7 +8,9 @@ import { ForecastHistoryChart } from '@/charts/forecast-history-chart'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ForecastRange } from '@/ui/forecast-range'
-import { Text } from '@/ui/text'
+import { markSize } from '@/ui/layout'
+import { Stacking } from '@/ui/stacking'
+import { firstLineHeight, Text } from '@/ui/text'
 
 import {
   type describeForecast,
@@ -51,16 +53,23 @@ export function SureChip({ sure }: { readonly sure: Sure }) {
 }
 
 // A filled circle with a tick, a half-filled one and an empty one, so the outlook never rests on colour.
+// It grows with the text, as `Icon` does, and centres on the first line of the Target beside it.
 function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
   const colors = useChartColors()
+  const { fontScale } = useWindowDimensions()
   const ink = outlook === 'unlikely' ? colors.muted : colors.foreground
+  const side = markSize(18, fontScale)
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className="size-4.5"
+      style={{
+        width: side,
+        height: Math.max(side, firstLineHeight('body', fontScale)),
+      }}
+      className="justify-center"
     >
-      <Svg width="100%" height="100%" viewBox="0 0 18 18">
+      <Svg width={side} height={side} viewBox="0 0 18 18">
         {outlook === 'likely' ? (
           <>
             <Circle cx={9} cy={9} r={7.5} fill={ink} />
@@ -167,18 +176,28 @@ export function ForecastTargets({
       <Text variant="heading">Your targets</Text>
       <View>
         {targets.map((target) => (
-          <View
-            key={target.name}
-            accessible
-            accessibilityLabel={`${target.spoken}: ${target.words.toLowerCase()}`}
-            className="min-h-11 flex-row items-center gap-3 border-b border-border py-2.5"
-          >
-            <OutlookIcon outlook={target.outlook} />
-            <Text className="flex-1 font-medium tabular-nums">
-              {target.name}
-            </Text>
-            <Text className="font-semibold">{target.words}</Text>
-          </View>
+          // At the accessibility text sizes the outlook moves under the Target, or it squeezes the Target until a word or time breaks.
+          <Stacking key={target.name}>
+            {(stacked) => (
+              <View
+                accessible
+                accessibilityLabel={`${target.spoken}: ${target.words.toLowerCase()}`}
+                className={`min-h-11 flex-row gap-3 border-b border-border py-2.5 ${stacked ? 'items-start' : 'items-center'}`}
+              >
+                <OutlookIcon outlook={target.outlook} />
+                <View
+                  className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
+                >
+                  <Text
+                    className={`font-medium tabular-nums ${stacked ? '' : 'flex-1'}`}
+                  >
+                    {target.name}
+                  </Text>
+                  <Text className="font-semibold">{target.words}</Text>
+                </View>
+              </View>
+            )}
+          </Stacking>
         ))}
       </View>
     </View>

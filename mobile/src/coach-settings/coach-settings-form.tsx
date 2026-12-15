@@ -20,6 +20,7 @@ import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { scheduleReminders } from '@/notifications/reminder'
 import { saveChange } from '@/outbox/send'
+import { isTabOn } from '@/tabs/tabs'
 import { retellCheckIn } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
@@ -184,6 +185,7 @@ export function CoachSettingsForm() {
     readonly settle: () => void
   } | null>(null)
   const shown = notifies(settings)
+  const coachOn = isTabOn('coach')
 
   const save = (section: Section, change: Partial<CoachSettings>) => {
     const next = { ...settings, ...change }
@@ -196,6 +198,7 @@ export function CoachSettingsForm() {
       (after.proposal && !before.proposal) ||
       (after.question && !before.question) ||
       (after.checkIn && !before.checkIn) ||
+      (after.insight && !before.insight) ||
       (next.dailyReminder && !settings.dailyReminder)
     if (turnedOn && permission === 'undetermined') NOTIFIER.ask()
     scheduleReminders(db, NOTIFIER, new Date()).catch((error: unknown) =>
@@ -275,6 +278,20 @@ export function CoachSettingsForm() {
             save('notifications', { notifyProposals: value })
           }
         />
+        {coachOn ? (
+          <>
+            <View className="border-b border-border" />
+            <SwitchRow
+              testID="notify-insights"
+              label="Insights"
+              detail="When TrainWise notices something. One that suggests a change comes with its Proposal."
+              value={shown.insight}
+              onChange={(value) =>
+                save('notifications', { notifyInsights: value })
+              }
+            />
+          </>
+        ) : null}
         <View className="border-b border-border" />
         <SwitchRow
           testID="notify-questions"

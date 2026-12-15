@@ -15,6 +15,7 @@ import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
 import { setAnswer } from '@/activities/question'
 import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
+import { applyDismissInsight } from '@/insights/rows'
 import { applyRecordCheckIn } from '@/readiness/check-in'
 import { dayOf } from '@/plan/days'
 import { applyApprove } from '@/plan/rows'
@@ -170,6 +171,7 @@ export const COMMAND_APPLIES = {
   declineThresholdProposal: applyDeclineThresholdProposal,
   // The phone keeps no Wellness of its own, so Readiness from it arrives with an Update.
   recordWellness: () => undefined,
+  dismissInsight: applyDismissInsight,
 } satisfies Applies
 
 /**

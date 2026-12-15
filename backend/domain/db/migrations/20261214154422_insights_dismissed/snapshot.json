@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "de3f32ad-f23c-477d-ba47-6632f1ada018",
+  "prevIds": [
+    "ea45c7e8-080d-4d23-be41-4b1c0e33d9c7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "coach_settings",
+        "notify_insights"
+      ],
+      "writes": [
+        "s|col|athletes.coach_settings.notify_insights",
+        "n|col|athletes.coach_settings.notify_insights",
+        "e|col|athletes.coach_settings.notify_insights"
+      ],
+      "reads": [
+        "n|tbl|athletes.coach_settings",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "coaching",
+        "insights",
+        "dismissed_at"
+      ],
+      "writes": [
+        "s|col|coaching.insights.dismissed_at",
+        "n|col|coaching.insights.dismissed_at",
+        "e|col|coaching.insights.dismissed_at"
+      ],
+      "reads": [
+        "n|tbl|coaching.insights",
+        "n|sch|coaching"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "coach_settings",
+        "name": "notify_insights",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "insights",
+        "name": "dismissed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

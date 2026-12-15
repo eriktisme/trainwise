@@ -263,12 +263,12 @@ _Avoid_: quota, budget, credits
 
 **Insight**:
 Something the **Coach** noticed that the **Athlete** should know, such as rising **Fatigue** or a **Threshold** that may have moved.
-It is raised once and kept until what it noticed has passed, and may point at the **Proposal** that would answer it.
+It is raised once and kept until what it noticed has passed or the **Athlete** dismisses it, and may point at the **Proposal** that would answer it.
+It reaches the **Athlete** in one **Notification** of its own, or, while the **Proposal** it points at waits, in that **Proposal**'s.
 _Avoid_: alert, tip, observation
 
 **Notification**:
 How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
-Most **Insights** never become one.
 _Avoid_: alert, push, message
 
 ## Data

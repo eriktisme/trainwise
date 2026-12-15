@@ -76,3 +76,21 @@ export const postgresInsights = ({
           .where(mine(each.id))
   },
 })
+
+/** Dismisses one of the Athlete's Insights on every phone; one unknown or dismissed already changes nothing. */
+export const dismissInsight = async (
+  { tx, athleteId }: AthleteScope,
+  id: string,
+  at: Date
+): Promise<void> => {
+  await tx
+    .update(insights)
+    .set({ dismissedAt: at })
+    .where(
+      and(
+        eq(insights.athleteId, athleteId),
+        eq(insights.id, id),
+        isNull(insights.dismissedAt)
+      )
+    )
+}

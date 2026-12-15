@@ -377,7 +377,7 @@ export const addFakeActivities = (
       createdAt?: string
       moving?: number
       /** The parts Intervals.icu told apart, as its API sends them. */
-      intervals?: readonly Record<string, string | number>[]
+      intervals?: readonly Record<string, string | number | null>[]
       /** A ride's average power, from a power meter, which also sets its best 20 minutes. */
       watts?: number
     }>()
@@ -405,7 +405,7 @@ export const addFakeActivities = (
   })
   // As the Athlete renames it, corrects its type, or Intervals.icu recalculates its load.
   app.post('/_fake/activities/:id/change', async (c) => {
-    const change = await c.req.json<Record<string, string | number>>()
+    const change = await c.req.json<Record<string, string | number | null>>()
     const id = c.req.param('id')
     history = (history ?? fakeHistory(DEFAULT_HISTORY)).map((activity) =>
       activity.id === id ? { ...activity, ...change } : activity

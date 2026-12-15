@@ -13,6 +13,7 @@ import {
   EndInterruption,
   RemoveInterruption,
 } from './interruptions'
+import { DismissInsight } from './insights'
 import { ExplainActivity } from './matches'
 import { ReportPain } from './pain'
 import { ProposeScenario } from './scenarios'
@@ -67,6 +68,7 @@ export const COMMAND_PAYLOADS = {
   declineThresholdProposal: DeclineThresholdProposal,
   setCoachSettings: SetCoachSettings,
   recordWellness: RecordWellness,
+  dismissInsight: DismissInsight,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

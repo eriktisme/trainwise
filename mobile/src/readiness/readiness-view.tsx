@@ -9,6 +9,7 @@ import type { Condition } from '@/condition/condition'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { RangeBar } from '@/ui/range-bar'
+import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
 import {
@@ -98,18 +99,27 @@ function Part({
       className="gap-1.5 border-t border-border pt-3"
     >
       <View accessible accessibilityLabel={part.label} className="gap-1.5">
-        <View className="flex-row items-baseline gap-3">
-          <NativeText className="flex-1 font-sans text-lg font-semibold text-foreground">
-            {part.name}
-          </NativeText>
-          {part.value === undefined ? null : (
-            <NativeText
-              className={`font-sans text-lg font-semibold tabular-nums ${muted ? 'text-muted' : 'text-foreground'}`}
+        {/* At the accessibility text sizes the value moves under the name, or the value squeezes the name until it breaks mid-word. */}
+        <Stacking>
+          {(stacked) => (
+            <View
+              className={stacked ? 'gap-1' : 'flex-row items-baseline gap-3'}
             >
-              {part.value}
-            </NativeText>
+              <NativeText
+                className={`font-sans text-lg font-semibold text-foreground ${stacked ? '' : 'flex-1'}`}
+              >
+                {part.name}
+              </NativeText>
+              {part.value === undefined ? null : (
+                <NativeText
+                  className={`font-sans text-lg font-semibold tabular-nums ${muted ? 'text-muted' : 'text-foreground'}`}
+                >
+                  {part.value}
+                </NativeText>
+              )}
+            </View>
           )}
-        </View>
+        </Stacking>
         {part.bar === undefined ? null : (
           <RangeBar
             low={part.bar.low}
@@ -119,11 +129,13 @@ function Part({
             label={part.label}
           />
         )}
-        <View className="flex-row items-center gap-1">
+        <View className="flex-row items-start gap-1">
           {part.arrow === undefined ? null : (
             <Icon
               name={part.arrow}
               size={16}
+              // The line height of text-sm, so the arrow stays on the first line when the words wrap.
+              line={18}
               colorClassName={part.against ? 'accent-caution' : 'accent-muted'}
             />
           )}
@@ -242,9 +254,14 @@ export function ReadinessDetail({
   return (
     <View testID="readiness" className="gap-6">
       <View className="gap-2">
-        <View className="flex-row items-center gap-1.5">
-          <Icon name="clock" size={16} colorClassName="accent-muted" />
-          <Text variant="caption">
+        <View className="flex-row items-start gap-1.5">
+          <Icon
+            name="clock"
+            size={16}
+            line="caption"
+            colorClassName="accent-muted"
+          />
+          <Text variant="caption" className="flex-1">
             {workedOutLine(readiness.workedOutAt, phoneToday)}
           </Text>
         </View>
@@ -255,10 +272,12 @@ export function ReadinessDetail({
         ) : null}
         {view.kind === 'judged' ? (
           <View className="gap-1.5">
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row items-start gap-2">
               <Icon
                 name={view.judgement}
                 size={28}
+                // The line height of text-3xl, so the shape stays on the first line when the word wraps.
+                line={32}
                 colorClassName={earlier ? 'accent-muted' : 'accent-foreground'}
               />
               <NativeText

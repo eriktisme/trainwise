@@ -7,12 +7,14 @@ import { readAppleHealth } from '@/apple-health/apple-health'
 import { type Database, onClose } from '@/db/database'
 import { forgetClosedAnswers } from '@/activities/question'
 import { tellOfCheckIns } from '@/notifications/check-ins'
+import { tellOfInsights } from '@/notifications/insights'
 import { NOTIFIER } from '@/notifications/notifier'
 import { tellOfProposals } from '@/notifications/proposals'
 import { tellOfQuestions } from '@/notifications/questions'
 import { scheduleReminders } from '@/notifications/reminder'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
+import { isTabOn } from '@/tabs/tabs'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
@@ -90,7 +92,8 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   // Closed meanwhile, such as on signing out, it tells nothing and schedules nothing again.
   if (updated.ok && followed.has(db))
     await Promise.all([
-      tellOfProposals(db, NOTIFIER, new Date()),
+      tellOfProposals(db, NOTIFIER, new Date(), isTabOn('coach')),
+      tellOfInsights(db, NOTIFIER, new Date(), isTabOn('coach')),
       tellOfQuestions(db, NOTIFIER, new Date()),
       tellOfCheckIns(db, NOTIFIER, new Date()),
       scheduleReminders(db, NOTIFIER, new Date()),

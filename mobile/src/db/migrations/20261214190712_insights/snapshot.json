@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "ec54092d-4dd2-42de-84dc-1f35ba48fac6",
+  "id": "14b44867-6830-4f19-9cdd-d28a22889ada",
   "prevIds": [
     "9d905cde-6faa-4c34-9ba2-dfbde306605e"
   ],
@@ -67,6 +67,10 @@
       "entityType": "tables"
     },
     {
+      "name": "confirmed_insights",
+      "entityType": "tables"
+    },
+    {
       "name": "confirmed_interruptions",
       "entityType": "tables"
     },
@@ -87,6 +91,10 @@
       "entityType": "tables"
     },
     {
+      "name": "dev_settings",
+      "entityType": "tables"
+    },
+    {
       "name": "forecasts",
       "entityType": "tables"
     },
@@ -100,6 +108,10 @@
     },
     {
       "name": "import_progress",
+      "entityType": "tables"
+    },
+    {
+      "name": "insights",
       "entityType": "tables"
     },
     {
@@ -607,6 +619,16 @@
     {
       "table": "coach_settings",
       "name": "notify_check_ins",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "coach_settings",
+      "name": "notify_insights",
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -1136,6 +1158,16 @@
     },
     {
       "table": "confirmed_coach_settings",
+      "name": "notify_insights",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_coach_settings",
       "name": "daily_reminder",
       "type": "integer",
       "notNull": true,
@@ -1279,6 +1311,56 @@
       "name": "stretch_target_seconds",
       "type": "integer",
       "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_insights",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_insights",
+      "name": "kind",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_insights",
+      "name": "reason",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_insights",
+      "name": "suggests",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_insights",
+      "name": "raised_on",
+      "type": "text",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -1725,6 +1807,26 @@
       "entityType": "columns"
     },
     {
+      "table": "dev_settings",
+      "name": "id",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "dev_settings",
+      "name": "readiness",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "forecasts",
       "name": "goal_event_id",
       "type": "text",
@@ -1979,6 +2081,56 @@
       "name": "finished_at",
       "type": "integer",
       "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "insights",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "insights",
+      "name": "kind",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "insights",
+      "name": "reason",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "insights",
+      "name": "suggests",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "insights",
+      "name": "raised_on",
+      "type": "text",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -3297,6 +3449,15 @@
       "entityType": "pks"
     },
     {
+      "table": "confirmed_insights",
+      "name": "confirmed_insights_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "confirmed_interruptions",
       "name": "confirmed_interruptions_pk",
       "columns": [
@@ -3342,6 +3503,15 @@
       "entityType": "pks"
     },
     {
+      "table": "dev_settings",
+      "name": "dev_settings_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "forecasts",
       "name": "forecasts_pk",
       "columns": [
@@ -3362,6 +3532,15 @@
     {
       "table": "import_progress",
       "name": "import_progress_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "insights",
+      "name": "insights_pk",
       "columns": [
         "id"
       ],

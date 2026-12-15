@@ -11,6 +11,7 @@ import {
   rateEffort,
 } from '@/domain/contexts/training'
 import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
+import { coachingCommands } from '@/domain/contexts/coaching'
 import { recordCheckIn, wellnessCommands } from '@/domain/contexts/wellness'
 import {
   type CommandHandler,
@@ -47,6 +48,7 @@ const HANDLERS = {
   ...planningCommands,
   ...athletesCommands,
   ...wellnessCommands,
+  ...coachingCommands,
   // Training reads the Season Plan only through what planning gives it here.
   explainActivity: (athlete, payload) =>
     explainActivity(athlete, payload, (from, until) =>
