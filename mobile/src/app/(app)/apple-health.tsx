@@ -1,4 +1,5 @@
 import type { PhoneMeasure } from '@repo/contracts'
+import * as Sentry from '@sentry/react-native'
 import { startTransition, useActionState } from 'react'
 import { Alert, View } from 'react-native'
 
@@ -40,19 +41,21 @@ export default function AppleHealthScreen() {
   const db = useDatabase()
   const { state, received, sending } = useAppleHealth()
   const [failed, act, busy] = useActionState(
-    async (_: boolean, action: Action) => {
+    async (_: Action | null, action: Action): Promise<Action | null> => {
       try {
         if (action === 'off') await turnOffAppleHealth(db)
         else {
           await turnOnAppleHealth(db)
           void updateNow(db)
         }
-        return false
-      } catch {
-        return true
+        return null
+      } catch (error) {
+        // Such as a build without the HealthKit entitlement, which no restart fixes.
+        Sentry.captureException(error)
+        return action
       }
     },
-    false
+    null
   )
   const confirmOff = () =>
     Alert.alert(
@@ -71,12 +74,12 @@ export default function AppleHealthScreen() {
   return (
     <View testID="apple-health" className="flex-1 bg-background">
       <Screen title="Apple Health" back="Home">
-        {failed ? (
+        {failed === null ? null : (
           <ErrorState
-            title="Apple Health did not answer"
-            message="Nothing changed. Try again, and if it keeps happening, restart the phone."
+            title={`Apple Health could not be turned ${failed}`}
+            message="Nothing changed, and TrainWise has a record of what went wrong. Try again in a moment."
           />
-        ) : null}
+        )}
         <Source
           state={state}
           received={received}
