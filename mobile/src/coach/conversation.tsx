@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useMemo } from 'react'
-import { Pressable, Text as NativeText, View } from 'react-native'
+import { Pressable, Text as NativeText } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
@@ -68,12 +68,10 @@ export function Conversation({
     <CoachScreen
       testID="conversation"
       followEnd
+      header={<BackToCoach />}
       footer={<Composer status={status} busy={busy} onSend={send} />}
     >
-      <View className="gap-1">
-        <BackToCoach />
-        <Text variant="heading">{first?.question ?? 'Conversation'}</Text>
-      </View>
+      <Text variant="heading">{first?.question ?? 'Conversation'}</Text>
       {first === undefined ? (
         <EmptyState
           title="This conversation is not on this phone"
