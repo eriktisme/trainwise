@@ -36,6 +36,11 @@ The result the **Athlete** aims for at a **Goal Event**, such as a finish time o
 Each **Goal Event** has one minimum **Target** and may have a stretch **Target**.
 _Avoid_: goal, A-goal, aim
 
+**Course**:
+What a ride **Goal Event** is ridden over, as the **Athlete** types it in: its distance and its total climbing.
+A ride's **Forecast** reads it; TrainWise plans no routes, so there is no map or route file.
+_Avoid_: route, profile, track
+
 **Race Week**:
 The seven days before an A or B **Goal Event** and the day itself, when TrainWise gives the **Athlete** a **Pacing Plan**, what is left of the Taper and a **Fuelling Checklist**.
 _Avoid_: race day, taper week, event week
@@ -168,6 +173,12 @@ _Avoid_: completed workout, ride, run, session
 **Match**:
 The pairing of an **Activity** with the **Workout** it carried out, found by their day, **Sport**, duration and structure, with how the two compare step by step.
 _Avoid_: link, pairing
+
+**Race**:
+An **Activity** the **Athlete** raced: one that carried out a **Goal Event**, or that the **Provider** marks a race.
+Each says how the **Athlete** races against how they train, which every later **Forecast** in its **Sport** takes in.
+The **Goal Event** is the dated occasion; the **Race** is what the **Athlete** did there, or at any other race.
+_Avoid_: result, competition, event
 
 **Unmatched Activity**:
 An **Activity** on a day the **Season Plan** covers that matches no **Workout**, which waits for the **Athlete** to say what it was: done in place of a **Workout**, extra training, or not training at all.
