@@ -15,6 +15,13 @@ import { applyExplain } from '@/activities/answer'
 import { applyRateEffort } from '@/activities/effort'
 import { setAnswer } from '@/activities/question'
 import { applyApproveProposal, applyDeclineProposal } from '@/plan/proposals'
+import {
+  applyArchive,
+  applyDelete,
+  applyPin,
+  applyUnarchive,
+  applyUnpin,
+} from '@/coach/conversations'
 import { applyDismissInsight } from '@/insights/rows'
 import { applyRecordCheckIn } from '@/readiness/check-in'
 import { dayOf } from '@/plan/days'
@@ -181,6 +188,11 @@ export const COMMAND_APPLIES = {
   // The phone keeps no Wellness of its own, so Readiness from it arrives with an Update.
   recordWellness: () => undefined,
   dismissInsight: applyDismissInsight,
+  pinConversation: applyPin,
+  unpinConversation: applyUnpin,
+  archiveConversation: applyArchive,
+  unarchiveConversation: applyUnarchive,
+  deleteConversation: applyDelete,
 } satisfies Applies
 
 /**

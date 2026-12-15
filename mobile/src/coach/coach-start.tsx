@@ -4,7 +4,6 @@ import { View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
-import { formatDay } from '@/format/format'
 import { useToday } from '@/format/today'
 import { useHomePlan } from '@/home/today-plan'
 import { dayOf } from '@/plan/days'
@@ -17,7 +16,9 @@ import { Text } from '@/ui/text'
 import { startConversation } from './ask'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
-import { COACH_TABLES, readMessages } from './rows'
+import { ConversationRow } from './conversation-row'
+import { readConversationStates } from './conversations'
+import { COACH_TABLES, CONVERSATION_TABLES, readMessages } from './rows'
 import { useCoachStatus } from './status'
 import { conversationsOf } from './turn'
 import { WaitingForYou } from './waiting'
@@ -56,8 +57,9 @@ export function CoachStart() {
   const status = useCoachStatus()
   const today = useToday()
   const workout = useTodayWorkout()
-  const conversations = conversationsOf(
-    useLiveQuery(readMessages, COACH_TABLES)
+  const { earlier, archived } = conversationsOf(
+    useLiveQuery(readMessages, COACH_TABLES),
+    useLiveQuery(readConversationStates, CONVERSATION_TABLES)
   )
   const ready = status.kind === 'ready'
 
@@ -121,7 +123,7 @@ export function CoachStart() {
           </Text>
         ) : null}
       </View>
-      {conversations.length === 0 ? (
+      {earlier.length === 0 && archived.length === 0 ? (
         <Text variant="caption">
           Ask the Coach about your plan, your training or what to change. It
           explains and suggests, and your plan changes only when you approve.
@@ -130,22 +132,24 @@ export function CoachStart() {
         <View className="gap-1">
           <Text variant="heading">Earlier</Text>
           <View>
-            {conversations.map((conversation, at) => (
-              <ListRow
+            {earlier.map((conversation, at) => (
+              <ConversationRow
                 key={conversation.conversationId}
-                testID="conversation-row"
-                title={conversation.title}
-                detail={`${formatDay(conversation.lastAskedAt, today)} · ${
-                  conversation.messages === 1
-                    ? '1 message'
-                    : `${conversation.messages} messages`
-                }`}
-                onPress={() =>
-                  router.push(`/conversation/${conversation.conversationId}`)
-                }
-                last={at === conversations.length - 1}
+                conversation={conversation}
+                today={today}
+                last={at === earlier.length - 1 && archived.length === 0}
               />
             ))}
+            {archived.length === 0 ? null : (
+              <ListRow
+                testID="archived-row"
+                title="Archived"
+                value={String(archived.length)}
+                accessibilityLabel={`Archived, ${archived.length === 1 ? '1 conversation' : `${archived.length} conversations`}`}
+                onPress={() => router.push('/archived-conversations')}
+                last
+              />
+            )}
           </View>
         </View>
       )}

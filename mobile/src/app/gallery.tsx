@@ -63,6 +63,7 @@ import { ChoiceList } from '@/ui/choice-list'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { DateField } from '@/ui/date-field'
 import { ListRow } from '@/ui/list-row'
+import { SwipeRow } from '@/ui/swipe-row'
 import { NumberedSteps } from '@/ui/numbered-steps'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
@@ -1059,6 +1060,45 @@ export default function Gallery() {
                 onPress={nothing}
                 last
               />
+            </View>
+          </Section>
+
+          <Section title="Swipe rows">
+            <Text variant="caption">
+              Swipe right to pin, left to archive or delete, or long-press for
+              the same.
+            </Text>
+            <View>
+              <SwipeRow
+                leading={[{ label: 'Pin', icon: 'pin', onPress: nothing }]}
+                trailing={[
+                  {
+                    label: 'Archive',
+                    icon: 'archive',
+                    tone: 'muted',
+                    onPress: nothing,
+                  },
+                  {
+                    label: 'Delete',
+                    icon: 'trash',
+                    destructive: true,
+                    onPress: nothing,
+                  },
+                ]}
+              >
+                <ListRow
+                  testID="gallery-swipe-row"
+                  title="How was my week?"
+                  detail="Pinned · Tue 15 Dec · 3 messages"
+                  onPress={nothing}
+                  actions={[
+                    { label: 'Pin', onPress: nothing },
+                    { label: 'Archive', onPress: nothing },
+                    { label: 'Delete', onPress: nothing, destructive: true },
+                  ]}
+                  last
+                />
+              </SwipeRow>
             </View>
           </Section>
 
