@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { IntervalsAnswer } from '../app/ask-intervals'
 import type { IntervalsCalendarApi } from '../app/deliver-workouts'
 import { retryAfterMs } from '../domain/budget'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
 
@@ -69,8 +70,7 @@ export const httpIntervalsCalendar = (
       )
       if (answer.outcome !== 'answered') return answer
       const body = Upserted.safeParse(answer.value)
-      if (!body.success)
-        throw new Error('Intervals.icu answered events in an unknown shape.')
+      if (!body.success) throw new UnknownShape('intervals.events', body.error)
       return {
         outcome: 'answered',
         value: new Map(

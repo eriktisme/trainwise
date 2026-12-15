@@ -140,8 +140,8 @@ const startImport = async (
 class MessageFailed extends Error {
   readonly code: string
 
-  constructor(name: string, type: string) {
-    super(name)
+  constructor(name: string, type: string, cause?: unknown) {
+    super(name, cause === undefined ? undefined : { cause })
     this.name = name
     this.code = type
   }
@@ -315,7 +315,7 @@ const deliver = async (
               ),
             })
           else {
-            await setAside(connection, message.body)
+            await setAside(connection, message.body, error)
             message.ack()
           }
         }
@@ -369,18 +369,22 @@ const askDailyAlone = async (
   }
 }
 
+// Its last failure, when the jobs Worker saw it, is the cause, so the log line and Sentry say why it died.
 const setAside = async (
   connection: JobsConnection,
-  { id, type }: QueuedMessage
+  { id, type }: QueuedMessage,
+  lastFailure?: unknown
 ): Promise<void> => {
   await markDead(connection, id)
+  const dead = new MessageFailed('MessageDeadLettered', type, lastFailure)
   log({
     service: SERVICE,
     event: 'message dead',
     messageId: id,
     messageType: type,
+    reason: errorIdentity(dead),
   })
-  Sentry.captureException(new MessageFailed('MessageDeadLettered', type), {
+  Sentry.captureException(dead, {
     contexts: { [ROUTE_CONTEXT]: { pattern: 'dead letters' } },
   })
 }

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { HevyAnswer, HevyApi } from '../app/ask-hevy'
 import { retryAfterMs } from '../domain/budget'
 import type { HevyWorkoutEvent } from '../domain/hevy'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
 
@@ -104,8 +105,9 @@ export const httpHevy = (
     if (!response.ok) return { outcome: 'unavailable' }
     const parsed = shape.safeParse(await response.json().catch(() => null))
     if (!parsed.success)
-      throw new Error(
-        `Hevy answered ${path.split('?')[0]} in an unknown shape.`
+      throw new UnknownShape(
+        `hevy${(path.split('?')[0] ?? '').replaceAll('/', '.')}`,
+        parsed.error
       )
     return { outcome: 'answered', value: parsed.data }
   }

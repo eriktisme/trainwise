@@ -25,7 +25,7 @@ afterAll(async () => {
 })
 
 describe('a message that keeps failing', () => {
-  it('is set aside as dead after its retries, and reported to Sentry without its IDs', async () => {
+  it('is set aside as dead after its retries, and reported to Sentry with why, without its IDs', async () => {
     const id = uuidv7()
     const athleteId = uuidv7()
     // A type no handler knows, as a producer deployed before its handler would leave.
@@ -45,7 +45,7 @@ describe('a message that keeps failing', () => {
     )
     const sent = await sentry.nextEvent()
     expect(sent.event.exception?.values?.at(-1)?.value).toBe(
-      'MessageDeadLettered retired.kind'
+      'MessageDeadLettered retired.kind < UnknownMessageType retired.kind'
     )
     expect(sent.raw).not.toContain(id)
     expect(sent.raw).not.toContain(athleteId)

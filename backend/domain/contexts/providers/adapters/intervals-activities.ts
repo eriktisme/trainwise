@@ -6,6 +6,7 @@ import type { IntervalsMeasuresApi } from '../app/measure-activities'
 import { retryAfterMs } from '../domain/budget'
 import { INTERVALS_ACTIVITY_FIELDS } from '../domain/import'
 import { PACE_STREAMS } from '../domain/measures'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
 
@@ -101,9 +102,7 @@ export const httpIntervalsActivities = (
       if (!response.ok) return { outcome: 'unavailable' }
       const body = Page.safeParse(await response.json().catch(() => null))
       if (!body.success)
-        throw new Error(
-          'Intervals.icu answered a page of Activities in an unknown shape.'
-        )
+        throw new UnknownShape('intervals.activities', body.error)
       return { outcome: 'page', activities: body.data }
     },
     activity: async ({ accessToken, activityId }) => {
@@ -144,9 +143,7 @@ export const httpIntervalsActivities = (
         await response.json().catch(() => null)
       )
       if (!body.success)
-        throw new Error(
-          'Intervals.icu answered an Activity in an unknown shape.'
-        )
+        throw new UnknownShape('intervals.activity', body.error)
       return { outcome: 'answered', value: body.data }
     },
   }
@@ -228,9 +225,7 @@ export const httpIntervalsMeasures = (
       const answer = await get(at, accessToken, (body) => {
         const parsed = PowerCurves.safeParse(body)
         if (!parsed.success)
-          throw new Error(
-            'Intervals.icu answered power curves in an unknown shape.'
-          )
+          throw new UnknownShape('intervals.power-curves', parsed.error)
         return new Map(
           (parsed.data.curves ?? []).flatMap((curve) => {
             const watts = curve.watts?.[0]
@@ -255,7 +250,7 @@ export const httpIntervalsMeasures = (
       return get(at, accessToken, (body) => {
         const parsed = Streams.safeParse(body)
         if (!parsed.success)
-          throw new Error('Intervals.icu answered streams in an unknown shape.')
+          throw new UnknownShape('intervals.streams', parsed.error)
         return Object.fromEntries(
           parsed.data.flatMap((stream) =>
             (PACE_STREAMS as readonly string[]).includes(stream.type) &&

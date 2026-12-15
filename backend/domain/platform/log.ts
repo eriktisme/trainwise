@@ -34,23 +34,39 @@ export const log = (entry: LogEntry): void => {
 
 const NAME = /^\w{1,60}$/
 const CODE = /^[\w.-]{1,40}$/
+// A field's path in an answer, such as `icu_intervals.*.average_watts`: names from a schema, never a value.
+const FIELD = /^(\(root\)|[\w*?]{1,40}(\.[\w*?]{1,40}){0,5})$/
+const MOST_FIELDS = 5
+
+// The fields an error says it failed on, such as an UnknownShape's.
+const fieldsOf = (error: Error): string => {
+  const fields: unknown = Reflect.get(error, 'fields')
+  if (!Array.isArray(fields)) return ''
+  const named = fields.filter(
+    (field): field is string => typeof field === 'string' && FIELD.test(field)
+  )
+  if (named.length === 0) return ''
+  const more = named.length - MOST_FIELDS
+  return ` at ${named.slice(0, MOST_FIELDS).join(', ')}${more > 0 ? ` and ${more} more` : ''}`
+}
 
 const oneIdentity = (error: unknown): string => {
   if (!(error instanceof Error)) return `thrown ${typeof error}`
   const name = NAME.test(error.name) ? error.name : 'Error'
   const code: unknown =
     Reflect.get(error, 'code') ?? Reflect.get(error, 'status')
+  const fields = fieldsOf(error)
   if (
     (typeof code === 'string' && CODE.test(code)) ||
     (typeof code === 'number' && Number.isInteger(code))
   )
-    return `${name} ${code}`
-  return name
+    return `${name} ${code}${fields}`
+  return `${name}${fields}`
 }
 
 /*
- * What a log line may say about an error: its class and code, and those of
- * what caused it, never its message. A message can carry SQL with its values,
+ * What a log line may say about an error: its class, its code and the fields
+ * it failed on, and those of what caused it, never its message. A message can carry SQL with its values,
  * a URL with a token in it, or a person's own words.
  */
 export const errorIdentity = (error: unknown): string => {

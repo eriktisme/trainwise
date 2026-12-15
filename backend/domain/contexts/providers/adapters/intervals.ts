@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { Exchange, IntervalsApi } from '../app/ports'
+import { UnknownShape } from './unknown-shape'
 
 export interface IntervalsSettings {
   /** https://intervals.icu deployed; a fake one in every test and, by default, locally. */
@@ -91,10 +92,7 @@ export const httpIntervals = (
         return { outcome: 'unavailable' }
       if (!response.ok) return { outcome: 'refused' }
       const body = TokenResponse.safeParse(await response.json())
-      if (!body.success)
-        throw new Error(
-          'Intervals.icu answered a token request in an unknown shape.'
-        )
+      if (!body.success) throw new UnknownShape('intervals.token', body.error)
       return {
         outcome: 'granted',
         accessToken: body.data.access_token,
