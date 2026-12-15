@@ -76,8 +76,23 @@ export const goalEventFormReducer =
         problems,
       }
     }
-    if (action.type === 'pick')
-      return { ...current, today: today(), picking: !current.picking }
+    if (action.type === 'pick') {
+      const day = today()
+      // iOS's calendar opens on a day and only reports a change, so tapping
+      // that day, or leaving the wheels on it, would choose nothing. Opening
+      // it with no date chooses the day it opens on, in the field too.
+      if (current.picking || current.input.date !== null)
+        return { ...current, today: day, picking: !current.picking }
+      const problems = { ...current.problems }
+      delete problems.date
+      return {
+        ...current,
+        input: { ...current.input, date: day },
+        today: day,
+        picking: true,
+        problems,
+      }
+    }
     if (current.saved) return current
     const checked = checkGoalEvent(current.input, today(), {
       keptDate: event?.date ?? null,
