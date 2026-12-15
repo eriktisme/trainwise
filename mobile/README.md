@@ -433,6 +433,8 @@ The list's Add a goal event opens `goal-event`, the form that adds one, and the 
 The form checks what TrainWise would refuse before it saves, in `src/goal-events/form.ts`: a name, a day that has not passed, a distance up to 2,000 km, times in hours and minutes with the stretch one faster than the one the Athlete would be happy with, and no more than 100 Goal Events.
 A blank first time means simply finishing.
 A distance takes a comma as a decimal mark only with one or two digits after it, so "1,200" is refused rather than read as 1.2 km.
+A Goal Event also takes its course, for a run as for a ride: how hilly it is, chips for Flat, Rolling, Hilly and Mountainous, tapped again to take one back, and its exact total climbing, in whole metres up to 100,000, a comma allowed for thousands, which outweighs the type and narrows the Forecast; each may be left out.
+A change still waiting from a build that predates the course keeps the stored one rather than clearing it, as TrainWise does.
 Under each time the form reads it back in words, such as "45 h 00 min", and it warns, without refusing, when the first time is slower than 20 min per km running or 5 km/h cycling.
 What each edit and save does is in `src/goal-events/form-state.ts`; a form saves once, so a second tap on Save adds nothing.
 Each Goal Event is saved as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, so it shows in the list at once, with or without signal.
@@ -462,6 +464,8 @@ It is opened from the Goal Events list, Home's Goal events and its race-day Work
 Every Update's last page carries every Forecast, `forecasts`, and the phone replaces `forecasts` with them, so a removed or passed Goal Event's Forecast goes; a page without the field leaves them alone.
 
 `maestro/forecast.yaml` walks it signed in as `rising`, and `maestro/goal-events.yaml` opens a new Goal Event's, which has none yet.
+`maestro/course.yaml` adds a ride with its course and changes it.
+A Forecast says what it rests on, its course, as its type's band or its exact climbing, for a ride the Athlete's weight, and the races it counted; a ride with no course asks for one, and a course given only as its type asks for its exact climbing, under what would help most.
 
 ## Insights
 

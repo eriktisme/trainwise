@@ -38,6 +38,8 @@ const halfMarathon = (): GoalEvent => ({
   date: '2027-04-11',
   sport: 'running',
   distanceMeters: 21_097,
+  climbingMeters: null,
+  courseType: null,
   priority: 'B',
   minimumTarget: { kind: 'time', seconds: 6300 },
   stretchTarget: { kind: 'time', seconds: 6000 },
@@ -203,6 +205,29 @@ describe('addGoalEvent', () => {
 })
 
 describe('changeGoalEvent', () => {
+  it('keeps a course when an older phone leaves it out', async () => {
+    const { ports, stored } = inMemory()
+    const hilly = {
+      ...halfMarathon(),
+      climbingMeters: 250,
+      courseType: 'hilly' as const,
+    }
+    await addGoalEvent(ports, hilly, NOW)
+    const {
+      climbingMeters: _climbing,
+      courseType: _type,
+      ...fromOlderPhone
+    } = hilly
+
+    await changeGoalEvent(ports, { ...fromOlderPhone, name: 'Hills' }, NOW)
+
+    expect(stored.get(hilly.id)).toMatchObject({
+      name: 'Hills',
+      climbingMeters: 250,
+      courseType: 'hilly',
+    })
+  })
+
   it('replaces every detail', async () => {
     const { ports, stored } = inMemory()
     const event = halfMarathon()

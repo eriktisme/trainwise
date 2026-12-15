@@ -25,7 +25,11 @@ import type {
 } from '@/domain/engine'
 
 import type { StoredForecastInput } from '../domain/forecast'
-import { GOAL_EVENT_SPORTS, PRIORITIES } from '../domain/goal-event'
+import {
+  COURSE_TYPES,
+  GOAL_EVENT_SPORTS,
+  PRIORITIES,
+} from '../domain/goal-event'
 import { PAIN_AREAS, PAIN_SEVERITIES } from '../domain/pain'
 import type { WorkoutChange } from '../domain/proposal'
 
@@ -39,6 +43,8 @@ export const goalEventSport = planningSchema.enum(
 
 export const priority = planningSchema.enum('priority', PRIORITIES)
 
+export const courseType = planningSchema.enum('course_type', COURSE_TYPES)
+
 export const goalEvents = planningSchema
   .table(
     'goal_events',
@@ -50,6 +56,10 @@ export const goalEvents = planningSchema
       date: date('date', { mode: 'string' }).notNull(),
       sport: goalEventSport('sport').notNull(),
       distanceMeters: integer('distance_meters').notNull(),
+      // The course's total climbing, which outweighs its type; null while not given.
+      climbingMeters: integer('climbing_meters'),
+      // How hilly the course is, as the Athlete gave it; null while not given.
+      courseType: courseType('course_type'),
       priority: priority('priority').notNull(),
       // Null when the minimum Target is simply finishing.
       minimumTargetSeconds: integer('minimum_target_seconds'),
@@ -65,6 +75,10 @@ export const goalEvents = planningSchema
       index('goal_events_athlete_date').on(table.athleteId, table.date),
       check('goal_events_name_not_blank', sql`btrim(${table.name}) <> ''`),
       check('goal_events_distance_positive', sql`${table.distanceMeters} > 0`),
+      check(
+        'goal_events_climbing_not_negative',
+        sql`${table.climbingMeters} >= 0`
+      ),
       check(
         'goal_events_minimum_target_positive',
         sql`${table.minimumTargetSeconds} > 0`

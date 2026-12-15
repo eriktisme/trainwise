@@ -22,6 +22,7 @@ const INTERVALS_URL = 'https://intervals.example'
 
 const HELD: Thresholds = {
   restingHeartRate: 50,
+  weightKilograms: null,
   sports: [
     {
       sport: 'cycling',

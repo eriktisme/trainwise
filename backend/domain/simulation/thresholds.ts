@@ -59,6 +59,7 @@ export const syntheticThresholds = (body: Body, endsOn: Date): Thresholds => {
   const rideMax = body.maxHeartRate - RIDE_HEART_RATE_OFFSET
   return {
     restingHeartRate: body.restingHeartRate,
+    weightKilograms: body.weightKilograms,
     sports: [
       {
         sport: 'running',

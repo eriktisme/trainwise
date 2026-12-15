@@ -512,6 +512,7 @@ export const fastForward = async (
         const yesterday = addDays(until, -1)
         return {
           thresholds: engineThresholdsOf(thresholds),
+          weightKilograms: thresholds.weightKilograms,
           activities: activities.map((activity) => ({
             on: activity.day,
             sport: activity.sport,
@@ -520,6 +521,8 @@ export const fastForward = async (
             trainingLoad: activity.trainingLoad,
             best20MinutePower: activity.best20MinutePower ?? null,
             paceByHeartRate: activity.paceByHeartRate ?? null,
+            elevationGainMeters: activity.elevationGainMeters ?? null,
+            race: activity.race === true,
           })),
           plan:
             current === null

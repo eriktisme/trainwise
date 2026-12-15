@@ -8,6 +8,7 @@
         "name": "10 km race",
         "sport": "running",
         "distanceMeters": 10000,
+        "climbingMeters": null,
         "priority": "A",
         "minimumTarget": {
           "kind": "time",
@@ -24,6 +25,7 @@
         "name": "180 km sportive",
         "sport": "cycling",
         "distanceMeters": 180000,
+        "climbingMeters": null,
         "priority": "B",
         "minimumTarget": {
           "kind": "finish"
@@ -67,6 +69,7 @@
       "due": 22,
       "done": 21
     },
+    "weightKilograms": 74,
     "thresholds": [
       {
         "sport": "running",
@@ -4378,6 +4381,7 @@
         "name": "First half marathon",
         "sport": "running",
         "distanceMeters": 21097,
+        "climbingMeters": null,
         "priority": "A",
         "minimumTarget": {
           "kind": "finish"
@@ -4416,6 +4420,7 @@
       "due": 16,
       "done": 16
     },
+    "weightKilograms": 68,
     "thresholds": [
       {
         "sport": "running",
@@ -7797,6 +7802,7 @@
         "name": "Local 10 km",
         "sport": "running",
         "distanceMeters": 10000,
+        "climbingMeters": null,
         "priority": "C",
         "minimumTarget": {
           "kind": "finish"
@@ -7809,6 +7815,7 @@
         "name": "100 km sportive",
         "sport": "cycling",
         "distanceMeters": 100000,
+        "climbingMeters": 1200,
         "priority": "B",
         "minimumTarget": {
           "kind": "finish"
@@ -7848,6 +7855,7 @@
       "due": 20,
       "done": 15
     },
+    "weightKilograms": 80,
     "thresholds": [
       {
         "sport": "running",
@@ -10677,6 +10685,7 @@
         "name": "Club 10 km",
         "sport": "running",
         "distanceMeters": 10000,
+        "climbingMeters": null,
         "priority": "B",
         "minimumTarget": {
           "kind": "time",
@@ -10693,6 +10702,7 @@
         "name": "Half marathon",
         "sport": "running",
         "distanceMeters": 21097,
+        "climbingMeters": null,
         "priority": "A",
         "minimumTarget": {
           "kind": "time",
@@ -10732,6 +10742,7 @@
       "due": 16,
       "done": 16
     },
+    "weightKilograms": 63,
     "thresholds": [
       {
         "sport": "running",

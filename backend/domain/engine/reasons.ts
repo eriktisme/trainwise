@@ -528,6 +528,25 @@ export const FORECAST_REASONS = {
     params: ['weeks'],
     says: 'This many weeks to the Goal Event, so the range on the day is wider than today’s',
   },
+  course: {
+    params: [
+      'sport',
+      'meters',
+      'climbingMeters',
+      'courseType',
+      'leastMeters',
+      'mostMeters',
+    ],
+    says: 'Rests on the course as the Athlete gave it: `meters` long, climbing `climbingMeters` in all when given exactly; given as a course type, `courseType`, it climbs between `leastMeters` and `mostMeters` instead',
+  },
+  weight: {
+    params: ['kilograms'],
+    says: 'Rests on the Athlete’s weight, as the Provider holds it, which a ride carries up its climbs',
+  },
+  races: {
+    params: ['sport', 'races', 'faster'],
+    says: 'Rests on this many of the Athlete’s recent races in the Sport, which went faster than their training said by the share `faster`, negative being slower, so the result moves by as much',
+  },
   'goal-event-passed': {
     params: [],
     says: 'The Goal Event has passed, so there is no forecast',
@@ -576,6 +595,14 @@ export const FORECAST_REASONS = {
     params: [],
     says: 'TrainWise does not know the course, so climbs could make a ride slower',
   },
+  'course-type-only': {
+    params: ['courseType'],
+    says: 'The course is given only as a type, `courseType`, a band of climbing, so the range is wider than with its exact climbing',
+  },
+  'weight-unknown': {
+    params: [],
+    says: 'The Provider does not hold the Athlete’s weight, so a typical rider’s stands in on the ride’s climbs',
+  },
   'gives-way': {
     params: ['goalEvent', 'taperWeeks', 'wanted', 'slowerBy'],
     says: 'Another Goal Event, `goalEvent`, is close enough that this one’s taper lasts `taperWeeks` of the `wanted` Weeks, 0 when it is raced inside the other’s recovery or taper, so its likely result on the day is slower by the share `slowerBy`, the part of a taper’s gain it loses',
@@ -603,6 +630,18 @@ export const FORECAST_REASONS = {
   'follow-plan': {
     params: [],
     says: 'Would help: following the plan more closely, which is what moves the range on the day',
+  },
+  'add-course': {
+    params: [],
+    says: 'Would help: adding the ride’s course to the Goal Event, its type or its exact total climbing',
+  },
+  'add-climbing': {
+    params: [],
+    says: 'Would help: adding the exact total climbing to the Goal Event, rather than only its course type',
+  },
+  'set-weight': {
+    params: [],
+    says: 'Would help: adding the Athlete’s weight at the Provider',
   },
 } as const satisfies Record<ForecastCode, ReasonMeaning>
 

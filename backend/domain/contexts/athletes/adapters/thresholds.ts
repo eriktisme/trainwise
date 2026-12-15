@@ -57,6 +57,7 @@ export const mirrorThresholdsIn = async (
     .update(athleteProfiles)
     .set({
       restingHeartRate: thresholds.restingHeartRate,
+      weightKilograms: thresholds.weightKilograms,
       thresholdsMirroredAt: at,
     })
     .where(eq(athleteProfiles.athleteId, athleteId))

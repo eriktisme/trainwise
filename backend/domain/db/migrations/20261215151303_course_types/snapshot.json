@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f0b488d4-50d0-42e7-92f1-198fa99529ba",
+  "prevIds": [
+    "93f4e4c9-4ee9-473a-9d2e-0abd86064a4d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "planning",
+        "course_type"
+      ],
+      "writes": [
+        "s|enum|planning.course_type",
+        "n|enum|planning.course_type",
+        "e|enum|planning.course_type",
+        "n|type|planning.course_type"
+      ],
+      "reads": [
+        "n|sch|planning"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "planning",
+        "goal_events",
+        "course_type"
+      ],
+      "writes": [
+        "s|col|planning.goal_events.course_type",
+        "n|col|planning.goal_events.course_type",
+        "e|col|planning.goal_events.course_type"
+      ],
+      "reads": [
+        "n|tbl|planning.goal_events",
+        "n|sch|planning",
+        "n|enum|planning.course_type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "name": "course_type",
+        "values": [
+          "flat",
+          "rolling",
+          "hilly",
+          "mountainous"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "goal_events",
+        "name": "course_type",
+        "type": "course_type",
+        "typeSchema": "planning",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

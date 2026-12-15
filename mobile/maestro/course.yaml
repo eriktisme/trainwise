@@ -1,0 +1,125 @@
+# An Athlete adds a ride Goal Event with its course, how hilly it is and its exact total climbing, is told what to fix in the climbing first, sees both kept when they change the Goal Event, and removes it.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-events-link
+    centerElement: true
+- tapOn:
+    id: goal-events-link
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+# A Goal Event left by an earlier run is removed first.
+- runFlow:
+    when:
+      visible:
+        id: goal-event-Maestro sportive
+    commands:
+      - tapOn:
+          id: goal-event-Maestro sportive
+      - scrollUntilVisible:
+          element:
+            id: change-goal-event
+      - tapOn:
+          id: change-goal-event
+      - scrollUntilVisible:
+          element:
+            id: remove-goal-event
+      - tapOn:
+          id: remove-goal-event
+      - tapOn: Remove
+- scrollUntilVisible:
+    element: Add a goal event
+- tapOn: Add a goal event
+- extendedWaitUntil:
+    visible: Add a goal event
+    timeout: 15000
+- tapOn:
+    id: goal-event-name
+- inputText: Maestro sportive
+- tapOn:
+    id: goal-event-date
+- tapOn: Next Month
+- tapOn: '20'
+- tapOn: Ride
+- tapOn:
+    id: goal-event-distance
+- inputText: '100'
+# A number pad has no return key; a tap outside the field puts it away.
+- tapOn: Distance in km
+# The course type is the quick answer; tapped, it shows as chosen.
+- scrollUntilVisible:
+    element:
+      id: goal-event-climbing
+    centerElement: true
+- tapOn:
+    id: goal-event-course-hilly
+- assertVisible:
+    id: goal-event-course-hilly
+    selected: true
+- tapOn:
+    id: goal-event-climbing
+- inputText: '1.2'
+- tapOn: Total climbing in m
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+# Climbing that is not whole metres is refused before it is saved.
+- scrollUntilVisible:
+    element: Write the climbing in whole metres.*
+    direction: UP
+- takeScreenshot: course-problem-${THEME || 'default'}
+- tapOn:
+    id: goal-event-climbing
+- eraseText: 5
+- inputText: '1,200'
+- tapOn: Total climbing in m
+- takeScreenshot: course-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+- tapOn:
+    id: goal-event-Maestro sportive
+- extendedWaitUntil:
+    visible:
+      id: change-goal-event
+    timeout: 15000
+# Changing it opens the form with the course as saved: its type chosen, its climbing in whole metres.
+- tapOn:
+    id: change-goal-event
+- extendedWaitUntil:
+    visible: Change goal event
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: goal-event-climbing
+- assertVisible:
+    id: goal-event-climbing
+    text: '1200'
+- assertVisible:
+    id: goal-event-course-hilly
+    selected: true
+- takeScreenshot: course-change-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: remove-goal-event
+- tapOn:
+    id: remove-goal-event
+- tapOn: Remove
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
+- assertNotVisible:
+    id: goal-event-Maestro sportive

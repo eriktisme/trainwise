@@ -111,12 +111,22 @@ export const inputsMoved = (
   version: SeasonPlanVersion,
   input: PlanInput
 ): boolean =>
-  canonical(version.input) !==
-  canonical({
-    ...input,
-    recentActivities: version.input.recentActivities,
-    strengthHistory: version.input.strengthHistory,
-  })
+  canonical(withoutCourses(version.input)) !==
+  canonical(
+    withoutCourses({
+      ...input,
+      recentActivities: version.input.recentActivities,
+      strengthHistory: version.input.strengthHistory,
+    })
+  )
+
+// A course shapes only its Forecast, never the plan, and a Version stored before it has none.
+const withoutCourses = (input: PlanInput): PlanInput => ({
+  ...input,
+  goalEvents: input.goalEvents.map(
+    ({ climbingMeters: _climbing, courseType: _type, ...event }) => event
+  ),
+})
 
 const DAY_MS = 24 * 60 * 60 * 1000
 // Every time zone is within 12 hours behind and 14 hours ahead of UTC.

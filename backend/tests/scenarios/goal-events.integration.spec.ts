@@ -157,7 +157,9 @@ describe('the Goal Event Commands', () => {
     const update = await updateOf('user_goal_events_update')
     const someoneElse = await updateOf('user_goal_events_update_other')
 
-    expect(update.goalEvents).toEqual([kept])
+    expect(update.goalEvents).toEqual([
+      { ...kept, climbingMeters: null, courseType: null },
+    ])
     expect(someoneElse.goalEvents).toEqual([])
   })
 })

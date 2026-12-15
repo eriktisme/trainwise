@@ -63,6 +63,7 @@ export {
 export {
   AddGoalEvent,
   ChangeGoalEvent,
+  CourseType,
   GoalEvent,
   GoalEventSport,
   Priority,

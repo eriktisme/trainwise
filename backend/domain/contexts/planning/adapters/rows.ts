@@ -9,6 +9,8 @@ export const toGoalEvent = (row: Row): GoalEvent => ({
   date: row.date,
   sport: row.sport,
   distanceMeters: row.distanceMeters,
+  climbingMeters: row.climbingMeters,
+  courseType: row.courseType,
   priority: row.priority,
   minimumTarget:
     row.minimumTargetSeconds === null
@@ -25,6 +27,8 @@ export const toDetails = (event: GoalEvent) => ({
   date: event.date,
   sport: event.sport,
   distanceMeters: event.distanceMeters,
+  climbingMeters: event.climbingMeters,
+  courseType: event.courseType,
   priority: event.priority,
   minimumTargetSeconds:
     event.minimumTarget.kind === 'time' ? event.minimumTarget.seconds : null,

@@ -38,6 +38,7 @@ describe('an Activity from Intervals.icu', () => {
       trainingLoad: 32,
       elevationGainMeters: null,
       deviceName: null,
+      race: null,
       startedOn: null,
       intervals: null,
     })

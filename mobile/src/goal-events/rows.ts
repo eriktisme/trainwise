@@ -14,6 +14,8 @@ export const toRow = (event: GoalEvent): GoalEventRow => ({
   date: event.date,
   sport: event.sport,
   distanceMeters: event.distanceMeters,
+  climbingMeters: event.climbingMeters ?? null,
+  courseType: event.courseType ?? null,
   priority: event.priority,
   minimumTargetSeconds:
     event.minimumTarget.kind === 'time' ? event.minimumTarget.seconds : null,
@@ -26,6 +28,8 @@ export const fromRow = (row: GoalEventRow): GoalEvent => ({
   date: row.date,
   sport: row.sport,
   distanceMeters: row.distanceMeters,
+  climbingMeters: row.climbingMeters,
+  courseType: row.courseType,
   priority: row.priority,
   minimumTarget:
     row.minimumTargetSeconds === null
@@ -43,9 +47,14 @@ export const applyAdd: Apply<'addGoalEvent'> = (tx, event) => {
 }
 
 export const applyChange: Apply<'changeGoalEvent'> = (tx, event) => {
-  const { id, ...details } = toRow(event)
+  const { id, climbingMeters, courseType, ...details } = toRow(event)
+  // A change saved before the phone knew of a course leaves it out, which keeps the course, as TrainWise does.
   tx.update(schema.goalEvents)
-    .set(details)
+    .set({
+      ...details,
+      ...(event.climbingMeters === undefined ? {} : { climbingMeters }),
+      ...(event.courseType === undefined ? {} : { courseType }),
+    })
     .where(eq(schema.goalEvents.id, id))
     .run()
 }

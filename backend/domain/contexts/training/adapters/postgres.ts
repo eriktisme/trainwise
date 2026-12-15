@@ -211,6 +211,7 @@ export const postgresAthletesActivities = (
             // A list from an older Worker carries neither, so neither clears what a newer one brought.
             elevationGainMeters: sql`coalesce(excluded.elevation_gain_meters, ${activities.elevationGainMeters})`,
             deviceName: sql`coalesce(excluded.device_name, ${activities.deviceName})`,
+            race: sql`coalesce(excluded.race, ${activities.race})`,
             // Changed at the Provider, such as cropped, so what was worked out from it is worked out again.
             measuredAt: null,
             startedOn: sql`coalesce(excluded.started_on, ${activities.startedOn})`,
@@ -224,6 +225,7 @@ export const postgresAthletesActivities = (
           is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)
           or (excluded.elevation_gain_meters is not null and excluded.elevation_gain_meters is distinct from ${activities.elevationGainMeters})
           or (excluded.device_name is not null and excluded.device_name is distinct from ${activities.deviceName})
+          or (excluded.race is not null and excluded.race is distinct from ${activities.race})
           or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
           or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals})`,
         })

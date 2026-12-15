@@ -52,6 +52,7 @@ const frozen = Object.fromEntries(
         goalEvents,
         availability: athlete.availability,
         planFollowed: FOLLOWED[athlete.key],
+        weightKilograms: athlete.body.weightKilograms,
         thresholds: syntheticThresholds(athlete.body, endsOn).sports.map(
           ({ maxHeartRate: _max, setAt: _at, ...sport }) => ({
             ...sport,

@@ -6,6 +6,10 @@ export const GOAL_EVENT_SPORTS = ['running', 'cycling'] as const
 
 export type GoalEventSport = (typeof GOAL_EVENT_SPORTS)[number]
 
+export const COURSE_TYPES = ['flat', 'rolling', 'hilly', 'mountainous'] as const
+
+export type CourseType = (typeof COURSE_TYPES)[number]
+
 export interface TimeTarget {
   readonly kind: 'time'
   readonly seconds: number
@@ -20,10 +24,42 @@ export interface GoalEvent {
   readonly date: string
   readonly sport: GoalEventSport
   readonly distanceMeters: number
+  /** The course's total climbing in metres, which outweighs its type; null while not given. */
+  readonly climbingMeters: number | null
+  /** How hilly the course is, as the Athlete gave it; null while not given. */
+  readonly courseType: CourseType | null
   readonly priority: Priority
   readonly minimumTarget: Target
   readonly stretchTarget: TimeTarget | null
 }
+
+/** A Goal Event as a Command gives it: a phone older than the course leaves it out. */
+export type GoalEventDetails = Omit<
+  GoalEvent,
+  'climbingMeters' | 'courseType'
+> & {
+  readonly climbingMeters?: number | null
+  readonly courseType?: CourseType | null
+}
+
+/**
+ * The Goal Event these details make: a course left out keeps what `before`
+ * held, so an older phone's change never forgets one.
+ */
+export const goalEventOf = (
+  details: GoalEventDetails,
+  before: GoalEvent | null = null
+): GoalEvent => ({
+  ...details,
+  climbingMeters:
+    details.climbingMeters === undefined
+      ? (before?.climbingMeters ?? null)
+      : details.climbingMeters,
+  courseType:
+    details.courseType === undefined
+      ? (before?.courseType ?? null)
+      : details.courseType,
+})
 
 /** The most Goal Events an Athlete may have at once, which keeps every Update small enough to carry them all. */
 export const MOST_GOAL_EVENTS = 100

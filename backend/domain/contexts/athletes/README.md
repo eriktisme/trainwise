@@ -127,13 +127,14 @@ A Workout the Athlete did not do is marked missed early on their own next mornin
 
 Every Workout will be set in Zones, so the Athlete must be able to trust that TrainWise's Thresholds and Zones are the ones they set themselves.
 They are the threshold pace, the threshold power and the threshold and maximum heart rates for running and cycling, the resting heart rate, and the Zones of each, as pace, power and heart rate.
+The Athlete's weight is mirrored with them, under the same rule, since a ride's [Forecast](../planning/README.md#forecasts) carries it up the course's climbs.
 
 **The rule: TrainWise never changes a Threshold or a Zone itself. It only mirrors what Intervals.icu holds.**
 An Athlete changes one by changing it in Intervals.icu, and the next Sync copies it, as [`providers`](../providers/README.md#thresholds-and-zones) describes.
 When recent training shows a Threshold has likely moved, [`planning`](../planning/README.md#threshold-proposals) proposes the new value, and approving it tells the Athlete to change it in Intervals.icu, which the next Sync copies; nothing else writes them.
 
 The database holds TrainWise to it.
-Only `trainwise_mirror` may write `athletes.sport_thresholds` and the Profile's `resting_heart_rate` and `thresholds_mirrored_at`, and only the jobs Worker's login may take that role, so no request can change a Threshold whatever its code does.
+Only `trainwise_mirror` may write `athletes.sport_thresholds` and the Profile's `resting_heart_rate`, `weight_kilograms` and `thresholds_mirrored_at`, and only the jobs Worker's login may take that role, so no request can change a Threshold whatever its code does.
 The API's role reads them, for the [Update](../../../../packages/contracts/README.md#updates), and `domain/db/roles.integration.spec.ts` fails if it is ever granted more.
 
 - **Whole, every time.** `mirrorThresholds` replaces everything at once with what Intervals.icu said, and drops a Sport it no longer has, so TrainWise never holds a mix of old and new.
@@ -141,5 +142,6 @@ The API's role reads them, for the [Update](../../../../packages/contracts/READM
   The top Zone has no ceiling, which is null, where Intervals.icu writes 999.
   There are as many Zones as the Athlete set there, seven by Intervals.icu's defaults, rather than a fixed five.
 - **One row per Sport.** `athletes.sport_thresholds` holds a row each for running and cycling, with the Zones of each kind as a whole list, since a Zone means nothing apart from its neighbours.
-  The resting heart rate belongs to the Athlete rather than a Sport, so it is on `athletes.athlete_profiles`, with `thresholds_mirrored_at`, which is null until the first copy arrives.
+  The resting heart rate and the weight, in kilograms to 100 g, belong to the Athlete rather than a Sport, so they are on `athletes.athlete_profiles`, with `thresholds_mirrored_at`, which is null until the first copy arrives.
+  The weight stays out of the Update, since no screen shows it; a ride's Forecast names it among what it rests on.
 - **Synthetic Athletes** get Thresholds made from their body, with Intervals.icu's default Zones, as [the simulation](../../simulation/README.md) describes.

@@ -46,6 +46,9 @@ const givesWay = (taperWeeks: number, wanted: number, slowerBy: number) =>
 
 const ends = (words: string) => words.replace(/ min$/, '').split(' to ')
 
+const words = (code: string, params: Record<string, number | string> = {}) =>
+  reasonWords({ code, params: { sport: 'cycling', ...params } })
+
 describe('a Forecast in words', () => {
   it('never shows a short event as one time: its two ends and nearby Targets stay apart', () => {
     const five = {
@@ -101,6 +104,30 @@ describe('a Forecast in words', () => {
     expect(hurt.range?.marks).toHaveLength(1)
     expect(hurt.line).not.toMatch(/stretch/i)
     expect(hurt.range?.label).not.toMatch(/stretch/i)
+  })
+
+  it('says what a ride rests on and what would help it, and which way a race moved it', () => {
+    for (const [code, params] of [
+      ['course', { meters: 100_000, climbingMeters: 1200 }],
+      [
+        'course',
+        {
+          meters: 100_000,
+          courseType: 'hilly',
+          leastMeters: 1000,
+          mostMeters: 1900,
+        },
+      ],
+      ['course-type-only', { courseType: 'hilly' }],
+      ['add-climbing', {}],
+      ['weight', { kilograms: 72.5 }],
+      ['weight-unknown', {}],
+      ['add-course', {}],
+      ['set-weight', {}],
+    ] as const)
+      expect(words(code, params)).toBeDefined()
+    expect(words('races', { races: 2, faster: 0.04 })).toMatch(/faster/)
+    expect(words('races', { races: 1, faster: -0.03 })).toMatch(/slower/)
   })
 
   it('shows no range rather than a guess, and never says "will"', () => {

@@ -47,6 +47,8 @@ export interface IntervalsActivity {
   readonly created?: string
   /** STRAVA for an Activity Intervals.icu got from Strava, which its API lists as an empty stub. */
   readonly source?: string
+  /** Whether the Athlete marked it a race there. */
+  readonly race?: boolean
   readonly _note?: string
   /** Only when one Activity is asked for with its intervals; a list never carries them. */
   readonly icu_intervals?: readonly IntervalsInterval[]
@@ -80,6 +82,7 @@ export const INTERVALS_ACTIVITY_FIELDS: readonly (keyof IntervalsActivity)[] = [
   'device_name',
   'created',
   'source',
+  'race',
 ]
 
 // Intervals.icu's activity types for each Sport TrainWise knows; anything else, such as a swim, waits for its Sport.
@@ -176,6 +179,7 @@ export const activityFromIntervals = (
     trainingLoad: Math.max(0, Math.round(listed.icu_training_load ?? 0)),
     elevationGainMeters: measured(listed.total_elevation_gain),
     deviceName: deviceNameOf(listed.device_name),
+    race: listed.race ?? null,
     startedOn: localDayOf(listed.start_date_local),
     intervals: intervalsOf(listed.icu_intervals),
   }

@@ -215,7 +215,7 @@ export const raced = (
       : ((14 + 18 * intensity) * 1000) / 3600
   const durationSeconds = Math.round(event.distanceMeters / metersPerSecond)
   const minutes = durationSeconds / 60
-  return measured(
+  const activity = measured(
     {
       day: 0,
       startHour: 0,
@@ -231,6 +231,8 @@ export const raced = (
     durationSeconds,
     intensity
   )
+  // Marked a race, as the Athlete would mark it at the Provider.
+  return { ...activity, race: true }
 }
 
 /** The body of one week, as fit as their gain has made them by then. */

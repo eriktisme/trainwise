@@ -19,6 +19,8 @@ export interface Activity {
   readonly elevationGainMeters?: number | null
   // The device that recorded it, as the Provider names it.
   readonly deviceName?: string | null
+  // Whether the Provider marks it a race; absent or null when it does not say.
+  readonly race?: boolean | null
 }
 
 /** The pace held in one band of heart rate, 5 beats per minute wide, around `bpm`. */

@@ -62,6 +62,7 @@ const runningAt = (thresholdPace: number) =>
       user.forAthlete(athleteId),
       {
         restingHeartRate: 50,
+        weightKilograms: null,
         sports: [
           {
             sport: 'running',

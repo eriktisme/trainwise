@@ -71,7 +71,7 @@ sequenceDiagram
 - **Paging.** Intervals.icu lists Activities between two local times, both included, with `oldest`, `newest` and `limit`, and gives no total.
   Its [API docs](https://intervals.icu/api/v1/docs) say `listActivities` answers "in desc date order", by the Athlete's local start time, so a trip to another time zone can list an Activity out of UTC order but never out of local order.
   The Import checks every page is newest first by local time, and fails rather than guess where the next page starts if it is not.
-  Each page asks for 500, with only the 13 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity, among them `total_elevation_gain`, the climb, and `device_name`.
+  Each page asks for 500, with only the 16 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity, among them `total_elevation_gain`, the climb, `device_name`, and `race`, whether the Athlete marked it a race there, which a [Forecast](../planning/README.md#forecasts) sets against their training.
   An Athlete who trained twice a day for 5 years has about 3,650 Activities, so 8 requests.
   The next page ends at the earliest local start on the one before and skips the Activities already seen at that very time, so nothing is lost when two start together.
   A page shorter than 500 is the last.
@@ -159,7 +159,7 @@ The token leaves the Worker only in the `Authorization` header of a request to I
 TrainWise copies the Athlete's Thresholds and Zones from Intervals.icu, so the Athlete Profile, which [`athletes`](../athletes/README.md#thresholds-and-zones) owns, always shows what the Athlete set there.
 This context fetches them and turns Intervals.icu's shape into the Athlete Profile's; `athletes` stores them and is the only place they change.
 
-They come from `GET /api/v1/athlete/{id}`, which answers Intervals.icu's `WithSportSettings`, as its [OpenAPI document](https://intervals.icu/api/v1/docs) describes: the resting heart rate, `icu_resting_hr`, and a `sportSettings` entry per group of activity types.
+They come from `GET /api/v1/athlete/{id}`, which answers Intervals.icu's `WithSportSettings`, as its [OpenAPI document](https://intervals.icu/api/v1/docs) describes: the resting heart rate, `icu_resting_hr`, the Athlete's weight in kilograms, `icu_weight`, whatever unit they read it in there, and a `sportSettings` entry per group of activity types.
 Running is the entry whose `types` include `Run`, and cycling the one that includes `Ride`; any other sport is left out.
 Of each, TrainWise keeps `threshold_pace`, in metres per second, `ftp`, `lthr`, `max_hr`, `updated`, and the Zone ceilings and names in `pace_zones`, `power_zones` and `hr_zones`.
 A value of zero or less, which is how Intervals.icu says it was never set, is kept as none.

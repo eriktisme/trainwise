@@ -43,6 +43,7 @@ import m0039 from './20261215073810_readiness-on/migration.sql';
 import m0040 from './20261215103237_strength_focus/migration.sql';
 import m0041 from './20261215122614_coach-conversations/migration.sql';
 import m0042 from './20261215145315_coach-turns-unasked/migration.sql';
+import m0043 from './20261215182919_course-types/migration.sql';
 
   export default {
     migrations: {
@@ -88,7 +89,8 @@ import m0042 from './20261215145315_coach-turns-unasked/migration.sql';
 "20261215073810_readiness-on": m0039,
 "20261215103237_strength_focus": m0040,
 "20261215122614_coach-conversations": m0041,
-"20261215145315_coach-turns-unasked": m0042
+"20261215145315_coach-turns-unasked": m0042,
+"20261215182919_course-types": m0043
 }
   }
   

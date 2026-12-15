@@ -7,6 +7,7 @@ import type {
   ForecastReason,
   ForecastWeek,
   FuellingStep,
+  CourseType,
   GoalEventSport,
   HeartRatePace,
   Insight,
@@ -137,6 +138,10 @@ const goalEventColumns = () => ({
   date: text('date').notNull(),
   sport: text('sport').$type<GoalEventSport>().notNull(),
   distanceMeters: integer('distance_meters').notNull(),
+  /** The course's total climbing, which outweighs its type; null while not given. */
+  climbingMeters: integer('climbing_meters'),
+  /** How hilly the course is; null while not given. */
+  courseType: text('course_type').$type<CourseType>(),
   priority: text('priority').$type<Priority>().notNull(),
   /** Null when the minimum Target is simply finishing. */
   minimumTargetSeconds: integer('minimum_target_seconds'),

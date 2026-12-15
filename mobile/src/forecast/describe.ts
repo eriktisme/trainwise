@@ -3,6 +3,8 @@ import type { ForecastReason, ForecastWeek, ResultRange } from '@repo/contracts'
 import {
   type Clock,
   clockFor,
+  formatCount,
+  formatDistance,
   formatDuration,
   formatRaceClock,
   formatRaceRange,
@@ -145,6 +147,13 @@ const num = (reason: ForecastReason, key: string): number | undefined => {
   return typeof value === 'number' ? value : undefined
 }
 
+const COURSE_WORDS: Partial<Record<string, string>> = {
+  flat: 'flat',
+  rolling: 'rolling',
+  hilly: 'hilly',
+  mountainous: 'mountainous',
+}
+
 const WINDOW = 'in the last 6 weeks'
 
 /** A reason the engine gave, in words, or undefined for a code or numbers this build has no words for. */
@@ -225,8 +234,46 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
         ? `No long ${sport.one} ${WINDOW}; the distance needs about ${formatDuration(needed * 60)}`
         : `Your longest ${sport.one} ${WINDOW} was ${formatDuration(longest * 60)}; the distance needs about ${formatDuration(needed * 60)}`
     }
+    case 'course': {
+      const meters = num(reason, 'meters')
+      const climbing = num(reason, 'climbingMeters')
+      const type = COURSE_WORDS[String(reason.params.courseType)]
+      const least = num(reason, 'leastMeters')
+      const most = num(reason, 'mostMeters')
+      if (meters === undefined) return undefined
+      if (type !== undefined && least !== undefined && most !== undefined)
+        return `Your course: ${formatDistance(meters)}, ${type}, so ${formatCount(least)} to ${formatCount(most)} m of climbing`
+      if (climbing === undefined) return undefined
+      return climbing === 0
+        ? `Your course: ${formatDistance(meters)}, flat`
+        : `Your course: ${formatDistance(meters)} with ${formatCount(climbing)} m of climbing`
+    }
+    case 'weight': {
+      const kilograms = num(reason, 'kilograms')
+      return kilograms === undefined
+        ? undefined
+        : `Your weight, ${kilograms} kg, from Intervals.icu`
+    }
+    case 'races': {
+      const races = num(reason, 'races')
+      const faster = num(reason, 'faster')
+      if (races === undefined || faster === undefined) return undefined
+      const percent = Math.round(Math.abs(faster) * 100)
+      const raced = `${races === 1 ? 'Your race' : `Your ${races} races`} in the last 36 weeks`
+      return percent === 0
+        ? `${raced}, which went as your training said`
+        : `${raced}, about ${percent}% ${faster > 0 ? 'faster' : 'slower'} than your training said`
+    }
     case 'course-unknown':
       return 'TrainWise does not know the course, so climbs could make it slower'
+    case 'course-type-only': {
+      const type = COURSE_WORDS[String(reason.params.courseType)]
+      return type === undefined
+        ? undefined
+        : `Only that the course is ${type}, so the range allows for all the climbing that could mean`
+    }
+    case 'weight-unknown':
+      return 'TrainWise does not know your weight, so it takes a typical rider up the climbs'
     case 'gives-way': {
       const taper = num(reason, 'taperWeeks')
       const wanted = num(reason, 'wanted')
@@ -257,6 +304,12 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
     }
     case 'follow-plan':
       return 'Follow your plan more closely: it is what moves the range on the day'
+    case 'add-course':
+      return 'Add how hilly the course is to this goal event'
+    case 'add-climbing':
+      return 'Add the exact total climbing to this goal event'
+    case 'set-weight':
+      return 'Add your weight in Intervals.icu'
     default:
       return undefined
   }

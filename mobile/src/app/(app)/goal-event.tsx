@@ -14,6 +14,7 @@ import {
   EMPTY_INPUT,
   furthestDate,
   type GoalEventInput,
+  COURSE_TYPES,
   inputOf,
   RUN_DISTANCES,
   slowTargetWarning,
@@ -232,6 +233,44 @@ function GoalEventForm({
               ))}
             </View>
           ) : null}
+        </View>
+        <View className="gap-3">
+          <Text className="font-semibold">
+            Course{' '}
+            <Text tone="muted" className="font-normal">
+              optional
+            </Text>
+          </Text>
+          <Text variant="caption">
+            How hilly is it? Your forecast allows for the climbing each kind of
+            course can have.
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {COURSE_TYPES.map(({ label, value }) => (
+              <Chip
+                key={value}
+                testID={`goal-event-course-${value}`}
+                label={label}
+                selected={input.courseType === value}
+                // Tapped again, it is no longer given.
+                onPress={() =>
+                  edit({
+                    courseType: input.courseType === value ? null : value,
+                  })
+                }
+              />
+            ))}
+          </View>
+          <TextField
+            testID="goal-event-climbing"
+            label="Total climbing in m"
+            defaultValue={start.climbing}
+            onChangeText={(climbing) => edit({ climbing })}
+            placeholder="e.g. 1200"
+            keyboardType="number-pad"
+            hint="If you know it, the exact climbing narrows your forecast."
+            problem={problems.climbing}
+          />
         </View>
 
         <ChoiceList

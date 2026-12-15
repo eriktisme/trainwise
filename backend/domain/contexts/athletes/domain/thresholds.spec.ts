@@ -19,7 +19,9 @@ const RIDE: SportThresholds = {
 
 describe('canCarry', () => {
   it('takes Thresholds the Update can carry to the phone', () => {
-    expect(canCarry({ restingHeartRate: 48, sports: [RIDE] })).toBe(true)
+    expect(
+      canCarry({ restingHeartRate: 48, weightKilograms: null, sports: [RIDE] })
+    ).toBe(true)
   })
 
   it('refuses a Zone with a ceiling of zero, which would stop every Update', () => {
@@ -27,11 +29,19 @@ describe('canCarry', () => {
       ...RIDE,
       powerZones: [{ name: 'Recovery', upTo: 0 }],
     }
-    expect(canCarry({ restingHeartRate: 48, sports: [broken] })).toBe(false)
+    expect(
+      canCarry({
+        restingHeartRate: 48,
+        weightKilograms: null,
+        sports: [broken],
+      })
+    ).toBe(false)
   })
 
   it('refuses a resting heart rate that is not a whole number of beats', () => {
-    expect(canCarry({ restingHeartRate: 47.5, sports: [] })).toBe(false)
+    expect(
+      canCarry({ restingHeartRate: 47.5, weightKilograms: null, sports: [] })
+    ).toBe(false)
   })
 })
 
@@ -41,8 +51,8 @@ describe('sameThresholds', () => {
 
     expect(
       sameThresholds(
-        { restingHeartRate: 48, sports: [run, RIDE] },
-        { restingHeartRate: 48, sports: [RIDE, run] }
+        { restingHeartRate: 48, weightKilograms: null, sports: [run, RIDE] },
+        { restingHeartRate: 48, weightKilograms: null, sports: [RIDE, run] }
       )
     ).toBe(true)
   })
@@ -54,18 +64,19 @@ describe('sameThresholds', () => {
 
     expect(
       sameThresholds(
-        { restingHeartRate: 48, sports: [RIDE] },
-        { restingHeartRate: 48, sports: [reordered] }
+        { restingHeartRate: 48, weightKilograms: null, sports: [RIDE] },
+        { restingHeartRate: 48, weightKilograms: null, sports: [reordered] }
       )
     ).toBe(true)
   })
 
   it('finds a change in any value, and in Thresholds held for the first time', () => {
-    const held = { restingHeartRate: 48, sports: [RIDE] }
+    const held = { restingHeartRate: 48, weightKilograms: null, sports: [RIDE] }
 
     expect(
       sameThresholds(held, {
         restingHeartRate: 48,
+        weightKilograms: null,
         sports: [{ ...RIDE, thresholdPower: 261 }],
       })
     ).toBe(false)

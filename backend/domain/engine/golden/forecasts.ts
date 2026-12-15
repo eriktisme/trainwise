@@ -17,8 +17,9 @@ import frozen from './inputs/forecasts.json'
  * freeze-forecasts.ts: 60 weeks of Activities up to their first Goal Event,
  * so Fitness has its 252 days before the first day forecast, their
  * Thresholds as set 24 weeks before it, and the Goal Events and Availability
- * of their roster entry. All of it is made up. `rising` gets 8% faster and
- * stronger over the season, so its Forecast should improve.
+ * of their roster entry, with their weight. All of it is made up. `rising`
+ * gets 8% faster and stronger over the season, so its Forecast should
+ * improve, and time-crunched's sportive has its course.
  */
 interface Season {
   readonly seasonStartsOn: string
@@ -26,6 +27,7 @@ interface Season {
   readonly goalEvents: readonly GoalEvent[]
   readonly availability: Availability
   readonly planFollowed: { readonly due: number; readonly done: number }
+  readonly weightKilograms: number
   readonly thresholds: readonly (SportThresholds & { readonly setOn: string })[]
   readonly activities: readonly ForecastActivity[]
 }
@@ -96,7 +98,64 @@ const inputOn = (
       activities,
       plan,
       planFollowed: season.planFollowed,
+      weightKilograms: season.weightKilograms,
     }))
+}
+
+// How much faster than their training says the time-crunched Athlete races.
+const RACES_FASTER = 0.04
+
+/*
+ * The time-crunched Athlete on the day of their last checkpoint, after
+ * racing a hilly 60 km ride two weeks before it 4% faster than their
+ * training said, so their sportive's Forecast moves against the same day
+ * without the race.
+ */
+const afterARace = (season: Season): ForecastInput[] => {
+  const today = checkpointsOf(season).at(-1) ?? season.thresholdsSetOn
+  const raceDay = daysAfter(today, -14)
+  const course = { distanceMeters: 60_000, climbingMeters: 600 }
+  const expected = forecastGoalEvent({
+    today: raceDay,
+    goalEvent: {
+      id: '0193a5d0-0000-7000-8000-000000000903',
+      name: 'Hilly 60 km',
+      date: raceDay,
+      sport: 'cycling',
+      ...course,
+      priority: 'C',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    },
+    thresholds: season.thresholds,
+    activities: season.activities.filter(({ on }) => on < raceDay),
+    plan: null,
+    planFollowed: null,
+    weightKilograms: season.weightKilograms,
+  })
+  if (expected.kind === 'none') return []
+  const seconds = Math.round(expected.today.likelySeconds * (1 - RACES_FASTER))
+  const race: ForecastActivity = {
+    on: raceDay,
+    sport: 'cycling',
+    durationSeconds: seconds,
+    distanceMeters: course.distanceMeters,
+    elevationGainMeters: course.climbingMeters,
+    // About what an hour this hard loads.
+    trainingLoad: Math.round((seconds / 3600) * 80),
+    best20MinutePower: null,
+    paceByHeartRate: null,
+    race: true,
+  }
+  return inputOn(
+    {
+      ...season,
+      activities: [...season.activities, race].toSorted((a, b) =>
+        a.on < b.on ? -1 : a.on > b.on ? 1 : 0
+      ),
+    },
+    today
+  ).filter(({ goalEvent }) => goalEvent.sport === 'cycling')
 }
 
 const clock = (seconds: number): string => {
@@ -165,6 +224,7 @@ export const goldenForecastInputs = (): ForecastInput[] =>
       checkpointsOf(season).at(-1) ?? season.thresholdsSetOn,
       BEYOND
     ),
+    ...afterARace(season),
   ])
 
 /** Each Synthetic Athlete's Forecasts across their season, as text, for the golden file. */
@@ -191,5 +251,15 @@ export const renderForecasts = (): string => {
             ).flatMap(render),
           ].join('\n'),
         ]
-  return [...seasons, ...beyond].join('\n\n') + '\n'
+  const timeCrunched = SEASONS['time-crunched']
+  const raced =
+    timeCrunched === undefined
+      ? []
+      : [
+          [
+            'after a race 4% faster than training, for the time-crunched Athlete',
+            ...afterARace(timeCrunched).flatMap(render),
+          ].join('\n'),
+        ]
+  return [...seasons, ...beyond, ...raced].join('\n\n') + '\n'
 }

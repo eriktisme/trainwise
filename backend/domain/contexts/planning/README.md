@@ -8,7 +8,7 @@ When their recent Activities show a Threshold has likely moved, it proposes the 
 When their Readiness says to go easier on a hard or long day, it offers an easier version of today, as [Easier days](#easier-days) describes.
 It keeps each Goal Event's Forecast current and its history over the season, as [Forecasts](#forecasts) describes.
 
-A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
+A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Course, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
 The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `removeGoalEvent`, through [the `sync` context](../sync/README.md), which accepts it or refuses it with a reason; the payloads are in [`@repo/contracts`](../../../../packages/contracts/README.md#goal-events).
 
 ## The rules
@@ -293,19 +293,24 @@ When the Athlete misses a Workout, TrainWise offers to skip it, replace it or re
 
 Each Goal Event's Forecast, how it will likely go today and on its day, which the [Training Engine](../../engine/README.md#forecasting-a-goal-event) works out, is kept current so the phone shows it with no signal and the Coach explains it from the same numbers.
 
-- **Worked out off the request.** `updateForecasts` works out the Forecast of each Goal Event not yet past on the Athlete's today, from their Thresholds, their Activities of the last 252 days, the approved Season Plan and how closely they followed it, and keeps it as that week's.
+- **Worked out off the request.** `updateForecasts` works out the Forecast of each Goal Event not yet past on the Athlete's today, from their Thresholds and weight, their Activities of the last 252 days, the approved Season Plan and how closely they followed it, and keeps it as that week's.
   The jobs Worker runs it for an `update forecasts` message, as the Athlete through `asRealAthlete`, recording the message handled in the same transaction.
   Matching records one after every run, so a new Activity, a removed one and an approved Version, which matching always follows, each move it; so does measuring once it finds something new, since an easy run is told from a hard one, and a ride's power read, only then; so do a Goal Event added or changed and a Sync that finds the Thresholds changed.
   The hourly run asks for one where the Athlete's day reached 04:00, as for matching, so a new day's is there by their morning, and the nightly run for every real Athlete with a Goal Event from two days before on, so it moves with the days to go even with no time zone.
   Both ask only for an Athlete with no approved Season Plan, since they ask for matching for the others first, and matching asks for the Forecasts.
   A message with a later one for the same Athlete still waiting does nothing, so a burst of Activities, an Import or a night's asks work them out once.
   Working it out is a few reads and the engine, so it never runs on an Update or a Command.
+- **A course.** A Goal Event holds its course type, `courseType`, and its total climbing, `climbingMeters`, which with its distance are its course, for a run as for a ride; each is null while the Athlete has not given it, and the climbing outweighs the type in the Forecast.
+  A change from a phone that predates it leaves it out, which keeps the course stored, so an older app never forgets one.
+  The course shapes only the Forecast, so a Season Plan never redrafts for it: the redraft's comparison of inputs leaves it out, as does every Version stored before it.
+- **Races.** An Activity raced counts for every later Forecast, as the [engine](../../engine/README.md#forecasting-a-goal-event) describes: one that carried out a Goal Event's Workout of an approved Season Plan, through the training context's `activitiesDoing`, or one that Intervals.icu marks a race.
+  The Activities of the 42 days before each race keep what measuring found in them in the stored input, as recent ones do, since the race is set against them.
 - **How closely the plan was followed.** The Workouts the approved Season Plan held in the four weeks before today, a Goal Event's race left out, as [`workoutsPlannedBetween`](#where-things-are) decides them day by day, and how many of them an Activity carried out or stood in for, through the training context's `workoutsDoneBetween`; none due leaves it out.
 - **One a week.** Working it out again in the same Monday-to-Sunday week replaces that week's, so the history keeps the last of each week and a Goal Event keeps one row for each week it was forecast, never one for each day.
   Today is the Athlete's own, in the time zone their phone last sent, as for [Proposals](#proposals), and an Activity counts on the day it started there; with no time zone, on its UTC date, which a today furthest east never falls behind.
   A Threshold set after the day, as seeding a past week finds, is left out of that day's.
 - **Replayable.** Each keeps the engine version and the input it was worked out from, field by field, with its Season Plan named by the Version, which never changes, so `forecastGoalEvent` gives the same Forecast again.
-  Only the Activities the engine counts are copied, and only those of the last 42 days keep what measuring found, the only ones whose measures it reads, so the input stays small and still gives the same Forecast.
+  Only the Activities the engine counts are copied, and only those of the last 42 days and of the 42 days before a race keep what measuring found, the only ones whose measures it reads, so the input stays small and still gives the same Forecast.
   Each week's row copies its own input, tens of kilobytes for a year of Activities; one input shared by the Athlete's Goal Events would save a row's worth only for an Athlete with several, at the cost of a second table to keep, grant and erase.
 - **Past or deleted.** A Goal Event whose day has passed keeps no Forecast: the next run deletes them.
   Deleting a Goal Event deletes its Forecasts in the same transaction, and a run working them out holds the Goal Events until it commits, so one deleted meanwhile leaves none behind.

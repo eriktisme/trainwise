@@ -35,6 +35,7 @@ const ACTIVITY = {
   trainingLoad: activities.trainingLoad,
   elevationGainMeters: activities.elevationGainMeters,
   deviceName: activities.deviceName,
+  race: activities.race,
 }
 
 export const activitiesOf = ({

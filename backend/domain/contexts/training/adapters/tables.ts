@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   bigint,
+  boolean,
   check,
   date,
   index,
@@ -57,6 +58,8 @@ export const activities = trainingSchema
       // Null when the device recorded no climb, as indoors.
       elevationGainMeters: integer('elevation_gain_meters'),
       deviceName: text('device_name'),
+      // Whether the Provider marks it a race; null when it does not say, as for one stored before this was kept.
+      race: boolean('race'),
       // Worked out from what the Provider recorded after the Activity was stored; null until measured, or when there is none.
       best20MinutePower: integer('best_20_minute_power'),
       paceByHeartRate:

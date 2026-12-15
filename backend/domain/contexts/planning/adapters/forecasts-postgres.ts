@@ -2,6 +2,7 @@ import { and, eq, isNull, notInArray, sql } from 'drizzle-orm'
 
 import { thresholdsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
+  activitiesDoing,
   activitiesStartedBetween,
   measuredActivitiesBetween,
   workoutsDoneBetween,
@@ -88,6 +89,7 @@ export const heldGoalEventsOf = async ({
   ).map(toGoalEvent)
 
 const startOf = (day: string) => new Date(`${day}T00:00:00Z`)
+const DAY_MS = 24 * 60 * 60 * 1000
 
 /*
  * Reads what the Forecasts from `from` to `until` rest on, once for every
@@ -101,16 +103,36 @@ export const forecastSourcesOf =
   async (from: string, until: string): Promise<ForecastSources> => {
     const after = daysBefore(until, -2)
     const zone = (await timeZoneOf(athlete)) ?? 'UTC'
+    const historyFrom = daysBefore(from, FITNESS_HISTORY_DAYS + 1)
     const all = await activitiesStartedBetween(
       athlete,
-      startOf(daysBefore(from, FITNESS_HISTORY_DAYS + 1)),
+      startOf(historyFrom),
       startOf(after)
     )
+    // An Activity that carried out a Goal Event was raced, and the weeks before a race are set against it.
+    const racedGoalEvents = await activitiesDoing(
+      athlete,
+      (await workoutsPlannedBetween(athlete, historyFrom, until)).flatMap(
+        ({ workouts }) =>
+          workouts.filter(({ seconds }) => seconds === null).map(({ id }) => id)
+      )
+    )
+    const raced = (activity: (typeof all)[number]) =>
+      activity.race === true || racedGoalEvents.has(activity.id)
+    const firstRace = all.find(raced)?.startedAt
+    const measuredFrom = daysBefore(from, EFFORT_WINDOW_DAYS + 1)
     const measured = new Map(
       (
         await measuredActivitiesBetween(
           athlete,
-          startOf(daysBefore(from, EFFORT_WINDOW_DAYS + 1)),
+          firstRace === undefined
+            ? startOf(measuredFrom)
+            : new Date(
+                Math.min(
+                  startOf(measuredFrom).getTime(),
+                  firstRace.getTime() - (EFFORT_WINDOW_DAYS + 1) * DAY_MS
+                )
+              ),
           startOf(after)
         )
       ).map((each) => [each.id, each])
@@ -122,6 +144,7 @@ export const forecastSourcesOf =
     return {
       thresholds:
         thresholds === undefined ? [] : engineThresholdsOf(thresholds),
+      weightKilograms: thresholds?.weightKilograms ?? null,
       activities: all.map((activity) => ({
         on: dayIn(activity.startedAt, zone),
         sport: activity.sport,
@@ -130,6 +153,8 @@ export const forecastSourcesOf =
         trainingLoad: activity.trainingLoad,
         best20MinutePower: measured.get(activity.id)?.best20MinutePower ?? null,
         paceByHeartRate: measured.get(activity.id)?.paceByHeartRate ?? null,
+        elevationGainMeters: activity.elevationGainMeters ?? null,
+        race: raced(activity),
       })),
       plan:
         current === null ? null : { versionId: current.id, plan: current.plan },

@@ -43,3 +43,22 @@ export const workoutsDoneBetween = async (
     )
   return new Set(rows.flatMap(({ workoutId }) => workoutId ?? []))
 }
+
+/** The Activities that carried out, or stood in for, one of these Workouts, by their IDs. */
+export const activitiesDoing = async (
+  { tx, athleteId }: AthleteScope,
+  workoutIds: readonly string[]
+): Promise<Set<string>> => {
+  if (workoutIds.length === 0) return new Set()
+  const rows = await tx
+    .select({ activityId: activityMatches.activityId })
+    .from(activityMatches)
+    .where(
+      and(
+        eq(activityMatches.athleteId, athleteId),
+        inArray(activityMatches.workoutId, [...workoutIds]),
+        inArray(activityMatches.status, ['matched', 'replaced'])
+      )
+    )
+  return new Set(rows.map(({ activityId }) => activityId))
+}
