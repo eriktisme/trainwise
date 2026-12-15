@@ -40,6 +40,9 @@ const HALF: ForecastRow = {
 
 const ends = (words: string) => words.replace(/ min$/, '').split(' to ')
 
+const words = (code: string, params: Record<string, number | string> = {}) =>
+  reasonWords({ code, params: { sport: 'cycling', ...params } })
+
 describe('a Forecast in words', () => {
   it('never shows a short event as one time: its two ends and nearby Targets stay apart', () => {
     const five = {
@@ -98,11 +101,6 @@ describe('a Forecast in words', () => {
   })
 
   it('says what a ride rests on and what would help it, and which way a race moved it', () => {
-    const words = (
-      code: string,
-      params: Record<string, number | string> = {}
-    ) => reasonWords({ code, params: { sport: 'cycling', ...params } })
-
     for (const [code, params] of [
       ['course', { meters: 100_000, climbingMeters: 1200 }],
       [

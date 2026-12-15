@@ -29,6 +29,14 @@ const problemsOf = (input: Partial<GoalEventInput>, keptDate?: string) => {
   return checked.ok ? {} : checked.problems
 }
 
+const climbing = (text: string) => {
+  const checked = checkGoalEvent(
+    { ...half, sport: 'cycling', climbing: text },
+    TODAY
+  )
+  return checked.ok ? checked.event.climbingMeters : checked.problems
+}
+
 describe('the goal event form', () => {
   it('turns what the Athlete typed into the Goal Event TrainWise takes', () => {
     expect(checkGoalEvent(half, TODAY)).toEqual({
@@ -48,14 +56,6 @@ describe('the goal event form', () => {
   })
 
   it('gives a course the climbing typed, with commas for thousands, blank as unknown, and refuses what is not whole metres', () => {
-    const climbing = (text: string) => {
-      const checked = checkGoalEvent(
-        { ...half, sport: 'cycling', climbing: text },
-        TODAY
-      )
-      return checked.ok ? checked.event.climbingMeters : checked.problems
-    }
-
     expect(climbing('1,200')).toBe(1200)
     expect(climbing(' ')).toBeNull()
     expect(climbing('1.2')).toHaveProperty('climbing')
