@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Text as NativeText, View } from 'react-native'
+import { Text as NativeText, Pressable, View } from 'react-native'
 
 import type { ActivityFacts } from '@/activities/detail'
 import { weeklyHours } from '@/analytics/hours'
@@ -102,23 +102,55 @@ export function ThisWeek({
 }) {
   const [week] = weeklyHours(all, 1, today)
   if (week === undefined) return null
-  return (
-    <View testID="this-week" className="gap-2.5">
-      <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
-        <Text variant="heading">This week</Text>
-        <Text testID="this-week-done" variant="caption">
-          {glance !== undefined
-            ? glance.caption
-            : week.total === 0
-              ? 'Nothing yet'
-              : `${formatDuration(week.total)} so far`}
-        </Text>
+  const caption =
+    glance !== undefined
+      ? glance.caption
+      : week.total === 0
+        ? 'Nothing yet'
+        : `${formatDuration(week.total)} so far`
+  const body = (
+    <>
+      <View className="flex-row items-center gap-2">
+        <View className="flex-1 flex-row flex-wrap items-baseline justify-between gap-x-2">
+          <Text variant="heading">This week</Text>
+          <Text testID="this-week-done" variant="caption">
+            {caption}
+          </Text>
+        </View>
+        {glance === undefined ? null : (
+          <Icon name="forward" size={18} colorClassName="accent-muted" />
+        )}
       </View>
       {glance === undefined ? null : <DayMarks days={glance.days} />}
       {week.total === 0 && glance === undefined ? null : (
         <WeekBar week={week} of={glance?.plannedSeconds} />
       )}
-    </View>
+    </>
+  )
+  // Without a plan there is no Week to open.
+  if (glance === undefined)
+    return (
+      <View testID="this-week" className="gap-2.5">
+        {body}
+      </View>
+    )
+  const [first] = glance.days
+  return (
+    <Pressable
+      testID="this-week"
+      accessibilityRole="button"
+      accessibilityLabel={`This week, ${caption}. ${glance.days.map(({ spoken }) => spoken).join('. ')}`}
+      accessibilityHint="Opens this week's workouts in Plan"
+      onPress={() =>
+        router.navigate({
+          pathname: '/plan',
+          params: { week: first?.day, at: String(Date.now()) },
+        })
+      }
+      className="gap-2.5 active:opacity-70"
+    >
+      {body}
+    </Pressable>
   )
 }
 
