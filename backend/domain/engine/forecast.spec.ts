@@ -183,6 +183,17 @@ describe('forecasting a Goal Event', () => {
     expect(codes(forecast)).toContain('long-session-short')
   })
 
+  it('forecasts a marathon entered as 42.2 km', () => {
+    const forecast = forecastGoalEvent(
+      input({
+        goalEvent: tenK({ distanceMeters: 42_200 }),
+        activities: runs(1200, 3500),
+      })
+    )
+
+    expect(forecast.kind).not.toBe('none')
+  })
+
   it('stays low beyond what Riegel’s formula covers, and gives no range past the marathon or a 6-hour ride', () => {
     const track = forecastGoalEvent(
       input({ goalEvent: tenK({ distanceMeters: 400 }) })

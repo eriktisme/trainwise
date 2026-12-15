@@ -32,6 +32,8 @@ export const RIEGEL_LEAST_METERS = 1500
 export const RIEGEL_MOST_SECONDS = 4 * 3600
 /** Past the marathon, an ultra, no time is forecast at all. */
 export const ULTRA_METERS = 42_195
+/** A marathon is often written as 42.2 km, or measured a little long, and still is not an ultra. */
+const ULTRA_FROM_METERS = 42_500
 /** A ride longer than the held-share table reaches is not forecast. */
 export const RIDE_MOST_SECONDS = 6 * 3600
 /** A Threshold older than this says less about today. */
@@ -510,7 +512,7 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
   const daysToGo = dayNumber(goalEvent.date) - now
   if (daysToGo < 0)
     return noForecast(goalEvent, [reason('goal-event-passed')], [])
-  if (sport === 'running' && goalEvent.distanceMeters > ULTRA_METERS)
+  if (sport === 'running' && goalEvent.distanceMeters > ULTRA_FROM_METERS)
     return noForecast(
       goalEvent,
       [reason('beyond-model', { sport, mostMeters: ULTRA_METERS })],

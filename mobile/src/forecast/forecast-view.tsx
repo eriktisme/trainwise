@@ -129,11 +129,14 @@ export function ForecastSummary({
           className="gap-1 rounded-2xl bg-surface p-4"
         >
           <Text variant="heading" accessibilityRole="none">
-            Not enough to forecast from yet
+            {described.outOfReach
+              ? 'TrainWise cannot forecast this event'
+              : 'Not enough to forecast from yet'}
           </Text>
           <Text tone="muted">
-            TrainWise shows no range rather than a guess. What would help most
-            is below.
+            {described.outOfReach
+              ? 'TrainWise shows no range rather than a guess. Why is below.'
+              : 'TrainWise shows no range rather than a guess. What would help most is below.'}
           </Text>
         </View>
       </View>
@@ -315,7 +318,11 @@ export function RaceForecastCard({
             Your forecast is being worked out again after your change.
           </Text>
         ) : range === undefined ? (
-          <Text tone="muted">Not enough to forecast from yet.</Text>
+          <Text tone="muted">
+            {forecast.range === undefined && forecast.outOfReach
+              ? 'TrainWise cannot forecast this event.'
+              : 'Not enough to forecast from yet.'}
+          </Text>
         ) : (
           <View
             accessible
