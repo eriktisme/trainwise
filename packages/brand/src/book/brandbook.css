@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@import './variants.css';
+@import '../quiet.css';
+
+@source '../';
+
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  src: url('/fonts/inter/400Regular/Inter_400Regular.ttf');
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 500;
+  src: url('/fonts/inter/500Medium/Inter_500Medium.ttf');
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  src: url('/fonts/inter/600SemiBold/Inter_600SemiBold.ttf');
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 700;
+  src: url('/fonts/inter/700Bold/Inter_700Bold.ttf');
+}

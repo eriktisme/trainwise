@@ -22,6 +22,7 @@
     "worker-configuration.d.ts",
     "mobile/src/uniwind-types.d.ts",
     "backend/domain/db/migrations",
-    "mobile/src/db/migrations"
+    "mobile/src/db/migrations",
+    "**/storybook-static"
   ]
 }

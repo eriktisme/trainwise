@@ -1,0 +1,7 @@
+/*
+ * quiet.css names its themes with Uniwind's `light` and `dark` variants, which
+ * Tailwind on the web does not know; these let it compile here. The book sets
+ * each theme's colours itself, in ThemeFrame.
+ */
+@custom-variant light (&:where(.light));
+@custom-variant dark (&:where(.dark));

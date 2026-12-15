@@ -20,7 +20,8 @@
     "**/.alchemy/**",
     "**/.expo/**",
     "**/worker-configuration.d.ts",
-    "**/uniwind-types.d.ts"
+    "**/uniwind-types.d.ts",
+    "**/storybook-static/**"
   ],
   "rules": {
     "import/no-unassigned-import": "off",
