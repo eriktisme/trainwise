@@ -142,3 +142,15 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: week-glance
+# The week at a glance opens this Week's Workouts in the Plan tab.
+- tapOn:
+    id: week-glance
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 10000
+# A Proposal waiting above the Week can push its Workouts below the fold.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    timeout: 30000
