@@ -462,7 +462,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
     const plans = await seasonPlansOf(scope)
-    // Hevy sends no webhooks, so the phone asking is when a finished workout is looked for.
+    // Hevy's webhook says only when a workout is saved, so the phone asking is when a changed or deleted one is looked for.
     await askForHevyWorkouts(scope, new Date())
     const keptZone = await keepSentTimeZone(
       scope,
