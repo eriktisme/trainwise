@@ -57,6 +57,8 @@ export const FOLLOWED_SHARE = 0.8
 const LOOSELY_SHARE = 0.5
 /** A Goal Event further than this is far off, which lowers how sure the Forecast is. */
 export const FAR_OFF_WEEKS = 12
+/** What a whole taper adds to a result, lost in proportion when another Goal Event takes its Weeks: our choice, below the about 3% Mujika and Padilla (2003) found typical. */
+export const TAPER_GAIN = 0.02
 
 /** Half the range's width, as a share of the likely result, except `courseUnknown`, which widens only the slow end. */
 const WIDTH = {
@@ -120,6 +122,7 @@ export type ForecastCode =
   | 'long-session-short'
   | 'plan-followed-loosely'
   | 'course-unknown'
+  | 'gives-way'
   // What would most help
   | 'show-effort'
   | 'ride-with-power'
@@ -387,6 +390,40 @@ const plannedLoads = (
   return loads
 }
 
+/*
+ * The taper this Goal Event gives up to another close to it, as the plan's
+ * trade-offs name it: a taper cut short to keep another's recovery, or a B
+ * raced inside an A's taper with no lighter Week of its own. Fitness alone
+ * never shows it, since the highest of the last weeks counts, so the result
+ * is slower by the share of the taper's gain it loses.
+ */
+const givesWayOf = (
+  goalEvent: GoalEvent,
+  plan: SeasonPlan | null
+): ForecastReason | null => {
+  for (const { code, params } of plan?.tradeOffs ?? []) {
+    if (params.goalEvent !== goalEvent.id) continue
+    const given =
+      code === 'taper-cut-short' && params.for !== undefined
+        ? {
+            to: String(params.for),
+            weeks: Number(params.weeks),
+            wanted: Number(params.wanted),
+          }
+        : code === 'b-event-in-taper'
+          ? { to: String(params.before), weeks: 0, wanted: 1 }
+          : null
+    if (given !== null)
+      return reason('gives-way', {
+        goalEvent: given.to,
+        taperWeeks: given.weeks,
+        wanted: given.wanted,
+        slowerBy: round(TAPER_GAIN * (1 - given.weeks / given.wanted), 3),
+      })
+  }
+  return null
+}
+
 interface FitnessOutlook {
   readonly today: number
   readonly onTheDay: number
@@ -608,6 +645,8 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
   }
   const courseUnknown = sport === 'cycling'
   if (courseUnknown) gaps.push(reason('course-unknown'))
+  const givesWay = givesWayOf(goalEvent, input.plan)
+  if (givesWay !== null) gaps.push(givesWay)
 
   const fitness = fitnessOf(input)
   const shortHistory = fitness.historyDays < ENOUGH_HISTORY_DAYS
@@ -670,7 +709,8 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
   const confidence = lowest(scored, cap)
 
   const onTheDay = rangeOf(
-    estimate.seconds / (1 + move),
+    (estimate.seconds / (1 + move)) *
+      (1 + Number(givesWay?.params.slowerBy ?? 0)),
     onTheDayWidth,
     slowerBy
   )

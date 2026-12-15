@@ -159,7 +159,7 @@ novice, sport-hours(sport=cycling hours=2)
   Week from 2027-03-15: load 172 -> 209, 200 -> 252 min (run 200 -> 162, ride 0 -> 90, strength 0 -> 0)  [progression(growth=1.07), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-03-22: load 171 -> 206, 207 -> 252 min (run 207 -> 162, ride 0 -> 90, strength 0 -> 0)  [peak-hold, hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-03-29: load 171 -> 206, 207 -> 252 min (run 207 -> 162, ride 0 -> 90, strength 0 -> 0)  [peak-hold, hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
-  Week from 2027-04-05: load 120 -> 147, 147 -> 182 min (run 147 -> 117, ride 0 -> 65, strength 0 -> 0)  [taper(share=0.7), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
+  Week from 2027-04-05: load 120 -> 132, 147 -> 162 min (run 147 -> 97, ride 0 -> 65, strength 0 -> 0)  [taper(share=0.7), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-04-12: load 84 -> 105, 110 -> 135 min (run 110 -> 85, ride 0 -> 50, strength 0 -> 0)  [taper(share=0.5), hard-share-capped(wanted=1 planned=0 mostShare=0.4)]
   Week from 2027-04-19: load 81 -> 109, 105 -> 140 min (run 105 -> 90, ride 0 -> 50, strength 0 -> 0)
 
@@ -229,7 +229,7 @@ novice, another-strength
   Week from 2027-03-15: load 172 -> 177, 200 -> 210 min (run 200 -> 165, ride 0 -> 0, strength 0 -> 45)  [progression(growth=1.07)]
   Week from 2027-03-22: load 171 -> 169, 207 -> 207 min (run 207 -> 177, ride 0 -> 0, strength 0 -> 30)  [peak-hold]
   Week from 2027-03-29: load 171 -> 169, 207 -> 207 min (run 207 -> 177, ride 0 -> 0, strength 0 -> 30)  [peak-hold]
-  Week from 2027-04-05: load 120 -> 122, 147 -> 152 min (run 147 -> 122, ride 0 -> 0, strength 0 -> 30)  [taper(share=0.7)]
+  Week from 2027-04-05: load 120 -> 103, 147 -> 127 min (run 147 -> 97, ride 0 -> 0, strength 0 -> 30)  [taper(share=0.7)]
   Week from 2027-04-12: load 84 -> 93, 110 -> 120 min (run 110 -> 120, ride 0 -> 0, strength 0 -> 0)  [taper(share=0.5), hard-share-capped(wanted=1 planned=0 mostShare=0.4)]
   Week from 2027-04-19: load 81 -> 84, 105 -> 110 min (run 105 -> 110, ride 0 -> 0, strength 0 -> 0)
 
@@ -422,7 +422,7 @@ two-a-events, sport-hours(sport=cycling hours=2)
   Week from 2027-03-15: load 478 -> 568, 538 -> 658 min (run 298 -> 298, ride 195 -> 315, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=663 to=658)]
   Week from 2027-03-22: load 467 -> 558, 539 -> 659 min (run 304 -> 309, ride 205 -> 320, strength 30 -> 30)  [peak-hold]
   Week from 2027-03-29: load 467 -> 558, 539 -> 659 min (run 304 -> 309, ride 205 -> 320, strength 30 -> 30)  [peak-hold]
-  Week from 2027-04-05: load 377 -> 455, 468 -> 568 min (run 262 -> 262, ride 176 -> 276, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-05: load 377 -> 428, 468 -> 533 min (run 262 -> 227, ride 176 -> 276, strength 30 -> 30)  [taper(share=0.8)]
   Week from 2027-04-12: load 309 -> 371, 378 -> 458 min (run 212 -> 212, ride 136 -> 216, strength 30 -> 30)  [taper(share=0.65)]
   Week from 2027-04-19: load 220 -> 242, 277 -> 307 min (run 167 -> 157, ride 110 -> 150, strength 0 -> 0)  [taper(share=0.45)]
   Week from 2027-04-26: load 230 -> 276, 300 -> 360 min (run 0 -> 0, ride 300 -> 360, strength 0 -> 0)
@@ -494,7 +494,7 @@ two-a-events, another-strength
   Week from 2027-03-15: load 478 -> 475, 538 -> 538 min (run 298 -> 268, ride 195 -> 180, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
   Week from 2027-03-22: load 467 -> 466, 539 -> 539 min (run 304 -> 289, ride 205 -> 190, strength 30 -> 60)  [peak-hold]
   Week from 2027-03-29: load 467 -> 466, 539 -> 539 min (run 304 -> 289, ride 205 -> 190, strength 30 -> 60)  [peak-hold]
-  Week from 2027-04-05: load 377 -> 380, 468 -> 473 min (run 262 -> 247, ride 176 -> 166, strength 30 -> 60)  [taper(share=0.8)]
+  Week from 2027-04-05: load 377 -> 357, 468 -> 443 min (run 262 -> 247, ride 176 -> 136, strength 30 -> 60)  [taper(share=0.8)]
   Week from 2027-04-12: load 309 -> 307, 378 -> 378 min (run 212 -> 192, ride 136 -> 126, strength 30 -> 60)  [taper(share=0.65), long-too-short(sport=cycling minutes=80 least=90)]
   Week from 2027-04-19: load 220 -> 220, 277 -> 277 min (run 167 -> 167, ride 110 -> 110, strength 0 -> 0)  [taper(share=0.45)]
   Week from 2027-04-26: load 230 -> 230, 300 -> 300 min (run 0 -> 0, ride 300 -> 300, strength 0 -> 0)
@@ -538,6 +538,394 @@ two-a-events, strength-focus(focus=full body)
   Week from 2027-03-29: load 467 -> 467, 539 -> 539 min (run 304 -> 304, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
   Week from 2027-04-05: load 377 -> 377, 468 -> 468 min (run 262 -> 262, ride 176 -> 176, strength 30 -> 30)  [taper(share=0.8)]
   Week from 2027-04-12: load 309 -> 309, 378 -> 378 min (run 212 -> 212, ride 136 -> 136, strength 30 -> 30)  [taper(share=0.65)]
+
+a-events-a-week-apart, sport-hours(sport=cycling hours=2)
+  Week from 2027-01-04: load 419 -> 418, 540 -> 535 min (run 295 -> 240, ride 200 -> 250, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 448, 538 -> 573 min (run 293 -> 258, ride 200 -> 270, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 422 -> 483, 537 -> 615 min (run 292 -> 275, ride 200 -> 295, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-25: load 272 -> 311, 337 -> 387 min (run 187 -> 177, ride 120 -> 180, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 512, 540 -> 630 min (run 297 -> 287, ride 198 -> 298, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 545, 539 -> 659 min (run 294 -> 299, ride 200 -> 315, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 544, 536 -> 656 min (run 294 -> 294, ride 197 -> 317, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=661 to=656)]
+  Week from 2027-02-22: load 292 -> 349, 362 -> 437 min (run 197 -> 197, ride 135 -> 210, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 555, 538 -> 653 min (run 299 -> 299, ride 194 -> 309, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 476 -> 567, 540 -> 660 min (run 298 -> 303, ride 197 -> 312, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 478 -> 568, 538 -> 658 min (run 298 -> 298, ride 195 -> 315, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=663 to=658)]
+  Week from 2027-03-22: load 467 -> 558, 539 -> 659 min (run 304 -> 309, ride 205 -> 320, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 558, 539 -> 659 min (run 304 -> 309, ride 205 -> 320, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 428, 468 -> 533 min (run 262 -> 227, ride 176 -> 276, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 371, 378 -> 458 min (run 212 -> 212, ride 136 -> 216, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 220 -> 242, 277 -> 307 min (run 167 -> 157, ride 110 -> 150, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 215 -> 261, 280 -> 340 min (run 0 -> 0, ride 280 -> 340, strength 0 -> 0)
+  Week from 2027-05-03: load 231 -> 277, 300 -> 360 min (run 120 -> 120, ride 180 -> 240, strength 0 -> 0)
+
+a-events-a-week-apart, sport-hours(sport=running hours=-1)
+  Week from 2027-01-04: load 419 -> 374, 540 -> 480 min (run 295 -> 235, ride 200 -> 200, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07), trimmed-to-availability(from=485 to=480)]
+  Week from 2027-01-11: load 421 -> 373, 538 -> 476 min (run 293 -> 231, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=481 to=476)]
+  Week from 2027-01-18: load 422 -> 373, 537 -> 476 min (run 292 -> 231, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=481 to=476)]
+  Week from 2027-01-25: load 272 -> 241, 337 -> 297 min (run 187 -> 147, ride 120 -> 120, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 397, 540 -> 480 min (run 297 -> 237, ride 198 -> 198, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=485 to=480)]
+  Week from 2027-02-08: load 452 -> 397, 539 -> 475 min (run 294 -> 235, ride 200 -> 195, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 400, 536 -> 477 min (run 294 -> 235, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 292 -> 261, 362 -> 322 min (run 197 -> 162, ride 135 -> 130, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 412, 538 -> 474 min (run 299 -> 235, ride 194 -> 194, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 476 -> 422, 540 -> 480 min (run 298 -> 238, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 478 -> 424, 538 -> 478 min (run 298 -> 238, ride 195 -> 195, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-22: load 467 -> 408, 539 -> 479 min (run 304 -> 244, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 408, 539 -> 479 min (run 304 -> 244, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 340, 468 -> 418 min (run 262 -> 212, ride 176 -> 176, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 273, 378 -> 333 min (run 212 -> 167, ride 136 -> 136, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 220 -> 189, 277 -> 237 min (run 167 -> 127, ride 110 -> 110, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 215 -> 199, 280 -> 260 min (run 0 -> 0, ride 280 -> 260, strength 0 -> 0)
+  Week from 2027-05-03: load 231 -> 208, 300 -> 270 min (run 120 -> 90, ride 180 -> 180, strength 0 -> 0)
+
+a-events-a-week-apart, miss-week(weekOf=2027-01-18)
+  Week from 2027-01-18: load 422 -> 0, 537 -> 0 min (run 292 -> 0, ride 200 -> 0, strength 45 -> 0)  [interruption(days=7), progression(growth=1.07), hard-sessions-reduced(wanted=1 planned=0)]
+  Week from 2027-01-25: load 272 -> 359, 337 -> 433 min (run 187 -> 232, ride 120 -> 156, strength 30 -> 45)  [rest-already-taken(days=7), restart-capped(cap=367 busiestBefore=459 daysOff=7), progression(growth=1.07)]
+  Week from 2027-02-01: load 442 -> 382, 540 -> 460 min (run 297 -> 247, ride 198 -> 168, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 411, 539 -> 484 min (run 294 -> 264, ride 200 -> 175, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 440, 536 -> 521 min (run 294 -> 284, ride 197 -> 192, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 292 -> 288, 362 -> 357 min (run 197 -> 197, ride 135 -> 130, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 467, 538 -> 538 min (run 299 -> 299, ride 194 -> 194, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+
+a-events-a-week-apart, goal-event-priority(goalEventId=0193a5d0-0000-7000-8000-000000000006 priority=B)
+  Week from 2027-01-04: load 419 -> 418, 540 -> 529 min (run 295 -> 195, ride 200 -> 289, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 426, 538 -> 538 min (run 293 -> 195, ride 200 -> 298, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 422 -> 440, 537 -> 538 min (run 292 -> 195, ride 200 -> 298, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-01-25: load 272 -> 289, 337 -> 359 min (run 187 -> 135, ride 120 -> 194, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 448, 540 -> 540 min (run 297 -> 195, ride 198 -> 300, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 439, 539 -> 538 min (run 294 -> 197, ride 200 -> 296, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 443, 536 -> 540 min (run 294 -> 197, ride 197 -> 298, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 292 -> 289, 362 -> 361 min (run 197 -> 135, ride 135 -> 196, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 447, 538 -> 537 min (run 299 -> 200, ride 194 -> 292, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=547 to=537)]
+  Week from 2027-03-08: load 476 -> 457, 540 -> 536 min (run 298 -> 200, ride 197 -> 291, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=546 to=536)]
+  Week from 2027-03-15: load 478 -> 463, 538 -> 539 min (run 298 -> 200, ride 195 -> 294, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-22: load 467 -> 296, 539 -> 371 min (run 304 -> 135, ride 205 -> 206, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-29: load 467 -> 470, 539 -> 540 min (run 304 -> 200, ride 205 -> 295, strength 30 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=545 to=540)]
+  Week from 2027-04-05: load 377 -> 462, 468 -> 530 min (run 262 -> 200, ride 176 -> 300, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-12: load 309 -> 462, 378 -> 530 min (run 212 -> 200, ride 136 -> 300, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-19: load 220 -> 296, 277 -> 371 min (run 167 -> 115, ride 110 -> 226, strength 0 -> 30)  [taper(share=0.7), no-long-before-b-race(goalEvent=0193a5d0-0000-7000-8000-000000000006)]
+  Week from 2027-04-26: load 215 -> 217, 280 -> 266 min (run 0 -> 0, ride 280 -> 266, strength 0 -> 0)  [taper(share=0.5)]
+  Week from 2027-05-03: load 231 -> 231, 300 -> 300 min (run 120 -> 120, ride 180 -> 180, strength 0 -> 0)
+  trade-offs  [b-event-in-taper(goalEvent=0193a5d0-0000-7000-8000-000000000006 before=0193a5d0-0000-7000-8000-000000000007)]
+
+a-events-a-week-apart, another-strength
+  Week from 2027-01-04: load 419 -> 419, 540 -> 540 min (run 295 -> 270, ride 200 -> 180, strength 45 -> 90)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 418, 538 -> 538 min (run 293 -> 268, ride 200 -> 180, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-01-18: load 422 -> 419, 537 -> 537 min (run 292 -> 267, ride 200 -> 180, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=547 to=537)]
+  Week from 2027-01-25: load 272 -> 269, 337 -> 337 min (run 187 -> 167, ride 120 -> 110, strength 30 -> 60)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 441, 540 -> 540 min (run 297 -> 272, ride 198 -> 178, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 451, 539 -> 539 min (run 294 -> 269, ride 200 -> 180, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 450, 536 -> 536 min (run 294 -> 269, ride 197 -> 177, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=541 to=536)]
+  Week from 2027-02-22: load 292 -> 293, 362 -> 367 min (run 197 -> 187, ride 135 -> 120, strength 30 -> 60)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 466, 538 -> 538 min (run 299 -> 269, ride 194 -> 179, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 476 -> 474, 540 -> 540 min (run 298 -> 268, ride 197 -> 182, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=545 to=540)]
+  Week from 2027-03-15: load 478 -> 475, 538 -> 538 min (run 298 -> 268, ride 195 -> 180, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-03-22: load 467 -> 466, 539 -> 539 min (run 304 -> 289, ride 205 -> 190, strength 30 -> 60)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 466, 539 -> 539 min (run 304 -> 289, ride 205 -> 190, strength 30 -> 60)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 357, 468 -> 443 min (run 262 -> 247, ride 176 -> 136, strength 30 -> 60)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 307, 378 -> 378 min (run 212 -> 192, ride 136 -> 126, strength 30 -> 60)  [taper(share=0.65), long-too-short(sport=cycling minutes=80 least=90)]
+  Week from 2027-04-19: load 220 -> 220, 277 -> 277 min (run 167 -> 167, ride 110 -> 110, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 215 -> 215, 280 -> 280 min (run 0 -> 0, ride 280 -> 280, strength 0 -> 0)
+  Week from 2027-05-03: load 231 -> 231, 300 -> 300 min (run 120 -> 120, ride 180 -> 180, strength 0 -> 0)
+
+a-events-a-week-apart, less-volume(share=0.8)
+  Week from 2027-01-04: load 419 -> 332, 540 -> 425 min (run 295 -> 225, ride 200 -> 155, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 338, 538 -> 430 min (run 293 -> 230, ride 200 -> 155, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=435 to=430)]
+  Week from 2027-01-18: load 422 -> 338, 537 -> 430 min (run 292 -> 230, ride 200 -> 155, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=435 to=430)]
+  Week from 2027-01-25: load 272 -> 223, 337 -> 272 min (run 187 -> 142, ride 120 -> 100, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 359, 540 -> 430 min (run 297 -> 232, ride 198 -> 153, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 363, 539 -> 430 min (run 294 -> 235, ride 200 -> 150, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=435 to=430)]
+  Week from 2027-02-15: load 451 -> 366, 536 -> 432 min (run 294 -> 235, ride 197 -> 152, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=437 to=432)]
+  Week from 2027-02-22: load 292 -> 235, 362 -> 287 min (run 197 -> 157, ride 135 -> 100, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 378, 538 -> 429 min (run 299 -> 230, ride 194 -> 154, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=434 to=429), long-too-short(sport=cycling minutes=80 least=90)]
+  Week from 2027-03-08: load 476 -> 385, 540 -> 430 min (run 298 -> 228, ride 197 -> 157, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=440 to=430), long-too-short(sport=cycling minutes=80 least=90)]
+  Week from 2027-03-15: load 478 -> 386, 538 -> 428 min (run 298 -> 228, ride 195 -> 155, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=438 to=428), long-too-short(sport=cycling minutes=75 least=90)]
+  Week from 2027-03-22: load 467 -> 370, 539 -> 429 min (run 304 -> 239, ride 205 -> 160, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 370, 539 -> 429 min (run 304 -> 239, ride 205 -> 160, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 309, 468 -> 378 min (run 262 -> 212, ride 176 -> 136, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 251, 378 -> 303 min (run 212 -> 162, ride 136 -> 111, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 220 -> 171, 277 -> 212 min (run 167 -> 127, ride 110 -> 85, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 215 -> 200, 280 -> 260 min (run 0 -> 0, ride 280 -> 260, strength 0 -> 0)
+  Week from 2027-05-03: load 231 -> 195, 300 -> 250 min (run 120 -> 100, ride 180 -> 150, strength 0 -> 0)
+
+a-events-a-week-apart, strength-focus(focus=full body)
+  Week from 2027-01-04: load 419 -> 419, 540 -> 540 min (run 295 -> 295, ride 200 -> 200, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 421, 538 -> 538 min (run 293 -> 293, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=548 to=538)]
+  Week from 2027-01-18: load 422 -> 422, 537 -> 537 min (run 292 -> 292, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=542 to=537)]
+  Week from 2027-01-25: load 272 -> 272, 337 -> 337 min (run 187 -> 187, ride 120 -> 120, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 442, 540 -> 540 min (run 297 -> 297, ride 198 -> 198, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 452, 539 -> 539 min (run 294 -> 294, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=544 to=539)]
+  Week from 2027-02-15: load 451 -> 451, 536 -> 536 min (run 294 -> 294, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=541 to=536)]
+  Week from 2027-02-22: load 292 -> 292, 362 -> 362 min (run 197 -> 197, ride 135 -> 135, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 467, 538 -> 538 min (run 299 -> 299, ride 194 -> 194, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-03-08: load 476 -> 476, 540 -> 540 min (run 298 -> 298, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=545 to=540)]
+  Week from 2027-03-15: load 478 -> 478, 538 -> 538 min (run 298 -> 298, ride 195 -> 195, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=548 to=538)]
+  Week from 2027-03-22: load 467 -> 467, 539 -> 539 min (run 304 -> 304, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 467, 539 -> 539 min (run 304 -> 304, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 377, 468 -> 468 min (run 262 -> 262, ride 176 -> 176, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 309, 378 -> 378 min (run 212 -> 212, ride 136 -> 136, strength 30 -> 30)  [taper(share=0.65)]
+
+a-then-b, sport-hours(sport=cycling hours=2)
+  Week from 2027-01-04: load 419 -> 418, 540 -> 535 min (run 295 -> 240, ride 200 -> 250, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 448, 538 -> 573 min (run 293 -> 258, ride 200 -> 270, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 422 -> 483, 537 -> 615 min (run 292 -> 275, ride 200 -> 295, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-25: load 272 -> 311, 337 -> 387 min (run 187 -> 177, ride 120 -> 180, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 512, 540 -> 630 min (run 297 -> 287, ride 198 -> 298, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 545, 539 -> 659 min (run 294 -> 299, ride 200 -> 315, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 544, 536 -> 656 min (run 294 -> 294, ride 197 -> 317, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=661 to=656)]
+  Week from 2027-02-22: load 292 -> 349, 362 -> 437 min (run 197 -> 197, ride 135 -> 210, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 555, 538 -> 653 min (run 299 -> 299, ride 194 -> 309, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 476 -> 567, 540 -> 660 min (run 298 -> 303, ride 197 -> 312, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 478 -> 568, 538 -> 658 min (run 298 -> 298, ride 195 -> 315, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=663 to=658)]
+  Week from 2027-03-22: load 467 -> 558, 539 -> 659 min (run 304 -> 309, ride 205 -> 320, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 558, 539 -> 659 min (run 304 -> 309, ride 205 -> 320, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 428, 468 -> 533 min (run 262 -> 227, ride 176 -> 276, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 371, 378 -> 458 min (run 212 -> 212, ride 136 -> 216, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 220 -> 242, 277 -> 307 min (run 167 -> 157, ride 110 -> 150, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 276, 300 -> 360 min (run 0 -> 0, ride 300 -> 360, strength 0 -> 0)
+  Week from 2027-05-03: load 228 -> 286, 295 -> 370 min (run 175 -> 175, ride 120 -> 195, strength 0 -> 0)
+  Week from 2027-05-10: load 231 -> 277, 300 -> 360 min (run 120 -> 120, ride 180 -> 240, strength 0 -> 0)
+
+a-then-b, sport-hours(sport=running hours=-1)
+  Week from 2027-01-04: load 419 -> 374, 540 -> 480 min (run 295 -> 235, ride 200 -> 200, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07), trimmed-to-availability(from=485 to=480)]
+  Week from 2027-01-11: load 421 -> 373, 538 -> 476 min (run 293 -> 231, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=481 to=476)]
+  Week from 2027-01-18: load 422 -> 373, 537 -> 476 min (run 292 -> 231, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=481 to=476)]
+  Week from 2027-01-25: load 272 -> 241, 337 -> 297 min (run 187 -> 147, ride 120 -> 120, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 397, 540 -> 480 min (run 297 -> 237, ride 198 -> 198, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=485 to=480)]
+  Week from 2027-02-08: load 452 -> 397, 539 -> 475 min (run 294 -> 235, ride 200 -> 195, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 400, 536 -> 477 min (run 294 -> 235, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 292 -> 261, 362 -> 322 min (run 197 -> 162, ride 135 -> 130, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 412, 538 -> 474 min (run 299 -> 235, ride 194 -> 194, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 476 -> 422, 540 -> 480 min (run 298 -> 238, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 478 -> 424, 538 -> 478 min (run 298 -> 238, ride 195 -> 195, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-22: load 467 -> 408, 539 -> 479 min (run 304 -> 244, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 408, 539 -> 479 min (run 304 -> 244, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 340, 468 -> 418 min (run 262 -> 212, ride 176 -> 176, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 273, 378 -> 333 min (run 212 -> 167, ride 136 -> 136, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 220 -> 189, 277 -> 237 min (run 167 -> 127, ride 110 -> 110, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 210, 300 -> 275 min (run 0 -> 0, ride 300 -> 275, strength 0 -> 0)
+  Week from 2027-05-03: load 228 -> 201, 295 -> 260 min (run 175 -> 140, ride 120 -> 120, strength 0 -> 0)
+  Week from 2027-05-10: load 231 -> 208, 300 -> 270 min (run 120 -> 90, ride 180 -> 180, strength 0 -> 0)
+
+a-then-b, miss-week(weekOf=2027-01-18)
+  Week from 2027-01-18: load 422 -> 0, 537 -> 0 min (run 292 -> 0, ride 200 -> 0, strength 45 -> 0)  [interruption(days=7), progression(growth=1.07), hard-sessions-reduced(wanted=1 planned=0)]
+  Week from 2027-01-25: load 272 -> 359, 337 -> 433 min (run 187 -> 232, ride 120 -> 156, strength 30 -> 45)  [rest-already-taken(days=7), restart-capped(cap=367 busiestBefore=459 daysOff=7), progression(growth=1.07)]
+  Week from 2027-02-01: load 442 -> 382, 540 -> 460 min (run 297 -> 247, ride 198 -> 168, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 411, 539 -> 484 min (run 294 -> 264, ride 200 -> 175, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 440, 536 -> 521 min (run 294 -> 284, ride 197 -> 192, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 292 -> 288, 362 -> 357 min (run 197 -> 197, ride 135 -> 130, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 467, 538 -> 538 min (run 299 -> 299, ride 194 -> 194, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+
+a-then-b, goal-event-priority(goalEventId=0193a5d0-0000-7000-8000-000000000006 priority=B)
+  Week from 2027-01-04: load 419 -> 419, 540 -> 540 min (run 295 -> 295, ride 200 -> 200, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 421, 538 -> 539 min (run 293 -> 294, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=544 to=539)]
+  Week from 2027-01-18: load 422 -> 421, 537 -> 538 min (run 292 -> 293, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=548 to=538)]
+  Week from 2027-01-25: load 272 -> 275, 337 -> 350 min (run 187 -> 190, ride 120 -> 130, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 422, 540 -> 537 min (run 297 -> 292, ride 198 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=542 to=537)]
+  Week from 2027-02-08: load 452 -> 438, 539 -> 538 min (run 294 -> 297, ride 200 -> 196, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 442, 536 -> 540 min (run 294 -> 297, ride 197 -> 198, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 292 -> 288, 362 -> 357 min (run 197 -> 197, ride 135 -> 130, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 451, 538 -> 536 min (run 299 -> 294, ride 194 -> 197, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=541 to=536)]
+  Week from 2027-03-08: load 476 -> 466, 540 -> 540 min (run 298 -> 299, ride 197 -> 196, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 478 -> 467, 538 -> 538 min (run 298 -> 299, ride 195 -> 194, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-03-22: load 467 -> 308, 539 -> 382 min (run 304 -> 212, ride 205 -> 140, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-29: load 467 -> 478, 539 -> 538 min (run 304 -> 298, ride 205 -> 195, strength 30 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=548 to=538)]
+  Week from 2027-04-05: load 377 -> 467, 468 -> 539 min (run 262 -> 304, ride 176 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-12: load 309 -> 467, 378 -> 539 min (run 212 -> 304, ride 136 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-19: load 220 -> 252, 277 -> 317 min (run 167 -> 187, ride 110 -> 130, strength 0 -> 0)  [taper(share=0.55)]
+  Week from 2027-04-26: load 230 -> 230, 300 -> 300 min (run 0 -> 0, ride 300 -> 300, strength 0 -> 0)
+  Week from 2027-05-03: load 228 -> 241, 295 -> 296 min (run 175 -> 120, ride 120 -> 176, strength 0 -> 0)  [taper(share=0.55)]
+  Week from 2027-05-10: load 231 -> 210, 300 -> 275 min (run 120 -> 110, ride 180 -> 165, strength 0 -> 0)
+  trade-offs  [anchored-on-lower-priority(goalEvent=0193a5d0-0000-7000-8000-000000000006 priority=B)]
+
+a-then-b, another-strength
+  Week from 2027-01-04: load 419 -> 419, 540 -> 540 min (run 295 -> 270, ride 200 -> 180, strength 45 -> 90)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 418, 538 -> 538 min (run 293 -> 268, ride 200 -> 180, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-01-18: load 422 -> 419, 537 -> 537 min (run 292 -> 267, ride 200 -> 180, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=547 to=537)]
+  Week from 2027-01-25: load 272 -> 269, 337 -> 337 min (run 187 -> 167, ride 120 -> 110, strength 30 -> 60)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 441, 540 -> 540 min (run 297 -> 272, ride 198 -> 178, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 451, 539 -> 539 min (run 294 -> 269, ride 200 -> 180, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 451 -> 450, 536 -> 536 min (run 294 -> 269, ride 197 -> 177, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=541 to=536)]
+  Week from 2027-02-22: load 292 -> 293, 362 -> 367 min (run 197 -> 187, ride 135 -> 120, strength 30 -> 60)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 466, 538 -> 538 min (run 299 -> 269, ride 194 -> 179, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 476 -> 474, 540 -> 540 min (run 298 -> 268, ride 197 -> 182, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=545 to=540)]
+  Week from 2027-03-15: load 478 -> 475, 538 -> 538 min (run 298 -> 268, ride 195 -> 180, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-03-22: load 467 -> 466, 539 -> 539 min (run 304 -> 289, ride 205 -> 190, strength 30 -> 60)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 466, 539 -> 539 min (run 304 -> 289, ride 205 -> 190, strength 30 -> 60)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 357, 468 -> 443 min (run 262 -> 247, ride 176 -> 136, strength 30 -> 60)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 307, 378 -> 378 min (run 212 -> 192, ride 136 -> 126, strength 30 -> 60)  [taper(share=0.65), long-too-short(sport=cycling minutes=80 least=90)]
+  Week from 2027-04-19: load 220 -> 220, 277 -> 277 min (run 167 -> 167, ride 110 -> 110, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 230, 300 -> 300 min (run 0 -> 0, ride 300 -> 300, strength 0 -> 0)
+  Week from 2027-05-03: load 228 -> 228, 295 -> 295 min (run 175 -> 175, ride 120 -> 120, strength 0 -> 0)
+  Week from 2027-05-10: load 231 -> 231, 300 -> 300 min (run 120 -> 120, ride 180 -> 180, strength 0 -> 0)
+
+a-then-b, less-volume(share=0.8)
+  Week from 2027-01-04: load 419 -> 332, 540 -> 425 min (run 295 -> 225, ride 200 -> 155, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 338, 538 -> 430 min (run 293 -> 230, ride 200 -> 155, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=435 to=430)]
+  Week from 2027-01-18: load 422 -> 338, 537 -> 430 min (run 292 -> 230, ride 200 -> 155, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=435 to=430)]
+  Week from 2027-01-25: load 272 -> 223, 337 -> 272 min (run 187 -> 142, ride 120 -> 100, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 359, 540 -> 430 min (run 297 -> 232, ride 198 -> 153, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 363, 539 -> 430 min (run 294 -> 235, ride 200 -> 150, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=435 to=430)]
+  Week from 2027-02-15: load 451 -> 366, 536 -> 432 min (run 294 -> 235, ride 197 -> 152, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=437 to=432)]
+  Week from 2027-02-22: load 292 -> 235, 362 -> 287 min (run 197 -> 157, ride 135 -> 100, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 378, 538 -> 429 min (run 299 -> 230, ride 194 -> 154, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=434 to=429), long-too-short(sport=cycling minutes=80 least=90)]
+  Week from 2027-03-08: load 476 -> 385, 540 -> 430 min (run 298 -> 228, ride 197 -> 157, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=440 to=430), long-too-short(sport=cycling minutes=80 least=90)]
+  Week from 2027-03-15: load 478 -> 386, 538 -> 428 min (run 298 -> 228, ride 195 -> 155, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=438 to=428), long-too-short(sport=cycling minutes=75 least=90)]
+  Week from 2027-03-22: load 467 -> 370, 539 -> 429 min (run 304 -> 239, ride 205 -> 160, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 370, 539 -> 429 min (run 304 -> 239, ride 205 -> 160, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 309, 468 -> 378 min (run 262 -> 212, ride 176 -> 136, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 251, 378 -> 303 min (run 212 -> 162, ride 136 -> 111, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 220 -> 171, 277 -> 212 min (run 167 -> 127, ride 110 -> 85, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 200, 300 -> 260 min (run 0 -> 0, ride 300 -> 260, strength 0 -> 0)
+  Week from 2027-05-03: load 228 -> 187, 295 -> 240 min (run 175 -> 140, ride 120 -> 100, strength 0 -> 0)
+  Week from 2027-05-10: load 231 -> 195, 300 -> 250 min (run 120 -> 100, ride 180 -> 150, strength 0 -> 0)
+
+a-then-b, strength-focus(focus=full body)
+  Week from 2027-01-04: load 419 -> 419, 540 -> 540 min (run 295 -> 295, ride 200 -> 200, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 421 -> 421, 538 -> 538 min (run 293 -> 293, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=548 to=538)]
+  Week from 2027-01-18: load 422 -> 422, 537 -> 537 min (run 292 -> 292, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=542 to=537)]
+  Week from 2027-01-25: load 272 -> 272, 337 -> 337 min (run 187 -> 187, ride 120 -> 120, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 442 -> 442, 540 -> 540 min (run 297 -> 297, ride 198 -> 198, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 452 -> 452, 539 -> 539 min (run 294 -> 294, ride 200 -> 200, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=544 to=539)]
+  Week from 2027-02-15: load 451 -> 451, 536 -> 536 min (run 294 -> 294, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=541 to=536)]
+  Week from 2027-02-22: load 292 -> 292, 362 -> 362 min (run 197 -> 197, ride 135 -> 135, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 467 -> 467, 538 -> 538 min (run 299 -> 299, ride 194 -> 194, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-03-08: load 476 -> 476, 540 -> 540 min (run 298 -> 298, ride 197 -> 197, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=545 to=540)]
+  Week from 2027-03-15: load 478 -> 478, 538 -> 538 min (run 298 -> 298, ride 195 -> 195, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=548 to=538)]
+  Week from 2027-03-22: load 467 -> 467, 539 -> 539 min (run 304 -> 304, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 467 -> 467, 539 -> 539 min (run 304 -> 304, ride 205 -> 205, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 377 -> 377, 468 -> 468 min (run 262 -> 262, ride 176 -> 176, strength 30 -> 30)  [taper(share=0.8)]
+  Week from 2027-04-12: load 309 -> 309, 378 -> 378 min (run 212 -> 212, ride 136 -> 136, strength 30 -> 30)  [taper(share=0.65)]
+
+b-before-a, sport-hours(sport=cycling hours=2)
+  Week from 2027-01-04: load 413 -> 418, 530 -> 535 min (run 365 -> 300, ride 120 -> 190, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 422 -> 444, 538 -> 568 min (run 373 -> 323, ride 120 -> 200, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 418 -> 480, 530 -> 610 min (run 365 -> 345, ride 120 -> 220, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-25: load 269 -> 311, 332 -> 387 min (run 227 -> 217, ride 75 -> 140, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 440 -> 516, 535 -> 635 min (run 367 -> 362, ride 123 -> 228, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 453 -> 496, 539 -> 594 min (run 369 -> 314, ride 125 -> 235, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 452 -> 529, 536 -> 636 min (run 369 -> 364, ride 122 -> 227, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 293 -> 346, 362 -> 432 min (run 247 -> 247, ride 85 -> 155, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 431 -> 560, 488 -> 658 min (run 369 -> 374, ride 74 -> 239, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=663 to=658)]
+  Week from 2027-03-08: load 437 -> 574, 480 -> 660 min (run 358 -> 378, ride 77 -> 237, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 463 -> 576, 528 -> 658 min (run 363 -> 373, ride 120 -> 240, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=663 to=658)]
+  Week from 2027-03-22: load 438 -> 555, 499 -> 654 min (run 389 -> 384, ride 80 -> 240, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 438 -> 555, 499 -> 654 min (run 389 -> 384, ride 80 -> 240, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 295 -> 303, 377 -> 387 min (run 237 -> 162, ride 110 -> 195, strength 30 -> 30)  [taper(share=0.8), no-long-before-b-race(goalEvent=0193a5d0-0000-7000-8000-000000000008)]
+  Week from 2027-04-12: load 220 -> 250, 263 -> 311 min (run 147 -> 110, ride 86 -> 171, strength 30 -> 30)  [taper(share=0.65), hard-sessions-reduced(wanted=2 planned=1)]
+  Week from 2027-04-19: load 202 -> 252, 252 -> 317 min (run 187 -> 187, ride 65 -> 130, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 276, 300 -> 360 min (run 0 -> 0, ride 300 -> 360, strength 0 -> 0)
+  Week from 2027-05-03: load 233 -> 283, 300 -> 365 min (run 225 -> 225, ride 75 -> 140, strength 0 -> 0)
+
+b-before-a, sport-hours(sport=running hours=-1)
+  Week from 2027-01-04: load 413 -> 373, 530 -> 480 min (run 365 -> 315, ride 120 -> 120, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07), trimmed-to-availability(from=485 to=480)]
+  Week from 2027-01-11: load 422 -> 374, 538 -> 478 min (run 373 -> 313, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 418 -> 377, 530 -> 479 min (run 365 -> 314, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=484 to=479)]
+  Week from 2027-01-25: load 269 -> 246, 332 -> 302 min (run 227 -> 197, ride 75 -> 75, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 440 -> 396, 535 -> 480 min (run 367 -> 312, ride 123 -> 123, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 453 -> 405, 539 -> 479 min (run 369 -> 314, ride 125 -> 120, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=484 to=479)]
+  Week from 2027-02-15: load 452 -> 405, 536 -> 476 min (run 369 -> 309, ride 122 -> 122, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=486 to=476)]
+  Week from 2027-02-22: load 293 -> 266, 362 -> 327 min (run 247 -> 212, ride 85 -> 85, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 431 -> 421, 488 -> 478 min (run 369 -> 309, ride 74 -> 124, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=488 to=478)]
+  Week from 2027-03-08: load 437 -> 431, 480 -> 480 min (run 358 -> 313, ride 77 -> 122, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 463 -> 432, 528 -> 478 min (run 363 -> 313, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-22: load 438 -> 418, 499 -> 474 min (run 389 -> 319, ride 80 -> 125, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 438 -> 418, 499 -> 474 min (run 389 -> 319, ride 80 -> 125, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 295 -> 289, 377 -> 367 min (run 237 -> 237, ride 110 -> 100, strength 30 -> 30)  [taper(share=0.8), no-long-before-b-race(goalEvent=0193a5d0-0000-7000-8000-000000000008)]
+  Week from 2027-04-12: load 220 -> 212, 263 -> 253 min (run 147 -> 137, ride 86 -> 86, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 202 -> 198, 252 -> 247 min (run 187 -> 177, ride 65 -> 70, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 210, 300 -> 275 min (run 0 -> 0, ride 300 -> 275, strength 0 -> 0)
+  Week from 2027-05-03: load 233 -> 218, 300 -> 280 min (run 225 -> 200, ride 75 -> 80, strength 0 -> 0)
+
+b-before-a, miss-week(weekOf=2027-01-18)
+  Week from 2027-01-18: load 418 -> 0, 530 -> 0 min (run 365 -> 0, ride 120 -> 0, strength 45 -> 0)  [interruption(days=7), progression(growth=1.07), hard-sessions-reduced(wanted=1 planned=0)]
+  Week from 2027-01-25: load 269 -> 364, 332 -> 438 min (run 227 -> 297, ride 75 -> 96, strength 30 -> 45)  [rest-already-taken(days=7), restart-capped(cap=367 busiestBefore=459 daysOff=7), progression(growth=1.07)]
+  Week from 2027-02-01: load 440 -> 392, 535 -> 475 min (run 367 -> 322, ride 123 -> 108, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 453 -> 421, 539 -> 499 min (run 369 -> 339, ride 125 -> 115, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 452 -> 448, 536 -> 531 min (run 369 -> 364, ride 122 -> 122, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 293 -> 293, 362 -> 362 min (run 247 -> 247, ride 85 -> 85, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 431 -> 431, 488 -> 488 min (run 369 -> 369, ride 74 -> 74, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 437 -> 437, 480 -> 480 min (run 358 -> 358, ride 77 -> 77, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 463 -> 463, 528 -> 528 min (run 363 -> 363, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07)]
+
+b-before-a, goal-event-priority(goalEventId=0193a5d0-0000-7000-8000-000000000008 priority=A)
+  Week from 2027-01-04: load 413 -> 413, 530 -> 530 min (run 365 -> 365, ride 120 -> 120, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 422 -> 418, 538 -> 530 min (run 373 -> 365, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 418 -> 440, 530 -> 538 min (run 365 -> 367, ride 120 -> 126, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-25: load 269 -> 285, 332 -> 352 min (run 227 -> 242, ride 75 -> 80, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 440 -> 453, 535 -> 539 min (run 367 -> 369, ride 123 -> 125, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 453 -> 452, 539 -> 536 min (run 369 -> 369, ride 125 -> 122, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 452 -> 466, 536 -> 540 min (run 369 -> 369, ride 122 -> 126, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 293 -> 303, 362 -> 377 min (run 247 -> 262, ride 85 -> 85, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 431 -> 478, 488 -> 535 min (run 369 -> 368, ride 74 -> 122, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 437 -> 450, 480 -> 493 min (run 358 -> 368, ride 77 -> 80, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 463 -> 418, 528 -> 474 min (run 363 -> 364, ride 120 -> 80, strength 45 -> 30)  [peak-hold]
+  Week from 2027-03-22: load 438 -> 418, 499 -> 474 min (run 389 -> 364, ride 80 -> 80, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 438 -> 321, 499 -> 393 min (run 389 -> 272, ride 80 -> 91, strength 30 -> 30)  [taper(share=0.7)]
+  Week from 2027-04-05: load 295 -> 221, 377 -> 277 min (run 237 -> 207, ride 110 -> 70, strength 30 -> 0)  [taper(share=0.5)]
+  Week from 2027-04-12: load 220 -> 174, 263 -> 225 min (run 147 -> 150, ride 86 -> 75, strength 30 -> 0)
+  Week from 2027-04-19: load 202 -> 221, 252 -> 277 min (run 187 -> 207, ride 65 -> 70, strength 0 -> 0)  [taper(share=0.55)]
+  Week from 2027-04-26: load 230 -> 200, 300 -> 260 min (run 0 -> 0, ride 300 -> 260, strength 0 -> 0)
+  Week from 2027-05-03: load 233 -> 206, 300 -> 265 min (run 225 -> 200, ride 75 -> 65, strength 0 -> 0)
+  trade-offs  [goal-events-weighed(first=0193a5d0-0000-7000-8000-000000000008 second=0193a5d0-0000-7000-8000-000000000006 daysApart=14 by=same-sport), taper-cut-short(goalEvent=0193a5d0-0000-7000-8000-000000000006 weeks=1 wanted=3 for=0193a5d0-0000-7000-8000-000000000008), a-events-compete(first=0193a5d0-0000-7000-8000-000000000008 second=0193a5d0-0000-7000-8000-000000000006 daysApart=14)]
+
+b-before-a, another-strength
+  Week from 2027-01-04: load 413 -> 414, 530 -> 535 min (run 365 -> 335, ride 120 -> 110, strength 45 -> 90)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 422 -> 419, 538 -> 538 min (run 373 -> 338, ride 120 -> 110, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 418 -> 419, 530 -> 535 min (run 365 -> 335, ride 120 -> 110, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-01-25: load 269 -> 275, 332 -> 342 min (run 227 -> 212, ride 75 -> 70, strength 30 -> 60)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 440 -> 441, 535 -> 540 min (run 367 -> 337, ride 123 -> 113, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 453 -> 450, 539 -> 539 min (run 369 -> 334, ride 125 -> 115, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 452 -> 449, 536 -> 536 min (run 369 -> 334, ride 122 -> 112, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 293 -> 290, 362 -> 362 min (run 247 -> 227, ride 85 -> 75, strength 30 -> 60)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 431 -> 437, 488 -> 503 min (run 369 -> 339, ride 74 -> 74, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 437 -> 442, 480 -> 490 min (run 358 -> 323, ride 77 -> 77, strength 45 -> 90)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 463 -> 469, 528 -> 538 min (run 363 -> 333, ride 120 -> 115, strength 45 -> 90)  [progression(growth=1.07), trimmed-to-availability(from=543 to=538)]
+  Week from 2027-03-22: load 438 -> 437, 499 -> 504 min (run 389 -> 364, ride 80 -> 80, strength 30 -> 60)  [peak-hold]
+  Week from 2027-03-29: load 438 -> 437, 499 -> 504 min (run 389 -> 364, ride 80 -> 80, strength 30 -> 60)  [peak-hold]
+  Week from 2027-04-05: load 295 -> 254, 377 -> 327 min (run 237 -> 267, ride 110 -> 0, strength 30 -> 60)  [taper(share=0.8), no-long-before-b-race(goalEvent=0193a5d0-0000-7000-8000-000000000008)]
+  Week from 2027-04-12: load 220 -> 233, 263 -> 283 min (run 147 -> 142, ride 86 -> 81, strength 30 -> 60)  [taper(share=0.65)]
+  Week from 2027-04-19: load 202 -> 202, 252 -> 252 min (run 187 -> 187, ride 65 -> 65, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 230, 300 -> 300 min (run 0 -> 0, ride 300 -> 300, strength 0 -> 0)
+  Week from 2027-05-03: load 233 -> 233, 300 -> 300 min (run 225 -> 225, ride 75 -> 75, strength 0 -> 0)
+
+b-before-a, less-volume(share=0.8)
+  Week from 2027-01-04: load 413 -> 338, 530 -> 430 min (run 365 -> 285, ride 120 -> 100, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07), trimmed-to-availability(from=440 to=430)]
+  Week from 2027-01-11: load 422 -> 339, 538 -> 428 min (run 373 -> 283, ride 120 -> 100, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=433 to=428)]
+  Week from 2027-01-18: load 418 -> 344, 530 -> 432 min (run 365 -> 287, ride 120 -> 100, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=437 to=432)]
+  Week from 2027-01-25: load 269 -> 222, 332 -> 272 min (run 227 -> 182, ride 75 -> 60, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 440 -> 359, 535 -> 430 min (run 367 -> 287, ride 123 -> 98, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 453 -> 369, 539 -> 429 min (run 369 -> 289, ride 125 -> 95, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=434 to=429)]
+  Week from 2027-02-15: load 452 -> 372, 536 -> 431 min (run 369 -> 289, ride 122 -> 97, strength 45 -> 45)  [progression(growth=1.07), trimmed-to-availability(from=436 to=431)]
+  Week from 2027-02-22: load 293 -> 238, 362 -> 292 min (run 247 -> 197, ride 85 -> 65, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 431 -> 372, 488 -> 413 min (run 369 -> 294, ride 74 -> 74, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 437 -> 380, 480 -> 431 min (run 358 -> 288, ride 77 -> 98, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 463 -> 380, 528 -> 428 min (run 363 -> 288, ride 120 -> 95, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-22: load 438 -> 371, 499 -> 429 min (run 389 -> 299, ride 80 -> 100, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 438 -> 371, 499 -> 429 min (run 389 -> 299, ride 80 -> 100, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 295 -> 278, 377 -> 352 min (run 237 -> 237, ride 110 -> 85, strength 30 -> 30)  [taper(share=0.8), no-long-before-b-race(goalEvent=0193a5d0-0000-7000-8000-000000000008)]
+  Week from 2027-04-12: load 220 -> 174, 263 -> 203 min (run 147 -> 127, ride 86 -> 46, strength 30 -> 30)  [taper(share=0.65)]
+  Week from 2027-04-19: load 202 -> 178, 252 -> 222 min (run 187 -> 167, ride 65 -> 55, strength 0 -> 0)  [taper(share=0.45)]
+  Week from 2027-04-26: load 230 -> 184, 300 -> 240 min (run 0 -> 0, ride 300 -> 240, strength 0 -> 0)
+  Week from 2027-05-03: load 233 -> 186, 300 -> 240 min (run 225 -> 180, ride 75 -> 60, strength 0 -> 0)
+
+b-before-a, strength-focus(focus=full body)
+  Week from 2027-01-04: load 413 -> 413, 530 -> 530 min (run 365 -> 365, ride 120 -> 120, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
+  Week from 2027-01-11: load 422 -> 422, 538 -> 538 min (run 373 -> 373, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-18: load 418 -> 418, 530 -> 530 min (run 365 -> 365, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-01-25: load 269 -> 269, 332 -> 332 min (run 227 -> 227, ride 75 -> 75, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-02-01: load 440 -> 440, 535 -> 535 min (run 367 -> 367, ride 123 -> 123, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-08: load 453 -> 453, 539 -> 539 min (run 369 -> 369, ride 125 -> 125, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-15: load 452 -> 452, 536 -> 536 min (run 369 -> 369, ride 122 -> 122, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-02-22: load 293 -> 293, 362 -> 362 min (run 247 -> 247, ride 85 -> 85, strength 30 -> 30)  [recovery-week(share=0.65)]
+  Week from 2027-03-01: load 431 -> 431, 488 -> 488 min (run 369 -> 369, ride 74 -> 74, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-08: load 437 -> 437, 480 -> 480 min (run 358 -> 358, ride 77 -> 77, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-15: load 463 -> 463, 528 -> 528 min (run 363 -> 363, ride 120 -> 120, strength 45 -> 45)  [progression(growth=1.07)]
+  Week from 2027-03-22: load 438 -> 438, 499 -> 499 min (run 389 -> 389, ride 80 -> 80, strength 30 -> 30)  [peak-hold]
+  Week from 2027-03-29: load 438 -> 438, 499 -> 499 min (run 389 -> 389, ride 80 -> 80, strength 30 -> 30)  [peak-hold]
+  Week from 2027-04-05: load 295 -> 295, 377 -> 377 min (run 237 -> 237, ride 110 -> 110, strength 30 -> 30)  [taper(share=0.8), no-long-before-b-race(goalEvent=0193a5d0-0000-7000-8000-000000000008)]
+  Week from 2027-04-12: load 220 -> 220, 263 -> 263 min (run 147 -> 147, ride 86 -> 86, strength 30 -> 30)  [taper(share=0.65)]
 
 chosen-sports, sport-hours(sport=cycling hours=2)
   Week from 2027-01-04: load 350 -> 345, 450 -> 440 min (run 245 -> 135, ride 160 -> 260, strength 45 -> 45)  [started-from-history(weeklyLoad=392), progression(growth=1.07)]
@@ -700,7 +1088,7 @@ running-with-gym, sport-hours(sport=cycling hours=2)
   Week from 2027-03-15: load 172 -> 209, 200 -> 252 min (run 200 -> 162, ride 0 -> 90, strength 0 -> 0)  [progression(growth=1.07), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-03-22: load 171 -> 206, 207 -> 252 min (run 207 -> 162, ride 0 -> 90, strength 0 -> 0)  [peak-hold, hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-03-29: load 171 -> 206, 207 -> 252 min (run 207 -> 162, ride 0 -> 90, strength 0 -> 0)  [peak-hold, hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
-  Week from 2027-04-05: load 120 -> 147, 147 -> 182 min (run 147 -> 117, ride 0 -> 65, strength 0 -> 0)  [taper(share=0.7), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
+  Week from 2027-04-05: load 120 -> 132, 147 -> 162 min (run 147 -> 97, ride 0 -> 65, strength 0 -> 0)  [taper(share=0.7), hard-share-capped(wanted=2 planned=1 mostShare=0.4)]
   Week from 2027-04-12: load 84 -> 105, 110 -> 135 min (run 110 -> 85, ride 0 -> 50, strength 0 -> 0)  [taper(share=0.5), hard-share-capped(wanted=1 planned=0 mostShare=0.4)]
   Week from 2027-04-19: load 84 -> 109, 110 -> 140 min (run 110 -> 90, ride 0 -> 50, strength 0 -> 0)
 
@@ -770,7 +1158,7 @@ running-with-gym, another-strength
   Week from 2027-03-15: load 172 -> 177, 200 -> 210 min (run 200 -> 165, ride 0 -> 0, strength 0 -> 45)  [progression(growth=1.07)]
   Week from 2027-03-22: load 171 -> 169, 207 -> 207 min (run 207 -> 177, ride 0 -> 0, strength 0 -> 30)  [peak-hold]
   Week from 2027-03-29: load 171 -> 169, 207 -> 207 min (run 207 -> 177, ride 0 -> 0, strength 0 -> 30)  [peak-hold]
-  Week from 2027-04-05: load 120 -> 122, 147 -> 152 min (run 147 -> 122, ride 0 -> 0, strength 0 -> 30)  [taper(share=0.7)]
+  Week from 2027-04-05: load 120 -> 103, 147 -> 127 min (run 147 -> 97, ride 0 -> 0, strength 0 -> 30)  [taper(share=0.7)]
   Week from 2027-04-12: load 84 -> 93, 110 -> 120 min (run 110 -> 120, ride 0 -> 0, strength 0 -> 0)  [taper(share=0.5), hard-share-capped(wanted=1 planned=0 mostShare=0.4)]
   Week from 2027-04-19: load 84 -> 84, 110 -> 110 min (run 110 -> 110, ride 0 -> 0, strength 0 -> 0)
 

@@ -144,6 +144,38 @@ const framesOf = (
   return frames
 }
 
+/** What decides how two close Anchors share the Weeks between them, the second never outranking the first. */
+export type WeighedBy = 'priority' | 'same-sport' | 'other-sport'
+
+/** Why two Anchors whose recovery and taper do not both fit are weighed as they are, or null when they fit. */
+const weighedBy = (
+  first: GoalEvent,
+  second: GoalEvent,
+  close: boolean
+): WeighedBy | null => {
+  if (!close) return null
+  if (RANK[first.priority] < RANK[second.priority]) return 'priority'
+  return first.sport === second.sport ? 'same-sport' : 'other-sport'
+}
+
+/**
+ * The recovery Weeks after the first of two Anchors this many Weeks apart. A
+ * higher Priority, or the same legs racing again, keeps the whole recovery
+ * and the second's taper takes what is left; two equal Goal Events in
+ * different Sports keep the week right after the first for recovery and give
+ * the rest to the second's taper, since the second Sport can sharpen while
+ * the first recovers.
+ */
+const recoveryBetween = (
+  by: WeighedBy | null,
+  wanted: number,
+  wantedTaper: number,
+  weeksApart: number
+): number =>
+  by === 'other-sport'
+    ? Math.min(wanted, Math.max(1, weeksApart - wantedTaper))
+    : Math.min(wanted, weeksApart)
+
 /** Lays the season out in Phases and Weeks, worked back from each anchor's Goal Event. */
 export const timelineOf = (
   startsOn: number,
@@ -196,11 +228,22 @@ export const timelineOf = (
   for (const group of groups) {
     const anchor = leadOf(group)
     const eventWeek = weekOf(start, anchor.date)
+    const wantedTaper = Math.max(...group.map(taperWeeks))
     let cut = false
     if (previous !== null) {
-      const gap = eventWeek - cursor
+      const weeksApart = eventWeek - cursor + 1
       const wanted = recoveryWeeks(previous)
-      const weeks = Math.min(wanted, gap)
+      const by = weighedBy(previous, anchor, wanted + wantedTaper > weeksApart)
+      const weeks = recoveryBetween(by, wanted, wantedTaper, weeksApart)
+      if (by !== null)
+        tradeOffs.push(
+          reason('goal-events-weighed', {
+            first: previous.id,
+            second: anchor.id,
+            daysApart: dayNumber(anchor.date) - dayNumber(previous.date),
+            by,
+          })
+        )
       if (weeks < wanted) {
         cut = true
         tradeOffs.push(
@@ -208,6 +251,7 @@ export const timelineOf = (
             goalEvent: previous.id,
             weeks,
             wanted,
+            for: anchor.id,
           })
         )
       }
@@ -219,8 +263,8 @@ export const timelineOf = (
       })
       cursor += weeks
     }
+    // Nothing left means the Goal Event is raced in the last Week of the recovery before it.
     const length = eventWeek - cursor + 1
-    const wantedTaper = Math.max(...group.map(taperWeeks))
     const taper = Math.min(wantedTaper, length)
     if (taper < wantedTaper) {
       cut = true
@@ -229,6 +273,7 @@ export const timelineOf = (
           goalEvent: anchor.id,
           weeks: taper,
           wanted: wantedTaper,
+          ...(previous === null ? {} : { for: previous.id }),
         })
       )
     }
@@ -300,7 +345,18 @@ export const timelineOf = (
       ) {
         kind = 'b-event'
         marks.push(reason('b-event-mini-taper', { goalEvent: event.id }))
-      }
+      } else if (
+        event.priority === 'B' &&
+        frame.phase === 'taper' &&
+        frame.anchor !== null
+      )
+        // The higher Goal Event keeps its whole taper, which already eases, so the B gets no lighter Week of its own.
+        tradeOffs.push(
+          reason('b-event-in-taper', {
+            goalEvent: event.id,
+            before: frame.anchor.id,
+          })
+        )
     }
     return { ...frame, kind, reasons: marks }
   })

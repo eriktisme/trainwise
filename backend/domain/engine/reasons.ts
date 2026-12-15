@@ -208,17 +208,25 @@ export const TRADE_OFF_REASONS = {
     params: ['first', 'second'],
     says: 'Two A Goal Events in one Week, so the plan builds towards the first',
   },
+  'goal-events-weighed': {
+    params: ['first', 'second', 'daysApart', 'by'],
+    says: 'Two Goal Events this many days apart, too close for the recovery after the first and the taper before the second both to fit, weighed `by`: `priority`, the first outranks the second, so it keeps its whole recovery and the second’s taper takes what is left; `same-sport`, equal Priority in one Sport, so the same legs recover in full before the second gets any taper; `other-sport`, equal Priority in different Sports, so the first keeps one Week of recovery and the second’s taper takes as much of the rest as it wants',
+  },
   'recovery-cut-short': {
-    params: ['goalEvent', 'weeks', 'wanted'],
-    says: 'The recovery after this Goal Event lasts this many Weeks instead of the Weeks it `wanted`, to fit what comes next; 0 means none',
+    params: ['goalEvent', 'weeks', 'wanted', 'for'],
+    says: 'The recovery after this Goal Event lasts this many Weeks instead of the Weeks it `wanted`, to fit the Goal Event `for` that comes after it; 0 means none, and a plan before 1.23.0 names no `for`',
   },
   'taper-cut-short': {
-    params: ['goalEvent', 'weeks', 'wanted'],
-    says: 'The taper before this Goal Event lasts this many Weeks instead of the Weeks it `wanted`, since the Weeks before it are too few',
+    params: ['goalEvent', 'weeks', 'wanted', 'for'],
+    says: 'The taper before this Goal Event lasts this many Weeks instead of the Weeks it `wanted`: with `for`, to keep the recovery after that Goal Event, and 0 means it is raced in the last Week of that recovery, with no taper of its own; without `for`, since the plan starts too late for more',
   },
   'event-during-recovery': {
     params: ['goalEvent', 'after'],
     says: 'The Goal Event falls in the recovery after the Goal Event `after`, which is not interrupted for it',
+  },
+  'b-event-in-taper': {
+    params: ['goalEvent', 'before'],
+    says: 'This B Goal Event falls in the taper before the higher Goal Event `before`, which keeps its whole taper, so the B gets no lighter Week of its own and is raced on a taper that already eases',
   },
   'until-cleared': {
     params: ['interruption', 'from'],
@@ -567,6 +575,10 @@ export const FORECAST_REASONS = {
   'course-unknown': {
     params: [],
     says: 'TrainWise does not know the course, so climbs could make a ride slower',
+  },
+  'gives-way': {
+    params: ['goalEvent', 'taperWeeks', 'wanted', 'slowerBy'],
+    says: 'Another Goal Event, `goalEvent`, is close enough that this one’s taper lasts `taperWeeks` of the `wanted` Weeks, 0 when it is raced inside the other’s recovery or taper, so its likely result on the day is slower by the share `slowerBy`, the part of a taper’s gain it loses',
   },
   'show-effort': {
     params: ['sport'],
