@@ -25,6 +25,7 @@ export const storeCoachTurns = (
       tools: turn.tools,
       proposalIds: turn.proposalIds,
       painDrafts: turn.painDrafts,
+      insightId: turn.insightId,
     }
     tx.insert(schema.coachTurns)
       .values({ id: turn.id, ...row })

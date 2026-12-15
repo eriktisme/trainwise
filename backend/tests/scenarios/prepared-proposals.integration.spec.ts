@@ -1,0 +1,180 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { UpdatePage } from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { setAvailability, signIn } from '@/domain/contexts/athletes'
+import {
+  addGoalEvent,
+  approveSeasonPlan,
+  draftSeasonPlan,
+} from '@/domain/contexts/planning'
+import { connect, type Connection } from '@/domain/db/connection'
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import {
+  AVAILABILITY,
+  command,
+  halfMarathon,
+  inDays,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
+
+const RELAY = '0 * * * *'
+const clerk = await localClerk()
+let environment: TestEnvironment
+let ownerUrl: string
+let worker: Connection
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    without: [],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
+  worker = await connect(database.workerUrl)
+})
+
+afterAll(async () => {
+  await worker.close()
+})
+
+/*
+ * An approved Season Plan, and a Workout missed on today's weekday in each
+ * of the last three weeks, so the next Update notices a weekday missed
+ * again and again. Marked missed directly, so no Proposal answers them,
+ * once the matching approving asked for is done, which would unmark them.
+ */
+const missingOneWeekday = async (userId: string): Promise<string> => {
+  const athleteId = await worker.asUser(userId, async (user) => {
+    const athlete = await signIn(user)
+    const plan = uuidv7()
+    await setAvailability(athlete, AVAILABILITY)
+    await addGoalEvent(athlete, halfMarathon(), {
+      id: uuidv7(),
+      createdAt: new Date(),
+    })
+    await draftSeasonPlan(athlete, { id: plan, startsOn: today() })
+    await approveSeasonPlan(athlete, { id: plan })
+    return athlete.athleteId
+  })
+  await runCron(environment, RELAY)
+  await waitForRows(
+    ownerUrl,
+    `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+     where m.athlete_id = '${athleteId}' and m.type = 'match activities'`,
+    (rows) => rows.length > 0
+  )
+  for (const week of [1, 2, 3])
+    await asOwner(
+      ownerUrl,
+      `insert into training.missed_workouts (workout_id, athlete_id, date, sport)
+       values ($1, $2, $3, 'running')`,
+      [uuidv7(), athleteId, inDays(-7 * week)]
+    )
+  return athleteId
+}
+
+const update = async (userId: string): Promise<UpdatePage> => {
+  const response = await fetch(
+    `${environment.services.api?.url}/v1/updates?coachTurns=1`,
+    { headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` } }
+  )
+  expect(response.status).toBe(200)
+  return UpdatePage.parse(await response.json())
+}
+
+const PREPARE = `select m.id, h.duplicates from outbox.messages m
+  left join outbox.handled_messages h on h.message_id = m.id
+  where m.type = 'prepare proposal' and m.athlete_id = `
+
+const preparedTurns = (athleteId: string) =>
+  asOwner(
+    ownerUrl,
+    `select t.outcome, t.cost_micros, i.suggests_id from coaching.turns t
+     join coaching.insights i on i.id = t.insight_id where t.athlete_id = $1`,
+    [athleteId]
+  )
+
+describe('the Coach, after an Update raises an Insight that calls for a change', () => {
+  it('prepares one Proposal with its explanation, which the Insight points at, once however often it is asked', async () => {
+    const athleteId = await missingOneWeekday('user_prepared_for')
+
+    await update('user_prepared_for')
+    const [turn] = await waitForRows(
+      ownerUrl,
+      `select outcome, suggests_id from coaching.turns t join coaching.insights i on i.id = t.insight_id
+       where t.athlete_id = '${athleteId}' and i.suggests_id is not null`,
+      (rows) => rows.length === 1
+    )
+    const page = await update('user_prepared_for')
+    // The queue may deliver it again; the turn named after the Insight is found kept.
+    await asOwner(
+      ownerUrl,
+      `update outbox.messages set relayed_at = null where type = 'prepare proposal' and athlete_id = $1`,
+      [athleteId]
+    )
+    await runCron(environment, RELAY)
+    await waitForRows(
+      ownerUrl,
+      `${PREPARE}'${athleteId}' and h.duplicates = 1`,
+      (rows) => rows.length === 1
+    )
+
+    expect(turn?.outcome).toBe('answered')
+    expect(page.proposals?.map(({ id }) => id)).toContain(turn?.suggests_id)
+    expect(page.insights).toEqual([
+      expect.objectContaining({
+        kind: 'missed-workouts-pattern',
+        suggests: { kind: 'proposal', id: turn?.suggests_id },
+      }),
+    ])
+    expect(page.coachTurns).toEqual([
+      expect.objectContaining({
+        outcome: 'answered',
+        proposalIds: [turn?.suggests_id],
+        insightId: page.insights?.[0]?.id,
+      }),
+    ])
+    expect(page.coachTurns?.[0]?.answer).toMatch(/accept it in the app/)
+    expect(await preparedTurns(athleteId)).toHaveLength(1)
+  })
+
+  it('prepares nothing once the athlete turned preparing Proposals off', async () => {
+    const athleteId = await missingOneWeekday('user_prepares_nothing')
+    await sendCommands(environment, clerk, 'user_prepares_nothing', [
+      command('setCoachSettings', { prepareProposals: false }),
+    ])
+
+    const page = await update('user_prepares_nothing')
+
+    expect(page.insights?.map(({ kind }) => kind)).toEqual([
+      'missed-workouts-pattern',
+    ])
+    expect(await asOwner(ownerUrl, `${PREPARE}$1`, [athleteId])).toEqual([])
+  })
+
+  it('asks the model nothing once the month’s spend is near the Spend Cap', async () => {
+    const athleteId = await missingOneWeekday('user_near_cap')
+    await asOwner(
+      ownerUrl,
+      `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome, cost_micros)
+       values ($1, $2, $3, 'Why?', 'answered', 8000000)`,
+      [uuidv7(), athleteId, uuidv7()]
+    )
+
+    await update('user_near_cap')
+    await waitForRows(
+      ownerUrl,
+      `${PREPARE}'${athleteId}' and h.duplicates is not null`,
+      (rows) => rows.length === 1
+    )
+
+    expect(await preparedTurns(athleteId)).toEqual([
+      { outcome: 'over cap', cost_micros: 0, suggests_id: null },
+    ])
+  })
+})

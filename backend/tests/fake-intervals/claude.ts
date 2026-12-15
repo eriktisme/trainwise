@@ -1,5 +1,7 @@
 import type { Hono } from 'hono'
 
+import { PREPARE_OPENING } from '@/domain/contexts/coaching/domain/prepare'
+
 /** What each call to the fake Claude reports it used. */
 export const FAKE_USAGE = { input_tokens: 1000, output_tokens: 100 } as const
 
@@ -74,6 +76,92 @@ type Reply =
   | { readonly kind: 'fail' }
   | { readonly kind: 'cached' }
 
+const DAY_MS = 86_400_000
+
+// What a tool answered, read back as JSON.
+const answerOf = (message: Message | undefined): unknown =>
+  JSON.parse(
+    message === undefined
+      ? 'null'
+      : (message.content as Block[]).map(resultText).join('')
+  )
+
+/*
+ * As a good Coach prepares a Proposal it was not asked for: reads next
+ * Week, the Workout Options of its first Workout still planned, drafts the
+ * first that breaks no rule, and explains it; with none, it drafts nothing.
+ */
+const preparing = (
+  messages: readonly Message[],
+  results: readonly Message[]
+): Reply => {
+  const today = /, (\d{4}-\d{2}-\d{2})\. AI spend/.exec(
+    messages.map(({ content }) => textOf(content)).join('\n')
+  )?.[1]
+  if (today === undefined)
+    return { kind: 'text', text: 'I could not tell today.' }
+  const week = answerOf(results[0]) as {
+    workouts?: { id: string; kind: string; status: string }[]
+  } | null
+  const workout = week?.workouts?.find(
+    ({ kind, status }) => kind !== 'goal-event' && status === 'planned'
+  )
+  const options = answerOf(results[1]) as
+    | {
+        kind: string
+        date: { date: string }
+        swapWith: string | null
+        breaks: unknown[]
+      }[]
+    | null
+  const offered = options?.find(({ breaks }) => breaks.length === 0)
+  if (results.length === 0)
+    return {
+      kind: 'tools',
+      calls: [
+        {
+          name: 'week',
+          input: {
+            day: new Date(Date.parse(`${today}T00:00:00Z`) + 7 * DAY_MS)
+              .toISOString()
+              .slice(0, 10),
+          },
+        },
+      ],
+    }
+  if (workout === undefined)
+    return { kind: 'text', text: 'Next week holds nothing I can change.' }
+  if (results.length === 1)
+    return {
+      kind: 'tools',
+      calls: [{ name: 'workout_options', input: { workoutId: workout.id } }],
+    }
+  if (offered === undefined)
+    return {
+      kind: 'text',
+      text: 'No change fits within the rules, so I drafted none.',
+    }
+  if (results.length === 2)
+    return {
+      kind: 'tools',
+      calls: [
+        {
+          name: 'propose_workout_option',
+          input: {
+            workoutId: workout.id,
+            kind: offered.kind,
+            date: offered.date.date,
+            swapWith: offered.swapWith,
+          },
+        },
+      ],
+    }
+  return {
+    kind: 'text',
+    text: 'TrainWise noticed something, so I prepared a change. Nothing changes until you accept it in the app, and you can decline it.',
+  }
+}
+
 /*
  * Answers as a script in the Athlete's last message says, so a test can
  * drive the Coach's tools without a model: `call [{"name": ..., "input":
@@ -86,8 +174,9 @@ type Reply =
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
  * `cached` is answered reporting prompt cache reads and writes,
  * `invalid` is refused before any answer starts,
- * and anything else is answered in a sentence. `slowly <ms> ` before any of
- * these waits that long before each answer.
+ * a message TrainWise sends to prepare a Proposal is answered as `preparing`
+ * does, and anything else is answered in a sentence. `slowly <ms> ` before
+ * any of these waits that long before each answer.
  */
 export const replyTo = (messages: readonly Message[]): Reply => {
   const lastAsked = messages.findLastIndex(
@@ -100,6 +189,7 @@ export const replyTo = (messages: readonly Message[]): Reply => {
     return { kind: 'model', model: asked.slice('answer as '.length) }
   if (asked === 'fail') return { kind: 'fail' }
   if (asked === 'cached') return { kind: 'cached' }
+  if (asked.startsWith(PREPARE_OPENING)) return preparing(messages, results)
   if (!asked.startsWith('call '))
     return { kind: 'text', text: `You asked: ${asked}` }
   const steps = JSON.parse(asked.slice('call '.length)) as (Call | Call[])[]

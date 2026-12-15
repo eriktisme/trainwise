@@ -9,6 +9,7 @@ const turn = {
   question: 'Can Thursday’s run move?',
   answer: 'Friday works.',
   outcome: 'answered' as const,
+  insightId: null,
 }
 const drafted = '0193a1b2-0000-7000-8000-0000000000aa'
 const pain = {

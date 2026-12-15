@@ -184,6 +184,8 @@ export default defineManifest({
         INTERVALS_URL:
           (await intervalsBindings(settings, addressOf)).INTERVALS_URL ?? '',
         ...(await hevyBindings(settings, addressOf)),
+        // The Coach prepares Proposals here on its own, reaching the same Claude as the API.
+        ...(await claudeBindings(settings, addressOf)),
       }),
     },
     api: {

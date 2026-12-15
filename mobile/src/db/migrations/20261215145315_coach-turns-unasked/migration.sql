@@ -1,0 +1,1 @@
+ALTER TABLE `coach_turns` ADD `insight_id` text;

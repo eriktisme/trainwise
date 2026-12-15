@@ -158,9 +158,11 @@ export default Alchemy.Stack(
     const deadLetters = yield* Cloudflare.Queues.Queue('dead-letters')
     // Measuring's own, so no message an Athlete waits on queues behind it.
     const measuring = yield* Cloudflare.Queues.Queue('measuring')
+    // The Coach's turns prepared on its own, one at a time, since each may take minutes.
+    const coaching = yield* Cloudflare.Queues.Queue('coaching')
     const [workflow, importWorkflow] = jobsWrangler.workflows
     const [budget] = jobsWrangler.durable_objects.bindings
-    const [delivery, deadLettering, measuringDelivery] =
+    const [delivery, deadLettering, measuringDelivery, coachingDelivery] =
       jobsWrangler.queues.consumers
     const [relayBinding, webhooksBinding, erasureBinding, calendarBinding] =
       wrangler.services
@@ -171,6 +173,7 @@ export default Alchemy.Stack(
       delivery === undefined ||
       deadLettering === undefined ||
       measuringDelivery === undefined ||
+      coachingDelivery === undefined ||
       relayBinding === undefined ||
       webhooksBinding === undefined ||
       erasureBinding === undefined ||
@@ -179,6 +182,31 @@ export default Alchemy.Stack(
       throw new Error(
         "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or one of the API's bindings to the jobs Worker."
       )
+
+    /*
+     * A thin pass-through to Claude for the Coach, with Bring Your Own Key:
+     * the Anthropic key is a Provider Key the gateway keeps in Secrets Store,
+     * added by hand in the dashboard, so the Worker never holds it.
+     * Logging is off, since prompts and answers hold what Athletes wrote.
+     * The gateway names the account's Secrets Store, which adding that key attached:
+     * left out, a deploy tries to detach it, and Cloudflare refuses while the key is there.
+     */
+    const secretsStoreId = yield* Config.String(
+      'CLOUDFLARE_SECRETS_STORE_ID'
+    ).pipe(
+      // Empty until step 12 of first_deploy.md adds the key, which attaches the store.
+      Config.withDefault('')
+    )
+    const coachGateway = yield* Cloudflare.AI.Gateway('coach-gateway', {
+      id: 'trainwise-coach',
+      authentication: true,
+      collectLogs: false,
+      cacheTtl: null,
+      storeId: secretsStoreId,
+    })
+
+    // The gateway's Anthropic endpoint, which the API's Coach and the jobs Worker's both reach.
+    const claudeUrl = Output.interpolate`https://gateway.ai.cloudflare.com/v1/${coachGateway.accountId}/${coachGateway.gatewayId}/anthropic`
 
     const jobs = yield* Cloudflare.Worker('jobs', {
       main: `./workers/jobs/${jobsWrangler.main}`,
@@ -193,6 +221,7 @@ export default Alchemy.Stack(
         HYPERDRIVE: jobsHyperdrive,
         MESSAGES: messages,
         MEASURING: measuring,
+        COACHING: coaching,
         NIGHTLY_RUN: Cloudflare.Workflow(workflow.class_name, {
           workflowName: workflow.name,
           className: workflow.class_name,
@@ -217,6 +246,9 @@ export default Alchemy.Stack(
         HEVY_CLIENT_ID: Config.String('HEVY_CLIENT_ID'),
         HEVY_CLIENT_SECRET: Config.Redacted('HEVY_CLIENT_SECRET'),
         PROVIDER_TOKEN_KEY: providerTokenKey,
+        // The Coach prepares Proposals here on its own, through the same gateway and token as the API's.
+        CLAUDE_URL: claudeUrl,
+        AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
         // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
         // The longest a retry waits, which is the queue's own 12 hours; locally 2 seconds, for the tests.
@@ -249,6 +281,14 @@ export default Alchemy.Stack(
       settings: settingsOf(measuringDelivery),
     })
 
+    // One turn at a time per batch, so a slow one never holds others past the consumer's time limit.
+    yield* Cloudflare.Queues.Consumer('coaching-consumer', {
+      queueId: coaching.queueId,
+      scriptName: jobs.workerName,
+      deadLetterQueue: deadLetters.queueName,
+      settings: settingsOf(coachingDelivery),
+    })
+
     // Without a consumer, a dead letter would expire unseen.
     yield* Cloudflare.Queues.Consumer('dead-letters-consumer', {
       queueId: deadLetters.queueId,
@@ -269,28 +309,6 @@ export default Alchemy.Stack(
         ]
       })
     )
-
-    /*
-     * A thin pass-through to Claude for the Coach, with Bring Your Own Key:
-     * the Anthropic key is a Provider Key the gateway keeps in Secrets Store,
-     * added by hand in the dashboard, so the Worker never holds it.
-     * Logging is off, since prompts and answers hold what Athletes wrote.
-     * The gateway names the account's Secrets Store, which adding that key attached:
-     * left out, a deploy tries to detach it, and Cloudflare refuses while the key is there.
-     */
-    const secretsStoreId = yield* Config.String(
-      'CLOUDFLARE_SECRETS_STORE_ID'
-    ).pipe(
-      // Empty until step 12 of first_deploy.md adds the key, which attaches the store.
-      Config.withDefault('')
-    )
-    const coachGateway = yield* Cloudflare.AI.Gateway('coach-gateway', {
-      id: 'trainwise-coach',
-      authentication: true,
-      collectLogs: false,
-      cacheTtl: null,
-      storeId: secretsStoreId,
-    })
 
     const api = yield* Cloudflare.Worker('api', {
       main: `./workers/api/${wrangler.main}`,
@@ -334,7 +352,7 @@ export default Alchemy.Stack(
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The webhook secret set on the Intervals.icu app's management page; empty refuses every webhook.
         INTERVALS_WEBHOOK_SECRET: Config.Redacted('INTERVALS_WEBHOOK_SECRET'),
-        CLAUDE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${coachGateway.accountId}/${coachGateway.gatewayId}/anthropic`,
+        CLAUDE_URL: claudeUrl,
         // An API token with AI Gateway Run, sent as cf-aig-authorization; the Anthropic key stays on the gateway.
         AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
         ...rateLimits,

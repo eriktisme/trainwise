@@ -78,6 +78,7 @@ import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
 import { insightItem, WaitingList } from '@/coach/waiting'
+import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
@@ -1370,6 +1371,10 @@ export default function Gallery() {
             />
           </Section>
 
+          <Section title="Coach turns">
+            {/* A turn reads the phone's database, which the gallery has none of, so only what heads an unasked one. */}
+            <Unasked />
+          </Section>
           <Section title="Empty, loading and error">
             <EmptyState
               title="No plan yet"

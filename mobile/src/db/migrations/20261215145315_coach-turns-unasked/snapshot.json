@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "559f226b-05ee-48f6-a69b-3b9dcfd00c56",
+  "id": "be8d8e70-8476-48fc-921c-867fbf79f74a",
   "prevIds": [
-    "2aa7cfd4-489c-4deb-b141-fd96bdbb4c7e"
+    "d7e46123-d357-4d27-bb77-126189aaa1fd"
   ],
   "ddl": [
     {
@@ -831,6 +831,16 @@
       "entityType": "columns"
     },
     {
+      "table": "coach_turns",
+      "name": "insight_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "confirmed_activities",
       "name": "id",
       "type": "text",
@@ -1345,26 +1355,6 @@
       "name": "distance_meters",
       "type": "integer",
       "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "confirmed_goal_events",
-      "name": "climbing_meters",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "confirmed_goal_events",
-      "name": "course_type",
-      "type": "text",
-      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -2105,26 +2095,6 @@
       "name": "distance_meters",
       "type": "integer",
       "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "goal_events",
-      "name": "climbing_meters",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "goal_events",
-      "name": "course_type",
-      "type": "text",
-      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,
