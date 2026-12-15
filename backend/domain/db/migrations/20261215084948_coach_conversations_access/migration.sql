@@ -15,11 +15,8 @@ CREATE POLICY conversations_update ON coaching.conversations FOR UPDATE TO train
 --> statement-breakpoint
 ALTER TABLE coaching.conversations FORCE ROW LEVEL SECURITY;
 --> statement-breakpoint
--- Deleting a Conversation erases its messages, only the Athlete's own.
-GRANT DELETE ON coaching.turns TO trainwise_api;
---> statement-breakpoint
-CREATE POLICY turns_delete ON coaching.turns FOR DELETE TO trainwise_api
-  USING (athlete_id = (SELECT athletes.current_athlete_id()));
+-- Deleting a Conversation erases its turns' words in place, never the turns, whose cost the Spend Cap still counts.
+GRANT UPDATE (question, erased_at) ON coaching.turns TO trainwise_api;
 --> statement-breakpoint
 -- Erasing an account; domain/erasure/README.md.
 GRANT SELECT (athlete_id), DELETE ON coaching.conversations TO trainwise_erasure;

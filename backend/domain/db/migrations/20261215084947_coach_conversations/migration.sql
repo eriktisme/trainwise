@@ -7,4 +7,5 @@ CREATE TABLE "coaching"."conversations" (
 	CONSTRAINT "conversations_pkey" PRIMARY KEY("athlete_id","id")
 );
 --> statement-breakpoint
-ALTER TABLE "coaching"."conversations" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "coaching"."conversations" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "coaching"."turns" ADD COLUMN "erased_at" timestamp with time zone;

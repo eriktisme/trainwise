@@ -158,7 +158,7 @@ export const coachingCommands = {
   },
   deleteConversation: async (athlete, { id }) => {
     const now = new Date()
-    const newest = await eraseMessages(athlete, id)
+    const newest = await eraseMessages(athlete, id, now)
     // Never before a message it erased, whatever the clocks say, so every phone drops them all.
     await changeConversation(athlete, id, {
       deletedAt: newest !== undefined && newest > now ? newest : now,

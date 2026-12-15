@@ -1,5 +1,5 @@
 import type { CoachTurn } from '@repo/contracts'
-import { and, asc, eq, gt, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, gt, isNotNull, isNull } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -40,6 +40,8 @@ export const coachTurnsSettledAfter = async (
         eq(turns.athleteId, athleteId),
         isNotNull(turns.outcome),
         isNotNull(turns.settledSeq),
+        // A deleted Conversation's are erased, and the Update's list of deleted ones tells a phone to drop them.
+        isNull(turns.erasedAt),
         after === null ? undefined : gt(turns.settledSeq, after)
       )
     )

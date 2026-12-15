@@ -66,6 +66,8 @@ export const turns = coachingSchema
       heldMicros: integer('held_micros').notNull().default(0),
       // Its place among the Athlete's settled turns, numbered as it settles, so an Update sends each once and in order.
       settledSeq: bigint('settled_seq', { mode: 'number' }),
+      // When the Athlete deleted its Conversation: its words are gone, and only what it cost stays, which the Spend Cap still counts.
+      erasedAt: timestamp('erased_at', { withTimezone: true }),
     },
     (table) => [
       index('turns_athlete_conversation').on(

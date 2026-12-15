@@ -7,6 +7,7 @@ import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
+import { eraseMessages } from './conversations-postgres'
 import { postgresCoachTurns } from './postgres'
 
 // One connection runs one transaction at a time, so each concurrent finish gets its own.
@@ -191,4 +192,30 @@ it('counts what a call holds until its cost replaces it, and keeps what a reques
   expect([held, takenOver, await turns.spentSince(since)]).toEqual([
     300, 300, 340,
   ])
+})
+
+it('still counts what a deleted Conversation cost against the Spend Cap, and finishes none of its answers', async () => {
+  const [connection] = connections
+  if (connection === undefined) throw new Error('No connection is open.')
+  const userId = 'user_coach_deletes_spent'
+  const turns = turnsOn(connection, userId)
+  const conversationId = uuidv7()
+  const id = uuidv7()
+  const startedAt = new Date()
+  await turns.start(
+    { id, conversationId, question: 'How is my week?', startedAt },
+    new Date(0)
+  )
+  await turns.spend(id, 250_000)
+
+  await connection.asUser(userId, async (user) =>
+    eraseMessages(await signIn(user), conversationId, new Date())
+  )
+  await turns.finish(
+    { id, startedAt },
+    { answer: 'Steady.', outcome: 'answered', messages: [], toolCalls: [] }
+  )
+
+  expect(await turns.spentSince(new Date(0))).toBe(250_000)
+  expect(await turns.find(id)).toMatchObject({ question: '', answer: '' })
 })

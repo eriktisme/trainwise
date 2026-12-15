@@ -82,7 +82,9 @@ describe('Pinning, archiving and deleting a Conversation', () => {
       deleted: true,
     })
     expect(
-      [...new Set(coachTurns.map(({ conversationId }) => conversationId))].sort()
+      [
+        ...new Set(coachTurns.map(({ conversationId }) => conversationId)),
+      ].sort()
     ).toEqual([kept, pinned, archived].sort())
     expect((await updateOf('user_tidies_nothing')).conversations).toEqual([])
   })

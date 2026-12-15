@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -28,20 +28,32 @@ export const changeConversation = async (
 }
 
 /**
- * Erases every message of the Athlete's in one Conversation, with what the
- * Coach answered and the tools it called, and answers when the newest was
- * asked, or undefined when there were none.
+ * Erases the words of every message of the Athlete's in one Conversation,
+ * what the Coach answered and the tools it called, and answers when the
+ * newest was asked, or undefined when there were none. Each turn stays, with
+ * only what it cost, since the Spend Cap counts it whatever was deleted; one
+ * still being answered settles as failed, so its answer is never kept.
  */
 export const eraseMessages = async (
   { tx, athleteId }: AthleteScope,
-  conversationId: string
+  conversationId: string,
+  at: Date
 ): Promise<Date | undefined> => {
   const erased = await tx
-    .delete(turns)
+    .update(turns)
+    .set({
+      question: '',
+      answer: '',
+      messages: [],
+      toolCalls: [],
+      outcome: sql`coalesce(${turns.outcome}, 'failed')`,
+      erasedAt: at,
+    })
     .where(
       and(
         eq(turns.athleteId, athleteId),
-        eq(turns.conversationId, conversationId)
+        eq(turns.conversationId, conversationId),
+        isNull(turns.erasedAt)
       )
     )
     .returning({ askedAt: turns.askedAt })
