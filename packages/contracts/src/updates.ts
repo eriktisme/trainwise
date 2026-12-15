@@ -172,10 +172,7 @@ export const UpdatePage = z.object({
    * or unarchived simply stops arriving; absent from other pages and from
    * an older API, which leave what the phone has.
    */
-  conversations: z
-    .array(ConversationState)
-    .max(MOST_CONVERSATIONS)
-    .optional(),
+  conversations: z.array(ConversationState).max(MOST_CONVERSATIONS).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

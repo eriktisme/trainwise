@@ -801,7 +801,7 @@ It lists, in order:
 
 1. **Waiting for you**: Proposals and new Thresholds not yet answered, and Activities of the last 14 days that matched nothing, each opening its own screen.
 2. **Ask about**: Why today's workout?, on a day with one, How was my week?, Change a workout, and Something hurts, which opens the pain sheet rather than a message, so it works with no signal.
-3. **Earlier**: every Conversation, newest first, named by its first message.
+3. **Earlier**: every Conversation, pinned ones first, the last pinned on top, then the rest newest first, each named by its first message, and an Archived row with how many are archived, which opens them, `trainwise://archived-conversations`.
 
 The composer sits below them, in reach of the thumb, and Send fills only once there is something to send, so a Proposal's Approve stays the one filled button.
 Asking anything starts a new Conversation, `trainwise://conversation/<id>`, above the tabs.
@@ -821,6 +821,12 @@ Asking anything starts a new Conversation, `trainwise://conversation/<id>`, abov
   A request the API asked to slow down, or refused because the session ended, says that instead of a dropped connection.
 - **This month's limit.** After an answer saying the Spend Cap was reached, the composer says the day the Coach answers again, from `pausedUntil`, and never what it costs.
 - **Why today's workout?** With no signal or past the limit, it opens today's Workout, whose Why this workout reads the reasons the plan recorded.
+
+- **Pinning, archiving and deleting.** A swipe right on a Conversation uncovers Pin or Unpin, and a swipe left Archive and Delete, through `SwipeRow` in `src/ui/swipe-row.tsx`, on react-native-gesture-handler's `ReanimatedSwipeable`.
+  A swipe shows nothing until someone knows to try it, so a long press offers the same actions as the system's menu, and VoiceOver and TalkBack as actions, through `ListRow`'s `actions`.
+  Each is a Command, as the [coaching context](../backend/domain/contexts/coaching/README.md#pinning-archiving-and-deleting) describes, saved with `saveChange`, so it shows at once with no signal; `src/coach/conversations.ts` applies it to `conversations`, rebuilt from `confirmed_conversations` as any Command's table is.
+  `conversationsOf` in `src/coach/turn.ts` sorts the lists: an archived Conversation stays under Archived only while no message is newer than when it was archived, so asking it something brings it back.
+  Delete asks first, and erases the messages on the phone at once; an Update's list of deleted Conversations erases them on every other phone.
 
 `maestro/coach.yaml` reads what waits, asks a topic and a follow-up, finds the Conversation under Earlier and opens Something hurts.
 
