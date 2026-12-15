@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk'
-import type { AskCoach, CoachEnding } from '@repo/contracts'
+import type { CoachEnding } from '@repo/contracts'
+import { and, eq } from 'drizzle-orm'
 
-import { timeZoneOf } from '@/domain/contexts/athletes'
+import { coachSettingsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   type GoalEventForecast,
   type ThresholdProposal,
@@ -16,23 +17,30 @@ import { judgementsBetween } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import { CONDITION_DAYS, MISSED_DAYS, READINESS_DAYS } from '@/domain/engine'
+import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
-import { askCoach as ask, startsAnew } from './app/ask-coach'
+import { askCoach as ask, type Asked, startsAnew } from './app/ask-coach'
 import { noticeInsightsToday } from './app/insights'
 import type { CoachPorts, Emit } from './app/ports'
 import {
   changeConversation,
   eraseMessages,
 } from './adapters/conversations-postgres'
-import { dismissInsight, postgresInsights } from './adapters/insights-postgres'
+import {
+  dismissInsight,
+  insightOf,
+  postgresInsights,
+  suggestPrepared,
+} from './adapters/insights-postgres'
 import { type AsAthlete, postgresCoachTurns } from './adapters/postgres'
 import {
   forecastsForInsights,
   type InsightChange,
   insightIdOf,
 } from './domain/insight'
+import { preparedIdsOf, preparesFor, preparePrompt } from './domain/prepare'
 import { conversations, insights, turns } from './adapters/tables'
 import { withClearingFallback } from './adapters/clearing'
 import { coachTools } from './adapters/tools'
@@ -94,7 +102,7 @@ export const askCoach = (
     CoachPorts,
     'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
   >,
-  message: AskCoach,
+  message: Asked,
   emit: Emit,
   // One moment for the whole turn, so its note and every tool count the same today.
   now: Date = new Date()
@@ -194,7 +202,9 @@ export interface UpdateRead {
 
 /**
  * Asks the Training Engine what it notices for the Athlete today and keeps
- * each Insight raised once, as coaching/README.md describes under Insights.
+ * each Insight raised once, as coaching/README.md describes under Insights,
+ * and asks for the Coach to prepare a Proposal for each new one that calls
+ * for a change, unless the Athlete turned that off in Coach Settings.
  * An Update's last page calls it, after Readiness and the easier day. It
  * runs in a savepoint and only logs a failure, so it never fails the Update.
  */
@@ -206,7 +216,7 @@ export const noticeInsights = async (
     return await athlete.tx.transaction(async (tx) => {
       const inner = { ...athlete, tx }
       const zone = (await timeZoneOf(inner)) ?? 'UTC'
-      return noticeInsightsToday({
+      const changes = await noticeInsightsToday({
         insights: postgresInsights(inner),
         today: () => todayOf(inner),
         inputFor: async (today) => {
@@ -245,6 +255,19 @@ export const noticeInsights = async (
         idOf: (kind, subject, raisedOn) =>
           insightIdOf(athlete.athleteId, kind, subject, raisedOn),
       })
+      const prepares = changes.flatMap((change) => preparesFor(change) ?? [])
+      if (
+        prepares.length > 0 &&
+        (await coachSettingsOf(inner)).prepareProposals
+      )
+        for (const { id } of prepares)
+          // Named after the Insight, so it is asked for once.
+          await recordMessage(inner, {
+            type: 'prepare proposal',
+            id: messageIdFor(`prepare-proposal:${id}`),
+            payload: { insightId: id },
+          })
+      return changes
     })
   } catch (error) {
     log({
@@ -254,4 +277,54 @@ export const noticeInsights = async (
     })
     return []
   }
+}
+
+/**
+ * Has the Coach look into one Insight on its own and prepare a Proposal for
+ * it, as coaching/README.md describes under When the Coach acts on its own:
+ * once per Insight, only while it is open, not dismissed and preparing
+ * Proposals is on, and only below the near-cap line of the Spend Cap. The
+ * turn is kept as any other, in a Conversation of its own, and the Insight
+ * points at the Proposal it drafted. Answers what happened, for the log.
+ */
+export const prepareProposal = async (
+  asAthlete: AsAthlete,
+  services: Pick<
+    CoachPorts,
+    'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
+  >,
+  insightId: string,
+  now: Date = new Date()
+): Promise<string> => {
+  const found = await asAthlete(async (athlete) => {
+    const [row] = await athlete.tx
+      .select()
+      .from(insights)
+      .where(
+        and(
+          eq(insights.athleteId, athlete.athleteId),
+          eq(insights.id, insightId)
+        )
+      )
+    if (row === undefined || row.passedOn !== null) return 'no open insight'
+    if (row.dismissedAt !== null) return 'insight dismissed'
+    if (!(await coachSettingsOf(athlete)).prepareProposals)
+      return 'preparing proposals off'
+    return insightOf(row)
+  })
+  if (typeof found === 'string') return found
+  let drafted: string | undefined
+  const outcome = await askCoach(
+    asAthlete,
+    services,
+    { ...preparedIdsOf(insightId), text: preparePrompt(found), insightId },
+    (event) => {
+      if (event.type === 'proposal') drafted ??= event.proposalId
+    },
+    now
+  )
+  if (drafted === undefined) return outcome
+  const proposalId = drafted
+  await asAthlete((athlete) => suggestPrepared(athlete, insightId, proposalId))
+  return `${outcome}, proposal drafted`
 }

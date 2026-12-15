@@ -19,10 +19,13 @@ flowchart LR
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queue[[messages queue]]
   jobs -->|relays measuring| measuring[[measuring queue]]
+  jobs -->|relays the Coach's| coaching[[coaching queue]]
   queue -->|each message once| jobs
   measuring -->|each message once| jobs
+  coaching -->|one at a time| jobs
   queue -.->|after 3 retries| dead[[dead-letters queue]]
   measuring -.-> dead
+  coaching -.-> dead
   dead --> jobs
   jobs --> nightly[[NightlyRun Workflow]]
   jobs --> import[[HistoryImport Workflow]]
@@ -36,6 +39,7 @@ flowchart LR
   jobs -->|Thresholds| icu
   jobs -->|planned Workouts| icu
   api -->|the Coach| gateway[AI Gateway]
+  jobs -->|the Coach, unasked| gateway
   gateway --> claude[Claude]
 ```
 
@@ -168,7 +172,7 @@ How it answers, its tools and its Spend Cap are in [`coaching`](domain/contexts/
 
 It reaches Claude through Cloudflare AI Gateway, as a thin pass-through with logging off, so no prompt or answer is kept outside TrainWise's database.
 The gateway holds the Anthropic key itself, as a Provider Key in Secrets Store, which Cloudflare calls Bring Your Own Key, so no Worker ever holds it.
-The API Worker gets two values:
+The API Worker gets two values, and the jobs Worker the same two, since it runs the Coach when it [prepares a Proposal on its own](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own):
 
 ```bash
 CLAUDE_URL=https://gateway.ai.cloudflare.com/v1/<account>/trainwise-coach/anthropic   # made by the deploy
@@ -344,7 +348,7 @@ An adapter that cannot read a Provider's answer throws `UnknownShape`, whose cod
 Some work must happen because something changed, without holding up the request that changed it, and must happen even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, beside the API, from messages the API leaves in Postgres.
-It handles seventeen kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, `deliver workouts`, which sends the approved Workouts of the next seven days to the Athlete's Intervals.icu calendar, and their next strength sessions to Hevy, as [Sending Workouts to the watch](domain/contexts/providers/README.md#sending-workouts-to-the-watch) describes, `sync hevy workouts`, which reads the workouts the Athlete finished in Hevy, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, `match activities`, which matches the Athlete's Activities to their Workouts, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, `measure activities`, which works out what a list of Activities never carries, as [Measuring Activities](domain/contexts/providers/README.md#measuring-activities) describes, `sync wellness`, which brings in the Athlete's sleep, resting heart rate and heart-rate variability, as [Wellness](domain/contexts/providers/README.md#wellness) describes, `workout missed` and `workout no longer missed`, which answer the Missed Workouts of that Workout's Week with a Proposal, `answer missed workouts`, which answers every Week with open Missed Workouts again after any approval, as [`planning`](domain/contexts/planning/README.md#missed-workouts) describes, `update forecasts`, which works out the Athlete's Forecasts again, as [`planning`](domain/contexts/planning/README.md#forecasts) describes, `erase account`, which erases the account of a User deleted at Clerk, as [erasing an account](domain/erasure/README.md#a-user-deleted-at-clerk) describes, and `noop`, which does nothing and exists for the tests.
+It handles eighteen kinds of message: `intervals connected`, which starts the [Import](domain/contexts/providers/README.md#importing-history) of an Athlete's history, `sync thresholds`, which copies an Athlete's Thresholds and Zones from Intervals.icu, as [`providers`](domain/contexts/providers/README.md#thresholds-and-zones) describes, `sync activity` and `catch up activities`, which bring Activities in as [Syncing Activities](domain/contexts/providers/README.md#syncing-activities) describes, `check intervals access`, which reads the Athlete's account once and marks the Connection [lost](domain/contexts/providers/README.md#a-lost-connection) only if Intervals.icu refuses, `season plan inputs changed`, which drafts the Athlete's Season Plan again, as [`planning`](domain/contexts/planning/README.md#drafts-after-a-change) describes, `deliver workouts`, which sends the approved Workouts of the next seven days to the Athlete's Intervals.icu calendar, and their next strength sessions to Hevy, as [Sending Workouts to the watch](domain/contexts/providers/README.md#sending-workouts-to-the-watch) describes, `sync hevy workouts`, which reads the workouts the Athlete finished in Hevy, as [Sending strength sessions to Hevy](domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, `match activities`, which matches the Athlete's Activities to their Workouts, as [`training`](domain/contexts/training/README.md#matching-activities-to-workouts) describes, `measure activities`, which works out what a list of Activities never carries, as [Measuring Activities](domain/contexts/providers/README.md#measuring-activities) describes, `sync wellness`, which brings in the Athlete's sleep, resting heart rate and heart-rate variability, as [Wellness](domain/contexts/providers/README.md#wellness) describes, `workout missed` and `workout no longer missed`, which answer the Missed Workouts of that Workout's Week with a Proposal, `answer missed workouts`, which answers every Week with open Missed Workouts again after any approval, as [`planning`](domain/contexts/planning/README.md#missed-workouts) describes, `update forecasts`, which works out the Athlete's Forecasts again, as [`planning`](domain/contexts/planning/README.md#forecasts) describes, `erase account`, which erases the account of a User deleted at Clerk, as [erasing an account](domain/erasure/README.md#a-user-deleted-at-clerk) describes, `prepare proposal`, which has the Coach prepare a Proposal for an Insight on its own, as [`coaching`](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes, and `noop`, which does nothing and exists for the tests.
 
 ### The outbox
 
@@ -356,6 +360,7 @@ It carries the Athlete's ID, a type and a payload of IDs and plain values, never
 
 The jobs Worker sends every message not yet relayed to the `messages` queue, oldest first, 100 at a time, and marks them relayed in the transaction that locked them with `FOR UPDATE SKIP LOCKED`.
 A `measure activities` message, and a `sync wellness` message of the Import's history, which takes the [background lane](domain/contexts/providers/README.md#the-request-budget), goes to a queue of its own, `measuring`, since a queue hands its messages to one consumer a batch at a time, and a message an Athlete waits on, such as a new run, would otherwise wait behind seconds of measuring.
+A `prepare proposal` message goes to a queue of its own too, `coaching`, one at a time, since the Coach's turn may take minutes, longer than a batch of others may wait behind it.
 A `season plan inputs changed` message is sent with a delay, so a burst of changes settles before it drafts.
 A crash after sending and before the commit sends those messages again on the next run, which the next step makes harmless.
 

@@ -68,6 +68,8 @@ export const turns = coachingSchema
       settledSeq: bigint('settled_seq', { mode: 'number' }),
       // When the Athlete deleted its Conversation: its words are gone, and only what it cost stays, which the Spend Cap still counts.
       erasedAt: timestamp('erased_at', { withTimezone: true }),
+      // The Insight TrainWise asked the Coach to prepare a Proposal for, unasked; null for the Athlete's own message.
+      insightId: uuid('insight_id'),
     },
     (table) => [
       index('turns_athlete_conversation').on(

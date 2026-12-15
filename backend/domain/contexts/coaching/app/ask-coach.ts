@@ -25,6 +25,7 @@ import {
   isCoachModel,
   monthStartOf,
   mostOf,
+  NEAR_CAP,
   resumesOn,
   SPEND_CAP,
   UnpricedModel,
@@ -77,20 +78,26 @@ export const startsAnew = (kept: Turn | null, now: Date): boolean =>
 
 const staleBefore = (now: Date) => new Date(now.getTime() - STALE_MS)
 
+/** A message to the Coach: the Athlete's, or TrainWise's asking it to prepare a Proposal for an Insight. */
+export type Asked = AskCoach & { readonly insightId?: string }
+
 /**
  * Answers one message from the Athlete, sending the answer through `emit`
  * once written, with each tool as the Coach uses it. The answer is what the
  * Coach writes after its last tool call. The Spend Cap is checked before
  * every call to the model, and past it the Coach says so instead of calling
- * it. The message and the answer, with every tool call, are kept; a message
+ * it; a turn TrainWise asked for stops where the cap is near instead. The
+ * message and the answer, with every tool call, are kept; a message
  * already answered is sent back as it was kept, so sending it again never
  * asks the model twice.
  */
 export const askCoach = async (
   ports: CoachPorts,
-  ask: AskCoach,
+  ask: Asked,
   emit: Emit
 ): Promise<CoachEnding> => {
+  // Unasked, the Coach leaves the rest of the month's spend for the Athlete's own questions.
+  const cap = ask.insightId === undefined ? SPEND_CAP : NEAR_CAP
   emit({ type: 'working' })
   const now = ports.now()
   const kept = await ports.turns.find(ask.id)
@@ -112,6 +119,7 @@ export const askCoach = async (
         ...run,
         conversationId: ask.conversationId,
         question: ask.text,
+        ...(ask.insightId === undefined ? {} : { insightId: ask.insightId }),
       },
       staleBefore(now)
     ))
@@ -175,7 +183,7 @@ export const askCoach = async (
     return next(request)
   }
   const work = async () => {
-    if (spent >= SPEND_CAP) outcome = 'over cap'
+    if (spent >= cap) outcome = 'over cap'
     else {
       const history = await ports.turns.history(ask.conversationId)
       const asked: BetaMessageParam[] = [
@@ -285,7 +293,7 @@ export const askCoach = async (
           outcome = 'failed'
           break
         }
-        if (unanswered && spent >= SPEND_CAP) {
+        if (unanswered && spent >= cap) {
           outcome = 'over cap'
           break
         }

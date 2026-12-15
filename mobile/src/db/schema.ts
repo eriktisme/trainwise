@@ -611,6 +611,8 @@ export const coachTurns = sqliteTable(
       .default({}),
     /** For `over cap`, the day the Coach answers again, YYYY-MM-DD; only the stream says it. */
     resumesOn: text('resumes_on'),
+    /** The Insight the Coach looked into on its own, unasked, when TrainWise rather than the Athlete asked; null for their own message. */
+    insightId: text('insight_id'),
   },
   (table) => [
     index('coach_turns_conversation').on(table.conversationId, table.askedAt),

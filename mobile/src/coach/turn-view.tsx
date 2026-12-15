@@ -38,6 +38,23 @@ function Question({ text }: { readonly text: string }) {
   )
 }
 
+/** In place of a question for a turn the Coach took on its own, since the Athlete asked nothing. */
+export function Unasked() {
+  return (
+    <View testID="coach-unasked" className="flex-row items-start gap-1.5">
+      <Icon
+        name="coach"
+        size={16}
+        line="caption"
+        colorClassName="accent-muted"
+      />
+      <Text variant="caption" className="flex-1">
+        The Coach looked into what TrainWise noticed, without being asked.
+      </Text>
+    </View>
+  )
+}
+
 /** The answer in short paragraphs, as the Coach writes it. */
 function Answer({ text }: { readonly text: string }) {
   const paragraphs = text.split(/\n\s*\n/).filter((each) => each.trim() !== '')
@@ -224,7 +241,11 @@ export function TurnView({
   const brief = toolsInBrief(turn.tools)
   return (
     <Animated.View style={fadeIn(still)} className="gap-3">
-      <Question text={turn.question} />
+      {turn.insightId === null ? (
+        <Question text={turn.question} />
+      ) : (
+        <Unasked />
+      )}
       {answering ? <Working tools={turn.tools} /> : null}
       {!answering && brief !== undefined ? (
         <View className="flex-row items-start gap-1.5">

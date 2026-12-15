@@ -41,6 +41,7 @@ export const MESSAGE_TYPES = [
   'answer missed workouts',
   'update forecasts',
   'erase account',
+  'prepare proposal',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]

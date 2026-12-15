@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b75c43df-7ad8-48f6-8b31-63519c2ca2de",
+  "prevIds": [
+    "6275bc7b-e878-4209-9842-e72f3a2c9073"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "coaching",
+        "turns",
+        "insight_id"
+      ],
+      "writes": [
+        "s|col|coaching.turns.insight_id",
+        "n|col|coaching.turns.insight_id",
+        "e|col|coaching.turns.insight_id"
+      ],
+      "reads": [
+        "n|tbl|coaching.turns",
+        "n|sch|coaching"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "turns",
+        "name": "insight_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

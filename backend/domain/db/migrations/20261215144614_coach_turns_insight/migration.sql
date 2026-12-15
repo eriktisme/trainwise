@@ -1,0 +1,1 @@
+ALTER TABLE "coaching"."turns" ADD COLUMN "insight_id" uuid;

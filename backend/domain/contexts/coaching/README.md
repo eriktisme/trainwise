@@ -3,7 +3,7 @@
 The Coach: the AI an Athlete talks to about their own training.
 It explains their plan from the reasons the Training Engine recorded, reads what they did, and drafts a Proposal when they ask for a change, so they understand their plan and stay in control of it.
 It never changes the plan itself, as [`PRODUCT.md`](../../../../PRODUCT.md) asks: the Training Engine decides, and the Athlete approves.
-It also keeps what TrainWise noticed that the Athlete should know before they ask, each an Insight, as [Insights](#insights) describes.
+It also keeps what TrainWise noticed that the Athlete should know before they ask, each an Insight, as [Insights](#insights) describes, and for one that calls for a change it prepares a Proposal on its own, as [When the Coach acts on its own](#when-the-coach-acts-on-its-own) describes.
 
 ## A message and its answer
 
@@ -128,6 +128,7 @@ When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to S
 
 Past Conversations open on the phone with no signal, and on a second or reinstalled phone too, so each Update carries the Athlete's turns, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
 `coachTurnsSettledAfter`, in `queries/turns.ts`, answers up to 50 settled turns after a place, each with its question, answer, outcome, the tools it called in order, and the Proposals they drafted, read out of each tool's answer by `turnForPhone` in `domain/turn.ts`.
+A turn the Coach [took on its own](#when-the-coach-acts-on-its-own) comes only once it answered, with its Insight's ID and TrainWise's words as its question.
 Never the messages the model reads, its thinking or what a tool returned, which stay on the server.
 
 A turn is numbered from 1 per Athlete as it settles, in `settled_seq`, and the Update's cursor carries the last number the phone was given.
@@ -175,8 +176,8 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
   One noticed again within 7 days of passing is the same thing coming back, such as a run of low mornings broken by one ready morning, so it is reopened under its own ID rather than raised again.
   A partial unique index on the open ones, `insights_open`, keeps one open per kind and subject, and two Updates raising one at once insert the same ID, so the second changes nothing.
 - **What it suggests.** Where an Insight suggests a change, it points at it, by its kind and ID: a moved Threshold at its Threshold Proposal, a weekday's Missed Workouts at the waiting Proposal answering one missed on it, and low mornings at the easier day offered.
-  A newer suggestion replaces the one kept; none leaves it while it still waits, so a Proposal the Coach prepares for one later (#233) is not undone, and one answered or withdrawn is dropped, so an Insight never points at a change that no longer waits.
-  Fatigue and a drifting Forecast suggest nothing yet: a Scenario (#227) will join as a `suggests_kind` of its own, so a stored link never changes shape.
+  A newer suggestion replaces the one kept; none leaves it while it still waits, so a Proposal the Coach [prepared for one](#when-the-coach-acts-on-its-own) is not undone, and one answered or withdrawn is dropped, so an Insight never points at a change that no longer waits.
+  Fatigue and a drifting Forecast point at nothing until the Coach prepares a Proposal for them; a Scenario would join as a `suggests_kind` of its own, so a stored link never changes shape.
 - **What is kept.** `coaching.insights` keeps each one's kind, subject, reason code and numbers as first noticed, what it suggests, the day it was raised and the day it passed; one passed stays, so a return within 7 days is known.
   A request may raise one, pass it, reopen it, change what it suggests and dismiss it, never what was noticed or whose it is, and never delete one; erasing the account deletes them all, through `coachingEraser`.
   The grants and policies are in the `insights_access` migration.
@@ -184,6 +185,28 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
   A dismissed one stays open, so noticing it again never raises it twice, and it keeps `dismissed_at` when it reopens under its own ID within 7 days, so it stays dismissed; one noticed again after that is a new Insight and shows.
 - **On the phone.** `insightsOf` answers the open ones the Athlete has not dismissed, oldest first, which the API sends as `insights` on an Update's last page, each checked against the contract first, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes, so every phone drops a dismissed one at its next Update.
   How the app shows them, words them and notifies of them is in [`mobile/README.md`](../../../../mobile/README.md#insights).
+
+## When the Coach acts on its own
+
+When TrainWise notices something that calls for a change, the Coach works the change out itself and leaves a Proposal with its explanation waiting, so the Athlete only reads it and accepts or declines it, as section 5.3 of [`PRODUCT.md`](../../../../PRODUCT.md) lets it: it may explore and prepare, and only the Athlete's accepting changes the plan.
+
+- **When.** An Update's last page raises a new [Insight](#insights) that calls for a change and points at nothing yet: a weekday missed again and again, Fatigue rising or a Forecast drifting, by `preparesFor` in `domain/prepare.ts`.
+  A moved Threshold has its Threshold Proposal, which TrainWise only mirrors, and low mornings their easier day, so the Coach is never asked for those, nor for an Insight reopened, which is the same one.
+  `noticeInsights` then records a `prepare proposal` message, with the Insight's ID, in the Update's transaction, named after the Insight so it is recorded once.
+- **Coach Settings.** With preparing Proposals off, as [`athletes`](../athletes/README.md#coach-settings) keeps it, no message is recorded, and the job checks again before it starts, so turning it off in the meantime prepares nothing; nor does an Insight that passed or that the Athlete dismissed.
+- **Where.** The jobs Worker handles it, on a queue of its own, `coaching`, one message at a time, since a turn may take minutes and must not hold up a sync behind it.
+  It acts for the Athlete through `asRealAthlete`, as every job does, so never for a Synthetic Athlete, whose made-up season would otherwise spend on the model; each read and write takes a short transaction of its own, as in the API.
+- **The turn.** `prepareProposal` in `index.ts` sends the Coach a message from TrainWise, `preparePrompt`, saying what was noticed, with the Insight's kind and reason, and asking it to explore what the Training Engine offers, through `workout_options` or `explore_scenario`, and to draft at most one Proposal, or none when no alternative answers it within the rules, then to explain to the Athlete what it noticed, what it looked at and what the Proposal changes, and that nothing changes until they accept it.
+  The Coach's instructions, tools and model are the ones every turn uses, through the same `askCoach`, so the turn holds and counts the Spend Cap, keeps its messages and tool calls, and has its effort raised once it drafts, as any turn.
+  The Proposal waits for the Athlete as any other; the turn never changes the plan, sends a Workout or changes a Goal Event.
+- **Once per Insight.** The turn and its Conversation take IDs made from the Insight's, `preparedIdsOf`, so a message delivered again finds the turn kept and never asks the model again, and the message is recorded handled after it.
+  A turn that failed, or ended over the cap, is not tried again.
+- **The Spend Cap.** A turn TrainWise asked for stops at 80% of it, `NEAR_CAP` in `domain/spend.ts`, checked before each call as the cap is, so what is left of the month stays for the Athlete's own questions; past it, the turn ends `over cap` without calling the model.
+- **The Insight points at it.** Once the turn drafted a Proposal, the Insight suggests it, if it still suggests nothing, so the phone shows the Insight on that Proposal's card.
+- **On the phone.** The turn is kept in `coaching.turns` with the Insight's ID in `insight_id`, and only once it answered does an Update send it, with `insightId` and, as its question, "What TrainWise noticed, and a change for it", never the message the model read, which stays on the server as its thinking does.
+  So the Athlete sees what the Coach looked at and why, and can ask it more in the same Conversation.
+- **Against the fake Claude.** The fake follows a script of its own for a message that starts as `preparePrompt` does: it reads next Week, the Workout Options of its first Workout still planned, drafts the first that breaks no rule and explains it, so `tests/scenarios/prepared-proposals.integration.spec.ts` drives the whole way from an Update to a waiting Proposal, spending nothing.
+  [Scoring the Coach](#scoring-the-coach) has no situation for it yet, since one would change the fingerprint the accepted scores are for.
 
 ## Scoring the Coach
 
