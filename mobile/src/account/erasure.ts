@@ -1,13 +1,13 @@
 import type { ApiResult } from '@/api/client'
 
 /**
- * Where deleting the account has got: `start` names what goes, `confirm` asks
- * the second time, and `failed` says why nothing finished, with Try again.
+ * Where deleting the account has got: `start` names what goes, and `failed`
+ * says why nothing finished, with Try again. The screen asks the second time
+ * itself, as iOS asks before deleting anything else in the app.
  * The last step signs out, so a person never stays on a screen past it.
  */
 export type Erasing =
   | { readonly step: 'start' }
-  | { readonly step: 'confirm' }
   | { readonly step: 'erased' }
   | { readonly step: 'failed'; readonly reason: 'offline' | 'synthetic' }
   | {
@@ -17,7 +17,7 @@ export type Erasing =
       readonly retryAfterSeconds?: number
     }
 
-export type ErasingIntent = 'ask' | 'cancel' | 'erase'
+export type ErasingIntent = 'cancel' | 'erase'
 
 export const START: Erasing = { step: 'start' }
 
@@ -47,7 +47,6 @@ export const nextErasing = async (
   ports: ErasingPorts,
   intent: ErasingIntent
 ): Promise<Erasing> => {
-  if (intent === 'ask') return { step: 'confirm' }
   if (intent === 'cancel') {
     ports.keep()
     return START

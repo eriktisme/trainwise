@@ -3,7 +3,7 @@ import { ErasedAccount } from '@repo/contracts'
 import { getNetworkStateAsync } from 'expo-network'
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
-import { View } from 'react-native'
+import { Alert, View } from 'react-native'
 
 import {
   type Erasing,
@@ -73,8 +73,9 @@ const unavailable = (retryAfterSeconds = 60) => {
 }
 
 /**
- * Deletes the Athlete's account, after asking twice and naming what goes:
- * TrainWise erases it, then the app signs out and deletes its own copy.
+ * Deletes the Athlete's account, after naming what goes and asking as iOS
+ * asks before deleting a Conversation: TrainWise erases it, then the app signs
+ * out and deletes its own copy.
  */
 export default function DeleteAccountScreen() {
   const { userId, signOut } = useAuth()
@@ -124,8 +125,17 @@ export default function DeleteAccountScreen() {
     START
   )
   const send = (intent: ErasingIntent) => startTransition(() => act(intent))
+  const confirm = () =>
+    Alert.alert(
+      'Delete your account?',
+      'Everything above is erased from TrainWise for good, and you cannot sign in to this account again.',
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => send('cancel') },
+        { text: 'Delete', style: 'destructive', onPress: () => send('erase') },
+      ]
+    )
   const asking =
-    erasing.step === 'confirm' ||
+    erasing.step === 'start' ||
     (erasing.step === 'failed' && erasing.reason !== 'synthetic')
 
   return (
@@ -161,34 +171,13 @@ export default function DeleteAccountScreen() {
             <LoadingState label="Deleting your account" />
           </View>
         ) : asking ? (
-          <View className="gap-3">
-            <View accessible className="gap-1">
-              <Text variant="heading">Delete everything for good?</Text>
-              <Text variant="caption">
-                This cannot be undone. Your account and everything above go now.
-              </Text>
-            </View>
-            <Button
-              testID="confirm-delete-account"
-              label={
-                erasing.step === 'failed' ? 'Try again' : 'Delete everything'
-              }
-              variant="destructive"
-              onPress={() => send('erase')}
-            />
-            <Button
-              testID="keep-account"
-              label="Keep my account"
-              variant="outline"
-              onPress={() => send('cancel')}
-            />
-          </View>
-        ) : erasing.step === 'start' ? (
           <Button
             testID="start-delete-account"
-            label="Delete my account"
-            variant="outline"
-            onPress={() => send('ask')}
+            label={
+              erasing.step === 'failed' ? 'Try again' : 'Delete my account'
+            }
+            variant="destructive"
+            onPress={confirm}
           />
         ) : (
           <Button

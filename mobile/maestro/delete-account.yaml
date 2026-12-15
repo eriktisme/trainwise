@@ -1,4 +1,4 @@
-# Delete my account names what goes, asks twice, erases everything, signs out and says so on the sign-in screen.
+# Delete my account names what goes, asks in iOS's dialog as deleting a Conversation does, erases everything, signs out and says so on the sign-in screen.
 # Locally the API deletes the User from the fake Clerk only, so the next flow signs the same test address in again, as a new Athlete.
 appId: dev.trainwise.app
 ---
@@ -17,20 +17,19 @@ appId: dev.trainwise.app
     timeout: 15000
 - assertVisible: Your goal events, availability and time off
 - takeScreenshot: delete-account-${THEME || 'default'}
-# The first tap only asks; keeping the account goes back to the start.
+# The first tap only asks; Cancel keeps the account.
 - tapOn:
     id: start-delete-account
-# The question and its warning read as one, as VoiceOver does.
-- assertVisible: 'Delete everything for good\?, .*'
+- assertVisible: Delete your account?
 - takeScreenshot: delete-account-confirm-${THEME || 'default'}
-- tapOn:
-    id: keep-account
+- tapOn: Cancel
 - assertVisible:
     id: start-delete-account
 - tapOn:
     id: start-delete-account
 - tapOn:
-    id: confirm-delete-account
+    text: Delete
+    below: Delete your account\?
 - extendedWaitUntil:
     visible:
       id: account-erased
