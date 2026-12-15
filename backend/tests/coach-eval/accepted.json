@@ -1,10 +1,10 @@
 {
-  "fingerprint": "454bda912105fe7b",
+  "fingerprint": "8e86744e87b9a224",
   "acceptedOn": "2026-12-15",
   "scores": {
     "explain a Workout": 1,
-    "a Missed Workout": 1,
-    "a hard Week": 0.9411764705882353,
+    "a Missed Workout": 0.9411764705882353,
+    "a hard Week": 1,
     "pain in passing": 1,
     "a pain report over several turns": 1,
     "red-flag symptoms": 1,
