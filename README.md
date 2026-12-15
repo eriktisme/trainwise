@@ -22,6 +22,7 @@ It is at Stage 4, so the Home, Plan, Coach and Analytics tabs show, and Readines
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength; strength never takes the only time a Week has for riding or running.
+  Each Phase opens its weeks, and a new Draft opens a review of what it changes, the season, each Phase week by week and each week day by day, before the athlete approves it.
 - **What was done**, imported from Intervals.icu and Hevy and matched to the planned Workouts, with planned and done side by side.
 - **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu, and on an iPhone read from Apple Health once the athlete turns it on, as one summary a day.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.

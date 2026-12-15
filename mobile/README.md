@@ -487,6 +487,9 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
 - **Season** lists each Phase with its dates, what it is for, its run and ride share of the Training Load, in words as well as a bar, and its lightest and heaviest week, with "You are here" on today's.
   Time off and Goal Events sit among the Phases on the days they fall, and Milestones list the days ahead when the long run and the long ride first reach their longest, and when each taper starts.
   `seasonEntries` and `milestones` in `src/plan/season.ts` work them out.
+  Each Phase shows a small bar for each of its weeks and opens `trainwise://phase/<index>`, its own screen, from option A on the design canvas: what it is for, its hours each week as run and ride bars, how far the long run and long ride grow, and each week with what it holds.
+  A week that is over says what the Athlete trained in it, this week how many of its Workouts are done, and a week ahead its long sessions, or that it is easier or holds a Goal Event, from `phaseDetail` in `src/plan/phase-detail.ts`.
+  A week opens in the Week view, which the Plan tab opens on when given a `week`.
 - **Week** opens on the week today is in, steps a week at a time with Back to this week, and shows the week's planned time and Training Load, each Sport's share of the load, and every day's Workouts, named in words with their Sport, sets and Zone, from `src/plan/week.ts`.
   A strength Workout lists its Exercises under it, one a line, such as "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min", from `exerciseLines` in `src/plan/workout.ts`; one drafted before Exercises were structured shows only its time.
   A narrow line wraps between its parts, each keeping the dot after it, so no line starts with a dot or holds one alone, and the Sport's dot stays beside the Workout's title however tall its lines grow.
@@ -504,10 +507,13 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   A Missed Workout TrainWise answered without a Proposal says why under it, such as not made up because no easy session of its Sport is left in the week to swap it into, from the `skipped` reason the Update carries with it and `missedLines` in `src/plan/workout-reasons.ts`; Home's card and the Workout's own screen say the same.
   An Activity that matched nothing shows on its day with What was it?, and opens the Activity to answer.
   For the current plan, On your watch leads to the watch screen, below.
-- **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, Look at the draft, which shows it in place of the current one, and Approve.
+- **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, See what changes, and Approve.
+  See what changes opens `trainwise://draft`, the Draft's review: how many phases move, days change and hours a typical week ahead takes, the season now and in the Draft as two lanes over the same months, each Phase it moves, adds or drops with what it was, and what it gives up.
+  A Phase opens `trainwise://draft/phase/<index>`, its weeks against what the current plan has on the same days, even in another Phase, with the current plan's hours as an outline behind each bar, and a week opens `trainwise://draft/week/<monday>`, each day as the Draft has it and what it was.
+  `draftReview`, `comparePhase` and `compareWeek` in `src/plan/draft-compare.ts` work them out, and every screen of the review keeps Approve the draft below its content.
   Approving saves `approveSeasonPlan`, whose apply in `src/plan/rows.ts` follows the planning context's rule, so only the newest Draft made from the current plan becomes current, at once and with no signal, with the plan-approved haptic; if TrainWise refuses it, the rebuild puts the plan back and `ChangesNotice` says why.
   Like TrainWise, it keeps today and every begun day as the current plan has them, each step with the bands it was planned with, and a later day within a week whose Workout an Activity already carried out, from `approving` in `src/plan/kept-days.ts`, so in the usual case nothing on Home or the Week moves when the Update brings the Version TrainWise approved.
-  The Draft card's changes and Look at the draft show the Draft the same way, so they list only what approving changes.
+  The Draft card's changes and its review show the Draft the same way, so they list only what approving changes.
   Something can still move in four cases.
   Today is read when the approval is applied, and nothing applies it again at midnight, so an approval still unsent past midnight keeps the day before until the next Update.
   TrainWise reads today in the time zone the phone last sent, so a phone that has since crossed time zones may keep a different day.
@@ -520,7 +526,8 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
 With no plan, the tab offers Draft my plan, which saves `draftSeasonPlan` and runs an Update to bring the Draft back, or, with no Availability yet, the way to set it.
 The button ignores a second tap until that Update is done, so a Draft is never asked for twice.
 While a Draft asked for has not arrived, `isDrafting` says so and the tab shows Drafting your season plan.
-`maestro/plan.yaml` walks it: drafting a first plan, approving it, the season, and stepping through the weeks.
+`maestro/plan.yaml` walks it: drafting a first plan, approving it, the season, a Phase and one of its weeks, and stepping through the weeks.
+`maestro/plan-draft-review.yaml` adds time off to an approved plan, which makes a new Draft, and reviews it down to a week's days before approving it.
 
 ### Proposals
 

@@ -1,10 +1,6 @@
 import type { PlannedPhase, PlannedWorkout } from '@repo/contracts'
 
-import {
-  formatDay,
-  formatDays,
-  formatHours,
-} from '@/format/format'
+import { formatDay, formatDays, formatHours } from '@/format/format'
 
 import {
   averageHours,
@@ -162,7 +158,10 @@ export const draftReview = (
     all[0]?.endsOn ?? today
   )
   const span = daysBetween(first, last) + 1
-  const lane = (phases: readonly { name: string; phase: PlannedPhase }[], side: string) =>
+  const lane = (
+    phases: readonly { name: string; phase: PlannedPhase }[],
+    side: string
+  ) =>
     phases.map(({ name, phase }, index) => ({
       key: `${side}-${index}`,
       name,
@@ -233,20 +232,25 @@ export const comparePhase = (
   const was = pairPhases(named(current.phases), after).get(each)
   const old = new Map(
     named(current.phases).flatMap(({ name, phase }) =>
-      phase.weeks.map((week, at) => [week.startsOn, { week, name, at }] as const)
+      phase.weeks.map(
+        (week, at) => [week.startsOn, { week, name, at }] as const
+      )
     )
   )
   const weeks = each.phase.weeks.map((week, at): ComparedWeek => {
     const before = old.get(week.startsOn)
     const days = new Set(
-      [...week.workouts, ...(before?.week.workouts ?? [])].map(({ date }) => date)
+      [...week.workouts, ...(before?.week.workouts ?? [])].map(
+        ({ date }) => date
+      )
     )
     const changedCount = [...days].filter(
       (day) =>
         keysOf(week.workouts.filter(({ date }) => date === day)) !==
         keysOf(before?.week.workouts.filter(({ date }) => date === day) ?? [])
     ).length
-    const sameTime = before !== undefined && before.week.minutes === week.minutes
+    const sameTime =
+      before !== undefined && before.week.minutes === week.minutes
     const note =
       before === undefined
         ? 'New week'
@@ -260,9 +264,14 @@ export const comparePhase = (
     return {
       startsOn: week.startsOn,
       name: `Week ${at + 1}`,
-      dates: formatDays(dateOf(week.startsOn), dateOf(addDays(week.startsOn, 6)), now),
+      dates: formatDays(
+        dateOf(week.startsOn),
+        dateOf(addDays(week.startsOn, 6)),
+        now
+      ),
       hours: weekHours(week),
-      was: before === undefined || sameTime ? '' : `was ${weekHours(before.week)}`,
+      was:
+        before === undefined || sameTime ? '' : `was ${weekHours(before.week)}`,
       minutes: minutesOf(week),
       wasMinutes: before === undefined ? undefined : minutesOf(before.week),
       changed: note !== 'Same',
@@ -315,7 +324,9 @@ export const compareWeek = (
       .filter(({ date }) => date === day)
       .map((workout, at): DaySide => {
         const event =
-          workout.goalEventId === null ? undefined : events.get(workout.goalEventId)
+          workout.goalEventId === null
+            ? undefined
+            : events.get(workout.goalEventId)
         return {
           key: `${day}-${at}`,
           sport: workout.sport,
@@ -353,7 +364,11 @@ export const weekTitle = (
     )
   )
   return {
-    dates: formatDays(dateOf(monday), dateOf(addDays(monday, 6)), dateOf(today)),
+    dates: formatDays(
+      dateOf(monday),
+      dateOf(addDays(monday, 6)),
+      dateOf(today)
+    ),
     place: found[0] ?? 'Outside the draft',
   }
 }

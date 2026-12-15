@@ -67,9 +67,19 @@ export default function DraftWeekScreen() {
                 day.now.map((side) => <Side key={side.key} side={side} />)
               )}
               {day.changed ? (
-                <Was
-                  text={`was ${day.was.length === 0 ? 'rest' : day.was.map(({ title, detail }) => keepTogether(`${title}, ${detail}`)).join('; ')}`}
-                />
+                <View className="gap-0.5">
+                  <Text variant="caption">Was</Text>
+                  {day.was.length === 0 ? (
+                    <Was text="Rest" />
+                  ) : (
+                    day.was.map((side) => (
+                      <Was
+                        key={side.key}
+                        text={keepTogether(`${side.title}, ${side.detail}`)}
+                      />
+                    ))
+                  )}
+                </View>
               ) : null}
             </View>
           </View>

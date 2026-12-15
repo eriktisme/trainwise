@@ -1,0 +1,126 @@
+# An Athlete with an approved plan adds time off, which makes a new Draft, and reviews what it changes: the season now and in the draft, a phase week by week, and a week day by day, then approves it.
+# The local API drafts a couple of seconds after a change, so the Draft arrives with the Update after that.
+appId: dev.trainwise.app
+---
+- runFlow: plan.yaml
+# Home can be left scrolled below its header.
+- scrollUntilVisible:
+    element:
+      id: account
+    direction: UP
+- tapOn:
+    id: account
+- tapOn:
+    id: open-time-off
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+# A run that stopped halfway may have left time off behind; remove it first, so the Draft comes from this run's change.
+- repeat:
+    while:
+      visible: .*Injury · .*
+    commands:
+      - tapOn: .*Injury · .*
+      - runFlow: subflows/remove-time-off.yaml
+- tapOn: Add time off
+- extendedWaitUntil:
+    visible:
+      id: save-time-off
+    timeout: 15000
+- tapOn:
+    id: type-injury
+- tapOn:
+    id: until-cleared
+- scrollUntilVisible:
+    element:
+      id: limit-no-running
+- tapOn:
+    id: limit-no-running
+- scrollUntilVisible:
+    element:
+      id: save-time-off
+- tapOn:
+    id: save-time-off
+- extendedWaitUntil:
+    visible: .*Injury · No running.*until you're cleared.*
+    timeout: 15000
+- tapOn: Back to Home
+- tapOn:
+    id: tab-plan
+# Pulled down until the Draft the change made arrives.
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: plan-draft
+    commands:
+      - swipe:
+          direction: DOWN
+      - waitForAnimationToEnd:
+          timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: see-draft-changes
+    centerElement: true
+- tapOn:
+    id: see-draft-changes
+- extendedWaitUntil:
+    visible:
+      id: draft-review
+    timeout: 5000
+- takeScreenshot: draft-review-${THEME || 'default'}
+# A phase of the draft opens its weeks against the plan.
+- scrollUntilVisible:
+    element:
+      id: draft-phase-row
+    centerElement: true
+- tapOn:
+    id: draft-phase-row
+- extendedWaitUntil:
+    visible:
+      id: draft-phase
+    timeout: 5000
+- takeScreenshot: draft-phase-${THEME || 'default'}
+# A week opens its days, before and after.
+- scrollUntilVisible:
+    element:
+      id: draft-week-changed|draft-week-same
+    centerElement: true
+- tapOn:
+    id: draft-week-changed|draft-week-same
+- extendedWaitUntil:
+    visible:
+      id: draft-week
+    timeout: 5000
+- takeScreenshot: draft-week-${THEME || 'default'}
+# Approving from the review goes back to the Plan tab, which shows the plan approved.
+- tapOn:
+    id: approve-draft-review
+- extendedWaitUntil:
+    visible:
+      id: plan-status
+      text: 'Approved.*'
+    timeout: 30000
+- assertNotVisible:
+    id: plan-draft
+# Leaves no time off behind for the flows after it.
+- tapOn:
+    id: tab-home
+# Home can be left scrolled below its header.
+- scrollUntilVisible:
+    element:
+      id: account
+    direction: UP
+- tapOn:
+    id: account
+- tapOn:
+    id: open-time-off
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+- repeat:
+    while:
+      visible: .*Injury · .*
+    commands:
+      - tapOn: .*Injury · .*
+      - runFlow: subflows/remove-time-off.yaml

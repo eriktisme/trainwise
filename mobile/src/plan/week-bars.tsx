@@ -4,7 +4,7 @@ import type { WeekMinutes } from './phase-detail'
 
 export interface WeekBar {
   readonly key: string
-  /** Under the bar, such as "W3". */
+  /** Under the bar, the Week's number in its Phase. */
   readonly label: string
   readonly minutes: WeekMinutes
   /** The current plan's minutes, drawn as an outline behind a Draft's bar. */
@@ -58,7 +58,7 @@ export function WeekBars({
               />
             )}
             <View
-              className={`overflow-hidden rounded-sm ${bar.was === undefined ? '' : 'mx-1'} ${bar.mark === 'past' ? 'opacity-40' : ''} ${bar.mark === 'now' ? 'border-2 border-accent' : ''}`}
+              className={`overflow-hidden rounded-sm ${bar.was === undefined ? '' : 'mx-1'} ${bar.mark === 'past' ? 'opacity-40' : ''}`}
             >
               {bar.mark === 'changed' || bar.was !== undefined ? (
                 <View
@@ -91,7 +91,7 @@ export function WeekBars({
             key={bar.key}
             // The chart is read aloud whole, and its labels must stay under their bars at every text size.
             maxFontSizeMultiplier={1.5}
-            className={`flex-1 text-center font-sans text-xs ${bar.mark === 'now' || bar.mark === 'changed' ? 'font-semibold text-foreground' : 'text-muted'}`}
+            className={`flex-1 text-center font-sans text-xs ${bar.mark === 'now' ? 'font-bold text-accent' : bar.mark === 'changed' ? 'font-semibold text-foreground' : 'text-muted'}`}
           >
             {bar.label}
           </NativeText>

@@ -43,10 +43,7 @@ const daysOfWorkouts = (plan: Plan, today: string) => {
 }
 
 /** The hours of a typical Week from today on, to the half hour, or undefined with none left. */
-export const averageHours = (
-  plan: Plan,
-  today: string
-): number | undefined => {
+export const averageHours = (plan: Plan, today: string): number | undefined => {
   const weeks = plan.phases
     .flatMap((phase) => phase.weeks)
     .filter((week) => week.startsOn >= today)

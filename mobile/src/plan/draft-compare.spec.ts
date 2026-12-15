@@ -35,7 +35,11 @@ describe('what a draft does to the season', () => {
   it('names each phase it moves, how, and what it was, and the ones it leaves', () => {
     expect(review.moved.map(({ name, tag, was }) => [name, tag, was])).toEqual([
       ['Base', '1 week longer', 'was 30 November to 27 December · 4 weeks'],
-      ['Build', '1 week shorter', 'was 28 December 2026 to 17 January 2027 · 3 weeks'],
+      [
+        'Build',
+        '1 week shorter',
+        'was 28 December 2026 to 17 January 2027 · 3 weeks',
+      ],
     ])
     expect(review.same).toEqual(['Peak'])
   })
@@ -109,9 +113,9 @@ describe('a week of the draft against the plan, day by day', () => {
       [],
       new Date(2026, 11, 2)
     )
-    expect(days.filter(({ changed }) => changed).map(({ label }) => label)).toEqual(
-      ['Tue 8 Dec']
-    )
+    expect(
+      days.filter(({ changed }) => changed).map(({ label }) => label)
+    ).toEqual(['Tue 8 Dec'])
     expect(days[1]?.was.map(({ detail }) => detail)).toEqual([
       expect.stringMatching(/^1 h 00/),
     ])

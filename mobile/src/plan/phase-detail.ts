@@ -43,9 +43,7 @@ export interface PhaseDetail {
   /** "Long run from 1 h 10 to 1 h 40 · Long ride from 2 h 30 to 3 h 30", or empty when neither grows. */
   readonly longest: string
   /** The Phase after it, to step on to. */
-  readonly next:
-    | { readonly index: number; readonly line: string }
-    | undefined
+  readonly next: { readonly index: number; readonly line: string } | undefined
 }
 
 const LONG_NAMES: Readonly<Record<string, string>> = {
@@ -165,7 +163,11 @@ export const phaseDetail = (
     return {
       startsOn: week.startsOn,
       name: `Week ${number + 1}`,
-      dates: formatDays(dateOf(week.startsOn), dateOf(addDays(week.startsOn, 6)), now),
+      dates: formatDays(
+        dateOf(week.startsOn),
+        dateOf(addDays(week.startsOn, 6)),
+        now
+      ),
       hours: weekHours(week),
       minutes: minutesOf(week),
       when,

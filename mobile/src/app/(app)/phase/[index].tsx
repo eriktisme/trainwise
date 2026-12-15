@@ -45,7 +45,12 @@ export default function PhaseScreen() {
     )
 
   return (
-    <Screen title={detail.name} eyebrow={detail.dates} back="Plan" backTo="/plan">
+    <Screen
+      title={detail.name}
+      eyebrow={detail.dates}
+      back="Plan"
+      backTo="/plan"
+    >
       <View testID="phase-detail" className="-mt-2 gap-3">
         <Text variant="caption">{keepTogether(detail.facts)}</Text>
         {detail.purpose === '' ? null : <Text>{detail.purpose}</Text>}
@@ -84,9 +89,14 @@ export default function PhaseScreen() {
           label={`Hours each week: ${detail.weeks.map((week) => week.hours).join(', ')}.${detail.here === undefined ? '' : ` Week ${detail.here.week} is this week.`}`}
           bars={detail.weeks.map((week, at) => ({
             key: week.startsOn,
-            label: `W${at + 1}`,
+            label: String(at + 1),
             minutes: week.minutes,
-            mark: week.when === 'now' ? 'now' : week.when === 'past' ? 'past' : 'plain',
+            mark:
+              week.when === 'now'
+                ? 'now'
+                : week.when === 'past'
+                  ? 'past'
+                  : 'plain',
           }))}
         />
         {detail.longest === '' ? null : (

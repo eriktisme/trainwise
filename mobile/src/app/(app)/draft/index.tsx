@@ -33,11 +33,15 @@ export default function DraftReviewScreen() {
     today,
   })
   const counts = [
-    {
-      key: 'phases',
-      value: String(review.moved.length),
-      label: review.moved.length === 1 ? 'phase moves' : 'phases move',
-    },
+    ...(review.moved.length === 0
+      ? []
+      : [
+          {
+            key: 'phases',
+            value: String(review.moved.length),
+            label: review.moved.length === 1 ? 'phase moves' : 'phases move',
+          },
+        ]),
     {
       key: 'days',
       value: String(review.days),
@@ -85,7 +89,9 @@ export default function DraftReviewScreen() {
         ))}
       </View>
       {review.moved.length === 0 ? (
-        <Text>Every phase stays where it is. Open one to see which days change.</Text>
+        <Text>
+          Every phase stays where it is. Open one to see which days change.
+        </Text>
       ) : (
         <View
           accessible

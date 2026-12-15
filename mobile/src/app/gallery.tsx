@@ -76,6 +76,7 @@ import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
 import { insightItem, WaitingList } from '@/coach/waiting'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
+import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
 import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
 import {
@@ -1276,6 +1277,27 @@ export default function Gallery() {
             <Button label="Saved" onPress={haptics.saved} variant="plain" />
           </Section>
 
+          <Section title="Hours each week">
+            <WeekBars
+              label="A phase of five weeks, the third this week."
+              bars={[60, 75, 90, 45, 105].map((minutes, at) => ({
+                key: `week-${at}`,
+                label: String(at + 1),
+                minutes: { run: minutes, ride: minutes * 1.5, other: 20 },
+                mark: at === 2 ? 'now' : at < 2 ? 'past' : 'plain',
+              }))}
+            />
+            <WeekBars
+              label="The same weeks in a draft, the fourth dropped for time off."
+              bars={[60, 75, 90, 0, 90].map((minutes, at) => ({
+                key: `draft-${at}`,
+                label: String(at + 1),
+                minutes: { run: minutes, ride: 0, other: 0 },
+                was: { run: [60, 75, 90, 45, 105][at] ?? 0, ride: 0, other: 0 },
+                mark: at >= 3 ? 'changed' : 'plain',
+              }))}
+            />
+          </Section>
           <Section title="A change to your plan">
             {SAMPLE_PROPOSALS.map((proposal, index) => (
               <ProposalCard

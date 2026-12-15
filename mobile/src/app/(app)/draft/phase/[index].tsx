@@ -63,7 +63,7 @@ export default function DraftPhaseScreen() {
             .join('; ')}.`}
           bars={phase.weeks.map((week, at) => ({
             key: week.startsOn,
-            label: `W${at + 1}`,
+            label: String(at + 1),
             minutes: week.minutes,
             was: week.wasMinutes ?? { run: 0, ride: 0, other: 0 },
             mark: week.changed ? 'changed' : 'plain',
@@ -76,7 +76,13 @@ export default function DraftPhaseScreen() {
             key={week.startsOn}
             testID={week.changed ? 'draft-week-changed' : 'draft-week-same'}
             accessibilityRole="button"
-            accessibilityLabel={[week.name, week.dates, week.hours, week.was, week.note]
+            accessibilityLabel={[
+              week.name,
+              week.dates,
+              week.hours,
+              week.was,
+              week.note,
+            ]
               .filter((part) => part !== '')
               .join('. ')}
             accessibilityHint="Shows its days, before and after"
@@ -96,7 +102,10 @@ export default function DraftPhaseScreen() {
                 <Text className="font-semibold">{week.name}</Text>
                 <Text variant="caption">{week.dates}</Text>
               </View>
-              <Text variant="caption" tone={week.changed ? 'foreground' : 'muted'}>
+              <Text
+                variant="caption"
+                tone={week.changed ? 'foreground' : 'muted'}
+              >
                 {week.note}
               </Text>
             </View>
