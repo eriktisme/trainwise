@@ -233,6 +233,19 @@ function GoalEventForm({
             </View>
           ) : null}
         </View>
+        {input.sport === 'cycling' ? (
+          <TextField
+            testID="goal-event-climbing"
+            label="Total climbing in m"
+            // From the draft, so what was typed comes back when the sport flips to Run and back.
+            defaultValue={input.climbing}
+            onChangeText={(climbing) => edit({ climbing })}
+            placeholder="e.g. 1200"
+            keyboardType="number-pad"
+            hint="Optional. With it, your forecast takes the climbs into account and is surer."
+            problem={problems.climbing}
+          />
+        ) : null}
 
         <ChoiceList
           label="How much does it matter?"

@@ -17,6 +17,8 @@ const half: GoalEventInput = {
   date: '2027-10-03',
   sport: 'running',
   distance: '21,1',
+  // Typed while it was a ride, which a run leaves out.
+  climbing: '300',
   priority: 'A',
   minimum: '1:45',
   stretch: '1:40',
@@ -36,11 +38,27 @@ describe('the goal event form', () => {
         date: '2027-10-03',
         sport: 'running',
         distanceMeters: 21_100,
+        climbingMeters: null,
         priority: 'A',
         minimumTarget: { kind: 'time', seconds: 6300 },
         stretchTarget: { kind: 'time', seconds: 6000 },
       },
     })
+  })
+
+  it('gives a ride the climbing typed, with commas for thousands, blank as unknown, and refuses what is not whole metres', () => {
+    const climbing = (text: string) => {
+      const checked = checkGoalEvent(
+        { ...half, sport: 'cycling', climbing: text },
+        TODAY
+      )
+      return checked.ok ? checked.event.climbingMeters : checked.problems
+    }
+
+    expect(climbing('1,200')).toBe(1200)
+    expect(climbing(' ')).toBeNull()
+    expect(climbing('1.2')).toHaveProperty('climbing')
+    expect(climbing('100001')).toHaveProperty('climbing')
   })
 
   it('takes no times as simply finishing, with no stretch Target', () => {
@@ -120,6 +138,7 @@ describe('the goal event form', () => {
       date: '2027-04-11',
       sport: 'running',
       distanceMeters: 42_195,
+      climbingMeters: null,
       priority: 'A',
       minimumTarget: { kind: 'time', seconds: 13_530 },
       stretchTarget: null,

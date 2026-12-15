@@ -19,6 +19,8 @@ export interface GoalEventInput {
   readonly sport: GoalEventSport
   /** Kilometres, such as "21.1". */
   readonly distance: string
+  /** A ride's total climbing in metres, such as "1200", or blank while unknown; a run has none. */
+  readonly climbing: string
   readonly priority: Priority
   /** The time they would be happy with, such as "1:45", or blank to simply finish. */
   readonly minimum: string
@@ -31,6 +33,7 @@ export type GoalEventField =
   | 'name'
   | 'date'
   | 'distance'
+  | 'climbing'
   | 'minimum'
   | 'stretch'
 
@@ -43,6 +46,7 @@ export type CheckedGoalEvent =
 // The contract's bounds, so nothing the form lets through is refused as invalid.
 const LONGEST_NAME = 120
 const LONGEST_KILOMETRES = 2000
+const MOST_CLIMBING_METERS = 100_000
 const LONGEST_SECONDS = 14 * 24 * 60 * 60
 // The planning context's cap.
 const MOST_GOAL_EVENTS = 100
@@ -99,6 +103,31 @@ const parseKilometres = (text: string): number | null => {
   if (/^\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed)
   if (/^\d+,\d{1,2}$/.test(trimmed)) return Number(trimmed.replace(',', '.'))
   return null
+}
+
+// Whole metres, with or without commas for thousands, as in "1,200".
+const parseMetres = (text: string): number | null => {
+  const trimmed = text.trim()
+  return /^\d+$/.test(trimmed) || /^\d{1,3}(,\d{3})+$/.test(trimmed)
+    ? Number(trimmed.replaceAll(',', ''))
+    : null
+}
+
+/** Metres as the climbing field shows them, such as "1200". */
+export const metresText = (meters: number | null | undefined): string =>
+  meters == null ? '' : String(meters)
+
+const checkClimbing = (
+  input: GoalEventInput,
+  problems: GoalEventProblems
+): number | null => {
+  if (input.sport !== 'cycling' || input.climbing.trim() === '') return null
+  const meters = parseMetres(input.climbing)
+  if (meters === null)
+    problems.climbing = 'Write the climbing in whole metres, such as 1200.'
+  else if (meters > MOST_CLIMBING_METERS)
+    problems.climbing = 'Keep the climbing to 100,000 m or less.'
+  return meters
 }
 
 const checkTime = (
@@ -175,6 +204,8 @@ export const checkGoalEvent = (
   else if (distanceMeters > LONGEST_KILOMETRES * 1000)
     problems.distance = 'Keep the distance to 2,000 km or less.'
 
+  const climbingMeters = checkClimbing(input, problems)
+
   const minimum = checkTime(input.minimum, problems, 'minimum')
   const stretch = checkTime(input.stretch, problems, 'stretch')
   if (
@@ -198,6 +229,7 @@ export const checkGoalEvent = (
       date,
       sport: input.sport,
       distanceMeters,
+      climbingMeters,
       priority: input.priority,
       minimumTarget: minimum ?? { kind: 'finish' },
       stretchTarget: stretch,
@@ -211,6 +243,7 @@ export const inputOf = (event: GoalEvent): GoalEventInput => ({
   date: event.date,
   sport: event.sport,
   distance: kilometresText(event.distanceMeters),
+  climbing: metresText(event.climbingMeters),
   priority: event.priority,
   minimum:
     event.minimumTarget.kind === 'time'
@@ -226,6 +259,7 @@ export const EMPTY_INPUT: GoalEventInput = {
   date: null,
   sport: 'running',
   distance: '',
+  climbing: '',
   priority: 'B',
   minimum: '',
   stretch: '',

@@ -3,6 +3,8 @@ import type { ForecastReason, ForecastWeek, ResultRange } from '@repo/contracts'
 import {
   type Clock,
   clockFor,
+  formatCount,
+  formatDistance,
   formatDuration,
   formatRaceClock,
   formatRaceRange,
@@ -225,8 +227,34 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
         ? `No long ${sport.one} ${WINDOW}; the distance needs about ${formatDuration(needed * 60)}`
         : `Your longest ${sport.one} ${WINDOW} was ${formatDuration(longest * 60)}; the distance needs about ${formatDuration(needed * 60)}`
     }
+    case 'course': {
+      const meters = num(reason, 'meters')
+      const climbing = num(reason, 'climbingMeters')
+      if (meters === undefined || climbing === undefined) return undefined
+      return climbing === 0
+        ? `Your course: ${formatDistance(meters)}, flat`
+        : `Your course: ${formatDistance(meters)} with ${formatCount(climbing)} m of climbing`
+    }
+    case 'weight': {
+      const kilograms = num(reason, 'kilograms')
+      return kilograms === undefined
+        ? undefined
+        : `Your weight, ${kilograms} kg, from Intervals.icu`
+    }
+    case 'races': {
+      const races = num(reason, 'races')
+      const faster = num(reason, 'faster')
+      if (races === undefined || faster === undefined) return undefined
+      const percent = Math.round(Math.abs(faster) * 100)
+      const raced = `${races === 1 ? 'Your race' : `Your ${races} races`} in the last 36 weeks`
+      return percent === 0
+        ? `${raced}, which went as your training said`
+        : `${raced}, about ${percent}% ${faster > 0 ? 'faster' : 'slower'} than your training said`
+    }
     case 'course-unknown':
       return 'TrainWise does not know the course, so climbs could make it slower'
+    case 'weight-unknown':
+      return 'TrainWise does not know your weight, so it takes a typical rider up the climbs'
     case 'show-effort':
       return sport.one === 'ride'
         ? 'Ride hard for 20 minutes or more, with power'
@@ -247,6 +275,10 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
     }
     case 'follow-plan':
       return 'Follow your plan more closely: it is what moves the range on the day'
+    case 'add-course':
+      return 'Add the total climbing to this goal event'
+    case 'set-weight':
+      return 'Add your weight in Intervals.icu'
     default:
       return undefined
   }

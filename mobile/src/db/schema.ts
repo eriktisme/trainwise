@@ -137,6 +137,8 @@ const goalEventColumns = () => ({
   date: text('date').notNull(),
   sport: text('sport').$type<GoalEventSport>().notNull(),
   distanceMeters: integer('distance_meters').notNull(),
+  /** A ride's total climbing, its Course with the distance; null while unknown, and for a run. */
+  climbingMeters: integer('climbing_meters'),
   priority: text('priority').$type<Priority>().notNull(),
   /** Null when the minimum Target is simply finishing. */
   minimumTargetSeconds: integer('minimum_target_seconds'),
