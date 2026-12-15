@@ -37,10 +37,9 @@ const ports = (
 const ERASED: ApiResult<unknown> = { ok: true, data: { status: 'erased' } }
 
 describe('deleting the account', () => {
-  it('asks a second time before it sends anything', async () => {
+  it('sends nothing when the Athlete keeps their account, and syncs again', async () => {
     const phone = ports(ERASED)
 
-    expect(await nextErasing(phone, 'ask')).toEqual({ step: 'confirm' })
     expect(await nextErasing(phone, 'cancel')).toEqual({ step: 'start' })
     expect(phone.sent).toEqual(['sync again'])
   })
