@@ -52,6 +52,7 @@ import {
 import { CheckInAnswered, CheckInQuestions } from '@/readiness/check-in-card'
 import { ReadinessCard } from '@/readiness/readiness-card'
 import { ReadinessDetail } from '@/readiness/readiness-view'
+import { formatDate } from '@/format/format'
 import { weekOf } from '@/readiness/week'
 import { Avatar } from '@/ui/avatar'
 import { RangeBar } from '@/ui/range-bar'
@@ -376,6 +377,9 @@ function WaitingSample() {
     </>
   )
 }
+
+// The day the gallery's date opens on.
+const EVENT_DAY = new Date(2027, 9, 3)
 
 // A choice the person makes replaces the last one.
 const choose = <T,>(_: T, next: T): T => next
@@ -894,6 +898,11 @@ export default function Gallery() {
   )
   const [tab, chooseTab] = useActionState(choose<Tab>, 'home')
   const [priority, choosePriority] = useActionState(choose<'A' | 'B'>, 'B')
+  const [day, chooseDay] = useActionState(choose<Date | null>, null)
+  const [picking, togglePicking] = useActionState(
+    (open: boolean) => !open,
+    false
+  )
   const [kind, chooseKind] = useActionState(
     choose<(typeof KINDS)[number]>,
     'Injury'
@@ -1117,12 +1126,18 @@ export default function Gallery() {
             </View>
             <DateField
               label="Date"
-              value={null}
-              valueText={null}
-              initial={new Date(2027, 9, 3)}
-              open={false}
-              onToggle={nothing}
-              onChange={nothing}
+              value={day}
+              valueText={day === null ? null : formatDate(day)}
+              initial={EVENT_DAY}
+              open={picking}
+              // As the Goal Event form does: opening it with no day chooses the day it opens on.
+              onToggle={() =>
+                startTransition(() => {
+                  if (day === null) chooseDay(EVENT_DAY)
+                  togglePicking()
+                })
+              }
+              onChange={act(chooseDay)}
             />
             <ChoiceList
               label="How much does it matter?"
