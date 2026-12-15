@@ -39,6 +39,7 @@ import m0035 from './20261211202444_apple-health/migration.sql';
 import m0036 from './20261214110010_coach-pain-drafts/migration.sql';
 import m0037 from './20261214170700_coach-tab-on/migration.sql';
 import m0038 from './20261214190712_insights/migration.sql';
+import m0039 from './20261215073810_readiness-on/migration.sql';
 
   export default {
     migrations: {
@@ -80,7 +81,8 @@ import m0038 from './20261214190712_insights/migration.sql';
 "20261211202444_apple-health": m0035,
 "20261214110010_coach-pain-drafts": m0036,
 "20261214170700_coach-tab-on": m0037,
-"20261214190712_insights": m0038
+"20261214190712_insights": m0038,
+"20261215073810_readiness-on": m0039
 }
   }
   

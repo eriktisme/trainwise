@@ -17,8 +17,8 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 
 ## What works today
 
-The app turns its tabs and some other parts on in numbered Stages, as each is ready, set in [`mobile/src/tabs/tabs.ts`](mobile/src/tabs/tabs.ts).
-It is at Stage 3, so the Home, Plan, Coach and Analytics tabs show.
+The app turns its tabs on in numbered Stages, as each is ready, set in [`mobile/src/tabs/tabs.ts`](mobile/src/tabs/tabs.ts).
+It is at Stage 4, so the Home, Plan, Coach and Analytics tabs show, and Readiness shows on Home.
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength; strength never takes the only time a Week has for riding or running.
@@ -29,14 +29,14 @@ It is at Stage 3, so the Home, Plan, Coach and Analytics tabs show.
 - **Proposals** the athlete approves or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
 - **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
 - **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
-- **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, and a daily reminder of the day's Workout; once Readiness shows, also one on a morning a Check-in is asked.
-- **Coach Settings**, where the athlete chooses which Notifications they get, for Proposals, Activity Questions and the daily reminder, Check-ins once Readiness shows and Insights once the Coach does, the reminder's time, quiet hours, and what the Coach may do on its own.
+- **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, a daily reminder of the day's Workout, and one on a morning a Check-in is asked.
+- **Coach Settings**, where the athlete chooses which Notifications they get, for Proposals, Activity Questions, Insights, Check-ins and the daily reminder, the reminder's time, quiet hours, and what the Coach may do on its own.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
 It uses the Wellness from Apple Health on mornings Intervals.icu has none, each source against its own Usual Range, and flags a night's sleep or a resting heart rate where the two truly disagree, which the Readiness screen says.
-Readiness shows on the phone at Stage 4.
-From then, on a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
+The phone shows today's Readiness on Home, and each part of it on its own screen.
+On a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
 
 The server can also explore a what-if on a copy of the Season Plan, a Scenario: more or fewer hours of a Sport, a missed week, another Priority for a Goal Event, another strength session or less volume, planned by the Training Engine and compared with the plan as it is, week by week and at each Goal Event, without changing the real plan.
 The athlete can make one a Proposal and approve it as any other.
@@ -51,7 +51,6 @@ The Coach, which answers questions about the plan on Claude Opus 5.5, runs in pr
 The athlete sees the steps it takes while it reads, then its answer in one piece once written, never its notes to itself about what to look up.
 Its tab in the app shows for everyone from Stage 3, and its scores against the Synthetic Athletes come from `pnpm --filter backend coach:eval`.
 When the athlete tells it something hurts, the Coach drafts a pain report in the Conversation, and nothing is reported or eased until the athlete taps Report it there, which works with no signal.
-Until Stage 4, a development build can show Readiness from its Try a change screen.
 
 Not built yet: Notifications sent from the server rather than posted by the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.

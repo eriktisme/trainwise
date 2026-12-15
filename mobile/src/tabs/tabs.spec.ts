@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { isPieceOn, isTabOn } from './tabs'
+import { isTabOn, TABS } from './tabs'
 
 describe('which tabs show', () => {
-  it('shows the Coach for everyone, while Readiness waits for its Stage unless a development build turns it on', () => {
-    expect(isTabOn('coach')).toBe(true)
-    expect(isPieceOn('readiness')).toBe(false)
-    expect(
-      isPieceOn('readiness', { development: false, devSwitch: true })
-    ).toBe(false)
-    expect(isPieceOn('readiness', { development: true, devSwitch: true })).toBe(
-      true
-    )
+  it('shows every tab, the Coach included', () => {
+    expect(TABS.filter((tab) => !isTabOn(tab))).toEqual([])
   })
 })

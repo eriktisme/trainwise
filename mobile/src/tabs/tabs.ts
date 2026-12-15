@@ -1,7 +1,7 @@
 import type { Tab } from '@/ui/tab-bar'
 
 /** The Stage of the build plan the app has reached; each later one turns on more tabs. */
-export const STAGE = 3
+export const STAGE = 4
 
 /** The Stage that turns each tab on, so Stage 1 shows Home and Analytics. */
 export const TAB_STAGES: Readonly<Record<Tab, number>> = {
@@ -26,16 +26,3 @@ export const isTabOn = (tab: Tab): boolean => TAB_STAGES[tab] <= STAGE
 
 export const tabOf = (route: string): Tab =>
   TABS.find((tab) => TAB_ROUTES[tab] === route) ?? 'home'
-
-/** The Stage that turns on each piece that is not a tab, such as Readiness on Home. */
-export const PIECE_STAGES = {
-  readiness: 4,
-} as const
-
-export type Piece = keyof typeof PIECE_STAGES
-
-/** Whether a piece shows: once its Stage is reached, or in a development build whose switch turned it on. */
-export const isPieceOn = (
-  piece: Piece,
-  { development = false, devSwitch = false } = {}
-): boolean => PIECE_STAGES[piece] <= STAGE || (development && devSwitch)

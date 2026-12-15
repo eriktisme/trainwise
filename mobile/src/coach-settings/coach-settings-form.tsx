@@ -20,7 +20,6 @@ import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { scheduleReminders } from '@/notifications/reminder'
 import { saveChange } from '@/outbox/send'
-import { useReadinessOn } from '@/tabs/dev-settings'
 import { isTabOn } from '@/tabs/tabs'
 import { retellCheckIn } from '@/update/background'
 import { Button } from '@/ui/button'
@@ -186,7 +185,6 @@ export function CoachSettingsForm() {
     readonly settle: () => void
   } | null>(null)
   const shown = notifies(settings)
-  const readiness = useReadinessOn()
   const coachOn = isTabOn('coach')
 
   const save = (section: Section, change: Partial<CoachSettings>) => {
@@ -309,20 +307,14 @@ export function CoachSettingsForm() {
             save('notifications', { notifyQuestions: value })
           }
         />
-        {readiness ? (
-          <>
-            <View className="border-b border-border" />
-            <SwitchRow
-              testID="notify-check-ins"
-              label="Check-ins"
-              detail="When TrainWise asks how you feel today. It still waits on Home."
-              value={shown.checkIn}
-              onChange={(value) =>
-                save('notifications', { notifyCheckIns: value })
-              }
-            />
-          </>
-        ) : null}
+        <View className="border-b border-border" />
+        <SwitchRow
+          testID="notify-check-ins"
+          label="Check-ins"
+          detail="When TrainWise asks how you feel today. It still waits on Home."
+          value={shown.checkIn}
+          onChange={(value) => save('notifications', { notifyCheckIns: value })}
+        />
         <View className="border-b border-border" />
         <SwitchRow
           testID="daily-reminder"
