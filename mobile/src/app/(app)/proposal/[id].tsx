@@ -232,6 +232,16 @@ function Side({
               <Text variant="caption" tone={tone}>
                 {keepTogether(side.detail)}
               </Text>
+              {side.exercises?.map((line, at) => (
+                <Text
+                  key={`${at}-${line}`}
+                  testID="proposal-exercise"
+                  variant="caption"
+                  tone={tone}
+                >
+                  {keepTogether(line)}
+                </Text>
+              ))}
             </View>
           )}
         </View>

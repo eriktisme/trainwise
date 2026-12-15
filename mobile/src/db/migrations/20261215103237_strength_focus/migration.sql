@@ -1,0 +1,2 @@
+ALTER TABLE `chosen_sports` ADD `strength_focus` text DEFAULT 'lower body' NOT NULL;--> statement-breakpoint
+ALTER TABLE `confirmed_chosen_sports` ADD `strength_focus` text DEFAULT 'lower body' NOT NULL;

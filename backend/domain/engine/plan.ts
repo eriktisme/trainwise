@@ -88,6 +88,8 @@ export type ProposalReasonCode =
   | 'easier-day'
   // A Scenario: the what-if a Proposal made from one carries
   | 'scenario'
+  // The Exercises of one strength Workout, changed at the Athlete's request
+  | 'exercises-changed'
 
 /** The reasons a Workout itself carries, each worded in `reasons.ts`. */
 export type WorkoutReasonCode =

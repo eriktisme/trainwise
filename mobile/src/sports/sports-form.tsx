@@ -1,4 +1,4 @@
-import type { ChosenSport } from '@repo/contracts'
+import type { ChosenSport, StrengthFocus } from '@repo/contracts'
 import { gte } from 'drizzle-orm'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
@@ -15,6 +15,7 @@ import {
 import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { CheckList } from '@/ui/check-list'
+import { ChoiceList } from '@/ui/choice-list'
 import { FieldProblem } from '@/ui/field-problem'
 import { SPORT_FILLS, sportLabel } from '@/ui/sport'
 import { LoadingState } from '@/ui/states'
@@ -35,6 +36,24 @@ const CHOSEN_TABLES = [chosenSportsTable]
 /** What the phone holds of the Sports the Athlete chose, or undefined before they first say. */
 export const useChosenSports = (): ChosenSport[] | undefined =>
   useLiveQuery(readChosenSports, CHOSEN_TABLES)
+
+const readStrengthFocus = (db: Database): StrengthFocus =>
+  db.select().from(chosenSportsTable).get()?.strengthFocus ?? 'lower body'
+
+const FOCUS_CHOICES = [
+  {
+    value: 'lower body',
+    title: 'Lower body',
+    detail: 'Legs and core, for running and cycling.',
+    testID: 'strength-focus-lower-body',
+  },
+  {
+    value: 'full body',
+    title: 'Full body',
+    detail: 'Adds a push, a pull and a press for your upper body.',
+    testID: 'strength-focus-full-body',
+  },
+] as const
 
 // Slightly more than the twelve weeks the rule reads, so a clock a little off loses nothing.
 const RECENT_MS = 90 * 24 * 60 * 60 * 1000
@@ -88,6 +107,7 @@ interface SportsFormProps {
  */
 export function SportsForm(props: SportsFormProps) {
   const held = useChosenSports()
+  const focus = useLiveQuery(readStrengthFocus, CHOSEN_TABLES)
   const guess = useLiveQuery(readGuess, GUESS_TABLES)
   const waiting = held === undefined && guess.arriving
   // Starts again once what was saved, or the first history, arrives, so the ticks never miss it.
@@ -100,6 +120,7 @@ export function SportsForm(props: SportsFormProps) {
       <SportsFields
         key={basis}
         start={held ?? (waiting ? [] : guess.sports)}
+        startFocus={focus}
         {...props}
       />
     </View>
@@ -108,25 +129,36 @@ export function SportsForm(props: SportsFormProps) {
 
 interface Draft {
   readonly sports: ChosenSport[]
+  readonly focus: StrengthFocus
   readonly tried: boolean
 }
 
 type Edit =
   | { readonly kind: 'toggle'; readonly sport: ChosenSport }
+  | { readonly kind: 'focus'; readonly focus: StrengthFocus }
   | { readonly kind: 'tried' }
 
-const edit = (draft: Draft, change: Edit): Draft =>
-  change.kind === 'tried'
-    ? { ...draft, tried: true }
-    : { ...draft, sports: toggled(draft.sports, change.sport) }
+const edit = (draft: Draft, change: Edit): Draft => {
+  if (change.kind === 'tried') return { ...draft, tried: true }
+  if (change.kind === 'focus') return { ...draft, focus: change.focus }
+  return { ...draft, sports: toggled(draft.sports, change.sport) }
+}
 
 function SportsFields({
   start,
+  startFocus,
   saveLabel,
   onSaved,
-}: SportsFormProps & { readonly start: ChosenSport[] }) {
+}: SportsFormProps & {
+  readonly start: ChosenSport[]
+  readonly startFocus: StrengthFocus
+}) {
   const db = useDatabase()
-  const [draft, change] = useActionState(edit, { sports: start, tried: false })
+  const [draft, change] = useActionState(edit, {
+    sports: start,
+    focus: startFocus,
+    tried: false,
+  })
   const act = (next: Edit) => startTransition(() => change(next))
   const problem = whyRefused(draft.sports)
 
@@ -135,7 +167,10 @@ function SportsFields({
       act({ kind: 'tried' })
       return
     }
-    saveChange(db, { name: 'chooseSports', payload: { sports: draft.sports } })
+    saveChange(db, {
+      name: 'chooseSports',
+      payload: { sports: draft.sports, strengthFocus: draft.focus },
+    })
     onSaved()
   }
 
@@ -154,6 +189,14 @@ function SportsFields({
           values={draft.sports}
           onToggle={(sport) => act({ kind: 'toggle', sport })}
         />
+        {draft.sports.includes('strength') ? (
+          <ChoiceList
+            label="Strength focus"
+            choices={FOCUS_CHOICES}
+            value={draft.focus}
+            onChange={(focus) => act({ kind: 'focus', focus })}
+          />
+        ) : null}
         {draft.tried && problem !== undefined ? (
           <FieldProblem message={REFUSAL_WORDS[problem]} />
         ) : null}

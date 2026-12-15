@@ -20,6 +20,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import type {
   CheckInInput,
+  ExerciseChange,
   Readiness,
   Reason,
   ScenarioChange,
@@ -60,6 +61,7 @@ import * as thresholdProposalCases from './app/threshold-proposals'
 import * as raceWeekCases from './app/race-weeks'
 import * as scenarioCases from './app/scenarios'
 import type { ScenarioPorts } from './app/scenarios'
+import * as exerciseChangeCases from './app/exercise-changes'
 import * as workoutOptionCases from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
 import {
@@ -408,6 +410,22 @@ export const chooseWorkoutOptionAt = (
       })
   )
 
+/** Drafts a Proposal changing the Exercises of one strength Workout, for the Coach. */
+export const draftExerciseChangeAt = (
+  athlete: AthleteScope,
+  payload: {
+    readonly proposalId: string
+    readonly workoutId: string
+    readonly change: ExerciseChange
+  },
+  at?: Date
+) =>
+  exerciseChangeCases.draftExerciseChange(
+    proposalPortsFor(athlete, at),
+    (key) => workoutIdOf(athlete.athleteId, key),
+    payload
+  )
+
 const preparesProposals = async (athlete: AthleteScope) =>
   (await coachSettingsOf(athlete)).prepareProposals
 
@@ -565,11 +583,14 @@ export const planningCommands = {
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>
     proposalCases.declineProposal(proposalPortsFor(athlete), id),
-  draftTestProposal: async (athlete, { id }) => {
-    const drafted = await proposalCases.draftTestProposal(
-      proposalPortsFor(athlete),
-      id
-    )
+  draftTestProposal: async (athlete, { id, exercises }) => {
+    const drafted = exercises
+      ? await exerciseChangeCases.draftTestExerciseChange(
+          proposalPortsFor(athlete),
+          (key) => workoutIdOf(athlete.athleteId, key),
+          id
+        )
+      : await proposalCases.draftTestProposal(proposalPortsFor(athlete), id)
     return drafted.status === 'drafted'
       ? { status: 'accepted' }
       : {

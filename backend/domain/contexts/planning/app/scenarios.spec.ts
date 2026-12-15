@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { type PlanInput, planSeason, PROPOSAL_REASONS } from '@/domain/engine'
+import {
+  type PlanInput,
+  planScenario,
+  planSeason,
+  PROPOSAL_REASONS,
+} from '@/domain/engine'
 import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 import { whatIfsFor } from '@/domain/engine/golden/what-ifs'
 
@@ -68,9 +73,16 @@ const inMemory = (input: PlanInput) => {
   return { ports, versions, approved, proposals }
 }
 
-const explorations = Object.entries(SCENARIOS).flatMap(([key, input]) =>
-  whatIfsFor(input).map((change) => [key, change.kind, input, change] as const)
-)
+// Only what-ifs the engine plans, such as no Strength Focus for an Athlete without strength; the golden what-ifs pin each refusal.
+const explorations = Object.entries(SCENARIOS).flatMap(([key, input]) => {
+  const plan = planSeason(input)
+  return whatIfsFor(input)
+    .filter(
+      (change) =>
+        !('refused' in planScenario(input, change, plan, input.startsOn))
+    )
+    .map((change) => [key, change.kind, input, change] as const)
+})
 
 describe('a Scenario', () => {
   it.each(explorations)(

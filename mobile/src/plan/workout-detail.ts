@@ -449,6 +449,16 @@ const PURPOSES: Readonly<Record<string, string>> = {
     'Harder variations and a jump add power to the strength you have built.',
   'bodyweight-maintenance':
     'Fewer sets keep the strength you built without tiring your legs for the rest of your training.',
+  'full-body-endurance':
+    'Heavy squats and deadlifts keep running and cycling economical, and a push, a pull and a press train the rest of you.',
+  'full-body-maintenance':
+    'Fewer sets keep the strength you built across your whole body without tiring your legs before your goal event.',
+  'bodyweight-full-body':
+    'One leg at a time loads your legs with body weight alone, and push-ups, rows and pike push-ups train your upper body.',
+  'bodyweight-full-body-power':
+    'Harder variations and a jump add power, with your upper body trained alongside.',
+  'bodyweight-full-body-maintenance':
+    'Fewer sets keep the strength you built across your whole body without tiring your legs for the rest of your training.',
 }
 
 const KIND_PURPOSES: Readonly<Record<string, string>> = {

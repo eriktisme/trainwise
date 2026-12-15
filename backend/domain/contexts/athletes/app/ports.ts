@@ -2,7 +2,7 @@ import type { CoachSettings } from '@repo/contracts'
 
 import type { Athlete } from '../domain/athlete'
 import type { Availability } from '../domain/availability'
-import type { ChosenSport } from '../domain/chosen-sports'
+import type { SportsChoice } from '../domain/chosen-sports'
 import type { Interruption } from '../domain/interruption'
 
 export type FoundOrAdded =
@@ -27,8 +27,8 @@ export interface AthletesAvailability {
 
 export interface AthletesChosenSports {
   /** Undefined until the Athlete first chooses. */
-  readonly read: () => Promise<readonly ChosenSport[] | undefined>
-  readonly set: (sports: readonly ChosenSport[]) => Promise<void>
+  readonly read: () => Promise<SportsChoice | undefined>
+  readonly set: (choice: SportsChoice) => Promise<void>
 }
 
 export interface AthletesCoachSettings {

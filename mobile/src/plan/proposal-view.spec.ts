@@ -85,6 +85,24 @@ const missed = (params: PlannedTradeOff['params']): PlannedTradeOff => ({
   params: { date: '2026-12-08', sport: 'running', kind: 'long', ...params },
 })
 
+const lift = (exercise: string) => ({
+  exercise,
+  sets: 3,
+  reps: 8,
+  seconds: null,
+  eachSide: false,
+  restSeconds: 90,
+  kilograms: null,
+  repsInReserve: 2,
+})
+
+const strength = (date: string, id?: string) =>
+  workout(date, 'strength', 45, {
+    kind: 'strength',
+    exerciseList: 0,
+    ...(id === undefined ? {} : { id }),
+  })
+
 describe('a Proposal in words', () => {
   it('reads each Workout before and after, by day, with what it does to the Week it lands in', () => {
     const view = proposalView(proposal(), current, facts)
@@ -112,6 +130,56 @@ describe('a Proposal in words', () => {
     ])
     expect(view.count).toBe('4 changes')
     expect(view.drafted).toBe('Proposed today')
+  })
+
+  it('shows the exercises before and after only where a strength Workout’s exercises change', () => {
+    const STRENGTH = '0193a1b2-0000-7000-8000-0000000000e5'
+    const MOVED = '0193a1b2-0000-7000-8000-0000000000e6'
+    const withStrength: PlanRow = {
+      ...current,
+      phases: [
+        {
+          kind: 'base',
+          startsOn: '2026-12-07',
+          endsOn: '2026-12-13',
+          weeks: [
+            week('2026-12-07', [
+              strength('2026-12-10', STRENGTH),
+              strength('2026-12-11', MOVED),
+            ]),
+          ],
+        },
+      ],
+      exerciseLists: [[lift('split-squat'), lift('plank')]],
+    }
+
+    const view = proposalView(
+      proposal({
+        changes: [
+          {
+            before: STRENGTH,
+            after: { ...strength('2026-12-10'), exerciseList: 1 },
+          },
+          { before: MOVED, after: strength('2026-12-12') },
+        ],
+        exerciseLists: [
+          [lift('split-squat'), lift('plank')],
+          [lift('dumbbell-row'), lift('plank')],
+        ],
+      }),
+      withStrength,
+      facts
+    )
+
+    expect(
+      view.changes.map(({ before, after }) => [
+        before?.exerciseNames,
+        after?.exerciseNames,
+      ])
+    ).toEqual([
+      ['Split squat, Plank', 'Dumbbell row, Plank'],
+      [undefined, undefined],
+    ])
   })
 
   it('leads with the changed Workout’s own reason while no words exist for the Proposal’s', () => {

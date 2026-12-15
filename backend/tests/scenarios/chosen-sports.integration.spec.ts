@@ -39,12 +39,15 @@ const firstPage = async (userId: string): Promise<UpdatePage> => {
 }
 
 describe('The chooseSports Command', () => {
-  it('is accepted, reaches the phone in an Update, and the next Draft plans from it', async () => {
+  it('is accepted with its Strength Focus, reaches the phone in an Update, and the next Draft plans from it', async () => {
     const draft = uuidv7()
 
     const answers = await send('user_chooses_sports', [
       command('setAvailability', AVAILABILITY),
-      command('chooseSports', { sports: ['strength', 'cycling'] }),
+      command('chooseSports', {
+        sports: ['strength', 'cycling'],
+        strengthFocus: 'full body',
+      }),
       command('draftSeasonPlan', { id: draft, startsOn: today() }),
     ])
     const page = await firstPage('user_chooses_sports')
@@ -59,11 +62,14 @@ describe('The chooseSports Command', () => {
       'accepted',
       'accepted',
     ])
-    expect(page.chosenSports).toEqual({ sports: ['cycling', 'strength'] })
-    expect((stored?.engine_input as PlanInput | undefined)?.sports).toEqual([
-      'cycling',
-      'strength',
-    ])
+    expect(page.chosenSports).toEqual({
+      sports: ['cycling', 'strength'],
+      strengthFocus: 'full body',
+    })
+    expect(stored?.engine_input as PlanInput | undefined).toMatchObject({
+      sports: ['cycling', 'strength'],
+      strengthFocus: 'full body',
+    })
   })
 
   it('is refused without running or cycling, and stores nothing', async () => {

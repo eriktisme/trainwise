@@ -123,7 +123,7 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
 - **Drafting.** `draftProposal` drafts one against the current Season Plan, for what adapts the plan on the server: the Missed Workout, pain, changing a Workout by hand and the Coach slices.
   The drafter names its ID, so drafting the same Proposal twice keeps one.
   The phone never sends changes of its own: it approves or declines what TrainWise offers, and the Commands that draft name what the engine makes, never the changes: `chooseWorkoutOption` a [Workout Option](#workout-options), and `proposeScenario` a [Scenario](#scenarios).
-  The other is `draftTestProposal`, which only the local API accepts, as it does `noop`: it drafts a Proposal shortening the next easy run or ride after today by 10 minutes that the engine accepts, with no reasons of its own, and sent again finds the one it drafted, so the app's Maestro flows can walk a Proposal.
+  The other is `draftTestProposal`, which only the local API accepts, as it does `noop`: it drafts a Proposal shortening the next easy run or ride after today by 10 minutes that the engine accepts, with no reasons of its own, and sent again finds the one it drafted, so the app's Maestro flows can walk a Proposal; with `exercises` it instead swaps the first Exercise of the next strength Workout for one without weights it lacks, for `maestro/exercise-change.yaml`.
   `planTestWorkoutToday`, local-only too, moves the next run or ride to today and approves the Version that makes, skipping the rules and the begun day a Proposal keeps, so `maestro/activity-question.yaml` has a session planned today on any day, and with `hardOrLong` the next hard or long one, so `maestro/check-in.yaml` has a day a Check-in may be asked on; sent again, or on a day that has one, it changes nothing, and with a Draft waiting it refuses rather than push the Draft aside.
 - **Building back gradually.** When the changes only take load away, `withBuildBack` adds the engine's [`buildBackGradually`](../../engine/README.md#building-back-gradually) trims to the Weeks after them, so a lower Week never leaves the next one ramping past its load limit; the Proposal stores them with its other changes, so approving makes them too.
   Every drafter gets them, since every Proposal is drafted through `draftProposal`.
@@ -167,6 +167,15 @@ When a Workout does not fit the day, the Athlete can move it, swap it with anoth
   It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, today once something today is done, and `option not offered` for one the engine no longer offers or leaves out.
   Drafting that the engine offered should never reject it, so a rejection or a Proposal too large is refused as `option not offered` and logged with the Workout's ID alone.
   Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
+
+## Changing a strength Workout's Exercises
+
+An Athlete may want different exercises in one strength session, such as a row for some upper body, so the Coach drafts that as a Proposal with `draftExerciseChange`, and approving it changes that one Workout.
+
+- **Only the catalogue.** The Coach names Exercises by their keys from the engine's catalogue, and swaps, adds or takes some out; the engine's `withExercises` refuses a key outside it, one the Workout does not hold, one twice, none left, more than six, or one with weights for an Athlete without a gym.
+- **The engine prescribes.** A new Exercise gets the sets, reps and rest that a template of the Workout's own length gives it, and a weight from the Athlete's strength history; one it keeps stays as planned, and the Workout keeps its day, minutes and Training Load.
+- **One Workout, in place.** The Proposal's one change keeps the Workout's key, so its ID holds, and once approved its Hevy routine is sent again to the same slot, which updates it in place.
+- **Why.** It carries the reason `exercises-changed`, naming the keys added and removed, which the phone words.
 
 ## Scenarios
 

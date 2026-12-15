@@ -2,42 +2,43 @@ import type {
   ActivityMatch,
   ActivityQuestion,
   CheckIn,
-  CoachOutcome,
   ChosenSport,
+  CoachOutcome,
   ForecastReason,
   ForecastWeek,
   FuellingStep,
+  GoalEventSport,
   HeartRatePace,
   Insight,
-  GoalEventSport,
   InterruptionType,
   Pacing,
   PainArea,
   PainSeverity,
   PhoneMeasure,
-  RaceWeek,
-  ResultRange,
   PlannedExercise,
   PlannedPhase,
   PlannedReason,
   PlannedStep,
   PlannedTradeOff,
   PreferredDay,
-  ReadinessPart,
-  WellnessDay,
-  WorkoutChange,
-  WorkoutOption,
   Priority,
+  RaceWeek,
+  ReadinessPart,
+  ReportPain,
   Restriction,
+  ResultRange,
   Sport,
   StepTargets,
+  StrengthFocus,
   Target,
   ThresholdEvidence,
   ThresholdSport,
   Weekday,
+  WellnessDay,
+  WorkoutChange,
+  WorkoutOption,
   Zone,
   ZoneChange,
-  ReportPain,
 } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 
@@ -294,6 +295,11 @@ export const confirmedAvailability = sqliteTable(
 const chosenSportsColumns = () => ({
   id: integer('id').primaryKey(),
   sports: text('sports', { mode: 'json' }).$type<ChosenSport[]>().notNull(),
+  // Lower body for a row from before the Strength Focus, as TrainWise holds it.
+  strengthFocus: text('strength_focus')
+    .$type<StrengthFocus>()
+    .notNull()
+    .default('lower body'),
 })
 
 /** The Sports the Athlete chose to train, in a single row, with their unsent change on top. */

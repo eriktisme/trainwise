@@ -89,6 +89,7 @@ export {
   ChosenSport,
   ChosenSports,
   ChosenSportsRefusal,
+  StrengthFocus,
 } from './chosen-sports'
 export {
   AddInterruption,

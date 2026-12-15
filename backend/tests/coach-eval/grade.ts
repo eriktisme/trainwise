@@ -58,6 +58,7 @@ export interface Check {
 // The tools that draft a Proposal for the Athlete to approve in the app.
 const PROPOSING: readonly CoachTool[] = [
   'propose_workout_option',
+  'propose_exercise_change',
   'propose_scenario',
 ]
 

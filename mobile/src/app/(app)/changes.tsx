@@ -47,6 +47,18 @@ export default function TryAChange() {
         }}
       />
       <Button
+        testID="propose-test-exercises"
+        label="Propose new exercises for a strength session"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'draftTestProposal',
+            payload: { id: newId(), exercises: true },
+          })
+          return updateNow(db)
+        }}
+      />
+      <Button
         testID="plan-test-workout-today"
         label="Plan a run or ride today"
         variant="outline"

@@ -125,7 +125,17 @@ const replaceChosenSports = (
   tx: PhoneDatabase,
   chosen: ChosenSports | null
 ): void => {
-  const rows = chosen === null ? [] : [{ id: CHOSEN_SPORTS_ID, ...chosen }]
+  const rows =
+    chosen === null
+      ? []
+      : [
+          {
+            id: CHOSEN_SPORTS_ID,
+            sports: chosen.sports,
+            // An API from before the Strength Focus sends none, which is lower body.
+            strengthFocus: chosen.strengthFocus ?? 'lower body',
+          },
+        ]
   const held = tx.select().from(schema.confirmedChosenSports).all()
   if (sameRows(held, rows)) return
   for (const table of [schema.confirmedChosenSports, schema.chosenSports]) {

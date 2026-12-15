@@ -5,6 +5,7 @@ import type {
   PlanInput,
   PlannedSport,
   Priority,
+  StrengthFocus,
 } from './inputs'
 import type { SeasonPlan } from './plan'
 import { planSeason, plansStrength, type WhatIf } from './plan-season'
@@ -34,6 +35,8 @@ export type ScenarioChange =
   | { readonly kind: 'another-strength' }
   /** Each Week aims for this share of its usual Training Load. */
   | { readonly kind: 'less-volume'; readonly share: number }
+  /** Every strength session built for this Strength Focus. */
+  | { readonly kind: 'strength-focus'; readonly focus: StrengthFocus }
 
 /** Why a Scenario cannot be planned, as a code and its numbers, which the app words. */
 export interface ScenarioRefusal {
@@ -47,6 +50,8 @@ export interface ScenarioRefusal {
     | 'goal-event-during-interruption'
     | 'too-few-hours'
     | 'sport-not-trained'
+    | 'no-strength'
+    | 'same-strength-focus'
   readonly params: Readonly<Record<string, string | number>>
 }
 
@@ -177,6 +182,12 @@ const changed = (
         'strength',
       ]
       return { input: { ...input, sports }, whatIf: {} }
+    }
+    case 'strength-focus': {
+      if (!plansStrength(input)) return refused('no-strength')
+      if ((input.strengthFocus ?? 'lower body') === change.focus)
+        return refused('same-strength-focus', { focus: change.focus })
+      return { input: { ...input, strengthFocus: change.focus }, whatIf: {} }
     }
   }
   return { input, whatIf: { volume: change.share } }

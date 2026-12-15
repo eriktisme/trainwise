@@ -191,11 +191,14 @@ const easedHard = (input: PlanInput, workout: EnduranceWorkout): Workout => {
   }
 }
 
-// A 45-minute strength Template eases to 30 minutes, with the equipment the Athlete has now, not when it was planned.
+// A 45-minute strength Template eases to 30 minutes, with the equipment and Strength Focus the Athlete has now, not when it was planned.
 const FULL_STRENGTH: readonly TemplateName[] = [
   'strength-endurance',
   'bodyweight-strength',
   'bodyweight-power',
+  'full-body-endurance',
+  'bodyweight-full-body',
+  'bodyweight-full-body-power',
 ]
 
 /** A hard session as an easy one, or full strength as the shorter Template; null for any other. */
@@ -203,9 +206,14 @@ export const eased = (input: PlanInput, workout: Workout): Workout | null => {
   if (workout.kind === 'hard') return easedHard(input, workout)
   if (workout.kind !== 'strength' || !FULL_STRENGTH.includes(workout.template))
     return null
+  const full = input.strengthFocus === 'full body'
   const shorter = input.availability.gymAccess
-    ? 'strength-maintenance'
-    : 'bodyweight-maintenance'
+    ? full
+      ? 'full-body-maintenance'
+      : 'strength-maintenance'
+    : full
+      ? 'bodyweight-full-body-maintenance'
+      : 'bodyweight-maintenance'
   const { shape } = TEMPLATES[shorter]
   return {
     ...workout,

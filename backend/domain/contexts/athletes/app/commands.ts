@@ -69,8 +69,10 @@ export const athletesCommandsWith = <Scope>(
   ({
     setAvailability: async (athlete, payload) =>
       answer(await setAvailability(ports.availability(athlete), payload)),
-    chooseSports: async (athlete, { sports }) =>
-      answer(await chooseSports(ports.chosenSports(athlete), sports)),
+    chooseSports: async (athlete, { sports, strengthFocus }) =>
+      answer(
+        await chooseSports(ports.chosenSports(athlete), sports, strengthFocus)
+      ),
     setCoachSettings: async (athlete, payload) => {
       await setCoachSettings(ports.coachSettings(athlete), payload)
       return ACCEPTED

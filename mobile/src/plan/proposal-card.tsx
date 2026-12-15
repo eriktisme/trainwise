@@ -22,6 +22,7 @@ import { Text } from '@/ui/text'
 
 import {
   type ProposalChange,
+  type ProposalSide,
   type ProposalView,
   proposalView,
 } from './proposal-view'
@@ -68,12 +69,13 @@ export const useProposalAnswers = () => {
   }
 }
 
+// An exercise change names the exercises, since its title and minutes stay the same.
+const sideLine = (side: ProposalSide) =>
+  `${side.title} · ${side.exerciseNames ?? side.detail}`
 const wasLine = ({ before }: ProposalChange) =>
-  before === undefined
-    ? 'nothing planned'
-    : `${before.title} · ${before.detail}`
+  before === undefined ? 'nothing planned' : sideLine(before)
 const nowLine = ({ after }: ProposalChange) =>
-  after === undefined ? 'removed' : `${after.title} · ${after.detail}`
+  after === undefined ? 'removed' : sideLine(after)
 
 /** "Thursday 10 December. Was Easy run, Run · 40 min · zone 2. Now …", for VoiceOver. */
 export const spokenChange = (change: ProposalChange): string =>

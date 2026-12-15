@@ -65,6 +65,10 @@ const TOOL_WORDS: Readonly<
     now: 'Drafting a change for you to approve',
     done: 'Drafted a change for you to approve',
   },
+  propose_exercise_change: {
+    now: 'Drafting new exercises for you to approve',
+    done: 'Drafted new exercises for you to approve',
+  },
   explore_scenario: {
     now: 'Trying the what-if on a copy of your plan',
     done: 'Tried the what-if on a copy of your plan',

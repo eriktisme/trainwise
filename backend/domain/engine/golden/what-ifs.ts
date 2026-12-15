@@ -37,6 +37,10 @@ export const whatIfsFor = (input: PlanInput): ScenarioChange[] => {
         ]),
     { kind: 'another-strength' },
     { kind: 'less-volume', share: 0.8 },
+    {
+      kind: 'strength-focus',
+      focus: input.strengthFocus === 'full body' ? 'lower body' : 'full body',
+    },
   ]
 }
 
