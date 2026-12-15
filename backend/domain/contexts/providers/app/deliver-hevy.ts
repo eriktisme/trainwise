@@ -90,7 +90,7 @@ const findFolder = async (
 > => {
   let folderId: number | undefined
   for (let page = 1; page <= MOST_PAGES && folderId === undefined; page += 1) {
-    const listed = await askHevy(key, ports.hevy.folders(key.apiKey, page))
+    const listed = await askHevy(key, ports.hevy.folders(key.accessToken, page))
     if (listed.outcome !== 'answered') return listed
     folderId = listed.value.folders
       .filter(({ title }) => title === HEVY_FOLDER)
@@ -101,14 +101,17 @@ const findFolder = async (
   if (folderId === undefined) {
     const made = await askHevy(
       key,
-      ports.hevy.createFolder(key.apiKey, HEVY_FOLDER)
+      ports.hevy.createFolder(key.accessToken, HEVY_FOLDER)
     )
     if (made.outcome !== 'answered') return made
     return { outcome: 'found', folderId: made.value.id, routineIds: [] }
   }
   const inFolder: { id: string; createdAt: string }[] = []
   for (let page = 1; page <= MOST_PAGES; page += 1) {
-    const listed = await askHevy(key, ports.hevy.routines(key.apiKey, page))
+    const listed = await askHevy(
+      key,
+      ports.hevy.routines(key.accessToken, page)
+    )
     if (listed.outcome !== 'answered') return listed
     inFolder.push(
       ...listed.value.routines.filter((each) => each.folderId === folderId)
@@ -229,7 +232,11 @@ export const deliverHevyWorkouts = async (
       }
       const made = await askHevy(
         key,
-        ports.hevy.createRoutine(key.apiKey, folder.folderId, change.routine)
+        ports.hevy.createRoutine(
+          key.accessToken,
+          folder.folderId,
+          change.routine
+        )
       )
       if (made.outcome !== 'answered') return made
       await keep({
@@ -254,7 +261,7 @@ export const deliverHevyWorkouts = async (
       const updated = await askHevy(
         key,
         ports.hevy.updateRoutine(
-          key.apiKey,
+          key.accessToken,
           slot.routineId,
           slot.folderId,
           routine

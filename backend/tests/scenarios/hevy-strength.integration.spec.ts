@@ -1,13 +1,14 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { Athlete, HevyConnection } from '@repo/contracts'
+import { Athlete, HevyAuthorization, HevyConnection } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { rowsOf } from '@/tests/erasure'
-import { FAKE_HEVY_KEY, FAKE_HEVY_USER } from '@/tests/fake-intervals/hevy'
+import { FAKE_HEVY_USER } from '@/tests/fake-intervals/hevy'
 import { importing } from '@/tests/importing'
+import { approveAt } from '@/tests/intervals'
 import { asOwner, leaseFreed, runCron, waitForRows } from '@/tests/jobs'
 import { command, sendCommands, today } from '@/tests/season-plans'
 
@@ -50,14 +51,40 @@ beforeAll(async () => {
 const hevy = async (
   userId: string,
   method: 'GET' | 'PUT' | 'DELETE',
-  apiKey?: string
+  body?: { code: string; state: string }
 ) => {
   const response = await athletes.as(userId, '/v1/providers/hevy', {
     method,
-    body: apiKey === undefined ? undefined : JSON.stringify({ apiKey }),
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
   return { status: response.status, body: await response.json() }
 }
+
+// Follows no redirect, as the phone's browser hands each one to whoever registered the address.
+const manual = (input: string) => fetch(input, { redirect: 'manual' })
+
+/** Lets TrainWise into Hevy as a phone does, and answers what the API handed back to the app. */
+const approveHevy = async (userId: string) => {
+  const started = await athletes.as(userId, '/v1/providers/hevy/authorize', {
+    method: 'POST',
+  })
+  const { authorizeUrl } = HevyAuthorization.parse(await started.json())
+  const backAtApi = await approveAt(authorizeUrl, manual)
+  const intoApp = new URL(
+    (await manual(backAtApi.toString())).headers.get('Location') ?? ''
+  )
+  return {
+    intoApp,
+    code: intoApp.searchParams.get('code') ?? '',
+    state: intoApp.searchParams.get('state') ?? '',
+  }
+}
+
+const sendWebhook = (secret?: string) =>
+  athletes.fake('/_fake/hevy/webhooks/send', {
+    to: `${environment.services.api?.url}/providers/hevy/webhook`,
+    ...(secret === undefined ? {} : { secret }),
+  })
 
 type Routine = { id: string; user: string; title: string; folder_id: number }
 
@@ -90,12 +117,18 @@ const sentToHevy = () =>
   )
 
 describe('strength sessions in Hevy', () => {
-  it('connects with a key Hevy knows, says so of one it does not, and shows neither to another Athlete', async () => {
-    expect(await hevy(USER, 'PUT', 'not-a-hevy-key')).toEqual({
-      status: 409,
-      body: { error: 'refused' },
+  it('connects through Hevy, refuses a code Hevy did not give or a state for someone else, and shows it to no other Athlete', async () => {
+    const approved = await approveHevy(USER)
+    expect(`${approved.intoApp.protocol}//${approved.intoApp.host}`).toBe(
+      'trainwise://hevy'
+    )
+    expect(
+      await hevy(USER, 'PUT', { code: 'not-a-code', state: approved.state })
+    ).toEqual({ status: 409, body: { error: 'refused' } })
+    expect((await hevy(OTHER, 'PUT', approved)).body).toEqual({
+      error: 'expired',
     })
-    const connected = await hevy(USER, 'PUT', FAKE_HEVY_KEY)
+    const connected = await hevy(USER, 'PUT', approved)
     expect(HevyConnection.parse(connected.body).status).toBe('connected')
     // Another Athlete's disconnect reaches only their own, which is none.
     expect((await hevy(OTHER, 'DELETE')).body).toEqual({
@@ -129,15 +162,15 @@ describe('strength sessions in Hevy', () => {
     expect(await inHevy()).toEqual(first)
   })
 
-  it('reads a finished workout back as an Activity matched to its strength Workout', async () => {
+  it("reads a finished workout back once Hevy's signed webhook says it was saved, matched to its strength Workout", async () => {
     const [next] = await sentToHevy()
     const date = String(next?.key).slice(0, 10)
     await athletes.fake('/_fake/hevy/workouts', {
       startTime: `${date}T17:00:00Z`,
       minutes: 35,
     })
-    // Hevy sends no webhooks, so the phone asking for an Update is what looks.
-    await athletes.updateOf(USER)
+    expect(await sendWebhook('not-the-client-secret')).toEqual({ status: 401 })
+    expect(await sendWebhook()).toEqual({ status: 200 })
     const [matched] = await waitForRows(
       ownerUrl,
       `select a.sport, m.status, m.workout_date::text as workout_date from training.activities a
@@ -152,7 +185,7 @@ describe('strength sessions in Hevy', () => {
     })
   })
 
-  it('disconnecting empties its routines and leaves no key or routine ID behind', async () => {
+  it('disconnecting empties its routines and leaves no token or routine ID behind', async () => {
     await sentToHevy()
     await leaseFreed(ownerUrl, athleteId)
     expect((await hevy(USER, 'DELETE')).body).toEqual({
@@ -165,22 +198,27 @@ describe('strength sessions in Hevy', () => {
     const [left] = await asOwner(
       ownerUrl,
       `select
-         (select count(*)::int from providers.connections where athlete_id = $1 and provider = 'hevy') as keys,
+         (select count(*)::int from providers.connections where athlete_id = $1 and provider = 'hevy') as tokens,
          (select count(*)::int from providers.hevy_routines where athlete_id = $1) as routines`,
       [athleteId]
     )
-    expect(left).toEqual({ keys: 0, routines: 0 })
+    expect(left).toEqual({ tokens: 0, routines: 0 })
   })
 
-  it('keeps the key sealed, and erasing the account leaves none of it behind', async () => {
-    await hevy(USER, 'PUT', FAKE_HEVY_KEY)
+  it('keeps both tokens sealed, and erasing the account leaves none of them behind', async () => {
+    await hevy(USER, 'PUT', await approveHevy(USER))
     const [stored] = await asOwner(
       ownerUrl,
-      `select sealed_access_token from providers.connections where athlete_id = $1 and provider = 'hevy'`,
+      `select sealed_access_token, sealed_refresh_token from providers.connections where athlete_id = $1 and provider = 'hevy'`,
       [athleteId]
     )
-    expect(stored?.sealed_access_token).toMatch(/^v1\./)
-    expect(stored?.sealed_access_token).not.toContain(FAKE_HEVY_KEY)
+    for (const sealed of [
+      stored?.sealed_access_token,
+      stored?.sealed_refresh_token,
+    ]) {
+      expect(sealed).toMatch(/^v1\./)
+      expect(sealed).not.toContain('hevy-')
+    }
 
     await sentToHevy()
     await leaseFreed(ownerUrl, athleteId)

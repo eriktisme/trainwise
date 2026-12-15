@@ -35,17 +35,19 @@ import {
   hevyRoutines as hevyRoutinesTable,
   imports as importsTable,
 } from './adapters/tables'
-import { httpHevy } from './adapters/hevy'
+import { type HevySettings, httpHevy, httpHevyAuth } from './adapters/hevy'
 import { postgresHevyRoutines } from './adapters/hevy-routines-postgres'
 import {
   clearHevyRoutines,
   type ClearHevyPorts,
   type ClearingHevy,
-  type ConnectingHevy,
-  connectHevy as connectHevyWith,
+  type ConnectHevyPorts,
+  finishConnectingHevy as finishConnectingHevyWith,
+  startConnectingHevy as startConnectingHevyWith,
 } from './app/connect-hevy'
 import { deliverHevyWorkouts } from './app/deliver-hevy'
 import { syncHevyWorkouts } from './app/sync-hevy'
+import type { AskHevyPorts } from './app/ask-hevy'
 import {
   postgresAthletesDeliveries,
   postgresDeliveryLease,
@@ -110,9 +112,12 @@ import {
 import { httpIntervalsWellness } from './adapters/intervals-wellness'
 import { workoutDeliveriesTo } from './queries/deliveries'
 import { type WebhookEvent, webhookMessageName, workOf } from './domain/webhook'
-import { athletesHoldingIntervalsAccounts } from './queries/connected'
+import { athletesHoldingAccounts } from './queries/connected'
 import { httpIntervalsAthlete } from './adapters/intervals-athlete'
-import { postgresAthletesConnections } from './adapters/postgres'
+import {
+  postgresAthletesConnections,
+  postgresHevyTokens,
+} from './adapters/postgres'
 import { webCryptoSecrets } from './adapters/secrets'
 import { connectionOf } from './queries/connection'
 
@@ -139,6 +144,7 @@ export type {
   DeliveryFailure,
   DeliveryStatus,
 } from './domain/delivery'
+export { HevyWebhookBody, isFromHevy } from './domain/hevy-webhook'
 export {
   IntervalsWebhookBody,
   IntervalsWebhookSecret,
@@ -154,6 +160,7 @@ export {
 export type { WorkoutDelivery } from './queries/deliveries'
 export type { Connection, Provider } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
+export type { HevySettings } from './adapters/hevy'
 export type { ImportEnd, RequestBudget, Steps } from './app/import'
 export type { Import, ImportStatus } from './domain/import'
 export {
@@ -166,12 +173,13 @@ export {
   reserveBackground as reserveBackgroundRequest,
   reserveWithin as reserveRequestWithin,
 } from './domain/budget'
-export { appReturnUrl } from './domain/approval'
+export { appReturnUrl, HEVY_APP_RETURN_URL } from './domain/approval'
 
 export interface ProvidersSettings {
   readonly intervals: IntervalsSettings
   /** https://api.hevyapp.com deployed; a fake one in every test and, by default, locally. */
   readonly hevyUrl: string
+  readonly hevyAuth: HevySettings
   /** 32 bytes as 64 hex characters, from the Worker's PROVIDER_TOKEN_KEY secret. */
   readonly tokenKey: string
 }
@@ -412,6 +420,8 @@ export interface ImportSettings {
   readonly intervalsUrl: string
   /** https://api.hevyapp.com deployed; a fake one in every test and, by default, locally. */
   readonly hevyUrl: string
+  /** Renews each Hevy access token, which lasts an hour, with the client secret. */
+  readonly hevyAuth: HevySettings
   readonly tokenKey: string
 }
 
@@ -770,8 +780,9 @@ export const receiveIntervalsWebhook = async (
     return work === undefined ? [] : [{ event, work }]
   })
   const holders = await connection.acrossAthletes((tx) =>
-    athletesHoldingIntervalsAccounts(
+    athletesHoldingAccounts(
       tx,
+      INTERVALS,
       asked.map(({ event }) => event.providerAthleteId)
     )
   )
@@ -795,6 +806,42 @@ export const receiveIntervalsWebhook = async (
       )
       if (added === true) recorded += 1
     }
+  return recorded
+}
+
+/** What Hevy's webhook says: a connected user saved a new workout. */
+export interface HevyWorkoutSaved {
+  readonly userId: string
+  readonly workoutId: string
+}
+
+/**
+ * Asks for the Hevy workouts of every real Athlete holding the account a
+ * webhook names to be read, as found in TrainWise's own Connections. The
+ * message is named after the workout, so Hevy sending it again records
+ * nothing new. Answers how many it recorded.
+ */
+export const receiveHevyWebhook = async (
+  connection: JobsConnection,
+  saved: HevyWorkoutSaved
+): Promise<number> => {
+  const holders = await connection.acrossAthletes((tx) =>
+    athletesHoldingAccounts(tx, HEVY, [saved.userId])
+  )
+  let recorded = 0
+  for (const athleteId of holders.get(saved.userId) ?? []) {
+    const added = await asRealAthlete(connection, athleteId, (athlete) =>
+      recordMessage(
+        { ...athlete, relayAfterCommit: () => {} },
+        {
+          type: 'sync hevy workouts',
+          payload: NO_PAYLOAD,
+          id: messageIdFor(`hevy-webhook:${athleteId}:${saved.workoutId}`),
+        }
+      )
+    )
+    if (added === true) recorded += 1
+  }
   return recorded
 }
 
@@ -1003,35 +1050,80 @@ const saveHevy = async (
   })
 }
 
-/** Connects Hevy with the Athlete's API key once Hevy says it works; `asAthlete` runs each write in a transaction as the signed-in Athlete. */
-export const connectHevy = async (
+const connectingHevyPorts = async (
+  asAthlete: AsAthlete,
+  settings: ProvidersSettings,
+  athleteId: string
+): Promise<ConnectHevyPorts> => ({
+  athleteId,
+  auth: httpHevyAuth(settings.hevyAuth),
+  secrets: await webCryptoSecrets(settings.tokenKey),
+  find: () =>
+    asAthlete((athlete) => postgresAthletesConnections(athlete).find(HEVY)),
+  save: (connection) => asAthlete((athlete) => saveHevy(athlete, connection)),
+  now: () => new Date(),
+})
+
+/** Where to send the Athlete to let TrainWise into their Hevy account; `asAthlete` runs each read in a transaction as the signed-in Athlete. */
+export const startConnectingHevy = async (
   asAthlete: AsAthlete,
   settings: ProvidersSettings,
   athleteId: string,
-  apiKey: string
-): Promise<ConnectingHevy> =>
-  connectHevyWith(
-    {
-      athleteId,
-      hevy: httpHevy(settings.hevyUrl),
-      secrets: await webCryptoSecrets(settings.tokenKey),
-      save: (connection) =>
-        asAthlete((athlete) => saveHevy(athlete, connection)),
-      now: () => new Date(),
-    },
-    apiKey
+  redirectUri: string
+) =>
+  startConnectingHevyWith(
+    await connectingHevyPorts(asAthlete, settings, athleteId),
+    redirectUri
   )
 
-/** The Athlete's Connection to Hevy, without its key. */
+/** Exchanges the code Hevy sent back for the Athlete's tokens, outside any transaction, and saves the Connection. */
+export const finishConnectingHevy = async (
+  asAthlete: AsAthlete,
+  settings: ProvidersSettings,
+  athleteId: string,
+  request: {
+    readonly code: string
+    readonly state: string
+    readonly redirectUri: string
+  }
+) =>
+  finishConnectingHevyWith(
+    await connectingHevyPorts(asAthlete, settings, athleteId),
+    request
+  )
+
+/** The Athlete's Connection to Hevy, without its tokens. */
 export const hevyConnectionOf = (athlete: AthleteScope) =>
   connectionOf(athlete, HEVY)
+
+// Renewing a token is three short transactions as the Athlete, so none is held open while Hevy answers.
+const hevyTokensFor = (
+  asAthlete: <T>(
+    work: (athlete: AthleteScope) => Promise<T>
+  ) => Promise<T | undefined>
+): AskHevyPorts['tokens'] => ({
+  claimRefresh: async (...args) =>
+    (await asAthlete((athlete) =>
+      postgresHevyTokens(athlete).claimRefresh(...args)
+    )) === true,
+  saveRefreshed: async (...args) => {
+    await asAthlete((athlete) =>
+      postgresHevyTokens(athlete).saveRefreshed(...args)
+    )
+  },
+  releaseRefresh: async (...args) => {
+    await asAthlete((athlete) =>
+      postgresHevyTokens(athlete).releaseRefresh(...args)
+    )
+  },
+})
 
 const clearingPorts = async (
   asAthlete: <T>(
     work: (athlete: AthleteScope) => Promise<T>
   ) => Promise<T | undefined>,
   athleteId: string,
-  settings: Pick<ImportSettings, 'hevyUrl' | 'tokenKey'>
+  settings: Pick<ImportSettings, 'hevyUrl' | 'hevyAuth' | 'tokenKey'>
 ): Promise<ClearHevyPorts> => ({
   athleteId,
   connections: {
@@ -1045,6 +1137,8 @@ const clearingPorts = async (
       )
     },
   },
+  tokens: hevyTokensFor(asAthlete),
+  auth: httpHevyAuth(settings.hevyAuth),
   secrets: await webCryptoSecrets(settings.tokenKey),
   hevy: httpHevy(settings.hevyUrl),
   claim: async (leaseId) =>
@@ -1058,9 +1152,9 @@ const clearingPorts = async (
 
 /**
  * Empties and renames the Athlete's TrainWise routines in Hevy, best effort,
- * then deletes the Connection, its key, the routine IDs, the Deliveries and
+ * then deletes the Connection, its tokens, the routine IDs, the Deliveries and
  * the lease. Leaving never waits on Hevy, and the delete commits whatever it
- * answered. Hevy's API cannot revoke a key; the Athlete deletes it in Hevy.
+ * answered. Hevy documents no way to revoke a token, so TrainWise forgets it.
  */
 export const disconnectHevy = async (
   asAthlete: AsAthlete,
@@ -1107,8 +1201,9 @@ export const HEVY_READ_EVERY_MS = 5 * 60 * 1000
 
 /**
  * Asks for the Athlete's Hevy workouts to be read, as the phone asking for
- * an Update does, at most once per HEVY_READ_EVERY_MS, since Hevy sends no
- * webhooks. Nothing is asked without a working Connection.
+ * an Update does, at most once per HEVY_READ_EVERY_MS, since Hevy's webhook
+ * says only when a workout is saved, never when one is changed or deleted.
+ * Nothing is asked without a working Connection.
  */
 export const askForHevyWorkouts = async (
   athlete: AthleteScope,
@@ -1146,6 +1241,8 @@ const askingHevyPorts = async (
       )
     },
   },
+  tokens: hevyTokensFor((work) => asRealAthlete(connection, athleteId, work)),
+  auth: httpHevyAuth(settings.hevyAuth),
   secrets: await webCryptoSecrets(settings.tokenKey),
   hevy: httpHevy(settings.hevyUrl),
   now: Date.now,

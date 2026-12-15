@@ -68,6 +68,7 @@ export {
 export {
   ConnectHevy,
   ConnectIntervals,
+  HevyAuthorization,
   HevyConnection,
   HevyRefusal,
   IntervalsAuthorization,

@@ -19,10 +19,10 @@ describe('the edge allowlist', () => {
   // Cloudflare reads these, so a change to how they are built shows up here in review.
   it('builds the rules Cloudflare reads from the same lists', () => {
     expect(UNSERVED_PATH).toBe(
-      'http.host eq "api.trainwise.dev" and not (http.request.uri.path in {"/health" "/providers/intervals/return"} or http.request.uri.path in {"/providers/intervals/webhook" "/webhooks/clerk"} or starts_with(http.request.uri.path, "/v1/"))'
+      'http.host eq "api.trainwise.dev" and not (http.request.uri.path in {"/health" "/providers/intervals/return" "/providers/hevy/callback"} or http.request.uri.path in {"/providers/intervals/webhook" "/providers/hevy/webhook" "/webhooks/clerk"} or starts_with(http.request.uri.path, "/v1/"))'
     )
     expect(SIGNED_OUT_REQUEST).toBe(
-      'http.request.uri.path in {"/health" "/providers/intervals/return"}'
+      'http.request.uri.path in {"/health" "/providers/intervals/return" "/providers/hevy/callback"}'
     )
   })
 })
