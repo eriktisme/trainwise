@@ -24,7 +24,7 @@ const PHASE_NAMES: Readonly<Record<string, string>> = {
 }
 
 // What each Phase is for, in the Training Engine's terms, from backend/domain/engine/README.md.
-const PHASE_PURPOSES: Readonly<Record<string, string>> = {
+export const PHASE_PURPOSES: Readonly<Record<string, string>> = {
   base: 'Mostly easy hours in both sports, growing week by week.',
   build: 'Harder sessions join the long ones, and the load climbs.',
   peak: 'Sessions most like the goal event, at the highest load.',
@@ -94,6 +94,13 @@ export type SeasonEntry =
   | {
       readonly kind: 'phase'
       readonly key: string
+      /** Its place in the plan, which its own screen opens by. */
+      readonly index: number
+      /** Each Week's Monday and planned minutes, for the small bars on its line. */
+      readonly weekMinutes: readonly {
+        readonly startsOn: string
+        readonly minutes: number
+      }[]
       readonly name: string
       readonly dates: string
       readonly purpose: string
@@ -155,6 +162,11 @@ export const seasonEntries = ({
       return {
         kind: 'phase',
         key: `phase-${index}`,
+        index,
+        weekMinutes: phase.weeks.map(({ startsOn, minutes }) => ({
+          startsOn,
+          minutes,
+        })),
         on: phase.startsOn,
         name: names[index] ?? phase.kind,
         dates: spanText(phase.startsOn, phase.endsOn, now),
