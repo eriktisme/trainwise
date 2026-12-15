@@ -25,6 +25,14 @@ import { SPORT_FILLS } from '@/ui/sport'
 import { EmptyState, ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
+import { dismissRefused } from '@/outbox/outbox'
+import { paramsOf } from '@/what-if/change'
+import { explore } from '@/what-if/explore'
+import {
+  PROPOSED_TABLES,
+  readRefusedScenarios,
+  refusedScenarioFor,
+} from '@/what-if/proposed'
 
 const UPDATE_TABLES = [updateState]
 const readUpdate = (db: Database) => db.select().from(updateState).get()
@@ -44,13 +52,45 @@ export default function ProposalScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const proposal = useProposalViews().find((each) => each.id === id)
   const { approve, decline } = useProposalAnswers()
+  const notProposed = refusedScenarioFor(
+    useLiveQuery(readRefusedScenarios, PROPOSED_TABLES),
+    id
+  )
 
   if (proposal === undefined) {
     const state = screenState(false, update)
     const retry = () => void updateNow(db)
+    // Looking again asks afresh, so the refusal has been seen and goes.
+    const lookAgain = () => {
+      if (notProposed === undefined) return
+      dismissRefused(db, notProposed.outboxId)
+      router.replace({
+        pathname: '/what-if/answer',
+        params: {
+          ...paramsOf(notProposed.change),
+          at: explore(notProposed.change),
+        },
+      })
+    }
     return (
       <Screen title={TITLE} back={back} backTo={backTo}>
-        {state === 'offline' ? (
+        {notProposed !== undefined ? (
+          <View testID="proposal-not-proposed">
+            <ErrorState
+              title={
+                notProposed.tooLarge
+                  ? 'Too much of your season for one change'
+                  : 'Your plan changed since this what-if'
+              }
+              message={
+                notProposed.tooLarge
+                  ? 'Planned again on your plan as it is now, this what-if changes more than one Proposal can hold, so it was not proposed. Your plan stays as it is.'
+                  : 'It no longer fits your plan as it is now, so it was not proposed. Your plan stays as it is.'
+              }
+              action={{ label: 'Look at it again', onPress: lookAgain }}
+            />
+          </View>
+        ) : state === 'offline' ? (
           <ErrorState
             title="No signal yet"
             message="TrainWise needs signal once to bring in this change. After that it stays on this phone."

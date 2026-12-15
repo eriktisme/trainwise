@@ -183,9 +183,20 @@ function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
             value={view}
             onChange={(next) => startTransition(() => chooseView(next))}
           />
-          <Text testID="plan-status" variant="caption">
-            {statusOf(shown, sent, today)}
-          </Text>
+          <View className="flex-row flex-wrap items-center justify-between gap-x-3">
+            <Text testID="plan-status" variant="caption">
+              {statusOf(shown, sent, today)}
+            </Text>
+            {/* A what-if explores the approved plan, so only the Season view of it offers one. */}
+            {view === 'Season' && shown === current ? (
+              <Button
+                testID="explore-what-if"
+                variant="plain"
+                label="Explore a what-if"
+                onPress={() => router.push('/what-if')}
+              />
+            ) : null}
+          </View>
           {draft === undefined &&
           seasonPlace(seasonSpanOf(shown), today) === 'over' ? (
             <SeasonOver

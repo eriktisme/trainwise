@@ -61,6 +61,17 @@ export function ConnectedStack() {
               <Stack.Screen name="draft/phase/[index]" />
               <Stack.Screen name="draft/week/[monday]" />
               <Stack.Screen name="threshold-proposal/[id]" />
+              <Stack.Screen name="what-if/index" />
+              <Stack.Screen name="what-if/answer" />
+              <Stack.Screen
+                name="what-if/ask"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  contentStyle: { backgroundColor: String(sheet) },
+                }}
+              />
               {/* Only once the Coach tab is on, so no link reaches a Conversation before it. */}
               <Stack.Protected guard={isTabOn('coach')}>
                 <Stack.Screen name="conversation/[id]" />

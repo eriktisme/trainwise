@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { week, workout } from './fixtures'
 import type { ProposalRow } from './proposals'
-import { proposalView } from './proposal-view'
+import { proposalReasonLines, proposalView } from './proposal-view'
 import { missedLines } from './workout-reasons'
 import type { PlanRow } from './rows'
 import type { TradeOffFacts } from './trade-offs'
@@ -427,5 +427,20 @@ describe('a Proposal in words', () => {
         facts
       ).approvable
     ).toBe(false)
+  })
+})
+
+describe('a Proposal made from a what-if', () => {
+  it('says which what-if the Athlete asked', () => {
+    const [line] = proposalReasonLines(
+      [
+        {
+          code: 'scenario',
+          params: { change: 'miss-week', weekOf: '2027-01-18' },
+        },
+      ],
+      facts
+    )
+    expect(line).toMatch(/miss the week of 18 January/)
   })
 })

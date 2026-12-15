@@ -1,0 +1,83 @@
+# An Athlete with an approved Season Plan asks what missing a week would do, reads the answer, makes it a Proposal and declines it.
+# The Training Engine explores the what-if on the server, so the answer needs the local API.
+# At the largest text size the list, the sheet and the answer each run past the screen, so each step scrolls to what it needs.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete on the Plan tab's Season view with an approved Season Plan.
+- runFlow: plan.yaml
+- runFlow: subflows/no-proposal-waiting.yaml
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element: Season
+    direction: UP
+- tapOn: Season
+- scrollUntilVisible:
+    element:
+      id: explore-what-if
+    direction: UP
+- tapOn:
+    id: explore-what-if
+- scrollUntilVisible:
+    element:
+      id: what-if-sport-hours
+    # A swipe at the largest text size moves past a whole row, so part of one is enough.
+    visibilityPercentage: 30
+    centerElement: true
+    timeout: 15000
+- takeScreenshot: what-if-list-${THEME || 'default'}
+# Every what-if has its own sheet.
+- tapOn:
+    id: what-if-sport-hours
+- extendedWaitUntil:
+    visible:
+      id: what-if-hours
+    timeout: 10000
+- takeScreenshot: what-if-sheet-hours-${THEME || 'default'}
+- swipe:
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: what-if-miss-week
+    visibilityPercentage: 30
+    centerElement: true
+- tapOn:
+    id: what-if-miss-week
+- extendedWaitUntil:
+    visible:
+      id: what-if-week
+    timeout: 10000
+- takeScreenshot: what-if-sheet-week-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: see-what-changes
+- tapOn:
+    id: see-what-changes
+# Asking on a copy changes nothing, and the answer leads with what it does to the season.
+- scrollUntilVisible:
+    element:
+      id: what-if-answer|what-if-refused
+    visibilityPercentage: 10
+    timeout: 60000
+- assertVisible:
+    id: make-proposal
+- takeScreenshot: what-if-answer-${THEME || 'default'}
+- tapOn:
+    id: make-proposal
+# The Proposal opens in the answer's place, and arrives with the Update after sending the Command.
+- extendedWaitUntil:
+    visible:
+      id: decline-proposal-screen|proposal-not-proposed
+    timeout: 60000
+- assertVisible:
+    id: decline-proposal-screen
+- takeScreenshot: what-if-proposal-${THEME || 'default'}
+- tapOn:
+    id: decline-proposal-screen
+# Answering goes back to the what-ifs, to try another.
+- scrollUntilVisible:
+    element:
+      id: what-if-miss-week
+    visibilityPercentage: 30
+    timeout: 30000
+- assertNotVisible: A change was not saved

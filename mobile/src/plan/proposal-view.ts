@@ -14,6 +14,7 @@ import {
   formatLongDay,
 } from '@/format/format'
 import { sportLabel } from '@/ui/sport'
+import { changeOf, questionOf } from '@/what-if/change'
 
 import { addDays, dateOf, dayOf } from './days'
 import type { ProposalRow } from './proposals'
@@ -227,6 +228,20 @@ const WORDS: Readonly<
   'rest-if-unwell': () =>
     'Keep today easy, and take time off if you feel unwell.',
   'easier-day': (p, { today }) => easierDay(p, today),
+  scenario: (p, facts) => {
+    const { change: kind, ...rest } = p
+    const change = changeOf(
+      Object.fromEntries(
+        Object.entries({ kind, ...rest }).map(([key, value]) => [
+          key,
+          String(value),
+        ])
+      )
+    )
+    if (change === undefined) return 'You asked for a what-if you explored.'
+    const asked = questionOf(change, facts)
+    return `You asked what would happen if you ${asked.charAt(0).toLowerCase()}${asked.slice(1)}.`
+  },
   'exercises-changed': () =>
     'You asked to change the exercises in a strength session. TrainWise set the sets and weights.',
 }

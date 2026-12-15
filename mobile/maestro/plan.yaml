@@ -6,9 +6,11 @@ appId: dev.trainwise.app
 - runFlow: availability.yaml
 - tapOn:
     id: tab-plan
-- extendedWaitUntil:
-    visible:
+# At the largest text size the Season view starts below the fold, under the status and Explore a what-if.
+- scrollUntilVisible:
+    element:
       id: plan-empty|plan-draft|plan-season|plan-drafting
+    visibilityPercentage: 10
     timeout: 30000
 - runFlow:
     when:
@@ -42,8 +44,11 @@ appId: dev.trainwise.app
             text: 'Accepted \d+ .*'
           direction: UP
           timeout: 30000
-- assertVisible:
-    id: plan-season
+# Below the status and Explore a what-if at the largest text size.
+- scrollUntilVisible:
+    element:
+      id: plan-season
+    visibilityPercentage: 10
 # Taller than the screen at the largest text size, so part of it is enough.
 - scrollUntilVisible:
     element:
@@ -80,13 +85,17 @@ appId: dev.trainwise.app
     element: Week
     direction: UP
 - tapOn: Week
-- extendedWaitUntil:
-    visible:
+# At the largest text size the Week starts below the fold, under its own heading.
+- scrollUntilVisible:
+    element:
       id: plan-week
+    visibilityPercentage: 10
     timeout: 5000
+# Taller than the screen at the largest text size, with its notes, so part of it is enough.
 - scrollUntilVisible:
     element:
       id: week-load
+    visibilityPercentage: 30
 # The plan starts today, so the week it opens on holds today.
 - scrollUntilVisible:
     element:
@@ -110,8 +119,10 @@ appId: dev.trainwise.app
     element: Season
     direction: UP
 - tapOn: Season
-- assertVisible:
-    id: plan-season
+- scrollUntilVisible:
+    element:
+      id: plan-season
+    visibilityPercentage: 10
 # Home shows today from the plan just approved, and the week at a glance.
 - tapOn:
     id: tab-home

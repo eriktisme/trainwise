@@ -34,7 +34,14 @@ const FILLED: Record<Sure, number> = { low: 1, medium: 2, high: 3 }
  * it is sure; never colour alone. The bars grow with the word, as `Icon` does,
  * so they never sit as specks beside large text.
  */
-export function SureChip({ sure }: { readonly sure: Sure }) {
+export function SureChip({
+  sure,
+  words = SURE_WORDS[sure],
+}: {
+  readonly sure: Sure
+  /** In place of the word for `sure`, such as how sure on two plans. */
+  readonly words?: string
+}) {
   const { fontScale } = useWindowDimensions()
   const scale = markSize(1, fontScale)
   return (
@@ -56,14 +63,14 @@ export function SureChip({ sure }: { readonly sure: Sure }) {
           />
         ))}
       </View>
-      <Text variant="label">{SURE_WORDS[sure]}</Text>
+      <Text variant="label">{words}</Text>
     </View>
   )
 }
 
 // A filled circle with a tick, a half-filled one and an empty one, so the outlook never rests on colour.
 // It grows with the text, as `Icon` does, and centres on the first line of the Target beside it.
-function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
+export function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
   const colors = useChartColors()
   const { fontScale } = useWindowDimensions()
   const ink = outlook === 'unlikely' ? colors.muted : colors.foreground

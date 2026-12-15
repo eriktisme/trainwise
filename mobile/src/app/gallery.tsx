@@ -87,6 +87,8 @@ import {
   workoutReasonLines,
 } from '@/plan/workout-reasons'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
+import { answerView } from '@/what-if/answer'
+import { ChangedWeeks, EventCompare, NotProposal } from '@/what-if/answer-parts'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { useSavedConfirmation } from '@/ui/saved'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -517,6 +519,91 @@ function ReadinessSamples() {
 }
 
 const GALLERY_DAY = '2026-12-10'
+
+const WHAT_IF_HALF = '0193a5d0-0000-7000-8000-0000000000a1'
+const WHAT_IF_FONDO = '0193a5d0-0000-7000-8000-0000000000a2'
+const whatIfOutlook = (likely: number, fitness: number) => ({
+  condition: { fitness, fatigue: 41, form: 23 },
+  confidence: 'medium' as const,
+  onTheDay: {
+    fastestSeconds: likely - 360,
+    likelySeconds: likely,
+    slowestSeconds: likely + 360,
+  },
+  targets: [
+    {
+      which: 'minimum' as const,
+      target: { kind: 'time' as const, seconds: 6900 },
+      outlook: 'likely' as const,
+    },
+  ],
+  gaps: [],
+})
+const whatIfWeek = (startsOn: string, before: number, after: number) => ({
+  startsOn,
+  changed: before !== after,
+  before: {
+    trainingLoad: before,
+    minutes: before + 90,
+    running: before + 90,
+    cycling: 0,
+    strength: 0,
+  },
+  after: {
+    trainingLoad: after,
+    minutes: after === 0 ? 0 : after + 90,
+    running: after === 0 ? 0 : after + 90,
+    cycling: 0,
+    strength: 0,
+  },
+  reasons: [],
+})
+// A missed week, as the What if screen answers it, for both of its Goal Events and the Weeks it changes.
+const WHAT_IF_ANSWER = answerView(
+  {
+    status: 'explored',
+    weeks: [
+      whatIfWeek('2027-01-18', 351, 0),
+      whatIfWeek('2027-01-25', 226, 302),
+      whatIfWeek('2027-02-01', 351, 322),
+    ],
+    goalEvents: [
+      {
+        goalEventId: WHAT_IF_HALF,
+        before: whatIfOutlook(6720, 64),
+        after: whatIfOutlook(6780, 63),
+      },
+      {
+        goalEventId: WHAT_IF_FONDO,
+        before: whatIfOutlook(15420, 64),
+        after: whatIfOutlook(15420, 64),
+      },
+    ],
+    tradeOffs: [],
+    proposal: { status: 'not possible', reason: 'too-large', breaks: [] },
+  },
+  { kind: 'miss-week', weekOf: '2027-01-18' },
+  {
+    goalEvents: [
+      {
+        id: WHAT_IF_HALF,
+        name: 'Rotterdam Half',
+        date: '2027-04-11',
+        sport: 'running',
+        priority: 'A',
+      },
+      {
+        id: WHAT_IF_FONDO,
+        name: 'Limburg Gran Fondo',
+        date: '2027-06-26',
+        sport: 'cycling',
+        priority: 'B',
+      },
+    ],
+    timeOff: [],
+    today: GALLERY_DAY,
+  }
+)
 
 const GALLERY_FORECASTS = [
   { title: 'A 5 km, near 20 minutes', forecast: FAST_FIVE_K, sport: 'running' },
@@ -1574,6 +1661,16 @@ export default function Gallery() {
               onOpen={nothing}
             />
             <RaceForecastCard forecast="changed" onOpen={nothing} />
+          </Section>
+
+          <Section title="What if">
+            {WHAT_IF_ANSWER.notProposal === undefined ? null : (
+              <NotProposal said={WHAT_IF_ANSWER.notProposal} />
+            )}
+            {WHAT_IF_ANSWER.events.map((event) => (
+              <EventCompare key={event.id} event={event} />
+            ))}
+            <ChangedWeeks answer={WHAT_IF_ANSWER} />
           </Section>
 
           <Text testID="gallery-end" variant="caption" className="pt-4">

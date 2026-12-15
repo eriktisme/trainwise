@@ -50,6 +50,18 @@ export const STARTING_AVAILABILITY: Availability = {
   gymAccess: false,
 }
 
+/** The Availability with `hours` more a week, or fewer when negative, kept within the API's bounds, as a what-if asks. */
+export const withMoreHours = (
+  availability: Availability,
+  hours: number
+): Availability => ({
+  ...availability,
+  hoursPerWeek: Math.min(
+    MOST_HOURS,
+    Math.max(FEWEST_HOURS, availability.hoursPerWeek + hours)
+  ),
+})
+
 /** The form: an Availability being edited, and whether Save has been tried. */
 export interface AvailabilityDraft {
   readonly availability: Availability
