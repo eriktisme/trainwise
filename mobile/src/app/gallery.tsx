@@ -23,6 +23,7 @@ import {
 } from '@/condition/describe'
 import { describeForecast } from '@/forecast/describe'
 import {
+  CLOSE_HALF,
   FAR_MARATHON,
   FAST_FIVE_K,
   HALF_MARATHON,
@@ -610,6 +611,11 @@ const GALLERY_FORECASTS = [
   { title: 'A run, fairly sure', forecast: HALF_MARATHON, sport: 'running' },
   { title: 'A ride with no power', forecast: RIDE_NO_POWER, sport: 'cycling' },
   { title: 'Far away', forecast: FAR_MARATHON, sport: 'running' },
+  {
+    title: 'Close to another goal event',
+    forecast: CLOSE_HALF,
+    sport: 'running',
+  },
   { title: 'Thin data', forecast: THIN_TEN_K, sport: 'running' },
   { title: 'Nothing to go on', forecast: NOTHING_TO_GO_ON, sport: 'running' },
 ] as const

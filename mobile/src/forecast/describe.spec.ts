@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { describeForecast, formatRange, rowLine } from './describe'
+import { describeForecast, formatRange, reasonWords, rowLine } from './describe'
 import type { ForecastRow } from './rows'
 
 const at = (hours: number, minutes: number, seconds = 0) =>
@@ -37,6 +37,12 @@ const HALF: ForecastRow = {
   improvements: [],
   history: [],
 }
+
+const givesWay = (taperWeeks: number, wanted: number, slowerBy: number) =>
+  reasonWords({
+    code: 'gives-way',
+    params: { goalEvent: 'other', taperWeeks, wanted, slowerBy },
+  })
 
 const ends = (words: string) => words.replace(/ min$/, '').split(' to ')
 
@@ -150,5 +156,10 @@ describe('a Forecast in words', () => {
     expect(
       describeForecast({ ...HALF, day: '2026-12-08' }, { today: TODAY }).stale
     ).toBe(true)
+  })
+
+  it('says what another goal event close by costs this one', () => {
+    expect(givesWay(0, 1, 0.02)).toContain('2% slower')
+    expect(givesWay(1, 3, 0.013)).toContain('1% slower')
   })
 })

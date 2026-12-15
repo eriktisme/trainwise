@@ -227,6 +227,16 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
     }
     case 'course-unknown':
       return 'TrainWise does not know the course, so climbs could make it slower'
+    case 'gives-way': {
+      const taper = num(reason, 'taperWeeks')
+      const wanted = num(reason, 'wanted')
+      const slower = Math.round((num(reason, 'slowerBy') ?? 0) * 100)
+      if (taper === undefined || wanted === undefined) return undefined
+      const cost = slower > 0 ? `, so about ${slower}% slower` : ''
+      return taper === 0
+        ? `No taper of its own, to fit around your other goal event close by${cost}`
+        : `A ${taper}-week taper rather than ${plural(wanted, 'week')}, to fit around your other goal event close by${cost}`
+    }
     case 'show-effort':
       return sport.one === 'ride'
         ? 'Ride hard for 20 minutes or more, with power'

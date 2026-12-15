@@ -2,8 +2,9 @@ import type { ForecastRow } from './rows'
 
 /*
  * Made-up Forecasts for the gallery, one for each hard case: a run with two
- * Targets, a ride with no power, a race far away, thin data and nothing to
- * go on. Not anyone's real data.
+ * Targets, a ride with no power, a race far away, a race that gives up its
+ * taper to another close by, thin data and nothing to go on. Not anyone's
+ * real data.
  */
 
 const at = (hours: number, minutes: number) => hours * 3600 + minutes * 60
@@ -62,6 +63,26 @@ export const HALF_MARATHON: ForecastRow = {
     week('2026-11-30', 'medium', at(1, 52)),
     week('2026-12-07', 'medium', at(1, 52)),
   ],
+}
+
+// A B half marathon raced inside a marathon's taper, so it has none of its own.
+export const CLOSE_HALF: ForecastRow = {
+  ...HALF_MARATHON,
+  goalEventId: 'gallery-close-half',
+  onTheDay: range(at(1, 48), at(1, 54), at(2, 0)),
+  gaps: [
+    {
+      code: 'gives-way',
+      params: {
+        goalEvent: 'gallery-marathon',
+        taperWeeks: 0,
+        wanted: 1,
+        slowerBy: 0.02,
+      },
+    },
+  ],
+  improvements: [],
+  history: [],
 }
 
 export const RIDE_NO_POWER: ForecastRow = {

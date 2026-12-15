@@ -30,7 +30,7 @@ interface Season {
   readonly activities: readonly ForecastActivity[]
 }
 
-const SEASONS = frozen as unknown as Readonly<Record<string, Season>>
+export const SEASONS = frozen as unknown as Readonly<Record<string, Season>>
 
 const DAY_MS = 86_400_000
 
@@ -131,7 +131,8 @@ const reasons = (label: string, list: readonly ForecastReason[]): string[] =>
           .join(', ')}`,
       ]
 
-const render = (input: ForecastInput): string[] => {
+/** One Forecast as the golden file writes it: the head, the ranges, the Targets and its reasons. */
+export const render = (input: ForecastInput): string[] => {
   const forecast = forecastGoalEvent(input)
   const head = `  ${input.today}, ${input.goalEvent.name}: ${forecast.kind === 'none' ? 'no range, ' : ''}${forecast.confidence}`
   if (forecast.kind === 'none')
