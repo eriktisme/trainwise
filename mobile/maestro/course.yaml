@@ -1,5 +1,4 @@
-# An Athlete adds a ride Goal Event with its course, its distance and total climbing, is told what to fix in the climbing first, sees it kept when they change the Goal Event, and removes it.
-# The climbing field shows only for a ride, and keeps what was typed when the sport flips to Run and back.
+# An Athlete adds a ride Goal Event with its course, how hilly it is and its exact total climbing, is told what to fix in the climbing first, sees both kept when they change the Goal Event, and removes it.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
@@ -45,18 +44,22 @@ appId: dev.trainwise.app
     id: goal-event-date
 - tapOn: Next Month
 - tapOn: '20'
-# A run has no course to give.
-- assertNotVisible:
-    id: goal-event-climbing
 - tapOn: Ride
-- scrollUntilVisible:
-    element:
-      id: goal-event-climbing
 - tapOn:
     id: goal-event-distance
 - inputText: '100'
 # A number pad has no return key; a tap outside the field puts it away.
 - tapOn: Distance in km
+# The course type is the quick answer; tapped, it shows as chosen.
+- scrollUntilVisible:
+    element:
+      id: goal-event-climbing
+    centerElement: true
+- tapOn:
+    id: goal-event-course-hilly
+- assertVisible:
+    id: goal-event-course-hilly
+    selected: true
 - tapOn:
     id: goal-event-climbing
 - inputText: '1.2'
@@ -70,21 +73,13 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element: Write the climbing in whole metres.*
     direction: UP
-- takeScreenshot: ride-course-problem-${THEME || 'default'}
+- takeScreenshot: course-problem-${THEME || 'default'}
 - tapOn:
     id: goal-event-climbing
 - eraseText: 5
 - inputText: '1,200'
 - tapOn: Total climbing in m
-- takeScreenshot: ride-course-${THEME || 'default'}
-# Flipping to Run hides the climbing, and back to Ride brings back what was typed.
-- tapOn: Run
-- assertNotVisible:
-    id: goal-event-climbing
-- tapOn: Ride
-- assertVisible:
-    id: goal-event-climbing
-    text: '1,200'
+- takeScreenshot: course-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: save-goal-event
@@ -100,7 +95,7 @@ appId: dev.trainwise.app
     visible:
       id: change-goal-event
     timeout: 15000
-# Changing it opens the form with the course as saved, in whole metres.
+# Changing it opens the form with the course as saved: its type chosen, its climbing in whole metres.
 - tapOn:
     id: change-goal-event
 - extendedWaitUntil:
@@ -112,7 +107,10 @@ appId: dev.trainwise.app
 - assertVisible:
     id: goal-event-climbing
     text: '1200'
-- takeScreenshot: ride-course-change-${THEME || 'default'}
+- assertVisible:
+    id: goal-event-course-hilly
+    selected: true
+- takeScreenshot: course-change-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: remove-goal-event

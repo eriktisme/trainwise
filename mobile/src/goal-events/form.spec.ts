@@ -17,7 +17,7 @@ const half: GoalEventInput = {
   date: '2027-10-03',
   sport: 'running',
   distance: '21,1',
-  // Typed while it was a ride, which a run leaves out.
+  courseType: 'hilly',
   climbing: '300',
   priority: 'A',
   minimum: '1:45',
@@ -38,7 +38,8 @@ describe('the goal event form', () => {
         date: '2027-10-03',
         sport: 'running',
         distanceMeters: 21_100,
-        climbingMeters: null,
+        climbingMeters: 300,
+        courseType: 'hilly',
         priority: 'A',
         minimumTarget: { kind: 'time', seconds: 6300 },
         stretchTarget: { kind: 'time', seconds: 6000 },
@@ -46,7 +47,7 @@ describe('the goal event form', () => {
     })
   })
 
-  it('gives a ride the climbing typed, with commas for thousands, blank as unknown, and refuses what is not whole metres', () => {
+  it('gives a course the climbing typed, with commas for thousands, blank as unknown, and refuses what is not whole metres', () => {
     const climbing = (text: string) => {
       const checked = checkGoalEvent(
         { ...half, sport: 'cycling', climbing: text },
@@ -138,7 +139,8 @@ describe('the goal event form', () => {
       date: '2027-04-11',
       sport: 'running',
       distanceMeters: 42_195,
-      climbingMeters: null,
+      climbingMeters: 120,
+      courseType: 'rolling',
       priority: 'A',
       minimumTarget: { kind: 'time', seconds: 13_530 },
       stretchTarget: null,

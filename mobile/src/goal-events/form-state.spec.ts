@@ -113,6 +113,7 @@ describe('the goal event form', () => {
       sport: 'cycling',
       distanceMeters: 160_000,
       climbingMeters: null,
+      courseType: null,
       priority: 'A',
       minimumTarget: { kind: 'finish' },
       stretchTarget: null,

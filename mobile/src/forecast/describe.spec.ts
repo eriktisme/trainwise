@@ -105,6 +105,17 @@ describe('a Forecast in words', () => {
 
     for (const [code, params] of [
       ['course', { meters: 100_000, climbingMeters: 1200 }],
+      [
+        'course',
+        {
+          meters: 100_000,
+          courseType: 'hilly',
+          leastMeters: 1000,
+          mostMeters: 1900,
+        },
+      ],
+      ['course-type-only', { courseType: 'hilly' }],
+      ['add-climbing', {}],
       ['weight', { kilograms: 72.5 }],
       ['weight-unknown', {}],
       ['add-course', {}],

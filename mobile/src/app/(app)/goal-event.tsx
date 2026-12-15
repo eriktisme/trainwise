@@ -14,6 +14,7 @@ import {
   EMPTY_INPUT,
   furthestDate,
   type GoalEventInput,
+  COURSE_TYPES,
   inputOf,
   RUN_DISTANCES,
   slowTargetWarning,
@@ -233,19 +234,44 @@ function GoalEventForm({
             </View>
           ) : null}
         </View>
-        {input.sport === 'cycling' ? (
+        <View className="gap-2">
+          <Text className="font-semibold">
+            Course{' '}
+            <Text tone="muted" className="font-normal">
+              optional
+            </Text>
+          </Text>
+          <Text variant="caption">
+            How hilly is it? Your forecast allows for the climbing each kind of
+            course can have.
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {COURSE_TYPES.map(({ label, value }) => (
+              <Chip
+                key={value}
+                testID={`goal-event-course-${value}`}
+                label={label}
+                selected={input.courseType === value}
+                // Tapped again, it is no longer given.
+                onPress={() =>
+                  edit({
+                    courseType: input.courseType === value ? null : value,
+                  })
+                }
+              />
+            ))}
+          </View>
           <TextField
             testID="goal-event-climbing"
             label="Total climbing in m"
-            // From the draft, so what was typed comes back when the sport flips to Run and back.
-            defaultValue={input.climbing}
+            defaultValue={start.climbing}
             onChangeText={(climbing) => edit({ climbing })}
             placeholder="e.g. 1200"
             keyboardType="number-pad"
-            hint="Optional. With it, your forecast takes the climbs into account and is surer."
+            hint="If you know it, the exact climbing narrows your forecast."
             problem={problems.climbing}
           />
-        ) : null}
+        </View>
 
         <ChoiceList
           label="How much does it matter?"

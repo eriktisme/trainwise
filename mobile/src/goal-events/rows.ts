@@ -15,6 +15,7 @@ export const toRow = (event: GoalEvent): GoalEventRow => ({
   sport: event.sport,
   distanceMeters: event.distanceMeters,
   climbingMeters: event.climbingMeters ?? null,
+  courseType: event.courseType ?? null,
   priority: event.priority,
   minimumTargetSeconds:
     event.minimumTarget.kind === 'time' ? event.minimumTarget.seconds : null,
@@ -28,6 +29,7 @@ export const fromRow = (row: GoalEventRow): GoalEvent => ({
   sport: row.sport,
   distanceMeters: row.distanceMeters,
   climbingMeters: row.climbingMeters,
+  courseType: row.courseType,
   priority: row.priority,
   minimumTarget:
     row.minimumTargetSeconds === null
@@ -45,14 +47,14 @@ export const applyAdd: Apply<'addGoalEvent'> = (tx, event) => {
 }
 
 export const applyChange: Apply<'changeGoalEvent'> = (tx, event) => {
-  const { id, climbingMeters, ...details } = toRow(event)
-  // A change saved before the phone knew of climbing leaves it out, which keeps the course, as TrainWise does.
+  const { id, climbingMeters, courseType, ...details } = toRow(event)
+  // A change saved before the phone knew of a course leaves it out, which keeps the course, as TrainWise does.
   tx.update(schema.goalEvents)
-    .set(
-      event.climbingMeters === undefined
-        ? details
-        : { ...details, climbingMeters }
-    )
+    .set({
+      ...details,
+      ...(event.climbingMeters === undefined ? {} : { climbingMeters }),
+      ...(event.courseType === undefined ? {} : { courseType }),
+    })
     .where(eq(schema.goalEvents.id, id))
     .run()
 }

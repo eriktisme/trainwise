@@ -1,4 +1,5 @@
 import type {
+  CourseType,
   GoalEvent,
   GoalEventSport,
   Priority,
@@ -19,7 +20,9 @@ export interface GoalEventInput {
   readonly sport: GoalEventSport
   /** Kilometres, such as "21.1". */
   readonly distance: string
-  /** A ride's total climbing in metres, such as "1200", or blank while unknown; a run has none. */
+  /** How hilly the course is, or null while not given. */
+  readonly courseType: CourseType | null
+  /** The course's total climbing in metres, such as "1200", or blank while not given; it outweighs the type. */
   readonly climbing: string
   readonly priority: Priority
   /** The time they would be happy with, such as "1:45", or blank to simply finish. */
@@ -52,6 +55,14 @@ const LONGEST_SECONDS = 14 * 24 * 60 * 60
 const MOST_GOAL_EVENTS = 100
 
 const CONTROL_CHARACTER = /\p{Cc}/u
+
+/** The course types, each standing for a band of climbing per kilometre the Forecast takes whole. */
+export const COURSE_TYPES = [
+  { label: 'Flat', value: 'flat' },
+  { label: 'Rolling', value: 'rolling' },
+  { label: 'Hilly', value: 'hilly' },
+  { label: 'Mountainous', value: 'mountainous' },
+] as const
 
 /** The run distances most races are, at their exact length, so a marathon is never typed as 42.2. */
 export const RUN_DISTANCES = [
@@ -121,7 +132,7 @@ const checkClimbing = (
   input: GoalEventInput,
   problems: GoalEventProblems
 ): number | null => {
-  if (input.sport !== 'cycling' || input.climbing.trim() === '') return null
+  if (input.climbing.trim() === '') return null
   const meters = parseMetres(input.climbing)
   if (meters === null)
     problems.climbing = 'Write the climbing in whole metres, such as 1200.'
@@ -230,6 +241,7 @@ export const checkGoalEvent = (
       sport: input.sport,
       distanceMeters,
       climbingMeters,
+      courseType: input.courseType,
       priority: input.priority,
       minimumTarget: minimum ?? { kind: 'finish' },
       stretchTarget: stretch,
@@ -243,6 +255,7 @@ export const inputOf = (event: GoalEvent): GoalEventInput => ({
   date: event.date,
   sport: event.sport,
   distance: kilometresText(event.distanceMeters),
+  courseType: event.courseType ?? null,
   climbing: metresText(event.climbingMeters),
   priority: event.priority,
   minimum:
@@ -259,6 +272,7 @@ export const EMPTY_INPUT: GoalEventInput = {
   date: null,
   sport: 'running',
   distance: '',
+  courseType: null,
   climbing: '',
   priority: 'B',
   minimum: '',
