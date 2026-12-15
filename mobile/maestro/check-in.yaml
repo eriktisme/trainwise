@@ -169,6 +169,12 @@ appId: dev.trainwise.app
     element:
       id: account
     direction: UP
+# Found at the top edge, the account button can still sit under the status bar, where a tap misses, until the list is back at its top.
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          direction: DOWN
 - tapOn:
     id: account
 - tapOn:
