@@ -66,6 +66,24 @@ describe('the goal event form', () => {
     expect(retyped.problems).toEqual({})
   })
 
+  it('chooses the day the calendar opens on, so that day can be kept in one step', () => {
+    const { reduce } = formFor()
+
+    const refused = reduce(startGoalEventForm({ ...filled, date: null }), {
+      type: 'save',
+    })
+    const opened = reduce(refused, { type: 'pick' })
+    const closed = reduce(opened, { type: 'pick' })
+
+    expect(refused.problems.date).toBeDefined()
+    expect(opened.input.date).toBe(TODAY)
+    expect(opened.problems).toEqual({})
+    expect(closed.input.date).toBe(TODAY)
+    expect(
+      reduce(startGoalEventForm(filled), { type: 'pick' }).input.date
+    ).toBe(filled.date)
+  })
+
   it('changes the Goal Event it opened with, keeping its ID', () => {
     const event: GoalEvent = {
       id: 'kept',

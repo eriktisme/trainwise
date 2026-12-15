@@ -15,7 +15,11 @@ interface DateFieldProps {
   readonly value: Date | null
   /** The chosen day in words, such as "4 October 2027". */
   readonly valueText: string | null
-  /** The day the calendar opens on until one is chosen, such as today. */
+  /**
+   * The day the calendar opens on until one is chosen, such as today. iOS's
+   * calendar reports only a change, so on iOS choose this day as it opens, or
+   * the day it opens on cannot be chosen.
+   */
   readonly initial: Date
   /** Whether the calendar is open under the field. */
   readonly open: boolean
