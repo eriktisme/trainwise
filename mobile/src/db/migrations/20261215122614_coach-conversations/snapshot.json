@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "1f5d63ad-3ac2-414d-8917-054d2a3a2975",
+  "id": "d7e46123-d357-4d27-bb77-126189aaa1fd",
   "prevIds": [
-    "441cf60d-121c-4d65-afc8-d3d779de87e2"
+    "bea1ab01-ac05-45c9-a312-030abe6581b1"
   ],
   "ddl": [
     {
@@ -591,6 +591,16 @@
       "entityType": "columns"
     },
     {
+      "table": "chosen_sports",
+      "name": "strength_focus",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'lower body'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "coach_settings",
       "name": "id",
       "type": "integer",
@@ -1117,6 +1127,16 @@
       "notNull": true,
       "autoincrement": false,
       "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_chosen_sports",
+      "name": "strength_focus",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'lower body'",
       "generated": null,
       "entityType": "columns"
     },

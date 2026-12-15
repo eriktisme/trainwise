@@ -41,6 +41,7 @@ import m0037 from './20261214170700_coach-tab-on/migration.sql';
 import m0038 from './20261214190712_insights/migration.sql';
 import m0039 from './20261215073810_readiness-on/migration.sql';
 import m0040 from './20261215103237_strength_focus/migration.sql';
+import m0041 from './20261215122614_coach-conversations/migration.sql';
 
   export default {
     migrations: {
@@ -84,7 +85,8 @@ import m0040 from './20261215103237_strength_focus/migration.sql';
 "20261214170700_coach-tab-on": m0037,
 "20261214190712_insights": m0038,
 "20261215073810_readiness-on": m0039,
-"20261215103237_strength_focus": m0040
+"20261215103237_strength_focus": m0040,
+"20261215122614_coach-conversations": m0041
 }
   }
   
