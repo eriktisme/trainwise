@@ -138,12 +138,13 @@ const startImport = async (
 
 /** Names its message type as its code, so a log line and Sentry say which, without a message. */
 class MessageFailed extends Error {
+  // Hyphens for the spaces, such as `sync-activity`, since errorIdentity names no code with a space in it.
   readonly code: string
 
-  constructor(name: string, type: string) {
-    super(name)
+  constructor(name: string, type: string, cause?: unknown) {
+    super(name, cause === undefined ? undefined : { cause })
     this.name = name
-    this.code = type
+    this.code = type.replaceAll(' ', '-')
   }
 }
 
@@ -315,7 +316,7 @@ const deliver = async (
               ),
             })
           else {
-            await setAside(connection, message.body)
+            await setAside(connection, message.body, error)
             message.ack()
           }
         }
@@ -369,18 +370,22 @@ const askDailyAlone = async (
   }
 }
 
+// Its last failure, when the jobs Worker saw it, is the cause, so the log line and Sentry say why it died.
 const setAside = async (
   connection: JobsConnection,
-  { id, type }: QueuedMessage
+  { id, type }: QueuedMessage,
+  lastFailure?: unknown
 ): Promise<void> => {
   await markDead(connection, id)
+  const dead = new MessageFailed('MessageDeadLettered', type, lastFailure)
   log({
     service: SERVICE,
     event: 'message dead',
     messageId: id,
     messageType: type,
+    reason: errorIdentity(dead),
   })
-  Sentry.captureException(new MessageFailed('MessageDeadLettered', type), {
+  Sentry.captureException(dead, {
     contexts: { [ROUTE_CONTEXT]: { pattern: 'dead letters' } },
   })
 }

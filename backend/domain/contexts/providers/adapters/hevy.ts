@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { HevyAnswer, HevyApi } from '../app/ask-hevy'
 import { retryAfterMs } from '../domain/budget'
 import type { HevyWorkoutEvent } from '../domain/hevy'
+import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
 
@@ -62,6 +63,8 @@ export const httpHevy = (
   if (url === '') throw new Error('Hevy is not configured for this Worker.')
   const send = async <T>(
     apiKey: string,
+    // Names the answer when it comes in an unknown shape, never by its path, which can hold an ID.
+    code: string,
     path: string,
     shape: z.ZodType<T>,
     init: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}
@@ -103,16 +106,13 @@ export const httpHevy = (
     if (response.status === 404) return { outcome: 'missing' }
     if (!response.ok) return { outcome: 'unavailable' }
     const parsed = shape.safeParse(await response.json().catch(() => null))
-    if (!parsed.success)
-      throw new Error(
-        `Hevy answered ${path.split('?')[0]} in an unknown shape.`
-      )
+    if (!parsed.success) throw new UnknownShape(code, parsed.error)
     return { outcome: 'answered', value: parsed.data }
   }
   const pageOf = (page: number) => `page=${page}&pageSize=10`
   return {
     userInfo: async (apiKey) => {
-      const answer = await send(apiKey, '/v1/user/info', UserInfo)
+      const answer = await send(apiKey, 'hevy.user', '/v1/user/info', UserInfo)
       // Hevy answers a key it has no user for with 404.
       if (answer.outcome === 'missing') return { outcome: 'refused' }
       return answer.outcome === 'answered'
@@ -122,6 +122,7 @@ export const httpHevy = (
     folders: async (apiKey, page) => {
       const answer = await send(
         apiKey,
+        'hevy.folders',
         `/v1/routine_folders?${pageOf(page)}`,
         Folders
       )
@@ -139,10 +140,16 @@ export const httpHevy = (
         : answer
     },
     createFolder: async (apiKey, title) => {
-      const answer = await send(apiKey, '/v1/routine_folders', Folder, {
-        method: 'POST',
-        body: { routine_folder: { title } },
-      })
+      const answer = await send(
+        apiKey,
+        'hevy.folder',
+        '/v1/routine_folders',
+        Folder,
+        {
+          method: 'POST',
+          body: { routine_folder: { title } },
+        }
+      )
       return answer.outcome === 'answered'
         ? { outcome: 'answered', value: { id: answer.value.id } }
         : answer
@@ -150,6 +157,7 @@ export const httpHevy = (
     routines: async (apiKey, page) => {
       const answer = await send(
         apiKey,
+        'hevy.routines',
         `/v1/routines?${pageOf(page)}`,
         Routines
       )
@@ -170,10 +178,16 @@ export const httpHevy = (
         : answer
     },
     createRoutine: async (apiKey, folderId, routine) => {
-      const answer = await send(apiKey, '/v1/routines', CreatedRoutine, {
-        method: 'POST',
-        body: { routine: { ...routine, folder_id: folderId } },
-      })
+      const answer = await send(
+        apiKey,
+        'hevy.routine',
+        '/v1/routines',
+        CreatedRoutine,
+        {
+          method: 'POST',
+          body: { routine: { ...routine, folder_id: folderId } },
+        }
+      )
       if (answer.outcome !== 'answered') return answer
       const created = answer.value.routine
       const id = Array.isArray(created) ? created[0]?.id : created.id
@@ -184,6 +198,7 @@ export const httpHevy = (
     updateRoutine: async (apiKey, routineId, folderId, routine) => {
       const answer = await send(
         apiKey,
+        'hevy.routine-update',
         `/v1/routines/${encodeURIComponent(routineId)}`,
         z.unknown(),
         {
@@ -198,6 +213,7 @@ export const httpHevy = (
     workoutEvents: async (apiKey, since, page) => {
       const answer = await send(
         apiKey,
+        'hevy.workout-events',
         `/v1/workouts/events?${pageOf(page)}&since=${encodeURIComponent(since)}`,
         Events
       )

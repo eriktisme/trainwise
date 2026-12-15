@@ -101,6 +101,9 @@ export default Alchemy.Stack(
     ),
   },
   Effect.gen(function* () {
+    // Required: without Sentry a dead message, a lost one or silent webhooks alert no one. A deploy with drift repair on repairs drift before this program reads it.
+    const sentryDsn = yield* Config.NonEmptyString('SENTRY_DSN')
+
     const database = yield* Neon.Project('database', {
       region: 'aws-eu-central-1',
       pgVersion: 17,
@@ -204,7 +207,7 @@ export default Alchemy.Stack(
         }),
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
-        SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
+        SENTRY_DSN: sentryDsn,
         DEAD_LETTER_QUEUE: deadLetters.queueName,
         // Reads with each Athlete's own token, so it needs no client secret.
         INTERVALS_URL: 'https://intervals.icu',
@@ -298,7 +301,7 @@ export default Alchemy.Stack(
         HYPERDRIVE: hyperdrive,
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
-        SENTRY_DSN: Config.String('SENTRY_DSN').pipe(Config.withDefault('')),
+        SENTRY_DSN: sentryDsn,
         CLERK_JWT_KEY: Config.String('CLERK_JWT_KEY'),
         CLERK_ISSUER: Config.String('CLERK_ISSUER'),
         // Asks the jobs Worker to relay once a request's transaction commits.

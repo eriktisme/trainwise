@@ -164,20 +164,20 @@ Alchemy keeps a record of what it deployed, and encrypts the secrets in it, such
 Note it as `ALCHEMY_STATE_PASSPHRASE`.
 If it is ever lost, nothing can read the secrets in the record again, and every deploy after that has to make them anew.
 
-## 8. Sentry, optional
+## 8. Sentry
 
-To see the Workers' errors in Sentry, open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes.
+Sentry is how TrainWise tells you something broke in the background, where no one is looking.
+It is the only alert for a message that failed every try and died, as a `MessageDeadLettered` issue that names the message's type and why it died, described in [When a message keeps failing](README.md#when-a-message-keeps-failing).
+It is also the only alert when Intervals.icu stops sending webhooks, as an `IntervalsWebhooksSilent` issue from the nightly catch-up, described in [Noticing silent webhooks](domain/contexts/providers/README.md#noticing-silent-webhooks).
+So a deploy fails without it.
+
+Open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes.
 Note it as `SENTRY_DSN`.
-Without it, the Workers report errors nowhere but their own logs.
-
-Sentry also tells you when Intervals.icu stops sending webhooks, as an `IntervalsWebhooksSilent` issue from the nightly catch-up, described in [Noticing silent webhooks](domain/contexts/providers/README.md#noticing-silent-webhooks).
-A silent webhook throws no error anywhere else, so this issue is the only alert for it.
-The step is optional because a deploy works without Sentry, but then nothing tells you when webhooks stop.
-With it, make sure the issue reaches you by email:
+Then make sure each new issue reaches you by email:
 
 1. In the project's Alerts, keep or create an issue alert that sends an email to you when a new issue is created and when a resolved issue comes back.
 2. In your own account's Notifications, keep email on for Issue Alerts.
-3. Once webhooks arrive again, resolve the issue, so the next silence emails you again rather than adding to an issue already open.
+3. Once you have fixed what an issue reports, such as webhooks arriving again or a dead message sent again, resolve it, so the next time emails you again rather than adding to an issue already open.
 
 ## 8b. Cloudflare: the Coach's gateway token
 
@@ -215,7 +215,7 @@ gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, 
 gh variable set CLERK_ISSUER --env production
 gh variable set INTERVALS_CLIENT_ID --env production
 gh variable set CLERK_JWT_KEY --env production < /path/to/clerk-jwt.pem
-gh variable set SENTRY_DSN --env production   # only if you did step 8
+gh variable set SENTRY_DSN --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from the prompt or from standard input, so the JWT key comes from its file and keeps its line breaks.
@@ -223,7 +223,7 @@ Then check that all of them are there:
 
 ```bash
 gh secret list --env production     # 8 secrets
-gh variable list --env production   # 4 variables, or 5 with Sentry
+gh variable list --env production   # 5 variables, or 6 after step 12
 ```
 
 Delete `clerk-jwt.pem` and your scratch note.
