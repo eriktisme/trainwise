@@ -1,4 +1,4 @@
-# An Athlete turns on Apple Health from the account menu, lets iOS share sleep, resting heart rate and HRV, sees what has arrived, and turns it off again.
+# An Athlete turns on Apple Health from Connections in the account menu, lets iOS share sleep, resting heart rate and HRV, sees what has arrived, and turns it off again.
 # iOS asks only the first time on a simulator, so the sheet's steps run only when it shows; the Health app there may hold no data, which the screen says.
 # At the largest text size each button sits below the fold, so the flow scrolls to it.
 appId: dev.trainwise.app
@@ -6,6 +6,8 @@ appId: dev.trainwise.app
 - runFlow: sign-in.yaml
 - tapOn:
     id: account
+- tapOn:
+    id: open-connections
 - tapOn:
     id: open-apple-health
 - extendedWaitUntil:

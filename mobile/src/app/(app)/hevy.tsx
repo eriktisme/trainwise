@@ -7,6 +7,7 @@ import {
   type HevyState,
   useHevy,
 } from '@/providers/hevy'
+import { useProviderBackLink } from '@/providers/back-link'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
@@ -28,6 +29,7 @@ const keep = (
 
 /** Whether Hevy is connected, the API key that connects it, and the way to disconnect it. */
 export default function HevyScreen() {
+  const backLink = useProviderBackLink()
   const { state, connect, disconnect, recheck } = useHevy()
   const [outcome, show] = useActionState(keep, undefined)
   const { confirm, mark } = useSavedConfirmation()
@@ -59,7 +61,7 @@ export default function HevyScreen() {
 
   return (
     <View testID="hevy" className="flex-1 bg-background">
-      <Screen title="Hevy" back="Home">
+      <Screen title="Hevy" {...backLink}>
         {outcome === 'failed' || disconnectFailed ? (
           <ErrorState
             title="Hevy did not answer"
