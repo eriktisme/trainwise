@@ -19,6 +19,7 @@ import { useDatabase } from '@/db/context'
 import { formatDate } from '@/format/format'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
+import { useProviderBackLink } from '@/providers/back-link'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ListRow } from '@/ui/list-row'
@@ -38,6 +39,7 @@ const WHICH_WINS =
 
 /** Whether this phone reads Apple Health, what has arrived from it, and the way to turn it on or off. */
 export default function AppleHealthScreen() {
+  const backLink = useProviderBackLink()
   const db = useDatabase()
   const { state, received, sending } = useAppleHealth()
   const [failed, act, busy] = useActionState(
@@ -73,7 +75,7 @@ export default function AppleHealthScreen() {
 
   return (
     <View testID="apple-health" className="flex-1 bg-background">
-      <Screen title="Apple Health" back="Home">
+      <Screen title="Apple Health" {...backLink}>
         {failed === null ? null : (
           <ErrorState
             title={`Apple Health could not be turned ${failed}`}

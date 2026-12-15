@@ -98,7 +98,7 @@ export default function Home() {
                   testID="account"
                   accessibilityRole="button"
                   accessibilityLabel="Account"
-                  accessibilityHint="Opens your profile, Intervals.icu and signing out"
+                  accessibilityHint="Opens your profile, Connections and signing out"
                   onPress={() => router.push('/account')}
                   className="rounded-full active:opacity-70"
                 >

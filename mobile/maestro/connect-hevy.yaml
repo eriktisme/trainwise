@@ -1,10 +1,12 @@
-# An Athlete connects Hevy with an API key from the account menu, against the local API and its fake Hevy, then disconnects.
+# An Athlete connects Hevy with an API key from Connections in the account menu, against the local API and its fake Hevy, then disconnects.
 # A key Hevy does not know is refused first, beside the field, and the fake knows `fake-hevy-key`, FAKE_HEVY_KEY in backend/tests/fake-intervals/hevy.ts.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
 - tapOn:
     id: account
+- tapOn:
+    id: open-connections
 - tapOn:
     id: open-hevy
 - extendedWaitUntil:

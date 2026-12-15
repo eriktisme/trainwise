@@ -189,7 +189,7 @@ The local API talks to a fake Intervals.icu, whose consent page has Approve and 
 
 ## Connecting Hevy
 
-An Athlete who lifts with Hevy connects it from the account menu, on `trainwise://hevy`, by pasting the API key Hevy shows under Settings, then Developer; Hevy has no sign-in sheet for apps.
+An Athlete who lifts with Hevy connects it from Connections in the account menu, on `trainwise://hevy`, by pasting the API key Hevy shows under Settings, then Developer; Hevy has no sign-in sheet for apps.
 The phone sends the key once, to the API, which checks it with Hevy and keeps it sealed, as [`providers`](../backend/domain/contexts/providers/README.md#sending-strength-sessions-to-hevy) describes, and never stores it.
 A key Hevy does not accept says so under the field, and connecting shows the saved confirmation beside Connected.
 Disconnecting asks first, then waits while TrainWise empties its routines in Hevy.
@@ -204,7 +204,7 @@ Without a Delivery, such as when Hevy is not connected or the Workout is not one
 An Athlete whose watch does not reach Intervals.icu, such as an Apple Watch, still gets Readiness from what their iPhone holds.
 Apple Health can be read only on the phone, so the app reads it and sends TrainWise one summary a day of each measure, never the raw samples, as [the `wellness` context](../backend/domain/contexts/wellness/README.md#wellness-from-the-phone) takes them.
 
-The account menu's Apple Health row opens `trainwise://apple-health`, which shows only on a phone that has Apple Health.
+Apple Health's row in Connections opens `trainwise://apple-health`, which shows only on a phone that has Apple Health.
 Nothing asks for it at sign-in: iOS's own sheet asks for sleep, resting heart rate and heart-rate variability, read only, the moment the Athlete taps Turn on Apple Health.
 The screen says why TrainWise wants each one, and which source Readiness uses: Intervals.icu when both have a morning, unless only Apple Health has the two weeks a Usual Range needs, as [the engine README](../backend/domain/engine/README.md#readiness) decides.
 Readiness's card and screen lead to it on an iPhone when Readiness has no wellness at all: to turn it on, or, when it is on, to see what has arrived.
@@ -297,7 +297,10 @@ Approving and declining save at once with no signal, as every Command does.
 
 ## The account menu
 
-The avatar at the top of Home opens `account`, a sheet with Your profile, What you train, When you can train, Time off, Coach, Intervals.icu, Hevy, Sign out, and Delete my account.
+The avatar at the top of Home opens `account`, a sheet with Your profile, What you train, When you can train, Time off, Coach, Connections, Sign out, and Delete my account.
+Connections opens `connections`, which lists each Provider, Intervals.icu, Hevy and, on a phone that has it, Apple Health, with whether each is connected, so the sheet stays short as Providers are added.
+The sheet's row says how many Connections were lost, else how many work, from `src/providers/connections.ts`.
+A Provider's screen opened from there links back to Connections, and from anywhere else back to Home.
 It shows the picture from Clerk, with the person's initials under it, so a picture that never loads leaves the initials.
 Sign out only asks Clerk to sign out; the phone keeps its database, as [Working offline](#working-offline) explains.
 
