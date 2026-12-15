@@ -65,4 +65,5 @@ const meta = { title: 'Tokens/Type', component: Type } satisfies Meta<
 
 export default meta
 
-export const TypePage: StoryObj<typeof meta> = {}
+// Named as the title's last part, so the sidebar shows one entry for the page.
+export const Entry: StoryObj<typeof meta> = { name: 'Type' }

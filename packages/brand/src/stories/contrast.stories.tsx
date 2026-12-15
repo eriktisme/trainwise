@@ -119,4 +119,5 @@ const meta = { title: 'Tokens/Contrast', component: Contrast } satisfies Meta<
 
 export default meta
 
-export const ContrastPage: StoryObj<typeof meta> = {}
+// Named as the title's last part, so the sidebar shows one entry for the page.
+export const Entry: StoryObj<typeof meta> = { name: 'Contrast' }
