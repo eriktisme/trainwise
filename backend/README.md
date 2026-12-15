@@ -358,6 +358,8 @@ A message a handler records, such as the `season plan inputs changed` a Sync of 
 Two relays at once, such as two requests close together, never send the same message twice, since each locks the rows it takes with `FOR UPDATE SKIP LOCKED` and the other skips them.
 
 A run every minute instead would bound the wait without the binding, but it would keep Neon's compute awake around the clock, where it otherwise sleeps after 5 idle minutes; that is reasoning from Neon's documented scale-to-zero, not a measurement.
+The hour's first relay therefore usually wakes the compute, and Hyperdrive gives up on reaching it after 15 seconds, which a slow wake sometimes passes, failing with `Failed query: begin`.
+So the hourly relay tries once more, after an `hourly relay failed, trying again` log line with the reason, and only a second failure fails the run, since by then the compute is awake.
 
 ### Handling each message once
 

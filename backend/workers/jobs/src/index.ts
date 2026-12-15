@@ -38,7 +38,7 @@ import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
 import { importInstanceId } from './import-instance'
-import { afterFailure, RetryLater } from './retry'
+import { afterFailure, RetryLater, tryTwice } from './retry'
 import { runOf } from './schedule'
 import {
   askForMatching,
@@ -452,7 +452,21 @@ const handler = {
     if (run === undefined)
       throw new Error('A Cron Trigger has no run in schedule.ts.')
     if (run === 'relay') {
-      await relay(env, 'hourly')
+      /*
+       * The hour's first query usually wakes Neon's compute, which sleeps after
+       * 5 idle minutes. Hyperdrive gives up on reaching it after 15 seconds,
+       * which a slow wake passes, and by the second try the compute is awake.
+       */
+      await tryTwice(
+        () => relay(env, 'hourly'),
+        (error) => {
+          log({
+            service: SERVICE,
+            event: 'hourly relay failed, trying again',
+            reason: errorIdentity(error),
+          })
+        }
+      )
       const failed = await withConnection(env, (connection) =>
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
