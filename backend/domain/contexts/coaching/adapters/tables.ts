@@ -10,6 +10,7 @@ import {
   json,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -108,5 +109,27 @@ export const insights = coachingSchema
         sql`(${table.suggestsKind} is null) = (${table.suggestsId} is null)`
       ),
     ]
+  )
+  .enableRLS()
+
+/**
+ * What the Athlete did to one of their Conversations, by the ID the phone
+ * made with its first message; a Conversation with none of these has no row.
+ * Each time is when the Athlete did it on the phone.
+ */
+export const conversations = coachingSchema
+  .table(
+    'conversations',
+    {
+      id: uuid('id').notNull(),
+      athleteId: uuid('athlete_id').notNull(),
+      pinnedAt: timestamp('pinned_at', { withTimezone: true }),
+      // Holds while no message is newer, so asking again brings it back.
+      archivedAt: timestamp('archived_at', { withTimezone: true }),
+      // Its messages up to then are erased; kept, so a phone that still has them drops them.
+      deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    },
+    // By Athlete first, so an ID another Athlete's phone made can never clash with theirs.
+    (table) => [primaryKey({ columns: [table.athleteId, table.id] })]
   )
   .enableRLS()

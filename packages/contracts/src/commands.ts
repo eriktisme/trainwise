@@ -6,6 +6,7 @@ import { RecordCheckIn } from './check-ins'
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
 import { SetAvailability } from './availability'
 import { ChooseSports } from './chosen-sports'
+import { ConversationCommand } from './conversations'
 import { SetCoachSettings } from './coach-settings'
 import {
   AddInterruption,
@@ -73,6 +74,11 @@ export const COMMAND_PAYLOADS = {
   setCoachSettings: SetCoachSettings,
   recordWellness: RecordWellness,
   dismissInsight: DismissInsight,
+  pinConversation: ConversationCommand,
+  unpinConversation: ConversationCommand,
+  archiveConversation: ConversationCommand,
+  unarchiveConversation: ConversationCommand,
+  deleteConversation: ConversationCommand,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS
