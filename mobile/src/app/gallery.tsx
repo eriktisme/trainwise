@@ -1209,7 +1209,7 @@ export default function Gallery() {
             />
             <SwitchRow
               label="Check-ins"
-              detail="When TrainWise asks how you feel today. It still waits on Home."
+              detail="When TrainWise asks how you feel today, which waits on Home either way"
               value
               onChange={nothing}
             />
