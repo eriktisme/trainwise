@@ -232,6 +232,14 @@ describe('erasing an account', () => {
          values (gen_random_uuid(), $1, gen_random_uuid(), 'Why is Tuesday easy?', 'answered')`,
         [athleteId]
       )
+    // A pinned Conversation; conversations.integration.spec.ts pins one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into coaching.conversations (id, athlete_id, pinned_at)
+         values (gen_random_uuid(), $1, now())`,
+        [athleteId]
+      )
     // An Insight; threshold-proposals.integration.spec.ts raises one for real.
     for (const athleteId of [erased, kept])
       await asOwner(
