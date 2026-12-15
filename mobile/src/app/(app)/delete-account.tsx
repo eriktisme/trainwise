@@ -171,14 +171,25 @@ export default function DeleteAccountScreen() {
             <LoadingState label="Deleting your account" />
           </View>
         ) : asking ? (
-          <Button
-            testID="start-delete-account"
-            label={
-              erasing.step === 'failed' ? 'Try again' : 'Delete my account'
-            }
-            variant="destructive"
-            onPress={confirm}
-          />
+          <View className="gap-3">
+            <Button
+              testID="start-delete-account"
+              label={
+                erasing.step === 'failed' ? 'Try again' : 'Delete my account'
+              }
+              variant="destructive"
+              onPress={confirm}
+            />
+            {erasing.step === 'failed' ? (
+              // A failed attempt has stopped syncing, so leaving needs a way that starts it again.
+              <Button
+                testID="keep-account"
+                label="Keep my account"
+                variant="outline"
+                onPress={() => send('cancel')}
+              />
+            ) : null}
+          </View>
         ) : (
           <Button
             label="Back to Home"

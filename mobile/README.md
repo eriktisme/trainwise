@@ -335,7 +335,7 @@ Before it sends, the app stops syncing, so no change or Update reaches the serve
 While it runs, the screen shows Deleting your account in place of the buttons.
 If TrainWise could not finish, such as when Intervals.icu did not answer, it says so, with the wait the server asked for and Try again, which carries on where the server stopped.
 Any other refusal counts as not finished too, since only a 403 means a Synthetic Athlete, which is never deleted this way, and the screen says so.
-Cancel starts syncing again.
+Cancel starts syncing again, as does Keep my account, which shows beside Try again after a failed attempt.
 
 Once TrainWise answers that the account is erased, the app signs out and deletes the phone's own database file for that person, and the sign-in screen says the account is deleted until someone signs in again.
 An answer of signed out counts as erased only when Clerk itself says the session or the User is gone; otherwise the phone keeps its file and the screen says it is not finished.
