@@ -38,11 +38,12 @@ appId: dev.trainwise.app
     id: connect-hevy
 - runFlow: subflows/at-hevy.yaml
 - tapOn: Allow
+# The Saved mark lasts 2.5 seconds, which the sheet's closing can use up, so it is waited for rather than checked after.
 - extendedWaitUntil:
-    visible: Connected
+    visible:
+      id: saved
     timeout: 15000
-- assertVisible:
-    id: saved
+- assertVisible: Connected
 - takeScreenshot: hevy-connected-${THEME || 'default'}
 - tapOn:
     id: disconnect-hevy
