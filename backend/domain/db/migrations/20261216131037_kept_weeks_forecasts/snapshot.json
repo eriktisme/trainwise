@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f98942d9-4116-44ca-b4e4-ea39af35e095",
+  "prevIds": [
+    "4c8ed711-11ed-45f9-821d-232f0f4e4f58"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "planning",
+        "kept_weeks",
+        "forecasts"
+      ],
+      "writes": [
+        "s|col|planning.kept_weeks.forecasts",
+        "n|col|planning.kept_weeks.forecasts",
+        "e|col|planning.kept_weeks.forecasts"
+      ],
+      "reads": [
+        "n|tbl|planning.kept_weeks",
+        "n|sch|planning"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "forecasts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

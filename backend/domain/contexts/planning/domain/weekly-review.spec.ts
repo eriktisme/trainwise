@@ -106,6 +106,33 @@ describe('the Weekly Review', () => {
     ])
   })
 
+  it('compares the Forecast as it stood when the Week was judged, not as it moves after', () => {
+    const review = weeklyReviewOf(
+      input({
+        judged: [
+          {
+            ...judgedWeek('2027-03-08', true),
+            forecasts: [{ goalEventId: 'marathon', today: around(12_000) }],
+          },
+        ],
+        forecasts: [
+          {
+            goalEventId: 'marathon',
+            history: [
+              { weekOf: '2027-03-01', today: around(12_600) },
+              { weekOf: '2027-03-08', today: around(12_600) },
+              { weekOf: '2027-03-15', today: around(13_200) },
+            ],
+          },
+        ],
+      })
+    )
+
+    expect(review?.forecasts).toEqual([
+      { goalEventId: 'marathon', today: 'improved' },
+    ])
+  })
+
   it('previews the Week begun with its hardest day and only the Proposals changing it', () => {
     const review = weeklyReviewOf(
       input({

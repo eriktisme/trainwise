@@ -364,6 +364,7 @@ The [Weekly Review](#weekly-review), the retention numbers and the offer of more
   The jobs Worker's matching closes them, in the matching's own transaction, so the hourly run at the Athlete's 04:00 closes Sunday's Week, and the nightly run closes it for an Athlete with no time zone.
 - **Once.** `closeWeeks` judges every Week closed since the last one judged, and the judgement is kept for good: an Activity that arrives after its Week closed never changes it.
   The first time, it judges every Week an approved Season Plan covered.
+- **The Forecasts.** Each judgement also keeps every Goal Event's latest range of today as it stood then, for the [Weekly Review](#weekly-review).
 - **The share.** Each judgement keeps the Training Load planned and done it rests on, and `shareDone` divides them, for the offer of more Availability after Weeks far above plan; it never leaves TrainWise.
 - **Synthetic Athletes.** No job acts for one, so [seeding](../../simulation/README.md#in-the-local-environment) closes theirs on each start, and a [fast-forwarded season](../../simulation/README.md#reading-the-report) closes each Week as matching would.
 
@@ -375,7 +376,9 @@ It is worked out from what is already kept, so it has no table of its own: `week
 - **When.** From the moment the Week before this one is judged until the next is, so on Monday before 04:00 there is none, rather than a provisional one that Sunday's Activities could still change.
   A Week no approved Season Plan covered is never judged, so it has no Weekly Review.
 - **Looking back.** Whether it was a Kept Week, the Training Load planned and done it was judged on, and how many of the Weeks of the Phase holding it were kept, this one included, counting only Weeks judged.
-  How it moved each Goal Event's Forecast compares the range of today at the end of the Week with the end of the Week before, by the rule [a Phase's move](#forecasts) uses: improved or slipped only when each likely time falls outside the other's range, held otherwise.
+  How it moved each Goal Event's Forecast compares the range of today as it stood when the Week was judged with the end of the Week before, by the rule [a Phase's move](#forecasts) uses: improved or slipped only when each likely time falls outside the other's range, held otherwise.
+  `closeWeeks` keeps each Goal Event's latest range of today on the Kept Week as it judges it, so a Sunday Activity that syncs after midnight but before 04:00 counts, and a Forecast worked out later in the new Week never changes the review once made.
+  A Week judged before those ranges were kept falls back to the Forecast stored for the Week itself.
   The range on the day is left out, since it already assumes the plan is followed and so mostly reads held.
   The smaller Wins raised in it, which notified no one, come from the coaching context's `smallerWinsOfWeek`, passed ones too, since a Win holds only a week, but none the Athlete dismissed.
 - **Looking ahead.** The Workouts the current Season Plan holds for the Week just begun, and its hardest day, the one with the most planned Training Load.

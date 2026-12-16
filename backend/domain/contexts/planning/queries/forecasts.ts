@@ -9,6 +9,7 @@ import type {
 } from '@/domain/engine'
 
 import { forecasts, goalEvents } from '../adapters/tables'
+import type { ForecastAtJudgement } from '../domain/kept-week'
 import { type PhaseForecast, phaseForecastOf } from '../domain/phase-forecast'
 
 /** The most weeks of a Forecast's history read back, two years, the furthest ahead a Goal Event may be. */
@@ -94,3 +95,20 @@ export const forecastsOf = async (
     }
   })
 }
+
+/** Each Goal Event's latest stored range of today, for one not yet past on `today`. */
+export const latestTodayRangesOf = async (
+  { tx, athleteId }: AthleteScope,
+  today: string
+): Promise<ForecastAtJudgement[]> =>
+  (
+    await tx.execute<{
+      readonly goal_event_id: string
+      readonly today: ResultRange | null
+    }>(sql`
+      select distinct on (f.goal_event_id) f.goal_event_id, f.forecast->'today' as today
+      from ${forecasts} f join ${goalEvents} g on g.id = f.goal_event_id and g.athlete_id = f.athlete_id
+      where f.athlete_id = ${athleteId} and g.date >= ${today} and g.removed_at is null
+      order by f.goal_event_id, f.week_of desc
+    `)
+  ).rows.map((row) => ({ goalEventId: row.goal_event_id, today: row.today }))

@@ -98,6 +98,7 @@ import type { PainArea, PainSeverity } from './domain/pain'
 import {
   type GoalEventForecast,
   forecastsOf as storedForecastsOf,
+  latestTodayRangesOf,
 } from './queries/forecasts'
 import { keptWeeksOf } from './queries/kept-weeks'
 import { racesOf } from './queries/races'
@@ -231,6 +232,8 @@ export const closeWeeks = (
     timeZone: () => timeZoneOf(athlete),
     daysPlanned: (from, until) => workoutsPlannedBetween(athlete, from, until),
     loadDone: (from, until) => trainingLoadDoneBetween(athlete, from, until),
+    forecastsNow: async () =>
+      latestTodayRangesOf(athlete, await todayOf(athlete, at)),
     interruptions: () => interruptionsOf(athlete),
   })
 

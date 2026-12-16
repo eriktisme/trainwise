@@ -75,8 +75,8 @@ const hardestOf = (days: readonly PlannedDay[]): string | null =>
 /**
  * The Weekly Review of the Week before the one holding `today`, once it
  * has been judged; null before then, as early on Monday, or when no plan
- * covered it. Each Forecast's move compares how it stood at the end of
- * the Week with the end of the one before, by the cautious held rule.
+ * covered it. Each Forecast's move compares how it stood when the Week was
+ * judged with the end of the Week before, by the cautious held rule.
  */
 export const weeklyReviewOf = ({
   athleteId,
@@ -116,7 +116,13 @@ export const weeklyReviewOf = ({
       const then = history.find(
         ({ weekOf: of }) => of === daysBefore(week.weekOf, 7)
       )?.today
-      const now = history.find(({ weekOf: of }) => of === week.weekOf)?.today
+      // As judged, so a Sunday Activity synced late counts and later Forecasts never move it; else the Week's own.
+      const frozen = week.forecasts?.find(
+        (at) => at.goalEventId === goalEventId
+      )
+      const now = frozen
+        ? frozen.today
+        : history.find(({ weekOf: of }) => of === week.weekOf)?.today
       return {
         goalEventId,
         today: then && now ? forecastMoveOf(then, now) : null,

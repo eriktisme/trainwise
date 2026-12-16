@@ -16,6 +16,7 @@ export const keptWeeksOf = ({
       kept: keptWeeks.kept,
       plannedLoad: keptWeeks.plannedLoad,
       doneLoad: keptWeeks.doneLoad,
+      forecasts: keptWeeks.forecasts,
     })
     .from(keptWeeks)
     .where(eq(keptWeeks.athleteId, athleteId))

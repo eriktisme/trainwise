@@ -500,6 +500,7 @@ export const fastForward = async (
             done.set(day, (done.get(day) ?? 0) + trainingLoad)
         return done
       },
+      forecastsNow: async () => [],
       interruptions: async () => [],
     }))
       observe({ kind: 'kept week', day: today(), week })

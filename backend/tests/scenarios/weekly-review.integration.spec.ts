@@ -101,15 +101,15 @@ describe('the Weekly Review', () => {
       await draftSeasonPlan(athlete, { id: plan, startsOn: today() })
       await approveSeasonPlan(athlete, { id: plan })
     })
-    // Last Week judged not kept, as closing it at 04:00 this Monday keeps it.
+    // Last Week judged not kept at 04:00 this Monday, with the Forecast a Sunday run synced late had moved by then.
     await asOwner(
       ownerUrl,
-      `insert into planning.kept_weeks (athlete_id, week_of, kept, planned_load, done_load)
-       select a.id, ${MONDAY}, false, 400.4, 250.2 from athletes.athletes a where a.user_id = $1`,
-      [USER, today(), 1]
+      `insert into planning.kept_weeks (athlete_id, week_of, kept, planned_load, done_load, forecasts)
+       select a.id, ${MONDAY}, false, 400.4, 250.2, $4 from athletes.athletes a where a.user_id = $1`,
+      [USER, today(), 1, JSON.stringify([{ goalEventId, today: around(6300) }])]
     )
     await keepForecast(goalEventId, 2, 6600)
-    await keepForecast(goalEventId, 1, 6300)
+    await keepForecast(goalEventId, 1, 6600)
     await raiseWin('milestone-reached')
     await raiseWin('threshold-up')
 

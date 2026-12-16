@@ -1,7 +1,12 @@
 import type { PlannedDay } from '@/domain/contexts/training'
 
 import { weekOf } from '../domain/forecast'
-import { judgeWeek, type KeptWeek, lastSundayClosed } from '../domain/kept-week'
+import {
+  type ForecastAtJudgement,
+  judgeWeek,
+  type KeptWeek,
+  lastSundayClosed,
+} from '../domain/kept-week'
 import { daysBefore } from '../domain/season-plan'
 
 /** The Athlete's Kept Week judgements, each made once and never changed. */
@@ -28,6 +33,8 @@ export interface KeptWeekPorts {
     until: string
   ) => Promise<ReadonlyMap<string, number>>
   /** The days each Interruption runs, `endsOn` null while it runs until cleared. */
+  /** Each Goal Event's latest stored Forecast of today, which the Weekly Review compares with. */
+  readonly forecastsNow: () => Promise<readonly ForecastAtJudgement[]>
   readonly interruptions: () => Promise<
     readonly { readonly startsOn: string; readonly endsOn: string | null }[]
   >
@@ -40,7 +47,9 @@ const EARLIEST = '2000-01-01'
  * Judges every Week closed since the last one judged that an approved
  * Season Plan covered, and keeps each judgement for good, so an Activity
  * arriving after its Week closed never changes it. A Week closes at 04:00
- * on the Monday after it, where the Athlete is. Answers the Weeks judged.
+ * on the Monday after it, where the Athlete is, and keeps the Forecasts as
+ * they stand then, so a Sunday Activity synced late still counts in them.
+ * Answers the Weeks judged.
  */
 export const closeWeeks = async (ports: KeptWeekPorts): Promise<KeptWeek[]> => {
   const until = lastSundayClosed(ports.now(), await ports.timeZone())
@@ -72,6 +81,8 @@ export const closeWeeks = async (ports: KeptWeekPorts): Promise<KeptWeek[]> => {
       }))
     )
   )
-  await ports.keptWeeks.keep(judged)
-  return judged
+  const forecasts = await ports.forecastsNow()
+  const kept = judged.map((week) => ({ ...week, forecasts }))
+  await ports.keptWeeks.keep(kept)
+  return kept
 }
