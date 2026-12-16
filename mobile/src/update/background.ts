@@ -14,7 +14,6 @@ import { tellOfQuestions } from '@/notifications/questions'
 import { scheduleReminders } from '@/notifications/reminder'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
-import { isTabOn } from '@/tabs/tabs'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
@@ -92,8 +91,8 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   // Closed meanwhile, such as on signing out, it tells nothing and schedules nothing again.
   if (updated.ok && followed.has(db))
     await Promise.all([
-      tellOfProposals(db, NOTIFIER, new Date(), isTabOn('coach')),
-      tellOfInsights(db, NOTIFIER, new Date(), isTabOn('coach')),
+      tellOfProposals(db, NOTIFIER, new Date()),
+      tellOfInsights(db, NOTIFIER, new Date()),
       tellOfQuestions(db, NOTIFIER, new Date()),
       tellOfCheckIns(db, NOTIFIER, new Date()),
       scheduleReminders(db, NOTIFIER, new Date()),

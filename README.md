@@ -17,8 +17,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 
 ## What works today
 
-The app turns its tabs on in numbered Stages, as each is ready, set in [`mobile/src/tabs/tabs.ts`](mobile/src/tabs/tabs.ts).
-It is at Stage 4, so the Home, Plan, Coach and Analytics tabs show, and Readiness shows on Home.
+The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength; strength never takes the only time a Week has for riding or running.
@@ -62,7 +61,7 @@ It does so once per Insight, never past 80% of the month's Spend Cap, and not at
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 The athlete sees the steps it takes while it reads, then its answer in one piece once written, never its notes to itself about what to look up.
-Its tab in the app shows for everyone from Stage 3, and its scores against the Synthetic Athletes come from `pnpm --filter backend coach:eval`.
+Its tab in the app shows for everyone, and its scores against the Synthetic Athletes come from `pnpm --filter backend coach:eval`.
 When the athlete tells it something hurts, the Coach drafts a pain report in the Conversation, and nothing is reported or eased until the athlete taps Report it there, which works with no signal.
 The athlete can pin a Conversation to the top of the Coach tab with a swipe right, and archive or delete one with a swipe left, or a long press; an archived one comes back when they ask it something new, and a deleted one is erased from every device.
 

@@ -25,7 +25,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
 - `src/notifications`, the Notifications that tell the Athlete something waits, such as a Proposal, described under [Notifications](#notifications).
-- `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
+- `src/tabs`, the app's tabs and the route each opens, described under [Tabs](#tabs).
 - `src/coach`, the Coach tab and its Conversations, described under [The Coach](#the-coach).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/global.css`, which loads Tailwind, Uniwind and the Quiet design system.
@@ -403,25 +403,11 @@ A component the compiler cannot prove follows the rules of React is left as writ
 ## Tabs
 
 A signed-in Athlete moves around the app with the tab bar from design direction A: Home, Plan, Coach and Analytics.
-A tab appears in the Stage of the build plan whose work fills it, so the bar never offers a tab that stays empty until a later Stage.
-`TAB_STAGES` in `src/tabs/tabs.ts` is the one list of which Stage turns on each tab, and `STAGE` says which Stage the app has reached:
-
-| Tab       | Turned on in |
-| --------- | ------------ |
-| Home      | Stage 1      |
-| Analytics | Stage 1      |
-| Plan      | Stage 2      |
-| Coach     | Stage 3      |
-
-The app is at Stage 4, so every tab shows, the Coach's included, which waited for its evaluation, #120, to pass.
-A Conversation's screen is closed by the same rule as its tab.
-
-Stage 4 also turned on Readiness, on Home and on its own screen, with the Check-ins it asks, for everyone.
-No other piece of a screen waits for a later Stage, so nothing but the tabs reads `STAGE`; a piece that does gets its Stage beside `TAB_STAGES` when it is built.
+Every tab shows for every Athlete.
+They once turned on one build-plan Stage at a time, and that switch is gone now that all of them are on; a feature that is not ready for everyone waits behind a feature flag instead.
 
 The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing the `TabBar` from `src/ui` in place of their own.
 Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.
-Each tab sits inside `Tabs.Protected`, so one its Stage has not turned on is closed to links as well as hidden.
 A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)` in `src/app/(app)`, where the signed-in stack shows it above the tab bar.
 
 ## Goal Events
@@ -490,7 +476,6 @@ The gallery shows the states that flow does not reach: Home's row, the Coach tab
 ## The Season Plan
 
 The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek on the design canvas, and is where they approve a Draft.
-It turns on in Stage 2, as [Tabs](#tabs) describes.
 
 An Update brings the current Season Plan and the newest Draft, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and the phone keeps both in `season_plan_versions`, with its confirmed copy, so the plan opens with no signal.
 A Version never changes, so each Update sends back the IDs of the confirmed copy, from `heldSeasonPlansOf`, and the API leaves the plans out while they match.
