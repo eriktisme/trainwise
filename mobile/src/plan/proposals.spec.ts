@@ -9,7 +9,7 @@ import { type PhoneDatabase, runUpdate } from '@/update/update'
 
 import { proposalView } from './proposal-view'
 import { readProposals, readWaitingProposals } from './proposals'
-import { readSeasonPlans, readHeldPlan } from './rows'
+import { draftCannotAccept, readSeasonPlans, readHeldPlan } from './rows'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -182,5 +182,43 @@ describe('a Proposal on the phone', () => {
 
     expect(offline).toBeDefined()
     expect(offline).not.toEqual(cannotAccept())
+  })
+
+  it('accepted offline keeps a Draft accepted after it waiting, as TrainWise refuses a Draft made before the Version it makes', async () => {
+    const db = openDatabase()
+    await update(db, [proposal()], draft)
+    answer(db, 'approveProposal')
+    const before = draftCannotAccept(db)
+
+    saveCommand(db, {
+      id: '0193a1b2-0000-7000-8000-300000000002',
+      name: 'approveSeasonPlan',
+      payload: { id: DRAFT },
+      createdAt: new Date(),
+    })
+    const { current: shown, draft: waiting } = readSeasonPlans(db)
+    await sendWaiting({
+      db,
+      post: async (commands) => ({
+        ok: true,
+        data: {
+          answers: commands.map(({ id, name }) =>
+            name === 'approveSeasonPlan'
+              ? {
+                  id,
+                  status: 'refused',
+                  reason: 'season plan moved on',
+                  message: 'No.',
+                }
+              : { id, status: 'accepted' }
+          ),
+        },
+      }),
+    })
+
+    expect(shown?.id).toBe(CURRENT)
+    expect(waiting?.id).toBe(DRAFT)
+    expect(before).toBeDefined()
+    expect(before).not.toEqual(draftCannotAccept(db))
   })
 })

@@ -15,12 +15,15 @@ import type { PlanRow } from './rows'
  * is the one next step.
  */
 export function DraftCard({
+  cannotAccept,
   current,
   draft,
   onApprove,
   today,
   tradeOffs,
 }: {
+  /** Why Accept is left out, as `draftCannotAccept` says, or undefined to offer it. */
+  readonly cannotAccept?: string
   readonly current: PlanRow | undefined
   readonly draft: PlanRow
   readonly onApprove: () => unknown
@@ -78,11 +81,19 @@ export function DraftCard({
           ))}
         </View>
       )}
-      <Button
-        testID="approve-draft"
-        label={current === undefined ? 'Accept this plan' : 'Accept the draft'}
-        onPress={onApprove}
-      />
+      {cannotAccept === undefined ? (
+        <Button
+          testID="approve-draft"
+          label={
+            current === undefined ? 'Accept this plan' : 'Accept the draft'
+          }
+          onPress={onApprove}
+        />
+      ) : (
+        <Text testID="draft-cannot-accept" variant="caption" tone="foreground">
+          {cannotAccept}
+        </Text>
+      )}
       {current === undefined ? null : (
         <Button
           testID="see-draft-changes"
