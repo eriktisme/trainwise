@@ -88,7 +88,7 @@ const RULES: Readonly<Record<RuleName, string>> = {
   'hard-share':
     "hard sessions hold at most 40% of a drafted Week's target load",
   'week-not-empty':
-    'no Week holds only strength when it aims at an easy session or more, or nothing at all while the athlete could train',
+    'no Week holds only strength when it aims at an easy session or more, or nothing at all while the athlete could train without saying why',
   'insights-where-noticed':
     'each Insight is open on exactly the mornings its rule holds, as the season shows it then',
   'insights-once':
@@ -791,7 +791,9 @@ const weekNotEmpty = ({ approved }: Replay): Breach[] => {
         const empty =
           workouts.length === 0 &&
           phase.kind !== 'recovery' &&
-          couldTrain(week, input, from)
+          couldTrain(week, input, from) &&
+          // The engine says when not even one easy session fits.
+          !week.reasons.some(({ code }) => code === 'no-session-fits')
         if (strengthOnly || empty)
           breaches.set(week.startsOn, {
             week: week.startsOn,

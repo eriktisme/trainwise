@@ -1,4 +1,4 @@
-Season Plan, engine 1.25.0, from 2027-01-04
+Season Plan, engine 1.26.0, from 2027-01-04
 Trade-off: anchored-on-lower-priority(goalEvent=0193a5d0-0000-7000-8000-000000000007 priority=B)
 Trade-off: goal-events-weighed(first=0193a5d0-0000-7000-8000-000000000006 second=0193a5d0-0000-7000-8000-000000000007 daysApart=14 by=priority)
 Trade-off: taper-cut-short(goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=0 wanted=1 for=0193a5d0-0000-7000-8000-000000000006)

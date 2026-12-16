@@ -177,6 +177,14 @@ Once the Week is trimmed, its reasons are made to say what it ends with, from en
 Each `hard-session` counts only the hard sessions the cap and the trim left, a strength session says whether its day is a hard day, the day before a long session or away from both, also across the Sunday into the next Week, and a long session trimmed under its least says so (`long-session-trimmed`) rather than `long-session`.
 From engine 1.19.0 a Week whose strength session the trim took out says so (`strength-trimmed`), with the `limit`, `load` or `hours`, it was over when it went.
 
+From engine 1.26.0 a Week with a day the Athlete trains never ends empty without a word.
+A Week whose target is under one session, such as one with a single day left after time off, or whose trim took every session out, keeps one easy session of the least minutes, 30, in place of nothing (`shortest-session`, in place of `week-load`).
+It goes on the first day the anchor's long session would, in the Athlete's Sports, anchor first, when the load limit, less what was already done, the Athlete's hours and the day's own limit all allow it.
+Otherwise the Week says which leaves no room (`no-session-fits`): `load`, `hours`, or `days` when none of the Athlete's days takes one of their Sports, such as the days kept free after a race.
+Strength alone still beats the one session, as it beats nothing.
+Before, about one Week in 70 of random seasons ended empty while a day was free, and said nothing.
+`golden/plans/one-day-free.txt` shows both: the novice starting on a Thursday after a big Tuesday and Wednesday, with only Saturday and an hour a week, whose first Week says there is no room, and whose holiday Week keeps one 30-minute run.
+
 ## The load limit
 
 No Week holds more Training Load than 10% above the busiest of the four Weeks before it, recent Activities counting for the Weeks before the plan.
@@ -783,6 +791,7 @@ Three more weigh [two close Goal Events](#two-close-goal-events) for the same At
 `golden/close-goal-events.ts` renders into `golden/plans/close-goal-events.txt` each of those four plans from four weeks before the marathon, with the two-event Athlete's frozen season from `golden/inputs/forecasts.json`, then each Goal Event with the other Priority as a Scenario plans it: the trade-offs and both Goal Events' Forecasts each time, so a reviewer sees one Goal Event's Priority move the other's Forecast; a ride of 200 km gets no range, as [Forecasting a Goal Event](#forecasting-a-goal-event) says, so the running pairs show it.
 The fingerprint covers it like a plan.
 `chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength is bodyweight.
+`golden/one-day-free.ts` renders into `golden/plans/one-day-free.txt` the novice starting on a Thursday with only Saturday and an hour a week, as [Filling a Week](#filling-a-week) describes; the fingerprint covers it like a plan.
 `running-with-gym` gives the novice running alone as their Chosen Sports with a gym, so it plans as the novice did: gym access says what strength could use, and changes nothing when strength is not chosen.
 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.

@@ -415,6 +415,23 @@ describe("a season's scorecard", () => {
     ).toMatchObject([{ day: again.day }])
   })
 
+  it('fails a Week left empty while the athlete could train, unless it says why', () => {
+    const emptied = (reasons: Week['reasons']) =>
+      breaches(
+        withWeeks((week) => ({
+          ...week,
+          workouts: [],
+          reasons: [...week.reasons, ...reasons],
+        })),
+        'week-not-empty'
+      ).filter(({ evidence }) => evidence.includes('holds no Workout'))
+
+    expect(emptied([]).length).toBeGreaterThan(0)
+    expect(
+      emptied([{ code: 'no-session-fits', params: { limit: 'load' } }])
+    ).toEqual([])
+  })
+
   it('lets strength stand alone in a Week aiming under one easy session', () => {
     const run = withWeeks((week) => ({
       ...week,

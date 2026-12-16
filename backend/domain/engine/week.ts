@@ -424,13 +424,107 @@ const costsNothing = (
  * Strength goes on a day the hard-share cap freed only when that costs the Week
  * nothing, and never takes the only time a Week has for riding or running.
  */
-export const fillWeek = (request: WeekRequest): FilledWeek => {
+export const fillWeek = (request: WeekRequest): FilledWeek =>
+  withOneSession(request, chosenFill(request))
+
+/**
+ * A Week left with no Workout, though a day could take one, keeps one easy
+ * session of the least minutes, on the day the anchor's long session would
+ * go, when the load limit and the Athlete's hours allow it; otherwise it says
+ * which of them, or the days themselves, leave no room. A Week whose target is under one session, or
+ * whose trim took every session out, would otherwise hold nothing and say
+ * nothing, and the Athlete would lose a week of training without a word.
+ */
+const withOneSession = (request: WeekRequest, week: FilledWeek): FilledWeek => {
+  if (week.workouts.length > 0) return week
+  const sports = (Object.keys(request.shares) as EnduranceSport[])
+    .filter((sport) => (request.shares[sport] ?? 0) > 0)
+    .toSorted(
+      (a, b) =>
+        Number(b === request.anchorSport) - Number(a === request.anchorSport)
+    )
+  const fits = (rule: DayRule | undefined, sport: EnduranceSport) =>
+    rule !== undefined &&
+    rule.slots > 0 &&
+    !rule.off &&
+    rule.sports.includes(sport) &&
+    (rule.mostMinutes ?? Infinity) >= EASY_LEAST_MINUTES
+  const place = sports.flatMap((sport) =>
+    LONG_PREFERENCE[sport]
+      .filter((day) => fits(request.days[day], sport))
+      .map((day) => ({ day, sport }))
+  )[0]
+  if (place === undefined)
+    // A day the Athlete trains that can take none of their sessions, such as one kept free after a race, says so too.
+    return request.days.some(
+      (rule) => rule.preferred && rule.started && !rule.off
+    )
+      ? {
+          ...week,
+          reasons: [
+            ...week.reasons,
+            reason('no-session-fits', { limit: 'days' }),
+          ],
+        }
+      : week
+  const draft: Draft = {
+    day: place.day,
+    kind: 'easy',
+    sport: place.sport,
+    template: place.sport === 'running' ? 'easy-run' : 'endurance-ride',
+    minutes: EASY_LEAST_MINUTES,
+    form: NO_FORM,
+    reasons: [reason('easy-session')],
+  }
+  const built = workoutOf(request, draft, [
+    ...placeOf(request, draft, [draft]),
+    ...(request.days[place.day]?.reasons ?? []),
+  ])
+  const limit =
+    built.trainingLoad > request.ceiling
+      ? 'load'
+      : built.minutes > request.mostMinutes
+        ? 'hours'
+        : null
+  if (limit !== null)
+    return {
+      ...week,
+      reasons: [...week.reasons, reason('no-session-fits', { limit })],
+    }
+  const workout = {
+    ...built,
+    // Its length is the least a session has, not the Week's share of its target.
+    reasons: built.reasons.map((each) =>
+      each.code === 'week-load'
+        ? reason('shortest-session', { minutes: EASY_LEAST_MINUTES })
+        : each
+    ),
+  }
+  return {
+    workouts: [workout],
+    trainingLoad: workout.trainingLoad,
+    minutes: workout.minutes,
+    // A reason that counted the Week as trimmed to nothing now counts this session.
+    reasons: week.reasons.map((each) =>
+      each.code === 'trimmed-to-ceiling'
+        ? reason(each.code, { ...each.params, to: workout.trainingLoad })
+        : each.code === 'trimmed-to-availability'
+          ? reason(each.code, { ...each.params, to: workout.minutes })
+          : each.code === 'long-too-short' &&
+              each.params.sport === workout.sport
+            ? reason(each.code, { ...each.params, minutes: workout.minutes })
+            : each
+    ),
+  }
+}
+
+const chosenFill = (request: WeekRequest): FilledWeek => {
   const week = withStrength(request)
   // Strength the trim took out with the riding and running took their time as much as strength that stayed.
   if (request.strength === null || hasEndurance(week)) return week
   // A second session, which only a Scenario asks for, gives way before the first.
   if ((request.strengthSessions ?? 1) > 1)
-    return fillWeek({ ...request, strengthSessions: 1 })
+    return chosenFill({ ...request, strengthSessions: 1 })
   // A Week that holds no riding or running even without strength keeps it, as the owner chose: strength alone beats nothing.
   const without = withStrength({ ...request, strength: null })
   if (!hasEndurance(without)) return week
