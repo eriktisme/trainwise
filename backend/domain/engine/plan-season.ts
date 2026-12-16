@@ -457,8 +457,8 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     )
       // The level stays the usual one, so less volume never compounds from one Week to the next.
       level = Math.max(filled.trainingLoad / volume, FLOOR_LOAD)
-    const trainingLoad = filled.trainingLoad + done
-    loads.push(trainingLoad)
+    // The load limit counts what was done before the plan; the Week's own load is its Workouts'.
+    loads.push(filled.trainingLoad + done)
 
     weeks.push({
       frame,
@@ -467,7 +467,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         kind,
         ceiling,
         target,
-        trainingLoad,
+        trainingLoad: filled.trainingLoad,
         minutes: filled.minutes,
         workouts: filled.workouts,
         reasons: [...reasons, ...filled.reasons],

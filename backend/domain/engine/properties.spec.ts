@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { checkChange } from './check'
+import { checkChange, countedLoad, doneOf } from './check'
 import { dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
 import { THRESHOLDS, trainingOf, weeksOf, workoutsOf } from './examples'
 import type { GoalEvent, Interruption, PlanInput } from './inputs'
@@ -175,12 +175,6 @@ const STRENGTH_LEFT_OUT = [
 const covers = (each: Interruption, date: string) =>
   each.startsOn <= date && (each.endsOn === null || date <= each.endsOn)
 
-const doneOf = (week: Week): number =>
-  Number(
-    week.reasons.find((each) => each.code === 'already-done')?.params
-      .trainingLoad ?? 0
-  )
-
 const plannedEvents = (input: PlanInput, plan: SeasonPlan): GoalEvent[] => {
   const ids = new Set(
     workoutsOf(plan).flatMap((w) =>
@@ -248,13 +242,10 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     fc.assert(
       fc.property(inputs, (input) => {
         const weeks = weeksOf(planSeason(input))
-        const loads = [
-          ...historyLoads(input),
-          ...weeks.map((week) => week.trainingLoad),
-        ]
+        const loads = [...historyLoads(input), ...weeks.map(countedLoad)]
         weeks.forEach((week, i) => {
           const busiest = Math.max(...loads.slice(i, i + 4))
-          expect(week.trainingLoad).toBeLessThanOrEqual(
+          expect(countedLoad(week)).toBeLessThanOrEqual(
             Math.max(1.1 * busiest, FLOOR_LOAD, doneOf(week))
           )
           expect(week.ceiling).toBeGreaterThanOrEqual(FLOOR_LOAD)
@@ -371,6 +362,23 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
+  it('gives a Week the Training Load and minutes of its own Workouts, never what was done before the plan', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        for (const week of weeksOf(planSeason(input))) {
+          const training = week.workouts.filter((w) => w.kind !== 'goal-event')
+          expect(week.trainingLoad).toBe(
+            training.reduce((sum, w) => sum + w.trainingLoad, 0)
+          )
+          expect(week.minutes).toBe(
+            training.reduce((sum, w) => sum + w.minutes, 0)
+          )
+        }
+      }),
+      RUNS
+    )
+  })
+
   it('stays within the Athlete’s days, double days, hours and gym', () => {
     fc.assert(
       fc.property(inputs, (input) => {
@@ -380,7 +388,7 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           expect(week.minutes).toBeLessThanOrEqual(
             availability.hoursPerWeek * 60
           )
-          expect(week.trainingLoad).toBeLessThanOrEqual(
+          expect(countedLoad(week)).toBeLessThanOrEqual(
             Math.max(week.ceiling, doneOf(week))
           )
         }

@@ -1,6 +1,11 @@
 import { v5 as uuidv5 } from 'uuid'
 
-import type { PlanInput, SeasonPlan, Workout } from '@/domain/engine'
+import {
+  type PlanInput,
+  type SeasonPlan,
+  weekReasonsAfterChange,
+  type Workout,
+} from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
 
 import { furthestDate } from './goal-event'
@@ -211,7 +216,8 @@ const sum = (workouts: readonly Workout[], of: (w: Workout) => number) =>
  * out, as one moved off today or one an Activity replaced, so it is neither
  * lost nor asked for twice. Each kept Workout keeps its key, so its ID, and
  * each Week's Training Load and minutes move by what it lost and kept, past
- * its ceiling when a kept day holds more. The same plan when nothing differs.
+ * its ceiling when a kept day holds more; a Week a kept day changed keeps
+ * only its reasons that still hold. The same plan when nothing differs.
  */
 export const keepingDaysPlanned = (
   plan: SeasonPlan,
@@ -230,11 +236,10 @@ export const keepingDaysPlanned = (
       )
       .map(({ date, workouts }) => [date, workouts.map(keyed)])
   )
-  const same = [...kept].every(
-    ([date, workouts]) =>
-      canonical(workouts) === canonical(drafted.filter((w) => w.date === date))
-  )
-  if (same) return plan
+  const sameOn = (date: string) =>
+    canonical(kept.get(date)) ===
+    canonical(drafted.filter((w) => w.date === date))
+  if ([...kept.keys()].every(sameOn)) return plan
   return {
     ...plan,
     phases: plan.phases.map((phase) => ({
@@ -245,8 +250,15 @@ export const keepingDaysPlanned = (
           .filter(([date]) => inWeek(week.startsOn, date))
           .flatMap(([, workouts]) => workouts)
         if (lost.length === 0 && back.length === 0) return week
+        const changed = [...kept.keys()].some(
+          (date) => inWeek(week.startsOn, date) && !sameOn(date)
+        )
         return {
           ...week,
+          // The Draft judged them on the Workouts it filled the Week with.
+          reasons: changed
+            ? weekReasonsAfterChange(week.reasons)
+            : week.reasons,
           // Stable, so each day keeps its Workouts' order.
           workouts: [
             ...week.workouts.filter((w) => !kept.has(w.date)),

@@ -81,8 +81,9 @@ const placer = <T>() => {
 /**
  * The Draft with each kept day as the current Season Plan has it, as
  * TrainWise approves it: each kept Workout under its ID, each Week's Training
- * Load and minutes moved by what it lost and kept, and the steps, exercises
- * and reasons each Workout names placed again in the order TrainWise sends them.
+ * Load and minutes moved by what it lost and kept, a Week a kept day changed
+ * without its reasons, and the steps, exercises and reasons each Workout names
+ * placed again in the order TrainWise sends them.
  */
 export const keepingDays = (
   draft: PlanRow,
@@ -154,6 +155,34 @@ export const keepingDays = (
           }),
     }
   }
+  // A day as each Version holds it, its parts read from that Version, so the same day compares the same.
+  const sessionsOf = (workouts: readonly PlannedWorkout[]) =>
+    JSON.stringify(
+      workouts.map((workout) => {
+        const from = sourceOf(workout)
+        return {
+          ...workout,
+          steps: ownSteps(workout),
+          reasons: workout.reasons?.map((at) => from.reasons?.[at]),
+          exerciseList:
+            workout.exerciseList === undefined
+              ? undefined
+              : from.exerciseLists[workout.exerciseList],
+        }
+      })
+    )
+  const draftWorkouts = draft.phases.flatMap((phase) =>
+    phase.weeks.flatMap((week) => week.workouts)
+  )
+  const changedDays = new Set(
+    [...days]
+      .filter(
+        ([date, workouts]) =>
+          sessionsOf(workouts) !==
+          sessionsOf(draftWorkouts.filter((w) => w.date === date))
+      )
+      .map(([date]) => date)
+  )
   const laidOut = draft.phases.map((phase) => ({
     phase,
     rebuilt: phase.weeks.map((week) => {
@@ -161,13 +190,16 @@ export const keepingDays = (
       const back = [...days]
         .filter(([date]) => inWeek(week.startsOn, date))
         .flatMap(([, workouts]) => workouts)
+      const changed = [...changedDays].some((date) =>
+        inWeek(week.startsOn, date)
+      )
       // Stable, so each day keeps its Workouts' order.
       const workouts = [
         ...week.workouts.filter((w) => !days.has(w.date)),
         ...back,
       ]
       workouts.sort(byDate)
-      return { week, lost, back, workouts }
+      return { week, lost, back, workouts, changed }
     }),
   }))
   // As TrainWise sends a Version, the first bands for each Sport and intensity are its last Workouts', read from the end, as Hermes has no toReversed.
@@ -182,26 +214,35 @@ export const keepingDays = (
   }
   const phases = laidOut.map(({ phase, rebuilt }) => ({
     ...phase,
-    weeks: rebuilt.map(({ week, lost, back, workouts }) => ({
-      ...week,
-      trainingLoad:
-        week.trainingLoad -
-        sum(lost, (w) => w.trainingLoad) +
-        sum(back, (w) => w.trainingLoad),
-      minutes:
-        week.minutes -
-        sum(lost, (w) => w.minutes) +
-        sum(back, (w) => w.minutes),
-      workouts: workouts.map(placed),
-      ...(week.reasons === undefined
-        ? {}
-        : {
-            reasons: week.reasons.flatMap((at) => {
-              const reason = draft.reasons?.[at]
-              return reason === undefined ? [] : [reasons.placeOf(reason)]
+    weeks: rebuilt.map(
+      ({
+        week: { reasons: weekReasons, ...week },
+        lost,
+        back,
+        workouts,
+        changed,
+      }) => ({
+        ...week,
+        trainingLoad:
+          week.trainingLoad -
+          sum(lost, (w) => w.trainingLoad) +
+          sum(back, (w) => w.trainingLoad),
+        minutes:
+          week.minutes -
+          sum(lost, (w) => w.minutes) +
+          sum(back, (w) => w.minutes),
+        workouts: workouts.map(placed),
+        // Every Week reason TrainWise sends says what the Week holds, judged on the Draft's Workouts, so a changed Week has none, as TrainWise sends it.
+        ...(weekReasons === undefined || changed
+          ? {}
+          : {
+              reasons: weekReasons.flatMap((at) => {
+                const reason = draft.reasons?.[at]
+                return reason === undefined ? [] : [reasons.placeOf(reason)]
+              }),
             }),
-          }),
-    })),
+      })
+    ),
   }))
   return {
     ...draft,

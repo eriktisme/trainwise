@@ -39,16 +39,27 @@ export const doneOf = (week: Week): number =>
       .trainingLoad ?? 0
   )
 
+/**
+ * The Training Load the load limit counts in a Week: its Workouts' and what
+ * the Athlete already did in it. Summed from the Workouts, since an engine
+ * before 1.25.0 counted what was done in the Week's own Training Load too.
+ */
+export const countedLoad = (week: Week): number =>
+  week.workouts.reduce(
+    (sum, w) => (w.kind === 'goal-event' ? sum : sum + w.trainingLoad),
+    doneOf(week)
+  )
+
 const loadViolations = (input: PlanInput, weeks: readonly Week[]) => {
   const loads = [...historyLoads(input)]
   const found: Violation[] = []
   for (const week of weeks) {
     const most = Math.max(ceilingAfter(loads), doneOf(week))
-    if (week.trainingLoad > most)
+    if (countedLoad(week) > most)
       found.push({ code: 'load-limit', date: week.startsOn })
     if (week.minutes > input.availability.hoursPerWeek * 60)
       found.push({ code: 'hours', date: week.startsOn })
-    loads.push(week.trainingLoad)
+    loads.push(countedLoad(week))
   }
   return found
 }
@@ -180,7 +191,7 @@ const keyOf = ({ code, date }: Violation) => `${code}/${date}`
 const measured = (plan: SeasonPlan, { code, date }: Violation) => {
   const week = weeksOf(plan).find((each) => each.startsOn === date)
   if (week === undefined) return 0
-  return code === 'hours' ? week.minutes : week.trainingLoad
+  return code === 'hours' ? week.minutes : countedLoad(week)
 }
 
 const countsOf = (violations: readonly Violation[]) => {
