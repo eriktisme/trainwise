@@ -9,7 +9,6 @@ Week from 2027-01-11: load 167, 206 min
     swap with Thu 2027-01-14 easy-run 40' load 31, week load 167 206 min: offered
     swap with Sat 2027-01-16 easy-run 40' load 31, week load 167 206 min: offered
     swap with Sun 2027-01-17 long-run 80' load 62, week load 167 206 min: offered
-    shorten to Tue 2027-01-12 tempo-run 45' load 42, week load 166 205 min: offered
     ease to Tue 2027-01-12 easy-run 45' load 35, week load 159 205 min: offered
   Thu 2027-01-14 easy-run 40' load 31
     move to Mon 2027-01-11 easy-run 40' load 31, week load 167 206 min: left out: rest-day 2027-01-11
@@ -19,7 +18,6 @@ Week from 2027-01-11: load 167, 206 min
     move to Sat 2027-01-16 easy-run 40' load 31, week load 167 206 min: left out: too-many-on-day 2027-01-16
     move to Sun 2027-01-17 easy-run 40' load 31, week load 167 206 min: left out: too-many-on-day 2027-01-17
     swap with Tue 2027-01-12 tempo-run 46' load 43, week load 167 206 min: offered
-    swap with Sat 2027-01-16 easy-run 40' load 31, week load 167 206 min: offered
     swap with Sun 2027-01-17 long-run 80' load 62, week load 167 206 min: offered
     shorten to Thu 2027-01-14 easy-run 30' load 23, week load 159 196 min: offered
   Sat 2027-01-16 easy-run 40' load 31
@@ -30,7 +28,6 @@ Week from 2027-01-11: load 167, 206 min
     move to Fri 2027-01-15 easy-run 40' load 31, week load 167 206 min: left out: rest-day 2027-01-15
     move to Sun 2027-01-17 easy-run 40' load 31, week load 167 206 min: left out: too-many-on-day 2027-01-17
     swap with Tue 2027-01-12 tempo-run 46' load 43, week load 167 206 min: offered
-    swap with Thu 2027-01-14 easy-run 40' load 31, week load 167 206 min: offered
     swap with Sun 2027-01-17 long-run 80' load 62, week load 167 206 min: offered
     shorten to Sat 2027-01-16 easy-run 30' load 23, week load 159 196 min: offered
   Sun 2027-01-17 long-run 80' load 62

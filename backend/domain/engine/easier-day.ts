@@ -7,7 +7,7 @@ import {
   eased,
   moved,
   type OptionChange,
-  shortened,
+  noticeablyShortened,
   withChanges,
 } from './options'
 import { withPain } from './pain'
@@ -130,7 +130,7 @@ export const easierDay = (
   for (const workout of heavy) {
     const said = { sport: workout.sport, kind: workout.kind }
     const easier = eased(input, workout)
-    const shorter = shortened(workout)
+    const shorter = noticeablyShortened(workout)
     const candidates = [
       ...(easier === null
         ? []

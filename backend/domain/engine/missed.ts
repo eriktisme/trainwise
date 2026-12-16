@@ -158,6 +158,7 @@ export const resolveMissed = (
     ).filter((other) => other.date > today && !given.has(other))
     const ways: [Resolution, Workout | null][] = [
       ['reschedule', workout],
+      // Any shorter version, even a minute shorter, since the other way is skipping it.
       ['replace', shortened(workout)],
     ]
     for (const [resolution, as] of ways)

@@ -10,7 +10,6 @@ Week from 2027-01-11: load 421, 538 min
     swap with Tue 2027-01-12 strength-endurance 45' load 32, week load 421 538 min: offered
     swap with Wed 2027-01-13 easy-run 65' load 50, week load 421 538 min: offered
     swap with Thu 2027-01-14 easy-run 65' load 50, week load 421 538 min: offered
-    swap with Thu 2027-01-14 endurance-ride 55' load 42, week load 421 538 min: offered
     swap with Sat 2027-01-16 long-ride 90' load 69, week load 421 538 min: left out: hard-days-together 2027-01-12
     swap with Sun 2027-01-17 long-run 110' load 85, week load 421 538 min: left out: hard-days-together 2027-01-12
     shorten to Mon 2027-01-11 endurance-ride 35' load 27, week load 406 518 min: offered
@@ -53,7 +52,6 @@ Week from 2027-01-11: load 421, 538 min
     swap with Mon 2027-01-11 endurance-ride 55' load 42, week load 421 538 min: offered
     swap with Tue 2027-01-12 tempo-run 53' load 51, week load 421 538 min: offered
     swap with Tue 2027-01-12 strength-endurance 45' load 32, week load 421 538 min: offered
-    swap with Thu 2027-01-14 easy-run 65' load 50, week load 421 538 min: offered
     swap with Thu 2027-01-14 endurance-ride 55' load 42, week load 421 538 min: offered
     swap with Sat 2027-01-16 long-ride 90' load 69, week load 421 538 min: offered
     swap with Sun 2027-01-17 long-run 110' load 85, week load 421 538 min: offered
@@ -68,7 +66,6 @@ Week from 2027-01-11: load 421, 538 min
     swap with Mon 2027-01-11 endurance-ride 55' load 42, week load 421 538 min: offered
     swap with Tue 2027-01-12 tempo-run 53' load 51, week load 421 538 min: offered
     swap with Tue 2027-01-12 strength-endurance 45' load 32, week load 421 538 min: offered
-    swap with Wed 2027-01-13 easy-run 65' load 50, week load 421 538 min: offered
     swap with Sat 2027-01-16 long-ride 90' load 69, week load 421 538 min: offered
     swap with Sun 2027-01-17 long-run 110' load 85, week load 421 538 min: offered
     shorten to Thu 2027-01-14 easy-run 45' load 35, week load 406 518 min: offered
@@ -79,7 +76,6 @@ Week from 2027-01-11: load 421, 538 min
     move to Fri 2027-01-15 endurance-ride 55' load 42, week load 421 538 min: left out: rest-day 2027-01-15
     move to Sat 2027-01-16 endurance-ride 55' load 42, week load 421 538 min: left out: too-many-on-day 2027-01-16
     move to Sun 2027-01-17 endurance-ride 55' load 42, week load 421 538 min: left out: too-many-on-day 2027-01-17
-    swap with Mon 2027-01-11 endurance-ride 55' load 42, week load 421 538 min: offered
     swap with Tue 2027-01-12 tempo-run 53' load 51, week load 421 538 min: offered
     swap with Tue 2027-01-12 strength-endurance 45' load 32, week load 421 538 min: offered
     swap with Wed 2027-01-13 easy-run 65' load 50, week load 421 538 min: offered
