@@ -6,14 +6,30 @@ export const FAKE_POSTHOG_KEY = 'phx_local_only'
 /** The project the fake PostHog answers for. */
 export const FAKE_POSTHOG_PROJECT = '1'
 
+/** The project API key the local jobs Worker sends events with; never a real PostHog key. */
+export const FAKE_POSTHOG_PROJECT_KEY = 'phc_local_only'
+
 /*
- * A stand-in for the one call the backend makes to PostHog's private API,
- * deleting a person and their events, served by the same Worker as the fake
- * Intervals.icu, so a test never deletes anyone from a real PostHog project.
+ * A stand-in for the two calls the backend makes to PostHog, deleting a
+ * person and their events and sending an event, served by the same Worker
+ * as the fake Intervals.icu, so a test never reaches a real PostHog project.
  */
 export const addFakePostHog = (app: Hono): void => {
   const deleted: { distinctId: string; withEvents: boolean }[] = []
   const failing: number[] = []
+  // Every event as it arrived, a repeat included, so a test sees one sent twice.
+  const captured: unknown[] = []
+
+  app.post('/i/v0/e/', async (c) => {
+    const body = await c.req.json<{ api_key?: string }>()
+    if (body.api_key !== FAKE_POSTHOG_PROJECT_KEY)
+      return c.json({ detail: 'Invalid project API key.' }, 401)
+    captured.push(body)
+    return c.json({ status: 'Ok' })
+  })
+
+  // For tests: every event sent, in order.
+  app.get('/_fake/posthog/events', (c) => c.json({ captured }))
 
   app.post('/api/projects/:project/persons/bulk_delete/', async (c) => {
     if (

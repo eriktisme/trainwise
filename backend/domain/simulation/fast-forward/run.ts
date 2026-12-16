@@ -503,6 +503,7 @@ export const fastForward = async (
         return done
       },
       forecastsNow: async () => [],
+      announce: async () => {},
       interruptions: async () => [],
     }))
       observe({ kind: 'kept week', day: today(), week })

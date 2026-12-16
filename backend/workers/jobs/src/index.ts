@@ -65,6 +65,7 @@ import {
 } from './activities'
 import { askForDeliveries, deliverWorkoutsMessage } from './workouts'
 import { askForHevyReads, deliverHevyRead } from './hevy'
+import { deliverWeekClosed } from './week-closed'
 import { askForWellnessCatchUps, deliverSyncWellness } from './wellness'
 
 export { IntervalsBudget } from './intervals-budget'
@@ -176,11 +177,13 @@ const importSettings = (env: JobsEnv) => ({
   tokenKey: env.PROVIDER_TOKEN_KEY,
 })
 
-// Where erasing deletes the Athlete's PostHog person; without a key, as locally, it skips the call.
+// Where erasing deletes the Athlete's PostHog person and events are sent; without a key, as locally, each skips its call.
 const posthogSettings = (env: JobsEnv) => ({
   apiUrl: env.POSTHOG_API_URL,
   projectId: env.POSTHOG_PROJECT_ID,
   personalApiKey: env.POSTHOG_PERSONAL_API_KEY,
+  captureUrl: env.POSTHOG_CAPTURE_URL,
+  projectKey: env.POSTHOG_PROJECT_KEY,
 })
 
 // One per message type.
@@ -264,6 +267,8 @@ const deliveriesOf = (
       { url: env.CLAUDE_URL, gatewayToken: env.AI_GATEWAY_TOKEN },
       message
     ),
+  'week closed': (connection, message) =>
+    deliverWeekClosed(connection, posthogSettings(env), message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload

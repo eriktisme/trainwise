@@ -32,9 +32,10 @@ export HEVY_CLIENT_SECRET="$(op read 'op://TrainWise/Hevy/client secret')"
 # The Coach's AI Gateway token (step 8b), sent as cf-aig-authorization.
 export AI_GATEWAY_TOKEN="$(op read 'op://TrainWise/AI Gateway/token')"
 
-# PostHog (step 8c): the project, and the personal API key that only deletes a person when an account is erased.
+# PostHog (step 8c): the project, the personal API key that only deletes a person when an account is erased, and the project key events are sent with.
 export POSTHOG_PROJECT_ID="$(op read 'op://TrainWise/PostHog/project id')"
 export POSTHOG_PERSONAL_API_KEY="$(op read 'op://TrainWise/PostHog/personal api key')"
+export POSTHOG_PROJECT_KEY="$(op read 'op://TrainWise/PostHog/project key')"
 
 # Sentry (step 8): required to deploy, which stops without it.
 export SENTRY_DSN="$(op read 'op://TrainWise/Sentry/api dsn')"
