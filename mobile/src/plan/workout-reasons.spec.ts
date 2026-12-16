@@ -150,6 +150,7 @@ describe('why a Workout is in the plan, in words', () => {
       { code: 'builds-back', params: { ceiling: 250 } },
       { code: 'rescheduled', params: { from: '2027-03-02' } },
       { code: 'makes-room', params: { from: 45 } },
+      { code: 'recovering', params: { goalEvent: 'g', until: '2027-03-06' } },
       { code: 'confirm-race', params: { pain: 'p', reportedOn: '2027-03-01' } },
       {
         code: 'swapped-for-readiness',

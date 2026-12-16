@@ -709,6 +709,18 @@ export const forecasts = sqliteTable('forecasts', {
   history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
 })
 
+/**
+ * How each A or B Goal Event raced in the last six weeks went, from its race
+ * recap, replaced whole by each Update's last page, so the race still shows
+ * once its recap has passed; read only, so it has no confirmed copy.
+ */
+export const races = sqliteTable('races', {
+  goalEventId: text('goal_event_id').primaryKey(),
+  resultSeconds: integer('result_seconds').notNull(),
+  /** The range on the day its last Forecast gave before the race, or null with none. */
+  forecast: text('forecast', { mode: 'json' }).$type<ResultRange>(),
+})
+
 const conversationColumns = () => ({
   /** The ID the phone made with the Conversation's first message. */
   id: text('id').primaryKey(),

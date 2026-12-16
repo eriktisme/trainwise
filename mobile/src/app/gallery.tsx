@@ -22,6 +22,15 @@ import {
   trendChartLabel,
 } from '@/condition/describe'
 import { describeForecast } from '@/forecast/describe'
+import { raceRecapView } from '@/race-recap/recap'
+import { NextCard, RaceResult, RecoveryCard } from '@/race-recap/recap-view'
+import {
+  SAMPLE_RACE_DAY,
+  SAMPLE_RACE_INSIDE,
+  SAMPLE_RACE_SLOWER,
+} from '@/race-recap/samples'
+import { shareCardOf } from '@/race-recap/share'
+import { ShareCard } from '@/race-recap/share-card'
 import {
   CLOSE_HALF,
   FAR_MARATHON,
@@ -730,6 +739,30 @@ const GALLERY_FORECASTS = [
   { title: 'Thin data', forecast: THIN_TEN_K, sport: 'running' },
   { title: 'Nothing to go on', forecast: NOTHING_TO_GO_ON, sport: 'running' },
 ] as const
+
+// A race inside its Forecast with recovery waiting, one slower with what is next, and the image to share each.
+function RaceSamples() {
+  return [SAMPLE_RACE_INSIDE, SAMPLE_RACE_SLOWER].map((inputs) => {
+    const view = raceRecapView(inputs, 'g-half', SAMPLE_RACE_DAY)
+    const race = inputs.races[0]
+    const event = inputs.goalEvents[0]
+    if (view === undefined || race === undefined || event === undefined)
+      return null
+    return (
+      <View key={race.resultSeconds} className="gap-4">
+        <RaceResult view={view} />
+        {view.next !== undefined ? (
+          <NextCard />
+        ) : view.recovery === undefined ? null : (
+          <RecoveryCard recovery={view.recovery} />
+        )}
+        <View className="self-center overflow-hidden rounded-2xl border border-border">
+          <ShareCard fields={shareCardOf(race, event)} />
+        </View>
+      </View>
+    )
+  })
+}
 
 function Section({
   title,
@@ -1805,6 +1838,10 @@ export default function Gallery() {
               hollow
               label="Sleep 6 h 48, from Tuesday, not counted today. Usual 6 h 12 to 8 h 12"
             />
+          </Section>
+
+          <Section title="Your race">
+            <RaceSamples />
           </Section>
 
           <Section title="Readiness">

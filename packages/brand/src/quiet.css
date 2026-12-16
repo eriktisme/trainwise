@@ -156,6 +156,10 @@
   --text-3xl--line-height: 32px;
   --text-4xl: 28px; /* screen titles */
   --text-4xl--line-height: 34px;
+  --text-5xl: 44px; /* a race result, the one number on its screen */
+  --text-5xl--line-height: 52px;
+  --text-6xl: 64px; /* a race result on a shared image */
+  --text-6xl--line-height: 68px;
 
   /* Every gap is a multiple of 4px: `p-4` is 16px, `gap-2` is 8px. */
   --spacing: 4px;

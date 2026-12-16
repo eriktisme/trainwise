@@ -405,6 +405,11 @@ export const workoutReasonLines = (
       (p) =>
         `Shortened from ${minutesOf(count(p, 'from'))} to make room for a missed workout this week.`,
     ],
+    recovering: [
+      'effort',
+      (p) =>
+        `Kept easy while you recover from ${event(p)}, through ${longDay(text(p, 'until'))}.`,
+    ],
     'no-threshold': [
       'effort',
       (p) =>

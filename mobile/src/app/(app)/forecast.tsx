@@ -4,6 +4,7 @@ import { View } from 'react-native'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
+import { RACED_TABLES, readRacedIds } from '@/race-recap/rows'
 import { goalEvents, updateState } from '@/db/schema'
 import { formatDate, formatLongDay } from '@/format/format'
 import { describeForecast } from '@/forecast/describe'
@@ -53,6 +54,7 @@ export default function ForecastScreen() {
   const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const underPain = useRacePain(id)
+  const raced = useLiveQuery(readRacedIds, RACED_TABLES)
   // Opened by a link with nothing behind it, the way back is Home.
   const back = from ?? 'Home'
 
@@ -70,6 +72,19 @@ export default function ForecastScreen() {
       </Screen>
     )
 
+  const race = raced.has(event.id) ? (
+    <Button
+      testID="open-race"
+      label="Your race"
+      hint="Your time against this forecast, and what comes next"
+      onPress={() =>
+        router.push({
+          pathname: '/race/[id]',
+          params: { id: event.id, from: 'Forecast' },
+        })
+      }
+    />
+  ) : null
   const change = (
     <Button
       testID="change-goal-event"
@@ -117,6 +132,7 @@ export default function ForecastScreen() {
       <Screen title="Forecast" back={back}>
         <View testID="forecast" className="gap-5">
           {header}
+          {race}
           {event.date < today ? (
             <View testID="forecast-passed">
               <EmptyState
@@ -156,6 +172,7 @@ export default function ForecastScreen() {
     <Screen title="Forecast" back={back}>
       <View testID="forecast" className="gap-6">
         {header}
+        {race}
         {described.stale ? (
           <View
             testID="forecast-worked-out"
