@@ -92,7 +92,7 @@ Rest days and **Interruptions** count as kept, and so does a **Week** done far o
 _Avoid_: streak, completed week, compliance
 
 **Weekly Review**:
-The look back on a **Week** at its end on Sunday, with what it did for the **Goal Event** and whether it was a **Kept Week**, followed by a preview of the next **Week**.
+The look back on a **Week** on the Monday morning after it, once it has been judged, with what it did for the **Goal Event** and whether it was a **Kept Week**, followed by a preview of the **Week** just begun.
 It asks for nothing unless the next **Week** differs from the accepted **Season Plan**, and then only through a **Proposal**.
 _Avoid_: weekly recap, weekly summary, check-in
 
