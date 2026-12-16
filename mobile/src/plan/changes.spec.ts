@@ -32,6 +32,20 @@ describe('what a Draft changes', () => {
     ])
   })
 
+  it('says a Draft with no training ahead as that, not as about 0 h', () => {
+    const draft = {
+      phases: [
+        phase('base', '2026-11-30', 4, { run: 0, ride: 0 }),
+        phase('build', '2026-12-28', 4, { run: 0, ride: 0 }),
+        phase('taper', '2027-01-25', 1, { run: 0, ride: 0 }),
+      ],
+    }
+
+    expect(whatChanged(current, draft, TODAY)[0]).toBe(
+      'Little or no training in the weeks ahead, was 2.5 h a week.'
+    )
+  })
+
   it('says a Phase was added or dropped', () => {
     const draft = {
       phases: [
