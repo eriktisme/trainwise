@@ -30,7 +30,7 @@ export const useStandingInsights = () =>
 export const useWins = () =>
   useInsightViews()
     .filter(({ win }) => win)
-    .reverse()
+    .toReversed()
 
 export const openInsight = (id: string) => router.push(`/insight/${id}`)
 

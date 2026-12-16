@@ -21,7 +21,7 @@ export const tellOfInsights = (
 ): Promise<void> => {
   const views = insightViews(readInsightInputs(db), now)
   const rows = readInsights(db)
-  const quiet = rows.filter(({ notifies }) => !notifies).map(({ id }) => id)
+  const quiet = rows.filter((row) => !row.notifies).map(({ id }) => id)
   const riding = [...ridingOn(views).values()].map(({ id }) => id)
   toldWithout(db, 'insight', [...riding, ...quiet])
   const settings = readCoachSettings(db)
