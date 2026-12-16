@@ -16,6 +16,8 @@ const input = (over: Partial<InsightInput> = {}): InsightInput => ({
   missed: [],
   forecasts: [],
   thresholds: [],
+  races: [],
+  goalEventAhead: true,
   ...over,
 })
 
@@ -97,5 +99,33 @@ describe('noticing what the Athlete should know', () => {
     ])
     expect(kinds({ forecasts: [forecast(3059, 3050)] })).toEqual([])
     expect(kinds({ forecasts: [forecast(3060, 3060)] })).toEqual([])
+  })
+
+  it('recaps a race for a week against its Forecast and Targets, then asks what is next once its recovery ends with nothing ahead', () => {
+    // A 3:20 marathon, four easy days an hour: recovered 14 days on.
+    const race = (date: string) => ({
+      goalEventId: 'marathon',
+      sport: 'running' as const,
+      date,
+      durationSeconds: 12_000,
+      minimumTarget: { kind: 'time' as const, seconds: 12_600 },
+      stretchTarget: { kind: 'time' as const, seconds: 11_700 },
+      onTheDay: {
+        fastestSeconds: 11_600,
+        likelySeconds: 12_100,
+        slowestSeconds: 12_600,
+      },
+    })
+    const [recap] = noticeInsights(input({ races: [race(TODAY)] }))
+    expect(recap?.reason.params).toMatchObject({
+      forecast: 'within',
+      minimum: 'met',
+      stretch: 'missed',
+    })
+    expect(kinds({ races: [race(day(-6))] })).toEqual(['race-recap marathon'])
+    expect(kinds({ races: [race(day(-14))] })).toEqual([])
+    const nothingAhead = { races: [race(day(-15))], goalEventAhead: false }
+    expect(kinds(nothingAhead)).toEqual(['next-goal-event marathon'])
+    expect(kinds({ ...nothingAhead, goalEventAhead: true })).toEqual([])
   })
 })

@@ -712,6 +712,9 @@ export const fastForward = async (
           .map(({ date }) => date),
         forecasts: forecastsForInsights(forecasts.latest()),
         thresholds: await thresholdProposals(thresholdPorts),
+        // A simulated season recaps no race yet, so its Insight checks restate no rule for one.
+        races: [],
+        goalEventAhead: true,
       }),
       waiting: async () => ({
         proposals: (await waitingProposals(ports)).map(

@@ -93,6 +93,8 @@ export type ProposalReasonCode =
   | 'scenario'
   // The Exercises of one strength Workout, changed at the Athlete's request
   | 'exercises-changed'
+  // Recovery after a race, sized to how long it took
+  | 'race-recovery'
 
 /** The reasons a Workout itself carries, each worded in `reasons.ts`. */
 export type WorkoutReasonCode =
@@ -141,6 +143,8 @@ export type WorkoutReasonCode =
   | 'eased-for-readiness'
   | 'shortened-for-readiness'
   | 'swapped-for-readiness'
+  // A Workout: made easy, shortened or taken out to recover from a race
+  | 'recovering'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

@@ -58,9 +58,19 @@ export {
   MISSED_DAYS,
   type Noticed,
   noticeInsights,
+  type RaceDone,
+  RACES_DAYS,
   READINESS_DAYS,
+  RECAP_DAYS,
 } from './insights'
 export { planSeason } from './plan-season'
+export {
+  type Race,
+  type RaceRecovery,
+  raceRecovery,
+  type RecoveredRace,
+  recoverFromRace,
+} from './recovery'
 export {
   LEAST_HOURS,
   type PlannedScenario,
