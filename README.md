@@ -68,7 +68,9 @@ When a new Insight calls for a change and nothing waits for it yet, a weekday mi
 It does so once per Insight, never past 80% of the month's Spend Cap, and not at all when the athlete turns off preparing Proposals in Coach Settings; its turn shows as a Conversation of its own, saying the Coach looked into it unasked.
 After an A or B Goal Event, the server recaps the race as an Insight, its time against the Forecast range and the Targets, and offers recovery sized to how long the race took as a Proposal the same day; a later Goal Event keeps what the Season Plan already gave it.
 Once that recovery ends with no Goal Event ahead, an Insight asks what the next one is; with another still ahead, the plan simply carries on to it.
-The app shows the recovery Proposal as any other, without words yet for why it is offered, and does not show the two Insights yet.
+The app shows the race on a screen of its own, opened from Home after it and from the Goal Event's Forecast: the time against the Forecast range and the Targets, what later Forecasts take from it, and the recovery Proposal with why it is offered.
+Once recovery is over, that screen asks what is next, and the athlete adds a Goal Event or says not yet.
+Its share button makes an image of the result alone, with no health or training data, for the phone's share sheet.
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 The athlete sees the steps it takes while it reads, then its answer in one piece once written, never its notes to itself about what to look up.

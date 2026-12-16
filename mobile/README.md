@@ -533,6 +533,26 @@ Every Update's last page carries every open Insight, `insights`, and the phone r
 `maestro/insights.yaml` raises a new threshold power with three strong rides, opens the band on its card and dismisses the Insight.
 The gallery shows the states that flow does not reach: Home's row, the Coach tab's rows, and the sheet offline, while the Coach is paused and once what it suggested no longer waits.
 
+## Your race
+
+After an A or B Goal Event, the Athlete sees how the race went and what comes next, option A of the race recap canvas, "the result first"; the server recaps the race and offers recovery as the [engine README](../backend/domain/engine/README.md#recovering-from-a-race) describes.
+The screen, `src/app/(app)/race/[id].tsx`, is opened from Home's card while the race-recap or next-goal-event Insight is current, and from the Goal Event's Forecast, which links to it once there is a result.
+
+- **The result** leads: the Goal Event, its distance and day, the time to the second, and one sentence on how it went against the Forecast and the minimum Target; a slower race says so plainly and that one race does not undo the training.
+- **The bar**, `RaceResultBar` in `src/ui`, puts the Forecast range on the day as a band, each Target as a tick and the result as a dot on one time axis, faster to the left; VoiceOver reads it as one sentence, and at the accessibility text sizes its names follow in words.
+- **What your Forecast takes from it** says only what the phone can tell: a race never counts for its own Goal Event's Forecast, so it names the next one in the same Sport, and its range today once that Forecast counts the race; a slower race adds that one race moves a Forecast by 5% at most.
+- **Recovery** shows the recovery Proposal for the race, with "Review recovery" opening it on the Proposal screen, and stays as approved once accepted; a declined one goes.
+- **What is next.** Once recovery is over with no Goal Event ahead, a card asks what is next, with "Add a Goal Event" opening the Goal Event form and "Not yet" dismissing the Insight on every phone.
+- **Sharing.** The share button makes an image of the result, story-shaped at 1080 by 1920 pixels in the phone's theme, with `react-native-view-shot`, and opens the share sheet with `expo-sharing`.
+  It is drawn from `ShareCardFields` in `src/race-recap/share.ts` alone: the date, name, distance, time, the Forecast range and minimum Target in words, and where each sits on the bar, never a health value, Wellness, Training Load or weekly volume.
+  `react-native-view-shot` is past the version Expo SDK 58 pins, which `expo.install.exclude` records, since that one's types do not check.
+
+The words come from `src/race-recap/recap.ts`, and the two Insights stay out of the Coach tab's lists and Notifications, which have no words for them.
+Every Update's last page carries each race of the last six weeks, `races`, its result and the Forecast it was raced against, from the recap the server kept, so the screen still opens once the recap Insight passes; the phone replaces `races` with them, and a page without the field leaves them alone.
+
+`maestro/race-recap.yaml` races a Goal Event today with the local API's `raceTestGoalEvent` Command, opens the recap from Home, accepts the recovery, then looks a month ahead with the local-only `Test-Days-Ahead` header and adds the next Goal Event from the question.
+The gallery shows a race inside its Forecast and one slower, each with the image it shares.
+
 ## The Season Plan
 
 The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek on the design canvas, and is where they approve a Draft.
