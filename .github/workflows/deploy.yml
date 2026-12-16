@@ -61,6 +61,7 @@ jobs:
           AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
           POSTHOG_PROJECT_ID: ${{ vars.POSTHOG_PROJECT_ID }}
           POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
+          POSTHOG_PROJECT_KEY: ${{ vars.POSTHOG_PROJECT_KEY }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
       - name: Check the API answers
         run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health

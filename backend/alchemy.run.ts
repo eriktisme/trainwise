@@ -254,6 +254,9 @@ export default Alchemy.Stack(
         POSTHOG_PROJECT_ID: Config.String('POSTHOG_PROJECT_ID'),
         // A personal API key scoped to person:write on that project alone.
         POSTHOG_PERSONAL_API_KEY: Config.Redacted('POSTHOG_PERSONAL_API_KEY'),
+        // A closed Week sends PostHog a week_closed event, through PostHog EU's ingestion, with the app's own project API key.
+        POSTHOG_CAPTURE_URL: 'https://eu.i.posthog.com',
+        POSTHOG_PROJECT_KEY: Config.String('POSTHOG_PROJECT_KEY'),
         // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
         // The longest a retry waits, which is the queue's own 12 hours; locally 2 seconds, for the tests.

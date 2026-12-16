@@ -38,6 +38,8 @@ export interface KeptWeekPorts {
   readonly interruptions: () => Promise<
     readonly { readonly startsOn: string; readonly endsOn: string | null }[]
   >
+  /** Tells the rest of TrainWise of each Week judged as it closed. */
+  readonly announce: (weeks: readonly KeptWeek[]) => Promise<void>
 }
 
 // Before any Goal Event TrainWise accepts, so a first judgement reads every Week a plan covered.
@@ -49,6 +51,8 @@ const EARLIEST = '2000-01-01'
  * arriving after its Week closed never changes it. A Week closes at 04:00
  * on the Monday after it, where the Athlete is, and keeps the Forecasts as
  * they stand then, so a Sunday Activity synced late still counts in them.
+ * Announces only Weeks judged as they closed: the first time, it judges the
+ * Athlete's history too, and of that only the Week just ended is news.
  * Answers the Weeks judged.
  */
 export const closeWeeks = async (ports: KeptWeekPorts): Promise<KeptWeek[]> => {
@@ -84,5 +88,8 @@ export const closeWeeks = async (ports: KeptWeekPorts): Promise<KeptWeek[]> => {
   const forecasts = await ports.forecastsNow()
   const kept = judged.map((week) => ({ ...week, forecasts }))
   await ports.keptWeeks.keep(kept)
+  await ports.announce(
+    last === null ? kept.filter((week) => week.weekOf === weekOf(until)) : kept
+  )
   return kept
 }

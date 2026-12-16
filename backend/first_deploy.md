@@ -300,7 +300,7 @@ pbpaste | tw_keep 'AI Gateway' token
 
 ## 8c. PostHog: the project and the person-delete key
 
-The app sends product events to PostHog EU Cloud, and erasing an account deletes the Athlete's PostHog person with their events, as [`backend/README.md`](README.md#posthog) describes.
+The app and the jobs Worker send product events to PostHog EU Cloud, and erasing an account deletes the Athlete's PostHog person with their events, as [`backend/README.md`](README.md#posthog) describes.
 
 1. Sign up at `https://eu.posthog.com`, so the data stays in the EU, and create the TrainWise project.
 2. In the project's settings, copy the Project API key, which begins `phc_`, the app's `EXPO_PUBLIC_POSTHOG_KEY`, and keep it; then copy the project ID, a number, and keep it:
@@ -318,6 +318,7 @@ The app sends product events to PostHog EU Cloud, and erasing an account deletes
    ```
 
 5. Set the Project API key in EAS for the app's builds, as `EXPO_PUBLIC_POSTHOG_KEY`, as [`mobile/README.md`](../mobile/README.md#settings) lists it.
+   The jobs Worker sends its events with the same key, as `POSTHOG_PROJECT_KEY`, which step 9 sets.
 
 ## 9. GitHub: fill in the production Environment
 
@@ -347,6 +348,7 @@ op read -n 'op://TrainWise/Hevy/client id' | gh variable set HEVY_CLIENT_ID --en
 op read -n 'op://TrainWise/Clerk/jwt public key' | gh variable set CLERK_JWT_KEY --env production
 op read -n 'op://TrainWise/Sentry/api dsn' | gh variable set SENTRY_DSN --env production
 op read -n 'op://TrainWise/PostHog/project id' | gh variable set POSTHOG_PROJECT_ID --env production
+op read -n 'op://TrainWise/PostHog/project key' | gh variable set POSTHOG_PROJECT_KEY --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
@@ -354,7 +356,7 @@ Then check that all of them are there:
 
 ```bash
 gh secret list --env production     # 10 secrets
-gh variable list --env production   # 7 variables, or 8 after step 12
+gh variable list --env production   # 8 variables, or 9 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.

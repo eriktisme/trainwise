@@ -45,16 +45,18 @@ describe('a local API', () => {
   })
 })
 
-describe('erasing locally', () => {
+describe('erasing and sending events locally', () => {
   const DEPLOY_POSTHOG = {
     POSTHOG_PROJECT_ID: '12345',
     POSTHOG_PERSONAL_API_KEY: 'phx_real',
+    POSTHOG_PROJECT_KEY: 'phc_real',
   }
 
   it('reaches no PostHog unless the developer opts in, even with the deploy key in backend/.env', async () => {
     const bindings = await localPostHogBindings({}, DEPLOY_POSTHOG, fakeUrl)
 
     expect(bindings.POSTHOG_PERSONAL_API_KEY).toBe('')
+    expect(bindings.POSTHOG_PROJECT_KEY).toBe('')
   })
 
   it('reaches the fake PostHog in a test environment, even opted in', async () => {
@@ -66,5 +68,7 @@ describe('erasing locally', () => {
 
     expect(bindings.POSTHOG_API_URL).toBe('http://127.0.0.1:20001')
     expect(bindings.POSTHOG_PERSONAL_API_KEY).not.toBe('phx_real')
+    expect(bindings.POSTHOG_CAPTURE_URL).toBe('http://127.0.0.1:20001')
+    expect(bindings.POSTHOG_PROJECT_KEY).not.toBe('phc_real')
   })
 })

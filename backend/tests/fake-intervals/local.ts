@@ -2,7 +2,11 @@ import { FAKE_CLIENT } from './app'
 import { FAKE_GATEWAY_TOKEN } from './claude'
 import { FAKE_CLERK_SECRET } from './clerk'
 import { FAKE_HEVY_CLIENT } from './hevy'
-import { FAKE_POSTHOG_KEY, FAKE_POSTHOG_PROJECT } from './posthog'
+import {
+  FAKE_POSTHOG_KEY,
+  FAKE_POSTHOG_PROJECT,
+  FAKE_POSTHOG_PROJECT_KEY,
+} from './posthog'
 
 // backend/.env also holds the deploy's real client, so only INTERVALS=real outside a test reaches the real Intervals.icu.
 export const localIntervalsBindings = async (
@@ -89,8 +93,8 @@ export const localClaudeBindings = async (
 
 /*
  * Every test reaches the fake PostHog. Outside a test, only POSTHOG=real
- * deletes a person from the project backend/.env names; otherwise there is
- * no key, and erasing an account locally skips the call.
+ * deletes a person from, and sends events to, the project backend/.env
+ * names; otherwise there is no key, and the local jobs Worker skips both.
  */
 export const localPostHogBindings = async (
   settings: Readonly<Record<string, string>>,
@@ -103,16 +107,22 @@ export const localPostHogBindings = async (
       POSTHOG_API_URL: await fakeUrl(),
       POSTHOG_PROJECT_ID: FAKE_POSTHOG_PROJECT,
       POSTHOG_PERSONAL_API_KEY: FAKE_POSTHOG_KEY,
+      POSTHOG_CAPTURE_URL: await fakeUrl(),
+      POSTHOG_PROJECT_KEY: FAKE_POSTHOG_PROJECT_KEY,
     }
   if (env.POSTHOG === 'real')
     return {
       POSTHOG_API_URL: 'https://eu.posthog.com',
       POSTHOG_PROJECT_ID: env.POSTHOG_PROJECT_ID ?? '',
       POSTHOG_PERSONAL_API_KEY: env.POSTHOG_PERSONAL_API_KEY ?? '',
+      POSTHOG_CAPTURE_URL: 'https://eu.i.posthog.com',
+      POSTHOG_PROJECT_KEY: env.POSTHOG_PROJECT_KEY ?? '',
     }
   return {
     POSTHOG_API_URL: '',
     POSTHOG_PROJECT_ID: '',
     POSTHOG_PERSONAL_API_KEY: '',
+    POSTHOG_CAPTURE_URL: '',
+    POSTHOG_PROJECT_KEY: '',
   }
 }

@@ -29,7 +29,7 @@ import type {
   ScenarioChange,
   SeasonPlan,
 } from '@/domain/engine'
-import { recordMessage } from '@/domain/outbox'
+import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
 import {
   forecasts,
@@ -163,7 +163,7 @@ export type { RaceOfGoalEvent } from './domain/goal-event'
 export type { RecoveryOffered } from './app/race-recovery'
 export type { ForecastWeek, GoalEventForecast } from './queries/forecasts'
 export { type KeptWeek, KEPT_SHARE, shareDone } from './domain/kept-week'
-export { keptWeeksOf } from './queries/kept-weeks'
+export { judgedWeekOf, keptWeeksOf } from './queries/kept-weeks'
 export type { ForecastMove, PhaseForecast } from './domain/phase-forecast'
 export type { WeeklyReview } from './domain/weekly-review'
 
@@ -228,7 +228,10 @@ export const updateForecasts = (
 
 /**
  * Judges every Week closed since the last one judged, as of `at`, now
- * unless given, and keeps each judgement for good. Answers the Weeks judged.
+ * unless given, and keeps each judgement for good. Each Week judged as it
+ * closed records a `week closed` message, whose ID, made from the Athlete
+ * and the Week, the jobs Worker sends PostHog as the event's own. Answers
+ * the Weeks judged.
  */
 export const closeWeeks = (
   athlete: AthleteScope,
@@ -243,6 +246,14 @@ export const closeWeeks = (
     forecastsNow: async () =>
       latestTodayRangesOf(athlete, await todayOf(athlete, at)),
     interruptions: () => interruptionsOf(athlete),
+    announce: async (weeks) => {
+      for (const week of weeks)
+        await recordMessage(athlete, {
+          type: 'week closed',
+          payload: { weekOf: week.weekOf },
+          id: messageIdFor(`week-closed:${athlete.athleteId}:${week.weekOf}`),
+        })
+    },
   })
 
 /**
