@@ -6,6 +6,9 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents, updateState, workoutDeliveries } from '@/db/schema'
 import { formatDay, formatLongDay } from '@/format/format'
+import { type GoalEventLine, goalEventLine } from '@/forecast/goal-event-line'
+import { GoalEventLineView } from '@/forecast/goal-event-line-view'
+import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import type { Sport } from '@/ui/sport'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
@@ -27,7 +30,7 @@ import {
   whyThisWorkout,
 } from '@/plan/workout-detail'
 import { canSend } from '@/plan/watch'
-import { TIME_OFF_WHY } from '@/plan/workout-reasons'
+import { reasonsOfWorkout, TIME_OFF_WHY } from '@/plan/workout-reasons'
 import { IntensityStrip, Watch } from '@/plan/workout-view'
 import { useIntervals } from '@/providers/intervals'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
@@ -112,6 +115,7 @@ export function TodayPlan({
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const { state: intervals } = useIntervals()
   const retry = () => void updateNow(db)
 
@@ -195,6 +199,21 @@ export function TodayPlan({
                 timeOff,
                 today,
               })
+            )}
+            goal={goalEventLine(
+              {
+                date: workout.planned.date,
+                reasons: reasonsOfWorkout(
+                  workout.planned,
+                  home.current.reasons ?? []
+                ),
+              },
+              {
+                goalEvents: events,
+                forecasts,
+                phases: home.current.phases,
+                today,
+              }
             )}
             of={
               day.workouts.length > 1
@@ -318,6 +337,7 @@ function WorkoutCard({
   workout,
   version,
   why,
+  goal,
   of,
   activity,
   watch,
@@ -327,6 +347,8 @@ function WorkoutCard({
   readonly version: SharedSteps
   /** Why it is planned, or undefined when nothing can be said. */
   readonly why: string | undefined
+  /** Which Goal Event it is for and how the current Phase moved its range, when there is one to say. */
+  readonly goal: GoalEventLine | undefined
   /** "1 of 2" on a double day. */
   readonly of: string | undefined
   /** The Activity that carried it out, once one has. */
@@ -396,6 +418,9 @@ function WorkoutCard({
           <Text testID="home-today-why" variant="caption">
             {`Why: ${why}`}
           </Text>
+        )}
+        {workout.isGoalEvent || goal === undefined ? null : (
+          <GoalEventLineView line={goal} variant="caption" from="Home" />
         )}
         {activity === undefined ? null : (
           <Button

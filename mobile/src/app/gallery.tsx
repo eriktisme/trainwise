@@ -22,6 +22,8 @@ import {
   trendChartLabel,
 } from '@/condition/describe'
 import { describeForecast } from '@/forecast/describe'
+import { goalEventLine } from '@/forecast/goal-event-line'
+import { GoalEventLineView } from '@/forecast/goal-event-line-view'
 import {
   CLOSE_HALF,
   FAR_MARATHON,
@@ -715,6 +717,44 @@ const WHAT_IF_ANSWER = answerView(
     timeOff: [],
     today: GALLERY_DAY,
   }
+)
+
+// A Workout's Goal Event line, once for each way the Build Phase moved the range today.
+const GOAL_EVENT_LINES = (['improved', 'held', 'slipped'] as const).flatMap(
+  (moved) =>
+    goalEventLine(
+      {
+        date: GALLERY_DAY,
+        reasons: [{ code: 'purpose', params: { goalEvent: 'gallery-half' } }],
+      },
+      {
+        goalEvents: [
+          {
+            id: 'gallery-half',
+            name: 'City Half Marathon',
+            date: '2027-03-14',
+          },
+        ],
+        forecasts: new Map([
+          [
+            'gallery-half',
+            {
+              ...HALF_MARATHON,
+              phase: {
+                kind: 'build',
+                startsOn: '2026-11-02',
+                anchor: true,
+                since: null,
+                today: moved,
+                onTheDay: moved,
+              },
+            },
+          ],
+        ]),
+        phases: [{ startsOn: '2026-11-02', endsOn: '2027-01-24' }],
+        today: GALLERY_DAY,
+      }
+    ) ?? []
 )
 
 const GALLERY_FORECASTS = [
@@ -1883,6 +1923,17 @@ export default function Gallery() {
               onOpen={nothing}
             />
             <RaceForecastCard forecast="changed" onOpen={nothing} />
+          </Section>
+
+          <Section title="A Workout's goal event">
+            {GOAL_EVENT_LINES.map((line) => (
+              <GoalEventLineView
+                key={line.tone}
+                line={line}
+                variant="body"
+                from="Gallery"
+              />
+            ))}
           </Section>
 
           <Section title="What if">
