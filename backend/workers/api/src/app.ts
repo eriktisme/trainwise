@@ -531,6 +531,7 @@ v1.get('/updates', updatesBudget, async (c) => {
         forecasts: forecastsNow ?? [],
         proposals: waiting.map(({ proposal }) => proposal),
         thresholdProposals: likelyThresholds ?? [],
+        plan: plans.current?.plan ?? null,
       })
     return {
       readiness: ready,

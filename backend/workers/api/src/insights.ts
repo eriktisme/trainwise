@@ -1,6 +1,6 @@
 import { Insight as PhoneInsight } from '@repo/contracts'
 
-import type { Insight } from '@/domain/contexts/coaching'
+import { type Insight, toneOf } from '@/domain/contexts/coaching'
 import { log } from '@/domain/platform/log'
 
 /** Each open Insight as the phone keeps it. */
@@ -14,6 +14,7 @@ export const insightsForPhone = (
       reason,
       suggests,
       raisedOn,
+      ...toneOf(kind),
     })
     if (parsed.success) return [parsed.data]
     // One the phone could not read would stop every Update it is in, so it is never sent.

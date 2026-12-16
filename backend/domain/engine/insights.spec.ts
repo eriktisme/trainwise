@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { type InsightInput, noticeInsights } from './insights'
+import type { Phase, Workout } from './plan'
 
 const TODAY = '2027-03-01' // a Monday
 
@@ -16,6 +17,9 @@ const input = (over: Partial<InsightInput> = {}): InsightInput => ({
   missed: [],
   forecasts: [],
   thresholds: [],
+  approved: [],
+  phases: [],
+  done: [],
   ...over,
 })
 
@@ -90,12 +94,146 @@ describe('noticing what the Athlete should know', () => {
         },
       ],
       onTheDay: range(likely),
-      history: [{ weekOf: day(-28), onTheDay: range(3000) }],
+      today: null,
+      history: [{ weekOf: day(-28), onTheDay: range(3000), today: null }],
     })
     expect(kinds({ forecasts: [forecast(3060, 3050)] })).toEqual([
       'forecast-drifting race',
     ])
     expect(kinds({ forecasts: [forecast(3059, 3050)] })).toEqual([])
     expect(kinds({ forecasts: [forecast(3060, 3060)] })).toEqual([])
+  })
+
+  it('notices a Threshold up for a week once its Proposal is approved, and none down or declined', () => {
+    const approved = (on: string, to: number) => ({
+      proposalId: 'p',
+      sport: 'cycling' as const,
+      measure: 'power' as const,
+      from: 250,
+      to,
+      on,
+    })
+    expect(kinds({ approved: [approved(day(-6), 260)] })).toEqual([
+      'threshold-up p',
+    ])
+    expect(kinds({ approved: [approved(day(-7), 260)] })).toEqual([])
+    expect(kinds({ approved: [approved(TODAY, 240)] })).toEqual([])
+  })
+
+  it('notices a Forecast reaching its time Target for the first time, through the next week, while it still does', () => {
+    const range = (likelySeconds: number) => ({
+      fastestSeconds: likelySeconds - 60,
+      likelySeconds,
+      slowestSeconds: likelySeconds + 60,
+    })
+    const forecast = (weeks: readonly [number, number][], now: number) => ({
+      goalEventId: 'race',
+      targets: [
+        {
+          which: 'stretch' as const,
+          target: { kind: 'time' as const, seconds: 3000 },
+          outlook: 'likely' as const,
+        },
+      ],
+      onTheDay: range(now),
+      today: null,
+      history: weeks.map(([offset, likely]) => ({
+        weekOf: day(offset),
+        onTheDay: range(likely),
+        today: null,
+      })),
+    })
+    const reached = forecast(
+      [
+        [-14, 3010],
+        [-7, 2990],
+        [0, 2995],
+      ],
+      2995
+    )
+    expect(kinds({ forecasts: [reached] })).toEqual([
+      'forecast-reached-target race:stretch',
+    ])
+    // Slipped back since.
+    expect(
+      kinds({ forecasts: [{ ...reached, onTheDay: range(3001) }] })
+    ).toEqual([])
+    // In reach from the first week, or first reached two weeks ago.
+    expect(kinds({ forecasts: [forecast([[-7, 2990]], 2990)] })).toEqual([])
+    expect(
+      kinds({
+        forecasts: [
+          forecast(
+            [
+              [-21, 3010],
+              [-14, 2990],
+            ],
+            2990
+          ),
+        ],
+      })
+    ).toEqual([])
+  })
+
+  it('notices a Forecast whose today range narrowed past every week before, by 1% either side', () => {
+    const range = (halfWidth: number) => ({
+      fastestSeconds: 3000 * (1 - halfWidth),
+      likelySeconds: 3000,
+      slowestSeconds: 3000 * (1 + halfWidth),
+    })
+    const forecast = (from: number, to: number) => ({
+      goalEventId: 'race',
+      targets: [],
+      onTheDay: null,
+      today: range(to),
+      history: [
+        { weekOf: day(-7), onTheDay: null, today: range(from) },
+        { weekOf: TODAY, onTheDay: null, today: range(to) },
+      ],
+    })
+    expect(kinds({ forecasts: [forecast(0.05, 0.04)] })).toEqual([
+      `forecast-narrowed race:${TODAY}`,
+    ])
+    expect(kinds({ forecasts: [forecast(0.05, 0.045)] })).toEqual([])
+  })
+
+  const workout = (date: string, minutes: number) =>
+    ({ kind: 'long', sport: 'running', date, minutes }) as unknown as Workout
+  const phase = (
+    kind: Phase['kind'],
+    endsOn: string,
+    workouts: readonly Workout[]
+  ) =>
+    ({
+      kind,
+      startsOn: day(-60),
+      endsOn,
+      weeks: [{ workouts }],
+    }) as unknown as Phase
+
+  it('notices the longest long run reached once it is done, for a week', () => {
+    const phases = [
+      phase('build', day(10), [
+        workout(day(-8), 100),
+        workout(day(-2), 120),
+        workout(day(5), 120),
+      ]),
+    ]
+    expect(
+      kinds({ phases, done: [{ day: day(-2), sport: 'running' }] })
+    ).toEqual([`milestone-reached longest-running:${day(-2)}`])
+    expect(kinds({ phases, done: [] })).toEqual([])
+  })
+
+  it('notices a Phase completed for a week once its last Week had a Workout done, and never a Taper', () => {
+    const done = [{ day: day(-3), sport: 'running' }]
+    expect(kinds({ phases: [phase('base', day(-1), [])], done })).toEqual([
+      `phase-completed base:${day(-1)}`,
+    ])
+    expect(kinds({ phases: [phase('base', day(-8), [])], done })).toEqual([])
+    expect(kinds({ phases: [phase('base', day(-1), [])], done: [] })).toEqual(
+      []
+    )
+    expect(kinds({ phases: [phase('taper', day(-1), [])], done })).toEqual([])
   })
 })

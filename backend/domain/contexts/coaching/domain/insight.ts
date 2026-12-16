@@ -1,14 +1,15 @@
 import { v5 as uuidv5 } from 'uuid'
 
-import type {
-  Day,
-  Forecast,
-  InsightInput,
-  InsightKind,
-  InsightReason,
-  Noticed,
-  ResultRange,
-  Weekday,
+import {
+  type Day,
+  type Forecast,
+  type InsightInput,
+  type InsightKind,
+  type InsightReason,
+  isWin,
+  type Noticed,
+  type ResultRange,
+  type Weekday,
 } from '@/domain/engine'
 
 /**
@@ -214,6 +215,7 @@ export const forecastsForInsights = (
     readonly history: readonly {
       readonly weekOf: Day
       readonly onTheDay: ResultRange | null
+      readonly today: ResultRange | null
     }[]
   }[]
 ): InsightInput['forecasts'] =>
@@ -221,5 +223,25 @@ export const forecastsForInsights = (
     goalEventId,
     targets: forecast.kind === 'range' ? forecast.targets : [],
     onTheDay: forecast.kind === 'range' ? forecast.onTheDay : null,
-    history: history.map(({ weekOf, onTheDay }) => ({ weekOf, onTheDay })),
+    today: forecast.kind === 'range' ? forecast.today : null,
+    history: history.map(({ weekOf, onTheDay, today }) => ({
+      weekOf,
+      onTheDay,
+      today,
+    })),
   }))
+
+// The Wins worth interrupting the Athlete for; a smaller one waits for the Weekly Review.
+const BIG_WINS: ReadonlySet<InsightKind> = new Set<InsightKind>([
+  'threshold-up',
+  'forecast-reached-target',
+  'phase-completed',
+])
+
+/** Whether an Insight is a Win, and whether the phone notifies of it: every one but a smaller Win does. */
+export const toneOf = (
+  kind: InsightKind
+): { readonly win: boolean; readonly notifies: boolean } => ({
+  win: isWin(kind),
+  notifies: !isWin(kind) || BIG_WINS.has(kind),
+})

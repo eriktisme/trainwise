@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Insight, insightChanges } from './insight'
+import type { InsightKind, WinKind } from '@/domain/engine'
+
+import { type Insight, insightChanges, toneOf } from './insight'
+import { preparesFor } from './prepare'
 
 const TODAY = '2027-03-10'
 const offered = { kind: 'proposal' as const, id: 'easier-day' }
@@ -37,5 +40,34 @@ describe("an Insight's suggestion", () => {
     expect(changes(kept('2027-03-08'), [])).toEqual([
       { change: 'reopen', id: 'kept', suggests: null },
     ])
+  })
+})
+
+describe('a Win', () => {
+  const wins: WinKind[] = [
+    'threshold-up',
+    'forecast-reached-target',
+    'forecast-narrowed',
+    'milestone-reached',
+    'phase-completed',
+  ]
+
+  it('notifies only when it is a big one, as every warning does', () => {
+    expect(wins.filter((kind) => toneOf(kind).notifies)).toEqual([
+      'threshold-up',
+      'forecast-reached-target',
+      'phase-completed',
+    ])
+    expect(toneOf('fatigue-rising')).toEqual({ win: false, notifies: true })
+  })
+
+  it('never has the Coach prepare a Proposal', () => {
+    const raised = (kind: InsightKind) =>
+      preparesFor({
+        change: 'raise',
+        insight: { ...kept(null), kind, suggests: null },
+      })
+    expect(wins.map(raised)).toEqual(wins.map(() => null))
+    expect(raised('fatigue-rising')).not.toBeNull()
   })
 })

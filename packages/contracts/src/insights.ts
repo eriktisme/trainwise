@@ -23,8 +23,9 @@ export type InsightSuggestion = z.infer<typeof InsightSuggestion>
  * Something TrainWise noticed that the Athlete should know, as an Update
  * carries it while it holds: its kind, such as `fatigue-rising`, the reason
  * code and numbers the phone words, and skips when it has no words for one,
- * what it suggests, and the day it was raised. Its ID never changes while
- * it holds, so the phone notifies of it once.
+ * what it suggests, the day it was raised, whether it is a Win, and whether
+ * the phone notifies of it. Its ID never changes while it holds, so the
+ * phone notifies of it once.
  */
 export const Insight = z.object({
   id: z.uuid(),
@@ -35,6 +36,10 @@ export const Insight = z.object({
   }),
   suggests: InsightSuggestion.nullable(),
   raisedOn: z.iso.date(),
+  /** A Win says something went well, so the phone shows it apart from one that asks the Athlete to watch something. An older API sends no Wins. */
+  win: z.boolean().default(false),
+  /** False for a smaller Win, which waits for the Weekly Review rather than interrupting the Athlete. */
+  notifies: z.boolean().default(true),
 })
 
 export type Insight = z.infer<typeof Insight>

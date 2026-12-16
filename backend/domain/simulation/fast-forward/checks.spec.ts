@@ -1,7 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { SeasonPlanVersion } from '@/domain/contexts/planning'
-import type { PlanInput, SeasonPlan, Week, Workout } from '@/domain/engine'
+import {
+  isWin,
+  type PlanInput,
+  type SeasonPlan,
+  type Week,
+  type Workout,
+} from '@/domain/engine'
 
 import { syntheticAthlete } from '../roster'
 import { addDays } from './clock'
@@ -372,8 +378,10 @@ describe("a season's scorecard", () => {
   })
 
   it('fails an Insight missing where its rule held, or open where it did not', () => {
+    // A warning, since the season restates no Win but a Threshold up.
     const raised = season.observations.find(
-      (o) => o.kind === 'insight' && o.change === 'raised'
+      (o) =>
+        o.kind === 'insight' && o.change === 'raised' && !isWin(o.insight.kind)
     )
     if (raised?.kind !== 'insight') throw new Error('No Insight raised.')
     const { day } = raised
