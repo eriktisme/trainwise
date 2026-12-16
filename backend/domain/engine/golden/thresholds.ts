@@ -3,10 +3,13 @@ import { likelyThresholds, type ThresholdsInput } from '@/domain/engine'
 import frozen from './inputs/thresholds.json'
 
 /*
- * The last six weeks of two Synthetic Athletes as the engine sees them,
- * frozen as data: `rising` gets 8% faster and stronger over the season while
- * its Thresholds stay as set, and `one-good-day` is the steady two-event
- * Athlete with one ride far above the rest.
+ * The last six weeks of Synthetic Athletes as the engine sees them, frozen
+ * as data: `rising` gets 8% faster and stronger over the season while its
+ * Thresholds stay as set, `one-good-day` is the steady two-event Athlete with
+ * one ride far above the rest, and `novice-drifting` and
+ * `two-event-drifting` are the runs before their seasons, whose heart rate
+ * drifts up through long even efforts at a threshold heart rate of 176 and
+ * 174, neither a multiple of 5.
  */
 const SCENARIOS = frozen as Readonly<Record<string, ThresholdsInput>>
 

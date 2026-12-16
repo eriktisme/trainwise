@@ -1,6 +1,7 @@
 import { byText, type Day, dayNumber } from './days'
 import type {
   EnduranceSport,
+  HeartRatePace,
   MeasuredActivity,
   ThresholdsInput,
   Zone,
@@ -24,8 +25,10 @@ export const SURE_DAYS = 5
 export const SHARE_OF_20_MINUTES = 0.95
 /** How long a run must hold the threshold heart rate for its pace to count. */
 export const HELD_SECONDS = 600
-// A heart-rate band is 5 beats a minute wide around its middle.
-const BAND_HALF_WIDTH = 2.5
+// Measuring's heart-rate bands are 5 beats a minute wide around their middle, and so is the window around the threshold heart rate.
+const BAND_WIDTH = 5
+// How long, as a share of the time at threshold heart rate, the 5 beats either side must hold its pace for the run to have drifted.
+const DRIFTED_SHARE = 0.5
 
 export type ThresholdMeasure = 'power' | 'pace'
 
@@ -63,30 +66,108 @@ export interface LikelyThreshold {
 export const rounded = (measure: ThresholdMeasure, value: number): number =>
   measure === 'power' ? Math.round(value) : Math.round(value * 1000) / 1000
 
+interface Held {
+  readonly seconds: number
+  readonly metersPerSecond: number
+}
+
+// The time and average pace a run held with heart rate from `low` to `high`, each band counted by the share of its 5 beats inside.
+const heldBetween = (
+  bands: readonly HeartRatePace[],
+  low: number,
+  high: number
+): Held => {
+  let seconds = 0
+  let meters = 0
+  for (const band of bands) {
+    const inside =
+      Math.max(
+        0,
+        Math.min(high, band.bpm + BAND_WIDTH / 2) -
+          Math.max(low, band.bpm - BAND_WIDTH / 2)
+      ) / BAND_WIDTH
+    seconds += band.seconds * inside
+    meters += band.seconds * inside * band.metersPerSecond
+  }
+  return { seconds, metersPerSecond: seconds === 0 ? 0 : meters / seconds }
+}
+
+/**
+ * The pace a run held within 2.5 beats of the threshold heart rate, each
+ * band weighted by how much of it falls there, so the window is centred on
+ * the threshold heart rate whatever its value; null under 10 minutes held.
+ */
+export const paceAtThresholdHeartRate = (
+  bands: readonly HeartRatePace[],
+  thresholdHeartRate: number
+): Held | null => {
+  const held = heldBetween(
+    bands,
+    thresholdHeartRate - BAND_WIDTH / 2,
+    thresholdHeartRate + BAND_WIDTH / 2
+  )
+  return held.seconds < HELD_SECONDS ? null : held
+}
+
+/*
+ * Cardiac drift lifts heart rate through a long even effort without lifting
+ * its pace, so the 5 beats either side of the window hold a good share of
+ * the time at about the window's pace. In a threshold session, the heart
+ * rates either side hold a different pace, the warm-up's, the recoveries' or
+ * harder intervals', but for the moments heart rate takes to catch up.
+ */
+const hasDrifted = (
+  bands: readonly HeartRatePace[],
+  thresholdHeartRate: number,
+  atThreshold: Held
+): boolean =>
+  [-1, 1].some((side) => {
+    const middle = thresholdHeartRate + side * BAND_WIDTH
+    const next = heldBetween(
+      bands,
+      middle - BAND_WIDTH / 2,
+      middle + BAND_WIDTH / 2
+    )
+    return (
+      next.seconds >= atThreshold.seconds * DRIFTED_SHARE &&
+      Math.abs(next.metersPerSecond / atThreshold.metersPerSecond - 1) <
+        SMALLEST_MOVE
+    )
+  })
+
+interface Estimate {
+  readonly estimate: number
+  // Drift only ever makes a run look slower, so a drifted run still shows a faster Threshold, never a slower one.
+  readonly drifted: boolean
+}
+
 /*
  * A ride's best 20 minutes is only a floor: an easy ride says nothing of a
  * lower Threshold, so power only ever moves up. A run's pace at its
- * threshold heart rate says where the Threshold is, either way.
+ * threshold heart rate says where the Threshold is, either way, unless its
+ * heart rate drifted there.
  */
 const estimateOf = (
   measure: ThresholdMeasure,
   activity: MeasuredActivity,
   thresholdHeartRate: number | null
-): number | null => {
+): Estimate | null => {
   if (measure === 'power')
     return activity.best20MinutePower !== null && activity.best20MinutePower > 0
-      ? activity.best20MinutePower * SHARE_OF_20_MINUTES
+      ? {
+          estimate: activity.best20MinutePower * SHARE_OF_20_MINUTES,
+          drifted: false,
+        }
       : null
   if (thresholdHeartRate === null) return null
-  const held = (activity.paceByHeartRate ?? []).filter(
-    ({ bpm }) => Math.abs(bpm - thresholdHeartRate) <= BAND_HALF_WIDTH
-  )
-  const seconds = held.reduce((sum, band) => sum + band.seconds, 0)
-  if (seconds < HELD_SECONDS) return null
-  return (
-    held.reduce((sum, band) => sum + band.metersPerSecond * band.seconds, 0) /
-    seconds
-  )
+  const bands = activity.paceByHeartRate ?? []
+  const held = paceAtThresholdHeartRate(bands, thresholdHeartRate)
+  return held === null
+    ? null
+    : {
+        estimate: held.metersPerSecond,
+        drifted: hasDrifted(bands, thresholdHeartRate, held),
+      }
 }
 
 // The day's strongest evidence in one direction, so a day counts once however many Activities it has.
@@ -159,13 +240,20 @@ export const likelyThresholds = ({
       )
       .toSorted((a, b) => byText(a.id, b.id))
       .flatMap((activity) => {
-        const estimate = estimateOf(measure, activity, held.thresholdHeartRate)
-        return estimate === null
+        const read = estimateOf(measure, activity, held.thresholdHeartRate)
+        return read === null
           ? []
-          : [{ activityId: activity.id, on: activity.on, estimate }]
+          : [{ activityId: activity.id, on: activity.on, ...read }]
       })
     const up = movedBy(evidence, current, true)
-    const down = measure === 'pace' ? movedBy(evidence, current, false) : []
+    const down =
+      measure === 'pace'
+        ? movedBy(
+            evidence.filter(({ drifted }) => !drifted),
+            current,
+            false
+          )
+        : []
     // Evidence both ways says nothing sure.
     if (up.length > 0 === down.length > 0) return []
     const agreeing = up.length > 0 ? up : down
@@ -178,9 +266,10 @@ export const likelyThresholds = ({
         likely,
         confidence: agreeing.length >= SURE_DAYS ? 'high' : 'moderate',
         evidence: agreeing
-          .map((each) => ({
-            ...each,
-            estimate: rounded(measure, each.estimate),
+          .map(({ activityId, on, estimate }) => ({
+            activityId,
+            on,
+            estimate: rounded(measure, estimate),
           }))
           .toSorted((a, b) => byText(b.on, a.on)),
         zones: zonesOf(

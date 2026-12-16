@@ -29,3 +29,9 @@ cycling power: 260 to 285, high
 
 one-good-day
   no Threshold moved
+
+novice-drifting
+  no Threshold moved
+
+two-event-drifting
+  no Threshold moved

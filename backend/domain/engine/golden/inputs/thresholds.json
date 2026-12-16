@@ -759,5 +759,953 @@
         "paceByHeartRate": null
       }
     ]
+  },
+  "novice-drifting": {
+    "today": "2027-01-04",
+    "thresholds": [
+      {
+        "sport": "running",
+        "thresholdPace": 2.898550724637681,
+        "thresholdPower": null,
+        "thresholdHeartRate": 176,
+        "paceZones": [
+          {
+            "name": "Zone 1",
+            "upTo": 77.5
+          },
+          {
+            "name": "Zone 2",
+            "upTo": 87.7
+          },
+          {
+            "name": "Zone 3",
+            "upTo": 94.3
+          },
+          {
+            "name": "Zone 4",
+            "upTo": 100
+          },
+          {
+            "name": "Zone 5a",
+            "upTo": 103.4
+          },
+          {
+            "name": "Zone 5b",
+            "upTo": 111.5
+          },
+          {
+            "name": "Zone 5c",
+            "upTo": null
+          }
+        ],
+        "powerZones": [],
+        "heartRateZones": [
+          {
+            "name": "Recovery",
+            "upTo": 143
+          },
+          {
+            "name": "Aerobic",
+            "upTo": 157
+          },
+          {
+            "name": "Tempo",
+            "upTo": 164
+          },
+          {
+            "name": "SubThreshold",
+            "upTo": 174
+          },
+          {
+            "name": "SuperThreshold",
+            "upTo": 180
+          },
+          {
+            "name": "Aerobic Capacity",
+            "upTo": 187
+          },
+          {
+            "name": "Anaerobic",
+            "upTo": 195
+          }
+        ],
+        "setOn": "2026-11-25"
+      }
+    ],
+    "activities": [
+      {
+        "id": "01a20ec1-0320-7469-9bac-f4329c6e7070",
+        "on": "2026-11-24",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1020,
+            "metersPerSecond": 2.489
+          },
+          {
+            "bpm": 170,
+            "seconds": 1346,
+            "metersPerSecond": 2.489
+          }
+        ]
+      },
+      {
+        "id": "01a2190f-8fe0-7405-a94d-e9a7d4a9c82e",
+        "on": "2026-11-26",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1260,
+            "metersPerSecond": 2.463
+          },
+          {
+            "bpm": 170,
+            "seconds": 1047,
+            "metersPerSecond": 2.463
+          }
+        ]
+      },
+      {
+        "id": "01a22176-22c0-778e-b514-21aa52156df8",
+        "on": "2026-11-28",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 160,
+            "seconds": 720,
+            "metersPerSecond": 2.307
+          },
+          {
+            "bpm": 165,
+            "seconds": 1380,
+            "metersPerSecond": 2.307
+          },
+          {
+            "bpm": 170,
+            "seconds": 1440,
+            "metersPerSecond": 2.307
+          },
+          {
+            "bpm": 175,
+            "seconds": 708,
+            "metersPerSecond": 2.307
+          }
+        ]
+      },
+      {
+        "id": "01a232c4-5f60-730d-b153-bebc0592141b",
+        "on": "2026-12-01",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1020,
+            "metersPerSecond": 2.472
+          },
+          {
+            "bpm": 170,
+            "seconds": 1320,
+            "metersPerSecond": 2.472
+          },
+          {
+            "bpm": 175,
+            "seconds": 223,
+            "metersPerSecond": 2.472
+          }
+        ]
+      },
+      {
+        "id": "01a23d27-fac0-7266-96f2-600743b9307b",
+        "on": "2026-12-03",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 720,
+            "metersPerSecond": 2.51
+          },
+          {
+            "bpm": 170,
+            "seconds": 1380,
+            "metersPerSecond": 2.51
+          },
+          {
+            "bpm": 175,
+            "seconds": 348,
+            "metersPerSecond": 2.51
+          }
+        ]
+      },
+      {
+        "id": "01a24579-7f00-7300-9ba5-399c3bb26ee1",
+        "on": "2026-12-05",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 160,
+            "seconds": 720,
+            "metersPerSecond": 2.302
+          },
+          {
+            "bpm": 165,
+            "seconds": 1380,
+            "metersPerSecond": 2.302
+          },
+          {
+            "bpm": 170,
+            "seconds": 1440,
+            "metersPerSecond": 2.302
+          },
+          {
+            "bpm": 175,
+            "seconds": 831,
+            "metersPerSecond": 2.302
+          }
+        ]
+      },
+      {
+        "id": "01a256d8-3660-77c2-8b68-c79b1b17df8b",
+        "on": "2026-12-08",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 720,
+            "metersPerSecond": 2.537
+          },
+          {
+            "bpm": 170,
+            "seconds": 1380,
+            "metersPerSecond": 2.537
+          },
+          {
+            "bpm": 175,
+            "seconds": 234,
+            "metersPerSecond": 2.537
+          }
+        ]
+      },
+      {
+        "id": "01a26122-2f40-779b-a29d-b2f0c9e8bf95",
+        "on": "2026-12-10",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1260,
+            "metersPerSecond": 2.452
+          },
+          {
+            "bpm": 170,
+            "seconds": 1196,
+            "metersPerSecond": 2.452
+          }
+        ]
+      },
+      {
+        "id": "01a2698f-2ac0-73ef-9979-2cfb8e7f4e96",
+        "on": "2026-12-12",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 160,
+            "seconds": 480,
+            "metersPerSecond": 2.359
+          },
+          {
+            "bpm": 165,
+            "seconds": 1380,
+            "metersPerSecond": 2.359
+          },
+          {
+            "bpm": 170,
+            "seconds": 1380,
+            "metersPerSecond": 2.359
+          },
+          {
+            "bpm": 175,
+            "seconds": 1207,
+            "metersPerSecond": 2.359
+          }
+        ]
+      },
+      {
+        "id": "01a27aea-38a0-729a-8b8f-6cc79d4302bb",
+        "on": "2026-12-15",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 720,
+            "metersPerSecond": 2.534
+          },
+          {
+            "bpm": 170,
+            "seconds": 1380,
+            "metersPerSecond": 2.534
+          },
+          {
+            "bpm": 175,
+            "seconds": 440,
+            "metersPerSecond": 2.534
+          }
+        ]
+      },
+      {
+        "id": "01a2853c-6ee0-7058-be28-9a96dce0ace4",
+        "on": "2026-12-17",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1020,
+            "metersPerSecond": 2.472
+          },
+          {
+            "bpm": 170,
+            "seconds": 1320,
+            "metersPerSecond": 2.472
+          }
+        ]
+      },
+      {
+        "id": "01a28d9f-5840-7496-95ce-257e08f2f55b",
+        "on": "2026-12-19",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 160,
+            "seconds": 1020,
+            "metersPerSecond": 2.283
+          },
+          {
+            "bpm": 165,
+            "seconds": 1380,
+            "metersPerSecond": 2.283
+          },
+          {
+            "bpm": 170,
+            "seconds": 1440,
+            "metersPerSecond": 2.283
+          },
+          {
+            "bpm": 175,
+            "seconds": 570,
+            "metersPerSecond": 2.283
+          }
+        ]
+      },
+      {
+        "id": "01a29f02-a380-71bd-ac69-a6de116650f3",
+        "on": "2026-12-22",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1020,
+            "metersPerSecond": 2.487
+          },
+          {
+            "bpm": 170,
+            "seconds": 1320,
+            "metersPerSecond": 2.487
+          },
+          {
+            "bpm": 175,
+            "seconds": 164,
+            "metersPerSecond": 2.487
+          }
+        ]
+      },
+      {
+        "id": "01a2a936-a360-75bc-b72a-4288f4d1614e",
+        "on": "2026-12-24",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1020,
+            "metersPerSecond": 2.47
+          },
+          {
+            "bpm": 170,
+            "seconds": 1320,
+            "metersPerSecond": 2.47
+          },
+          {
+            "bpm": 175,
+            "seconds": 178,
+            "metersPerSecond": 2.47
+          }
+        ]
+      },
+      {
+        "id": "01a2b1a9-1d20-700f-a473-2f0a339bb3bb",
+        "on": "2026-12-26",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 160,
+            "seconds": 720,
+            "metersPerSecond": 2.302
+          },
+          {
+            "bpm": 165,
+            "seconds": 1380,
+            "metersPerSecond": 2.302
+          },
+          {
+            "bpm": 170,
+            "seconds": 1440,
+            "metersPerSecond": 2.302
+          },
+          {
+            "bpm": 175,
+            "seconds": 842,
+            "metersPerSecond": 2.302
+          }
+        ]
+      },
+      {
+        "id": "01a2c30d-52c0-7114-a47e-f64c324b174a",
+        "on": "2026-12-29",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 1020,
+            "metersPerSecond": 2.468
+          },
+          {
+            "bpm": 170,
+            "seconds": 1320,
+            "metersPerSecond": 2.468
+          }
+        ]
+      },
+      {
+        "id": "01a2cd44-11c0-75af-a712-34c20067a8f6",
+        "on": "2026-12-31",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 720,
+            "metersPerSecond": 2.523
+          },
+          {
+            "bpm": 170,
+            "seconds": 1380,
+            "metersPerSecond": 2.523
+          },
+          {
+            "bpm": 175,
+            "seconds": 478,
+            "metersPerSecond": 2.523
+          }
+        ]
+      },
+      {
+        "id": "01a2d5aa-a4a0-70df-b77a-7f381165edf3",
+        "on": "2027-01-02",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 160,
+            "seconds": 480,
+            "metersPerSecond": 2.35
+          },
+          {
+            "bpm": 165,
+            "seconds": 1380,
+            "metersPerSecond": 2.35
+          },
+          {
+            "bpm": 170,
+            "seconds": 1380,
+            "metersPerSecond": 2.35
+          },
+          {
+            "bpm": 175,
+            "seconds": 851,
+            "metersPerSecond": 2.35
+          }
+        ]
+      }
+    ]
+  },
+  "two-event-drifting": {
+    "today": "2027-01-04",
+    "thresholds": [
+      {
+        "sport": "running",
+        "thresholdPace": 3.9215686274509802,
+        "thresholdPower": null,
+        "thresholdHeartRate": 174,
+        "paceZones": [
+          {
+            "name": "Zone 1",
+            "upTo": 77.5
+          },
+          {
+            "name": "Zone 2",
+            "upTo": 87.7
+          },
+          {
+            "name": "Zone 3",
+            "upTo": 94.3
+          },
+          {
+            "name": "Zone 4",
+            "upTo": 100
+          },
+          {
+            "name": "Zone 5a",
+            "upTo": 103.4
+          },
+          {
+            "name": "Zone 5b",
+            "upTo": 111.5
+          },
+          {
+            "name": "Zone 5c",
+            "upTo": null
+          }
+        ],
+        "powerZones": [],
+        "heartRateZones": [
+          {
+            "name": "Recovery",
+            "upTo": 141
+          },
+          {
+            "name": "Aerobic",
+            "upTo": 155
+          },
+          {
+            "name": "Tempo",
+            "upTo": 162
+          },
+          {
+            "name": "SubThreshold",
+            "upTo": 172
+          },
+          {
+            "name": "SuperThreshold",
+            "upTo": 177
+          },
+          {
+            "name": "Aerobic Capacity",
+            "upTo": 184
+          },
+          {
+            "name": "Anaerobic",
+            "upTo": 190
+          }
+        ],
+        "setOn": "2026-11-24"
+      }
+    ],
+    "activities": [
+      {
+        "id": "01a20c36-fce0-707d-a91a-b7ed2fc97ab2",
+        "on": "2026-11-24",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 170,
+            "seconds": 1260,
+            "metersPerSecond": 3.712
+          },
+          {
+            "bpm": 175,
+            "seconds": 1115,
+            "metersPerSecond": 3.712
+          }
+        ]
+      },
+      {
+        "id": "01a21cf2-bd80-764b-be91-a04f575d59c1",
+        "on": "2026-11-27",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 150,
+            "seconds": 180,
+            "metersPerSecond": 2.784
+          },
+          {
+            "bpm": 155,
+            "seconds": 1440,
+            "metersPerSecond": 2.784
+          },
+          {
+            "bpm": 160,
+            "seconds": 444,
+            "metersPerSecond": 2.784
+          }
+        ]
+      },
+      {
+        "id": "01a226c1-1dc0-7705-92f5-671dcbfcf8e9",
+        "on": "2026-11-29",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 155,
+            "seconds": 1320,
+            "metersPerSecond": 2.871
+          },
+          {
+            "bpm": 160,
+            "seconds": 1440,
+            "metersPerSecond": 2.871
+          },
+          {
+            "bpm": 165,
+            "seconds": 575,
+            "metersPerSecond": 2.871
+          }
+        ]
+      },
+      {
+        "id": "01a23031-3160-776d-af73-729ebe132ac4",
+        "on": "2026-12-01",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 165,
+            "seconds": 180,
+            "metersPerSecond": 3.652
+          },
+          {
+            "bpm": 170,
+            "seconds": 1380,
+            "metersPerSecond": 3.652
+          },
+          {
+            "bpm": 175,
+            "seconds": 600,
+            "metersPerSecond": 3.652
+          }
+        ]
+      },
+      {
+        "id": "01a24102-eb00-7756-a77a-5b60d06c6deb",
+        "on": "2026-12-04",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 150,
+            "seconds": 480,
+            "metersPerSecond": 2.725
+          },
+          {
+            "bpm": 155,
+            "seconds": 1440,
+            "metersPerSecond": 2.725
+          },
+          {
+            "bpm": 160,
+            "seconds": 260,
+            "metersPerSecond": 2.725
+          }
+        ]
+      },
+      {
+        "id": "01a24ace-8c20-73c4-a0ff-c75cb37c566c",
+        "on": "2026-12-06",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 155,
+            "seconds": 1320,
+            "metersPerSecond": 2.86
+          },
+          {
+            "bpm": 160,
+            "seconds": 1440,
+            "metersPerSecond": 2.86
+          },
+          {
+            "bpm": 165,
+            "seconds": 636,
+            "metersPerSecond": 2.86
+          }
+        ]
+      },
+      {
+        "id": "01a25442-4940-77dc-a06d-9681f3502816",
+        "on": "2026-12-08",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 170,
+            "seconds": 1260,
+            "metersPerSecond": 3.691
+          },
+          {
+            "bpm": 175,
+            "seconds": 670,
+            "metersPerSecond": 3.691
+          }
+        ]
+      },
+      {
+        "id": "01a26514-02e0-76dd-83a1-cb4b32f4eeed",
+        "on": "2026-12-11",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 150,
+            "seconds": 480,
+            "metersPerSecond": 2.745
+          },
+          {
+            "bpm": 155,
+            "seconds": 1372,
+            "metersPerSecond": 2.745
+          }
+        ]
+      },
+      {
+        "id": "01a26ef2-dde0-7101-acc0-a463f285728f",
+        "on": "2026-12-13",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 155,
+            "seconds": 1320,
+            "metersPerSecond": 2.845
+          },
+          {
+            "bpm": 160,
+            "seconds": 1440,
+            "metersPerSecond": 2.845
+          },
+          {
+            "bpm": 165,
+            "seconds": 320,
+            "metersPerSecond": 2.845
+          }
+        ]
+      },
+      {
+        "id": "01a27859-c9c0-76f9-9ee0-4572e7848796",
+        "on": "2026-12-15",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 170,
+            "seconds": 1020,
+            "metersPerSecond": 3.775
+          },
+          {
+            "bpm": 175,
+            "seconds": 1320,
+            "metersPerSecond": 3.775
+          }
+        ]
+      },
+      {
+        "id": "01a28915-8a60-767e-b8f2-ed47c5ac6f98",
+        "on": "2026-12-18",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 150,
+            "seconds": 480,
+            "metersPerSecond": 2.716
+          },
+          {
+            "bpm": 155,
+            "seconds": 1440,
+            "metersPerSecond": 2.716
+          },
+          {
+            "bpm": 160,
+            "seconds": 170,
+            "metersPerSecond": 2.716
+          }
+        ]
+      },
+      {
+        "id": "01a292fa-ce00-7070-a97c-1ce80ea79b66",
+        "on": "2026-12-20",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 155,
+            "seconds": 1320,
+            "metersPerSecond": 2.85
+          },
+          {
+            "bpm": 160,
+            "seconds": 1440,
+            "metersPerSecond": 2.85
+          },
+          {
+            "bpm": 165,
+            "seconds": 812,
+            "metersPerSecond": 2.85
+          }
+        ]
+      },
+      {
+        "id": "01a29c64-7900-7278-833f-573da94aca85",
+        "on": "2026-12-22",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 170,
+            "seconds": 1020,
+            "metersPerSecond": 3.744
+          },
+          {
+            "bpm": 175,
+            "seconds": 1320,
+            "metersPerSecond": 3.744
+          }
+        ]
+      },
+      {
+        "id": "01a2ad1a-bb60-71cf-8614-e24ae4de4cbe",
+        "on": "2026-12-25",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 150,
+            "seconds": 180,
+            "metersPerSecond": 2.775
+          },
+          {
+            "bpm": 155,
+            "seconds": 1440,
+            "metersPerSecond": 2.775
+          },
+          {
+            "bpm": 160,
+            "seconds": 525,
+            "metersPerSecond": 2.775
+          }
+        ]
+      },
+      {
+        "id": "01a2b6f7-c1a0-7714-b4b0-4c9991e75272",
+        "on": "2026-12-27",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 155,
+            "seconds": 1320,
+            "metersPerSecond": 2.846
+          },
+          {
+            "bpm": 160,
+            "seconds": 1440,
+            "metersPerSecond": 2.846
+          },
+          {
+            "bpm": 165,
+            "seconds": 793,
+            "metersPerSecond": 2.846
+          }
+        ]
+      },
+      {
+        "id": "01a2c063-4160-75f9-bc3c-d5e9ef6b6e85",
+        "on": "2026-12-29",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 170,
+            "seconds": 1260,
+            "metersPerSecond": 3.67
+          },
+          {
+            "bpm": 175,
+            "seconds": 672,
+            "metersPerSecond": 3.67
+          }
+        ]
+      },
+      {
+        "id": "01a2d123-95e0-7394-a2c2-65b318d23a20",
+        "on": "2027-01-01",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 150,
+            "seconds": 720,
+            "metersPerSecond": 2.7
+          },
+          {
+            "bpm": 155,
+            "seconds": 1153,
+            "metersPerSecond": 2.7
+          }
+        ]
+      },
+      {
+        "id": "01a2daff-b1c0-7651-894b-f4b3c75c9a63",
+        "on": "2027-01-03",
+        "sport": "running",
+        "best20MinutePower": null,
+        "paceByHeartRate": [
+          {
+            "bpm": 155,
+            "seconds": 1320,
+            "metersPerSecond": 2.837
+          },
+          {
+            "bpm": 160,
+            "seconds": 1440,
+            "metersPerSecond": 2.837
+          },
+          {
+            "bpm": 165,
+            "seconds": 379,
+            "metersPerSecond": 2.837
+          }
+        ]
+      }
+    ]
   }
 }

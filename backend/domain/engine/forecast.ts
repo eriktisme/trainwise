@@ -9,7 +9,7 @@ import type {
 } from './inputs'
 import type { SeasonPlan } from './plan'
 import { longMostMinutes } from './rules'
-import { HELD_SECONDS, SHARE_OF_20_MINUTES } from './thresholds'
+import { paceAtThresholdHeartRate, SHARE_OF_20_MINUTES } from './thresholds'
 import { ENGINE_VERSION } from './version'
 
 /*
@@ -358,14 +358,12 @@ const runEstimate = (
       ? riegel(activity.durationSeconds, activity.distanceMeters, meters)
       : null
   if (thresholdHeartRate === null) return whole
-  const held = (activity.paceByHeartRate ?? []).filter(
-    ({ bpm }) => Math.abs(bpm - thresholdHeartRate) <= 2.5
+  const held = paceAtThresholdHeartRate(
+    activity.paceByHeartRate ?? [],
+    thresholdHeartRate
   )
-  const seconds = held.reduce((sum, band) => sum + band.seconds, 0)
-  if (seconds < HELD_SECONDS) return whole
-  const speed =
-    held.reduce((sum, b) => sum + b.metersPerSecond * b.seconds, 0) / seconds
-  return faster(whole, riegel(3600, speed * 3600, meters))
+  if (held === null) return whole
+  return faster(whole, riegel(3600, held.metersPerSecond * 3600, meters))
 }
 
 const rideEstimate = (

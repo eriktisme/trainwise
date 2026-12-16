@@ -28,8 +28,10 @@ Each Activity's ID is a UUIDv7 whose time is when it started.
 
 What a device would record follows from the body: pace and power rise with a session's intensity, heart rate with it, and Training Load is hours times intensity squared times 100.
 A run also records its pace at each heart rate, as a watch does, in bands 5 beats a minute wide, which is how the engine [spots a moved running Threshold](../engine/README.md#spotting-a-moved-threshold).
-A run of the roster's own pattern gives one band, its average after a 10-minute warm-up.
-A run done from a planned Workout gives each of its steps a band at that step's own heart rate, the warm-up, the work, the recoveries and the cool-down, with steps alike in one band, so a threshold run's work shows its pace at threshold heart rate.
+A run of the roster's own pattern runs at its average pace after a 10-minute warm-up.
+A run done from a planned Workout runs each of its steps at that step's own effort and pace, the warm-up, the work, the recoveries and the cool-down, so a threshold run's work shows its pace at threshold heart rate.
+Heart rate drifts up through a run by 8% an hour, about 14 beats at 175, near what Coyle and Gonzalez-Alonso (2001) report for steady exercise; an effort's heart rate is its own 20 minutes in, as a 30-minute test sets the threshold heart rate from its last 20, so it starts a little lower and ends higher.
+Each minute goes to the band its heart rate falls in, and a band holds at least 2 minutes, as measuring keeps them, so a long even run spreads over several bands at one pace, as a real one does, and the engine [leaves its drift out](../engine/README.md#spotting-a-moved-threshold).
 Such a run covers what its steps do, so its bands add up to its whole distance.
 That tests software and coaching decisions, not physiology, as the brief says.
 

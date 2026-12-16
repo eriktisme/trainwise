@@ -39,68 +39,111 @@ const idFor = (startedAt: Date, random: Random): string =>
 const heartRateAt = (body: Body, intensity: number): number =>
   Math.round(body.thresholdHeartRate * (0.6 + 0.4 * intensity))
 
-// As a watch groups heart rate, by 5 beats a minute.
-const bpmAt = (body: Body, intensity: number): number =>
-  Math.round(heartRateAt(body, intensity) / 5) * 5
+/*
+ * Cardiac drift: over a long effort at an even pace, heart rate creeps up,
+ * here by 8% an hour, about 14 beats at 175, near what Coyle and
+ * Gonzalez-Alonso (2001) report from 10 to 60 minutes of steady exercise;
+ * reasoning from the literature, not a measurement. An effort's heart rate is
+ * its own 20 minutes in, as a 30-minute test sets the threshold heart rate
+ * from its last 20 (Friel), so it starts a little lower and ends higher.
+ */
+const DRIFT_PER_HOUR = 0.08
+const DRIFT_FROM_HOURS = 20 / 60
+// How finely a run is cut into samples, so its drifting heart rate spreads over bands as a watch's would.
+const SAMPLE_SECONDS = 60
 
-// A run's distance at each heart rate: a structured one's steps, warm-up, work, recovery and cool-down, each at its own effort and pace, steps alike in one band.
+type Bands = Map<number, { seconds: number; meters: number }>
+
+// Adds a stretch run at one pace and effort, from `from` seconds into the run, to the band each minute of it falls in, as a watch groups heart rate, by 5 beats a minute.
+const addStretch = (
+  bands: Bands,
+  body: Body,
+  stretch: {
+    readonly from: number
+    readonly seconds: number
+    readonly intensity: number
+    readonly metersPerSecond: number
+  }
+) => {
+  for (let done = 0; done < stretch.seconds; done += SAMPLE_SECONDS) {
+    const seconds = Math.min(SAMPLE_SECONDS, stretch.seconds - done)
+    const hours = (stretch.from + done + seconds / 2) / 3600
+    const bpm =
+      Math.round(
+        (heartRateAt(body, stretch.intensity) *
+          (1 + DRIFT_PER_HOUR * (hours - DRIFT_FROM_HOURS))) /
+          5
+      ) * 5
+    const held = bands.get(bpm) ?? { seconds: 0, meters: 0 }
+    bands.set(bpm, {
+      seconds: held.seconds + seconds,
+      meters: held.meters + stretch.metersPerSecond * seconds,
+    })
+  }
+}
+
+// A run's distance at each heart rate: a structured one's steps, warm-up, work, recovery and cool-down, each at its own effort and pace, its heart rate drifting up as it goes.
 const stepBands = (
   session: Session,
   body: Body,
   durationSeconds: number,
   intensity: number
-) => {
+): Bands | null => {
   const { steps } = session
   if (steps === undefined) return null
-  // Each step drifts with the session's own draw, in time and in effort.
+  // Each step varies with the session's own draw, in time and in effort.
   const scale = durationSeconds / (session.minutes * 60)
-  const drift = intensity / session.intensity
-  const bands = new Map<number, { seconds: number; meters: number }>()
+  const drawn = intensity / session.intensity
+  const bands: Bands = new Map()
+  let from = 0
   for (const step of steps) {
-    const effort = step.intensity * drift
+    const effort = step.intensity * drawn
     const seconds = step.minutes * 60 * scale
-    const bpm = bpmAt(body, effort)
-    const held = bands.get(bpm) ?? { seconds: 0, meters: 0 }
-    bands.set(bpm, {
-      seconds: held.seconds + seconds,
-      meters:
-        held.meters +
-        (seconds * effort * 1000) / body.thresholdPaceSecondsPerKm,
+    addStretch(bands, body, {
+      from,
+      seconds,
+      intensity: effort,
+      metersPerSecond: (effort * 1000) / body.thresholdPaceSecondsPerKm,
     })
+    from += seconds
   }
-  return [...bands]
+  return bands
 }
 
 /*
  * A run's pace at each heart rate, as a watch records it: a structured one's
- * step bands, and any other one band after a 10-minute warm-up, at its
- * average.
+ * step bands, and any other one at its average pace after a 10-minute
+ * warm-up, over the bands its drifting heart rate passes.
  */
 const paceBands = (
-  bands: ReturnType<typeof stepBands>,
+  stepped: Bands | null,
   body: Body,
   durationSeconds: number,
   distanceMeters: number,
   intensity: number
 ) => {
+  let bands = stepped
   if (bands === null) {
     const afterWarmUp = durationSeconds - 600
-    return afterWarmUp >= 120
-      ? [
-          {
-            bpm: bpmAt(body, intensity),
-            seconds: afterWarmUp,
-            metersPerSecond:
-              Math.round((distanceMeters / durationSeconds) * 1000) / 1000,
-          },
-        ]
-      : null
+    if (afterWarmUp < 120) return null
+    bands = new Map()
+    addStretch(bands, body, {
+      from: 600,
+      seconds: afterWarmUp,
+      intensity,
+      metersPerSecond: distanceMeters / durationSeconds,
+    })
   }
-  return bands.map(([bpm, { seconds, meters }]) => ({
-    bpm,
-    seconds: Math.round(seconds),
-    metersPerSecond: Math.round((meters / seconds) * 1000) / 1000,
-  }))
+  // As measuring keeps them: a band holds at least 2 minutes.
+  const paces = [...bands]
+    .filter(([, { seconds }]) => seconds >= 120)
+    .toSorted(([a], [b]) => a - b)
+    .map(([bpm, { seconds, meters }]) => ({
+      bpm,
+      seconds: Math.round(seconds),
+      metersPerSecond: Math.round((meters / seconds) * 1000) / 1000,
+    }))
+  return paces.length === 0 ? null : paces
 }
 
 /** What a device records of a session done with this body, drawn from `random`; Training Load is hours times intensity squared times 100, the scale Intervals.icu uses. */
@@ -139,7 +182,7 @@ const measured = (
           bands === null
             ? (durationSeconds / (body.thresholdPaceSecondsPerKm / intensity)) *
                 1000
-            : bands.reduce((sum, [, { meters }]) => sum + meters, 0)
+            : [...bands.values()].reduce((sum, { meters }) => sum + meters, 0)
         )
       : session.sport === 'cycling'
         ? Math.round(hours * (14 + 18 * intensity) * 1000)
@@ -201,7 +244,7 @@ export interface RacedEvent {
   readonly distanceMeters: number
 }
 
-/** What a device records of a Goal Event raced with this body: its whole distance at an even race effort, one pace band for a run. */
+/** What a device records of a Goal Event raced with this body: its whole distance at an even race effort, a run's heart rate drifting up through it. */
 export const raced = (
   event: RacedEvent,
   body: Body,

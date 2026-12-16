@@ -472,7 +472,11 @@ Workouts are set from the Athlete's Thresholds, so a Threshold left behind by th
 Its input is the Athlete's today, each Sport's Thresholds with the day they were last set, and the Activities of the last six weeks with what [measuring](../contexts/providers/README.md#measuring-activities) found in them.
 
 - **What each Activity says.** A ride's best 20 minutes of power points to a threshold power of 95% of it, as Coggan and Allen give it.
-  A run that held the threshold heart rate, in the 5-beat band around it, for at least 10 minutes points to the pace it held there.
+  A run that held the threshold heart rate, within 2.5 beats of it, for at least 10 minutes points to the pace it held there.
+  Measuring keeps heart rate in bands 5 beats wide around multiples of 5, so each band counts by the share of its 5 beats inside that window, and the window stays centred on a threshold heart rate of 172 or 176 as it is on 175; from engine 1.25.0, before which a threshold heart rate off a multiple of 5 read only the band nearest it.
+- **Drift.** Through a long even effort heart rate creeps up while pace does not, cardiac drift, so a tempo run, a long run or a race late in its course reaches the threshold heart rate at a pace below threshold, the commonest false sign of a slower Threshold.
+  A run has drifted when the 5 beats just below or just above the window hold at least half as long as the window, at a pace within 3% of its pace there; in a threshold session the heart rates either side hold the warm-up's, the recoveries' or harder intervals' pace, but for the moments heart rate takes to catch up.
+  Drift only ever makes a run look slower, so a drifted run still shows a faster Threshold, never a slower one; from engine 1.25.0.
 - **Which way.** Best 20-minute power is only a floor, since an easy ride says nothing of a lower Threshold, so threshold power only ever moves up; a run's pace at the threshold heart rate moves the threshold pace either way, and evidence both ways moves it neither.
 - **Several days.** A day counts once, by its strongest Activity, and only days after the Threshold was last set and within the last 42 days count.
   The Threshold has likely moved once at least 3 days each show it at least 3% past where it is, and the likely value is the third strongest day's, so two exceptional days alone never set it.
@@ -535,7 +539,7 @@ Its input is the Athlete's today, the Goal Event with a ride's course, each Spor
 It plans nothing and stores nothing; the planning context stores each Forecast with the engine version and its input, as [Forecasts](../contexts/planning/README.md#forecasts) describes, so its golden file is part of the fingerprint, as for a plan.
 
 - **Efforts, for a run.** Each run of the last 42 days of at least 3 km counts whole when it was hard: its heart rate averaged at least 95% of the threshold heart rate, about what an hour's race holds, or it has no heart rate to tell.
-  So does the pace a run held for at least 10 minutes at the threshold heart rate, as an hour's effort.
+  So does the pace a run held for at least 10 minutes at the threshold heart rate, read as for [a moved Threshold](#spotting-a-moved-threshold), as an hour's effort.
   Each is scaled to the Goal Event's distance with Riegel's formula, its time times the ratio of the distances to the power 1.06.
 - **Efforts, for a ride.** Each ride's best 20 minutes of power points to a threshold power of 95% of it, as for [a moved Threshold](#spotting-a-moved-threshold).
   The ride's time is the time that power, held at a sustainable share of it, takes on the course with no wind: 100% of threshold power for an hour, 85% for 2 hours, 80% for 3, 76% for 4, 73% for 5 and 70% for 6, within the intensity factors Coggan and Allen give for events of each length.
@@ -808,6 +812,7 @@ The fingerprint covers it like a plan.
 
 `golden/thresholds.ts` renders the likely Thresholds of two Synthetic Athletes into `golden/plans/thresholds.txt`, from the last six weeks of their seasons frozen in `golden/inputs/thresholds.json`.
 `rising` gets 8% faster and stronger over its season while its Thresholds stay as set, so both its Thresholds move; `one-good-day` is the steady two-event Athlete with one ride far above the rest, which moves nothing.
+`novice-drifting` and `two-event-drifting` are their runs of the six weeks before their seasons, from the simulation with heart rate drifting, at threshold heart rates of 176 and 174: steady tempo and long runs drift into the window at a pace below threshold, which before engine 1.25.0 proposed a running Threshold 20% and 6% slower, and now moves nothing.
 The fingerprint covers it like a plan, since a stored answer names the engine version it was worked out under.
 
 `golden/readiness.ts` renders each Synthetic Athlete's Readiness on every morning of the 24 Weeks before the golden scenarios' first day into `golden/plans/readiness.txt`, from their own simulated Wellness and Training Load, which `golden/freeze-readiness.ts` froze into `golden/inputs/readiness.json`; run it again only to change the frozen data on purpose.
