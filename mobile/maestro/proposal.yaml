@@ -2,7 +2,7 @@
 # TrainWise drafts Proposals on the server, so the development build's /changes screen asks the local API for one with the draftTestProposal Command.
 appId: dev.trainwise.app
 ---
-# Leaves the Athlete on Home with an approved Season Plan.
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
 - runFlow: plan.yaml
 - runFlow: subflows/no-proposal-waiting.yaml
 - runFlow: subflows/propose-a-change.yaml
