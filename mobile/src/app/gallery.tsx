@@ -848,7 +848,15 @@ const sampleInsight = (
   suggests: InsightRow['suggests'] = null
 ): InsightView[] => {
   const view = insightView(
-    { id, kind: 'any', reason, suggests, raisedOn: '2026-12-08' },
+    {
+      id,
+      kind: 'any',
+      reason,
+      suggests,
+      raisedOn: '2026-12-08',
+      win: false,
+      notifies: true,
+    },
     {
       proposals: new Set(['sample-waiting']),
       thresholdProposals: new Set(),

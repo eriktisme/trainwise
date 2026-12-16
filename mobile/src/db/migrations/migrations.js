@@ -45,6 +45,7 @@ import m0041 from './20261215122614_coach-conversations/migration.sql';
 import m0042 from './20261215145315_coach-turns-unasked/migration.sql';
 import m0043 from './20261215182919_course-types/migration.sql';
 import m0044 from './20261216124815_weekly-review-switch/migration.sql';
+import m0045 from './20261216164432_insight-wins/migration.sql';
 
   export default {
     migrations: {
@@ -92,7 +93,8 @@ import m0044 from './20261216124815_weekly-review-switch/migration.sql';
 "20261215122614_coach-conversations": m0041,
 "20261215145315_coach-turns-unasked": m0042,
 "20261215182919_course-types": m0043,
-"20261216124815_weekly-review-switch": m0044
+"20261216124815_weekly-review-switch": m0044,
+"20261216164432_insight-wins": m0045
 }
   }
   

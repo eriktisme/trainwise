@@ -737,6 +737,9 @@ const insightColumns = () => ({
   suggests: text('suggests', { mode: 'json' }).$type<Insight['suggests']>(),
   /** The day it was raised, YYYY-MM-DD. */
   raisedOn: text('raised_on').notNull(),
+  // Stored as the server decided them, so the Notification and every screen agree on what is good news and what notifies.
+  win: integer('win', { mode: 'boolean' }).notNull().default(false),
+  notifies: integer('notifies', { mode: 'boolean' }).notNull().default(true),
 })
 
 /** The open Insights, oldest first, with the ones dismissed on this phone and not yet sent taken out. */

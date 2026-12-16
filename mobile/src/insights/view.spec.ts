@@ -23,6 +23,8 @@ const row = (
   reason: { code, params },
   suggests,
   raisedOn: '2026-12-14',
+  win: false,
+  notifies: true,
 })
 
 const mornings = (suggests: InsightRow['suggests'] = null) =>
