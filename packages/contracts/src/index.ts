@@ -18,6 +18,8 @@ export {
   Insight,
   InsightSuggestion,
   MOST_INSIGHTS,
+  MOST_RACE_RESULTS,
+  RaceResult,
 } from './insights'
 export {
   CheckIn,
@@ -186,7 +188,12 @@ export {
   ScenarioWeek,
   WeekTotals,
 } from './scenarios'
-export { FOREGROUND_PARAMETER, TIME_ZONE_HEADER, UpdatePage } from './updates'
+export {
+  FOREGROUND_PARAMETER,
+  TEST_DAYS_AHEAD_HEADER,
+  TIME_ZONE_HEADER,
+  UpdatePage,
+} from './updates'
 export {
   ChooseWorkoutOption,
   WorkoutOption,

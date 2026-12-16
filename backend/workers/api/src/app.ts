@@ -20,6 +20,7 @@ import {
   type IntervalsConnection,
   IntervalsRefusal,
   FOREGROUND_PARAMETER,
+  TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
   UpdatePage,
 } from '@repo/contracts'
@@ -48,6 +49,7 @@ import {
   conversationsOf,
   insightsOf,
   noticeInsights,
+  raceRecapsOf,
   smallerWinsOfWeek,
   SpendNearCap,
   ClearingRefused,
@@ -126,6 +128,7 @@ import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
 import { forecastsForPhone } from './forecasts'
 import { insightsForPhone } from './insights'
+import { racesForPhone } from './races'
 import { raceWeeksForPhone } from './race-weeks'
 import { scenarioForPhone } from './scenarios'
 import { weeklyReviewForPhone } from './weekly-review'
@@ -436,6 +439,23 @@ const keepSentTimeZone = async (
   sent: string | undefined
 ) => (sent === undefined ? 'not sent' : keepTimeZone(scope, sent))
 
+const DAY_MS = 86_400_000
+
+/*
+ * When an Update notices Insights: now, or locally, for the app's end-to-end
+ * flows, as many days ahead as the phone's TEST_DAYS_AHEAD_HEADER asks, so a
+ * flow can reach what only time brings, such as the end of a race's recovery.
+ */
+const noticedAt = (
+  environment: string | undefined,
+  daysAhead: string | undefined
+): Date | undefined => {
+  const days = Number(daysAhead)
+  return environment === 'local' && Number.isInteger(days) && days > 0
+    ? new Date(Date.now() + days * DAY_MS)
+    : undefined
+}
+
 // One page of an Update: what changed for the signed-in Athlete after the cursor, and the Import as it stands.
 v1.get('/updates', updatesBudget, async (c) => {
   const after = decodeCursor(c.req.query('cursor'))
@@ -461,6 +481,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     forecasts,
     thresholdProposals,
     insights,
+    races,
     weeklyReview,
     readiness,
     coachTurns,
@@ -531,12 +552,16 @@ v1.get('/updates', updatesBudget, async (c) => {
         })
     // After the easier day, so an Insight can point at it, and from what this Update read.
     if (last)
-      await noticeInsights(scope, {
-        forecasts: forecastsNow ?? [],
-        proposals: waiting.map(({ proposal }) => proposal),
-        thresholdProposals: likelyThresholds ?? [],
-        plan: plans.current?.plan ?? null,
-      })
+      await noticeInsights(
+        scope,
+        {
+          forecasts: forecastsNow ?? [],
+          proposals: waiting.map(({ proposal }) => proposal),
+          thresholdProposals: likelyThresholds ?? [],
+          plan: plans.current?.plan ?? null,
+        },
+        noticedAt(c.env.ENVIRONMENT, c.req.header(TEST_DAYS_AHEAD_HEADER))
+      )
     const review = last
       ? await weeklyReviewOf(scope, {
           forecasts: forecastsNow ?? [],
@@ -571,6 +596,8 @@ v1.get('/updates', updatesBudget, async (c) => {
       forecasts: forecastsNow,
       thresholdProposals: likelyThresholds,
       insights: last ? await insightsOf(scope) : null,
+      // Only the last page, as for Insights, from the race recaps of the last six weeks, passed ones too.
+      races: last ? await raceRecapsOf(scope) : null,
       // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on.
       weeklyReview: last
         ? weeklyReviewForPhone(
@@ -679,6 +706,7 @@ v1.get('/updates', updatesBudget, async (c) => {
         ? {}
         : { forecasts: forecastsForPhone(forecasts) }),
       ...(insights === null ? {} : { insights: insightsForPhone(insights) }),
+      ...(races === null ? {} : { races: racesForPhone(races) }),
       ...(weeklyReview === undefined ? {} : { weeklyReview }),
       ...(thresholdProposals === null
         ? {}

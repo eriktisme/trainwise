@@ -66,6 +66,11 @@ export const COMMAND_PAYLOADS = {
     id: z.uuid(),
     hardOrLong: z.boolean().optional(),
   }),
+  /** Adds an A Goal Event today and records the Athlete racing it, inside its Forecast or slower, for the app's end-to-end flows; only the local API accepts it. */
+  raceTestGoalEvent: z.object({
+    id: z.uuid(),
+    slower: z.boolean().optional(),
+  }),
   chooseWorkoutOption: ChooseWorkoutOption,
   proposeScenario: ProposeScenario,
   reportPain: ReportPain,

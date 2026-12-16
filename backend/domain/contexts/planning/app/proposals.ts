@@ -254,6 +254,59 @@ export const planTestWorkoutToday = async (
   return 'planned'
 }
 
+/** What asking for a race today came to; only 'planned' leaves one there. */
+export type TestRaceToday =
+  | 'planned'
+  | Exclude<TestWorkoutToday, 'no run or ride'>
+
+/**
+ * Puts the Goal Event's race on today and approves the Version that makes,
+ * so the app's flow for a race recap has a race to sync, whatever the day.
+ * Like planTestWorkoutToday it skips the rules, which is why only the local
+ * API runs it. Sent again, it changes nothing; with a Draft waiting, it
+ * refuses rather than push the Draft aside.
+ */
+export const planTestRaceToday = async (
+  ports: ProposalPorts,
+  id: string,
+  goalEvent: { readonly id: string; readonly sport: 'running' | 'cycling' }
+): Promise<TestRaceToday> => {
+  const { seasonPlans } = ports
+  await seasonPlans.lock()
+  const versionId = versionIdOf(id)
+  if ((await seasonPlans.find(versionId)) !== null) return 'planned'
+  const current = await seasonPlans.current()
+  if (current === null) return 'no season plan'
+  if ((await seasonPlans.newest())?.id !== current.id) return 'draft waiting'
+  const today = await ports.today()
+  const changed = applyChanges(
+    current.plan,
+    [
+      {
+        before: null,
+        after: {
+          kind: 'goal-event',
+          date: today,
+          sport: goalEvent.sport,
+          goalEventId: goalEvent.id,
+          reasons: [],
+        },
+      },
+    ],
+    { date: dayBefore(today), done: false }
+  )
+  if (typeof changed === 'string') return 'today outside the plan'
+  await seasonPlans.add({
+    id: versionId,
+    basedOnId: current.id,
+    engineVersion: current.engineVersion,
+    input: current.input,
+    plan: changed.plan,
+  })
+  await seasonPlans.approve(versionId)
+  return 'planned'
+}
+
 /**
  * Makes the next Version from the one the Proposal was drafted against, with
  * exactly its changes, and approves it. A Proposal drafted against a Version
