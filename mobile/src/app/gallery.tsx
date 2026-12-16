@@ -82,11 +82,14 @@ import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
+import { DraftCard as PlanDraftCard } from '@/plan/draft-card'
 import {
   proposalReasonLines,
   type ProposalView,
+  WAITS_FOR_CHANGE,
   WAITS_FOR_PLAN,
 } from '@/plan/proposal-view'
+import { DRAFT_WAITS, type PlanRow } from '@/plan/rows'
 import {
   missedLines,
   weekReasonLines,
@@ -182,6 +185,28 @@ const LIMITS = [
   'No running',
   'Easy cycling only',
 ] as const
+
+// A plan and a Draft that moves its build a week later, for the Draft card.
+const samplePlan = (id: string, buildFrom: string): PlanRow => ({
+  id,
+  basedOnId: null,
+  draftedAt: new Date(2026, 11, 14),
+  approved: true,
+  approvedAt: new Date(2026, 11, 14),
+  startsOn: '2026-11-30',
+  phases: [phase('base', '2026-11-30', 4), phase('build', buildFrom, 4)],
+  exerciseLists: [],
+  steps: [],
+  targets: [],
+  reasons: [],
+  tradeOffs: [],
+})
+const SAMPLE_CURRENT = samplePlan('sample-current', '2026-12-28')
+const SAMPLE_DRAFT = {
+  ...samplePlan('sample-draft', '2027-01-04'),
+  approved: false,
+  approvedAt: null,
+}
 
 // A ride set in watts and a strength Workout, as the Training Engine plans them, for the Workout screen's two shapes.
 const SAMPLE_PLAN_WEEK = weeksOf([phase('build', '2026-12-07', 4)])[2]
@@ -1483,8 +1508,38 @@ export default function Gallery() {
               onApprove={nothing}
               onDecline={nothing}
             />
+            {/* While another Proposal accepted offline waits to be sent, as no flow can reach. */}
+            <ProposalCard
+              proposal={{
+                ...SAMPLE_PROPOSALS.at(-1)!,
+                id: 'sample-waits-for-change',
+                cannotAccept: WAITS_FOR_CHANGE,
+              }}
+              onOpen={nothing}
+              onApprove={nothing}
+              onDecline={nothing}
+            />
             <ProposalAnswered answer="approved" />
             <ProposalAnswered answer="declined" />
+          </Section>
+
+          <Section title="A new draft of your plan">
+            <PlanDraftCard
+              current={SAMPLE_CURRENT}
+              draft={SAMPLE_DRAFT}
+              onApprove={nothing}
+              today="2026-12-16"
+              tradeOffs={[]}
+            />
+            {/* While a Proposal accepted offline waits to be sent, as no flow can reach. */}
+            <PlanDraftCard
+              cannotAccept={DRAFT_WAITS}
+              current={SAMPLE_CURRENT}
+              draft={SAMPLE_DRAFT}
+              onApprove={nothing}
+              today="2026-12-16"
+              tradeOffs={[]}
+            />
           </Section>
 
           <Section title="What TrainWise noticed">

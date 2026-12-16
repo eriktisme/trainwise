@@ -8,13 +8,13 @@ import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
 import { approveDraft } from './approve'
-import { DRAFT_ACCEPT_TABLES, draftCannotAccept } from './rows'
+import { ACCEPTED_PROPOSAL_TABLES, draftCannotAccept } from './rows'
 import { usePlans } from './use-plans'
 
 /** Approve, at the foot of every screen of a Draft's review, or why it cannot be accepted; it goes back to the Plan tab, which shows the plan approved. */
 export function ApproveFooter() {
   const { db, draft } = usePlans()
-  const cannotAccept = useLiveQuery(draftCannotAccept, DRAFT_ACCEPT_TABLES)
+  const cannotAccept = useLiveQuery(draftCannotAccept, ACCEPTED_PROPOSAL_TABLES)
   if (cannotAccept !== undefined)
     return (
       <Text testID="draft-cannot-accept" variant="caption" tone="foreground">

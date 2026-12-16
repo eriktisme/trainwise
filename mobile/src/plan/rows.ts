@@ -124,7 +124,7 @@ export const applyApprove: Apply<'approveSeasonPlan'> = (tx, { id }) => {
   if (draft.basedOnId !== (current?.id ?? null)) return
   if (rows.some((row) => row.draftedAt > draft.draftedAt)) return
   // A Proposal accepted before it makes a new Version first, so TrainWise refuses this Draft as made from an older plan.
-  if (acceptedProposals(tx).length > 0) return
+  if (readAcceptedProposal(tx) !== undefined) return
   // Dated when applied, as TrainWise reads today when the approval arrives.
   const approved = approving(
     draft,
@@ -169,36 +169,43 @@ const approvals = (
     .all()
     .map(({ payload }) => (payload as { readonly id: string }).id)
 
-// Only an approval the outbox holds marks one approved, since an Update sends only Proposals still waiting.
-const acceptedProposals = (db: PhoneDatabase): string[] =>
-  db
-    .select({ id: schema.proposals.id })
-    .from(schema.proposals)
-    .where(eq(schema.proposals.answer, 'approved'))
-    .all()
-    .map(({ id }) => id)
-
 const DRAFT_MOVED_ON =
   'You accepted a change to your plan since this draft was made, so it can no longer be accepted.'
 // Only TrainWise can tell: it refuses this Draft once it makes the change, and accepts it if it refuses the change.
 export const DRAFT_WAITS =
   'You accepted a change to your plan that has not reached TrainWise yet, so this draft waits until it has.'
 
-export const DRAFT_ACCEPT_TABLES = [schema.outbox, schema.proposals]
+export const ACCEPTED_PROPOSAL_TABLES = [schema.outbox, schema.proposals]
 
 /**
- * Why the Draft cannot be accepted on this phone, or undefined when it can:
- * a Proposal accepted here makes a new Version, and TrainWise refuses a
- * Draft made before it.
+ * Whether a Proposal accepted on this phone has yet to come back as the
+ * plan: `unsent` until TrainWise takes its approval, then `sent` until the
+ * Update brings the Version it made. TrainWise refuses a Draft or another
+ * Proposal made before that Version.
  */
-export const draftCannotAccept = (db: PhoneDatabase): string | undefined => {
-  const accepted = acceptedProposals(db)
+export const readAcceptedProposal = (
+  db: PhoneDatabase
+): 'unsent' | 'sent' | undefined => {
+  // Only an approval the outbox holds marks one approved, since an Update sends only Proposals still waiting.
+  const accepted = db
+    .select({ id: schema.proposals.id })
+    .from(schema.proposals)
+    .where(eq(schema.proposals.answer, 'approved'))
+    .all()
+    .map(({ id }) => id)
   if (accepted.length === 0) return undefined
   return approvals(db, 'accepted', 'approveProposal').some((id) =>
     accepted.includes(id)
   )
-    ? DRAFT_MOVED_ON
-    : DRAFT_WAITS
+    ? 'sent'
+    : 'unsent'
+}
+
+/** Why the Draft cannot be accepted on this phone, or undefined when it can. */
+export const draftCannotAccept = (db: PhoneDatabase): string | undefined => {
+  const accepted = readAcceptedProposal(db)
+  if (accepted === undefined) return undefined
+  return accepted === 'sent' ? DRAFT_MOVED_ON : DRAFT_WAITS
 }
 
 /**

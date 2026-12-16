@@ -532,7 +532,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   And the phone holds only the current Version, so a day an older Version decided before the current one began is left to the Draft, which happens only when a Draft starts before the plan it was made from.
   It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
   A Proposal accepted on the phone before it makes a new Version first, so TrainWise refuses a Draft made before it, and the apply leaves such a Draft waiting.
-  While that Proposal's approval is unsent, the card and the review say the draft waits until it reaches TrainWise, since TrainWise still accepts the Draft if it refuses the Proposal; once TrainWise has it, they say the draft can no longer be accepted, from `draftCannotAccept`, until the Update brings the plan with the change and any Draft drafted again on top of it.
+  While that Proposal's approval is unsent, the card and the review say the draft waits until it reaches TrainWise, since TrainWise still accepts the Draft if it refuses the Proposal; once TrainWise has it, they say the draft can no longer be accepted, from `draftCannotAccept` and `readAcceptedProposal`, until the Update brings the plan with the change and any Draft drafted again on top of it.
   The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
   Under that, What it gives up lists the Draft's trade-offs, such as a Sport brought back for a Goal Event or strength left out without a gym, each put into words by `tradeOffLines` in `src/plan/trade-offs.ts` with the Goal Event or time off it names; one this build has no words for is left out.
 
@@ -558,6 +558,7 @@ See every change and why opens `trainwise://proposal/<id>`, which lists every ch
   For any other, the card and the screen say why in `cannotAccept`'s words, and never claim more than TrainWise will do.
   While a Draft accepted on the phone has not reached TrainWise, a Proposal drafted against the plan before it is not refused yet: TrainWise refuses it once it approves the Draft, and still accepts it if it refuses the Draft, so the card says the change waits until the new plan reaches TrainWise rather than that it can no longer be accepted.
   Until then it reads against the plan TrainWise holds, from `readHeldPlan`, so its changes still show; the plan on the phone may no longer have the Workouts it changes.
+  The same holds after another Proposal accepted on the phone, whose Version replaces the plan this one was drafted against: the apply leaves it waiting, and the card says it waits until the other reaches TrainWise, then that it can no longer be accepted, from `readAcceptedProposal`.
   Approving plays the plan-approved haptic; declining asks nothing more.
   The card turns into Approved or Declined in place, and the Update after it, which sends the answer and brings the Version approving made, takes the card away and puts the new Workouts on the Week.
 - **Refused.** A refusal, such as an approval made offline after the plan moved on, plays the warning haptic, puts the Proposal back as waiting, and `ChangesNotice` says why; a Proposal TrainWise drafts again for the plan as it is arrives as a new card under it.

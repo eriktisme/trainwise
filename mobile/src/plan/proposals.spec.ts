@@ -9,7 +9,12 @@ import { type PhoneDatabase, runUpdate } from '@/update/update'
 
 import { proposalView } from './proposal-view'
 import { readProposals, readWaitingProposals } from './proposals'
-import { draftCannotAccept, readSeasonPlans, readHeldPlan } from './rows'
+import {
+  draftCannotAccept,
+  readAcceptedProposal,
+  readHeldPlan,
+  readSeasonPlans,
+} from './rows'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -22,6 +27,7 @@ const openDatabase = (): PhoneDatabase => {
 const CURRENT = '0193a1b2-0000-7000-8000-000000000001'
 const PROPOSAL = '0193a1b2-0000-7000-8000-000000000003'
 const DRAFT = '0193a1b2-0000-7000-8000-000000000002'
+const OTHER = '0193a1b2-0000-7000-8000-000000000005'
 
 const current: SeasonPlanVersion = {
   id: CURRENT,
@@ -75,14 +81,15 @@ const update = (
 let made = 0
 const answer = (
   db: PhoneDatabase,
-  name: 'approveProposal' | 'declineProposal'
+  name: 'approveProposal' | 'declineProposal',
+  proposalId = PROPOSAL
 ) => {
   made += 1
   const id = `0193a1b2-0000-7000-8000-2${String(made).padStart(11, '0')}`
   saveCommand(db, {
     id,
     name,
-    payload: { id: PROPOSAL },
+    payload: { id: proposalId },
     createdAt: new Date(),
   })
   return id
@@ -182,6 +189,47 @@ describe('a Proposal on the phone', () => {
 
     expect(offline).toBeDefined()
     expect(offline).not.toEqual(cannotAccept())
+  })
+
+  it('accepted offline keeps another one waiting, as TrainWise refuses one drafted before the Version it makes', async () => {
+    const db = openDatabase()
+    const other = { ...proposal(), id: OTHER }
+    await update(db, [proposal(), other])
+    answer(db, 'approveProposal')
+    const view = () =>
+      proposalView(
+        readProposals(db).find(({ id }) => id === OTHER)!,
+        readSeasonPlans(db).current,
+        { goalEvents: [], timeOff: [], today: '2026-12-09' },
+        readHeldPlan(db),
+        readAcceptedProposal(db)
+      ).cannotAccept
+    const offline = view()
+
+    answer(db, 'approveProposal', OTHER)
+    const shown = waitingIds(db)
+    await sendWaiting({
+      db,
+      post: async (commands) => ({
+        ok: true,
+        data: {
+          answers: commands.map(({ id, payload }) =>
+            (payload as { id: string }).id === OTHER
+              ? {
+                  id,
+                  status: 'refused',
+                  reason: 'proposal moved on',
+                  message: 'No.',
+                }
+              : { id, status: 'accepted' }
+          ),
+        },
+      }),
+    })
+
+    expect(shown).toEqual([OTHER])
+    expect(offline).toBeDefined()
+    expect(offline).not.toEqual(view())
   })
 
   it('accepted offline keeps a Draft accepted after it waiting, as TrainWise refuses a Draft made before the Version it makes', async () => {

@@ -295,23 +295,33 @@ const MOVED_ON =
 export const WAITS_FOR_PLAN =
   'You accepted a new plan that has not reached TrainWise yet, so this change waits until it has.'
 
+// As above: TrainWise refuses this one once it makes the other, and accepts it if it refuses that.
+export const WAITS_FOR_CHANGE =
+  'You accepted another change to your plan that has not reached TrainWise yet, so this one waits until it has.'
+
 /**
  * What a Proposal changes, in words: each Workout before and after, why each
  * one after is planned so, and what it does to each Week it touches, against
  * the Season Plan on the phone. `held` is the plan TrainWise holds while one
  * approved on the phone waits to be sent; a Proposal drafted against it reads
- * against it, as TrainWise has yet to decide it.
+ * against it, as TrainWise has yet to decide it. `accepted` says whether
+ * another Proposal accepted on the phone is unsent or sent, as
+ * `readAcceptedProposal` reads it.
  */
 export const proposalView = (
   proposal: ProposalRow,
   current: PlanRow | undefined,
   facts: TradeOffFacts,
-  held?: PlanRow
+  held?: PlanRow,
+  accepted?: 'unsent' | 'sent'
 ): ProposalView => {
   const today = dateOf(facts.today)
-  const acceptable = current?.id === proposal.seasonPlanId
-  const waits = !acceptable && held?.id === proposal.seasonPlanId
-  const plan = waits ? held : current
+  const onCurrent = current?.id === proposal.seasonPlanId
+  const heldWaits = !onCurrent && held?.id === proposal.seasonPlanId
+  // Another Proposal accepted here replaces the plan this one was drafted against once TrainWise makes it.
+  const behind = onCurrent && proposal.answer === null ? accepted : undefined
+  const acceptable = onCurrent && behind === undefined
+  const plan = heldWaits ? held : current
   const weeks =
     plan === undefined ? [] : weeksOf(plan.phases, plan.exerciseLists)
   const planned = weeks.flatMap((week) => week.workouts)
@@ -402,7 +412,13 @@ export const proposalView = (
         ? 'Proposed today'
         : `Proposed ${formatDayOfYear(proposal.draftedAt, today)}`,
     draftedLong: `Proposed ${formatLongDay(proposal.draftedAt, today)}`,
-    cannotAccept: acceptable ? undefined : waits ? WAITS_FOR_PLAN : MOVED_ON,
+    cannotAccept: acceptable
+      ? undefined
+      : heldWaits
+        ? WAITS_FOR_PLAN
+        : behind === 'unsent'
+          ? WAITS_FOR_CHANGE
+          : MOVED_ON,
     why,
     gist: why[0] ?? changes.find(({ why: lines }) => lines.length > 0)?.why[0],
     care: proposal.reasons.some(({ code }) => code === 'see-a-professional')

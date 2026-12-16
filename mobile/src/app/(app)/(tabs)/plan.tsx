@@ -25,7 +25,7 @@ import { Proposals } from '@/plan/proposal-card'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { tradeOffLines } from '@/plan/trade-offs'
 import {
-  DRAFT_ACCEPT_TABLES,
+  ACCEPTED_PROPOSAL_TABLES,
   draftCannotAccept,
   DRAFTING_TABLES,
   isDrafting,
@@ -117,7 +117,7 @@ function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
   const { current } = plans
   const drafting = useLiveQuery(isDrafting, DRAFTING_TABLES)
   const sent = useLiveQuery(readSentApprovals, OUTBOX_TABLES)
-  const cannotAccept = useLiveQuery(draftCannotAccept, DRAFT_ACCEPT_TABLES)
+  const cannotAccept = useLiveQuery(draftCannotAccept, ACCEPTED_PROPOSAL_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
