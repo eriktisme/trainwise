@@ -30,7 +30,8 @@ beforeAll(async () => {
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
-  await athletes.fake('/_fake/history', { count: 12 })
+  // Two fill every table; each more is measured at the background lane's pace of two requests a second.
+  await athletes.fake('/_fake/history', { count: 2 })
 })
 
 const command = <N extends CommandName>(

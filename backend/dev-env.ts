@@ -179,6 +179,13 @@ export default defineManifest({
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
+        // A spec about something other than a burst of changes drafts at once, rather than wait out the delay.
+        ...(settings.seasonPlanDraftDelaySeconds === undefined
+          ? {}
+          : {
+              SEASON_PLAN_DRAFT_DELAY_SECONDS:
+                settings.seasonPlanDraftDelaySeconds,
+            }),
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
         // Only the address: the Import needs no OAuth client.
         INTERVALS_URL:

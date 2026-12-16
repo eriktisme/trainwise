@@ -34,7 +34,12 @@ let ownerUrl: string
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: ['intervals'],
-    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+    // Each test waits for one Draft, never a burst, so the delay would only add 2 s to each.
+    settings: {
+      clerkJwtKey: clerk.jwtKey,
+      clerkIssuer: clerk.issuer,
+      seasonPlanDraftDelaySeconds: '0',
+    },
   })
   const database = await migratedDatabase(environment)
   worker = await connect(database.workerUrl)
