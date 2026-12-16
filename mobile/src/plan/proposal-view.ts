@@ -379,7 +379,7 @@ export const proposalView = (
     if (change.after !== null) move(change.after, 1)
     const date = change.after?.date ?? before?.date ?? facts.today
     // What the day held: the Workout itself when it stays on its day.
-    const held =
+    const dayHeld =
       before !== undefined && before.date === date
         ? before
         : heldOn(date, before)
@@ -411,12 +411,12 @@ export const proposalView = (
         day: formatDay(dateOf(date), today),
         longDay: formatLongDay(dateOf(date), today),
         before:
-          held === undefined
+          dayHeld === undefined
             ? undefined
             : sideOf(
-                held,
+                dayHeld,
                 facts.goalEvents,
-                altered && held === before ? held.exercises : undefined
+                altered && dayHeld === before ? dayHeld.exercises : undefined
               ),
         after:
           change.after === null
