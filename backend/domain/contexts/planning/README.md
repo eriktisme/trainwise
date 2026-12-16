@@ -6,6 +6,7 @@ A change to part of the plan, such as moving one Workout, waits for their approv
 When the Athlete reports pain, it keeps the Pain Report and offers a Proposal that eases the coming days, as [Pain](#pain) describes.
 When their recent Activities show a Threshold has likely moved, it proposes the new one, as [Threshold Proposals](#threshold-proposals) describes.
 When their Readiness says to go easier on a hard or long day, it offers an easier version of today, as [Easier days](#easier-days) describes.
+After an A or B Goal Event is raced, it offers a Proposal that recovers from it, as [Recovery after a race](#recovery-after-a-race) describes.
 It keeps each Goal Event's Forecast current and its history over the season, as [Forecasts](#forecasts) describes.
 
 A Goal Event belongs to one Athlete, by the Athlete's ID, and holds its name, its date, its Sport, its distance, its Course, its Priority and its Targets, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them.
@@ -316,13 +317,29 @@ Each Goal Event's Forecast, how it will likely go today and on its day, which th
 - **Replayable.** Each keeps the engine version and the input it was worked out from, field by field, with its Season Plan named by the Version, which never changes, so `forecastGoalEvent` gives the same Forecast again.
   Only the Activities the engine counts are copied, and only those of the last 42 days and of the 42 days before a race keep what measuring found, the only ones whose measures it reads, so the input stays small and still gives the same Forecast.
   Each week's row copies its own input, tens of kilobytes for a year of Activities; one input shared by the Athlete's Goal Events would save a row's worth only for an Athlete with several, at the cost of a second table to keep, grant and erase.
-- **Past or deleted.** A Goal Event whose day has passed keeps no Forecast: the next run deletes them.
+- **Its own day.** An Activity on a Goal Event's own day never counts for its own Forecast, so working it out again after the race, as matching asks, keeps the Forecast it was raced against rather than one its own result moved; later Goal Events' Forecasts count the race.
+- **Past or deleted.** A Goal Event whose day has passed keeps its last Forecast for `RECAP_DAYS`, a week, so its race is recapped against it, as the [Training Engine](../../engine/README.md#noticing-what-the-athlete-should-know) describes, and then none: the next run after that deletes them.
   Deleting a Goal Event deletes its Forecasts in the same transaction, and a run working them out holds the Goal Events until it commits, so one deleted meanwhile leaves none behind.
 - **In the Update.** `forecastsOf` answers each Goal Event's latest Forecast and how it stood at the end of each of the last 104 weeks, read without the inputs.
   The API sends them on an Update's real last page only, as it does Race Weeks, each checked against the contract first.
 - **For the Coach.** Its `forecast` tool reads the same, with only how sure it was and the range on the day for each of the last 12 weeks, so it quotes the stored range rather than working one out, as [`coaching`](../coaching/README.md#tools) describes.
 - **Synthetic Athletes.** No job acts for one, so [seeding](../../simulation/README.md#in-the-local-environment) works theirs out on each start, today and on the same weekday of each of the 23 weeks before, from the season as stored then, so a screen has a history to draw.
   A Goal Event one adds from the phone gets its Forecast at the next seeding.
+
+## Recovery after a race
+
+The day after a goal race is when an Athlete is most likely to stop, so TrainWise has something to say then: a recap of the race, which the [coaching](../coaching/README.md#insights) context raises as an Insight, and recovery sized to the race, as a Proposal the Athlete accepts or declines.
+
+- **Which races.** `racesOf` in `queries/races.ts` finds the Goal Events of the last six weeks whose Workout in an approved Season Plan an Activity carried out, as [matching](../training/README.md#matching-activities-to-workouts) decides, each with how long that Activity took and its last Forecast; a Goal Event raced off the plan, or not raced, has none.
+  Only A and B Goal Events get recovery or a recap; a C one is trained through, as the [Training Engine](../../engine/README.md#the-season) plans it.
+- **When.** `offerRaceRecovery` runs after the Forecasts are worked out again, in the jobs Worker's `update forecasts` handler, which every matching asks for, so the Proposal is there the day the watch syncs the race.
+  It runs in a savepoint and only logs `race recovery not offered` on a failure, so it never undoes the Forecasts.
+- **What.** The [Training Engine](../../engine/README.md#recovering-from-a-race)'s `recoverFromRace` makes the days after the race recover from it, sized to how long it took, and the Proposal is drafted with `draftProposal`, so it is checked and built back like any other.
+  A later Goal Event and its Taper stay as the Season Plan weighed them, so two close Goal Events keep the Priorities the plan already gave them.
+  When the plan already recovers enough, nothing is drafted, since a Proposal always changes the plan.
+- **Once.** Its ID comes from the Goal Event's, so the same race offers one Proposal however often matching runs.
+  When an approval leaves it stale before the Athlete answered it, it is offered again against the new Version, under an ID naming the one before, as [pain](#pain) is; once the Athlete approved or declined one, it is never offered again.
+- **Coach Settings.** With preparing Proposals turned off in the Athlete's [Coach Settings](../athletes/README.md#coach-settings), none is drafted, as for Missed Workouts.
 
 ## Sending a Command twice
 
@@ -352,6 +369,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
 - **Easier days.** `offerEasierDay`, in `app/easier-day.ts`, with its ID from `easierDayIdOf` in `domain/proposal.ts`.
 - **Missed Workouts.** `answerMissedWorkouts` and `answerOpenMissedWorkouts`, in `app/missed-workouts.ts`, which read them through the training context's `missedWorkoutsOf` and note a quiet skip through its `noteMissedWorkout`.
   `adapters/plan-input.ts` copies the athletes, training and planning records onto the engine's own input, field by field.
+- **Races.** `offerRaceRecovery`, in `app/race-recovery.ts`, with its Proposal's ID from `recoveryProposalIdOf` in `domain/goal-event.ts`, and `racesOf` in `queries/races.ts`, which the coaching context reads for its Insights.
 - **Forecasts.** `updateForecasts`, in `app/forecasts.ts`, with the engine's input made in `domain/forecast.ts`, what it reads in `adapters/forecasts-postgres.ts`, and `forecastsOf`, the latest and the weekly history, in `queries/forecasts.ts`.
 - **Workouts.** `workoutsPlannedBetween` answers the days between two dates that an approved Season Plan covers, each with its Workouts, for [matching](../training/README.md#matching-activities-to-workouts) in the `training` context.
   `daysPlannedBetween` answers the same days with each Workout's key, for approving a Draft.
