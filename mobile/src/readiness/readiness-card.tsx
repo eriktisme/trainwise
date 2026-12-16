@@ -7,6 +7,7 @@ import {
   useAppleHealth,
 } from '@/apple-health/apple-health'
 import { useLiveQuery } from '@/db/live-query'
+import { useTodayPlanned } from '@/home/today-plan'
 import { dayOf } from '@/plan/days'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
@@ -20,6 +21,7 @@ import {
   readinessDay,
   type ReadinessView,
   shownToday,
+  type TodayPlanned,
   workedOutLine,
 } from './describe'
 import { READINESS_TABLES, readReadiness, type ReadinessRow } from './rows'
@@ -32,11 +34,13 @@ export function HomeReadiness({ today }: { readonly today: Date }) {
     useLiveQuery(readCheckIn, CHECK_IN_TABLES),
     dayOf(today)
   )
+  const planned = useTodayPlanned(dayOf(today))
   if (readiness === undefined) return null
   return (
     <ReadinessCard
       readiness={readiness}
       today={shownToday(readiness.day, dayOf(today))}
+      planned={planned}
       health={healthOf(status)}
     >
       {checkIn === undefined ? null : (
@@ -122,17 +126,20 @@ const lead = (
 export function ReadinessCard({
   readiness,
   today,
+  planned,
   health,
   children,
 }: {
   readonly readiness: ReadinessRow
   readonly today: string
+  /** What today holds in the plan, so a day with nothing planned gets no advice on training. */
+  readonly planned: TodayPlanned
   /** Apple Health, where the phone has it, for the wellness Readiness lacks. */
   readonly health?: HealthLead
   /** Today's Check-in, below the parts it may change. */
   readonly children?: ReactNode
 }) {
-  const view = describeReadiness(readiness, today)
+  const view = describeReadiness(readiness, today, planned)
   const earlier = readiness.day < today
   const day = readinessDay(readiness.day, today)
   const { title, body } = lead(

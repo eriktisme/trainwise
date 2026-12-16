@@ -787,6 +787,7 @@ Both are read only, so they have no confirmed copy, and every screen reads them 
 - **The judgement** as its word, an icon of its own shape, what to do, and a sentence for each reason; one far-off part held for 3 days says so in one sentence.
   A held part also says to ease off and take time off if the Athlete feels unwell, and nothing ever names an illness.
   A ready day with one part off says that one sign alone does not change the day.
+  What to do follows today in the plan, from `todayPlannedOf` in `src/home/today.ts`: on a day with nothing planned, such as a rest day, time off or a Week with no session, it says Nothing planned today and gives no advice on training, while the word, the reasons and the parts stay; with no plan covering today, a ready day says to train as the Athlete likes rather than as planned.
 - **Each part**, sleep, resting heart rate, HRV and Form, with its value, its Usual Range and where it sits, in words with an arrow, and the source it came from.
   Where another source recorded the same morning far from it, such as a night more than an hour apart, it says what that source recorded, rather than settling it silently.
   Only the side that means less recovered counts against today, and only that side takes the caution colour; a long night, a high HRV or fresh Form never does.

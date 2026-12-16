@@ -33,7 +33,9 @@ appId: dev.trainwise.app
       id: readiness-week-.*-section-toggle
 - tapOn:
     id: readiness-week-.*-section-toggle
-- assertVisible: Show as a chart
+# The table's seven days can push the toggle below the fold, so it is scrolled to rather than expected in view.
+- scrollUntilVisible:
+    element: Show as a chart
 - takeScreenshot: readiness-week-${THEME || 'default'}
 - scrollUntilVisible:
     element: Back to Home

@@ -493,15 +493,25 @@ function ReadinessSamples() {
           <ReadinessCard
             readiness={sampleRow(READINESS_SAMPLES[name])}
             today={READINESS_TODAY}
+            planned="training"
           />
         </View>
       ))}
+      <View className="gap-1">
+        <Text variant="caption">Go easier, on a day with nothing planned</Text>
+        <ReadinessCard
+          readiness={sampleRow(READINESS_SAMPLES['go-easier'])}
+          today={READINESS_TODAY}
+          planned="nothing"
+        />
+      </View>
       {CHECK_INS.map(({ label, checkIn }) => (
         <View key={label} className="gap-1">
           <Text variant="caption">{label}</Text>
           <ReadinessCard
             readiness={sampleRow(READINESS_SAMPLES['go-easier'])}
             today={READINESS_TODAY}
+            planned="training"
           >
             <CheckInQuestions checkIn={checkIn} onAnswer={nothing} />
           </ReadinessCard>
@@ -515,6 +525,7 @@ function ReadinessSamples() {
           <ReadinessCard
             readiness={sampleRow(READINESS_SAMPLES['checked-in'])}
             today={READINESS_TODAY}
+            planned="training"
           >
             <CheckInAnswered
               checkIn={ANSWERED_CHECK_IN}
@@ -533,6 +544,7 @@ function ReadinessSamples() {
             ]
           )}
           today={READINESS_TODAY}
+          planned="training"
         />
       </View>
       <Text variant="label">The Readiness screen</Text>
@@ -551,6 +563,7 @@ function ReadinessSamples() {
         wellness={READINESS_WELLNESS}
         conditions={SAMPLE_DAYS}
         today={READINESS_TODAY}
+        planned="training"
       />
     </>
   )

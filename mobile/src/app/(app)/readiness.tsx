@@ -6,6 +6,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
+import { useTodayPlanned } from '@/home/today-plan'
 import { dayOf } from '@/plan/days'
 import { healthOf } from '@/readiness/readiness-card'
 import { ReadinessDetail } from '@/readiness/readiness-view'
@@ -34,6 +35,7 @@ export default function ReadinessScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const today = useToday()
   const status = useAppleHealth().state.status
+  const planned = useTodayPlanned(dayOf(today))
   if (readiness === undefined) {
     const retry = () => void updateNow(db)
     const state = screenState(false, update)
@@ -71,6 +73,7 @@ export default function ReadinessScreen() {
         wellness={wellness}
         conditions={conditionOf(training, today)}
         today={dayOf(today)}
+        planned={planned}
         health={healthOf(status)}
       />
     </Screen>
