@@ -22,6 +22,7 @@ import {
 } from '@/domain/contexts/planning/domain/threshold-proposal'
 import { offerEasierDay } from '@/domain/contexts/planning/app/easier-day'
 import { updateForecasts } from '@/domain/contexts/planning/app/forecasts'
+import { closeWeeks } from '@/domain/contexts/planning/app/kept-weeks'
 import {
   answerMissedWorkouts,
   answerOpenMissedWorkouts,
@@ -69,7 +70,9 @@ import {
 import {
   BANDS,
   conditionOn,
+  DONE_DAYS,
   ENGINE_VERSION,
+  type InsightInput,
   MISSED_DAYS,
   READINESS_DAYS,
   type PlanInput,
@@ -97,6 +100,7 @@ import { type Policy, POLICIES } from './policy'
 import {
   inMemoryForecasts,
   inMemoryInsights,
+  inMemoryKeptWeeks,
   inMemoryMatching,
   inMemoryPlanning,
   inMemoryWellness,
@@ -309,6 +313,7 @@ export const fastForward = async (
   const wellness = inMemoryWellness()
   const forecasts = inMemoryForecasts()
   const insights = inMemoryInsights()
+  const keptWeeks = inMemoryKeptWeeks()
 
   const inputFor = async (first: string): Promise<PlanInput> => {
     const from = Date.parse(`${addDays(first, -RECENT_DAYS)}T00:00:00Z`)
@@ -473,7 +478,7 @@ export const fastForward = async (
           })
   }
 
-  // What the jobs Worker does once matching runs: answer what it marked missed, then the Forecasts.
+  // What the jobs Worker does once matching runs: close the Weeks ended, answer what it marked missed, then the Forecasts.
   const runMatching = async () => {
     await matchActivities({
       matches: matching.matches,
@@ -483,6 +488,21 @@ export const fastForward = async (
       timeZone,
       asks: async () => false,
     })
+    for (const week of await closeWeeks({
+      keptWeeks,
+      now: () => now,
+      timeZone: async () => timeZone,
+      daysPlanned: planning.workoutsPlanned,
+      loadDone: async (from, until) => {
+        const done = new Map<string, number>()
+        for (const { day, trainingLoad } of activities)
+          if (from <= day && day <= until)
+            done.set(day, (done.get(day) ?? 0) + trainingLoad)
+        return done
+      },
+      interruptions: async () => [],
+    }))
+      observe({ kind: 'kept week', day: today(), week })
     // Matching marks them all in one transaction; the jobs Worker then answers each message.
     const announced = matching.takeAnnounced()
     for (const { missed, workout } of announced)
@@ -635,6 +655,7 @@ export const fastForward = async (
   }
 
   const thresholdAnswers: ThresholdAnswer[] = []
+  const approvedThresholds: InsightInput['approved'][number][] = []
   const thresholdPorts: ThresholdProposalPorts = {
     answers: {
       all: async () => thresholdAnswers,
@@ -674,6 +695,14 @@ export const fastForward = async (
         outcome: outcome.status === 'accepted' ? 'accepted' : outcome.reason,
       })
       if (answer !== 'approve' || outcome.status !== 'accepted') continue
+      approvedThresholds.push({
+        proposalId: proposal.id,
+        sport: proposal.sport,
+        measure: proposal.measure,
+        from: proposal.current,
+        to: proposal.likely,
+        on: today(),
+      })
       thresholds = {
         ...thresholds,
         mirroredAt: now,
@@ -689,6 +718,24 @@ export const fastForward = async (
               }
         ),
       }
+    }
+  }
+
+  // The current plan's Phases, and its Workouts of the last DONE_DAYS an Activity carried out, as the coaching context reads them.
+  const planDone = async (day: string) => {
+    const plan = (await seasonPlans.current())?.plan ?? null
+    if (plan === null) return { phases: [], done: [] }
+    const from = addDays(day, 1 - DONE_DAYS)
+    const done = matching.doneBetween(from, day)
+    return {
+      phases: plan.phases,
+      done: keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
+        workout.date >= from &&
+        done.has(workoutIdOf(athleteId, key)) &&
+        'sport' in workout
+          ? [{ day: workout.date, sport: workout.sport }]
+          : []
+      ),
     }
   }
 
@@ -715,6 +762,8 @@ export const fastForward = async (
         // A simulated season recaps no race yet, so its Insight checks restate no rule for one.
         races: [],
         goalEventAhead: true,
+        approved: approvedThresholds,
+        ...(await planDone(day)),
       }),
       waiting: async () => ({
         proposals: (await waitingProposals(ports)).map(

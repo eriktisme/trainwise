@@ -5,6 +5,7 @@ import {
 } from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
+  closeWeeks,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
 import { matchActivities } from '@/domain/contexts/training'
@@ -34,9 +35,9 @@ const isDay = (value: unknown): value is string =>
  * has ended without one. The matching and the record that the message was
  * handled commit in one transaction, the Athlete's, so a message delivered
  * twice matches once; matching again would change nothing anyway. In the
- * same transaction it asks for the Athlete's Forecasts to be worked out
- * again. It acts for the Athlete only through asRealAthlete, never for a
- * Synthetic one.
+ * same transaction it judges each Week closed since, kept or not, and asks
+ * for the Athlete's Forecasts to be worked out again. It acts for the
+ * Athlete only through asRealAthlete, never for a Synthetic one.
  */
 export const deliverMatchActivities = async (
   connection: JobsConnection,
@@ -57,11 +58,13 @@ export const deliverMatchActivities = async (
         await timeZoneOf(athlete),
         stored
       )
+      // The hourly run matches each Athlete at 04:00 where they are, which closes Sunday's Week on Monday morning.
+      const closed = await closeWeeks(athlete)
       // Matching follows every new Activity and every approved Version, each of which moves a Forecast.
       await recordMessage(athlete, { type: 'update forecasts', payload: {} })
       if (!(await recordHandledIn(athlete, message.id)))
         throw new AlreadyHandled()
-      return `${matched.changed} changed, ${matched.missed} missed`
+      return `${matched.changed} changed, ${matched.missed} missed, ${closed.length} Weeks closed`
     }
   ).catch((error: unknown) => {
     if (error instanceof AlreadyHandled) return 'already handled'

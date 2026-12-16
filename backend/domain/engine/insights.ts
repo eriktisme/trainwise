@@ -8,16 +8,29 @@ import {
   weekdayIndex,
 } from './days'
 import type { ResultRange, TargetForecast } from './forecast'
-import type { Target } from './inputs'
+import type { EnduranceSport, Target } from './inputs'
+import type { Phase } from './plan'
 import { type Race, raceRecovery } from './recovery'
 import type { Judgement } from './readiness'
-import { type LikelyThreshold, rounded } from './thresholds'
+import {
+  type LikelyThreshold,
+  rounded,
+  type ThresholdMeasure,
+} from './thresholds'
 
 /*
  * What TrainWise notices that the Athlete should know, each kind by its own
  * rule. Every number is our documented default, kept here rather than in
  * rules.ts, since none changes a plan.
  */
+
+/** The Insights that say something went well, each a Win, as `GLOSSARY.md` names it. */
+export type WinKind =
+  | 'threshold-up'
+  | 'forecast-reached-target'
+  | 'forecast-narrowed'
+  | 'milestone-reached'
+  | 'phase-completed'
 
 export type InsightKind =
   | 'fatigue-rising'
@@ -27,6 +40,7 @@ export type InsightKind =
   | 'low-readiness-mornings'
   | 'race-recap'
   | 'next-goal-event'
+  | WinKind
 
 export type InsightCode =
   | 'fatigue-rose-weekly'
@@ -36,6 +50,22 @@ export type InsightCode =
   | 'low-mornings-in-a-row'
   | 'race-recapped'
   | 'recovered-nothing-ahead'
+  | 'threshold-raised'
+  | 'forecast-reaches-target'
+  | 'forecast-range-narrower'
+  | 'longest-session-done'
+  | 'phase-ended'
+
+const WIN_KINDS: ReadonlySet<InsightKind> = new Set<WinKind>([
+  'threshold-up',
+  'forecast-reached-target',
+  'forecast-narrowed',
+  'milestone-reached',
+  'phase-completed',
+])
+
+/** Whether an Insight is a Win, rather than one that asks the Athlete to watch something. */
+export const isWin = (kind: InsightKind): kind is WinKind => WIN_KINDS.has(kind)
 
 export interface InsightReason {
   readonly code: InsightCode
@@ -66,9 +96,12 @@ export interface InsightInput {
     readonly goalEventId: string
     readonly targets: readonly TargetForecast[]
     readonly onTheDay: ResultRange | null
+    /** What the Athlete could likely do today, whose range only what they did narrows, never the calendar. */
+    readonly today: ResultRange | null
     readonly history: readonly {
       readonly weekOf: Day
       readonly onTheDay: ResultRange | null
+      readonly today: ResultRange | null
     }[]
   }[]
   /** The Thresholds TrainWise proposes now, as Threshold Proposals offer them. */
@@ -77,6 +110,22 @@ export interface InsightInput {
   readonly races: readonly RaceDone[]
   /** Whether a Goal Event is on today or later. */
   readonly goalEventAhead: boolean
+  /** Each Threshold Proposal the Athlete approved in the last WIN_DAYS days, on the day they did. */
+  readonly approved: readonly {
+    readonly proposalId: string
+    readonly sport: EnduranceSport
+    readonly measure: ThresholdMeasure
+    readonly from: number
+    readonly to: number
+    readonly on: Day
+  }[]
+  /** The Phases of the Season Plan the Athlete accepted last, or none. */
+  readonly phases: readonly Phase[]
+  /** The day and Sport of each Workout an Activity carried out in the last DONE_DAYS days. */
+  readonly done: readonly {
+    readonly day: Day
+    readonly sport: string
+  }[]
 }
 
 /** A Goal Event an Activity carried out, with its Targets and its Forecast on the day, kept as it stood before the race. */
@@ -104,6 +153,13 @@ export const MISSED_ON_WEEKDAY = 3
 export const FORECAST_WEEKS_BACK = 4
 // 2%, the Forecast's own narrowest half-width, so a move inside its range's noise is not news.
 export const FORECAST_SLOWER = 1.02
+
+// A Win holds for a week from what it marks, so it is there for the Weekly Review, then passes, and the same thing is never noticed again.
+export const WIN_DAYS = 7
+// Two Weeks, so a Phase's last Week is still in it while the Phase's Win holds.
+export const DONE_DAYS = 2 * WIN_DAYS
+// 1% either side, the smallest step the today range moves by, so a range kept as it was is not news.
+export const FORECAST_NARROWER = 0.02
 
 const fatigueRising = ({ today, loads }: InsightInput): Noticed[] => {
   if (loads.length === 0) return []
@@ -331,6 +387,188 @@ const nextGoalEvent = ({
   ]
 }
 
+// Whether `day` falls in the WIN_DAYS ending today.
+const withinWin = (today: Day, day: Day): boolean =>
+  day <= today && dayNumber(day) > dayNumber(today) - WIN_DAYS
+
+const thresholdUp = ({ today, approved }: InsightInput): Noticed[] =>
+  approved
+    .filter(({ from, to, on }) => to > from && withinWin(today, on))
+    .map(({ proposalId, sport, measure, from, to, on }) => ({
+      kind: 'threshold-up',
+      subject: proposalId,
+      reason: {
+        code: 'threshold-raised',
+        params: {
+          sport,
+          measure,
+          from: rounded(measure, from),
+          to: rounded(measure, to),
+          on,
+        },
+      },
+    }))
+
+// A Forecast's Win holds from the week it happened through the next one, while the latest Forecast still shows it.
+const sinceLastWeek = (today: Day): Day => dayOf(mondayOf(dayNumber(today)) - 7)
+
+const forecastReachedTarget = ({ today, forecasts }: InsightInput): Noticed[] =>
+  forecasts.flatMap(({ goalEventId, targets, onTheDay, history }) => {
+    const weeks = history.flatMap(({ weekOf, onTheDay: then }) =>
+      then === null ? [] : [{ weekOf, likely: then.likelySeconds }]
+    )
+    return targets.flatMap(({ which, target }) => {
+      if (target.kind !== 'time' || onTheDay === null) return []
+      // The first week it ever reached it, after one that missed it, so a Target already in reach, or reached again, is no Win.
+      const first = weeks.findIndex(({ likely }) => likely <= target.seconds)
+      const reached = weeks[first]
+      const before = weeks[first - 1]
+      if (
+        reached === undefined ||
+        before === undefined ||
+        reached.weekOf < sinceLastWeek(today) ||
+        onTheDay.likelySeconds > target.seconds
+      )
+        return []
+      return [
+        {
+          kind: 'forecast-reached-target' as const,
+          subject: `${goalEventId}:${which}`,
+          reason: {
+            code: 'forecast-reaches-target' as const,
+            params: {
+              goalEvent: goalEventId,
+              which,
+              targetSeconds: target.seconds,
+              likelySeconds: Math.round(onTheDay.likelySeconds),
+              wasSeconds: Math.round(before.likely),
+              weekOf: reached.weekOf,
+            },
+          },
+        },
+      ]
+    })
+  })
+
+const widthOf = (range: ResultRange): number =>
+  (range.slowestSeconds - range.fastestSeconds) / range.likelySeconds
+
+const forecastNarrowed = ({ today, forecasts }: InsightInput): Noticed[] =>
+  forecasts.flatMap(({ goalEventId, today: now, history }) => {
+    const weeks = history.flatMap(({ weekOf, today: then }) =>
+      then === null ? [] : [{ weekOf, range: then }]
+    )
+    // The latest week whose range was narrower than every week before it, by at least FORECAST_NARROWER.
+    const narrowed = weeks.findLastIndex(
+      ({ range }, i) =>
+        i > 0 &&
+        weeks
+          .slice(0, i)
+          .every(
+            (was) => widthOf(range) <= widthOf(was.range) - FORECAST_NARROWER
+          )
+    )
+    const week = weeks[narrowed]
+    if (
+      week === undefined ||
+      now === null ||
+      week.weekOf < sinceLastWeek(today)
+    )
+      return []
+    const narrowest = weeks
+      .slice(0, narrowed)
+      .toSorted((a, b) => widthOf(a.range) - widthOf(b.range))[0]
+    if (
+      narrowest === undefined ||
+      widthOf(now) > widthOf(narrowest.range) - FORECAST_NARROWER
+    )
+      return []
+    return [
+      {
+        kind: 'forecast-narrowed',
+        subject: `${goalEventId}:${week.weekOf}`,
+        reason: {
+          code: 'forecast-range-narrower',
+          params: {
+            goalEvent: goalEventId,
+            fastestSeconds: Math.round(now.fastestSeconds),
+            slowestSeconds: Math.round(now.slowestSeconds),
+            wasFastestSeconds: Math.round(narrowest.range.fastestSeconds),
+            wasSlowestSeconds: Math.round(narrowest.range.slowestSeconds),
+            weekOf: week.weekOf,
+          },
+        },
+      },
+    ]
+  })
+
+const isDone = (done: InsightInput['done'], day: Day, sport: string): boolean =>
+  done.some((each) => each.day === day && each.sport === sport)
+
+// The Milestone the plan marks with a session the Athlete carries out: the first long run or ride at its longest, which the app shows ahead.
+const milestoneReached = ({ today, phases, done }: InsightInput): Noticed[] => {
+  const workouts = phases.flatMap(({ weeks }) =>
+    weeks.flatMap((week) => week.workouts)
+  )
+  return (['running', 'cycling'] as const).flatMap((sport) => {
+    const longs = workouts
+      .flatMap((each) =>
+        each.kind === 'long' && each.sport === sport ? [each] : []
+      )
+      .toSorted((a, b) => dayNumber(a.date) - dayNumber(b.date))
+    const most = Math.max(0, ...longs.map(({ minutes }) => minutes))
+    const first = longs.find(({ minutes }) => minutes === most)
+    if (
+      first === undefined ||
+      !withinWin(today, first.date) ||
+      !isDone(done, first.date, sport)
+    )
+      return []
+    return [
+      {
+        kind: 'milestone-reached' as const,
+        subject: `longest-${sport}:${first.date}`,
+        reason: {
+          code: 'longest-session-done' as const,
+          params: { sport, minutes: first.minutes, on: first.date },
+        },
+      },
+    ]
+  })
+}
+
+/*
+ * A Phase whose last day has passed, once the Athlete carried out a Workout
+ * in its last Week, so a stretch they left behind is not marked as done. A
+ * Taper ends with its Goal Event, which speaks for itself.
+ */
+const phaseCompleted = ({ today, phases, done }: InsightInput): Noticed[] =>
+  phases.flatMap((phase, i) => {
+    const lastWeek = dayNumber(phase.endsOn) - 6
+    if (
+      phase.kind === 'taper' ||
+      phase.endsOn >= today ||
+      !withinWin(today, dayOf(dayNumber(phase.endsOn) + 1)) ||
+      !done.some(({ day }) => dayNumber(day) >= lastWeek && day <= phase.endsOn)
+    )
+      return []
+    return [
+      {
+        kind: 'phase-completed' as const,
+        subject: `${phase.kind}:${phase.endsOn}`,
+        reason: {
+          code: 'phase-ended' as const,
+          params: {
+            phase: phase.kind,
+            startsOn: phase.startsOn,
+            endsOn: phase.endsOn,
+            next: phases[i + 1]?.kind ?? 'none',
+          },
+        },
+      },
+    ]
+  })
+
 /**
  * Everything TrainWise notices today that the Athlete should know, each
  * kind by its own rule, in a fixed order, so the same input always gives
@@ -345,4 +583,9 @@ export const noticeInsights = (input: InsightInput): Noticed[] => [
   ...lowMornings(input),
   ...raceRecaps(input),
   ...nextGoalEvent(input),
+  ...thresholdUp(input),
+  ...forecastReachedTarget(input),
+  ...forecastNarrowed(input),
+  ...milestoneReached(input),
+  ...phaseCompleted(input),
 ]

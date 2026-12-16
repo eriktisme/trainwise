@@ -11,6 +11,7 @@ import {
 import {
   missedWorkoutsOf,
   noteMissedWorkout,
+  trainingLoadDoneBetween,
   workoutDoneOn,
   workoutsDoneBetween,
   REPLACES_WITHIN_DAYS,
@@ -31,6 +32,7 @@ import { errorIdentity, log } from '@/domain/platform/log'
 import {
   forecasts,
   goalEvents,
+  keptWeeks,
   painReports,
   proposalAnswers,
   proposals,
@@ -50,6 +52,7 @@ import * as easierDayCases from './app/easier-day'
 import type { EasierDayOffered } from './app/easier-day'
 import * as forecastCases from './app/forecasts'
 import * as useCases from './app/goal-events'
+import * as keptWeekCases from './app/kept-weeks'
 import * as missedCases from './app/missed-workouts'
 import type { MissedWorkoutsAnswered } from './app/missed-workouts'
 import * as painCases from './app/pain'
@@ -71,6 +74,7 @@ import {
   heldGoalEventsOf,
   postgresAthletesForecasts,
 } from './adapters/forecasts-postgres'
+import { postgresAthletesKeptWeeks } from './adapters/kept-weeks-postgres'
 import { planInputOf } from './adapters/plan-input'
 import { postgresAthletesPainReports } from './adapters/pain-postgres'
 import { postgresAthletesGoalEvents } from './adapters/postgres'
@@ -80,10 +84,15 @@ import {
   postgresAthletesThresholdAnswers,
   thresholdsInputOf,
 } from './adapters/threshold-proposals-postgres'
+import type { KeptWeek } from './domain/kept-week'
 import type { PainArea, PainSeverity } from './domain/pain'
 import { forecastsOf as storedForecastsOf } from './queries/forecasts'
 import { racesOf } from './queries/races'
-import { daysPlannedBetween, engineWorkoutsOn } from './queries/workouts'
+import {
+  daysPlannedBetween,
+  engineWorkoutsOn,
+  workoutsPlannedBetween,
+} from './queries/workouts'
 import { easierDayIdOf, type WorkoutChange } from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
@@ -131,6 +140,8 @@ export { racesOf } from './queries/races'
 export type { RaceOfGoalEvent } from './domain/goal-event'
 export type { RecoveryOffered } from './app/race-recovery'
 export type { ForecastWeek, GoalEventForecast } from './queries/forecasts'
+export { type KeptWeek, KEPT_SHARE, shareDone } from './domain/kept-week'
+export { keptWeeksOf } from './queries/kept-weeks'
 
 /** The Athlete's today at `at`, now unless given, in the time zone their phone last sent. */
 export const todayOf = async (
@@ -162,6 +173,10 @@ export {
   workoutsPlannedBetween,
 } from './queries/workouts'
 export {
+  type ApprovedThreshold,
+  thresholdsApprovedSince,
+} from './queries/threshold-answers'
+export {
   type KeyedWorkout,
   keyedWorkoutsOf,
   plannedDaysOf,
@@ -186,6 +201,23 @@ export const updateForecasts = (
     },
     options
   )
+
+/**
+ * Judges every Week closed since the last one judged, as of `at`, now
+ * unless given, and keeps each judgement for good. Answers the Weeks judged.
+ */
+export const closeWeeks = (
+  athlete: AthleteScope,
+  at: Date = new Date()
+): Promise<KeptWeek[]> =>
+  keptWeekCases.closeWeeks({
+    keptWeeks: postgresAthletesKeptWeeks(athlete),
+    now: () => at,
+    timeZone: () => timeZoneOf(athlete),
+    daysPlanned: (from, until) => workoutsPlannedBetween(athlete, from, until),
+    loadDone: (from, until) => trainingLoadDoneBetween(athlete, from, until),
+    interruptions: () => interruptionsOf(athlete),
+  })
 
 /** Each Goal Event's latest stored Forecast and its weekly history, soonest Goal Event first, as the Update and the Coach read them; the Coach gives its turn's moment. */
 export const forecastsOf = async (athlete: AthleteScope, at?: Date) =>
@@ -683,9 +715,10 @@ export const {
   proposeScenario,
 } = planningCommands
 
-/** Deletes every Goal Event and its Forecasts, Pain Report, Season Plan, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
+/** Deletes every Goal Event and its Forecasts, Kept Week, Pain Report, Season Plan, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
 export const planningEraser = eraserOf(
   forecasts,
+  keptWeeks,
   goalEvents,
   painReports,
   thresholdProposalAnswers,

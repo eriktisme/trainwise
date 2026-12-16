@@ -121,6 +121,18 @@ describe('Threshold Proposals', () => {
     expect(answered.thresholdProposals).toEqual([])
     expect(movedOf(answered)).toEqual([])
     expect(answered.thresholds).toEqual(thresholdsBefore)
+    // The faster pace approved is a Win that notifies, and the power declined is none.
+    const wins = (page: UpdatePage) =>
+      (page.insights ?? []).filter(({ kind }) => kind === 'threshold-up')
+    expect(wins(answered)).toEqual([
+      expect.objectContaining({
+        reason: expect.objectContaining({ code: 'threshold-raised' }),
+        win: true,
+        notifies: true,
+      }),
+    ])
+    expect(wins(answered)[0]?.reason.params.sport).toBe('running')
+    expect(wins(await update(RISING))).toEqual(wins(answered))
     expect(
       (await answer('approveThresholdProposal', ride?.id ?? ''))?.status
     ).toBe('refused')

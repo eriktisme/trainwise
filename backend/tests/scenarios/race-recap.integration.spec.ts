@@ -139,6 +139,7 @@ const insightsOn = (userId: string, day: string) =>
         forecasts: [],
         proposals: (await proposalsOf(athlete)).map(({ proposal }) => proposal),
         thresholdProposals: [],
+        plan: null,
       },
       new Date(`${day}T12:00:00Z`)
     )

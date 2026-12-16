@@ -6,6 +6,8 @@ import type {
   MissedWorkoutPorts,
 } from '@/domain/contexts/planning/app/ports'
 import type { AthletesForecasts } from '@/domain/contexts/planning/app/forecasts'
+import type { AthletesKeptWeeks } from '@/domain/contexts/planning/app/kept-weeks'
+import type { KeptWeek } from '@/domain/contexts/planning/domain/kept-week'
 import type { StoredForecast } from '@/domain/contexts/planning/domain/forecast'
 import type { ProposalAnswer } from '@/domain/contexts/planning/domain/proposal'
 import type { SeasonPlanVersion } from '@/domain/contexts/planning/domain/season-plan'
@@ -367,11 +369,28 @@ export const inMemoryForecasts = () => {
                     weekOf,
                     onTheDay:
                       forecast.kind === 'range' ? forecast.onTheDay : null,
+                    today: forecast.kind === 'range' ? forecast.today : null,
                   })),
                 },
               ]
         }
       )
+    },
+  }
+}
+
+/** The planning context's Kept Week judgements in memory, each kept once. */
+export const inMemoryKeptWeeks = (): AthletesKeptWeeks => {
+  const judged = new Map<string, KeptWeek>()
+  return {
+    lastJudged: async () =>
+      [...judged.keys()].reduce<string | null>(
+        (last, monday) => (last === null || monday > last ? monday : last),
+        null
+      ),
+    keep: async (weeks) => {
+      for (const week of weeks)
+        if (!judged.has(week.weekOf)) judged.set(week.weekOf, week)
     },
   }
 }

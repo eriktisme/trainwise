@@ -228,6 +228,8 @@ const insight = (
   },
   suggests,
   raisedOn: '2026-12-08',
+  win: false,
+  notifies: true,
 })
 
 describe('telling the Athlete of an Insight', () => {

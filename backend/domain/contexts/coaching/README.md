@@ -172,6 +172,11 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
   It runs in a savepoint and only logs `insights not noticed` on a failure, so it never fails the Update.
 - **What.** The [Training Engine](../../engine/README.md#noticing-what-the-athlete-should-know)'s `noticeInsights` decides, each kind by its own rule, from the Training Load of the last `CONDITION_DAYS`, the Readiness judgements of the last 14 mornings, the Missed Workouts of the 28 days before today, the A or B Goal Events raced in the last six weeks and whether one is still ahead, through planning's `racesOf` and `goalEventsOf`, and the Forecasts, Proposals and Threshold Proposals the Update already read.
   No model is asked: the app words each one from its reason code, and the Athlete can ask the Coach about it.
+- **Wins.** Some say something went well, each a Win: a Threshold up, a Forecast reaching its Target or narrowing, a Milestone reached and a Phase completed.
+  For them `noticeInsights` also reads the Threshold Proposals approved in the last 7 days, through `thresholdsApprovedSince` in `planning`, the current Season Plan the Update read, and which of its Workouts of the last 14 days an Activity carried out, through `workoutsDoneBetween` in `training`.
+  A Win is raised, kept, passed and dismissed as any Insight, and holds for a week from what it marks, so it is never raised twice.
+  `toneOf` in `domain/insight.ts` says whether one is a Win and whether the phone notifies of it, which the API sends as `win` and `notifies`: every Insight notifies but a smaller Win, a Forecast narrowing or a Milestone reached, which waits for the Weekly Review.
+  The Coach never prepares a Proposal for a Win, since none calls for a change.
 - **Raised once.** `insightChanges` in `domain/insight.ts` keeps each one raised once: one newly noticed is raised, with an ID from the Athlete, its kind, its subject and the day; one open stays open, under the same ID, while it is noticed; one no longer noticed passes, with the day it did.
   One noticed again within 7 days of passing is the same thing coming back, such as a run of low mornings broken by one ready morning, so it is reopened under its own ID rather than raised again.
   A partial unique index on the open ones, `insights_open`, keeps one open per kind and subject, and two Updates raising one at once insert the same ID, so the second changes nothing.
@@ -191,7 +196,7 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
 When TrainWise notices something that calls for a change, the Coach works the change out itself and leaves a Proposal with its explanation waiting, so the Athlete only reads it and accepts or declines it, as section 5.3 of [`PRODUCT.md`](../../../../PRODUCT.md) lets it: it may explore and prepare, and only the Athlete's accepting changes the plan.
 
 - **When.** An Update's last page raises a new [Insight](#insights) that calls for a change and points at nothing yet: a weekday missed again and again, Fatigue rising or a Forecast drifting, by `preparesFor` in `domain/prepare.ts`.
-  A moved Threshold has its Threshold Proposal, which TrainWise only mirrors, and low mornings their easier day, so the Coach is never asked for those, nor for an Insight reopened, which is the same one.
+  A moved Threshold has its Threshold Proposal, which TrainWise only mirrors, and low mornings their easier day, so the Coach is never asked for those, nor for a Win, nor for an Insight reopened, which is the same one.
   `noticeInsights` then records a `prepare proposal` message, with the Insight's ID, in the Update's transaction, named after the Insight so it is recorded once.
 - **Coach Settings.** With preparing Proposals off, as [`athletes`](../athletes/README.md#coach-settings) keeps it, no message is recorded, and the job checks again before it starts, so turning it off in the meantime prepares nothing; nor does an Insight that passed or that the Athlete dismissed.
 - **Where.** The jobs Worker handles it, on a queue of its own, `coaching`, one message at a time, since a turn may take minutes and must not hold up a sync behind it.

@@ -7,11 +7,13 @@ import { setAvailability, signIn } from '@/domain/contexts/athletes'
 import {
   addGoalEvent,
   approveSeasonPlan,
+  closeWeeks,
   currentSeasonPlanOf,
   draftProposal,
   draftSeasonPlan,
   forecastsOf,
   keyedWorkoutsOf,
+  keptWeeksOf,
   reportPain,
   updateForecasts,
 } from '@/domain/contexts/planning'
@@ -96,6 +98,10 @@ beforeAll(async () => {
     )
   )
   await asFirst((athlete) => updateForecasts(athlete))
+  // A month on, so the plan's first Weeks have closed.
+  await asFirst((athlete) =>
+    closeWeeks(athlete, new Date(Date.now() + 30 * 86_400_000))
+  )
   await asSecond(draftAndApprove)
 })
 
@@ -258,5 +264,37 @@ describe('Forecasts', () => {
     ])
 
     expect(changed).toEqual([])
+  })
+})
+
+describe('Kept Weeks', () => {
+  it('are not found for another Athlete, from a query that forgets to filter or through the planning context', async () => {
+    const seen = await asSecond(async (athlete) => ({
+      rows: (
+        await athlete.tx.execute<{ week_of: string }>(
+          sql`select week_of from planning.kept_weeks`
+        )
+      ).rows,
+      read: await keptWeeksOf(athlete),
+    }))
+    const firsts = await asFirst(keptWeeksOf)
+
+    expect(seen).toEqual({ rows: [], read: [] })
+    expect(firsts.length).toBeGreaterThan(0)
+  })
+
+  it('are never changed or deleted once judged, even by their own Athlete', async () => {
+    const codes = [
+      await codeOf(
+        asFirst(({ tx }) =>
+          tx.execute(sql`update planning.kept_weeks set kept = not kept`)
+        )
+      ),
+      await codeOf(
+        asFirst(({ tx }) => tx.execute(sql`delete from planning.kept_weeks`))
+      ),
+    ]
+
+    expect(codes).toEqual(['42501', '42501'])
   })
 })

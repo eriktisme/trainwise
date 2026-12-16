@@ -26,14 +26,20 @@ const base = {
   ],
 }
 const seasonPhases = [base, phase('build', '2027-01-04', 2)]
+const SEASON = { startsOn: '2026-11-30', endsOn: '2027-01-17' }
 
 const detail = phaseDetail(seasonPhases, 0, {
   today: '2026-12-16',
   done: new Set([RUN_DONE]),
   trained: [
-    { startedAt: new Date(2026, 11, 1, 7), durationSeconds: 3400 },
-    { startedAt: new Date(2026, 11, 15, 7), durationSeconds: 2700 },
+    { startedAt: new Date(2026, 11, 1, 7), durationSeconds: 3400, match: null },
+    {
+      startedAt: new Date(2026, 11, 15, 7),
+      durationSeconds: 2700,
+      match: null,
+    },
   ],
+  season: SEASON,
 })
 
 describe('a phase, week by week', () => {
@@ -59,6 +65,7 @@ describe('a phase, week by week', () => {
         today: '2026-12-16',
         done: new Set(),
         trained: [],
+        season: SEASON,
       })
     ).toBeUndefined()
   })

@@ -33,7 +33,7 @@ import {
 import { PAIN_AREAS, PAIN_SEVERITIES } from '../domain/pain'
 import type { WorkoutChange } from '../domain/proposal'
 
-// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access, pain_reports_access, threshold_proposal_answers_access and forecasts_access migrations, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access, pain_reports_access, threshold_proposal_answers_access, forecasts_access and kept_weeks_access migrations, which drizzle-kit cannot write.
 export const planningSchema = pgSchema('planning')
 
 export const goalEventSport = planningSchema.enum(
@@ -314,6 +314,35 @@ export const forecasts = planningSchema
       check(
         'forecasts_day_in_week',
         sql`date_trunc('week', ${table.day}::timestamp)::date = ${table.weekOf}`
+      ),
+    ]
+  )
+  .enableRLS()
+
+/*
+ * Whether the Athlete kept each Week, judged once when it closed and never
+ * changed, with the Training Load planned and done it rests on, which never
+ * leaves TrainWise.
+ */
+export const keptWeeks = planningSchema
+  .table(
+    'kept_weeks',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      // The Monday the Week starts on.
+      weekOf: date('week_of', { mode: 'string' }).notNull(),
+      kept: boolean('kept').notNull(),
+      plannedLoad: doublePrecision('planned_load').notNull(),
+      doneLoad: doublePrecision('done_load').notNull(),
+      judgedAt: timestamp('judged_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.weekOf] }),
+      check(
+        'kept_weeks_monday',
+        sql`date_trunc('week', ${table.weekOf}::timestamp)::date = ${table.weekOf}`
       ),
     ]
   )

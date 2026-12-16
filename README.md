@@ -44,6 +44,8 @@ It uses the Wellness from Apple Health on mornings Intervals.icu has none, each 
 The phone shows today's Readiness on Home, and each part of it on its own screen.
 On a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
 
+The server also judges each Week once it ends, on Monday morning where the athlete is, a Kept Week when they did at least about 80% of its planned Training Load, with rest days and Interruptions counting as kept; nothing shows it to the athlete yet.
+
 The server can also explore a what-if on a copy of the Season Plan, a Scenario: more or fewer hours of a Sport, a missed week, another Priority for a Goal Event, another strength session or less volume, planned by the Training Engine and compared with the plan as it is, week by week and at each Goal Event, without changing the real plan.
 On the phone, Explore a what-if beside the Season view's status opens the What if screen: the athlete picks a what-if, sets it in a sheet, and reads what it does to each Goal Event, which Weeks it changes and what it gives up, then can make it a Proposal and accept it as any other.
 Exploring needs a connection, since the Training Engine plans it on the server.
@@ -53,6 +55,8 @@ Asked to change the exercises in one strength session, the Coach drafts a Propos
 After each Update, the server also notices what the athlete should know before they ask, each kept as an Insight until it passes: Fatigue rising for longer than planned, a Threshold that has likely moved, a Forecast drifting away from its Target, Missed Workouts on the same weekday, and several low Readiness mornings in a row.
 Where the Coach tab shows, the phone shows each with what waits for the athlete: on the Proposal it suggests, or as a row of its own in the Coach tab with one row on Home, each opening a sheet with its numbers, a way to ask the Coach, and Dismiss, which holds on every phone.
 Each notifies once, or with its Proposal in its words, unless the athlete turns Insights off in Coach Settings.
+The server also notices what went well, each a Win kept for a week: a Threshold raised by a Threshold Proposal the athlete approved, a Forecast reaching a time Target for the first time or its range narrowing, the longest long run or ride of the plan done, and a Phase completed.
+The phone does not show Wins yet, and an Update marks each as a Win and says whether it notifies, which only a Threshold up, a Target reached and a Phase completed will.
 When a new Insight calls for a change and nothing waits for it yet, a weekday missed again and again, Fatigue rising or a Forecast drifting, the Coach looks into it on its own: it explores the alternatives the Training Engine offers and leaves one Proposal with its explanation, which the Insight then points at, so the athlete only reads it and accepts or declines it.
 It does so once per Insight, never past 80% of the month's Spend Cap, and not at all when the athlete turns off preparing Proposals in Coach Settings; its turn shows as a Conversation of its own, saying the Coach looked into it unasked.
 After an A or B Goal Event, the server recaps the race as an Insight, its time against the Forecast range and the Targets, and offers recovery sized to how long the race took as a Proposal the same day; a later Goal Event keeps what the Season Plan already gave it.

@@ -18,6 +18,15 @@ const MISSED_ON_WEEKDAY = 3
 const FORECAST_WEEKS_BACK = 4
 const FORECAST_SLOWER = 1.02
 const GRACE_DAYS = 7
+const WIN_DAYS = 7
+
+// Wins the season cannot restate, since it keeps no Phases, done Workouts or today ranges; the engine's unit tests hold their rules, and insightsOnce still holds each to once.
+const WINS_NOT_JUDGED = [
+  'forecast-reached-target',
+  'forecast-narrowed',
+  'milestone-reached',
+  'phase-completed',
+]
 
 const WEEKDAYS = [
   'sunday',
@@ -134,8 +143,16 @@ const mornings = (
           `${o.proposal.sport}:${o.proposal.measure}`,
         ])
       )
+  const approved = new Map<string, string>()
   const found: Morning[] = []
   for (const o of observations) {
+    if (
+      o.kind === 'threshold' &&
+      o.answer === 'approved' &&
+      o.outcome === 'accepted' &&
+      o.proposal.likely > o.proposal.current
+    )
+      approved.set(o.proposal.id, o.day)
     if (o.kind === 'missed')
       if (o.missed) missed.set(o.workoutId, o.date)
       else missed.delete(o.workoutId)
@@ -150,7 +167,9 @@ const mornings = (
     // The Update follows the morning's Readiness, as the athlete opens the app.
     judged.set(o.day, o.readiness.judgement)
     const expected = new Set<string>()
-    const unknown = new Set<string>()
+    const unknown = new Set<string>(WINS_NOT_JUDGED)
+    for (const [id, on] of approved)
+      if (on > addDays(o.day, -WIN_DAYS)) expected.add(`threshold-up ${id}`)
     const fatigue = fatigueOn(o.day, sundays)
     if (fatigue === null) unknown.add('fatigue-rising')
     else if (fatigue) expected.add('fatigue-rising fatigue')

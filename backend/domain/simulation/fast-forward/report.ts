@@ -1,4 +1,8 @@
-import type { GoalEvent, Proposal } from '@/domain/contexts/planning'
+import {
+  type GoalEvent,
+  type Proposal,
+  shareDone,
+} from '@/domain/contexts/planning'
 import type { Forecast, Workout } from '@/domain/engine'
 
 import { addDays, mondayOf, weekdayOf } from './clock'
@@ -195,6 +199,13 @@ const lineOf = (observation: Observation, names: Names): string[] => {
         `  ${dayText(observation.day)}  Insight ${insight.kind} ${observation.change}${reasonsText([insight.reason], names)}${insight.suggests === null ? '' : `, suggests a ${insight.suggests.kind}`}`,
       ]
     }
+    case 'kept week': {
+      const { week } = observation
+      const share = shareDone(week)
+      return [
+        `  ${dayText(observation.day)}  Week of ${week.weekOf} ${week.kept ? 'kept' : 'not kept'}: done ${Math.round(week.doneLoad)} of ${Math.round(week.plannedLoad)} planned${share === null ? '' : `, ${Math.round(share * 100)}%`}`,
+      ]
+    }
     // A Week's own line and its Forecasts head and close it.
     default:
       return []
@@ -290,6 +301,7 @@ export const renderSeason = (run: Simulation): string => {
     `  Season Plans approved: ${count('season plan', (o) => o.kind === 'season plan' && o.answer === 'approved')}`,
     `  Proposals drafted: ${count('proposal', (o) => o.kind === 'proposal' && o.status === 'drafted')}, approved: ${count('answer', (o) => o.kind === 'answer' && o.answer === 'approved' && o.outcome === 'accepted')}, declined: ${count('answer', (o) => o.kind === 'answer' && o.answer === 'declined')}`,
     `  Workouts marked missed: ${count('missed', (o) => o.kind === 'missed' && o.missed)}`,
+    `  Kept Weeks: ${count('kept week', (o) => o.kind === 'kept week' && o.week.kept)} of ${count('kept week', () => true)} closed`,
     `  Insights raised: ${count('insight', (o) => o.kind === 'insight' && o.change === 'raised')}`
   )
   return `${lines.join('\n')}\n`

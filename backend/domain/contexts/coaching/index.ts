@@ -7,12 +7,16 @@ import {
   goalEventsOf,
   type GoalEventForecast,
   racesOf,
+  keyedWorkoutsOf,
   type ThresholdProposal,
+  thresholdsApprovedSince,
   todayOf,
+  workoutIdOf,
 } from '@/domain/contexts/planning'
 import {
   missedWorkoutsOf,
   trainingLoadsBetween,
+  workoutsDoneBetween,
 } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import { judgementsBetween } from '@/domain/contexts/wellness'
@@ -20,9 +24,12 @@ import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   CONDITION_DAYS,
+  DONE_DAYS,
   MISSED_DAYS,
   RACES_DAYS,
   READINESS_DAYS,
+  type SeasonPlan,
+  WIN_DAYS,
 } from '@/domain/engine'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
@@ -58,7 +65,7 @@ export type { AsAthlete } from './adapters/postgres'
 export { ToolFailed } from './app/ask-coach'
 export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
-export type { Insight, Suggestion } from './domain/insight'
+export { type Insight, type Suggestion, toneOf } from './domain/insight'
 export { insightsOf } from './queries/insights'
 export {
   coachTurnsSettledAfter,
@@ -194,6 +201,24 @@ const addDays = (day: string, days: number): string =>
     .toISOString()
     .slice(0, 10)
 
+// The day and Sport of each of the plan's Workouts of the last DONE_DAYS that an Activity carried out.
+const workoutsDone = async (
+  athlete: AthleteScope,
+  plan: SeasonPlan | null,
+  today: string
+) => {
+  if (plan === null) return []
+  const from = addDays(today, 1 - DONE_DAYS)
+  const done = await workoutsDoneBetween(athlete, from, today)
+  return keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
+    workout.date >= from &&
+    done.has(workoutIdOf(athlete.athleteId, key)) &&
+    'sport' in workout
+      ? [{ day: workout.date, sport: workout.sport }]
+      : []
+  )
+}
+
 /** What an Update already read, which an Insight may rest on or point at. */
 export interface UpdateRead {
   readonly forecasts: readonly GoalEventForecast[]
@@ -205,6 +230,8 @@ export interface UpdateRead {
     }[]
   }[]
   readonly thresholdProposals: readonly ThresholdProposal[]
+  /** The Season Plan the Athlete accepted last, or null. */
+  readonly plan: SeasonPlan | null
 }
 
 /**
@@ -260,6 +287,17 @@ export const noticeInsights = async (
             goalEventAhead: (await goalEventsOf(inner)).some(
               ({ date }) => date >= today
             ),
+            approved: (
+              await thresholdsApprovedSince(
+                inner,
+                new Date(Date.parse(`${addDays(today, -WIN_DAYS)}T00:00:00Z`))
+              )
+            ).map(({ approvedAt, ...each }) => ({
+              ...each,
+              on: dayIn(approvedAt, zone),
+            })),
+            phases: read.plan?.phases ?? [],
+            done: await workoutsDone(inner, read.plan, today),
           }
         },
         waiting: async () => ({
