@@ -36,8 +36,8 @@ const isDay = (value: unknown): value is string =>
  * handled commit in one transaction, the Athlete's, so a message delivered
  * twice matches once; matching again would change nothing anyway. In the
  * same transaction it judges each Week closed since, kept or not, and asks
- * for the Athlete's Forecasts to be worked out again. It acts for the Athlete only through asRealAthlete, never for a
- * Synthetic one.
+ * for the Athlete's Forecasts to be worked out again. It acts for the
+ * Athlete only through asRealAthlete, never for a Synthetic one.
  */
 export const deliverMatchActivities = async (
   connection: JobsConnection,
