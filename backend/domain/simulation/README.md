@@ -92,7 +92,7 @@ On the first day the athlete asks for a Draft and approves it, as setting up doe
 
 Each day runs on a simulated clock in the athlete's own time zone, from the roster, so today, the night and a begun day are theirs:
 
-1. At 04:00 matching pairs yesterday's Activities with their Workouts and marks the rest missed, and each Missed Workout is answered as the jobs Worker would, then each Goal Event's Forecast is worked out.
+1. At 04:00 matching pairs yesterday's Activities with their Workouts and marks the rest missed, on a Monday the Week before is judged a [Kept Week](../contexts/planning/README.md#kept-weeks) or not, and each Missed Workout is answered as the jobs Worker would, then each Goal Event's Forecast is worked out.
 2. At 07:00 the night arrives, [Wellness](#wellness) worked out from every session before it; Readiness is judged, a Check-in asked is answered `usual` for every question, and an easier day is offered when Readiness says to go easier.
 3. The athlete opens the app, so the Update keeps each [Insight](../contexts/coaching/README.md#insights) as the API does, then the policy answers each waiting Proposal, then a waiting Draft.
    After an approval, matching runs and the open Missed Workouts are answered again, as after a real one.
@@ -124,11 +124,12 @@ Week 10 from 2027-03-08: planned load 352 at its start, 341 as each day began, d
   A race's load counts in what was done but not in what was planned, since a Goal Event's Workout carries no load, so a race Week is done above its plan.
   The season ends on its last Goal Event, so its last Week stops there, marked `cut short on race day`.
 - Each Workout says what was planned, any change a Proposal made to it, and what was done, or `not done`.
+- Each Monday says whether the Week before was kept, with the Training Load done of the load planned as accepted Proposals left it, and the share; the season's last Week ends on its last day, so it is never judged.
 - Each decision carries the engine's reason codes, as `code(param=value)`, with a Goal Event by its name and a Workout's ID left out; a Proposal lists its changes under it, each the Workout's key before and the Workout after.
 - A ready morning with no Check-in is left out, and so is a Missed Workout Proposal already waiting or with nothing to answer.
 - Each Insight raised, reopened or passed says so, with its reason code and what it suggests.
 - Each Week ends with each Goal Event's Forecast that day: the likely time on the day, the range, how sure it is and each Target's outlook.
-- The end of the season repeats each Goal Event's last Forecast before it was raced, with what it rests on and the minutes the race took, and counts the Season Plans approved, the Proposals drafted, approved and declined, the Workouts marked missed and the Insights raised.
+- The end of the season repeats each Goal Event's last Forecast before it was raced, with what it rests on and the minutes the race took, and counts the Season Plans approved, the Proposals drafted, approved and declined, the Workouts marked missed, the Kept Weeks of the Weeks closed and the Insights raised.
 
 A healthy season mostly adapts through easier days and Missed Workouts: nothing drafts the whole plan again unless something it plans from changes, so its later Weeks keep the load they were planned with.
 
@@ -193,6 +194,7 @@ Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_
 It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
 On every start it also keeps their roster time zone, as a phone sends its own, so the Coach and the plan count today where their season was lived rather than in the furthest-east zone TrainWise falls back on.
 On every start it also works out each Goal Event's [Forecast](../contexts/planning/README.md#forecasts), today and on the same weekday of each of the 23 weeks before, since no job does for a Synthetic Athlete, so a screen has a season of history to draw.
+On every start it also closes their [Weeks](../contexts/planning/README.md#kept-weeks) ended since the last, since matching, which closes a real Athlete's, never runs for them; a Synthetic Athlete does no training after the start that seeded them, so each of those Weeks with training planned is not kept.
 
 On every start, a Synthetic Athlete gets each Goal Event of their roster entry that has none of its name on or after the start's day, with its Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command, and then a new approved Season Plan built towards them.
 So a fresh database gets them all, one seeded before they existed gets them too, and a Goal Event that has passed comes back on its own, such as `rising`'s 10 km, so there is always a race within the week; a Goal Event still ahead never moves.

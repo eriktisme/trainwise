@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
 import { checkSeason } from './checks'
-import { mondayOf } from './clock'
+import { addDays, mondayOf } from './clock'
 import { POLICIES } from './policy'
 import { renderSeason } from './report'
 import { fastForward, type Simulation } from './run'
@@ -120,6 +120,31 @@ describe('a fast-forwarded season', () => {
       'time-crunched': [],
       rising: ['recovery-week'],
     })
+  })
+
+  it("judges each of time-crunched's whole Weeks once, the Monday after it, on the load it did, and keeps some", () => {
+    const { observations } = seasonOf('time-crunched').run
+    const judged = observations.flatMap((each) =>
+      each.kind === 'kept week' ? [each] : []
+    )
+    const last = observations.findLast((each) => each.kind === 'week')
+    // The season's last Week ends on its last day, so it never closes within it.
+    const weeks = observations.flatMap((each) =>
+      each.kind === 'week' &&
+      each !== last &&
+      each.endsOn === addDays(each.startsOn, 6)
+        ? [each]
+        : []
+    )
+
+    expect(
+      judged.map(({ day, week }) => [day, week.weekOf, week.doneLoad])
+    ).toEqual(
+      weeks.map(({ startsOn, done }) => [addDays(startsOn, 7), startsOn, done])
+    )
+    expect(new Set(judged.map(({ week }) => week.kept))).toEqual(
+      new Set([true, false])
+    )
   })
 
   it("proposes rising's running Threshold from its 10 km and the threshold runs after it, and no one else's", () => {
