@@ -20,6 +20,7 @@ import {
   type PartView,
   readinessDay,
   shownToday,
+  type TodayPlanned,
   workedOutLine,
 } from './describe'
 import { type HealthLead, wellnessAdvice } from './readiness-card'
@@ -226,6 +227,7 @@ export function ReadinessDetail({
   wellness,
   conditions,
   today: phoneToday,
+  planned,
   health,
 }: {
   readonly readiness: ReadinessRow
@@ -235,10 +237,12 @@ export function ReadinessDetail({
   /** The phone's YYYY-MM-DD. */
   readonly today: string
   /** Apple Health, where the phone has it, for the wellness Readiness lacks. */
+  /** What today holds in the plan, so a day with nothing planned gets no advice on training. */
+  readonly planned: TodayPlanned
   readonly health?: HealthLead
 }) {
   const today = shownToday(readiness.day, phoneToday)
-  const view = describeReadiness(readiness, today)
+  const view = describeReadiness(readiness, today, planned)
   const earlier = readiness.day < today
   const morning = morningOf(readiness.day, today)
   const groups = groupParts(view.parts, view.kind === 'judged')

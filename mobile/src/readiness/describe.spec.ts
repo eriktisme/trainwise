@@ -8,6 +8,7 @@ import {
   groupParts,
   readinessDay,
   type ReadinessView,
+  type TodayPlanned,
   shownToday,
   workedOutLine,
 } from './describe'
@@ -18,7 +19,7 @@ const TODAY = '2026-12-10'
 const SAMPLES = sampleReadiness(TODAY, '2026-12-08')
 
 const view = (name: keyof typeof SAMPLES) =>
-  describeReadiness(SAMPLES[name], TODAY)
+  describeReadiness(SAMPLES[name], TODAY, 'training')
 
 const groups = (shown: ReadinessView) =>
   groupParts(shown.parts, shown.kind === 'judged')
@@ -27,6 +28,28 @@ const names = (parts: readonly { part: string }[]) =>
   parts.map(({ part }) => part)
 
 describe('Readiness in words', () => {
+  it('keeps the reading but gives no advice for training on a day with nothing planned', () => {
+    const means = (name: keyof typeof SAMPLES, planned: TodayPlanned) => {
+      const shown = describeReadiness(SAMPLES[name], TODAY, planned)
+      return shown.kind === 'judged' ? shown.means : undefined
+    }
+    // Every judgement reads the same with nothing to train, so none of them advises.
+    expect(means('go-easier', 'nothing')).toBe(means('ready', 'nothing'))
+    expect(means('go-easier', 'nothing')).not.toBe(
+      means('go-easier', 'training')
+    )
+    // The reading and how recovery looks stay as they are.
+    const { means: _planned, ...reading } = view('go-easier') as Extract<
+      ReadinessView,
+      { kind: 'judged' }
+    >
+    expect(
+      describeReadiness(SAMPLES['go-easier'], TODAY, 'nothing')
+    ).toMatchObject(reading)
+    // With no plan, a ready day has no plan to train as.
+    expect(means('ready', 'no-plan')).not.toBe(means('ready', 'training'))
+  })
+
   it('counts only the side that means less recovered against today', () => {
     const shown = view('go-easier')
     expect(shown.kind === 'judged' && shown.judgement).toBe('go-easier')
@@ -68,7 +91,8 @@ describe('Readiness in words', () => {
             : part
         ),
       },
-      TODAY
+      TODAY,
+      'training'
     )
     const sleep = shown.parts.find(({ part }) => part === 'sleep')
     expect(sleep?.source).toContain('Apple Health')
@@ -93,7 +117,8 @@ describe('Readiness in words', () => {
     const [sleep, ...rest] = novice.parts
     const shown = describeReadiness(
       { ...novice, parts: [{ ...sleep!, usualRange: null }, ...rest] },
-      TODAY
+      TODAY,
+      'training'
     )
     expect(shown.parts[0]).toMatchObject({
       quality: 'earlier',
@@ -110,7 +135,8 @@ describe('Readiness in words', () => {
           { ...SAMPLES.novice.parts[3]!, value: -25, position: 'below' },
         ],
       },
-      TODAY
+      TODAY,
+      'training'
     )
     const { against, measured } = groups(shown)
     expect(against).toEqual([])
@@ -131,7 +157,8 @@ describe('Readiness in words', () => {
           form!,
         ],
       },
-      TODAY
+      TODAY,
+      'training'
     )
     expect(shown.kind === 'too-little' && shown.sends).not.toContain('HRV')
   })
@@ -155,7 +182,8 @@ describe('Readiness in words', () => {
           ...SAMPLES['no-wellness'].parts.slice(1),
         ],
       },
-      TODAY
+      TODAY,
+      'training'
     )
     expect(shown.kind).toBe('too-little')
     expect(groups(shown).notCounted[0]).toMatchObject({
@@ -182,7 +210,8 @@ describe('Readiness in words', () => {
         reasons: [...base.reasons, { code: 'new-sign', params: {} }],
         parts: [...base.parts, { ...base.parts[0]!, part: 'check-in' }],
       },
-      TODAY
+      TODAY,
+      'training'
     )
     expect(shown.parts).toHaveLength(4)
     expect(shown.kind === 'judged' && shown.reasons).toHaveLength(3)

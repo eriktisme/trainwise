@@ -21,6 +21,7 @@ import {
   weeksOf,
 } from '@/plan/week'
 import { workoutTitle } from '@/plan/workout'
+import type { TodayPlanned } from '@/readiness/describe'
 import { whyNothingPlanned } from '@/plan/workout-reasons'
 
 /** What Home's today slot shows, from the Season Plans the phone holds. */
@@ -141,6 +142,20 @@ export const todayOf = (
           ]
     }),
   }
+}
+
+/** Whether today holds Workouts, nothing planned, or no plan covers it, so Readiness advises only on training there is. */
+export const todayPlannedOf = (
+  plan: Plan | undefined,
+  today: string
+): TodayPlanned => {
+  if (plan === undefined) return 'no-plan'
+  const kind = todayOf(plan, [], today, {
+    done: new Set(),
+    missed: new Map(),
+  }).kind
+  if (kind === 'training') return 'training'
+  return kind === 'rest' ? 'nothing' : 'no-plan'
 }
 
 /** How a day of the Week reads at a glance: done, missed, today, planned, or rest. */
