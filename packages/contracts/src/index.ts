@@ -6,7 +6,13 @@ export {
   RateEffort,
   Sport,
 } from './activities'
-export { Athlete, ErasedAccount, ErasureRefusal } from './athletes'
+export {
+  Athlete,
+  ErasedAccount,
+  ErasureRefusal,
+  SetTrackingChoice,
+  TrackingChoice,
+} from './athletes'
 export {
   DismissInsight,
   Insight,

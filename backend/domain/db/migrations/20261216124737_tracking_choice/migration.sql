@@ -1,0 +1,2 @@
+ALTER TABLE "athletes"."athlete_profiles" ADD COLUMN "tracking_choice" text;--> statement-breakpoint
+ALTER TABLE "athletes"."athlete_profiles" ADD CONSTRAINT "athlete_profiles_tracking_choice" CHECK ("tracking_choice" in ('granted', 'denied', 'undetermined'));

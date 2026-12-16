@@ -36,6 +36,7 @@ import {
   postgresAthletesCoachSettings,
   postgresAthletesInterruptions,
   postgresAthletesTimeZone,
+  postgresAthletesTrackingChoice,
   postgresUsersAthlete,
 } from './adapters/postgres'
 import {
@@ -96,6 +97,7 @@ export {
 } from './queries/coach-settings'
 export { interruptionsOf } from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
+export { trackedUserOf } from './queries/tracking-choice'
 export type {
   MirroredThresholds,
   SportThresholds,
@@ -180,6 +182,7 @@ export const athletesCommands = athletesCommandsWith<AthleteScope>({
   chosenSports: postgresAthletesChosenSports,
   coachSettings: postgresAthletesCoachSettings,
   interruptions: postgresAthletesInterruptions,
+  trackingChoice: postgresAthletesTrackingChoice,
 })
 
 const profileRows = eraserOf(

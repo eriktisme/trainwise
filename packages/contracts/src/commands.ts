@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { RateEffort } from './activities'
+import { SetTrackingChoice } from './athletes'
 import { RecordCheckIn } from './check-ins'
 
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
@@ -73,6 +74,7 @@ export const COMMAND_PAYLOADS = {
   declineThresholdProposal: DeclineThresholdProposal,
   setCoachSettings: SetCoachSettings,
   recordWellness: RecordWellness,
+  setTrackingChoice: SetTrackingChoice,
   dismissInsight: DismissInsight,
   pinConversation: ConversationCommand,
   unpinConversation: ConversationCommand,
