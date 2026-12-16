@@ -27,7 +27,13 @@ import {
   proposalView,
 } from './proposal-view'
 import { PROPOSAL_TABLES, readProposals } from './proposals'
-import { readSeasonPlans, readHeldPlan, SEASON_PLAN_TABLES } from './rows'
+import {
+  ACCEPTED_PROPOSAL_TABLES,
+  readAcceptedProposal,
+  readHeldPlan,
+  readSeasonPlans,
+  SEASON_PLAN_TABLES,
+} from './rows'
 import { spokenDetail } from './workout'
 
 const GOAL_EVENT_TABLES = [goalEvents]
@@ -40,9 +46,16 @@ export const useProposalViews = (): ProposalView[] => {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const held = useLiveQuery(readHeldPlan, HELD_TABLES)
+  const accepted = useLiveQuery(readAcceptedProposal, ACCEPTED_PROPOSAL_TABLES)
   const today = useToday()
   return rows.map((row) =>
-    proposalView(row, current, { goalEvents: events, timeOff, today }, held)
+    proposalView(
+      row,
+      current,
+      { goalEvents: events, timeOff, today },
+      held,
+      accepted
+    )
   )
 }
 

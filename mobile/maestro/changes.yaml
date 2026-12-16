@@ -3,13 +3,7 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-- runFlow:
-    file: subflows/open-link.yaml
-    env:
-      LINK: trainwise://changes
-- extendedWaitUntil:
-    visible: Try a change
-    timeout: 15000
+- runFlow: subflows/open-changes.yaml
 - tapOn: Save a change
 # Sent straight away, so the line saying it waits goes once TrainWise accepts it.
 - extendedWaitUntil:

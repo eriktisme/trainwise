@@ -533,6 +533,8 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   An Activity TrainWise has matched but the phone has not yet received counts on TrainWise only.
   And the phone holds only the current Version, so a day an older Version decided before the current one began is left to the Draft, which happens only when a Draft starts before the plan it was made from.
   It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
+  A Proposal accepted on the phone before it makes a new Version first, so TrainWise refuses a Draft made before it, and the apply leaves such a Draft waiting.
+  While that Proposal's approval is unsent, the card and the review say the draft waits until it reaches TrainWise, since TrainWise still accepts the Draft if it refuses the Proposal; once TrainWise has it, they say the draft can no longer be accepted, from `draftCannotAccept` and `readAcceptedProposal`, until the Update brings the plan with the change and any Draft drafted again on top of it.
   The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
   Under that, What it gives up lists the Draft's trade-offs, such as a Sport brought back for a Goal Event or strength left out without a gym, each put into words by `tradeOffLines` in `src/plan/trade-offs.ts` with the Goal Event or time off it names; one this build has no words for is left out.
 
@@ -548,6 +550,7 @@ The phone also keeps the Proposals waiting for the Athlete, changes to part of t
 Each one shows as a card above today's Workout on Home and above the Season and Week on the Plan tab, from board A-Proposal on the design canvas: why in one sentence, its first two changes as Was and Now, each Week it touches with its planned Training Load and time before and after, and Approve and Decline.
 See every change and why opens `trainwise://proposal/<id>`, which lists every change under the Week it lands in, Before and After, with why each Workout after is planned so, and keeps Approve and Decline below the scrolling content, in reach of the thumb.
 `proposalView` in `src/plan/proposal-view.ts` works it out against the current plan on the phone, so both open offline.
+Each change is a day as it was and as it will be: a Workout moved to another day shows under the day it lands on, with what that day held before, such as the other half of a swap, or nothing; on a day that keeps another Workout untouched, before shows the moved Workout as it was.
 
 - **Why.** `proposalReasonLines` words the Proposal's own reasons, says each sentence once, and leaves out a code it has no words for, as `tradeOffLines` does: the Workout Option the Athlete chose, the Missed Workout it answers and how, the pain they reported, in their own closed choices and never as a diagnosis, or for an easier day, what their Readiness said, which parts were off their usual range, and plainly what becomes of today's hard or long Workout.
   The card leads with the first of them, and for a code this build has no words for, with the first changed Workout's own reason, from `workoutReasonLines`, which words why each Workout was moved, swapped, shortened, eased, rescheduled or trimmed to make room, and says a swap, shortening or easing TrainWise offered for Readiness, from its own `-for-readiness` codes, in Readiness's own words, go easier or easy only, rather than as the Athlete's own choice.
@@ -558,6 +561,7 @@ See every change and why opens `trainwise://proposal/<id>`, which lists every ch
   For any other, the card and the screen say why in `cannotAccept`'s words, and never claim more than TrainWise will do.
   While a Draft accepted on the phone has not reached TrainWise, a Proposal drafted against the plan before it is not refused yet: TrainWise refuses it once it approves the Draft, and still accepts it if it refuses the Draft, so the card says the change waits until the new plan reaches TrainWise rather than that it can no longer be accepted.
   Until then it reads against the plan TrainWise holds, from `readHeldPlan`, so its changes still show; the plan on the phone may no longer have the Workouts it changes.
+  The same holds after another Proposal accepted on the phone, whose Version replaces the plan this one was drafted against: the apply leaves it waiting, and the card says it waits until the other reaches TrainWise, then that it can no longer be accepted, from `readAcceptedProposal`.
   Approving plays the plan-approved haptic; declining asks nothing more.
   The card turns into Approved or Declined in place, and the Update after it, which sends the answer and brings the Version approving made, takes the card away and puts the new Workouts on the Week.
 - **Refused.** A refusal, such as an approval made offline after the plan moved on, plays the warning haptic, puts the Proposal back as waiting, and `ChangesNotice` says why; a Proposal TrainWise drafts again for the plan as it is arrives as a new card under it.
@@ -783,6 +787,7 @@ Both are read only, so they have no confirmed copy, and every screen reads them 
 - **The judgement** as its word, an icon of its own shape, what to do, and a sentence for each reason; one far-off part held for 3 days says so in one sentence.
   A held part also says to ease off and take time off if the Athlete feels unwell, and nothing ever names an illness.
   A ready day with one part off says that one sign alone does not change the day.
+  What to do follows today in the plan, from `todayPlannedOf` in `src/home/today.ts`: on a day with nothing planned, such as a rest day, time off or a Week with no session, it says Nothing planned today and gives no advice on training, while the word, the reasons and the parts stay; with no plan covering today, a ready day says to train as the Athlete likes rather than as planned.
 - **Each part**, sleep, resting heart rate, HRV and Form, with its value, its Usual Range and where it sits, in words with an arrow, and the source it came from.
   Where another source recorded the same morning far from it, such as a night more than an hour apart, it says what that source recorded, rather than settling it silently.
   Only the side that means less recovered counts against today, and only that side takes the caution colour; a long night, a high HRV or fresh Form never does.

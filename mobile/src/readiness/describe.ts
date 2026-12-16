@@ -45,10 +45,28 @@ export const JUDGEMENT_WORDS: Readonly<Record<Judgement, string>> = {
   'easy-only': 'Easy only',
 }
 
-const JUDGEMENT_MEANS: Readonly<Record<Judgement, string>> = {
-  ready: 'Train as planned.',
-  'go-easier': 'Keep today’s hard parts gentler.',
-  'easy-only': 'Keep today easy.',
+/** What today holds in the Season Plan: Workouts, nothing planned, or no plan to go by. */
+export type TodayPlanned = 'training' | 'nothing' | 'no-plan'
+
+// What the judgement means for today's training; with nothing planned there is no training to advise on, so it says so.
+const JUDGEMENT_MEANS: Readonly<
+  Record<TodayPlanned, Readonly<Record<Judgement, string>>>
+> = {
+  training: {
+    ready: 'Train as planned.',
+    'go-easier': 'Keep today’s hard parts gentler.',
+    'easy-only': 'Keep today easy.',
+  },
+  nothing: {
+    ready: 'Nothing planned today.',
+    'go-easier': 'Nothing planned today.',
+    'easy-only': 'Nothing planned today.',
+  },
+  'no-plan': {
+    ready: 'Train as you like.',
+    'go-easier': 'Keep today’s hard parts gentler.',
+    'easy-only': 'Keep today easy.',
+  },
 }
 
 const NAMES: Readonly<Record<PartName, string>> = {
@@ -494,7 +512,8 @@ export const describeReadiness = (
     readonly reasons: readonly Reason[]
     readonly parts: readonly ReadinessPart[]
   },
-  today: string
+  today: string,
+  planned: TodayPlanned
 ): ReadinessView => {
   const { judgement, day } = readiness
   const judged = judgement !== null && JUDGEMENTS.includes(judgement)
@@ -532,7 +551,7 @@ export const describeReadiness = (
       kind: 'judged',
       judgement: known,
       word: JUDGEMENT_WORDS[known],
-      means: JUDGEMENT_MEANS[known],
+      means: JUDGEMENT_MEANS[planned][known],
       reasons:
         known !== 'ready'
           ? reasons

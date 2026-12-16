@@ -142,6 +142,7 @@ export type { RecoveryOffered } from './app/race-recovery'
 export type { ForecastWeek, GoalEventForecast } from './queries/forecasts'
 export { type KeptWeek, KEPT_SHARE, shareDone } from './domain/kept-week'
 export { keptWeeksOf } from './queries/kept-weeks'
+export type { ForecastMove, PhaseForecast } from './domain/phase-forecast'
 
 /** The Athlete's today at `at`, now unless given, in the time zone their phone last sent. */
 export const todayOf = async (
@@ -219,9 +220,13 @@ export const closeWeeks = (
     interruptions: () => interruptionsOf(athlete),
   })
 
-/** Each Goal Event's latest stored Forecast and its weekly history, soonest Goal Event first, as the Update and the Coach read them; the Coach gives its turn's moment. */
+/** Each Goal Event's latest stored Forecast, its weekly history and how the current Phase moved it, soonest Goal Event first, as the Update and the Coach read them; the Coach gives its turn's moment. */
 export const forecastsOf = async (athlete: AthleteScope, at?: Date) =>
-  storedForecastsOf(athlete, await todayOf(athlete, at))
+  storedForecastsOf(
+    athlete,
+    await todayOf(athlete, at),
+    (await postgresAthletesSeasonPlans(athlete).current())?.plan.phases ?? []
+  )
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),

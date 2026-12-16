@@ -21,7 +21,8 @@ export default function TryAChange() {
     saveChange(db, { name: 'noop', payload: { outcome } })
 
   return (
-    <Screen title="Try a change" back="Home">
+    // Opened by a link over whichever tab was open, so the link back names Home and goes there.
+    <Screen title="Try a change" back="Home" backTo="/">
       <Text>
         Each button saves a change on this phone at once, and sends it when
         there is signal.

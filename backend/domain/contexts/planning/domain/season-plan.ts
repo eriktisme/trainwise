@@ -46,9 +46,9 @@ const REFUSALS = {
     'Tell TrainWise when you can train before it drafts your plan.',
   'season plan not found': 'That plan could not be found.',
   'season plan moved on':
-    'Your plan has changed since this draft was made, so it was not approved. Look at the newest draft instead.',
+    'Your plan has changed since this draft was made, so it was not accepted. Look at the newest draft instead.',
   'newer draft':
-    'There is a newer draft of your plan, made from your latest changes. Approve that one instead.',
+    'There is a newer draft of your plan, made from your latest changes. Accept that one instead.',
   'proposal not found': 'That change to your plan could not be found.',
   'proposal moved on':
     'Your plan has changed since this change was proposed, so it was not made.',
@@ -65,7 +65,7 @@ const REFUSALS = {
     'This what-if changes too much of your plan for one change. Change your settings instead, and TrainWise drafts a new plan from them.',
   'threshold proposal not found':
     'Newer training has replaced this Threshold, or no longer shows it, so nothing was answered. Look at the newest one instead.',
-  'threshold proposal approved': 'You already approved this Threshold.',
+  'threshold proposal approved': 'You already accepted this Threshold.',
   'threshold proposal declined': 'You already declined this Threshold.',
 } as const
 

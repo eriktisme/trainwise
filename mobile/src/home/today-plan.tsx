@@ -40,7 +40,13 @@ import { Icon } from '@/ui/icon'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
-import { homePlanOf, type TodayWorkout, todayOf, weekGlance } from './today'
+import {
+  homePlanOf,
+  type TodayWorkout,
+  todayOf,
+  todayPlannedOf,
+  weekGlance,
+} from './today'
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 
@@ -83,6 +89,13 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
 }
 
 type HomePlanView = ReturnType<typeof useHomePlan>
+
+/** What today holds in the current Season Plan, for Readiness to advise only on training there is. */
+export const useTodayPlanned = (today: string) =>
+  todayPlannedOf(
+    useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES).current,
+    today
+  )
 
 /** Home's today slot: today's Workout and why, or what stands before there is one. */
 export function TodayPlan({
