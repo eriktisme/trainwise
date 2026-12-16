@@ -139,7 +139,9 @@ Both use the same app identifier, so installing one replaces the other on the ph
 
 ## Settings
 
-The app reads these at build time, from the environment or `mobile/.env`, which git ignores:
+The app reads these at build time, from the environment or `mobile/.env`, which git ignores.
+`mobile/.envrc.example` fills the same values from the `TrainWise` vault in 1Password instead: copy it to `mobile/.envrc`, which git ignores too, run `direnv allow`, and keep the 1Password CLI signed in; a value it sets wins over `mobile/.env`.
+[`backend/first_deploy.md`](../backend/first_deploy.md) keeps each value in that vault.
 
 | Variable                                 | What it is                                                                                                                                              |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,0 +1,20 @@
+# What the app reads at build time, the same values `mobile/.env` can hold, read from 1Password instead.
+# Copy it to `mobile/.envrc`, which git ignores, and run `direnv allow`; a value set here wins over `mobile/.env`.
+# Each key is read from the `TrainWise` vault in 1Password, so the 1Password CLI must be signed in: `op signin`.
+# `backend/first_deploy.md` has the commands that store each one there; `mobile/README.md`, under Settings, says what each is for.
+# direnv loads it in `mobile/`, so run `pnpm ios` and the bundler from there.
+
+# Clerk: the development instance's publishable key; a Release build for real training uses `publishable key`, the production one.
+export EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY="$(op read 'op://TrainWise/Clerk/development publishable key')"
+
+# The API: unset, a development build reaches the local API; a Release build for real training sets it.
+# export EXPO_PUBLIC_API_URL=https://api.trainwise.dev
+
+# Sentry: where the app's crashes are reported.
+export EXPO_PUBLIC_SENTRY_DSN="$(op read 'op://TrainWise/Sentry/app dsn')"
+
+# PostHog: the EU project's key, for product events and feature flags.
+export EXPO_PUBLIC_POSTHOG_KEY="$(op read 'op://TrainWise/PostHog/project key')"
+
+# Apple Health: 1 lets iOS wake the app for new data, only with a paid Apple team.
+# export EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY=1
