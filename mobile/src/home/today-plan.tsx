@@ -6,6 +6,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents, updateState, workoutDeliveries } from '@/db/schema'
 import { formatDay, formatLongDay } from '@/format/format'
+import type { Sport } from '@/ui/sport'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import {
@@ -48,12 +49,14 @@ const UPDATE_TABLES = [updateState]
 const DELIVERY_TABLES = [workoutDeliveries]
 const GOAL_EVENT_TABLES = [goalEvents]
 
-/** An Activity as far as the plan needs it: when, how long, and which Workout it carried out. */
+/** An Activity as far as the plan needs it: when, how long, which Workout it carried out, and what the Athlete said it was. */
 export interface Trained {
   readonly id: string
+  readonly sport: Sport
   readonly startedAt: Date
   readonly durationSeconds: number
   readonly workoutId: string | null
+  readonly match: { readonly status: string } | null
 }
 
 const toPlan = () => router.navigate('/plan')
@@ -64,6 +67,7 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
   const drafting = useLiveQuery(isDrafting, DRAFTING_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const home = homePlanOf(plans, drafting)
   if (home.kind !== 'plan') return { home, day: undefined, glance: undefined }
   const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
@@ -72,7 +76,7 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
   return {
     home,
     day: todayOf(home.current, facts, today, track),
-    glance: weekGlance(home.current, facts, today, track, trained),
+    glance: weekGlance(home.current, facts, today, track, trained, timeOff),
   }
 }
 

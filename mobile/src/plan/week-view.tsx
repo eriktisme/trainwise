@@ -98,6 +98,26 @@ function Waiting({
   )
 }
 
+function Extra({ activity }: { readonly activity: WeekDay['extra'][number] }) {
+  return (
+    <Pressable
+      testID="extra-activity"
+      accessibilityRole="button"
+      accessibilityLabel={`${activity.title}, ${activity.detail}, extra training`}
+      accessibilityHint="Opens the activity"
+      onPress={() => router.push(`/activity/${activity.id}?from=Plan`)}
+      className="min-h-11 flex-row items-center gap-x-2 active:opacity-70"
+    >
+      <View className={`size-2 rounded-full ${SPORT_FILLS[activity.sport]}`} />
+      <View className="flex-1">
+        <Text className="font-medium">{activity.title}</Text>
+        <Text variant="caption">{`${activity.detail} · extra training`}</Text>
+      </View>
+      <Icon name="forward" size={16} colorClassName="accent-muted" />
+    </Pressable>
+  )
+}
+
 const spokenWorkout = (workout: DayWorkout): string =>
   [
     workout.title,
@@ -161,12 +181,12 @@ function Day({
 }) {
   const when = `${day.longWeekday} ${day.date}${day.isToday ? ', today' : ''}`
   const rest = day.workouts.length === 0
-  const restWords =
-    day.waiting.length > 0
-      ? 'Nothing planned'
-      : day.place === 'during'
-        ? 'Rest'
-        : OUTSIDE_WORDS[day.place]
+  const trained = day.waiting.length + day.extra.length > 0
+  const restWords = trained
+    ? 'Nothing planned'
+    : day.place === 'during'
+      ? 'Rest'
+      : OUTSIDE_WORDS[day.place]
   return (
     <Stacking>
       {(stacked) => (
@@ -192,7 +212,7 @@ function Day({
               </NativeText>
               <Text variant="caption">{String(day.date)}</Text>
             </View>
-            {rest && day.waiting.length === 0 ? (
+            {rest && !trained ? (
               <View className="flex-1 flex-row items-center gap-2">
                 <View
                   className={`size-2 rounded-full ${day.place === 'during' ? 'bg-border' : 'border border-border'}`}
@@ -210,7 +230,7 @@ function Day({
               </View>
             ) : null}
           </View>
-          {rest && day.waiting.length === 0 ? null : (
+          {rest && !trained ? null : (
             <View className="flex-1 gap-2">
               {day.workouts.map((workout) => {
                 const id = workout.opens
@@ -250,6 +270,9 @@ function Day({
               {day.waiting.map((activity) => (
                 <Waiting key={activity.id} activity={activity} />
               ))}
+              {day.extra.map((activity) => (
+                <Extra key={activity.id} activity={activity} />
+              ))}
             </View>
           )}
         </View>
@@ -274,10 +297,13 @@ export function WeekView({
   today,
   versionId,
   notes,
+  why,
 }: {
   readonly week: SeasonWeek
   /** Why the Week holds what it does, such as a long workout left out, one sentence each. */
   readonly notes: readonly string[]
+  /** Why the Week holds no Workouts, such as time off; undefined when it holds some, or does not say. */
+  readonly why: string | undefined
   /** The Version the Week comes from, which a Workout it opens names. */
   readonly versionId: string
   readonly isFirst: boolean
@@ -343,7 +369,8 @@ export function WeekView({
       <View testID="week-load" className="gap-1.5">
         <View className="flex-row flex-wrap justify-between gap-x-2">
           <Text className="font-semibold">{weekTotals(week)}</Text>
-          {hasBegun(week, today) ? (
+          {/* Nothing planned and nothing done says it once, on the left. */}
+          {hasBegun(week, today) && (week.workouts.length > 0 || done > 0) ? (
             <Text variant="caption">{`${formatDuration(done)} done`}</Text>
           ) : null}
         </View>
@@ -362,7 +389,7 @@ export function WeekView({
             ))}
           </View>
         )}
-        <Text variant="caption">{describeShares(shares)}</Text>
+        <Text variant="caption">{why ?? describeShares(shares)}</Text>
         {notes.map((note) => (
           <Text key={note} testID="week-note" variant="caption">
             {note}

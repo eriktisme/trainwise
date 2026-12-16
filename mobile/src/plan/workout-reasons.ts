@@ -1,4 +1,5 @@
 import type {
+  InterruptionType,
   PlannedReason,
   PlannedWeek,
   PlannedWorkout,
@@ -14,7 +15,7 @@ import {
   keepTogether,
 } from '@/format/format'
 
-import { dateOf } from './days'
+import { addDays, dateOf } from './days'
 import type { TradeOffFacts } from './trade-offs'
 
 /** What a Workout's reasons name, as the phone holds it: the same as a trade-off's. */
@@ -516,6 +517,49 @@ export const weekReasonLines = (
   reasonsOfWorkout(week, reasons).flatMap(({ code, params }) =>
     isWeekReason(code) ? [WEEK_WORDS[code](params, week)] : []
   )
+
+// Why time off leaves a Week with no Workouts, by the kind of time off.
+const EMPTY_TIME_OFF_WORDS: Readonly<Record<InterruptionType, string>> = {
+  injury: 'Time off while you recover from your injury.',
+  illness: 'Time off while you recover from your illness.',
+  surgery: 'Time off while you recover from your surgery.',
+  holiday: 'Time off for your holiday.',
+  travel: 'Time off while you travel.',
+  busy: 'Time off for your busy days.',
+}
+
+/**
+ * Why a Week holds no Workouts, the same on Home and the Week: time off over
+ * its days the Season Plan covers, or the Week's own reason; undefined for a
+ * Week with Workouts, or one that does not say.
+ */
+export const whyNothingPlanned = (
+  week: Pick<PlannedWeek, 'reasons' | 'startsOn'> & WeekWorkouts,
+  season: { readonly startsOn: string; readonly endsOn: string },
+  reasons: readonly PlannedReason[],
+  timeOff: readonly {
+    readonly type: InterruptionType
+    readonly startsOn: string
+    readonly endsOn: string | null
+  }[]
+): string | undefined => {
+  if (week.workouts.length > 0) return undefined
+  const first =
+    week.startsOn < season.startsOn ? season.startsOn : week.startsOn
+  const sunday = addDays(week.startsOn, 6)
+  const last = sunday > season.endsOn ? season.endsOn : sunday
+  const away = timeOff.find(
+    ({ startsOn, endsOn }) =>
+      startsOn <= last && (endsOn === null || endsOn >= first)
+  )
+  if (away !== undefined) return EMPTY_TIME_OFF_WORDS[away.type]
+  const fits = reasonsOfWorkout(week, reasons).find(
+    ({ code }) => code === 'no-session-fits'
+  )
+  return fits === undefined
+    ? undefined
+    : WEEK_WORDS['no-session-fits'](fits.params, week)
+}
 
 /** Why a what-if's Week holds what it does, from the reasons the API sends with it; it holds no Workouts, so none are looked at. */
 export const scenarioWeekLines = (

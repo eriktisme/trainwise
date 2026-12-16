@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
 import type { ActivityFacts } from '@/activities/detail'
-import { weeklyHours } from '@/analytics/hours'
+import { type TimedActivity, weeklyHours } from '@/analytics/hours'
 import { WeekBar } from '@/charts/week-bar'
 import { conditionOf } from '@/condition/condition'
 import { conditionTiles, describeForm } from '@/condition/describe'
@@ -98,9 +98,10 @@ export function ThisWeek({
 }: {
   readonly all: readonly HomeActivity[]
   readonly today: Date
-  readonly glance?: WeekGlance
+  readonly glance?: WeekGlance<TimedActivity>
 }) {
-  const [week] = weeklyHours(all, 1, today)
+  // With a plan, the bar holds what the caption counts, so the two never disagree.
+  const [week] = weeklyHours(glance?.trained ?? all, 1, today)
   if (week === undefined) return null
   const caption =
     glance !== undefined
@@ -122,7 +123,13 @@ export function ThisWeek({
         )}
       </View>
       {glance === undefined ? null : <DayMarks days={glance.days} />}
-      {week.total === 0 && glance === undefined ? null : (
+      {glance?.why === undefined ? null : (
+        <Text testID="this-week-why" variant="caption">
+          {glance.why}
+        </Text>
+      )}
+      {/* An empty bar says nothing a caption has not. */}
+      {week.total === 0 && (glance?.plannedSeconds ?? 0) === 0 ? null : (
         <WeekBar week={week} of={glance?.plannedSeconds} />
       )}
     </>
@@ -139,7 +146,7 @@ export function ThisWeek({
     <Pressable
       testID="this-week"
       accessibilityRole="button"
-      accessibilityLabel={`This week, ${caption}. ${glance.days.map(({ spoken }) => spoken).join('. ')}`}
+      accessibilityLabel={`This week, ${caption}. ${glance.why === undefined ? '' : `${glance.why} `}${glance.days.map(({ spoken }) => spoken).join('. ')}`}
       accessibilityHint="Opens this week's workouts in Plan"
       onPress={() =>
         router.navigate({

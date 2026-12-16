@@ -16,7 +16,7 @@ import {
 const NOTHING = {
   done: new Set<string>(),
   missed: new Map(),
-  waiting: [],
+  activities: [],
 }
 
 // One Week as the Week view gets it, alone in its Phase.
@@ -160,7 +160,7 @@ describe("a Week's days", () => {
     expect(days[5]?.workouts[0]?.missedNote).toMatch(/\S/)
   })
 
-  it('shows an Activity that matched nothing on the day it was done, waiting for an answer', () => {
+  it('shows an Activity that matched nothing on the day it was done, waiting for an answer, and one said to be extra training', () => {
     const [first] = weeks
     if (first === undefined) throw new Error('A week expected.')
     const lunch = {
@@ -169,11 +169,20 @@ describe("a Week's days", () => {
       name: 'Lunch ride',
       startedAt: new Date(2026, 11, 3, 12, 10),
       durationSeconds: 5520,
+      match: { status: 'unmatched' },
     }
 
     const days = daysOf(first, [], '2026-12-03', SEASON, {
       ...NOTHING,
-      waiting: [lunch],
+      activities: [
+        lunch,
+        {
+          ...lunch,
+          id: 'extra',
+          startedAt: new Date(2026, 11, 4, 9),
+          match: { status: 'extra' },
+        },
+      ],
     })
 
     expect(days.map(({ waiting }) => waiting.map(({ id }) => id))).toEqual([
@@ -182,6 +191,15 @@ describe("a Week's days", () => {
       [],
       [lunch.id],
       [],
+      [],
+      [],
+    ])
+    expect(days.map(({ extra }) => extra.map(({ id }) => id))).toEqual([
+      [],
+      [],
+      [],
+      [],
+      ['extra'],
       [],
       [],
     ])
@@ -219,12 +237,29 @@ describe('the time done in a Week', () => {
 
     const done = doneSeconds(
       [
-        { startedAt: new Date(2026, 10, 29, 20), durationSeconds: 600 },
-        { startedAt: new Date(2026, 10, 30, 7), durationSeconds: 1800 },
-        { startedAt: new Date(2026, 11, 6, 21), durationSeconds: 3600 },
-        { startedAt: new Date(2026, 11, 7, 6), durationSeconds: 900 },
+        {
+          startedAt: new Date(2026, 10, 29, 20),
+          durationSeconds: 600,
+          match: null,
+        },
+        {
+          startedAt: new Date(2026, 10, 30, 7),
+          durationSeconds: 1800,
+          match: null,
+        },
+        {
+          startedAt: new Date(2026, 11, 6, 21),
+          durationSeconds: 3600,
+          match: null,
+        },
+        {
+          startedAt: new Date(2026, 11, 7, 6),
+          durationSeconds: 900,
+          match: null,
+        },
       ],
-      first
+      first,
+      SEASON
     )
 
     expect(done).toBe(5400)
