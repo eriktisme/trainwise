@@ -136,7 +136,7 @@ An Athlete who turns tracking off for TrainWise on their iPhone expects nothing 
 - **The check.** `trackedUserOf` is the one check before the server sends PostHog anything about an Athlete: it answers the Clerk user ID the app's events are tied to, or undefined when nothing may be sent.
   As the phone's gate does, a choice that is not denied allows it; an Athlete whose phone never sent one, such as on an app older than the Command, counts as denied, and a Synthetic Athlete never allows it, through both its query and row-level security.
   A development build's phone sends events whatever the setting, as the owner's own testing; the server knows only the choice, so it follows the choice.
-  Nothing on the server sends an event yet; each one that comes takes its user ID from this check.
+  The one event the server sends, `week_closed`, takes its user ID from this check, as [PostHog](../../../README.md#posthog) describes, and so does each that comes.
 - **Stored** in `athletes.athlete_profiles.tracking_choice`, null until the phone sent one.
   The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it for every real Athlete.
   It goes with the Profile when the account is erased.

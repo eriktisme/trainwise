@@ -330,6 +330,8 @@ Each Goal Event's Forecast, how it will likely go today and on its day, which th
   It reads only the stored weekly history, so it needs no table of its own, and is null outside every Phase, with nothing to compare in the first week a Forecast is kept.
   Which Goal Event a Workout serves the phone already reads from the Goal Event its `purpose` reason names, the Anchor of its Week.
 - **For the Coach.** Its `forecast` tool reads the same, with only how sure it was and the range on the day for each of the last 12 weeks, so it quotes the stored range rather than working one out, as [`coaching`](../coaching/README.md#tools) describes.
+- **Sent to PostHog.** Each Week judged as it closed records a `week closed` message, in the matching's transaction, which the jobs Worker turns into one `week_closed` event carrying only `kept`, as [PostHog](../../../README.md#posthog) describes.
+  The Weeks of the Athlete's history that a first judgement reads are never sent, only the Week that just ended, so retention is not skewed by the past.
 - **Synthetic Athletes.** No job acts for one, so [seeding](../../simulation/README.md#in-the-local-environment) works theirs out on each start, today and on the same weekday of each of the 23 weeks before, from the season as stored then, so a screen has a history to draw.
   A Goal Event one adds from the phone gets its Forecast at the next seeding.
 
