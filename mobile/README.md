@@ -497,7 +497,7 @@ The form's date picker is `@react-native-community/datetimepicker`, a native mod
 
 For each Goal Event still ahead, the Athlete sees how it will likely go today and on its day, always as a range with how sure TrainWise is, never one time as if it were certain, as [`GLOSSARY.md`](../GLOSSARY.md) names a Forecast; the engine works it out as its [README](../backend/domain/engine/README.md#forecasting-a-goal-event) describes.
 The Forecast screen, `src/app/(app)/forecast.tsx`, is option A of the [Forecast canvas](https://claude.ai/artifact/NkTczS4hbCrm8Riokakzrh), which replaced the A-Readiness board, since Readiness means today only.
-It is opened from the Goal Events list, Home's Goal events and its race-day Workout, Analytics' Forecasts and Race week; opened by a link with nothing behind it, its way back is Home.
+It is opened from the Goal Events list, Home's Goal events and its race-day Workout, a Workout's [Goal Event line](#a-workouts-goal-event) when the range slipped, Analytics' Forecasts and Race week; opened by a link with nothing behind it, its way back is Home.
 
 - **The range on the day** is the biggest thing on the screen, with how sure in a word and three bars, then Today and On the day on one time axis, faster to the left, with each Target marked across both, `ForecastRange` in `src/ui`, which VoiceOver reads as every range and Target in words.
 - **The words** come from `src/forecast/describe.ts`: "likely between", "most likely about", never "you will", and each reason from its code, skipping a code or outlook this build has no words for; a confidence word it does not know counts as "Not sure yet".
@@ -714,12 +714,24 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
   `whyThisWorkout` in `src/plan/workout-detail.ts` puts the parts together; a Workout with no reasons, drafted before the engine recorded them or in a Version whose reasons have not arrived, says what its template is for and where it sits in its Phase and Week instead, without the questions.
   A phone upgraded to the build that holds them keeps the Versions it held, so the plan still opens offline, but no longer names them to the API until they have their reasons, so the next Update sends them again and fills them in.
   The Week's Workouts open this screen, so the reasons for any Workout in the Week are a tap away.
+- **Its Goal Event**, the last line of Why this workout, as described under [A Workout's Goal Event](#a-workouts-goal-event).
 - **Whether it is on the watch**, from `watchLine`, which asks `watchStatusOf` in `src/plan/watch.ts`, as the watch screen does, so the two always agree: on the watch, on the way, not sent and why, or in the app for strength.
   A Workout done or past says nothing, one beyond the coming week says it goes in the week before it, and a Draft never goes to the watch.
 - **A strength Workout** lists its exercises instead of steps, from its Version's `exerciseLists`: each one's sets and reps or seconds, the weight or the reps to leave in reserve, and the rest, from `exerciseRows`, which a Proposal's exercise lines use too.
   One drafted before TrainWise listed exercises says the next plan lists them.
 
 `maestro/workout.yaml` walks it: opening a Workout from the Week, reading it and going back.
+
+### A Workout's Goal Event
+
+So each Workout visibly leads somewhere, its reason ends with the Goal Event it is for and what the current Phase has done to that Goal Event's range today, on Home's card and on the Workout's own screen, from option A, One closing line, of the Goal Event line design canvas.
+It reads like "For City Half Marathon. This Build Phase moved your range today faster, to 1 h 41 to 1 h 45.", or that it held, or plainly that it slipped, and a slipped range adds See why, which opens the Goal Event's [Forecast](#forecasts); the whole line is the link, so it is easy to tap.
+An arrow up, a flat line or an arrow down goes before it, in the positive colour, muted or the caution colour, so the change never rests on colour alone; VoiceOver skips the mark and reads the line with each time in words.
+
+`goalEventLine` in `src/forecast/goal-event-line.ts` decides it from each Forecast's `phase`, which the phone keeps with it, as the [planning context](../backend/domain/contexts/planning/README.md#forecasts) works it out.
+The Goal Event is the one the Workout's `purpose` reason names, else the Anchor of the current Phase.
+There is no line with no Goal Event ahead, no range today at both ends of the Phase, a Forecast being worked out again after a change, a Workout outside the current Phase, which the Forecast says nothing of, or a Draft's Workout.
+`maestro/goal-event-line.yaml` opens today's Workout and finds the line on both.
 
 ## Home
 
@@ -740,7 +752,7 @@ Under the title, the date and when the phone last updated, the notices about cha
 
 `todayOf` in `src/home/today.ts` finds today's Workouts in the current Season Plan, by the phone's own calendar day, from the same `daysOf` the Week uses, so Home and the Plan tab never disagree.
 Each Workout is a card with its Sport, time and Zone in words, its name, and Done or Missed with a mark, as on the Week; a run or ride shows its intensity strip, and a strength Workout lists its Exercises.
-Under it is whether it is on the watch, from `watchLine`, why it is planned, from `whyInBrief`: the What it trains part of `whyThisWorkout`, or, for a plan from before the reasons, all of it, so where the Workout sits in its Phase is not lost, and Open workout, which opens the Workout's own screen with a link back to Home.
+Under it is whether it is on the watch, from `watchLine`, why it is planned, from `whyInBrief`: the What it trains part of `whyThisWorkout`, or, for a plan from before the reasons, all of it, so where the Workout sits in its Phase is not lost, its [Goal Event](#a-workouts-goal-event), and Open workout, which opens the Workout's own screen with a link back to Home.
 A double day shows both, each saying which of the two it is.
 On a Goal Event's day the card is the Goal Event, by name and Priority, and opens it.
 Once an Activity has carried the Workout out, See how it went opens it, with planned against done.

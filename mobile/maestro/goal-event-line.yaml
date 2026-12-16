@@ -1,0 +1,57 @@
+# An Athlete reads, under today's Workout's reason on Home, the Goal Event it is for and how the current Phase moved its range today, then the same line on the Workout's own screen; a slipped range opens its Forecast.
+# Run it signed in as an Athlete with a Season Plan, a Goal Event ahead and a Workout today, such as the Synthetic Athlete `rising` named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+# Waits for an Update to have brought the Forecasts, as home.yaml does.
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+      text: '[^·]* · updated at .*'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: home-today
+# VoiceOver's words for the line, every time spelled out.
+- scrollUntilVisible:
+    element:
+      id: goal-event-line
+      text: 'For .*\. .*range today.*'
+- takeScreenshot: goal-event-line-home-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: home-today-open
+- tapOn:
+    id: home-today-open
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: goal-event-line
+      text: 'For .*\. .*range today.*'
+- takeScreenshot: goal-event-line-workout-${THEME || 'default'}
+# Only a slipped range links to its Forecast, which leads back to the Workout.
+- runFlow:
+    when:
+      visible:
+        id: goal-event-line
+        text: '.*See why\.'
+    commands:
+      - tapOn:
+          id: goal-event-line
+      - extendedWaitUntil:
+          visible:
+            id: forecast-range
+          timeout: 15000
+      - scrollUntilVisible:
+          element: Back to Workout
+          direction: UP
+      - tapOn: Back to Workout
+- scrollUntilVisible:
+    element: Back to Home
+    direction: UP
+- tapOn: Back to Home
+- assertVisible:
+    id: home-today
