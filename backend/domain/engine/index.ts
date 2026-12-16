@@ -58,9 +58,13 @@ export {
   type InsightReason,
   isWin,
   MISSED_DAYS,
+  type MoreAvailability,
+  moreAvailabilityFor,
   type Noticed,
   noticeInsights,
+  OVER_PLAN_WEEKS,
   READINESS_DAYS,
+  type WeekJudged,
   WIN_DAYS,
   type WinKind,
 } from './insights'

@@ -37,6 +37,7 @@ export type InsightKind =
   | 'forecast-drifting'
   | 'missed-workouts-pattern'
   | 'low-readiness-mornings'
+  | 'more-availability'
   | WinKind
 
 export type InsightCode =
@@ -45,6 +46,7 @@ export type InsightCode =
   | 'forecast-slower'
   | 'weekday-missed'
   | 'low-mornings-in-a-row'
+  | 'weeks-over-plan'
   | 'threshold-raised'
   | 'forecast-reaches-target'
   | 'forecast-range-narrower'
@@ -117,6 +119,16 @@ export interface InsightInput {
     readonly day: Day
     readonly sport: string
   }[]
+  /** Each offer of more Availability waiting, as its Proposal's `more-availability` reason holds it. */
+  readonly moreAvailability: readonly MoreAvailability[]
+}
+
+/** More Availability that fits two Weeks done well over plan: the hours a Week `from` and `to`, the smaller `share` of plan done, and `weekOf`, the later Week's Monday. */
+export interface MoreAvailability {
+  readonly weekOf: Day
+  readonly from: number
+  readonly to: number
+  readonly share: number
 }
 
 // The plan lightens every 4th Week, so Fatigue rising at the end of 4 Weeks in a row rose through a Week planned lighter.
@@ -145,7 +157,10 @@ export const DONE_DAYS = 2 * WIN_DAYS
 // 1% either side, the smallest step the today range moves by, so a range kept as it was is not news.
 export const FORECAST_NARROWER = 0.02
 
-const fatigueRising = ({ today, loads }: InsightInput): Noticed[] => {
+const fatigueRising = ({
+  today,
+  loads,
+}: Pick<InsightInput, 'today' | 'loads'>): Noticed[] => {
   if (loads.length === 0) return []
   // The last Week the Athlete finished, so a Week under way never counts.
   const lastSunday = mondayOf(dayNumber(today)) - 1
@@ -175,6 +190,90 @@ const fatigueRising = ({ today, loads }: InsightInput): Noticed[] => {
     },
   ]
 }
+
+// Two Weeks in a row, so one big Week, such as a holiday's, is not news.
+export const OVER_PLAN_WEEKS = 2
+// A fifth over plan, well past a Week's usual noise, as about 80% is the floor a Kept Week keeps.
+export const OVER_PLAN_SHARE = 1.2
+// As much as Availability allows.
+const MOST_HOURS = 40
+
+/** One judged Week as the offer of more Availability reads it. */
+export interface WeekJudged {
+  /** Its Monday. */
+  readonly weekOf: Day
+  readonly plannedLoad: number
+  readonly doneLoad: number
+  /** The minutes its plan held. */
+  readonly plannedMinutes: number
+}
+
+/**
+ * The Availability that fits what the Athlete did, when the last
+ * OVER_PLAN_WEEKS Weeks judged, given oldest first, follow one another and
+ * were each done above OVER_PLAN_SHARE of their planned Training Load, while
+ * Fatigue is not rising faster than planned, since then the answer is rest.
+ * The hours are the time the plan held scaled by the share done, the smaller
+ * of the Weeks, down to the half hour; null when that is no more than now.
+ */
+export const moreAvailabilityFor = ({
+  today,
+  loads,
+  weeks,
+  hoursPerWeek,
+}: Pick<InsightInput, 'today' | 'loads'> & {
+  readonly weeks: readonly WeekJudged[]
+  readonly hoursPerWeek: number
+}): MoreAvailability | null => {
+  const last = weeks.slice(-OVER_PLAN_WEEKS)
+  const newest = last.at(-1)
+  if (
+    newest === undefined ||
+    last.length < OVER_PLAN_WEEKS ||
+    last.some(
+      ({ weekOf }, i) =>
+        dayNumber(weekOf) !==
+        dayNumber(newest.weekOf) - 7 * (last.length - 1 - i)
+    ) ||
+    last.some(
+      ({ plannedLoad, doneLoad }) =>
+        plannedLoad <= 0 || doneLoad <= OVER_PLAN_SHARE * plannedLoad
+    ) ||
+    fatigueRising({ today, loads }).length > 0
+  )
+    return null
+  const share = Math.min(...last.map((w) => w.doneLoad / w.plannedLoad))
+  const hours = Math.min(
+    MOST_HOURS,
+    Math.min(
+      ...last.map(
+        (w) =>
+          Math.floor((w.plannedMinutes * w.doneLoad) / w.plannedLoad / 30) / 2
+      )
+    )
+  )
+  return hours > hoursPerWeek
+    ? {
+        weekOf: newest.weekOf,
+        from: hoursPerWeek,
+        to: hours,
+        share: Math.round(share * 100) / 100,
+      }
+    : null
+}
+
+// Only while its Proposal waits and Fatigue is not rising, so declining it, or overdoing it, ends it.
+const moreAvailability = (input: InsightInput): Noticed[] =>
+  fatigueRising(input).length > 0
+    ? []
+    : input.moreAvailability.map(({ weekOf, from, to, share }) => ({
+        kind: 'more-availability',
+        subject: weekOf,
+        reason: {
+          code: 'weeks-over-plan',
+          params: { weeks: OVER_PLAN_WEEKS, weekOf, share, from, to },
+        },
+      }))
 
 const thresholdMoved = ({ thresholds }: InsightInput): Noticed[] =>
   thresholds.map((likely) => ({
@@ -487,6 +586,7 @@ export const noticeInsights = (input: InsightInput): Noticed[] => [
   ...forecastDrifting(input),
   ...missedPattern(input),
   ...lowMornings(input),
+  ...moreAvailability(input),
   ...thresholdUp(input),
   ...forecastReachedTarget(input),
   ...forecastNarrowed(input),

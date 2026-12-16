@@ -93,6 +93,8 @@ export type ProposalReasonCode =
   | 'scenario'
   // The Exercises of one strength Workout, changed at the Athlete's request
   | 'exercises-changed'
+  // More Availability after Weeks done well over plan
+  | 'more-availability'
 
 /** The reasons a Workout itself carries, each worded in `reasons.ts`. */
 export type WorkoutReasonCode =

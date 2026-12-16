@@ -485,6 +485,10 @@ export const PROPOSAL_REASONS = {
     params: ['added', 'removed'],
     says: 'The Exercises of one strength Workout changed at the Athlete’s request: `added` are the keys of those it gains and `removed` of those it loses, each comma-separated and empty when none; the engine prescribed each new one, and the Workout keeps its day, minutes and Training Load',
   },
+  'more-availability': {
+    params: ['from', 'to', 'weekOf', 'share'],
+    says: 'In each of the two Weeks up to the one starting `weekOf`, the Athlete did at least `share` of the planned Training Load, so they likely have more time than their Availability gives: accepting raises it from `from` to `to` hours a Week and plans the coming Weeks for it',
+  },
 } as const satisfies Record<ProposalReasonCode, ReasonMeaning>
 
 /** What each reason of Readiness means, on its own or on a Proposal it led to. */
