@@ -292,7 +292,7 @@ const changeCount = (n: number) => (n === 1 ? '1 change' : `${n} changes`)
 const MOVED_ON =
   'Your plan changed since this was proposed, so it can no longer be accepted.'
 // Only TrainWise can tell: it refuses this one once it approves the new plan, and accepts it if it refuses that.
-const WAITS_FOR_PLAN =
+export const WAITS_FOR_PLAN =
   'You accepted a new plan that has not reached TrainWise yet, so this change waits until it has.'
 
 const cannotAccept = (
