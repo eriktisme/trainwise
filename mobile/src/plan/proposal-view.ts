@@ -81,8 +81,8 @@ export interface ProposalView {
   readonly drafted: string
   /** "Proposed Wednesday 9 December". */
   readonly draftedLong: string
-  /** False once the plan on the phone is not the one it was drafted against, so TrainWise would refuse it. */
-  readonly approvable: boolean
+  /** Why Accept is not offered, in words, or undefined while TrainWise would accept it. */
+  readonly cannotAccept: string | undefined
   /** Why it is proposed, in its own reasons' words; empty until its drafter has words. */
   readonly why: readonly string[]
   /** The one sentence a card leads with: its first reason, or else the first changed Workout's. */
@@ -289,19 +289,31 @@ const keysOf = (exercises: readonly PlannedExercise[]) =>
 
 const changeCount = (n: number) => (n === 1 ? '1 change' : `${n} changes`)
 
+const MOVED_ON =
+  'Your plan changed since this was proposed, so it can no longer be accepted.'
+// Only TrainWise can tell: it refuses this one once it approves the new plan, and accepts it if it refuses that.
+export const WAITS_FOR_PLAN =
+  'You accepted a new plan that has not reached TrainWise yet, so this change waits until it has.'
+
 /**
  * What a Proposal changes, in words: each Workout before and after, why each
  * one after is planned so, and what it does to each Week it touches, against
- * the Season Plan on the phone.
+ * the Season Plan on the phone. `held` is the plan TrainWise holds while one
+ * approved on the phone waits to be sent; a Proposal drafted against it reads
+ * against it, as TrainWise has yet to decide it.
  */
 export const proposalView = (
   proposal: ProposalRow,
   current: PlanRow | undefined,
-  facts: TradeOffFacts
+  facts: TradeOffFacts,
+  held?: PlanRow
 ): ProposalView => {
   const today = dateOf(facts.today)
+  const acceptable = current?.id === proposal.seasonPlanId
+  const waits = !acceptable && held?.id === proposal.seasonPlanId
+  const plan = waits ? held : current
   const weeks =
-    current === undefined ? [] : weeksOf(current.phases, current.exerciseLists)
+    plan === undefined ? [] : weeksOf(plan.phases, plan.exerciseLists)
   const planned = weeks.flatMap((week) => week.workouts)
   const loads = new Map<string, { load: number; minutes: number }>()
   const weekOf = (date: string) =>
@@ -390,7 +402,7 @@ export const proposalView = (
         ? 'Proposed today'
         : `Proposed ${formatDayOfYear(proposal.draftedAt, today)}`,
     draftedLong: `Proposed ${formatLongDay(proposal.draftedAt, today)}`,
-    approvable: current?.id === proposal.seasonPlanId,
+    cannotAccept: acceptable ? undefined : waits ? WAITS_FOR_PLAN : MOVED_ON,
     why,
     gist: why[0] ?? changes.find(({ why: lines }) => lines.length > 0)?.why[0],
     care: proposal.reasons.some(({ code }) => code === 'see-a-professional')

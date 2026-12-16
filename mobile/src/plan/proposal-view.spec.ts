@@ -419,14 +419,16 @@ describe('a Proposal in words', () => {
   })
 
   it('cannot be approved once the plan on the phone is not the one it was drafted against', () => {
-    expect(proposalView(proposal(), current, facts).approvable).toBe(true)
+    expect(proposalView(proposal(), current, facts).cannotAccept).toBe(
+      undefined
+    )
     expect(
       proposalView(
         proposal(),
         { ...current, id: '0193a1b2-0000-7000-8000-000000000009' },
         facts
-      ).approvable
-    ).toBe(false)
+      ).cannotAccept
+    ).toBeDefined()
   })
 })
 

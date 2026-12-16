@@ -135,7 +135,7 @@ export default function ProposalScreen() {
       footer={
         proposal.answer === null ? (
           <>
-            {proposal.approvable ? (
+            {proposal.cannotAccept === undefined ? (
               <Button
                 testID="approve-proposal-screen"
                 label="Accept"
@@ -154,9 +154,7 @@ export default function ProposalScreen() {
     >
       <Text testID="proposal-summary" className="-mt-2">
         {proposal.count}.{' '}
-        {proposal.approvable
-          ? 'Nothing changes until you accept it.'
-          : 'Your plan changed since this was proposed, so it can no longer be accepted.'}
+        {proposal.cannotAccept ?? 'Nothing changes until you accept it.'}
       </Text>
       {proposal.answer === null ? null : (
         <ProposalAnswered answer={proposal.answer} />

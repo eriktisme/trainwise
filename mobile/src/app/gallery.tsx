@@ -82,7 +82,11 @@ import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
-import { proposalReasonLines, type ProposalView } from '@/plan/proposal-view'
+import {
+  proposalReasonLines,
+  type ProposalView,
+  WAITS_FOR_PLAN,
+} from '@/plan/proposal-view'
 import {
   missedLines,
   weekReasonLines,
@@ -712,7 +716,7 @@ const sampleProposal = (
     answer: null,
     drafted: 'Proposed today',
     draftedLong: 'Proposed Wednesday 9 December',
-    approvable: true,
+    cannotAccept: undefined,
     why,
     gist: why[0],
     care: reasons.some(({ code }) => code === 'see-a-professional')
@@ -1468,6 +1472,17 @@ export default function Gallery() {
                 onDecline={nothing}
               />
             ))}
+            {/* While a Draft accepted offline waits to be sent, as no flow can reach. */}
+            <ProposalCard
+              proposal={{
+                ...SAMPLE_PROPOSALS.at(-1)!,
+                id: 'sample-waits-for-plan',
+                cannotAccept: WAITS_FOR_PLAN,
+              }}
+              onOpen={nothing}
+              onApprove={nothing}
+              onDecline={nothing}
+            />
             <ProposalAnswered answer="approved" />
             <ProposalAnswered answer="declined" />
           </Section>
