@@ -492,8 +492,8 @@ describe('reading across athletes', () => {
     ])
   })
 
-  // The hourly run asks for matching where an Athlete's day just ended, so of their Profile it reads only their time zone.
-  it('reads of an Athlete Profile only its time zone', async () => {
+  // The hourly run asks for matching where an Athlete's day just ended, and a job asks before it sends PostHog anything, so of their Profile it reads only their time zone and Tracking Choice.
+  it('reads of an Athlete Profile only its time zone and Tracking Choice', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_jobs', `select 'athletes'::regnamespace`)
     )
@@ -504,7 +504,7 @@ describe('reading across athletes', () => {
       {
         table: 'athletes.athlete_profiles',
         privilege: 'SELECT',
-        columns: 'athlete_id, time_zone',
+        columns: 'athlete_id, time_zone, tracking_choice',
       },
     ])
   })
@@ -537,7 +537,7 @@ const THRESHOLDS = `
 
 // Only mirroring Intervals.icu changes a Threshold, so no request can, whatever its code does.
 describe('the API and Thresholds', () => {
-  it("reads Thresholds and Zones, and can write none of them, only the Athlete's time zone", async () => {
+  it("reads Thresholds and Zones, and can write none of them, only the Athlete's time zone and Tracking Choice", async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
     )
@@ -562,7 +562,7 @@ describe('the API and Thresholds', () => {
       {
         table: 'athletes.athlete_profiles',
         privilege: 'UPDATE',
-        columns: 'time_zone',
+        columns: 'time_zone, tracking_choice',
       },
       {
         table: 'athletes.sport_thresholds',

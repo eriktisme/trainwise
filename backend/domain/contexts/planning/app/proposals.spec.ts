@@ -53,6 +53,7 @@ const inMemory = () => {
     now: () => new Date('2027-01-04T08:00:00Z'),
     today: async () => days.today,
     todayDone: async () => false,
+    setHoursPerWeek: async () => {},
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,

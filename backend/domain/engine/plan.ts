@@ -93,6 +93,8 @@ export type ProposalReasonCode =
   | 'scenario'
   // The Exercises of one strength Workout, changed at the Athlete's request
   | 'exercises-changed'
+  // More Availability after Weeks done well over plan
+  | 'more-availability'
   // Recovery after a race, sized to how long it took
   | 'race-recovery'
 

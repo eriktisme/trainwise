@@ -2,9 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "bc331eb7-7945-4dd7-a594-6532dce6eb56",
+  "id": "b1fed085-58d2-4ca9-b730-dec337576103",
   "prevIds": [
-    "64f1c3e5-6bf6-491a-8824-fc320ef74f26"
+    "80f170b5-cdc2-49ea-9779-dca78c503874"
   ],
   "footprints": [
     {
@@ -24,6 +24,24 @@
         "n|tbl|athletes.coach_settings",
         "n|sch|athletes"
       ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "planning",
+        "kept_weeks",
+        "forecasts"
+      ],
+      "writes": [
+        "s|col|planning.kept_weeks.forecasts",
+        "n|col|planning.kept_weeks.forecasts",
+        "e|col|planning.kept_weeks.forecasts"
+      ],
+      "reads": [
+        "n|tbl|planning.kept_weeks",
+        "n|sch|planning"
+      ]
     }
   ],
   "deltas": [
@@ -38,6 +56,22 @@
         "notNull": true,
         "dimensions": 0,
         "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "forecasts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
         "generated": null,
         "identity": null,
         "entityType": "columns"

@@ -33,6 +33,7 @@ const inMemory = ({
     now: () => new Date(`${RACED}T18:00:00Z`),
     today: async () => RACED,
     todayDone: async () => true,
+    setHoursPerWeek: async () => {},
     preparesProposals: async () => prepares,
     races: async () => [
       {

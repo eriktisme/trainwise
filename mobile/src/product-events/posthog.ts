@@ -73,8 +73,8 @@ const knownAthlete = async (userId: string): Promise<Known | undefined> => {
 
 const BUILD: Build = __DEV__ ? 'development' : 'release'
 
-// Read without ever asking, so the app shows no tracking prompt.
-const readTracking = async (): Promise<Tracking> =>
+/** The iPhone's tracking setting for TrainWise, read without ever asking, so the app shows no tracking prompt. */
+export const readTracking = async (): Promise<Tracking> =>
   (await getTrackingPermissionsAsync()).status
 
 let tracking: Promise<Tracking> = Promise.resolve('denied')

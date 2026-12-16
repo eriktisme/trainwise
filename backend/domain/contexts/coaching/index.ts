@@ -53,6 +53,7 @@ import {
   forecastsForInsights,
   type InsightChange,
   insightIdOf,
+  moreAvailabilityOffered,
 } from './domain/insight'
 import { preparedIdsOf, preparesFor, preparePrompt } from './domain/prepare'
 import { conversations, insights, turns } from './adapters/tables'
@@ -298,6 +299,7 @@ export const noticeInsights = async (
             })),
             phases: read.plan?.phases ?? [],
             done: await workoutsDone(inner, read.plan, today),
+            moreAvailability: moreAvailabilityOffered(read.proposals),
           }
         },
         waiting: async () => ({

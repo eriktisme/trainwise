@@ -31,19 +31,25 @@ const sameWorkout = (a: Workout, b: Workout): boolean => {
  * The changes that make, in `current`, what planning with the what-if
  * changes from planning without it, `base` and `scenario` both planned from
  * the same inputs and first day, on the days after `from` only, which is
- * today or later, since today's Workout may be on the watch or done. A Workout the engine plans
+ * today or later, since today's Workout may be on the watch or done, and up
+ * to `until` when given. A Workout the engine plans
  * outside `current`'s Weeks has no place to go, so it is left out.
  */
 export const scenarioChanges = (
   current: SeasonPlan,
   base: SeasonPlan,
   scenario: SeasonPlan,
-  from: string
+  from: string,
+  until?: string
 ): WorkoutChange[] => {
   const ahead = (plan: SeasonPlan) =>
     new Map(
       keyedWorkoutsOf(plan)
-        .filter(({ workout }) => workout.date > from)
+        .filter(
+          ({ workout }) =>
+            workout.date > from &&
+            (until === undefined || workout.date <= until)
+        )
         .map(({ key, workout }) => [key, workout])
     )
   const now = ahead(current)

@@ -401,6 +401,13 @@ Every event carries a `build` property, `development` or `release`, so that test
 
 Feature flags load whatever the setting, since asking for them sends only the Clerk user ID they are evaluated for: while events are off, identifying the person changes which flags PostHog answers and sends no event.
 
+TrainWise's server follows the same setting, so turning tracking off stops what the server would send about the Athlete too.
+The app reads the setting at launch and each time it comes to the front, with or without a PostHog key and in a development build too, and saves the `setTrackingChoice` Command, `granted`, `denied` or `undetermined`, whenever it differs from the one it last saved for the signed-in person, which it keeps in the key-value store; it goes out with the outbox like any other change, as [Sending changes](#sending-changes) describes.
+So the server hears of a change once the app is back in front and has signal, and nothing more while the setting stays as it is.
+The Athlete did not make this change, so it never counts among the changes waiting, under Home's title or in `ChangesNotice`; `NOT_COUNTED` in `src/outbox/outbox.ts` leaves it out, though one stuck still shows its card, since it holds back the changes behind it.
+The server counts an Athlete whose app never sent one as denied, and never sends anything about a Synthetic Athlete, as [the `athletes` context](../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
+Android has no such setting, and `expo-tracking-transparency` reports it as granted, as the gate above already reads it.
+
 ### What is sent
 
 Events are tied to the Clerk user ID: the app identifies the Athlete when their phone database opens, and forgets them, with PostHog's `reset`, when it closes, on signing out or deleting the account.
@@ -1104,6 +1111,8 @@ A phone can run an older build for weeks and then jump several versions, so a mi
   Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
   It expects the bundler on port 8081; when another checkout already has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.
   `sign-in.yaml` signs in as one of Clerk's test addresses, so it sends no email, and needs the Clerk instance to sign people in with an email code alone.
+  `delete-account.yaml` signs up a new test address on each run, since the User it erases stays in the development Clerk, so that instance must allow sign-ups.
+  The development Clerk holds at most 100 Users, so delete the old `maestro-erased-` ones in Clerk's dashboard now and then.
   It then connects Intervals.icu against the local API's fake one, if the Athlete has not, so every flow after it starts on Home.
 - **The building blocks** show together in the gallery, which a development build opens at `trainwise://gallery` and a release build never reaches.
   `gallery.yaml` photographs it page by page in the light and the dark theme.

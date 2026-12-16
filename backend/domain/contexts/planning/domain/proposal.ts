@@ -43,6 +43,34 @@ export interface Proposal {
   readonly draftedAt: Date
 }
 
+/** The Availability hours a Week a Proposal raises, `from` the Athlete's and `to` those approving it sets, or null for one that changes Workouts only. */
+export const hoursRaised = (
+  reasons: readonly Reason[]
+): { readonly from: number; readonly to: number } | null => {
+  const raise = reasons.find(({ code }) => code === 'more-availability')
+  return raise === undefined
+    ? null
+    : { from: Number(raise.params.from), to: Number(raise.params.to) }
+}
+
+/**
+ * The inputs a Proposal's changes are checked under: the Athlete's as they
+ * are now, with the hours it raises their Availability to, since approving
+ * it sets them; null once the Athlete's own hours moved from those it raises.
+ */
+export const inputUnder = (
+  input: PlanInput,
+  reasons: readonly Reason[]
+): PlanInput | null => {
+  const raised = hoursRaised(reasons)
+  if (raised === null) return input
+  if (input.availability.hoursPerWeek !== raised.from) return null
+  return {
+    ...input,
+    availability: { ...input.availability, hoursPerWeek: raised.to },
+  }
+}
+
 /** A Proposal is withdrawn when what it answers changed before the Athlete did, such as a Workout no longer missed. */
 export type ProposalAnswer = 'approved' | 'declined' | 'withdrawn'
 
@@ -274,3 +302,12 @@ export const easierDayIdOf = (
     `${athleteId}:${day}:${versionId}:${judgement}:${drafted}`,
     EASIER_DAY_NAMESPACE
   )
+
+// Fixed, so an Athlete's two Weeks always name the same offer of more Availability.
+const MORE_AVAILABILITY_NAMESPACE = '6d2a9c47-1e83-4b5f-a0c6-8f3e7b1d5a92'
+
+/** The ID of the Proposal offering more Availability after the two Weeks up to the one starting on `weekOf`. */
+export const moreAvailabilityIdOf = (
+  athleteId: string,
+  weekOf: string
+): string => uuidv5(`${athleteId}:${weekOf}`, MORE_AVAILABILITY_NAMESPACE)

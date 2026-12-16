@@ -1,10 +1,12 @@
 import type { ChooseWorkoutOption, ProposeScenario } from '@repo/contracts'
 import {
+  availabilityOf,
   coachSettingsOf,
   currentAthlete,
   interruptionsOf,
   type MirroredThresholds,
   proposalsOffAtOf,
+  setAvailability,
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
@@ -54,6 +56,8 @@ import * as forecastCases from './app/forecasts'
 import * as useCases from './app/goal-events'
 import * as keptWeekCases from './app/kept-weeks'
 import * as missedCases from './app/missed-workouts'
+import * as moreAvailabilityCases from './app/more-availability'
+import type { MoreAvailabilityOffered } from './app/more-availability'
 import type { MissedWorkoutsAnswered } from './app/missed-workouts'
 import * as painCases from './app/pain'
 import type { PainEased } from './app/pain'
@@ -107,7 +111,11 @@ import {
   engineWorkoutsOn,
   workoutsPlannedBetween,
 } from './queries/workouts'
-import { easierDayIdOf, type WorkoutChange } from './domain/proposal'
+import {
+  easierDayIdOf,
+  moreAvailabilityIdOf,
+  type WorkoutChange,
+} from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
 import { workoutIdOf } from './domain/workouts'
 import {
@@ -237,6 +245,59 @@ export const closeWeeks = (
     interruptions: () => interruptionsOf(athlete),
   })
 
+/**
+ * Offers more Availability as a Proposal once the two Weeks judged last,
+ * the newer among `closed`, were each done well over plan, as
+ * app/more-availability.ts describes. Matching calls it after closing
+ * Weeks, and `at` fixes today for tests. It runs in a savepoint and only
+ * logs a failure, so it never fails the matching that called it.
+ */
+export const offerMoreAvailability = async (
+  athlete: AthleteScope,
+  closed: readonly KeptWeek[],
+  at?: Date
+): Promise<MoreAvailabilityOffered | null> => {
+  if (closed.length === 0) return null
+  try {
+    return await athlete.tx.transaction((tx) => {
+      const inner = { ...athlete, tx }
+      const ports = proposalPortsFor(inner, at)
+      return moreAvailabilityCases.offerMoreAvailability(
+        {
+          ...ports,
+          preparesProposals: () => preparesProposals(inner),
+          keptWeeks: () => keptWeeksOf(inner),
+          minutesPlanned: async (monday) =>
+            (await daysPlannedBetween(inner, monday, daysBefore(monday, -6)))
+              .flatMap(({ workouts }) => workouts)
+              .reduce(
+                (sum, { workout }) =>
+                  workout.kind === 'goal-event' ? sum : sum + workout.minutes,
+                0
+              ),
+          loadsSince: async (from) =>
+            [
+              ...(await trainingLoadDoneBetween(
+                inner,
+                from,
+                await ports.today()
+              )),
+            ].map(([day, trainingLoad]) => ({ day, trainingLoad })),
+          idOf: (monday) => moreAvailabilityIdOf(athlete.athleteId, monday),
+        },
+        closed
+      )
+    })
+  } catch (error) {
+    log({
+      service: 'jobs',
+      event: 'more availability not offered',
+      reason: errorIdentity(error),
+    })
+    return null
+  }
+}
+
 /** Each Goal Event's latest stored Forecast, its weekly history and how the current Phase moved it, soonest Goal Event first, as the Update and the Coach read them; the Coach gives its turn's moment. */
 export const forecastsOf = async (athlete: AthleteScope, at?: Date) =>
   storedForecastsOf(
@@ -346,6 +407,17 @@ const proposalPortsFor = (athlete: AthleteScope, at?: Date): ProposalPorts => {
     proposals: postgresAthletesProposals(athlete),
     today,
     todayDone: async () => workoutDoneOn(athlete, await today()),
+    setHoursPerWeek: async (hoursPerWeek) => {
+      const availability = await availabilityOf(athlete)
+      if (availability === undefined)
+        throw new Error('No Availability to raise.')
+      const set = await setAvailability(athlete, {
+        ...availability,
+        hoursPerWeek,
+      })
+      if (set.outcome === 'refused')
+        throw new Error(`Availability refused: ${set.reason}.`)
+    },
   }
 }
 

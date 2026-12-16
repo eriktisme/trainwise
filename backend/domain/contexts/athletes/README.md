@@ -13,6 +13,7 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
   The flag is set when the Athlete is made and never changes, since no role may update the table, and a User whose Athlete is real is refused, so a person's own training is never flagged or mixed with made-up data.
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
 - **Time zone.** `keepTimeZone` stores the IANA zone the phone sends with each Update, and `timeZoneOf` reads it, as [Time zone](#time-zone) describes.
+- **Tracking choice.** `setTrackingChoice` keeps the iPhone's tracking setting, and `trackedUserOf` is the check every server-side PostHog event goes through, as [Tracking choice](#tracking-choice) describes.
 - **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities`, `athletes.chosen_sports` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Erasing.** `athletesEraser` deletes every row of these tables for an Athlete whose account is erased, the Athlete last, as [erasing an account](../../erasure/README.md) describes; `athleteOfUser` finds a User's Athlete without making one, for the retry of an erasure whose rows are already gone.
@@ -122,6 +123,22 @@ A Workout the Athlete did not do is marked missed early on their own next mornin
 - **Until a phone sends one** it is null, and matching and sending to Intervals.icu fall back to the guess they made before, a day ended everywhere on Earth.
 - **Stored** in `athletes.athlete_profiles.time_zone`.
   The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it, with the Athlete's ID, for every real Athlete, so the hourly run can ask for matching where a day reached 04:00, as [`training`](../training/README.md#matching-activities-to-workouts) describes.
+  It goes with the Profile when the account is erased.
+
+## Tracking choice
+
+An Athlete who turns tracking off for TrainWise on their iPhone expects nothing about them to reach PostHog, from the app or from the server, so the server keeps the choice the phone reads.
+
+- **Where it comes from.** The app reads the iPhone's tracking setting for TrainWise at launch and each time it comes to the front, and saves `setTrackingChoice` whenever it differs from what it last sent, as [`mobile/README.md`](../../../../mobile/README.md#when-events-are-sent) describes.
+  Its `choice` is `granted`, `denied` or `undetermined`, as iOS reports it; iOS reports a setting a parent or a profile restricts as denied, and Android, which has no such setting, as granted.
+  Every choice is kept, so the Command is never refused for its meaning, and the same choice again writes nothing.
+- **One per Athlete.** Two phones with different settings each send theirs, so the stored choice follows whichever phone sent last.
+- **The check.** `trackedUserOf` is the one check before the server sends PostHog anything about an Athlete: it answers the Clerk user ID the app's events are tied to, or undefined when nothing may be sent.
+  As the phone's gate does, a choice that is not denied allows it; an Athlete whose phone never sent one, such as on an app older than the Command, counts as denied, and a Synthetic Athlete never allows it, through both its query and row-level security.
+  A development build's phone sends events whatever the setting, as the owner's own testing; the server knows only the choice, so it follows the choice.
+  Nothing on the server sends an event yet; each one that comes takes its user ID from this check.
+- **Stored** in `athletes.athlete_profiles.tracking_choice`, null until the phone sent one.
+  The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it for every real Athlete.
   It goes with the Profile when the account is erased.
 
 ## Thresholds and Zones

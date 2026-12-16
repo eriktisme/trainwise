@@ -1,1 +1,0 @@
-ALTER TABLE "planning"."kept_weeks" ADD COLUMN "forecasts" jsonb;

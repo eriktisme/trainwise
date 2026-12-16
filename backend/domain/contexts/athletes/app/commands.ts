@@ -23,6 +23,7 @@ import type {
   AthletesChosenSports,
   AthletesCoachSettings,
   AthletesInterruptions,
+  AthletesTrackingChoice,
 } from './ports'
 
 // Shown to the Athlete, who sees an Interruption as time off; each names the rule, never the Interruption's details.
@@ -61,6 +62,7 @@ export interface AthletesCommandPorts<Scope> {
   readonly chosenSports: (athlete: Scope) => AthletesChosenSports
   readonly coachSettings: (athlete: Scope) => AthletesCoachSettings
   readonly interruptions: (athlete: Scope) => AthletesInterruptions
+  readonly trackingChoice: (athlete: Scope) => AthletesTrackingChoice
 }
 
 export const athletesCommandsWith = <Scope>(
@@ -90,4 +92,9 @@ export const athletesCommandsWith = <Scope>(
       answer(await endInterruption(ports.interruptions(athlete), payload)),
     removeInterruption: async (athlete, payload) =>
       answer(await removeInterruption(ports.interruptions(athlete), payload)),
+    // Every choice iOS reports is kept, so none is refused.
+    setTrackingChoice: async (athlete, { choice }) => {
+      await ports.trackingChoice(athlete).set(choice)
+      return ACCEPTED
+    },
   }) satisfies CommandHandlers<Scope>

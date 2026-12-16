@@ -348,6 +348,11 @@ Where an **Update** brings TrainWise's changes to the phone, a **Command** carri
 On screen it is called a change, a plainer word for the person reading it; code says Command.
 _Avoid_: sync, mutation, write, upload, edit
 
+**Tracking Choice**:
+Whether the **Athlete** lets TrainWise track them, as they set it on their iPhone: allowed, denied, or never asked.
+TrainWise sends nothing about them to its product analytics, from the phone or from TrainWise itself, while it is denied, and TrainWise sends nothing until the phone has said.
+_Avoid_: consent, tracking permission, ATT status
+
 **Synthetic Athlete**:
 A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.
 _Avoid_: test user, fake athlete, persona

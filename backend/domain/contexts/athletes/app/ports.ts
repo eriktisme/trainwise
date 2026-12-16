@@ -1,4 +1,4 @@
-import type { CoachSettings } from '@repo/contracts'
+import type { CoachSettings, TrackingChoice } from '@repo/contracts'
 
 import type { Athlete } from '../domain/athlete'
 import type { Availability } from '../domain/availability'
@@ -49,4 +49,9 @@ export interface AthletesInterruptions {
   ) => Promise<'added' | 'already-added' | 'taken'>
   readonly replace: (interruption: Interruption) => Promise<void>
   readonly remove: (id: string) => Promise<void>
+}
+
+export interface AthletesTrackingChoice {
+  /** Keeps the choice the phone read; the same choice again writes nothing. */
+  readonly set: (choice: TrackingChoice) => Promise<void>
 }
