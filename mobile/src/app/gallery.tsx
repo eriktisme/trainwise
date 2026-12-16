@@ -42,6 +42,13 @@ import { ThisWeek } from '@/home/sections'
 import { weekGlance } from '@/home/today'
 import { painAdvice } from '@/pain/advice'
 import { phase, week, workout } from '@/plan/fixtures'
+import type { WeeklyReviewRow } from '@/weekly-review/rows'
+import { weeklyReviewView } from '@/weekly-review/view'
+import {
+  HomeWeeklyReviewRow,
+  WeeklyReviewContent,
+  type WeeklyReviewShown,
+} from '@/weekly-review/weekly-review'
 import { weeksOf } from '@/plan/week'
 import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
@@ -76,7 +83,7 @@ import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { InsightDetail } from '@/insights/insight-sheet'
 import { HomeInsightsRow } from '@/insights/insights'
-import { WinCard } from '@/insights/win-banner'
+import { WinCard, WinRow } from '@/insights/win-banner'
 import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
@@ -933,6 +940,51 @@ const SAMPLE_WINS = [
   ),
 ]
 
+const SAMPLE_REVIEW: WeeklyReviewRow = {
+  id: 'sample-review',
+  weekOf: '2026-12-07',
+  kept: true,
+  plannedLoad: 455,
+  doneLoad: 412,
+  phase: { kind: 'build', kept: 3, judged: 4 },
+  wins: [],
+  forecasts: [{ goalEventId: 'sample-half', today: 'improved' }],
+  ahead: {
+    weekOf: '2026-12-14',
+    workoutIds: [],
+    hardestDay: '2026-12-15',
+    proposalIds: [],
+  },
+}
+
+// The Weekly Review as each kind of Week reads it, kept with a change waiting, not kept, and kept inside time off.
+const sampleReview = (
+  review: Partial<WeeklyReviewRow>,
+  more: {
+    readonly timeOff?: readonly {
+      readonly startsOn: string
+      readonly endsOn: string
+    }[]
+    readonly proposals?: readonly ProposalView[]
+    readonly changed?: readonly string[]
+    readonly wins?: boolean
+  } = {}
+): WeeklyReviewShown => ({
+  view: weeklyReviewView({
+    review: { ...SAMPLE_REVIEW, ...review },
+    today: '2026-12-14',
+    timeOff: more.timeOff ?? [],
+    goalEventName: (id) =>
+      id === 'sample-half' ? 'City Half Marathon' : undefined,
+    plan: { startsOn: '2026-12-07', phases: [phase('build', '2026-12-07', 4)] },
+    changedDays: new Set(more.changed ?? []),
+  }),
+  wins:
+    more.wins === true ? SAMPLE_WINS.map((win) => ({ win, held: true })) : [],
+  proposals: more.proposals ?? [],
+  current: true,
+})
+
 // The sheet as the Coach can and cannot answer, and once what it suggested no longer waits.
 const INSIGHT_SHEETS: readonly {
   readonly title: string
@@ -1119,6 +1171,43 @@ const SAMPLE_PROPOSALS: readonly ProposalView[] = [
     ]
   ),
 ]
+
+const SAMPLE_REVIEWS = [
+  {
+    title: 'Kept, a change waiting',
+    offline: false,
+    shown: sampleReview(
+      {},
+      {
+        proposals: SAMPLE_PROPOSALS.slice(0, 1),
+        changed: ['2026-12-19'],
+        wins: true,
+      }
+    ),
+  },
+  {
+    title: 'Not kept, nothing waiting',
+    offline: false,
+    shown: sampleReview({
+      kept: false,
+      doneLoad: 264,
+      phase: { kind: 'build', kept: 2, judged: 4 },
+      forecasts: [{ goalEventId: 'sample-half', today: 'held' }],
+    }),
+  },
+  {
+    title: 'Kept inside time off, offline',
+    offline: true,
+    shown: sampleReview(
+      {
+        plannedLoad: 230,
+        doneLoad: 198,
+        forecasts: [{ goalEventId: 'sample-half', today: 'slipped' }],
+      },
+      { timeOff: [{ startsOn: '2026-12-07', endsOn: '2026-12-09' }] }
+    ),
+  },
+] as const
 
 const SAMPLE_MISSED = missedLines(
   [{ code: 'skipped', params: { why: 'no-room' } }],
@@ -1705,6 +1794,24 @@ export default function Gallery() {
                 </View>
               )
             )}
+          </Section>
+
+          <Section title="Weekly Review">
+            <HomeWeeklyReviewRow
+              shown={SAMPLE_REVIEWS[0].shown}
+              onOpen={nothing}
+            />
+            {SAMPLE_WINS.slice(0, 1).map((win) => (
+              <WinRow key={win.id} win={win} onOpen={undefined} />
+            ))}
+            {SAMPLE_REVIEWS.map(({ title, shown, offline }) => (
+              <View key={title} className="gap-2">
+                <Text variant="caption">{title}</Text>
+                <View className="rounded-2xl border border-border p-4">
+                  <WeeklyReviewContent shown={shown} offline={offline} />
+                </View>
+              </View>
+            ))}
           </Section>
 
           <Section title="A pain report the Coach drafted">
