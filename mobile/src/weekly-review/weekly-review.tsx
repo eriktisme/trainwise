@@ -169,7 +169,7 @@ function Load({ view }: { readonly view: WeeklyReviewView }) {
         />
       </View>
       <Text variant="caption">
-        A Week is kept from about 80% of its plan, the line.
+        The mark is at 80%: a Week counts as kept from about there.
       </Text>
     </View>
   )
