@@ -15,6 +15,7 @@ import type {
   Pacing,
   PainArea,
   PainSeverity,
+  PhaseForecast,
   PhoneMeasure,
   PlannedExercise,
   PlannedPhase,
@@ -707,6 +708,8 @@ export const forecasts = sqliteTable('forecasts', {
     .$type<ForecastReason[]>()
     .notNull(),
   history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
+  /** How the current Phase moved it; null outside every Phase, or from an API before it. */
+  phase: text('phase', { mode: 'json' }).$type<PhaseForecast>(),
 })
 
 const conversationColumns = () => ({

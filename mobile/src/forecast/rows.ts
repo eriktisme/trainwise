@@ -29,6 +29,7 @@ export const replaceForecasts = (
         gaps: forecast.gaps,
         improvements: forecast.improvements,
         history: forecast.history,
+        phase: forecast.phase ?? null,
       })
       .run()
 }
