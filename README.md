@@ -37,7 +37,7 @@ The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
 - **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, a daily reminder of the day's Workout, and one on a morning a Check-in is asked.
 - **Coach Settings**, where the athlete chooses which Notifications they get, for Proposals, Activity Questions, Insights, Check-ins and the daily reminder, the reminder's time, quiet hours, and what the Coach may do on its own.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
-- **Product analytics and feature flags** through PostHog EU: the app counts a few things the athlete does, such as accepting a Proposal or asking the Coach, tied to their account and never with a health value, a Coach message or a Workout, and only while the iPhone's tracking setting allows it; deleting the account deletes them too.
+- **Product analytics and feature flags** through PostHog EU: the app counts a few things the athlete does, such as accepting a Proposal or asking the Coach, tied to their account and never with a health value, a Coach message or a Workout, and only while the iPhone's tracking setting allows it, which the server keeps with the athlete so it follows the same choice; deleting the account deletes them too.
   A new feature can wait behind a flag, turned on for one athlete first.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.

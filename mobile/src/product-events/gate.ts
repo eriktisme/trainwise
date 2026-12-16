@@ -1,8 +1,10 @@
+import type { TrackingChoice } from '@repo/contracts'
+
 /** The kind of build, which every event carries, so the owner's own testing can be left out of a count. */
 export type Build = 'development' | 'release'
 
 /** The iPhone's Allow Apps to Request to Track setting for TrainWise, as iOS reports it without asking. */
-export type Tracking = 'granted' | 'denied' | 'undetermined'
+export type Tracking = TrackingChoice
 
 /**
  * Whether product events go to PostHog. A release build sends them unless
