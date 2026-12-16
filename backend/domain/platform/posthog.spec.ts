@@ -58,7 +58,8 @@ describe('sending PostHog an event', () => {
   it('sends it with the project key, its own uuid and time, and GeoIP off', async () => {
     const sent: { url: string; body: unknown }[] = []
     const recording: typeof fetch = async (url, init) => {
-      sent.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+      const request = new Request(url, init)
+      sent.push({ url: request.url, body: await request.json() })
       return new Response(null, { status: 200 })
     }
 
