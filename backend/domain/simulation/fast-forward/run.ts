@@ -18,6 +18,7 @@ import {
   evidenceThroughOf,
   type ThresholdAnswer,
   thresholdProposalIdOf,
+  thresholdsInputFrom,
 } from '@/domain/contexts/planning/domain/threshold-proposal'
 import { offerEasierDay } from '@/domain/contexts/planning/app/easier-day'
 import { updateForecasts } from '@/domain/contexts/planning/app/forecasts'
@@ -75,7 +76,6 @@ import {
   type Readiness,
   type Reason,
   type SeasonPlan,
-  THRESHOLD_WINDOW_DAYS,
   type Workout,
 } from '@/domain/engine'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
@@ -318,7 +318,7 @@ export const fastForward = async (
       goalEvents,
       availability: athlete.availability,
       interruptions: [],
-      thresholds: engineThresholdsOf(thresholds).map(
+      thresholds: engineThresholdsOf(thresholds, timeZone).map(
         ({ setOn: _setOn, ...each }) => each
       ),
       recentActivities: activities
@@ -511,7 +511,7 @@ export const fastForward = async (
         const followedFrom = addDays(from, -28)
         const yesterday = addDays(until, -1)
         return {
-          thresholds: engineThresholdsOf(thresholds),
+          thresholds: engineThresholdsOf(thresholds, timeZone),
           weightKilograms: thresholds.weightKilograms,
           activities: activities.map((activity) => ({
             on: activity.day,
@@ -648,30 +648,9 @@ export const fastForward = async (
         })
       },
     },
-    // As the Postgres adapter reads them: the measured runs and rides of the window up to today.
-    inputFor: async (day) => {
-      const from = addDays(day, -THRESHOLD_WINDOW_DAYS)
-      return {
-        today: day,
-        thresholds: engineThresholdsOf(thresholds),
-        activities: activities.flatMap(({ id, sport, startedAt, ...rest }) => {
-          const on = startedAt.toISOString().slice(0, 10)
-          return (sport === 'running' || sport === 'cycling') &&
-            from <= on &&
-            on <= day
-            ? [
-                {
-                  id,
-                  on,
-                  sport,
-                  best20MinutePower: rest.best20MinutePower ?? null,
-                  paceByHeartRate: rest.paceByHeartRate ?? null,
-                },
-              ]
-            : []
-        }),
-      }
-    },
+    // As the Postgres adapter reads them, on the athlete's own day.
+    inputFor: async (day) =>
+      thresholdsInputFrom(day, thresholds, activities, timeZone),
     currentPlan: async () => (await seasonPlans.current())?.plan ?? null,
     today: async () => today(),
     idOf: (likely) => thresholdProposalIdOf(athleteId, likely),

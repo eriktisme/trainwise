@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-import type { MirroredThresholds } from '@/domain/contexts/athletes'
+import { type MirroredThresholds, timeZoneOf } from '@/domain/contexts/athletes'
 import { measuredActivitiesBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import {
@@ -12,8 +12,8 @@ import {
 import type { AthletesThresholdAnswers } from '../app/ports'
 import { daysBefore } from '../domain/season-plan'
 import {
-  engineThresholdsOf,
   evidenceThroughOf,
+  thresholdsInputFrom,
 } from '../domain/threshold-proposal'
 import { thresholdProposalAnswers } from './tables'
 
@@ -59,12 +59,10 @@ export const postgresAthletesThresholdAnswers = ({
   },
 })
 
-const dayOf = (moment: Date) => moment.toISOString().slice(0, 10)
-
 /*
  * Copies the Thresholds and the measured runs and rides of the last six
- * weeks onto the engine's own input. As for planning, an Activity counts on
- * its UTC date.
+ * weeks onto the engine's own input, each Activity on the day it started
+ * where the Athlete is, as for Forecasts.
  */
 export const thresholdsInputOf =
   (athlete: AthleteScope) =>
@@ -75,24 +73,13 @@ export const thresholdsInputOf =
     if (thresholds === undefined) return null
     const activities = await measuredActivitiesBetween(
       athlete,
-      new Date(`${daysBefore(today, THRESHOLD_WINDOW_DAYS)}T00:00:00Z`),
-      new Date(`${daysBefore(today, -1)}T00:00:00Z`)
+      new Date(`${daysBefore(today, THRESHOLD_WINDOW_DAYS + 1)}T00:00:00Z`),
+      new Date(`${daysBefore(today, -2)}T00:00:00Z`)
     )
-    return {
+    return thresholdsInputFrom(
       today,
-      thresholds: engineThresholdsOf(thresholds),
-      activities: activities.flatMap(({ id, sport, startedAt, ...measures }) =>
-        sport === 'running' || sport === 'cycling'
-          ? [
-              {
-                id,
-                on: dayOf(startedAt),
-                sport,
-                best20MinutePower: measures.best20MinutePower,
-                paceByHeartRate: measures.paceByHeartRate,
-              },
-            ]
-          : []
-      ),
-    }
+      thresholds,
+      activities,
+      (await timeZoneOf(athlete)) ?? null
+    )
   }

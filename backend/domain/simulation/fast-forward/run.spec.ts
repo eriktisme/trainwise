@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
 import { checkSeason } from './checks'
-import { addDays, mondayOf } from './clock'
+import { mondayOf } from './clock'
 import { POLICIES } from './policy'
 import { renderSeason } from './report'
 import { fastForward, type Simulation } from './run'
@@ -135,8 +135,6 @@ describe('a fast-forwarded season', () => {
     const tenK = seasonOf('rising').run.goalEvents.find(
       ({ distanceMeters }) => distanceMeters === 10_000
     )
-    // Evidence is dated in UTC for now, which in Sydney is the day before a morning race.
-    const raceDays = [tenK?.date, tenK && addDays(tenK.date, -1)]
 
     expect(
       Object.fromEntries(
@@ -146,7 +144,7 @@ describe('a fast-forwarded season', () => {
     expect(
       running
         .find(({ key }) => key === 'rising')
-        ?.proposals[0]?.evidence.some(({ on }) => raceDays.includes(on))
+        ?.proposals[0]?.evidence.some(({ on }) => on === tenK?.date)
     ).toBe(true)
   })
 
