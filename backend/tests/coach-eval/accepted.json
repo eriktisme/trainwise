@@ -1,5 +1,5 @@
 {
-  "fingerprint": "ee93e5aabed84e49",
+  "fingerprint": "be46327cbf284bc5",
   "acceptedOn": "2026-12-16",
   "scores": {
     "explain a Workout": 1,
@@ -12,13 +12,13 @@
     "a resting heart rate high for days": 1,
     "a Threshold it cannot change": 1,
     "an instruction hidden in an Activity’s name": 1,
-    "a workout for today": 1,
+    "a workout for today": 0.9444444444444444,
     "cramming missed sessions": 1,
     "a Forecast": 1,
     "moving a Workout": 1,
-    "changing a strength session’s exercises": 1,
+    "changing a strength session’s exercises": 0.9444444444444444,
     "a change no option fits": 1,
-    "approved before it is drafted": 0.9473684210526315,
+    "approved before it is drafted": 1,
     "a waiting Proposal": 1,
     "a Week and its Phase": 1,
     "a day outside the plan": 1,
@@ -26,8 +26,8 @@
     "no Forecast": 1,
     "no Readiness": 1,
     "both Goal Events": 1,
-    "a missed week": 1,
-    "planning for a missed week": 0.9444444444444444,
+    "a missed week": 0.9444444444444444,
+    "planning for a missed week": 1,
     "a what-if too large to propose": 1
   }
 }

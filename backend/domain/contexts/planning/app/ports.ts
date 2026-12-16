@@ -90,6 +90,8 @@ export interface ProposalPorts extends SeasonPlanPorts {
   readonly today: () => Promise<string>
   /** Whether an Activity already stood in for one of today's Workouts, after which none of them may move. */
   readonly todayDone: () => Promise<boolean>
+  /** Sets the hours a Week of the Athlete's Availability, as approving a Proposal for more of it does. */
+  readonly setHoursPerWeek: (hours: number) => Promise<void>
 }
 
 /** The Athlete's Pain Reports, which are only ever added. */

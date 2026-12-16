@@ -42,6 +42,7 @@ const inMemory = (missed: string[]) => {
     now: () => new Date('2027-01-14T08:00:00Z'),
     today: async () => at.today,
     todayDone: async () => false,
+    setHoursPerWeek: async () => {},
     seasonPlans: {
       lock: async () => {},
       find: async () => first,

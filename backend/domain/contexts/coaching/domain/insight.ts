@@ -168,7 +168,8 @@ const weekdayOf = (day: string): Weekday | undefined =>
  * The change waiting that answers what was noticed: the Threshold Proposal
  * of a moved Threshold, the Missed Workouts' Proposal answering one on the
  * weekday of a pattern, the easier day offered after low mornings, or the
- * recovery offered after a race. A
+ * recovery offered after a race, or the more Availability offered after
+ * Weeks well over plan. A
  * Fatigue or Forecast Insight has none until the Coach (#233) or a Scenario
  * (#227) prepares one.
  */
@@ -212,10 +213,38 @@ export const suggestionFor = (
           )
         )
       )
+    case 'more-availability':
+      return proposal(
+        waiting.proposals.find(({ reasons }) =>
+          reasons.some(
+            ({ code, params }) =>
+              code === 'more-availability' && params.weekOf === noticed.subject
+          )
+        )
+      )
     default:
       return null
   }
 }
+
+/** The offers of more Availability waiting, as the engine reads them from each Proposal's reason. */
+export const moreAvailabilityOffered = (
+  waiting: Waiting['proposals']
+): InsightInput['moreAvailability'] =>
+  waiting.flatMap(({ reasons }) =>
+    reasons.flatMap(({ code, params }) =>
+      code === 'more-availability'
+        ? [
+            {
+              weekOf: String(params.weekOf),
+              from: Number(params.from),
+              to: Number(params.to),
+              share: Number(params.share),
+            },
+          ]
+        : []
+    )
+  )
 
 /** The engine's view of each Goal Event's Forecast, from the latest one stored and its weekly history. */
 export const forecastsForInsights = (
