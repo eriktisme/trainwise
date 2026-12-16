@@ -1,7 +1,9 @@
 import { router } from 'expo-router'
-import { Pressable, View } from 'react-native'
+import { AccessibilityInfo, Pressable, View } from 'react-native'
 
+import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
+import { saveChange } from '@/outbox/send'
 import { useToday } from '@/format/today'
 import { Icon } from '@/ui/icon'
 import { ListRow } from '@/ui/list-row'
@@ -20,11 +22,25 @@ export const useInsightViews = (): InsightView[] => {
 /** The Insights riding on a waiting Proposal of either kind, by that Proposal's ID. */
 export const useRidingInsights = () => ridingOn(useInsightViews())
 
-/** The Insights that stand alone, with no waiting Proposal to ride on. */
+/** The warnings that stand alone, with no waiting Proposal to ride on; Wins show in their own banner. */
 export const useStandingInsights = () =>
-  useInsightViews().filter(({ opens }) => opens === undefined)
+  useInsightViews().filter(({ opens, win }) => opens === undefined && !win)
+
+/** The Wins on the phone, newest first. */
+export const useWins = () =>
+  useInsightViews()
+    .filter(({ win }) => win)
+    .reverse()
 
 export const openInsight = (id: string) => router.push(`/insight/${id}`)
+
+/** Takes an Insight off every phone of the Athlete's: here at once, and on the others at their next Update. */
+export const dismissInsight = (db: Database, id: string) => {
+  saveChange(db, { name: 'dismissInsight', payload: { id } })
+  AccessibilityInfo.announceForAccessibility(
+    'Dismissed on every phone of yours.'
+  )
+}
 
 /** What TrainWise noticed, at the top of the Proposal that answers it; it opens the Insight's sheet. */
 export function NoticedBand({ insight }: { readonly insight: InsightView }) {

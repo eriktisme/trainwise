@@ -1,7 +1,6 @@
 import { type Href, router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import {
-  AccessibilityInfo,
   Text as NativeText,
   ScrollView,
   useWindowDimensions,
@@ -13,13 +12,12 @@ import { startConversation } from '@/coach/ask'
 import { type CoachStatus, useCoachStatus } from '@/coach/status'
 import { useDatabase } from '@/db/context'
 import { formatLongDay } from '@/format/format'
-import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
-import { useInsightViews } from './insights'
+import { dismissInsight, useInsightViews } from './insights'
 import type { InsightView } from './view'
 
 const close = () => {
@@ -133,10 +131,7 @@ export function InsightSheet({ id }: { readonly id: string }) {
   }
   const dismiss = () => {
     startTransition(() => keep(insight))
-    saveChange(db, { name: 'dismissInsight', payload: { id: insight.id } })
-    AccessibilityInfo.announceForAccessibility(
-      'Dismissed on every phone of yours.'
-    )
+    dismissInsight(db, insight.id)
     close()
   }
   return (
@@ -175,17 +170,32 @@ export function InsightDetail({
   const { opens } = insight
   return (
     <>
-      <View className="flex-row items-start gap-2">
-        <Icon
-          name={insight.icon}
-          size={18}
-          line="caption"
-          colorClassName="accent-muted"
-        />
-        <Text variant="caption" className="flex-1">
-          {insight.noticed}
-        </Text>
-      </View>
+      {insight.win ? (
+        // Good news reaches the sheet's edges, which the sheet itself rounds.
+        <View className="-mx-4 -mt-6 flex-row items-start gap-2 bg-positive-soft px-4 pt-6 pb-3">
+          <Icon
+            name="celebrate"
+            size={20}
+            line="label"
+            colorClassName="accent-positive"
+          />
+          <Text variant="label" tone="positive" className="flex-1">
+            {insight.noticed}
+          </Text>
+        </View>
+      ) : (
+        <View className="flex-row items-start gap-2">
+          <Icon
+            name={insight.icon}
+            size={18}
+            line="caption"
+            colorClassName="accent-muted"
+          />
+          <Text variant="caption" className="flex-1">
+            {insight.noticed}
+          </Text>
+        </View>
+      )}
       <View className="gap-1">
         <Text variant="heading" accessibilityRole="header">
           {insight.title}
