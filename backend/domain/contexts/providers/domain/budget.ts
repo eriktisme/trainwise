@@ -30,6 +30,23 @@ export const BACKGROUND_LIMITS: BackgroundLimits = {
   perSecond: 2,
 }
 
+/** Both lanes' limits with each second's pace `factor` times as fast, and the quarter hour's and the day's as they are. */
+export const pacedBy = (
+  factor: number
+): {
+  readonly limits: RequestLimits
+  readonly background: BackgroundLimits
+} => ({
+  limits: {
+    ...INTERVALS_LIMITS,
+    perSecond: INTERVALS_LIMITS.perSecond * factor,
+  },
+  background: {
+    ...BACKGROUND_LIMITS,
+    perSecond: BACKGROUND_LIMITS.perSecond * factor,
+  },
+})
+
 export const SECOND_MS = 1000
 export const MINUTE_MS = 60 * SECOND_MS
 export const QUARTER_HOUR_MS = 15 * MINUTE_MS

@@ -26,12 +26,16 @@ let athletes: ReturnType<typeof importing>
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
-    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+    // Measuring every Activity paced as Intervals.icu asks would take most of this file's budget.
+    settings: {
+      clerkJwtKey: clerk.jwtKey,
+      clerkIssuer: clerk.issuer,
+      intervalsPaceFactor: '100',
+    },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
-  // Two fill every table; each more is measured at the background lane's pace of two requests a second.
-  await athletes.fake('/_fake/history', { count: 2 })
+  await athletes.fake('/_fake/history', { count: 12 })
 })
 
 const command = <N extends CommandName>(

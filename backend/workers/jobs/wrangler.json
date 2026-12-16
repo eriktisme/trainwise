@@ -86,7 +86,8 @@
     "CLAUDE_URL": "",
     "AI_GATEWAY_TOKEN": "",
     "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2",
-    "RETRY_DELAY_CAP_SECONDS": "2"
+    "RETRY_DELAY_CAP_SECONDS": "2",
+    "INTERVALS_PACE_FACTOR": "1"
   },
   "durable_objects": {
     "bindings": [

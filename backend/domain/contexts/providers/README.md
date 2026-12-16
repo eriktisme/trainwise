@@ -127,6 +127,8 @@ One Athlete's Import takes about a request per 500 Activities, so the daily figu
   A measuring message writes only once all its requests are answered, so it starts only when the share has room for all 12 of them; otherwise it waits in the queue until enough of the share is a day old, then carries on where it stopped.
 
 Both lanes count in the same quarter-hour and day windows, so together they never pass the limits above.
+The jobs Worker's `INTERVALS_PACE_FACTOR`, 1 deployed and locally, multiplies both lanes' pace per second.
+An integration spec against the fake Intervals.icu may raise it with the `intervalsPaceFactor` setting of `startTestEnvironment`, rather than wait out a pace the fake never asks for.
 
 The budget is per environment: Intervals.icu counts requests per OAuth client, so staging and production need separate OAuth clients, or they share one budget without either knowing.
 

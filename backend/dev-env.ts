@@ -186,6 +186,10 @@ export default defineManifest({
               SEASON_PLAN_DRAFT_DELAY_SECONDS:
                 settings.seasonPlanDraftDelaySeconds,
             }),
+        // Against the fake Intervals.icu, a spec may send faster than the real one allows, rather than wait out its pace.
+        ...(settings.intervalsPaceFactor === undefined
+          ? {}
+          : { INTERVALS_PACE_FACTOR: settings.intervalsPaceFactor }),
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
         // Only the address: the Import needs no OAuth client.
         INTERVALS_URL:

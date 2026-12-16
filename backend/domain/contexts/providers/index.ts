@@ -167,6 +167,7 @@ export {
   type BudgetState,
   EMPTY_BUDGET,
   INTERVALS_LIMITS,
+  pacedBy,
   pause as pauseBudget,
   reserve as reserveRequest,
   backgroundRoomAt,

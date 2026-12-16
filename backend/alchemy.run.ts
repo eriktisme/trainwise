@@ -253,6 +253,8 @@ export default Alchemy.Stack(
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
         // The longest a retry waits, which is the queue's own 12 hours; locally 2 seconds, for the tests.
         RETRY_DELAY_CAP_SECONDS: '43200',
+        // How many times its per-second limits the Intervals.icu budget allows; locally a spec against the fake Intervals.icu may raise it.
+        INTERVALS_PACE_FACTOR: '1',
       },
     })
 
