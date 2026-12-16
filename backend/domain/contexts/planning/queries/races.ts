@@ -47,13 +47,13 @@ export const racesOf = async (
   )
   const races: RaceOfGoalEvent[] = []
   for (const goalEvent of goalEvents) {
-    const workout = planned.find(
+    const raceDay = planned.find(
       ({ workout }) =>
         workout.kind === 'goal-event' && workout.goalEventId === goalEvent.id
     )
-    if (workout === undefined) continue
+    if (raceDay === undefined) continue
     const [activityId] = await activitiesDoing(athlete, [
-      workoutIdOf(athlete.athleteId, workout.key),
+      workoutIdOf(athlete.athleteId, raceDay.key),
     ])
     const activity = activities.find(({ id }) => id === activityId)
     if (activity === undefined) continue

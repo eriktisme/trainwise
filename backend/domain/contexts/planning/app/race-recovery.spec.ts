@@ -13,10 +13,10 @@ const novice = SCENARIOS.novice
 const RACED = '2027-04-18'
 
 const inMemory = ({
-  priority = 'A' as Priority,
+  priority,
   prepares = true,
   current = 'first',
-} = {}) => {
+}: { priority?: Priority; prepares?: boolean; current?: string } = {}) => {
   if (novice === undefined) throw new Error('No novice scenario.')
   const proposals: Proposal[] = []
   const answers = new Map<string, ProposalAnswer>()
@@ -39,7 +39,7 @@ const inMemory = ({
         goalEventId: '0193a5d0-0000-7000-8000-000000000003',
         sport: 'running',
         date: RACED,
-        priority,
+        priority: priority ?? 'A',
         durationSeconds: 9_000,
         minimumTarget: { kind: 'finish' },
         stretchTarget: null,
