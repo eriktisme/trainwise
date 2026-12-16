@@ -1,4 +1,3 @@
-import { router } from 'expo-router'
 import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
@@ -22,15 +21,8 @@ export default function TryAChange() {
     saveChange(db, { name: 'noop', payload: { outcome } })
 
   return (
-    <Screen title="Try a change">
-      {/* Opened by a link over whichever tab was open, so going back alone may land elsewhere than Home. */}
-      <View className="-mt-3 self-start">
-        <Button
-          variant="plain"
-          label="Back to Home"
-          onPress={() => router.dismissTo('/')}
-        />
-      </View>
+    // Opened by a link over whichever tab was open, so the link back names Home and goes there.
+    <Screen title="Try a change" back="Home" backTo="/">
       <Text>
         Each button saves a change on this phone at once, and sends it when
         there is signal.
