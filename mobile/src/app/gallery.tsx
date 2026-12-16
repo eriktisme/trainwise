@@ -707,7 +707,7 @@ const sampleProposal = (
     answer: null,
     drafted: 'Proposed today',
     draftedLong: 'Proposed Wednesday 9 December',
-    approvable: true,
+    cannotAccept: undefined,
     why,
     gist: why[0],
     care: reasons.some(({ code }) => code === 'see-a-professional')

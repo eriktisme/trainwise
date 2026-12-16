@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { readWaitingProposals } from './proposals'
+import { proposalView } from './proposal-view'
+import { readProposals, readWaitingProposals } from './proposals'
+import { readSeasonPlans, readUnsentApproval } from './rows'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -19,6 +21,7 @@ const openDatabase = (): PhoneDatabase => {
 
 const CURRENT = '0193a1b2-0000-7000-8000-000000000001'
 const PROPOSAL = '0193a1b2-0000-7000-8000-000000000003'
+const DRAFT = '0193a1b2-0000-7000-8000-000000000002'
 
 const current: SeasonPlanVersion = {
   id: CURRENT,
@@ -40,15 +43,28 @@ const proposal = (seasonPlanId = CURRENT): Proposal => ({
   targets: [],
 })
 
+const draft: SeasonPlanVersion = {
+  id: DRAFT,
+  basedOnId: CURRENT,
+  draftedAt: '2026-12-08T08:00:00Z',
+  approvedAt: null,
+  startsOn: '2026-12-01',
+  phases: [],
+}
+
 let pages = 0
-const update = (db: PhoneDatabase, proposals: Proposal[]) =>
+const update = (
+  db: PhoneDatabase,
+  proposals: Proposal[],
+  waiting: SeasonPlanVersion | null = null
+) =>
   runUpdate({
     db,
     fetchPage: async () => ({
       ok: true,
       data: {
         activities: { changed: [], removed: [] },
-        seasonPlans: { current, draft: null },
+        seasonPlans: { current, draft: waiting },
         proposals,
         cursor: `cursor-${(pages += 1)}`,
         hasMore: false,
@@ -134,5 +150,37 @@ describe('a Proposal on the phone', () => {
     answer(db, 'approveProposal')
 
     expect(waitingIds(db)).toEqual([PROPOSAL])
+  })
+
+  it('waits for a Draft accepted offline to reach TrainWise, rather than saying it can no longer be accepted', async () => {
+    const db = openDatabase()
+    await update(db, [proposal()], draft)
+    const cannotAccept = () =>
+      proposalView(
+        readProposals(db)[0]!,
+        readSeasonPlans(db).current,
+        { goalEvents: [], timeOff: [], today: '2026-12-09' },
+        readUnsentApproval(db)
+      ).cannotAccept
+
+    saveCommand(db, {
+      id: '0193a1b2-0000-7000-8000-300000000001',
+      name: 'approveSeasonPlan',
+      payload: { id: DRAFT },
+      createdAt: new Date(),
+    })
+    const offline = cannotAccept()
+    await sendWaiting({
+      db,
+      post: async (commands) => ({
+        ok: true,
+        data: {
+          answers: commands.map(({ id }) => ({ id, status: 'accepted' })),
+        },
+      }),
+    })
+
+    expect(offline).toBeDefined()
+    expect(offline).not.toEqual(cannotAccept())
   })
 })

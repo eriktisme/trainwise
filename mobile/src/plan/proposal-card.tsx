@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
+import { goalEvents, outbox } from '@/db/schema'
 import { keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { NoticedBand, useRidingInsights } from '@/insights/insights'
@@ -27,10 +27,11 @@ import {
   proposalView,
 } from './proposal-view'
 import { PROPOSAL_TABLES, readProposals } from './proposals'
-import { readSeasonPlans, SEASON_PLAN_TABLES } from './rows'
+import { readSeasonPlans, readUnsentApproval, SEASON_PLAN_TABLES } from './rows'
 import { spokenDetail } from './workout'
 
 const GOAL_EVENT_TABLES = [goalEvents]
+const OUTBOX_TABLES = [outbox]
 
 /** Every Proposal on the phone in words, against the Season Plan it holds. */
 export const useProposalViews = (): ProposalView[] => {
@@ -38,9 +39,10 @@ export const useProposalViews = (): ProposalView[] => {
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const unsent = useLiveQuery(readUnsentApproval, OUTBOX_TABLES)
   const today = useToday()
   return rows.map((row) =>
-    proposalView(row, current, { goalEvents: events, timeOff, today })
+    proposalView(row, current, { goalEvents: events, timeOff, today }, unsent)
   )
 }
 
@@ -243,12 +245,15 @@ export function ProposalCard({
         label="See every change and why"
         onPress={onOpen}
       />
-      {proposal.approvable ? (
+      {proposal.cannotAccept === undefined ? (
         <Button testID="approve-proposal" label="Accept" onPress={onApprove} />
       ) : (
-        <Text variant="caption" tone="foreground">
-          Your plan changed since this was proposed, so it can no longer be
-          accepted.
+        <Text
+          testID="proposal-cannot-accept"
+          variant="caption"
+          tone="foreground"
+        >
+          {proposal.cannotAccept}
         </Text>
       )}
       <Button

@@ -155,22 +155,29 @@ export const readSeasonPlans = (db: PhoneDatabase): SeasonPlansOnPhone => {
   }
 }
 
-/**
- * The Versions whose approval TrainWise has accepted, while the Update that
- * brings when it was approved has yet to arrive.
- */
-export const readSentApprovals = (db: PhoneDatabase): readonly string[] =>
+const approvals = (db: PhoneDatabase, status: 'waiting' | 'accepted') =>
   db
     .select({ payload: schema.outbox.payload })
     .from(schema.outbox)
     .where(
       and(
         eq(schema.outbox.name, 'approveSeasonPlan'),
-        eq(schema.outbox.status, 'accepted')
+        eq(schema.outbox.status, status)
       )
     )
     .all()
     .map(({ payload }) => (payload as { readonly id: string }).id)
+
+/**
+ * The Versions whose approval TrainWise has accepted, while the Update that
+ * brings when it was approved has yet to arrive.
+ */
+export const readSentApprovals = (db: PhoneDatabase): readonly string[] =>
+  approvals(db, 'accepted')
+
+/** The Version approved on the phone whose approval has not reached TrainWise yet, if any. */
+export const readUnsentApproval = (db: PhoneDatabase): string | undefined =>
+  approvals(db, 'waiting').at(-1)
 
 export const DRAFTING_TABLES = [schema.outbox, schema.seasonPlanVersions]
 
