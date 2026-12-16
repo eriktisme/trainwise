@@ -11,6 +11,7 @@ import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
 import { useDatabase } from '@/db/context'
+import { tell } from '@/product-events/posthog'
 import { updateNow } from '@/update/background'
 import { type Database, onClose } from '@/db/database'
 
@@ -140,6 +141,7 @@ const connect = async (
     }
   )
   if (!connected.ok || connected.data.status !== 'connected') return 'failed'
+  tell('connected_intervals')
   settle(sessionId, {
     status: 'connected',
     connectedAt: connected.data.connectedAt,

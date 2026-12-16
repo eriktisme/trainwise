@@ -10,6 +10,7 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { NoticedBand, useRidingInsights } from '@/insights/insights'
 import type { InsightView } from '@/insights/view'
 import { saveChange } from '@/outbox/send'
+import { tell } from '@/product-events/posthog'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -71,6 +72,7 @@ export const useProposalAnswers = () => {
   return {
     approve: (id: string) => {
       saveChange(db, { name: 'approveProposal', payload: { id } })
+      tell('proposal_accepted', { kind: 'plan' })
       planApproved()
       AccessibilityInfo.announceForAccessibility(`Accepted. ${APPROVED}`)
       // Returned, so the button waits for the Update that sends it and brings the plan back.
@@ -78,6 +80,7 @@ export const useProposalAnswers = () => {
     },
     decline: (id: string) => {
       saveChange(db, { name: 'declineProposal', payload: { id } })
+      tell('proposal_declined', { kind: 'plan' })
       AccessibilityInfo.announceForAccessibility(`Declined. ${DECLINED}`)
       return updateNow(db)
     },

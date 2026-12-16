@@ -28,6 +28,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/tabs`, the app's tabs and the route each opens, described under [Tabs](#tabs).
 - `src/coach`, the Coach tab and its Conversations, described under [The Coach](#the-coach).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
+- `src/product-events` and `src/flags`, what the app tells PostHog and the feature flags it reads from there, described under [Product events and feature flags](#product-events-and-feature-flags).
 - `src/global.css`, which loads Tailwind, Uniwind and the Quiet design system.
   Quiet's tokens, every colour the app draws in light and dark and the type, spacing and corner scales, live in `packages/brand/src/quiet.css`, which the brand book shows.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
@@ -145,6 +146,7 @@ The app reads these at build time, from the environment or `mobile/.env`, which 
 | `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`      | The Clerk instance people sign in to; required, the app will not start without it   |
 | `EXPO_PUBLIC_API_URL`                    | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API |
 | `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                             |
+| `EXPO_PUBLIC_POSTHOG_KEY`                | The PostHog EU project's key; without it, PostHog stays off and every flag is off   |
 | `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team    |
 | `SENTRY_ORG`                             | The Sentry organization an EAS build uploads source maps to                         |
 | `SENTRY_PROJECT`                         | The Sentry project an EAS build uploads source maps to                              |
@@ -332,7 +334,7 @@ Delete my account opens `delete-account`, which lists what goes, in the Athlete'
 It is open whether or not Intervals.icu is connected, and swiping back is off while it works.
 
 Erasing happens on the server, so it is the one thing in the app that waits on the network: with no connection it says so and sends nothing.
-Before it sends, the app stops syncing, so no change or Update reaches the server while the account goes, and notes on the phone, outside the person's own file, whose erasure began.
+Before it sends, the app stops syncing and stops sending product events, so no change, Update or event reaches the server while the account goes, and notes on the phone, outside the person's own file, whose erasure began.
 While it runs, the screen shows Deleting your account in place of the buttons.
 If TrainWise could not finish, such as when Intervals.icu did not answer, it says so, with the wait the server asked for and Try again, which carries on where the server stopped.
 Any other refusal counts as not finished too, since only a 403 means a Synthetic Athlete, which is never deleted this way, and the screen says so.
@@ -377,6 +379,42 @@ Time off added by mistake can be removed, which deletes it everywhere; ending it
 Both screens wait for the phone's first Update, so a reinstalled phone never offers an empty form over what the Athlete saved before.
 With no signal, or when TrainWise asks the phone to slow down, they offer to fill it in anyway, and say that saving replaces what was saved before.
 If what was saved arrives while the Athlete is filling it in, the form starts again from it, so a save never overwrites it unseen.
+
+## Product events and feature flags
+
+TrainWise counts how Athletes use the app, so activation and retention can be measured, and turns a new feature on for one Athlete before everyone, without a new build.
+Both come from PostHog EU Cloud, at `eu.i.posthog.com`, in `src/product-events/posthog.ts`.
+Without `EXPO_PUBLIC_POSTHOG_KEY`, as in a build with no key in `mobile/.env`, nothing is sent and the app behaves exactly as before; the key goes in `mobile/.env` and in EAS, as Sentry's DSN does.
+
+### What is sent
+
+Events are tied to the Clerk user ID: the app identifies the Athlete when their phone database opens, and forgets them, with PostHog's `reset`, when it closes, on signing out or deleting the account.
+Nothing is sent until the API has said, through `GET /v1/me`, that the Athlete is real, so a Synthetic Athlete sends nothing; the answer is kept while they stay signed in, so a launch with no signal still knows.
+An event never carries a health value, a Coach message, a Workout, a name or an email; its only properties are a few fixed words, which `ProductEvents` types.
+PostHog adds the app's version and the phone's system, language and time zone to each event; GeoIP is off, so no location is worked out from the phone's address.
+
+| Event                   | When                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `signed_in`             | Someone signs in, rather than opens the app still signed in                                |
+| `connected_intervals`   | Intervals.icu answers that the Connection is made                                          |
+| `import_finished`       | An Update brings an Import that finished in the last day, once for each Import             |
+| `season_plan_accepted`  | The Athlete accepts a Draft                                                                |
+| `proposal_accepted`     | The Athlete accepts a Proposal, with `kind` `plan` or `threshold`                          |
+| `proposal_declined`     | The Athlete declines one, with the same `kind`                                             |
+| `coach_asked`           | The Athlete sends the Coach a message, in a new Conversation or an open one; not Try again |
+| `opened_on_workout_day` | The app comes to the front on a day the Season Plan holds a Workout, once a day            |
+| `$screen`               | A screen opens, named by its route pattern, such as `/conversation/[id]`, never an ID      |
+
+A new event is one line in `ProductEvents` and a `tell` where it happens.
+
+### Feature flags
+
+A feature that is not ready for everyone waits behind a flag, which PostHog turns on for one Athlete first and then for everyone.
+`src/flags/flags.ts` keeps the last answer PostHog gave in the phone's key-value store, so a flag holds offline and after a restart; a flag is off until PostHog has said it is on, and a failed answer changes nothing.
+The app asks PostHog again at launch, when the Athlete is identified and after every Update that worked, so a flag turned on shows after the next Update.
+
+To add one, add its key to `FLAGS` in `src/flags/flags.ts` and read it in one place, the screen or component that shows the feature, with `useFlag`.
+Once a flag has been on for everyone, remove it from `FLAGS` with every check that reads it, as the build plan's Stages were removed.
 
 ## State and effects
 

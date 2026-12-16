@@ -14,6 +14,7 @@ import { tellOfQuestions } from '@/notifications/questions'
 import { scheduleReminders } from '@/notifications/reminder'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
+import { afterUpdate } from '@/product-events/follow'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
@@ -77,7 +78,10 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
         UpdatePage
       ),
   })
-  if (updated.ok) forgetClosedAnswers(db, dayOf(new Date()))
+  if (updated.ok) {
+    forgetClosedAnswers(db, dayOf(new Date()))
+    afterUpdate(db)
+  }
   if (sent.ok && updated.ok) caughtUp(db)
   // A failed send has already asked for a retry; a failed Update after a send that worked asks here.
   else if (
