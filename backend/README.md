@@ -165,6 +165,24 @@ They also get Hevy's addresses: `HEVY_URL`, its API, `https://api.hevyapp.com` d
 Locally and in tests both point at the fake Hevy, which the same `intervals` Worker serves, with `HEVY_AUTH_URL` under its `/hevy` path, and with its own client, `FAKE_HEVY_CLIENT` in `tests/fake-intervals/hevy.ts`, even when `backend/.env` holds the deploy's.
 To use the real Hevy locally, add `HEVY=real`, `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET` to `backend/.env` and restart the backend; Hevy accepts `http://localhost` redirect URIs for development, but sends webhooks only to a public address.
 
+## PostHog
+
+The app sends product events to PostHog EU Cloud, as [`mobile/README.md`](../mobile/README.md#product-events-and-feature-flags) describes, tied to the Athlete's Clerk user ID.
+When an account is erased, the jobs Worker deletes that PostHog person with every event the app sent, through PostHog's private API, as [erasing an account](domain/erasure/README.md) describes.
+It is the jobs Worker, not the API, because both ways an account is erased, Delete my account and a User deleted at Clerk, reach it there.
+It needs three values:
+
+```bash
+POSTHOG_API_URL=https://eu.posthog.com   # PostHog EU's private API; set by the deploy
+POSTHOG_PROJECT_ID=...                   # the project's ID, a number, in its settings
+POSTHOG_PERSONAL_API_KEY=phx_...         # a personal API key for that project with only Person, Write; a secret
+```
+
+In every test the jobs Worker reaches a fake PostHog, which the same `intervals` Worker serves, with a key of its own, `FAKE_POSTHOG_KEY` in `tests/fake-intervals/posthog.ts`.
+Locally it has no key, so erasing an account skips the call, even when `backend/.env` holds the deploy's key.
+To delete people from a real project locally, add `POSTHOG=real`, `POSTHOG_PROJECT_ID` and `POSTHOG_PERSONAL_API_KEY` to `backend/.env` and restart the backend.
+Deployed, both are required, so a deploy without them fails rather than erases accounts that leave a person behind.
+
 ## The Coach
 
 The Coach answers an Athlete's questions about their plan, from the reasons the Training Engine recorded and what they recorded, and drafts Proposals when they ask for a change.

@@ -358,7 +358,7 @@ v1.delete('/me', intervalsBudget, async (c) => {
       log({
         service: SERVICE,
         event: 'erasure delayed',
-        reason: 'intervals unavailable',
+        reason: `${erasure.waitingOn} unavailable`,
       })
       return unavailable(c, erasure.retryAfterSeconds)
     }

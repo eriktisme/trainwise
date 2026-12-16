@@ -21,6 +21,10 @@ import { wellnessEraser } from '@/domain/contexts/wellness'
 import type { JobsConnection } from '@/domain/db/connection'
 import type { Eraser } from '@/domain/db/eraser'
 import { outboxEraser } from '@/domain/outbox'
+import {
+  deletePostHogPerson,
+  type PostHogSettings,
+} from '@/domain/platform/posthog'
 
 import { erase } from './erase'
 
@@ -47,8 +51,8 @@ export const ERASERS: readonly Eraser[] = [
 
 /**
  * Erases a real Athlete's account: revokes their Intervals.icu token and
- * empties their TrainWise routines in Hevy, then
- * deletes every row of theirs in one transaction as trainwise_erasure, which
+ * empties their TrainWise routines in Hevy, deletes their PostHog person
+ * and the product events the app sent, then deletes every row of theirs in one transaction as trainwise_erasure, which
  * may delete only that Athlete's rows, and remembers the User was erased, so
  * signIn makes them no new Athlete. The transaction holds the User's lock
  * alone, so it waits for every transaction of theirs already running.
@@ -62,7 +66,8 @@ export const eraseAthlete = (
     userId,
   }: { readonly athleteId: string; readonly userId: string },
   settings: ImportSettings,
-  budget: RequestBudget
+  budget: RequestBudget,
+  posthog: PostHogSettings
 ) =>
   erase({
     revoke: async () => {
@@ -79,6 +84,7 @@ export const eraseAthlete = (
         )
       return revoked
     },
+    forgetPerson: () => deletePostHogPerson(posthog, userId),
     deleteRows: async () =>
       (await asRealAthlete(
         connection,

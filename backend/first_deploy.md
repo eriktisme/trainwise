@@ -216,6 +216,15 @@ The API Worker proves itself to the gateway with a token of its own, and never h
 
 Note it as `AI_GATEWAY_TOKEN`.
 
+## 8c. PostHog: the project and the person-delete key
+
+The app sends product events to PostHog EU Cloud, and erasing an account deletes the Athlete's PostHog person with their events, as [`backend/README.md`](README.md#posthog) describes.
+
+1. Sign up at `https://eu.posthog.com`, so the data stays in the EU, and create the TrainWise project.
+2. In the project's settings, copy the Project API key, which begins `phc_`, for the app's `EXPO_PUBLIC_POSTHOG_KEY`, and note the project ID, a number, as `POSTHOG_PROJECT_ID`.
+3. Under your account's Personal API keys, create one named `trainwise-erasure`, scoped to that project alone, with only Person, Write.
+4. Copy it and note it as `POSTHOG_PERSONAL_API_KEY`.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -234,6 +243,7 @@ gh secret set HEVY_CLIENT_SECRET --env production
 gh secret set CLERK_SECRET_KEY --env production
 gh secret set CLERK_WEBHOOK_SIGNING_SECRET --env production
 gh secret set AI_GATEWAY_TOKEN --env production
+gh secret set POSTHOG_PERSONAL_API_KEY --env production
 
 gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -242,6 +252,7 @@ gh variable set INTERVALS_CLIENT_ID --env production
 gh variable set HEVY_CLIENT_ID --env production
 gh variable set CLERK_JWT_KEY --env production < /path/to/clerk-jwt.pem
 gh variable set SENTRY_DSN --env production
+gh variable set POSTHOG_PROJECT_ID --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from the prompt or from standard input, so the JWT key comes from its file and keeps its line breaks.
