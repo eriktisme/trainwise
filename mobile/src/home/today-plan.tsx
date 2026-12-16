@@ -6,6 +6,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents, updateState, workoutDeliveries } from '@/db/schema'
 import { formatDay, formatLongDay } from '@/format/format'
+import type { Sport } from '@/ui/sport'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import {
@@ -26,9 +27,11 @@ import {
   whyThisWorkout,
 } from '@/plan/workout-detail'
 import { canSend } from '@/plan/watch'
+import { TIME_OFF_WHY } from '@/plan/workout-reasons'
 import { IntensityStrip, Watch } from '@/plan/workout-view'
 import { useIntervals } from '@/providers/intervals'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
+import { TYPE_NAMES } from '@/time-off/rules'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
@@ -48,12 +51,14 @@ const UPDATE_TABLES = [updateState]
 const DELIVERY_TABLES = [workoutDeliveries]
 const GOAL_EVENT_TABLES = [goalEvents]
 
-/** An Activity as far as the plan needs it: when, how long, and which Workout it carried out. */
+/** An Activity as far as the plan needs it: when, how long, which Workout it carried out, and what the Athlete said it was. */
 export interface Trained {
   readonly id: string
+  readonly sport: Sport
   readonly startedAt: Date
   readonly durationSeconds: number
   readonly workoutId: string | null
+  readonly match: { readonly status: string } | null
 }
 
 const toPlan = () => router.navigate('/plan')
@@ -64,6 +69,7 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
   const drafting = useLiveQuery(isDrafting, DRAFTING_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const home = homePlanOf(plans, drafting)
   if (home.kind !== 'plan') return { home, day: undefined, glance: undefined }
   const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
@@ -72,7 +78,7 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
   return {
     home,
     day: todayOf(home.current, facts, today, track),
-    glance: weekGlance(home.current, facts, today, track, trained),
+    glance: weekGlance(home.current, facts, today, track, trained, timeOff),
   }
 }
 
@@ -157,6 +163,11 @@ export function TodayPlan({
 
   if (day === undefined) return null
   const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
+  // Time off over today, so a day off while injured never reads as a rest day.
+  const away = timeOff.find(
+    ({ startsOn, endsOn }) =>
+      startsOn <= today && (endsOn === null || endsOn >= today)
+  )
   return (
     <View className="gap-3">
       {day.kind === 'training' ? (
@@ -197,13 +208,16 @@ export function TodayPlan({
       ) : day.kind === 'rest' ? (
         <Quiet
           testID="home-rest"
-          eyebrow="Rest day"
+          eyebrow={away === undefined ? 'Rest day' : TYPE_NAMES[away.type]}
           title="Nothing planned today"
-          message={
-            day.next === undefined
+          message={[
+            away === undefined
               ? 'Rest is when your body absorbs the training.'
-              : `Rest is when your body absorbs the training. Next: ${formatDay(dateOf(day.next.day), dateOf(today))}, ${day.next.title}.`
-          }
+              : TIME_OFF_WHY[away.type],
+            day.next === undefined
+              ? ''
+              : ` Next: ${formatDay(dateOf(day.next.day), dateOf(today))}, ${day.next.title}.`,
+          ].join('')}
         />
       ) : day.kind === 'before' ? (
         <Quiet

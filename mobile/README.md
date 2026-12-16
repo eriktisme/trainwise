@@ -508,7 +508,9 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   A phone that held Versions before it could keep Exercises forgets them as it upgrades, in the `exercise-lists` migration, since a Version never changes and the next Update would otherwise never send them again.
   The `step-targets` migration does the same for the steps and bands a Workout's screen shows, kept in `steps` and `targets`.
   The `step-bands` migration clears the reasons of the Versions a phone already holds, as `week-reasons` does below, so the next Update sends them again with each step's own bands, which a kept day or a Workout a Proposal changed after a new Threshold needs.
-  It counts the time already trained that week from the Athlete's Activities.
+  It counts the time already trained that week from the Athlete's Activities on the days the plan covers, the same days its planned time is on, from `trainedIn` in `src/plan/week.ts`, so a plan that starts on a Wednesday never sets Monday's ride against its own hours.
+  An Activity the Athlete said was not training never counts; one they said was extra training counts, and shows on its day, so every minute of the time done is on the screen.
+  A Week with no Workouts says Nothing planned rather than 0 min planned, and why in place of each Sport's share: the time off over its days, such as "Time off while you recover from your injury.", or its own reason, from `whyNothingPlanned` in `src/plan/workout-reasons.ts`.
   Under each Sport's share it says why the Week holds what it does, from the Week's own reasons and `weekReasonLines` in `src/plan/workout-reasons.ts`: a long run or ride left out because the Week's time for it came out shorter than TrainWise plans a long one, with both times.
   The Week's time is "about" so many minutes, because the engine counts it before it fills and trims the Week, and the note says that time goes to easy runs or rides only when the Week holds one; under 30 minutes the engine plans none.
   The API sends a Week only the reasons in `WEEK_REASONS_FOR_PHONE` in `@repo/contracts`, which the phone must have words for or fail to type-check, and the `week-reasons` migration clears the reasons of the Versions a phone already holds, so it still opens them offline and the next Update sends them again with their Weeks' reasons.
@@ -516,7 +518,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   A Workout reads Done once an Activity matched to it, or named in the Athlete's answer, reaches the phone: each Activity keeps the `workoutId` its Match names, and each Workout of a Version carries that ID.
   It reads Missed once the server has marked it missed, from the `missed_workouts` table, and Done wins when both are true.
   A Missed Workout TrainWise answered without a Proposal says why under it, such as not made up because no easy session of its Sport is left in the week to swap it into, from the `skipped` reason the Update carries with it and `missedLines` in `src/plan/workout-reasons.ts`; Home's card and the Workout's own screen say the same.
-  An Activity that matched nothing shows on its day with What was it?, and opens the Activity to answer.
+  An Activity that matched nothing shows on its day with What was it?, and opens the Activity to answer; one answered as extra training stays on its day, and opens the Activity.
   For the current plan, On your watch leads to the watch screen, below.
 - **A Draft** shows as a card above either view: what it changes from the current plan, from `whatChanged` in `src/plan/changes.ts`, See what changes, and Approve.
   See what changes opens `trainwise://draft`, the Draft's review: how many phases move, days change and hours a typical week ahead takes, the season now and in the Draft as two lanes over the same months, each Phase it moves, adds or drops with what it was, and what it gives up.
@@ -679,7 +681,8 @@ Under the title, the date and when the phone last updated, the notices about cha
 2. **Readiness**, today's, as [Readiness](#readiness) describes.
 3. **Today**, from the current Season Plan, as described below.
 4. **Last activity**: the newest Activity's distance, time and Training Load, whether it was the hardest day of the week, and the way into it.
-5. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, and marks each day done, missed, planned or rest.
+5. **This week**: the time trained since Monday, split by Sport; with a plan, it moves up under Today, says how much of the Week's planned time is done, counting what the Week view counts, and marks each day done, missed, planned or rest.
+   A Week with nothing planned says the time done, such as "3 h 00 done", never against a planned 0 min, and why nothing is planned where the Week says.
 6. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
 7. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
 8. **Recent activities**: every Activity, newest first, each opening its own screen.
@@ -692,7 +695,7 @@ Under it is whether it is on the watch, from `watchLine`, why it is planned, fro
 A double day shows both, each saying which of the two it is.
 On a Goal Event's day the card is the Goal Event, by name and Priority, and opens it.
 Once an Activity has carried the Workout out, See how it went opens it, with planned against done.
-A day with nothing planned is a rest day, and names the next Workout; a day before the plan starts or after it ends says so instead.
+A day with nothing planned is a rest day, and names the next Workout; a day of time off says so with the kind of time off, and a day before the plan starts or after it ends says so instead.
 
 Before there is a current plan, the slot says what stands in the way, from `homePlanOf`: a first Draft waiting for approval, a Draft being drafted, or no plan yet, each leading to the Plan tab.
 While a newer Draft waits beside the current plan, a line under today's Workout leads there too.

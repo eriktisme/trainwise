@@ -46,7 +46,7 @@ import {
 import { canSend, watchRows, watchSummary } from '@/plan/watch'
 import { useIntervals } from '@/providers/intervals'
 import { WeekView } from '@/plan/week-view'
-import { weekReasonLines } from '@/plan/workout-reasons'
+import { weekReasonLines, whyNothingPlanned } from '@/plan/workout-reasons'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -235,6 +235,7 @@ function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
               onShow={(next) => startTransition(() => showWeek(next))}
               goalEvents={facts}
               trained={trained}
+              timeOff={timeOff}
               missed={missed}
               watch={
                 shown === current
@@ -263,6 +264,7 @@ function Week({
   onShow,
   goalEvents: facts,
   trained,
+  timeOff,
   missed,
   watch,
   availability,
@@ -277,6 +279,7 @@ function Week({
     readonly priority: string
   }[]
   readonly trained: ReturnType<typeof readActivities>
+  readonly timeOff: ReturnType<typeof readTimeOff>
   readonly missed: WeekTrack['missed']
   readonly watch: string | undefined
   readonly availability: ReturnType<typeof useAvailability>
@@ -297,10 +300,15 @@ function Week({
       />
     )
   const done = doneOf(trained)
+  const why = whyNothingPlanned(week, season, plan.reasons ?? [], timeOff)
   return (
     <WeekView
       versionId={plan.id}
-      notes={weekReasonLines(week, plan.reasons ?? [])}
+      why={why}
+      // The reason that says why the Week is empty shows once, as its why.
+      notes={weekReasonLines(week, plan.reasons ?? []).filter(
+        (line) => line !== why
+      )}
       week={week}
       isFirst={at === 0}
       isLast={at === weeks.length - 1}
@@ -315,12 +323,8 @@ function Week({
         )
       }
       goalEvents={facts}
-      done={doneSeconds(trained, week)}
-      track={{
-        done,
-        missed,
-        waiting: trained.filter(({ match }) => match?.status === 'unmatched'),
-      }}
+      done={doneSeconds(trained, week, season)}
+      track={{ done, missed, activities: trained }}
       watch={watch}
       availability={availability}
       today={today}

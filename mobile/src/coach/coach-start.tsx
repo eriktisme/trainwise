@@ -27,9 +27,11 @@ const readTrained = (db: Database) =>
   db
     .select({
       id: activities.id,
+      sport: activities.sport,
       startedAt: activities.startedAt,
       durationSeconds: activities.durationSeconds,
       workoutId: activities.workoutId,
+      match: activities.match,
     })
     .from(activities)
     .all()

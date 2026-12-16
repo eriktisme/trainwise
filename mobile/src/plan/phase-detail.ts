@@ -9,7 +9,7 @@ import {
 
 import { addDays, dateOf } from './days'
 import { PHASE_PURPOSES, phaseNames, weeklyHours } from './season'
-import { doneSeconds } from './week'
+import { doneSeconds, type SeasonSpan, type TrainedActivity } from './week'
 
 /** A Week's minutes by what the bars stack: running, cycling, and the rest, such as strength. */
 export interface WeekMinutes {
@@ -126,15 +126,15 @@ export const phaseDetail = (
     today,
     done,
     trained,
+    season,
   }: {
     /** YYYY-MM-DD. */
     readonly today: string
     /** The IDs of the Workouts an Activity carried out. */
     readonly done: ReadonlySet<string>
-    readonly trained: readonly {
-      readonly startedAt: Date
-      readonly durationSeconds: number
-    }[]
+    readonly trained: readonly TrainedActivity[]
+    /** The days the plan covers, which alone count towards a Week's time trained. */
+    readonly season: SeasonSpan
   }
 ): PhaseDetail | undefined => {
   const phase = phases[index]
@@ -151,7 +151,7 @@ export const phaseDetail = (
     const doneCount = workouts.filter(
       ({ id }) => id !== undefined && done.has(id)
     ).length
-    const seconds = doneSeconds(trained, week)
+    const seconds = doneSeconds(trained, week, season)
     const note =
       when === 'now'
         ? `This week · ${doneCount} of ${plural(workouts.length, 'workout', 'workouts')} done`
