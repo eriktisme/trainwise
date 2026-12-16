@@ -24,10 +24,16 @@ appId: dev.trainwise.app
 # The Week marks today's Workout by its Sport, once the Update that sent the Command brings it.
 - tapOn:
     id: tab-plan
+# The Plan tab keeps where it was scrolled, which can leave the switch between Season and Week above the screen.
+- scrollUntilVisible:
+    element: Week
+    direction: UP
 - tapOn: Week
-- extendedWaitUntil:
-    visible:
+# A Proposal waiting above the Week can push it below the fold.
+- scrollUntilVisible:
+    element:
       id: plan-week
+    visibilityPercentage: 10
     timeout: 5000
 - scrollUntilVisible:
     element:
