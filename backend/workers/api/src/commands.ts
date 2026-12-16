@@ -91,6 +91,14 @@ const HANDLERS = {
         reason: 'test race not planned',
         message: planned.message,
       }
+    // Matching again works the Forecasts out, which offers recovery again if a newer plan left the last offer behind.
+    if (planned.status === 'raced already') {
+      await recordMessage(athlete, {
+        type: 'match activities',
+        payload: { from: planned.today, until: planned.today },
+      })
+      return { status: 'accepted' }
+    }
     const range = planned.onTheDay
     const seconds =
       range === null

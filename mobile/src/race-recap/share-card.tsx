@@ -1,6 +1,11 @@
 import * as Sharing from 'expo-sharing'
 import type { Ref } from 'react'
-import { type HostInstance, Text as NativeText, View } from 'react-native'
+import {
+  type HostInstance,
+  Text as NativeText,
+  PixelRatio,
+  View,
+} from 'react-native'
 import Svg, { Circle, Rect } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
 import { useCSSVariable } from 'uniwind'
@@ -157,20 +162,23 @@ export function ShareCard({
 }
 
 /**
- * Makes the card an image, at three times its size, 1080 by 1920 pixels,
+ * Makes the card an image of 1080 by 1920 pixels,
  * as a story takes it, and opens the phone's own share sheet with it.
  */
-export const shareCard = async (card: HostInstance | null, title: string) => {
+export const shareCard = async (card: HostInstance | null, name: string) => {
   if (card === null || !(await Sharing.isAvailableAsync())) return
   const uri = await captureRef(card, {
     format: 'png',
     result: 'tmpfile',
-    width: 1080,
-    height: 1920,
+    // In points, which the phone multiplies by its pixel ratio.
+    width: 1080 / PixelRatio.get(),
+    height: 1920 / PixelRatio.get(),
+    // A prefix to a unique name, which the share sheet and a message show.
+    fileName: `${name} `,
   })
   await Sharing.shareAsync(uri, {
     mimeType: 'image/png',
     UTI: 'public.png',
-    dialogTitle: title,
+    dialogTitle: `Share ${name}`,
   })
 }

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useRef } from 'react'
+import { startTransition, useActionState, useRef } from 'react'
 import { type HostInstance, View } from 'react-native'
 
 import type { Database } from '@/db/database'
@@ -48,6 +48,11 @@ export default function RaceScreen() {
   const inputs = useLiveQuery(readRaceInputs, RACE_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const card = useRef<HostInstance>(null)
+  // The recovery Proposal and the question of what is next come with later Updates than the race, so a pull fetches them without leaving.
+  const [, refresh, refreshing] = useActionState(async () => {
+    await updateNow(db)
+  }, undefined)
+  const pull = { onRefresh: () => startTransition(refresh), refreshing }
   const back = from ?? 'Home'
   const view = raceRecapView(inputs, id, today)
   const race = inputs.races.find(({ goalEventId }) => goalEventId === id)
@@ -57,7 +62,7 @@ export default function RaceScreen() {
     // A race arrives with the Update after the watch syncs it, so with a whole Update in this one simply has none yet.
     const state = screenState(false, update)
     return (
-      <Screen title="Your race" back={back}>
+      <Screen title="Your race" back={back} refresh={pull}>
         <View testID="race-none">
           {state === 'loading' ? (
             <LoadingState label="Bringing in your race" />
@@ -89,10 +94,9 @@ export default function RaceScreen() {
       <Screen
         title="Your race"
         back={back}
+        refresh={pull}
         action={
-          <ShareButton
-            onPress={() => shareCard(card.current, `Share ${event.name}`)}
-          />
+          <ShareButton onPress={() => shareCard(card.current, event.name)} />
         }
         footer={
           view.next !== undefined || view.recovery?.waiting === true ? (

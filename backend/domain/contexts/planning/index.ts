@@ -316,9 +316,18 @@ export type TestRacePlanned =
   | {
       readonly status: 'planned'
       readonly today: string
+      /** The Goal Event raced: `id`, or the test race already today, which is raced once. */
+      readonly goalEventId: string
       readonly onTheDay: ResultRange | null
     }
+  | {
+      readonly status: 'raced already'
+      readonly today: string
+      readonly goalEventId: string
+    }
   | { readonly status: 'refused'; readonly message: string }
+
+const TEST_RACE_NAME = 'E2E 10 km'
 
 const TEST_RACE_REFUSALS: Record<Exclude<TestRaceToday, 'planned'>, string> = {
   'no season plan': TEST_WORKOUT_REFUSALS['no season plan'],
@@ -337,9 +346,15 @@ export const planTestRace = async (
   id: string
 ): Promise<TestRacePlanned> => {
   const today = await todayOf(athlete)
+  // Sent again on the same day, it keeps the race already run, so a flow run twice still has one race.
+  const already = (await heldGoalEventsOf(athlete)).find(
+    ({ name, date }) => name === TEST_RACE_NAME && date === today
+  )
+  if (already !== undefined)
+    return { status: 'raced already', today, goalEventId: already.id }
   const race = {
     id,
-    name: 'E2E 10 km',
+    name: TEST_RACE_NAME,
     date: today,
     sport: 'running' as const,
     distanceMeters: 10_000,
@@ -379,7 +394,7 @@ export const planTestRace = async (
       },
       new Date()
     )
-  return { status: 'planned', today, onTheDay }
+  return { status: 'planned', today, goalEventId: id, onTheDay }
 }
 
 /** Each Goal Event's latest stored Forecast, its weekly history and how the current Phase moved it, soonest Goal Event first, as the Update and the Coach read them; the Coach gives its turn's moment. */
