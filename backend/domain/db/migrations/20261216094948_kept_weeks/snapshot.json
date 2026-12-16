@@ -1,0 +1,162 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "13dbebc0-1801-4632-95ed-1db0b545405a",
+  "prevIds": [
+    "3146e96d-dfd2-433b-a0a1-15744909ae82",
+    "b75c43df-7ad8-48f6-8b31-63519c2ca2de"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "planning",
+        "kept_weeks"
+      ],
+      "writes": [
+        "s|tbl|planning.kept_weeks",
+        "n|tbl|planning.kept_weeks",
+        "e|tbl|planning.kept_weeks",
+        "n|rel|planning.kept_weeks",
+        "n|type|planning.kept_weeks",
+        "n|rel|planning.kept_weeks_pkey"
+      ],
+      "reads": [
+        "n|sch|planning"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "name": "kept_weeks",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "week_of",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "kept",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "planned_load",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "done_load",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "judged_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "kept_weeks_pkey",
+        "columns": [
+          "athlete_id",
+          "week_of"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "kept_weeks_monday",
+        "value": "date_trunc('week', \"week_of\"::timestamp)::date = \"week_of\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

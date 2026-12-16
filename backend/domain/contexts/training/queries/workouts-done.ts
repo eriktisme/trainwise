@@ -1,8 +1,20 @@
-import { and, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
-import { activityMatches } from '../adapters/tables'
+import { dayOfActivity } from '../adapters/matches-postgres'
+import { activities, activityMatches } from '../adapters/tables'
 
 /** Whether an Activity carried out, or stood in for, one of the Athlete's Workouts on `day`. */
 export const workoutDoneOn = async (
@@ -61,4 +73,44 @@ export const activitiesDoing = async (
       )
     )
   return new Set(rows.map(({ activityId }) => activityId))
+}
+
+/**
+ * The Training Load the Athlete did on each day from `from` to `until`, both
+ * included, by the day each Activity started where they were, leaving out
+ * any they said was not training.
+ */
+export const trainingLoadDoneBetween = async (
+  { tx, athleteId }: AthleteScope,
+  from: string,
+  until: string
+): Promise<Map<string, number>> => {
+  const rows = await tx
+    .select({
+      day: dayOfActivity,
+      load: sql<number>`sum(${activities.trainingLoad})::float8`,
+    })
+    .from(activities)
+    .leftJoin(
+      activityMatches,
+      and(
+        eq(activityMatches.athleteId, athleteId),
+        eq(activityMatches.activityId, activities.id)
+      )
+    )
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        // A day where the Athlete was starts at most 14 hours before, and ends 12 after, the same day in UTC.
+        gte(activities.startedAt, sql`(${from}::date - 1)::timestamptz`),
+        sql`${activities.startedAt} < (${until}::date + 2)::timestamptz`,
+        sql`${dayOfActivity} between ${from} and ${until}`,
+        or(
+          isNull(activityMatches.status),
+          ne(activityMatches.status, 'not-training')
+        )
+      )
+    )
+    .groupBy(dayOfActivity)
+  return new Map(rows.map(({ day, load }) => [day, load]))
 }
