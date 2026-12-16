@@ -141,16 +141,16 @@ Both use the same app identifier, so installing one replaces the other on the ph
 
 The app reads these at build time, from the environment or `mobile/.env`, which git ignores:
 
-| Variable                                 | What it is                                                                          |
-| ---------------------------------------- | ----------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`      | The Clerk instance people sign in to; required, the app will not start without it   |
-| `EXPO_PUBLIC_API_URL`                    | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API |
-| `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                             |
-| `EXPO_PUBLIC_POSTHOG_KEY`                | The PostHog EU project's key; without it, PostHog stays off and every flag is off   |
-| `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team    |
-| `SENTRY_ORG`                             | The Sentry organization an EAS build uploads source maps to                         |
-| `SENTRY_PROJECT`                         | The Sentry project an EAS build uploads source maps to                              |
-| `SENTRY_AUTH_TOKEN`                      | The token for that upload, kept as an EAS secret, never committed                   |
+| Variable                                 | What it is                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`      | The Clerk instance people sign in to; required, the app will not start without it                                                                       |
+| `EXPO_PUBLIC_API_URL`                    | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API                                                                     |
+| `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                                                                                                 |
+| `EXPO_PUBLIC_POSTHOG_KEY`                | The PostHog EU project's key; without it, PostHog stays off and every flag is off; when it sends is under [When events are sent](#when-events-are-sent) |
+| `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team                                                                        |
+| `SENTRY_ORG`                             | The Sentry organization an EAS build uploads source maps to                                                                                             |
+| `SENTRY_PROJECT`                         | The Sentry project an EAS build uploads source maps to                                                                                                  |
+| `SENTRY_AUTH_TOKEN`                      | The token for that upload, kept as an EAS secret, never committed                                                                                       |
 
 ## Signing in
 
@@ -385,6 +385,18 @@ If what was saved arrives while the Athlete is filling it in, the form starts ag
 TrainWise counts how Athletes use the app, so activation and retention can be measured, and turns a new feature on for one Athlete before everyone, without a new build.
 Both come from PostHog EU Cloud, at `eu.i.posthog.com`, in `src/product-events/posthog.ts`.
 Without `EXPO_PUBLIC_POSTHOG_KEY`, as in a build with no key in `mobile/.env`, nothing is sent and the app behaves exactly as before; the key goes in `mobile/.env` and in EAS, as Sentry's DSN does.
+
+### When events are sent
+
+There is no consent screen and no switch in the app; the iPhone's own tracking setting decides, in one place, `sendsProductEvents` in `src/product-events/gate.ts`.
+A release build sends events only while Settings, Privacy and Security, Tracking allows it for TrainWise, or has never been asked about.
+When it is off, or a parent or a profile restricts it, which iOS reports as denied, the app sends nothing at all: no event, no identify and no screen view, and PostHog stays opted out.
+The app reads the setting with `getTrackingPermissionsAsync` from `expo-tracking-transparency`, which never shows the prompt, and never asks; it reads it again each time it comes to the front, so a change in Settings counts without a restart.
+The tracking usage description, set through the plugin in `app.config.ts`, says TrainWise does not track anyone across other companies' apps.
+A development build always sends, whatever the setting, since only the owner has one and it reaches the production project.
+Every event carries a `build` property, `development` or `release`, so that testing can be left out of a count.
+
+Feature flags load whatever the setting, since asking for them sends only the Clerk user ID they are evaluated for: while events are off, identifying the person changes which flags PostHog answers and sends no event.
 
 ### What is sent
 

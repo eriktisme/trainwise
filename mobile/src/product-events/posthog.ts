@@ -2,9 +2,13 @@ import { Athlete } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 import Constants from 'expo-constants'
 import Storage from 'expo-sqlite/kv-store'
+import { getTrackingPermissionsAsync } from 'expo-tracking-transparency'
 import PostHog from 'posthog-react-native'
+import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
+
+import { type Build, sendsProductEvents, type Tracking } from './gate'
 
 /**
  * Every product event the app sends, with the properties each carries.
@@ -33,7 +37,7 @@ export const posthog: PostHog | undefined =
     ? undefined
     : new PostHog(key, {
         host: 'https://eu.i.posthog.com',
-        // Nothing is sent until a real Athlete is known; a Synthetic Athlete sends nothing.
+        // Nothing is sent until the gate in ./gate.ts lets it; a Synthetic Athlete sends nothing.
         defaultOptIn: false,
         personProfiles: 'identified_only',
         captureAppLifecycleEvents: false,
@@ -67,9 +71,24 @@ const knownAthlete = async (userId: string): Promise<Known | undefined> => {
   return known
 }
 
+const BUILD: Build = __DEV__ ? 'development' : 'release'
+
+// Read without ever asking, so the app shows no tracking prompt.
+const readTracking = async (): Promise<Tracking> =>
+  (await getTrackingPermissionsAsync()).status
+
+let tracking: Promise<Tracking> = Promise.resolve('denied')
+// Read again each time the app comes to the front, so a change in Settings counts without a restart.
+if (posthog !== undefined) {
+  tracking = readTracking()
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') tracking = readTracking()
+  })
+}
+
 interface Session {
   readonly userId: string
-  /** Whether this person's events go to PostHog; asked again while unknown, such as with no signal. */
+  /** Whether this person's events go to PostHog now; asked again while unknown, such as with no signal. */
   sending: () => Promise<boolean>
 }
 
@@ -77,20 +96,30 @@ let session: Session | undefined
 let signedInNow: string | undefined
 
 const sessionFor = (client: PostHog, userId: string): Session => {
-  let asked: Promise<boolean> | undefined
-  const ask = async (): Promise<boolean> => {
-    const known = await knownAthlete(userId)
-    if (known === undefined) asked = undefined
-    if (known !== 'real') return false
-    await client.optIn()
-    client.identify(userId)
-    return true
+  let known: Promise<Known | undefined> | undefined
+  const real = async (): Promise<boolean> => {
+    known ??= knownAthlete(userId)
+    const athlete = await known
+    if (athlete === undefined) known = undefined
+    return athlete === 'real'
   }
+  // Ties the flags PostHog answers to the person; while opted out, identifying sends no event.
+  client.identify(userId)
   return {
     userId,
-    sending: () => {
-      asked ??= ask()
-      return asked
+    sending: async () => {
+      const sends = sendsProductEvents({
+        build: BUILD,
+        tracking: await tracking,
+        real: await real(),
+      })
+      if (sends === client.optedOut) {
+        if (sends) {
+          await client.optIn()
+          await client.register({ build: BUILD })
+        } else await client.optOut()
+      }
+      return sends
     },
   }
 }

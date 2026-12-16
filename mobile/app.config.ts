@@ -116,6 +116,14 @@ export default (): ExpoConfig => ({
         color: '#1d4ed8',
       },
     ],
+    // The app only reads the tracking setting, to send no product events when it is off, and never asks.
+    [
+      'expo-tracking-transparency',
+      {
+        userTrackingPermission:
+          'TrainWise does not track you across apps and websites owned by other companies. It counts how you use TrainWise itself, to make it better, and only while this setting allows it.',
+      },
+    ],
     // Lets the system wake the app to update while it is closed, when it chooses.
     'expo-background-task',
     // Reads sleep, resting heart rate and HRV only.
