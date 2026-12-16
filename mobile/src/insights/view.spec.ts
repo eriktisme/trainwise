@@ -23,6 +23,8 @@ const row = (
   reason: { code, params },
   suggests,
   raisedOn: '2026-12-14',
+  win: false,
+  notifies: true,
 })
 
 const mornings = (suggests: InsightRow['suggests'] = null) =>
@@ -32,7 +34,64 @@ const mornings = (suggests: InsightRow['suggests'] = null) =>
     suggests
   )
 
+const WINS: readonly [string, InsightRow['reason']['params']][] = [
+  [
+    'threshold-raised',
+    {
+      sport: 'cycling',
+      measure: 'power',
+      from: 250,
+      to: 262,
+      on: '2026-12-14',
+    },
+  ],
+  [
+    'forecast-reaches-target',
+    {
+      goalEvent: 'g-1',
+      which: 'minimum',
+      targetSeconds: 12_600,
+      likelySeconds: 12_540,
+      wasSeconds: 12_700,
+      weekOf: '2026-12-07',
+    },
+  ],
+  [
+    'forecast-range-narrower',
+    {
+      goalEvent: 'g-1',
+      fastestSeconds: 12_300,
+      slowestSeconds: 12_800,
+      wasFastestSeconds: 12_100,
+      wasSlowestSeconds: 13_000,
+      weekOf: '2026-12-07',
+    },
+  ],
+  [
+    'longest-session-done',
+    { sport: 'running', minutes: 150, on: '2026-12-13' },
+  ],
+  [
+    'phase-ended',
+    {
+      phase: 'base',
+      startsOn: '2026-10-05',
+      endsOn: '2026-12-13',
+      next: 'build',
+    },
+  ],
+]
+
 describe('an Insight in words', () => {
+  it('shows every kind of Win the server sends as good news with its numbers, rather than leaving it out', () => {
+    for (const [code, params] of WINS) {
+      const view = insightView({ ...row(code, params), win: true }, context())
+
+      expect(view?.win, code).toBe(true)
+      expect(view?.stats.length, code).toBeGreaterThan(0)
+    }
+  })
+
   it('leaves out a reason this build has no words for, rather than show it blank', () => {
     expect(insightView(row('newer-code', { days: 3 }), context())).toBe(
       undefined

@@ -128,6 +128,30 @@ const declineRefused = async (db: PhoneDatabase, id: string) => {
     })
 }
 
+const winInsight = (id: string, notifies: boolean): Insight => ({
+  id,
+  kind: notifies ? 'threshold-up' : 'milestone-reached',
+  reason: notifies
+    ? {
+        code: 'threshold-raised',
+        params: {
+          sport: 'cycling',
+          measure: 'power',
+          from: 250,
+          to: 262,
+          on: '2026-12-08',
+        },
+      }
+    : {
+        code: 'longest-session-done',
+        params: { sport: 'running', minutes: 150, on: '2026-12-07' },
+      },
+  suggests: null,
+  raisedOn: '2026-12-08',
+  win: true,
+  notifies,
+})
+
 describe('telling the Athlete of a Proposal', () => {
   it('notifies once for each Proposal that arrives while the app is closed, opening its own screen', async () => {
     const db = openDatabase()
@@ -260,5 +284,18 @@ describe('telling the Athlete of an Insight', () => {
     await tellOfInsights(db, notifier, NOW)
 
     expect(posted).toEqual([])
+  })
+
+  it('tells of a big Win, opening its sheet, and never of a small one, which waits for the Weekly Review', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    await update(db, [], [], null, [
+      winInsight('big', true),
+      winInsight('small', false),
+    ])
+
+    await tellOfInsights(db, notifier, NOW)
+
+    expect(urls(posted)).toEqual(['/insight/big'])
   })
 })

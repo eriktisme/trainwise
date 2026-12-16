@@ -18,8 +18,10 @@ export const replaceInsights = (
 ): void => {
   for (const table of [schema.confirmedInsights, schema.insights]) {
     clearTable(tx, table)
-    for (const { id, kind, reason, suggests, raisedOn } of given)
-      tx.insert(table).values({ id, kind, reason, suggests, raisedOn }).run()
+    for (const { id, kind, reason, suggests, raisedOn, win, notifies } of given)
+      tx.insert(table)
+        .values({ id, kind, reason, suggests, raisedOn, win, notifies })
+        .run()
   }
 }
 

@@ -27,6 +27,8 @@ const TONES = {
   muted: 'text-muted',
   // A live state that needs attention, such as a Workout missed; never emphasis.
   caution: 'text-caution',
+  // Something that went well, such as a Win; never emphasis.
+  positive: 'text-positive',
 } as const
 
 // A caption is muted; every other role is foreground unless `tone` says otherwise.

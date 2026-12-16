@@ -1,0 +1,109 @@
+# An Athlete who approves a higher threshold power finds it as good news at the top of Home, opens it, and closes it with the cross.
+# Approving the Threshold Proposal is what raises the Win, so a second run on the same day needs `pnpm env:reset backend` first.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+# Three rides on three days, each with a best 20 minutes the fake makes about 270 W of, past the fake Athlete's 248 W.
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-win-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '74'
+      MOVING: '3600'
+      WATTS: '246'
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-win-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '50'
+      MOVING: '3600'
+      WATTS: '246'
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-win-ride
+      TYPE: Ride
+      NAME: E2E strong ride
+      HOURS_AGO: '26'
+      MOVING: '3600'
+      WATTS: '246'
+# The webhooks start the sync and the measuring on the server, and an Update after them brings the Proposal.
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        id: threshold-proposal
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: open-threshold-proposal
+    centerElement: true
+- tapOn:
+    id: open-threshold-proposal
+- scrollUntilVisible:
+    element:
+      id: approve-threshold-proposal-screen
+- tapOn:
+    id: approve-threshold-proposal-screen
+- extendedWaitUntil:
+    visible:
+      id: open-intervals-approved
+    timeout: 10000
+- tapOn:
+    id: threshold-approved-later
+# The server notices the Win once the answer reaches it, and an Update after that brings it.
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        id: win-banner
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+# The banner reads as one button, so its words are matched within its label.
+- assertVisible: '.*Your threshold power went up.*'
+- takeScreenshot: win-home-${THEME || 'default'}
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: win-banner
+    timeout: 10000
+- takeScreenshot: win-coach-${THEME || 'default'}
+- tapOn:
+    id: tab-home
+- tapOn: '.*Your threshold power went up.*'
+- extendedWaitUntil:
+    visible:
+      id: insight-sheet
+    timeout: 10000
+- assertVisible: '.*Good news.*'
+- takeScreenshot: win-sheet-${THEME || 'default'}
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+- extendedWaitUntil:
+    notVisible:
+      id: insight-sheet
+    timeout: 10000
+- tapOn:
+    id: win-dismiss
+# Closed, it is gone from Home and from the Coach tab.
+- extendedWaitUntil:
+    notVisible:
+      id: win-banner
+    timeout: 10000
+- tapOn:
+    id: tab-coach
+- assertNotVisible:
+    id: win-banner

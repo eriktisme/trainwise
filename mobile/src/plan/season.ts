@@ -15,7 +15,7 @@ import { TYPE_NAMES } from '@/time-off/rules'
 
 import { addDays, dateOf } from './days'
 
-const PHASE_NAMES: Readonly<Record<string, string>> = {
+export const PHASE_NAMES: Readonly<Record<string, string>> = {
   base: 'Base',
   build: 'Build',
   peak: 'Peak',

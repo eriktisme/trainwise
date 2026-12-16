@@ -76,6 +76,7 @@ import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { InsightDetail } from '@/insights/insight-sheet'
 import { HomeInsightsRow } from '@/insights/insights'
+import { WinCard } from '@/insights/win-banner'
 import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
@@ -845,10 +846,19 @@ const easyRun = {
 const sampleInsight = (
   id: string,
   reason: InsightRow['reason'],
-  suggests: InsightRow['suggests'] = null
+  suggests: InsightRow['suggests'] = null,
+  win = false
 ): InsightView[] => {
   const view = insightView(
-    { id, kind: 'any', reason, suggests, raisedOn: '2026-12-08' },
+    {
+      id,
+      kind: 'any',
+      reason,
+      suggests,
+      raisedOn: '2026-12-08',
+      win,
+      notifies: true,
+    },
     {
       proposals: new Set(['sample-waiting']),
       thresholdProposals: new Set(),
@@ -895,6 +905,34 @@ const STANDING_INSIGHTS = [
   ),
 ]
 
+// Wins, newest first, as the banner on Home and the Coach tab shows them.
+const SAMPLE_WINS = [
+  ...sampleInsight(
+    'gallery-win-threshold',
+    {
+      code: 'threshold-raised',
+      params: {
+        sport: 'cycling',
+        measure: 'power',
+        from: 250,
+        to: 262,
+        on: '2026-12-08',
+      },
+    },
+    null,
+    true
+  ),
+  ...sampleInsight(
+    'gallery-win-longest',
+    {
+      code: 'longest-session-done',
+      params: { sport: 'running', minutes: 150, on: '2026-12-07' },
+    },
+    null,
+    true
+  ),
+]
+
 // The sheet as the Coach can and cannot answer, and once what it suggested no longer waits.
 const INSIGHT_SHEETS: readonly {
   readonly title: string
@@ -920,6 +958,11 @@ const INSIGHT_SHEETS: readonly {
     title: 'No longer waits',
     status: { kind: 'ready' },
     insight: STANDING_INSIGHTS[2],
+  },
+  {
+    title: 'A Win',
+    status: { kind: 'ready' },
+    insight: SAMPLE_WINS[0],
   },
 ]
 
@@ -1630,6 +1673,12 @@ export default function Gallery() {
           </Section>
 
           <Section title="What TrainWise noticed">
+            <WinCard
+              wins={SAMPLE_WINS.slice(0, 1)}
+              onOpen={nothing}
+              onDismiss={nothing}
+            />
+            <WinCard wins={SAMPLE_WINS} onOpen={nothing} onDismiss={nothing} />
             <HomeInsightsRow
               standing={STANDING_INSIGHTS.slice(0, 1)}
               onOpen={nothing}
@@ -1644,7 +1693,7 @@ export default function Gallery() {
               insight === undefined ? null : (
                 <View key={title} className="gap-2">
                   <Text variant="caption">{title}</Text>
-                  <View className="gap-4 rounded-2xl bg-sheet px-4 pt-6 pb-4">
+                  <View className="gap-4 overflow-hidden rounded-2xl bg-sheet px-4 pt-6 pb-4">
                     <InsightDetail
                       insight={insight}
                       status={status}

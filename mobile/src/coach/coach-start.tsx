@@ -6,6 +6,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { useHomePlan } from '@/home/today-plan'
+import { WinBanner } from '@/insights/win-banner'
 import { dayOf } from '@/plan/days'
 import type { Database } from '@/db/database'
 import { LastUpdatedLine } from '@/update/last-updated-line'
@@ -89,6 +90,7 @@ export function CoachStart() {
         <LastUpdatedLine />
         <Text variant="title">Coach</Text>
       </View>
+      <WinBanner />
       <WaitingForYou />
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>

@@ -10,7 +10,9 @@ import { type Notifier, tell, toldWithout } from './notice'
  * `tell` describes and their Coach Settings allow, opening its sheet. One
  * that suggests a Proposal still waiting is told by that Proposal's own
  * Notification, in the Insight's words, so it counts as told and never
- * notifies after the Proposal is answered.
+ * notifies after the Proposal is answered. One TrainWise sends as not
+ * notifying, a small Win, counts as told too, and waits in the app for the
+ * Weekly Review.
  */
 export const tellOfInsights = (
   db: PhoneDatabase,
@@ -18,12 +20,10 @@ export const tellOfInsights = (
   now: Date
 ): Promise<void> => {
   const views = insightViews(readInsightInputs(db), now)
-  const riding = [...ridingOn(views).values()]
-  toldWithout(
-    db,
-    'insight',
-    riding.map(({ id }) => id)
-  )
+  const rows = readInsights(db)
+  const quiet = rows.filter((row) => !row.notifies).map(({ id }) => id)
+  const riding = [...ridingOn(views).values()].map(({ id }) => id)
+  toldWithout(db, 'insight', [...riding, ...quiet])
   const settings = readCoachSettings(db)
   return tell(
     db,
@@ -35,7 +35,7 @@ export const tellOfInsights = (
       body,
       url: `/insight/${id}`,
     })),
-    readInsights(db).map(({ id }) => id),
+    rows.map(({ id }) => id),
     {
       notify: notifies(settings).insight,
       heldUntil: heldUntil(settings, now),

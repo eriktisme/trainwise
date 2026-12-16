@@ -31,6 +31,7 @@ import { dayOf } from '@/plan/days'
 import { Proposals } from '@/plan/proposal-card'
 import { HomeRaceWeek } from '@/race-week/race-week-view'
 import { HomeInsights } from '@/insights/insights'
+import { WinBanner } from '@/insights/win-banner'
 import { HomeReadiness } from '@/readiness/readiness-card'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { ImportNotice } from '@/providers/import-notice'
@@ -118,6 +119,7 @@ export default function Home() {
             {/* In race week the Goal Event comes before anything waiting for an answer. */}
             <HomeRaceWeek today={day} />
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
+            <WinBanner />
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />
             <HomeInsights />
