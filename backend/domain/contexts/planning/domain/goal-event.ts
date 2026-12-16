@@ -1,3 +1,7 @@
+import { v5 as uuidv5 } from 'uuid'
+
+import type { RaceDone } from '@/domain/engine'
+
 export const PRIORITIES = ['A', 'B', 'C'] as const
 
 export type Priority = (typeof PRIORITIES)[number]
@@ -165,3 +169,21 @@ export const refusalFor = (
     return 'stretch target not harder'
   return null
 }
+
+/** A Goal Event an Activity carried out, with its Priority. */
+export interface RaceOfGoalEvent extends RaceDone {
+  readonly priority: Priority
+}
+
+// Fixed, so a race always names the same recovery Proposal.
+const RECOVERY_NAMESPACE = '6f1c2b9e-3d4a-4e7f-9b8c-1a2d3e4f5a6b'
+
+/** The ID of the Proposal recovering from a Goal Event's race, or of the one offering it again after the Proposal `after`. */
+export const recoveryProposalIdOf = (
+  goalEventId: string,
+  after?: string
+): string =>
+  uuidv5(
+    after === undefined ? goalEventId : `${goalEventId}:${after}`,
+    RECOVERY_NAMESPACE
+  )

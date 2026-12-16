@@ -192,7 +192,8 @@ const DAY_CODES: ReadonlySet<string> = new Set([
   'double-day',
 ])
 
-const easyOf = (
+/** An easy session of `sport` in place of `from`, on its day and as long as `minutes`, saying `why`. */
+export const easyOf = (
   input: PlanInput,
   from: Workout,
   sport: EnduranceSport,

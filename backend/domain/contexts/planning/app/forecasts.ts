@@ -1,4 +1,4 @@
-import { forecastGoalEvent } from '@/domain/engine'
+import { forecastGoalEvent, RECAP_DAYS } from '@/domain/engine'
 
 import {
   type ForecastSources,
@@ -30,15 +30,20 @@ export interface ForecastPorts {
  * Works out the Forecast of each Goal Event not yet past, today and, given
  * `weeksBefore`, on the same weekday of as many weeks before, and keeps each
  * as its week's, so the history holds the last of each week. A Goal Event
- * past or deleted keeps none. Answers how many were kept.
+ * past keeps its last one while its race is recapped, and then none, as
+ * does one deleted. Answers how many were kept.
  */
 export const updateForecasts = async (
   ports: ForecastPorts,
   { weeksBefore = 0 }: { readonly weeksBefore?: number } = {}
 ): Promise<number> => {
   const today = await ports.today()
-  const ahead = (await ports.goalEvents()).filter(({ date }) => date >= today)
-  await ports.forecasts.keepOnly(ahead.map(({ id }) => id))
+  const all = await ports.goalEvents()
+  const ahead = all.filter(({ date }) => date >= today)
+  const recapped = daysBefore(today, RECAP_DAYS)
+  await ports.forecasts.keepOnly(
+    all.filter(({ date }) => date > recapped).map(({ id }) => id)
+  )
   if (ahead.length === 0) return 0
   const days = Array.from({ length: weeksBefore + 1 }, (_, i) =>
     daysBefore(today, 7 * (weeksBefore - i))

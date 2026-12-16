@@ -69,22 +69,29 @@ const athlete = (
 }
 
 describe('updating Forecasts', () => {
-  it('keeps one for each Goal Event ahead and none for one already past', async () => {
-    const { ports, stored, kept } = athlete([
-      tenK({ id: 'last-autumn', date: '2026-10-10' }),
-      tenK(),
-      tenK({ id: 'on-the-day', date: TODAY }),
-    ])
+  it('works one out for each Goal Event ahead, keeps the last of one raced this week, and never counts its own day', async () => {
+    const { ports, stored, kept } = athlete(
+      [
+        tenK({ id: 'last-autumn', date: '2026-10-10' }),
+        tenK({ id: 'raced', date: '2027-03-06' }),
+        tenK(),
+        tenK({ id: 'on-the-day', date: TODAY }),
+      ],
+      { activities: ['2027-02-27', '2027-03-06', TODAY].map(run) }
+    )
 
     await updateForecasts(ports)
 
     expect(
-      stored.map(({ goalEventId, weekOf, day }) => [goalEventId, weekOf, day])
+      stored.map(({ goalEventId, input }) => [
+        goalEventId,
+        input.activities.map(({ on }) => on),
+      ])
     ).toEqual([
-      ['ten-k', '2027-03-08', TODAY],
-      ['on-the-day', '2027-03-08', TODAY],
+      ['ten-k', ['2027-02-27', '2027-03-06', TODAY]],
+      ['on-the-day', ['2027-02-27', '2027-03-06']],
     ])
-    expect(kept).toEqual([['ten-k', 'on-the-day']])
+    expect(kept).toEqual([['raced', 'ten-k', 'on-the-day']])
   })
 
   it('keeps an input that, with its Season Plan, gives the same Forecast again', async () => {

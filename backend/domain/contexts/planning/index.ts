@@ -61,6 +61,8 @@ import * as proposalCases from './app/proposals'
 import type { ProposalDrafted, TestWorkoutToday } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
 import * as thresholdProposalCases from './app/threshold-proposals'
+import * as raceRecoveryCases from './app/race-recovery'
+import type { RecoveryOffered } from './app/race-recovery'
 import * as raceWeekCases from './app/race-weeks'
 import * as scenarioCases from './app/scenarios'
 import type { ScenarioPorts } from './app/scenarios'
@@ -85,6 +87,7 @@ import {
 import type { KeptWeek } from './domain/kept-week'
 import type { PainArea, PainSeverity } from './domain/pain'
 import { forecastsOf as storedForecastsOf } from './queries/forecasts'
+import { racesOf } from './queries/races'
 import {
   daysPlannedBetween,
   engineWorkoutsOn,
@@ -133,6 +136,9 @@ export type { PainArea, PainSeverity } from './domain/pain'
 export { proposalIdOf as painProposalIdOf } from './domain/pain'
 export type { Proposal, WorkoutChange } from './domain/proposal'
 export { athletesWithGoalEventsFrom, goalEventsOf } from './queries/goal-events'
+export { racesOf } from './queries/races'
+export type { RaceOfGoalEvent } from './domain/goal-event'
+export type { RecoveryOffered } from './app/race-recovery'
 export type { ForecastWeek, GoalEventForecast } from './queries/forecasts'
 export { type KeptWeek, KEPT_SHARE, shareDone } from './domain/kept-week'
 export { keptWeeksOf } from './queries/kept-weeks'
@@ -374,6 +380,36 @@ const easePainAgain = async (athlete: AthleteScope): Promise<void> => {
       event: 'pain not eased again',
       reason: errorIdentity(error),
     })
+  }
+}
+
+/**
+ * Offers a Proposal recovering from each A or B Goal Event raced lately,
+ * sized to how long the race took, as the jobs Worker does after the
+ * Forecasts are worked out again, which every matching asks for. It runs
+ * in a savepoint and only logs a failure, so it never undoes the Forecasts.
+ */
+export const offerRaceRecovery = async (
+  athlete: AthleteScope,
+  at?: Date
+): Promise<RecoveryOffered[]> => {
+  try {
+    return await athlete.tx.transaction(async (tx) => {
+      const inner = { ...athlete, tx }
+      const ports = proposalPortsFor(inner, at)
+      return raceRecoveryCases.offerRaceRecovery({
+        ...ports,
+        preparesProposals: () => preparesProposals(inner),
+        races: async (from) => racesOf(inner, from, await ports.today()),
+      })
+    })
+  } catch (error) {
+    log({
+      service: 'jobs',
+      event: 'race recovery not offered',
+      reason: errorIdentity(error),
+    })
+    return []
   }
 }
 
