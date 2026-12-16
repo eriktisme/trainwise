@@ -39,6 +39,9 @@ const PATHS = {
   trash:
     'M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 001 1h8a1 1 0 001-1l1-12M9 7V4h6v3',
   up: 'M6 15l6-6 6 6',
+  // A Win: a small burst, so good news is told apart by its shape as well as its colour.
+  celebrate:
+    'M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5',
   down: 'M6 9l6 6 6-6',
 } as const
 

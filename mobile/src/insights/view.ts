@@ -3,12 +3,14 @@ import type { Href } from 'expo-router'
 import {
   clockFor,
   formatDayOfYear,
+  formatDuration,
   formatPaceOfSpeed,
   formatPower,
   formatRaceTime,
   formatRecentDay,
   keepTogether,
 } from '@/format/format'
+import { PHASE_NAMES } from '@/plan/season'
 import type { IconName } from '@/ui/icon'
 
 import type { InsightInputs, InsightRow } from './rows'
@@ -26,6 +28,8 @@ export interface InsightOpens {
 export interface InsightView {
   readonly id: string
   readonly icon: IconName
+  /** Good news, such as a Threshold that went up, rather than something to watch. */
+  readonly win: boolean
   /** "3 low mornings in a row". */
   readonly title: string
   /** "Readiness has said go easier or easy only every morning since Saturday." */
@@ -38,7 +42,7 @@ export interface InsightView {
   readonly short: string
   /** What asking the Coach about it sends. */
   readonly question: string
-  /** "Noticed today", or the day it was raised. */
+  /** "TrainWise noticed · today", or "Good news · today" for a Win. */
   readonly noticed: string
   readonly opens: InsightOpens | undefined
   /** Said in place of the link once what it suggested no longer waits. */
@@ -238,6 +242,153 @@ const weekdayMissed = (params: Params): Words | undefined => {
   }
 }
 
+// A Win: good news, which holds for a week and suggests nothing to open.
+const winWords = (words: Omit<Words, 'icon' | 'opensLabel'>): Words => ({
+  ...words,
+  icon: 'celebrate',
+  opensLabel: '',
+})
+
+const SESSIONS: Readonly<Record<string, string>> = {
+  running: 'run',
+  cycling: 'ride',
+}
+
+const thresholdRaised = (params: Params, today: Date): Words | undefined => {
+  const sport = wordOf(params, 'sport')
+  const measure = wordOf(params, 'measure')
+  const from = numberOf(params, 'from')
+  const to = numberOf(params, 'to')
+  const on = wordOf(params, 'on')
+  const name = MEASURES[`${sport}:${measure}`]
+  if (
+    name === undefined ||
+    from === undefined ||
+    to === undefined ||
+    on === undefined
+  )
+    return undefined
+  const format = measure === 'power' ? formatPower : formatPaceOfSpeed
+  const day = formatRecentDay(dateOf(on), today)
+  return winWords({
+    title:
+      measure === 'power' ? `Your ${name} went up` : `Your ${name} got faster`,
+    body: `It moved from ${format(from)} to ${format(to)} when you approved it ${day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : `on ${day}`}. Every workout is now set from it.`,
+    stats: [
+      { value: format(to), label: `${name} now` },
+      { value: format(from), label: 'before' },
+    ],
+    why: 'Noticed when you approved your new Threshold. It stays here for a week.',
+    short: `${format(from)} → ${format(to)}`,
+  })
+}
+
+const forecastReached = (
+  params: Params,
+  goalEventName: InsightContext['goalEventName']
+): Words | undefined => {
+  const goalEvent = wordOf(params, 'goalEvent')
+  const which = wordOf(params, 'which')
+  const target = numberOf(params, 'targetSeconds')
+  const likely = numberOf(params, 'likelySeconds')
+  const was = numberOf(params, 'wasSeconds')
+  if (
+    goalEvent === undefined ||
+    target === undefined ||
+    likely === undefined ||
+    was === undefined
+  )
+    return undefined
+  const clock = clockFor([target, likely, was])
+  const name = goalEventName(goalEvent) ?? 'Your Goal Event'
+  const kind = which === 'stretch' ? 'stretch Target' : 'Target'
+  return winWords({
+    title: `${name} is on ${kind}`,
+    body: `Likely ${formatRaceTime(likely, clock)} now, from ${formatRaceTime(was, clock)} the week before. That reaches your ${kind} of ${formatRaceTime(target, clock)} for the first time.`,
+    stats: [
+      { value: formatRaceTime(likely, clock), label: 'likely now' },
+      { value: formatRaceTime(target, clock), label: kind },
+    ],
+    why: 'Noticed from your weekly Forecasts. It stays here for a week.',
+    short: `Likely ${formatRaceTime(likely, clock)}, reaches ${formatRaceTime(target, clock)}`,
+  })
+}
+
+const forecastNarrowed = (
+  params: Params,
+  goalEventName: InsightContext['goalEventName']
+): Words | undefined => {
+  const goalEvent = wordOf(params, 'goalEvent')
+  const fastest = numberOf(params, 'fastestSeconds')
+  const slowest = numberOf(params, 'slowestSeconds')
+  const wasFastest = numberOf(params, 'wasFastestSeconds')
+  const wasSlowest = numberOf(params, 'wasSlowestSeconds')
+  if (
+    goalEvent === undefined ||
+    fastest === undefined ||
+    slowest === undefined ||
+    wasFastest === undefined ||
+    wasSlowest === undefined
+  )
+    return undefined
+  const clock = clockFor([fastest, slowest, wasFastest, wasSlowest])
+  const name = goalEventName(goalEvent) ?? 'Your Goal Event'
+  const range = `${formatRaceTime(fastest, clock)} to ${formatRaceTime(slowest, clock)}`
+  return winWords({
+    title: `${name} is easier to call`,
+    body: `If it were today, you would likely finish between ${range}, a narrower range than the ${formatRaceTime(wasFastest, clock)} to ${formatRaceTime(wasSlowest, clock)} of every week before. Only what you do narrows it, such as hard efforts or a race.`,
+    stats: [
+      { value: range, label: 'range now' },
+      {
+        value: `${formatRaceTime(wasFastest, clock)} to ${formatRaceTime(wasSlowest, clock)}`,
+        label: 'before',
+      },
+    ],
+    why: 'Noticed from your weekly Forecasts. It stays here for a week.',
+    short: range,
+  })
+}
+
+const longestDone = (params: Params, today: Date): Words | undefined => {
+  const session = SESSIONS[wordOf(params, 'sport') ?? '']
+  const minutes = numberOf(params, 'minutes')
+  const on = wordOf(params, 'on')
+  if (session === undefined || minutes === undefined || on === undefined)
+    return undefined
+  const duration = formatDuration(minutes * 60)
+  const day = formatRecentDay(dateOf(on), today)
+  return winWords({
+    title: `Your longest ${session} is done`,
+    body: `${duration}, the longest ${session} your plan builds to, done ${day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : `on ${day}`}.`,
+    stats: [{ value: duration, label: `longest ${session}` }],
+    why: `Noticed from the Activity that carried it out. It stays here for a week.`,
+    short: `${duration} · ${day}`,
+  })
+}
+
+const phaseEnded = (params: Params, today: Date): Words | undefined => {
+  const phase = PHASE_NAMES[wordOf(params, 'phase') ?? '']
+  const startsOn = wordOf(params, 'startsOn')
+  const endsOn = wordOf(params, 'endsOn')
+  const next = PHASE_NAMES[wordOf(params, 'next') ?? '']
+  if (phase === undefined || startsOn === undefined || endsOn === undefined)
+    return undefined
+  const start = dateOf(startsOn)
+  const end = dateOf(endsOn)
+  const weeks = Math.round((end.getTime() - start.getTime()) / (7 * 86_400_000))
+  const span = `${formatDayOfYear(start, today)} to ${formatDayOfYear(end, today)}`
+  return winWords({
+    title: `${phase} is done`,
+    body:
+      next === undefined
+        ? `You carried ${phase} through, ${span}.`
+        : `You carried ${phase} through, ${span}. ${next} comes next.`,
+    stats: [{ value: `${weeks}`, label: `weeks of ${phase}` }],
+    why: 'Noticed from the Workouts you carried out in its last Week. It stays here for a week.',
+    short: span,
+  })
+}
+
 const wordsOf = (
   { reason }: InsightRow,
   { today, goalEventName }: InsightContext
@@ -253,6 +404,16 @@ const wordsOf = (
       return forecastSlower(reason.params, goalEventName)
     case 'weekday-missed':
       return weekdayMissed(reason.params)
+    case 'threshold-raised':
+      return thresholdRaised(reason.params, today)
+    case 'forecast-reaches-target':
+      return forecastReached(reason.params, goalEventName)
+    case 'forecast-range-narrower':
+      return forecastNarrowed(reason.params, goalEventName)
+    case 'longest-session-done':
+      return longestDone(reason.params, today)
+    case 'phase-ended':
+      return phaseEnded(reason.params, today)
     default:
       return undefined
   }
@@ -286,9 +447,12 @@ export const insightView = (
       : context.thresholdProposals.has(suggests.id))
   const raised = dateOf(row.raisedOn)
   const day = formatRecentDay(raised, context.today)
+  const recent =
+    day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day
   return {
     id: row.id,
     icon: words.icon,
+    win: row.win,
     // Large text never breaks inside "3 h 27" or before an arrow.
     title: keepTogether(words.title),
     body: keepTogether(words.body),
@@ -299,7 +463,9 @@ export const insightView = (
     why: words.why,
     short: keepTogether(words.short),
     question: `${words.title}. What does that mean for my training?`,
-    noticed: `TrainWise noticed · ${day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day}`,
+    noticed: row.win
+      ? `Good news · ${recent}`
+      : `TrainWise noticed · ${recent}`,
     opens:
       known && waiting && isKnown(suggests.kind)
         ? {
