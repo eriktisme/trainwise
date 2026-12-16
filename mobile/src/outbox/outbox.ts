@@ -16,6 +16,7 @@ import {
   inArray,
   isNull,
   ne,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm'
@@ -214,13 +215,22 @@ export const discardStuck = (
 /** Why TrainWise refuses an answer to a question that had closed, which the Activity says calmly, rather than Home as an error. */
 export const QUESTION_CLOSED = QuestionRefusal.enum['question not waiting']
 
+// Saved by the app on its own, not by the Athlete, so the count of their changes leaves them out.
+const NOT_COUNTED: readonly string[] = [
+  'setTrackingChoice' satisfies CommandName,
+]
+
 /**
  * What `ChangesNotice` shows: how many Commands wait to send, the first one if
  * it is stuck, and each refused one until the Athlete dismisses it.
  */
 export const readOutbox = (db: PhoneDatabase) => {
   const head = db
-    .select({ id: schema.outbox.id, failures: schema.outbox.failures })
+    .select({
+      id: schema.outbox.id,
+      name: schema.outbox.name,
+      failures: schema.outbox.failures,
+    })
     .from(schema.outbox)
     .where(eq(schema.outbox.status, 'waiting'))
     .orderBy(asc(schema.outbox.position))
@@ -230,10 +240,17 @@ export const readOutbox = (db: PhoneDatabase) => {
     db
       .select({ count: count() })
       .from(schema.outbox)
-      .where(eq(schema.outbox.status, 'waiting'))
+      .where(
+        and(
+          eq(schema.outbox.status, 'waiting'),
+          notInArray(schema.outbox.name, [...NOT_COUNTED])
+        )
+      )
       .get()?.count ?? 0
+  // A stuck Command has its own card; one not counted was never in `unsent`.
+  const counted = stuck && !NOT_COUNTED.includes(head.name)
   return {
-    waiting: stuck ? unsent - 1 : unsent,
+    waiting: counted ? unsent - 1 : unsent,
     stuck: stuck ? head.id : null,
     refused: db
       .select({ id: schema.outbox.id, message: schema.outbox.message })
