@@ -237,6 +237,14 @@ describe('erasing an account', () => {
          values (gen_random_uuid(), $1, gen_random_uuid(), 'Why is Tuesday easy?', 'answered')`,
         [athleteId]
       )
+    // A Week judged; kept-weeks.integration.spec.ts judges them for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into planning.kept_weeks (athlete_id, week_of, kept, planned_load, done_load)
+         values ($1, date_trunc('week', current_date)::date - 7, true, 200, 180)`,
+        [athleteId]
+      )
     // A pinned Conversation; conversations.integration.spec.ts pins one for real.
     for (const athleteId of [erased, kept])
       await asOwner(

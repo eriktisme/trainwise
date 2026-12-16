@@ -258,7 +258,7 @@ describe('the API', () => {
 
   // Removing deletes a Goal Event, so its details never stay; a Season Plan Version, a Proposal, their answers and a Pain Report never change.
   // A Forecast is replaced within its week and deleted with its Goal Event, but never moved to another Athlete, Goal Event or week.
-  it('can remove a Goal Event, but never change its ID or Athlete, only add Season Plan Versions, Proposals, their answers and Pain Reports, and never move a Forecast', async () => {
+  it('can remove a Goal Event, but never change its ID or Athlete, only add Season Plan Versions, Proposals, their answers, Pain Reports and Kept Weeks, and never move a Forecast', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
     )
@@ -305,6 +305,16 @@ describe('the API', () => {
         privilege: 'UPDATE',
         columns:
           'climbing_meters, course_type, date, distance_meters, minimum_target_seconds, name, priority, removed_at, sport, stretch_target_seconds',
+      },
+      {
+        table: 'planning.kept_weeks',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.kept_weeks',
+        privilege: 'SELECT',
+        columns: 'every column',
       },
       {
         table: 'planning.pain_reports',
@@ -876,6 +886,16 @@ describe('the erasure', () => {
       },
       {
         table: 'planning.goal_events',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'planning.kept_weeks',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.kept_weeks',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },
