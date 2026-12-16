@@ -518,8 +518,8 @@ export const weekReasonLines = (
     isWeekReason(code) ? [WEEK_WORDS[code](params, week)] : []
   )
 
-// Why time off leaves a Week with no Workouts, by the kind of time off.
-const EMPTY_TIME_OFF_WORDS: Readonly<Record<InterruptionType, string>> = {
+/** Why time off leaves days with no Workouts, by the kind of time off, the same for a day and its Week. */
+export const TIME_OFF_WHY: Readonly<Record<InterruptionType, string>> = {
   injury: 'Time off while you recover from your injury.',
   illness: 'Time off while you recover from your illness.',
   surgery: 'Time off while you recover from your surgery.',
@@ -552,7 +552,7 @@ export const whyNothingPlanned = (
     ({ startsOn, endsOn }) =>
       startsOn <= last && (endsOn === null || endsOn >= first)
   )
-  if (away !== undefined) return EMPTY_TIME_OFF_WORDS[away.type]
+  if (away !== undefined) return TIME_OFF_WHY[away.type]
   const fits = reasonsOfWorkout(week, reasons).find(
     ({ code }) => code === 'no-session-fits'
   )

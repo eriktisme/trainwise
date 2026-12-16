@@ -27,9 +27,11 @@ import {
   whyThisWorkout,
 } from '@/plan/workout-detail'
 import { canSend } from '@/plan/watch'
+import { TIME_OFF_WHY } from '@/plan/workout-reasons'
 import { IntensityStrip, Watch } from '@/plan/workout-view'
 import { useIntervals } from '@/providers/intervals'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
+import { TYPE_NAMES } from '@/time-off/rules'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
@@ -161,6 +163,11 @@ export function TodayPlan({
 
   if (day === undefined) return null
   const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
+  // Time off over today, so a day off while injured never reads as a rest day.
+  const away = timeOff.find(
+    ({ startsOn, endsOn }) =>
+      startsOn <= today && (endsOn === null || endsOn >= today)
+  )
   return (
     <View className="gap-3">
       {day.kind === 'training' ? (
@@ -201,13 +208,16 @@ export function TodayPlan({
       ) : day.kind === 'rest' ? (
         <Quiet
           testID="home-rest"
-          eyebrow="Rest day"
+          eyebrow={away === undefined ? 'Rest day' : TYPE_NAMES[away.type]}
           title="Nothing planned today"
-          message={
-            day.next === undefined
+          message={[
+            away === undefined
               ? 'Rest is when your body absorbs the training.'
-              : `Rest is when your body absorbs the training. Next: ${formatDay(dateOf(day.next.day), dateOf(today))}, ${day.next.title}.`
-          }
+              : TIME_OFF_WHY[away.type],
+            day.next === undefined
+              ? ''
+              : ` Next: ${formatDay(dateOf(day.next.day), dateOf(today))}, ${day.next.title}.`,
+          ].join('')}
         />
       ) : day.kind === 'before' ? (
         <Quiet
