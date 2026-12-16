@@ -197,6 +197,7 @@ export function CoachSettingsForm() {
       (after.question && !before.question) ||
       (after.checkIn && !before.checkIn) ||
       (after.insight && !before.insight) ||
+      (after.weeklyReview && !before.weeklyReview) ||
       (next.dailyReminder && !settings.dailyReminder)
     if (turnedOn && permission === 'undetermined') NOTIFIER.ask()
     scheduleReminders(db, NOTIFIER, new Date()).catch((error: unknown) =>
@@ -283,6 +284,16 @@ export function CoachSettingsForm() {
           detail="When TrainWise notices something, with its Proposal when it suggests a change"
           value={shown.insight}
           onChange={(value) => save('notifications', { notifyInsights: value })}
+        />
+        <View className="border-b border-border" />
+        <SwitchRow
+          testID="notify-weekly-review"
+          label="Weekly Review"
+          detail="On Monday morning, when last week is looked back on; it waits on Home either way"
+          value={shown.weeklyReview}
+          onChange={(value) =>
+            save('notifications', { notifyWeeklyReview: value })
+          }
         />
         <View className="border-b border-border" />
         <SwitchRow

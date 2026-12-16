@@ -35,6 +35,7 @@ import type {
   ThresholdEvidence,
   ThresholdSport,
   Weekday,
+  WeeklyReview,
   WellnessDay,
   WorkoutChange,
   WorkoutOption,
@@ -770,6 +771,36 @@ export const readiness = sqliteTable(
     parts: text('parts', { mode: 'json' }).$type<ReadinessPart[]>().notNull(),
   },
   (table) => [check('readiness_one_row', sql`${table.id} = 1`)]
+)
+
+/**
+ * The Weekly Review of the last Week judged, one row, replaced whole by each
+ * Update's last page that carries one and taken away by one that says there
+ * is none; read only, so it has no confirmed copy.
+ */
+export const weeklyReview = sqliteTable(
+  'weekly_review',
+  {
+    one: integer('one').primaryKey(),
+    id: text('id').notNull(),
+    /** The Monday of the Week judged, YYYY-MM-DD. */
+    weekOf: text('week_of').notNull(),
+    kept: integer('kept', { mode: 'boolean' }).notNull(),
+    plannedLoad: integer('planned_load').notNull(),
+    doneLoad: integer('done_load').notNull(),
+    phase: text('phase', { mode: 'json' }).$type<WeeklyReview['phase']>(),
+    // As TrainWise sent them, since a Win passes after a week and the phone may no longer hold it.
+    wins: text('wins', { mode: 'json' })
+      .$type<WeeklyReview['wins']>()
+      .notNull(),
+    forecasts: text('forecasts', { mode: 'json' })
+      .$type<WeeklyReview['forecasts']>()
+      .notNull(),
+    ahead: text('ahead', { mode: 'json' })
+      .$type<WeeklyReview['ahead']>()
+      .notNull(),
+  },
+  (table) => [check('weekly_review_one_row', sql`${table.one} = 1`)]
 )
 
 /** The Athlete's Wellness of the 7 days up to Readiness's day, replaced whole with it. */
