@@ -10,6 +10,13 @@ appId: dev.trainwise.app
     visible:
       id: plan-week
     timeout: 5000
+# This Week can hold days already gone, after midnight under a plan approved the day before, and a past Workout has no watch line; next Week's are all ahead.
+- scrollUntilVisible:
+    element:
+      id: next-week
+    direction: UP
+- tapOn:
+    id: next-week
 # A week with no Workout ahead, such as one of time off, steps on to the next.
 - repeat:
     while:
