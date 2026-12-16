@@ -73,14 +73,14 @@ export function WinCard({
           </Text>
         )}
       </Pressable>
-      {/* Its own target, beside the card's, so closing never opens the sheet. */}
+      {/* Its own target, beside the card's, so closing never opens the sheet; raised to sit on the "Good news" line. */}
       <Pressable
         testID="win-dismiss"
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
         accessibilityHint="Takes it off every phone of yours"
         onPress={() => onDismiss(win.id)}
-        className="size-11 items-center justify-center active:opacity-70"
+        className="-mt-3 size-11 items-center justify-center active:opacity-70"
       >
         <Icon name="cross" size={18} colorClassName="accent-muted" />
       </Pressable>
