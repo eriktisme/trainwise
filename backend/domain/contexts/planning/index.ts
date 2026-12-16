@@ -62,7 +62,11 @@ import type { MissedWorkoutsAnswered } from './app/missed-workouts'
 import * as painCases from './app/pain'
 import type { PainEased } from './app/pain'
 import * as proposalCases from './app/proposals'
-import type { ProposalDrafted, TestWorkoutToday } from './app/proposals'
+import type {
+  ProposalDrafted,
+  TestWorkoutToday,
+  WaitingProposal,
+} from './app/proposals'
 import * as seasonPlans from './app/season-plans'
 import * as thresholdProposalCases from './app/threshold-proposals'
 import * as raceRecoveryCases from './app/race-recovery'
@@ -89,8 +93,17 @@ import {
   thresholdsInputOf,
 } from './adapters/threshold-proposals-postgres'
 import type { KeptWeek } from './domain/kept-week'
+import { weekOf } from './domain/forecast'
+import {
+  type WeeklyReview,
+  weeklyReviewOf as reviewOf,
+} from './domain/weekly-review'
 import type { PainArea, PainSeverity } from './domain/pain'
-import { forecastsOf as storedForecastsOf } from './queries/forecasts'
+import {
+  type GoalEventForecast,
+  forecastsOf as storedForecastsOf,
+  latestTodayRangesOf,
+} from './queries/forecasts'
 import { keptWeeksOf } from './queries/kept-weeks'
 import { racesOf } from './queries/races'
 import {
@@ -152,6 +165,7 @@ export type { ForecastWeek, GoalEventForecast } from './queries/forecasts'
 export { type KeptWeek, KEPT_SHARE, shareDone } from './domain/kept-week'
 export { keptWeeksOf } from './queries/kept-weeks'
 export type { ForecastMove, PhaseForecast } from './domain/phase-forecast'
+export type { WeeklyReview } from './domain/weekly-review'
 
 /** The Athlete's today at `at`, now unless given, in the time zone their phone last sent. */
 export const todayOf = async (
@@ -226,6 +240,8 @@ export const closeWeeks = (
     timeZone: () => timeZoneOf(athlete),
     daysPlanned: (from, until) => workoutsPlannedBetween(athlete, from, until),
     loadDone: (from, until) => trainingLoadDoneBetween(athlete, from, until),
+    forecastsNow: async () =>
+      latestTodayRangesOf(athlete, await todayOf(athlete, at)),
     interruptions: () => interruptionsOf(athlete),
   })
 
@@ -289,6 +305,43 @@ export const forecastsOf = async (athlete: AthleteScope, at?: Date) =>
     await todayOf(athlete, at),
     (await postgresAthletesSeasonPlans(athlete).current())?.plan.phases ?? []
   )
+
+/**
+ * The Weekly Review of the Week before this one, once it is judged, as an
+ * Update's last page carries it, from the Forecasts, waiting Proposals and
+ * current Season Plan that Update already read; null until then.
+ */
+export const weeklyReviewOf = async (
+  athlete: AthleteScope,
+  read: {
+    readonly forecasts: readonly GoalEventForecast[]
+    readonly waiting: readonly WaitingProposal[]
+    readonly plan: SeasonPlan | null
+  }
+): Promise<WeeklyReview | null> => {
+  const today = await todayOf(athlete)
+  const monday = weekOf(today)
+  return reviewOf({
+    athleteId: athlete.athleteId,
+    today,
+    judged: await keptWeeksOf(athlete),
+    phases: read.plan?.phases ?? [],
+    forecasts: read.forecasts,
+    ahead: await workoutsPlannedBetween(
+      athlete,
+      monday,
+      daysBefore(monday, -6)
+    ),
+    // A Workout's key starts with its day.
+    waiting: read.waiting.map(({ proposal, changes }) => ({
+      id: proposal.id,
+      days: changes.flatMap(({ before, after }) => [
+        ...(before === null ? [] : [before.slice(0, 10)]),
+        ...(after === null ? [] : [after.workout.date]),
+      ]),
+    })),
+  })
+}
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),

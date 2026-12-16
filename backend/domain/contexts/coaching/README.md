@@ -175,7 +175,8 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
 - **Wins.** Some say something went well, each a Win: a Threshold up, a Forecast reaching its Target or narrowing, a Milestone reached and a Phase completed.
   For them `noticeInsights` also reads the Threshold Proposals approved in the last 7 days, through `thresholdsApprovedSince` in `planning`, the current Season Plan the Update read, and which of its Workouts of the last 14 days an Activity carried out, through `workoutsDoneBetween` in `training`.
   A Win is raised, kept, passed and dismissed as any Insight, and holds for a week from what it marks, so it is never raised twice.
-  `toneOf` in `domain/insight.ts` says whether one is a Win and whether the phone notifies of it, which the API sends as `win` and `notifies`: every Insight notifies but a smaller Win, a Forecast narrowing or a Milestone reached, which waits for the Weekly Review.
+  `toneOf` in `domain/insight.ts` says whether one is a Win and whether the phone notifies of it, which the API sends as `win` and `notifies`: every Insight notifies but a smaller Win, a Forecast narrowing or a Milestone reached, which waits for the [Weekly Review](../planning/README.md#weekly-review).
+  `smallerWinsOfWeek` answers those raised in one Week, passed or not but never dismissed, which the API sends inside that Week's Weekly Review.
   The Coach never prepares a Proposal for a Win, since none calls for a change.
 - **Raised once.** `insightChanges` in `domain/insight.ts` keeps each one raised once: one newly noticed is raised, with an ID from the Athlete, its kind, its subject and the day; one open stays open, under the same ID, while it is noticed; one no longer noticed passes, with the day it did.
   One noticed again within 7 days of passing is the same thing coming back, such as a run of low mornings broken by one ready morning, so it is reopened under its own ID rather than raised again.

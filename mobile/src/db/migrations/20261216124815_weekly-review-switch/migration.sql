@@ -1,0 +1,2 @@
+ALTER TABLE `coach_settings` ADD `notify_weekly_review` integer DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE `confirmed_coach_settings` ADD `notify_weekly_review` integer DEFAULT true NOT NULL;

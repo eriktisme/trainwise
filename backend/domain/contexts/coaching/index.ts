@@ -67,7 +67,7 @@ export { ToolFailed } from './app/ask-coach'
 export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
 export { type Insight, type Suggestion, toneOf } from './domain/insight'
-export { insightsOf } from './queries/insights'
+export { insightsOf, smallerWinsOfWeek } from './queries/insights'
 export {
   coachTurnsSettledAfter,
   type SettledPosition,

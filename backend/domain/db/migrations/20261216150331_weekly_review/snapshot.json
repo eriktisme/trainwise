@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b1fed085-58d2-4ca9-b730-dec337576103",
+  "prevIds": [
+    "80f170b5-cdc2-49ea-9779-dca78c503874"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "coach_settings",
+        "notify_weekly_review"
+      ],
+      "writes": [
+        "s|col|athletes.coach_settings.notify_weekly_review",
+        "n|col|athletes.coach_settings.notify_weekly_review",
+        "e|col|athletes.coach_settings.notify_weekly_review"
+      ],
+      "reads": [
+        "n|tbl|athletes.coach_settings",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "planning",
+        "kept_weeks",
+        "forecasts"
+      ],
+      "writes": [
+        "s|col|planning.kept_weeks.forecasts",
+        "n|col|planning.kept_weeks.forecasts",
+        "e|col|planning.kept_weeks.forecasts"
+      ],
+      "reads": [
+        "n|tbl|planning.kept_weeks",
+        "n|sch|planning"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "coach_settings",
+        "name": "notify_weekly_review",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "kept_weeks",
+        "name": "forecasts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -25,6 +25,7 @@ import type {
 } from '@/domain/engine'
 
 import type { StoredForecastInput } from '../domain/forecast'
+import type { ForecastAtJudgement } from '../domain/kept-week'
 import {
   COURSE_TYPES,
   GOAL_EVENT_SPORTS,
@@ -334,6 +335,8 @@ export const keptWeeks = planningSchema
       kept: boolean('kept').notNull(),
       plannedLoad: doublePrecision('planned_load').notNull(),
       doneLoad: doublePrecision('done_load').notNull(),
+      // Each Goal Event's range of today when judged, for the Weekly Review; null for a Week judged before it was kept.
+      forecasts: jsonb('forecasts').$type<readonly ForecastAtJudgement[]>(),
       judgedAt: timestamp('judged_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

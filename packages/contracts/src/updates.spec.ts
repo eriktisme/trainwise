@@ -33,10 +33,11 @@ describe('the time off an Update carries', () => {
 })
 
 describe('the Coach Settings an Update carries', () => {
-  it('reads Check-ins and Insights as on from an API that does not know their switches yet', () => {
+  it('reads Check-ins, Insights and the Weekly Review as on from an API that does not know their switches yet', () => {
     const {
       notifyCheckIns: _checkIns,
       notifyInsights: _insights,
+      notifyWeeklyReview: _weeklyReview,
       ...older
     } = DEFAULT_COACH_SETTINGS
     const parsed = UpdatePage.parse({
@@ -48,5 +49,6 @@ describe('the Coach Settings an Update carries', () => {
 
     expect(parsed.coachSettings?.notifyCheckIns).toBe(true)
     expect(parsed.coachSettings?.notifyInsights).toBe(true)
+    expect(parsed.coachSettings?.notifyWeeklyReview).toBe(true)
   })
 })

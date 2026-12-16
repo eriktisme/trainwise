@@ -1,3 +1,4 @@
+import type { ResultRange } from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
 
 import { weekOf } from './forecast'
@@ -24,6 +25,14 @@ export interface KeptWeek {
   readonly kept: boolean
   readonly plannedLoad: number
   readonly doneLoad: number
+  /** Each Goal Event's latest Forecast of today when the Week was judged; absent from a judgement made before it was kept. */
+  readonly forecasts?: readonly ForecastAtJudgement[] | null
+}
+
+/** A Goal Event's range of today, null with nothing to forecast from. */
+export interface ForecastAtJudgement {
+  readonly goalEventId: string
+  readonly today: ResultRange | null
 }
 
 /** One day of a Week as judging reads it. */

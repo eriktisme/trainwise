@@ -326,6 +326,7 @@ A notification for something the Coach no longer does on its own shows as off an
 Each change saves at once as one `setCoachSettings` Command naming only what changed, with the brief check and light tap of a save beside the section it changed, so it works offline and a second phone follows with its next Update; offline, a note says the other phones follow once this one is back online.
 A time saves once its wheel comes to rest or closes, so turning it sends one Command.
 Until the Athlete changes one, the phone holds none and uses `DEFAULT_COACH_SETTINGS`.
+The phone keeps the Weekly Review's switch as the Update sends it, though the list draws it only once the phone posts that Notification.
 Whether this phone may notify at all stays the phone's own: when it may not, a note says so with Open Settings, and turning on a kind of Notification asks, once, if the phone has not asked yet.
 `maestro/coach-settings.yaml` walks it.
 

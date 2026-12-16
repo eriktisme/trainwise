@@ -20,6 +20,7 @@ import { Readiness, WellnessDay } from './readiness'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
 import { ThresholdProposal, Thresholds } from './thresholds'
+import { WeeklyReview } from './weekly-review'
 import { WorkoutOptions } from './workout-options'
 
 /** The query parameter, `?foreground=1`, an Update carries only while the app is in front, so it may decide today's Check-in before the night has arrived. */
@@ -66,11 +67,13 @@ export const UpdatePage = z.object({
    * The Athlete's Coach Settings, whole on every page, since they are one
    * small record; null until they first change one, when the phone uses
    * `DEFAULT_COACH_SETTINGS`, and absent from an older API. An API from
-   * before the Check-ins or Insights switch leaves it out, so it reads as on.
+   * before the Check-ins, Insights or Weekly Review switch leaves it out, so
+   * it reads as on.
    */
   coachSettings: CoachSettings.extend({
     notifyCheckIns: z.boolean().default(true),
     notifyInsights: z.boolean().default(true),
+    notifyWeeklyReview: z.boolean().default(true),
   })
     .nullable()
     .optional(),
@@ -135,6 +138,13 @@ export const UpdatePage = z.object({
    * an older API, which leave what the phone has.
    */
   insights: z.array(Insight).max(MOST_INSIGHTS).optional(),
+  /**
+   * The Weekly Review of the last Week judged, whole on an Update's last
+   * page from early Monday, once that Week is judged, until the next is;
+   * null with none, and absent from other pages and from an older API,
+   * which leave what the phone has.
+   */
+  weeklyReview: WeeklyReview.nullable().optional(),
   /**
    * The Athlete's Readiness today, whole on an Update's last page, worked out
    * again from what has arrived; absent from other pages and from an older

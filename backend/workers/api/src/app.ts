@@ -48,6 +48,7 @@ import {
   conversationsOf,
   insightsOf,
   noticeInsights,
+  smallerWinsOfWeek,
   SpendNearCap,
   ClearingRefused,
   ToolFailed,
@@ -91,6 +92,7 @@ import {
   recentPainReportsOf,
   seasonPlansOf,
   thresholdProposalsOf,
+  weeklyReviewOf,
 } from '@/domain/contexts/planning'
 import { handleCommands } from '@/domain/contexts/sync'
 import { readinessToday } from '@/domain/contexts/wellness'
@@ -126,6 +128,7 @@ import { forecastsForPhone } from './forecasts'
 import { insightsForPhone } from './insights'
 import { raceWeeksForPhone } from './race-weeks'
 import { scenarioForPhone } from './scenarios'
+import { weeklyReviewForPhone } from './weekly-review'
 import { workoutOptionsForPhone } from './workout-options'
 
 const SERVICE = 'api'
@@ -458,6 +461,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     forecasts,
     thresholdProposals,
     insights,
+    weeklyReview,
     readiness,
     coachTurns,
     conversations,
@@ -533,6 +537,13 @@ v1.get('/updates', updatesBudget, async (c) => {
         thresholdProposals: likelyThresholds ?? [],
         plan: plans.current?.plan ?? null,
       })
+    const review = last
+      ? await weeklyReviewOf(scope, {
+          forecasts: forecastsNow ?? [],
+          waiting,
+          plan: plans.current?.plan ?? null,
+        })
+      : null
     return {
       readiness: ready,
       timeZone: keptZone,
@@ -560,6 +571,15 @@ v1.get('/updates', updatesBudget, async (c) => {
       forecasts: forecastsNow,
       thresholdProposals: likelyThresholds,
       insights: last ? await insightsOf(scope) : null,
+      // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on.
+      weeklyReview: last
+        ? weeklyReviewForPhone(
+            review,
+            review === null
+              ? []
+              : await smallerWinsOfWeek(scope, review.week.weekOf)
+          )
+        : undefined,
       // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
       conversations:
         last && wantsCoachTurns ? await conversationsOf(scope) : null,
@@ -659,6 +679,7 @@ v1.get('/updates', updatesBudget, async (c) => {
         ? {}
         : { forecasts: forecastsForPhone(forecasts) }),
       ...(insights === null ? {} : { insights: insightsForPhone(insights) }),
+      ...(weeklyReview === undefined ? {} : { weeklyReview }),
       ...(thresholdProposals === null
         ? {}
         : {
