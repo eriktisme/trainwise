@@ -123,6 +123,8 @@ export const applyApprove: Apply<'approveSeasonPlan'> = (tx, { id }) => {
   const current = rows.find((row) => row.approved)
   if (draft.basedOnId !== (current?.id ?? null)) return
   if (rows.some((row) => row.draftedAt > draft.draftedAt)) return
+  // A Proposal accepted before it makes a new Version first, so TrainWise refuses this Draft as made from an older plan.
+  if (readAcceptedProposal(tx) !== undefined) return
   // Dated when applied, as TrainWise reads today when the approval arrives.
   const approved = approving(
     draft,
@@ -155,18 +157,56 @@ export const readSeasonPlans = (db: PhoneDatabase): SeasonPlansOnPhone => {
   }
 }
 
-const approvals = (db: PhoneDatabase, status: 'waiting' | 'accepted') =>
+const approvals = (
+  db: PhoneDatabase,
+  status: 'waiting' | 'accepted',
+  name: 'approveSeasonPlan' | 'approveProposal' = 'approveSeasonPlan'
+) =>
   db
     .select({ payload: schema.outbox.payload })
     .from(schema.outbox)
-    .where(
-      and(
-        eq(schema.outbox.name, 'approveSeasonPlan'),
-        eq(schema.outbox.status, status)
-      )
-    )
+    .where(and(eq(schema.outbox.name, name), eq(schema.outbox.status, status)))
     .all()
     .map(({ payload }) => (payload as { readonly id: string }).id)
+
+const DRAFT_MOVED_ON =
+  'You accepted a change to your plan since this draft was made, so it can no longer be accepted.'
+// Only TrainWise can tell: it refuses this Draft once it makes the change, and accepts it if it refuses the change.
+export const DRAFT_WAITS =
+  'You accepted a change to your plan that has not reached TrainWise yet, so this draft waits until it has.'
+
+export const ACCEPTED_PROPOSAL_TABLES = [schema.outbox, schema.proposals]
+
+/**
+ * Whether a Proposal accepted on this phone has yet to come back as the
+ * plan: `unsent` until TrainWise takes its approval, then `sent` until the
+ * Update brings the Version it made. TrainWise refuses a Draft or another
+ * Proposal made before that Version.
+ */
+export const readAcceptedProposal = (
+  db: PhoneDatabase
+): 'unsent' | 'sent' | undefined => {
+  // Only an approval the outbox holds marks one approved, since an Update sends only Proposals still waiting.
+  const accepted = db
+    .select({ id: schema.proposals.id })
+    .from(schema.proposals)
+    .where(eq(schema.proposals.answer, 'approved'))
+    .all()
+    .map(({ id }) => id)
+  if (accepted.length === 0) return undefined
+  return approvals(db, 'accepted', 'approveProposal').some((id) =>
+    accepted.includes(id)
+  )
+    ? 'sent'
+    : 'unsent'
+}
+
+/** Why the Draft cannot be accepted on this phone, or undefined when it can. */
+export const draftCannotAccept = (db: PhoneDatabase): string | undefined => {
+  const accepted = readAcceptedProposal(db)
+  if (accepted === undefined) return undefined
+  return accepted === 'sent' ? DRAFT_MOVED_ON : DRAFT_WAITS
+}
 
 /**
  * The Versions whose approval TrainWise has accepted, while the Update that

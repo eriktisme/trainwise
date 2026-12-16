@@ -165,3 +165,6 @@ appId: dev.trainwise.app
     element:
       id: week-workout
     timeout: 30000
+# The flows that run this one start on Home, and the week at a glance left the Plan tab open.
+- tapOn:
+    id: tab-home

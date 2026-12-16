@@ -55,7 +55,8 @@ const answer = (
 
 /**
  * Marks a Proposal approved on the phone, by TrainWise's own rule: only one
- * drafted against the plan that is current now. Its changes reach the plan
+ * drafted against the plan that is current now, and none after another
+ * approved here, whose Version replaces that plan. Its changes reach the plan
  * with the Update that brings the Version approving makes.
  */
 export const applyApproveProposal: Apply<'approveProposal'> = (tx, { id }) => {
@@ -65,7 +66,17 @@ export const applyApproveProposal: Apply<'approveProposal'> = (tx, { id }) => {
     .from(schema.seasonPlanVersions)
     .where(eq(schema.seasonPlanVersions.approved, true))
     .get()
-  if (proposal !== undefined && proposal.seasonPlanId === current?.id)
+  // One approved before makes a new Version first, so TrainWise refuses this one as drafted against an older plan.
+  const another = tx
+    .select({ id: schema.proposals.id })
+    .from(schema.proposals)
+    .where(eq(schema.proposals.answer, 'approved'))
+    .get()
+  if (
+    proposal !== undefined &&
+    proposal.seasonPlanId === current?.id &&
+    another === undefined
+  )
     answer(tx, id, 'approved')
 }
 

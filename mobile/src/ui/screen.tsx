@@ -18,7 +18,7 @@ interface ScreenProps {
   readonly eyebrow?: string
   /** The name of the screen this one returns to, shown as a link back to it. */
   readonly back?: string
-  /** Where the link back goes on a screen opened cold, such as from a link, with nothing to go back to. */
+  /** Where the link back always goes, as a tab a link may have opened this over; without it, the screen before, or Home when opened cold. */
   readonly backTo?: Href
   readonly children: ReactNode
   /** Lets a pull down fetch what is new, as on Home; `refreshing` is true while it does. */
@@ -39,7 +39,7 @@ export function Screen({
   title,
   eyebrow,
   back,
-  backTo = '/',
+  backTo,
   children,
   refresh,
   footer,
@@ -66,7 +66,11 @@ export function Screen({
             accessibilityRole="button"
             accessibilityLabel={`Back to ${back}`}
             onPress={() =>
-              router.canGoBack() ? router.back() : router.replace(backTo)
+              backTo !== undefined
+                ? router.dismissTo(backTo)
+                : router.canGoBack()
+                  ? router.back()
+                  : router.replace('/')
             }
             className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
           >
