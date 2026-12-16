@@ -231,6 +231,11 @@ const SAMPLE_WEEK_NOTES = [
     { reasons: [0], workouts: [{ sport: 'running', kind: 'easy' }] },
     [{ code: 'strength-made-way', params: {} }]
   ),
+  ...weekReasonLines({ reasons: [0, 1, 2], workouts: [] }, [
+    { code: 'no-session-fits', params: { limit: 'load' } },
+    { code: 'no-session-fits', params: { limit: 'hours' } },
+    { code: 'no-session-fits', params: { limit: 'days' } },
+  ]),
 ]
 const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {
   kind: 'hard',

@@ -69,6 +69,7 @@ export type WeekReasonCode =
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'
+  | 'no-session-fits'
 
 /**
  * The reasons a Proposal carries beyond Readiness's own, each worded in
@@ -118,6 +119,7 @@ export type WorkoutReasonCode =
   | 'intensity'
   | 'intervals-grow'
   | 'week-load'
+  | 'shortest-session'
   | 'long-capped'
   | 'work-capped'
   | 'hard-shortened'

@@ -346,6 +346,11 @@ export const workoutReasonLines = (
             : `This week is lighter, at ${percent(share)} of your usual training, which sets how long it is.`
       },
     ],
+    'shortest-session': [
+      'effort',
+      (p) =>
+        `${minutesOf(count(p, 'minutes'))}, the shortest workout TrainWise plans, so this week still has one.`,
+    ],
     'builds-back': [
       'effort',
       () =>
@@ -489,6 +494,12 @@ const WEEK_WORDS: Readonly<
     ]
     return `No strength this week: there is time for only a little training, so it goes to your ${doing.length === 0 ? 'other training' : doing.join(' and ')}.`
   },
+  'no-session-fits': (params) =>
+    text(params, 'limit') === 'hours'
+      ? 'No training this week: even a short easy workout does not fit the hours you have left in it.'
+      : text(params, 'limit') === 'days'
+        ? 'No training this week: your training days in it are kept free, such as after a race.'
+        : 'No training this week: even a short easy workout would build your load faster than is safe.',
 }
 
 const isWeekReason = (code: string): code is WeekReasonForPhone =>

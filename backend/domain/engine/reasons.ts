@@ -104,6 +104,10 @@ export const WORKOUT_REASONS = {
     params: ['share', 'target'],
     says: 'An easy or long session’s length, worked out from the Week’s target Training Load, `target`, and `share` is that target against the training level, the Week’s usual load as progression describes. The target is the kind of Week’s load scaled to the days left to train in it, then held under the load limit less what was already done that Week, so 0.8 is 80% of the level, or 20% below it, and 1.07 is 7% above it; a share below 1 can mean a lighter Week, fewer days to train, or a Week held under the load limit',
   },
+  'shortest-session': {
+    params: ['minutes'],
+    says: 'An easy session of the least minutes a session has, `minutes`, the only Workout of a Week that would otherwise hold none: its target was under one session, or trimming to the load limit or the Athlete’s hours took every session out',
+  },
   'long-capped': {
     params: ['most', 'goalEvent'],
     says: 'A long session held at its most minutes: those the Goal Event it builds towards needs, `goalEvent`, or else the most for any long session',
@@ -348,6 +352,10 @@ export const WEEK_REASONS = {
     params: ['from', 'to'],
     says: 'Trimmed from `from` to `to` minutes to fit the Athlete’s hours',
   },
+  'no-session-fits': {
+    params: ['limit'],
+    says: 'No Workout this Week, though a day could take one: even one easy session of the least minutes would pass the `limit`: `load` for the load limit, less what was already done that Week, `hours` for the Athlete’s hours on the days left in it, or `days` when none of the Athlete’s days takes one of their Sports, such as days kept free of running after a race',
+  },
 } as const satisfies Record<WeekReasonCode, ReasonMeaning>
 
 /*
@@ -380,6 +388,7 @@ const SAYS_WHAT_IT_HOLDS = {
   'no-long-before-b-race': true,
   'trimmed-to-ceiling': true,
   'trimmed-to-availability': true,
+  'no-session-fits': true,
 } as const satisfies Record<WeekReasonCode, boolean>
 
 /**

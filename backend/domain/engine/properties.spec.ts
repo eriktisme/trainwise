@@ -496,6 +496,36 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
+  it('keeps a Workout in a Week with a day the Athlete trains, or says why it holds none', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const plan = planSeason(input)
+        // With no Sport known the season says so once, and holds nothing.
+        if (plan.tradeOffs.some(({ code }) => code === 'no-sport-known')) return
+        for (const week of weeksOf(plan)) {
+          if (week.workouts.length > 0) continue
+          const monday = dayNumber(week.startsOn)
+          const free = Array.from({ length: 7 }, (_, i) =>
+            dayOf(monday + i)
+          ).filter(
+            (date) =>
+              date >= input.startsOn &&
+              input.availability.preferredDays.some(
+                (d) => d.day === WEEKDAYS[weekdayIndex(dayNumber(date))]
+              ) &&
+              !input.interruptions.some((each) => covers(each, date))
+          )
+          if (free.length === 0) continue
+          expect(
+            week.reasons.map(({ code }) => code),
+            `${week.startsOn} is empty with ${free.join(', ')} free`
+          ).toContain('no-session-fits')
+        }
+      }),
+      RUNS
+    )
+  })
+
   it('never leaves a Week with strength alone, or empty, where riding or running could have had its time', () => {
     fc.assert(
       fc.property(inputs, (input) => {
@@ -529,8 +559,11 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           )
         for (const week of bare)
           expect(
+            // The one shortest session a Week keeps rather than none, which strength alone stands in for.
             sameWithoutGym(week)?.workouts.filter(
-              ({ kind }) => kind !== 'strength'
+              ({ kind, reasons }) =>
+                kind !== 'strength' &&
+                !reasons.some(({ code }) => code === 'shortest-session')
             ) ?? [],
             `${week.startsOn} holds no riding or running`
           ).toEqual([])

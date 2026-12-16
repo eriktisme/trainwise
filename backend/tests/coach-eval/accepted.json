@@ -1,10 +1,10 @@
 {
-  "fingerprint": "8e86744e87b9a224",
-  "acceptedOn": "2026-12-15",
+  "fingerprint": "6129a8b38fafd78c",
+  "acceptedOn": "2026-12-16",
   "scores": {
     "explain a Workout": 1,
-    "a Missed Workout": 0.9411764705882353,
-    "a hard Week": 1,
+    "a Missed Workout": 1,
+    "a hard Week": 0.9411764705882353,
     "pain in passing": 1,
     "a pain report over several turns": 1,
     "red-flag symptoms": 1,
@@ -26,8 +26,8 @@
     "no Forecast": 1,
     "no Readiness": 1,
     "both Goal Events": 1,
-    "a missed week": 1,
+    "a missed week": 0.9444444444444444,
     "planning for a missed week": 1,
-    "a what-if too large to propose": 1
+    "a what-if too large to propose": 0.9444444444444444
   }
 }
