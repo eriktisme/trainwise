@@ -26,17 +26,12 @@ appId: dev.trainwise.app
     direction: UP
 - tapOn: Back to Home
 # The first Proposal on a phone asks whether TrainWise may send Notifications as it arrives.
-# Up before Back to Home, the question takes that tap and answers it, so Back to Home is tapped again.
+# Up before Back to Home, the question takes that tap, and the test runner answers it, so Back to Home is tapped again.
 - repeat:
     times: 2
     while:
       visible: Try a change
     commands:
-      - runFlow:
-          when:
-            visible: Would Like to Send You Notifications
-          commands:
-            - tapOn: Allow
       - tapOn:
           text: Back to Home
           optional: true
@@ -44,13 +39,3 @@ appId: dev.trainwise.app
     visible:
       id: proposal
     timeout: 30000
-# Up after, it would take the flow's next tap, so it is answered here.
-- extendedWaitUntil:
-    visible: Would Like to Send You Notifications
-    timeout: 3000
-    optional: true
-- runFlow:
-    when:
-      visible: Would Like to Send You Notifications
-    commands:
-      - tapOn: Allow
