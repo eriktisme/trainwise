@@ -84,7 +84,10 @@ appId: dev.trainwise.app
     visible:
       id: check-in-answered
     timeout: 5000
-- assertVisible: 'Check-in. Saved: energy lower.*'
+# Folding the card shortens Home, which can leave what was said above the screen.
+- scrollUntilVisible:
+    element: 'Check-in. Saved: energy lower.*'
+    direction: UP
 # Today's Readiness takes the answers in once the Update after them brings it back.
 - extendedWaitUntil:
     visible: Today’s Readiness above takes in what you said.
