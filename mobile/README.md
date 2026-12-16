@@ -531,6 +531,8 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   An Activity TrainWise has matched but the phone has not yet received counts on TrainWise only.
   And the phone holds only the current Version, so a day an older Version decided before the current one began is left to the Draft, which happens only when a Draft starts before the plan it was made from.
   It then runs an Update, which sends the approval and brings back when it was approved; until then the status says whether TrainWise has it yet, from `readSentApprovals`.
+  A Proposal accepted on the phone before it makes a new Version first, so TrainWise refuses a Draft made before it, and the apply leaves such a Draft waiting.
+  While that Proposal's approval is unsent, the card and the review say the draft waits until it reaches TrainWise, since TrainWise still accepts the Draft if it refuses the Proposal; once TrainWise has it, they say the draft can no longer be accepted, from `draftCannotAccept`, until the Update brings the plan with the change and any Draft drafted again on top of it.
   The first Draft has nothing to compare with, so its card asks the Athlete to look through it and approve it.
   Under that, What it gives up lists the Draft's trade-offs, such as a Sport brought back for a Goal Event or strength left out without a gym, each put into words by `tradeOffLines` in `src/plan/trade-offs.ts` with the Goal Event or time off it names; one this build has no words for is left out.
 
