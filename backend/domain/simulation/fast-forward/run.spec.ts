@@ -148,6 +148,40 @@ describe('a fast-forwarded season', () => {
     ).toBe(true)
   })
 
+  it('never proposes a slower running Threshold from heart rate drifting through long runs and a race, with training after a half marathon', async () => {
+    const novice = syntheticAthlete('novice')
+    const last = Math.max(...novice.goalEvents.map(({ inDays }) => inDays))
+    const half = novice.goalEvents.find(
+      ({ distanceMeters }) => distanceMeters === 21_097
+    )
+    if (half === undefined) throw new Error('The novice races a half.')
+    const run = await fastForward(
+      {
+        ...novice,
+        goalEvents: [
+          ...novice.goalEvents,
+          {
+            ...half,
+            name: 'Autumn 10 km',
+            inDays: last + 70,
+            distanceMeters: 10_000,
+            minimumTarget: { kind: 'finish' },
+            stretchTarget: null,
+          },
+        ],
+      },
+      { seed: '1', weeks: WEEKS }
+    )
+    const slower = run.observations.filter(
+      (each) =>
+        each.kind === 'threshold' &&
+        each.proposal.sport === 'running' &&
+        each.proposal.likely < each.proposal.current
+    )
+
+    expect(slower).toEqual([])
+  }, 30_000)
+
   it.each(ROSTER.map(({ key }) => key))(
     "counts each of %s's races in the load done in the Week it was raced",
     (key) => {

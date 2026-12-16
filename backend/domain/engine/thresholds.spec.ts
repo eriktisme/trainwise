@@ -102,6 +102,47 @@ describe('spotting a Threshold that moved', () => {
     ])
   })
 
+  it('reads the pace at a threshold heart rate between two bands from both, by how much of each falls within 2.5 beats of it', () => {
+    const at173 = input(
+      ['2027-02-08', '2027-02-15', '2027-02-22'].map((on) => ({
+        id: `run-${on}`,
+        on,
+        sport: 'running' as const,
+        best20MinutePower: null,
+        paceByHeartRate: [
+          { bpm: 170, seconds: 900, metersPerSecond: 4 },
+          { bpm: 175, seconds: 900, metersPerSecond: 4.4 },
+        ],
+      }))
+    )
+
+    expect(
+      likelyThresholds({
+        ...at173,
+        thresholds: at173.thresholds.map((each) => ({
+          ...each,
+          thresholdHeartRate: each.sport === 'running' ? 173 : 165,
+        })),
+      })
+    ).toMatchObject([{ sport: 'running', current: 4, likely: 4.24 }])
+  })
+
+  it('never moves a run’s pace slower from heart rate drifting up through a long even effort', () => {
+    const drifting = ['2027-02-08', '2027-02-15', '2027-02-22'].map((on) => ({
+      id: `run-${on}`,
+      on,
+      sport: 'running' as const,
+      best20MinutePower: null,
+      paceByHeartRate: [165, 170, 175].map((bpm) => ({
+        bpm,
+        seconds: 1200,
+        metersPerSecond: 3.7,
+      })),
+    }))
+
+    expect(likelyThresholds(input(drifting))).toEqual([])
+  })
+
   it('is highly sure once five days agree', () => {
     const days = ['02-01', '02-08', '02-15', '02-22', '03-01']
 
