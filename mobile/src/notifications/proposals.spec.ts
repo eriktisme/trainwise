@@ -261,4 +261,37 @@ describe('telling the Athlete of an Insight', () => {
 
     expect(posted).toEqual([])
   })
+
+  it('tells of a big Win, opening its sheet, and never of a small one, which waits for the Weekly Review', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    const win = (id: string, notifies: boolean): Insight => ({
+      id,
+      kind: notifies ? 'threshold-up' : 'milestone-reached',
+      reason: notifies
+        ? {
+            code: 'threshold-raised',
+            params: {
+              sport: 'cycling',
+              measure: 'power',
+              from: 250,
+              to: 262,
+              on: '2026-12-08',
+            },
+          }
+        : {
+            code: 'longest-session-done',
+            params: { sport: 'running', minutes: 150, on: '2026-12-07' },
+          },
+      suggests: null,
+      raisedOn: '2026-12-08',
+      win: true,
+      notifies,
+    })
+    await update(db, [], [], null, [win('big', true), win('small', false)])
+
+    await tellOfInsights(db, notifier, NOW, true)
+
+    expect(urls(posted)).toEqual(['/insight/big'])
+  })
 })
