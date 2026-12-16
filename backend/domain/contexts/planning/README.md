@@ -100,6 +100,8 @@ So a change waits before it drafts: the jobs Worker relays a `season plan inputs
    So when the phone sets the Availability and asks for a Draft at once, as setting up does, the change's own Draft never pushes the Athlete's aside, which approving would then refuse as `newer draft`.
    Nor does a Goal Event changed and changed back within the delay draft anything.
 
+An integration spec that never sends a burst can set the delay to 0 with the `seasonPlanDraftDelaySeconds` setting of `startTestEnvironment`, rather than wait 2 seconds for each Draft.
+
 `inputsMoved` in `domain/season-plan.ts` decides step 4, and approving a Draft or a Proposal asks it too.
 Each reads the inputs on the Version's own first day, so the days passing alone never draft.
 It compares them with the Version's input, never when each was written: an approval reads the inputs and stores its Version a moment later, so a change committed in between is older than that Version yet missing from it, and is still drafted.

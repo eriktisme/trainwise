@@ -7,6 +7,9 @@ import { planSeason } from './plan-season'
 import type { Judgement, Readiness } from './readiness'
 import { keepsTodayNoHarder } from './today'
 
+// CPU time, unlike a wall clock, rises only with a slower engine, not a busy machine, as in properties.spec.ts.
+const CPU_BUDGET_MS = 5_000
+
 const plan = planSeason(input())
 // The second Week: Tuesday's hard run, an easy day after.
 const TUESDAY = '2027-01-12'
@@ -60,7 +63,9 @@ describe('an easier day for Readiness', () => {
     expect(easier(WEDNESDAY, 'easy-only')).toBeNull()
   })
 
+  // Every hard or long day of every golden season, about 1,200 Options, so a busy machine can stretch it past Vitest's 5 s: the budget is CPU time instead, and the timeout is past any load.
   it('never leaves a hard Workout under easy only, nor makes today harder, on any hard or long day of any season', () => {
+    const cpuAtStart = process.threadCpuUsage()
     const broken = Object.entries(SCENARIOS).flatMap(([key, at]) => {
       const season = planSeason(at)
       return season.phases
@@ -93,5 +98,7 @@ describe('an easier day for Readiness', () => {
     })
 
     expect(broken).toEqual([])
-  })
+    const { user, system } = process.threadCpuUsage(cpuAtStart)
+    expect((user + system) / 1000).toBeLessThan(CPU_BUDGET_MS)
+  }, 120_000)
 })

@@ -26,7 +26,12 @@ let athletes: ReturnType<typeof importing>
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
-    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+    // Measuring every Activity paced as Intervals.icu asks would take most of this file's budget.
+    settings: {
+      clerkJwtKey: clerk.jwtKey,
+      clerkIssuer: clerk.issuer,
+      intervalsPaceFactor: '100',
+    },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)

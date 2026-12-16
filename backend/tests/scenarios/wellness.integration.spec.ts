@@ -147,6 +147,14 @@ describe("an Athlete's wellness from Intervals.icu", () => {
   })
 
   it("never carries on an Import's history for a Connection since replaced", async () => {
+    // The new Connection's own Import still brings its year in behind measuring, and would store the mark below as its own.
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages m
+       left join outbox.handled_messages h on h.message_id = m.id
+       where m.athlete_id = '${athleteId}' and h.message_id is null and m.dead_at is null`,
+      (rows) => rows.length === 0
+    )
     // A year of the first Connection's history, delivered only now, which reads with the new account's token.
     await athletes.fake('/_fake/wellness/mark', {
       account: 'i100002',
