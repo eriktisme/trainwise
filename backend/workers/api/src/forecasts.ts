@@ -3,11 +3,11 @@ import { Forecast as PhoneForecast } from '@repo/contracts'
 import type { GoalEventForecast } from '@/domain/contexts/planning'
 import { log } from '@/domain/platform/log'
 
-/** Each Goal Event's Forecast as the phone keeps it, with its weekly history. */
+/** Each Goal Event's Forecast as the phone keeps it, with its weekly history and how the current Phase moved it. */
 export const forecastsForPhone = (
   forecasts: readonly GoalEventForecast[]
 ): PhoneForecast[] =>
-  forecasts.flatMap(({ goalEventId, day, forecast, history }) => {
+  forecasts.flatMap(({ goalEventId, day, forecast, history, phase }) => {
     const parsed = PhoneForecast.safeParse({
       goalEventId,
       day,
@@ -19,6 +19,7 @@ export const forecastsForPhone = (
       gaps: forecast.gaps,
       improvements: forecast.improvements,
       history,
+      phase,
     })
     if (parsed.success) return [parsed.data]
     // One the phone could not read would stop every Update it is in, so it is never sent.

@@ -46,6 +46,7 @@ export {
   ForecastReason,
   ForecastWeek,
   MOST_FORECAST_WEEKS,
+  PhaseForecast,
   ResultRange,
 } from './forecasts'
 export { ImportProgress } from './imports'
