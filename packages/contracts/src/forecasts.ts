@@ -41,6 +41,29 @@ export const ForecastWeek = z.object({
 export type ForecastWeek = z.infer<typeof ForecastWeek>
 
 /**
+ * How the current Phase moved a Forecast: as it stood when the Phase began,
+ * the last week kept before it, or the first kept in it when none was, and
+ * how each range has moved since. A move is `improved` or `slipped` only
+ * when each likely time falls outside the other's range; anything smaller is
+ * `held`, since the Forecast cannot show it.
+ */
+export const PhaseForecast = z.object({
+  /** `base`, `build`, `peak`, `taper` or `recovery`. */
+  kind: EngineWord,
+  /** The Phase's first day. */
+  startsOn: z.iso.date(),
+  /** Whether the Phase is built towards this Goal Event, its Anchor; each Workout's `purpose` reason names its own. */
+  anchor: z.boolean(),
+  /** Null with nothing kept before the week of the Forecast's `day`. */
+  since: ForecastWeek.nullable(),
+  /** `improved`, `held` or `slipped` since then, or null when either has no range. */
+  today: EngineWord.nullable(),
+  onTheDay: EngineWord.nullable(),
+})
+
+export type PhaseForecast = z.infer<typeof PhaseForecast>
+
+/**
  * A Goal Event's Forecast: what the Athlete could likely do today and on its
  * day if the Season Plan goes as planned, each always a range, how sure
  * TrainWise is, how likely each Target is, what it rests on, what holds it
@@ -67,6 +90,8 @@ export const Forecast = z.object({
   improvements: z.array(ForecastReason).max(20),
   /** Oldest first, ending with the week of `day`. */
   history: z.array(ForecastWeek).max(MOST_FORECAST_WEEKS),
+  /** Null outside every Phase of the current Season Plan; absent from an older API. */
+  phase: PhaseForecast.nullable().optional(),
 })
 
 export type Forecast = z.infer<typeof Forecast>
