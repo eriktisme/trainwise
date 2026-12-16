@@ -19,6 +19,8 @@ export const CoachSettings = z.object({
   notifyCheckIns: z.boolean(),
   /** Notify when TrainWise notices something; it still shows in the app with this off. */
   notifyInsights: z.boolean(),
+  /** Notify on Monday morning when the Weekly Review is ready; it is still kept with this off. */
+  notifyWeeklyReview: z.boolean(),
   /** Remind the Athlete of today's Workout at `reminderAt`, on days with one. */
   dailyReminder: z.boolean(),
   reminderAt: ClockTime,
@@ -45,6 +47,7 @@ export const DEFAULT_COACH_SETTINGS: CoachSettings = {
   notifyQuestions: true,
   notifyCheckIns: true,
   notifyInsights: true,
+  notifyWeeklyReview: true,
   dailyReminder: false,
   reminderAt: '07:30',
   quietHours: true,

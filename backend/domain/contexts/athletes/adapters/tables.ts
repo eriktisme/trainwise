@@ -128,6 +128,10 @@ export const coachSettings = athletesSchema
       notifyCheckIns: boolean('notify_check_ins').notNull().default(true),
       // Defaults to on, as Insights notify from the start.
       notifyInsights: boolean('notify_insights').notNull().default(true),
+      // Defaults to on, as the Weekly Review notifies from the start.
+      notifyWeeklyReview: boolean('notify_weekly_review')
+        .notNull()
+        .default(true),
       dailyReminder: boolean('daily_reminder').notNull(),
       reminderAt: text('reminder_at').notNull(),
       quietHours: boolean('quiet_hours').notNull(),

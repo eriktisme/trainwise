@@ -331,6 +331,9 @@ const coachSettingsColumns = () => ({
   notifyInsights: integer('notify_insights', { mode: 'boolean' })
     .notNull()
     .default(true),
+  notifyWeeklyReview: integer('notify_weekly_review', { mode: 'boolean' })
+    .notNull()
+    .default(true),
   dailyReminder: integer('daily_reminder', { mode: 'boolean' }).notNull(),
   reminderAt: text('reminder_at').notNull(),
   quietHours: integer('quiet_hours', { mode: 'boolean' }).notNull(),

@@ -440,7 +440,7 @@ describe('the API', () => {
         table: 'athletes.coach_settings',
         privilege: 'UPDATE',
         columns:
-          'daily_reminder, look_at_activities, notify_check_ins, notify_insights, notify_proposals, notify_questions, prepare_proposals, proposals_off_at, quiet_from, quiet_hours, quiet_until, reminder_at',
+          'daily_reminder, look_at_activities, notify_check_ins, notify_insights, notify_proposals, notify_questions, notify_weekly_review, prepare_proposals, proposals_off_at, quiet_from, quiet_hours, quiet_until, reminder_at',
       },
       {
         table: 'athletes.interruptions',
