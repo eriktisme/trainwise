@@ -169,6 +169,9 @@ To use the real Hevy locally, add `HEVY=real`, `HEVY_CLIENT_ID` and `HEVY_CLIENT
 
 The app sends product events to PostHog EU Cloud, as [`mobile/README.md`](../mobile/README.md#product-events-and-feature-flags) describes, tied to the Athlete's Clerk user ID.
 When an account is erased, the jobs Worker deletes that PostHog person with every event the app sent, through PostHog's private API, as [erasing an account](domain/erasure/README.md) describes.
+The server sends PostHog nothing about an Athlete unless their iPhone allows tracking for TrainWise: the app sends the setting with `setTrackingChoice`, and every server-side event takes the user ID it is sent under from `trackedUserOf`, which answers none for a denied choice, an Athlete whose phone never sent one, or a Synthetic Athlete, as [Tracking choice](domain/contexts/athletes/README.md#tracking-choice) describes.
+So events about an Athlete stop once the app, back in front after they turned tracking off, has sent the change, and erasing the account deletes the choice with the Profile.
+No server-side event is sent yet.
 It is the jobs Worker, not the API, because both ways an account is erased, Delete my account and a User deleted at Clerk, reach it there.
 It needs three values:
 

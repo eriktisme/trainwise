@@ -1,3 +1,4 @@
+import type { TrackingChoice } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -48,23 +49,34 @@ export const erasedUsers = athletesSchema
   .enableRLS()
 
 export const athleteProfiles = athletesSchema
-  .table('athlete_profiles', {
-    athleteId: uuid('athlete_id')
-      .primaryKey()
-      .references(() => athletes.id),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    restingHeartRate: integer('resting_heart_rate'),
-    // As the Provider holds it, beside the Thresholds; null when it holds none.
-    weightKilograms: doublePrecision('weight_kilograms'),
-    // Null until the Thresholds were first copied from a Provider.
-    thresholdsMirroredAt: timestamp('thresholds_mirrored_at', {
-      withTimezone: true,
-    }),
-    // The IANA zone the phone last sent; null until one did, when the backend assumes any zone on Earth.
-    timeZone: text('time_zone'),
-  })
+  .table(
+    'athlete_profiles',
+    {
+      athleteId: uuid('athlete_id')
+        .primaryKey()
+        .references(() => athletes.id),
+      createdAt: timestamp('created_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+      restingHeartRate: integer('resting_heart_rate'),
+      // As the Provider holds it, beside the Thresholds; null when it holds none.
+      weightKilograms: doublePrecision('weight_kilograms'),
+      // Null until the Thresholds were first copied from a Provider.
+      thresholdsMirroredAt: timestamp('thresholds_mirrored_at', {
+        withTimezone: true,
+      }),
+      // The IANA zone the phone last sent; null until one did, when the backend assumes any zone on Earth.
+      timeZone: text('time_zone'),
+      // The iPhone's tracking setting the phone last sent; null until one did, which counts as denied.
+      trackingChoice: text('tracking_choice').$type<TrackingChoice>(),
+    },
+    (table) => [
+      check(
+        'athlete_profiles_tracking_choice',
+        sql`${table.trackingChoice} in ('granted', 'denied', 'undetermined')`
+      ),
+    ]
+  )
   .enableRLS()
 
 export const availabilities = athletesSchema

@@ -14,6 +14,7 @@ import type {
   AthletesChosenSports,
   AthletesCoachSettings,
   AthletesInterruptions,
+  AthletesTrackingChoice,
   UsersAthlete,
 } from '../app/ports'
 import { availabilityOf } from '../queries/availability'
@@ -110,6 +111,22 @@ export const postgresAthletesTimeZone = (
     if ((await currentAthlete(scope)).synthetic) return
     await recordMessage(scope, { type: 'deliver workouts', payload: {} })
     await recordMessage(scope, { type: 'match activities', payload: {} })
+  },
+})
+
+export const postgresAthletesTrackingChoice = (
+  scope: AthleteScope
+): AthletesTrackingChoice => ({
+  set: async (choice) => {
+    await scope.tx
+      .update(athleteProfiles)
+      .set({ trackingChoice: choice })
+      .where(
+        and(
+          eq(athleteProfiles.athleteId, scope.athleteId),
+          sql`${athleteProfiles.trackingChoice} is distinct from ${choice}`
+        )
+      )
   },
 })
 

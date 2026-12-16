@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ec39b6c0-821a-41ac-b3a0-1d851165b84e",
+  "prevIds": [
+    "64f1c3e5-6bf6-491a-8824-fc320ef74f26"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "tracking_choice"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.tracking_choice",
+        "n|col|athletes.athlete_profiles.tracking_choice",
+        "e|col|athletes.athlete_profiles.tracking_choice"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "athlete_profiles"
+      ],
+      "writes": [
+        "s|ck|athletes.athlete_profiles.athlete_profiles_tracking_choice",
+        "n|ck|athletes.athlete_profiles.athlete_profiles_tracking_choice",
+        "e|ck|athletes.athlete_profiles.athlete_profiles_tracking_choice",
+        "n|con|athletes.athlete_profiles.athlete_profiles_tracking_choice"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes",
+        "n|col|athletes.athlete_profiles.tracking_choice"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "tracking_choice",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "athlete_profiles_tracking_choice",
+        "value": "\"tracking_choice\" in ('granted', 'denied', 'undetermined')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

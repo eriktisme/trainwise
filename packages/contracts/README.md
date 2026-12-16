@@ -11,6 +11,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 ## What you will find
 
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
+  `TrackingChoice` is the iPhone's tracking setting for TrainWise, `granted`, `denied` or `undetermined`, and `SetTrackingChoice` the payload of `setTrackingChoice`, which keeps it with the Athlete, as [the `athletes` context's README](../../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
   `ErasedAccount` and `ErasureRefusal` are what `DELETE /v1/me` answers, as [erasing an account](../../backend/domain/erasure/README.md) describes.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it, with its Training Load, from which the app works out Fitness and Fatigue, and its `match`, null on a day no approved Season Plan covers and absent from an older API.
   It also carries what the Activity screen and Analytics show beyond the totals: its climb, the Provider and device it came from, its best 20-minute power and its `HeartRatePace`, the pace it held at each heart rate, each null when there is none and absent from an older API.

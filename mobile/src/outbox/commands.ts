@@ -193,6 +193,8 @@ export const COMMAND_APPLIES = {
   archiveConversation: applyArchive,
   unarchiveConversation: applyUnarchive,
   deleteConversation: applyDelete,
+  // It changes nothing TrainWise sends the phone; `src/product-events/tracking-choice.ts` remembers what was sent.
+  setTrackingChoice: () => undefined,
 } satisfies Applies
 
 /**

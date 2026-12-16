@@ -184,6 +184,23 @@ describe('the outbox', () => {
     expect(readOutbox(db)).toMatchObject({ waiting: 0, stuck: commandId(2) })
   })
 
+  it('leaves the tracking choice the app saved on its own out of the changes waiting, even when it is stuck', async () => {
+    const { db } = openDatabase()
+    addCommand(db, {
+      id: commandId(1),
+      name: 'setTrackingChoice',
+      payload: { choice: 'denied' },
+      createdAt: new Date('2026-12-07T09:30:00Z'),
+    })
+    add(db, 2)
+    const before = readOutbox(db)
+
+    await sendWaiting({ db, post: rejected })
+
+    expect(before).toMatchObject({ waiting: 1, stuck: null })
+    expect(readOutbox(db)).toMatchObject({ waiting: 1, stuck: commandId(1) })
+  })
+
   it('shows the first Command as stuck at once when TrainWise rejects the request', async () => {
     const { db } = openDatabase()
     add(db, 1)

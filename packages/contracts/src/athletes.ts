@@ -20,3 +20,18 @@ export const ErasedAccount = z.object({ status: z.literal('erased') })
 export const ErasureRefusal = z.object({
   error: z.enum(['synthetic athlete', 'unavailable']),
 })
+
+/**
+ * The iPhone's Allow Apps to Request to Track setting for TrainWise, as iOS
+ * reports it without asking: `undetermined` until the Athlete is asked, and
+ * `denied` too when a parent or a profile restricts it. Android has no such
+ * setting and reports `granted`.
+ */
+export const TrackingChoice = z.enum(['granted', 'denied', 'undetermined'])
+
+export type TrackingChoice = z.infer<typeof TrackingChoice>
+
+/** The payload of `setTrackingChoice`, which the phone sends whenever the setting it reads differs from what it last sent. */
+export const SetTrackingChoice = z.object({ choice: TrackingChoice })
+
+export type SetTrackingChoice = z.infer<typeof SetTrackingChoice>

@@ -400,6 +400,13 @@ Every event carries a `build` property, `development` or `release`, so that test
 
 Feature flags load whatever the setting, since asking for them sends only the Clerk user ID they are evaluated for: while events are off, identifying the person changes which flags PostHog answers and sends no event.
 
+TrainWise's server follows the same setting, so turning tracking off stops what the server would send about the Athlete too.
+The app reads the setting at launch and each time it comes to the front, with or without a PostHog key and in a development build too, and saves the `setTrackingChoice` Command, `granted`, `denied` or `undetermined`, whenever it differs from the one it last saved for the signed-in person, which it keeps in the key-value store; it goes out with the outbox like any other change, as [Sending changes](#sending-changes) describes.
+So the server hears of a change once the app is back in front and has signal, and nothing more while the setting stays as it is.
+The Athlete did not make this change, so it never counts among the changes waiting, under Home's title or in `ChangesNotice`; `NOT_COUNTED` in `src/outbox/outbox.ts` leaves it out, though one stuck still shows its card, since it holds back the changes behind it.
+The server counts an Athlete whose app never sent one as denied, and never sends anything about a Synthetic Athlete, as [the `athletes` context](../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
+Android has no such setting, and `expo-tracking-transparency` reports it as granted, as the gate above already reads it.
+
 ### What is sent
 
 Events are tied to the Clerk user ID: the app identifies the Athlete when their phone database opens, and forgets them, with PostHog's `reset`, when it closes, on signing out or deleting the account.
