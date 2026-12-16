@@ -294,7 +294,7 @@ describe('telling the Athlete of an Insight', () => {
       winInsight('small', false),
     ])
 
-    await tellOfInsights(db, notifier, NOW, true)
+    await tellOfInsights(db, notifier, NOW)
 
     expect(urls(posted)).toEqual(['/insight/big'])
   })
