@@ -15,7 +15,7 @@ export const ErasedAccount = z.object({ status: z.literal('erased') })
 /**
  * Why `DELETE /v1/me` erased nothing yet: a Synthetic Athlete is never
  * erased this way, with 403, and `unavailable`, with 503 and Retry-After,
- * means Intervals.icu or Clerk did not answer, so the same request again finishes.
+ * means Intervals.icu, PostHog or Clerk did not answer, so the same request again finishes.
  */
 export const ErasureRefusal = z.object({
   error: z.enum(['synthetic athlete', 'unavailable']),

@@ -189,7 +189,7 @@ const tokens = async () =>
   }
 
 describe('erasing an account', () => {
-  it('revokes the token, deletes every row of that Athlete and none of another, and deletes the User at Clerk', async () => {
+  it('revokes the token, deletes every row of that Athlete and none of another, their PostHog person, and the User at Clerk', async () => {
     // One after the other, so the fake issues their tokens in this order.
     const erasedConnection = await athletes.connectAs('user_erased')
     const keptConnection = await athletes.connectAs('user_kept')
@@ -289,6 +289,9 @@ describe('erasing an account', () => {
     expect(keptToken).toBeDefined()
     expect(await athletes.fake('/_fake/clerk/deleted')).toEqual({
       deleted: ['user_erased'],
+    })
+    expect(await athletes.fake('/_fake/posthog/deleted')).toEqual({
+      deleted: [{ distinctId: 'user_erased', withEvents: true }],
     })
   })
 })

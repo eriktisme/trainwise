@@ -4,7 +4,8 @@ import { Suspense, use } from 'react'
 import { View } from 'react-native'
 
 import { DatabaseContext } from '@/db/context'
-import { phoneDatabase } from '@/db/database'
+import { type Database, phoneDatabase } from '@/db/database'
+import { followProductEvents } from '@/product-events/follow'
 import { ConnectedStack } from '@/providers/connected-stack'
 import { ErrorState } from '@/ui/states'
 import { syncInBackground } from '@/update/sync'
@@ -22,7 +23,12 @@ export default function SignedInLayout() {
 
 // Screens read only from the phone's database, so they wait for it to match this build's tables.
 function WithDatabase({ userId }: { readonly userId: string }) {
-  const db = use(phoneDatabase(userId, syncInBackground))
+  const db = use(
+    phoneDatabase(userId, (opened: Database) => {
+      syncInBackground(opened)
+      followProductEvents(opened, userId)
+    })
+  )
 
   return (
     <DatabaseContext value={db}>

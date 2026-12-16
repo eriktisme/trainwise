@@ -5,12 +5,11 @@ import { Pressable, Text as NativeText } from 'react-native'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { newId } from '@/outbox/send'
 import { Icon } from '@/ui/icon'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
-import { askCoach, tryAgain } from './ask'
+import { askAnew, tryAgain } from './ask'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
 import { useInFlight } from './in-flight'
@@ -61,8 +60,7 @@ export function Conversation({
   const [first] = turns
   const superseded = supersededDrafts(turns)
   const busy = turns.some(({ outcome }) => outcome === null)
-  const send = (question: string) =>
-    askCoach(db, { id: newId(), conversationId, question, askedAt: new Date() })
+  const send = (question: string) => askAnew(db, conversationId, question)
 
   return (
     <CoachScreen

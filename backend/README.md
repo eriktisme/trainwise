@@ -165,6 +165,24 @@ They also get Hevy's addresses: `HEVY_URL`, its API, `https://api.hevyapp.com` d
 Locally and in tests both point at the fake Hevy, which the same `intervals` Worker serves, with `HEVY_AUTH_URL` under its `/hevy` path, and with its own client, `FAKE_HEVY_CLIENT` in `tests/fake-intervals/hevy.ts`, even when `backend/.env` holds the deploy's.
 To use the real Hevy locally, add `HEVY=real`, `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET` to `backend/.env` and restart the backend; Hevy accepts `http://localhost` redirect URIs for development, but sends webhooks only to a public address.
 
+## PostHog
+
+The app sends product events to PostHog EU Cloud, as [`mobile/README.md`](../mobile/README.md#product-events-and-feature-flags) describes, tied to the Athlete's Clerk user ID.
+When an account is erased, the jobs Worker deletes that PostHog person with every event the app sent, through PostHog's private API, as [erasing an account](domain/erasure/README.md) describes.
+It is the jobs Worker, not the API, because both ways an account is erased, Delete my account and a User deleted at Clerk, reach it there.
+It needs three values:
+
+```bash
+POSTHOG_API_URL=https://eu.posthog.com   # PostHog EU's private API; set by the deploy
+POSTHOG_PROJECT_ID=...                   # the project's ID, a number, in its settings
+POSTHOG_PERSONAL_API_KEY=phx_...         # a personal API key for that project with only Person, Write; a secret
+```
+
+In every test the jobs Worker reaches a fake PostHog, which the same `intervals` Worker serves, with a key of its own, `FAKE_POSTHOG_KEY` in `tests/fake-intervals/posthog.ts`.
+Locally it has no key, so erasing an account skips the call, even when `backend/.env` holds the deploy's key.
+To delete people from a real project locally, add `POSTHOG=real`, `POSTHOG_PROJECT_ID` and `POSTHOG_PERSONAL_API_KEY` to `backend/.env` and restart the backend.
+Deployed, both are required, so a deploy without them fails rather than erases accounts that leave a person behind.
+
 ## The Coach
 
 The Coach answers an Athlete's questions about their plan, from the reasons the Training Engine recorded and what they recorded, and drafts Proposals when they ask for a change.
@@ -513,7 +531,8 @@ A migration never drops or renames what the live code still reads, and none is e
 A person deploys by starting the Deploy workflow, `.github/workflows/deploy.yml`, from `master`: on GitHub, Actions, Deploy, Run workflow.
 Nothing deploys on its own, since a deploy costs money and changes what athletes use.
 The workflow is the usual way, so every deploy runs the same way from the same commit history.
-A person can also deploy from `backend/` with `pnpm exec alchemy deploy --stage prod`, after copying `backend/.envrc.example` to `backend/.envrc` and filling in the values it lists, which are the ones the workflow gets from the `production` Environment.
+A person can also deploy from `backend/` with `pnpm exec alchemy deploy --stage prod`, after copying `backend/.envrc.example` to `backend/.envrc` and running `direnv allow`.
+It reads each value the workflow gets from the `production` Environment from the `TrainWise` vault in 1Password, with the 1Password CLI signed in, where [`first_deploy.md`](first_deploy.md) keeps them.
 Its `ALCHEMY_STATE_PASSPHRASE` must be the one production already uses, or every secret in Alchemy's record is lost.
 The workflow runs `alchemy deploy --stage prod --detect-drift --yes`, which first looks for drift, anything changed in Cloudflare or Neon by hand since the last deploy, and puts it back, then applies the plan without asking.
 Repair puts each resource back to the last deploy's config, not the new one, so when a hand change has to stay, such as the Secrets Store that adding the Coach's Anthropic key attaches to its gateway, the config is changed to match and deployed once with Repair drift turned off; after that the new config is what drift is measured against.
@@ -551,7 +570,7 @@ pnpm fails the install when a patch no longer applies, so an upgrade of `@alchem
 ### Looking before deploying
 
 From `backend/`, with your own Alchemy profile, `pnpm cloud:plan` shows what a deploy would change without changing anything.
-The first time, sign Alchemy in to both accounts, and fill in `backend/.envrc` as above, since the plan reads the same values a deploy does:
+The first time, sign Alchemy in to both accounts, and set up `backend/.envrc` as above, since the plan reads the same values a deploy does:
 
 ```bash
 pnpm exec alchemy profile edit --add Cloudflare   # OAuth in the browser, or an API token

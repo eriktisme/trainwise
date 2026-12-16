@@ -1,35 +1,40 @@
 # Everything `alchemy deploy --stage prod` reads, the same values the Deploy workflow gets from the GitHub Environment `production`.
-# Copy it to `backend/.envrc`, which git ignores, fill it in, and run `direnv allow`.
-# Where each value comes from is in `first_deploy.md`, by the step named next to it.
+# Copy it to `backend/.envrc`, which git ignores, and run `direnv allow`.
+# Each secret is read from the `TrainWise` vault in 1Password, so the 1Password CLI must be signed in: `op signin`.
+# Where each value comes from, and the command that stores it, is in `first_deploy.md`, by the step named next to it.
 
 # Cloudflare (steps 1 and 2): the account, and the deploy token limited to what alchemy.run.ts needs.
-export CLOUDFLARE_ACCOUNT_ID=
-export CLOUDFLARE_API_TOKEN=
+export CLOUDFLARE_ACCOUNT_ID="$(op read 'op://TrainWise/Cloudflare/account id')"
+export CLOUDFLARE_API_TOKEN="$(op read 'op://TrainWise/Cloudflare/deploy token')"
 
 # Neon (step 4).
-export NEON_API_KEY=
+export NEON_API_KEY="$(op read 'op://TrainWise/Neon/api key')"
 
 # Alchemy (step 7): encrypts the secrets in its record of what is deployed. Use the same one every deploy uses, or they are lost.
-export ALCHEMY_STATE_PASSPHRASE=
+export ALCHEMY_STATE_PASSPHRASE="$(op read 'op://TrainWise/Alchemy/state passphrase')"
 
 # Clerk, the production instance (step 6).
 export CLERK_ISSUER=https://clerk.trainwise.dev
-# The JWT public key, on its own lines inside the quotes.
-export CLERK_JWT_KEY="-----BEGIN PUBLIC KEY-----
------END PUBLIC KEY-----"
-export CLERK_SECRET_KEY=sk_live_
+# The JWT public key, a PEM on several lines, which the quotes keep whole.
+export CLERK_JWT_KEY="$(op read 'op://TrainWise/Clerk/jwt public key')"
+export CLERK_SECRET_KEY="$(op read 'op://TrainWise/Clerk/secret key')"
+export CLERK_WEBHOOK_SIGNING_SECRET="$(op read 'op://TrainWise/Clerk/webhook signing secret')"
 
 # Intervals.icu, the OAuth app and its webhook (step 5).
-export INTERVALS_CLIENT_ID=
-export INTERVALS_CLIENT_SECRET=
-export INTERVALS_WEBHOOK_SECRET=
+export INTERVALS_CLIENT_ID="$(op read 'op://TrainWise/Intervals.icu/client id')"
+export INTERVALS_CLIENT_SECRET="$(op read 'op://TrainWise/Intervals.icu/client secret')"
+export INTERVALS_WEBHOOK_SECRET="$(op read 'op://TrainWise/Intervals.icu/webhook secret')"
 
 # Hevy, the OAuth app (step 5b).
-export HEVY_CLIENT_ID=
-export HEVY_CLIENT_SECRET=
+export HEVY_CLIENT_ID="$(op read 'op://TrainWise/Hevy/client id')"
+export HEVY_CLIENT_SECRET="$(op read 'op://TrainWise/Hevy/client secret')"
 
 # The Coach's AI Gateway token (step 8b), sent as cf-aig-authorization.
-export AI_GATEWAY_TOKEN=
+export AI_GATEWAY_TOKEN="$(op read 'op://TrainWise/AI Gateway/token')"
+
+# PostHog (step 8c): the project, and the personal API key that only deletes a person when an account is erased.
+export POSTHOG_PROJECT_ID="$(op read 'op://TrainWise/PostHog/project id')"
+export POSTHOG_PERSONAL_API_KEY="$(op read 'op://TrainWise/PostHog/personal api key')"
 
 # Sentry (step 8): required to deploy, which stops without it.
-export SENTRY_DSN=
+export SENTRY_DSN="$(op read 'op://TrainWise/Sentry/api dsn')"

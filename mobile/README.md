@@ -25,9 +25,10 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
 - `src/notifications`, the Notifications that tell the Athlete something waits, such as a Proposal, described under [Notifications](#notifications).
-- `src/tabs`, the app's tabs and the Stage that turns on each, described under [Tabs](#tabs).
+- `src/tabs`, the app's tabs and the route each opens, described under [Tabs](#tabs).
 - `src/coach`, the Coach tab and its Conversations, described under [The Coach](#the-coach).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
+- `src/product-events` and `src/flags`, what the app tells PostHog and the feature flags it reads from there, described under [Product events and feature flags](#product-events-and-feature-flags).
 - `src/global.css`, which loads Tailwind, Uniwind and the Quiet design system.
   Quiet's tokens, every colour the app draws in light and dark and the type, spacing and corner scales, live in `packages/brand/src/quiet.css`, which the brand book shows.
 - `maestro`, the end-to-end flows, which drive the built app on a simulator.
@@ -138,17 +139,20 @@ Both use the same app identifier, so installing one replaces the other on the ph
 
 ## Settings
 
-The app reads these at build time, from the environment or `mobile/.env`, which git ignores:
+The app reads these at build time, from the environment or `mobile/.env`, which git ignores.
+`mobile/.envrc.example` fills the same values from the `TrainWise` vault in 1Password instead: copy it to `mobile/.envrc`, which git ignores too, run `direnv allow`, and keep the 1Password CLI signed in; a value it sets wins over `mobile/.env`.
+[`backend/first_deploy.md`](../backend/first_deploy.md) keeps each value in that vault.
 
-| Variable                                 | What it is                                                                          |
-| ---------------------------------------- | ----------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`      | The Clerk instance people sign in to; required, the app will not start without it   |
-| `EXPO_PUBLIC_API_URL`                    | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API |
-| `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                             |
-| `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team    |
-| `SENTRY_ORG`                             | The Sentry organization an EAS build uploads source maps to                         |
-| `SENTRY_PROJECT`                         | The Sentry project an EAS build uploads source maps to                              |
-| `SENTRY_AUTH_TOKEN`                      | The token for that upload, kept as an EAS secret, never committed                   |
+| Variable                                 | What it is                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`      | The Clerk instance people sign in to; required, the app will not start without it                                                                       |
+| `EXPO_PUBLIC_API_URL`                    | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API                                                                     |
+| `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                                                                                                 |
+| `EXPO_PUBLIC_POSTHOG_KEY`                | The PostHog EU project's key; without it, PostHog stays off and every flag is off; when it sends is under [When events are sent](#when-events-are-sent) |
+| `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team                                                                        |
+| `SENTRY_ORG`                             | The Sentry organization an EAS build uploads source maps to                                                                                             |
+| `SENTRY_PROJECT`                         | The Sentry project an EAS build uploads source maps to                                                                                                  |
+| `SENTRY_AUTH_TOKEN`                      | The token for that upload, kept as an EAS secret, never committed                                                                                       |
 
 ## Signing in
 
@@ -332,7 +336,7 @@ Delete my account opens `delete-account`, which lists what goes, in the Athlete'
 It is open whether or not Intervals.icu is connected, and swiping back is off while it works.
 
 Erasing happens on the server, so it is the one thing in the app that waits on the network: with no connection it says so and sends nothing.
-Before it sends, the app stops syncing, so no change or Update reaches the server while the account goes, and notes on the phone, outside the person's own file, whose erasure began.
+Before it sends, the app stops syncing and stops sending product events, so no change, Update or event reaches the server while the account goes, and notes on the phone, outside the person's own file, whose erasure began.
 While it runs, the screen shows Deleting your account in place of the buttons.
 If TrainWise could not finish, such as when Intervals.icu did not answer, it says so, with the wait the server asked for and Try again, which carries on where the server stopped.
 Any other refusal counts as not finished too, since only a 403 means a Synthetic Athlete, which is never deleted this way, and the screen says so.
@@ -378,6 +382,54 @@ Both screens wait for the phone's first Update, so a reinstalled phone never off
 With no signal, or when TrainWise asks the phone to slow down, they offer to fill it in anyway, and say that saving replaces what was saved before.
 If what was saved arrives while the Athlete is filling it in, the form starts again from it, so a save never overwrites it unseen.
 
+## Product events and feature flags
+
+TrainWise counts how Athletes use the app, so activation and retention can be measured, and turns a new feature on for one Athlete before everyone, without a new build.
+Both come from PostHog EU Cloud, at `eu.i.posthog.com`, in `src/product-events/posthog.ts`.
+Without `EXPO_PUBLIC_POSTHOG_KEY`, as in a build with no key in `mobile/.env`, nothing is sent and the app behaves exactly as before; the key goes in `mobile/.env` and in EAS, as Sentry's DSN does.
+
+### When events are sent
+
+There is no consent screen and no switch in the app; the iPhone's own tracking setting decides, in one place, `sendsProductEvents` in `src/product-events/gate.ts`.
+A release build sends events only while Settings, Privacy and Security, Tracking allows it for TrainWise, or has never been asked about.
+When it is off, or a parent or a profile restricts it, which iOS reports as denied, the app sends nothing at all: no event, no identify and no screen view, and PostHog stays opted out.
+The app reads the setting with `getTrackingPermissionsAsync` from `expo-tracking-transparency`, which never shows the prompt, and never asks; it reads it again each time it comes to the front, so a change in Settings counts without a restart.
+The tracking usage description, set through the plugin in `app.config.ts`, says TrainWise does not track anyone across other companies' apps.
+A development build always sends, whatever the setting, since only the owner has one and it reaches the production project.
+Every event carries a `build` property, `development` or `release`, so that testing can be left out of a count.
+
+Feature flags load whatever the setting, since asking for them sends only the Clerk user ID they are evaluated for: while events are off, identifying the person changes which flags PostHog answers and sends no event.
+
+### What is sent
+
+Events are tied to the Clerk user ID: the app identifies the Athlete when their phone database opens, and forgets them, with PostHog's `reset`, when it closes, on signing out or deleting the account.
+Nothing is sent until the API has said, through `GET /v1/me`, that the Athlete is real, so a Synthetic Athlete sends nothing; the answer is kept while they stay signed in, so a launch with no signal still knows.
+An event never carries a health value, a Coach message, a Workout, a name or an email; its only properties are a few fixed words, which `ProductEvents` types.
+PostHog adds the app's version and the phone's system, language and time zone to each event; GeoIP is off, so no location is worked out from the phone's address.
+
+| Event                   | When                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `signed_in`             | Someone signs in, rather than opens the app still signed in                                |
+| `connected_intervals`   | Intervals.icu answers that the Connection is made                                          |
+| `import_finished`       | An Update brings an Import that finished in the last day, once for each Import             |
+| `season_plan_accepted`  | The Athlete accepts a Draft                                                                |
+| `proposal_accepted`     | The Athlete accepts a Proposal, with `kind` `plan` or `threshold`                          |
+| `proposal_declined`     | The Athlete declines one, with the same `kind`                                             |
+| `coach_asked`           | The Athlete sends the Coach a message, in a new Conversation or an open one; not Try again |
+| `opened_on_workout_day` | The app comes to the front on a day the Season Plan holds a Workout, once a day            |
+| `$screen`               | A screen opens, named by its route pattern, such as `/conversation/[id]`, never an ID      |
+
+A new event is one line in `ProductEvents` and a `tell` where it happens.
+
+### Feature flags
+
+A feature that is not ready for everyone waits behind a flag, which PostHog turns on for one Athlete first and then for everyone.
+`src/flags/flags.ts` keeps the last answer PostHog gave in the phone's key-value store, so a flag holds offline and after a restart; a flag is off until PostHog has said it is on, and a failed answer changes nothing.
+The app asks PostHog again at launch, when the Athlete is identified and after every Update that worked, so a flag turned on shows after the next Update.
+
+To add one, add its key to `FLAGS` in `src/flags/flags.ts` and read it in one place, the screen or component that shows the feature, with `useFlag`.
+Once a flag has been on for everyone, remove it from `FLAGS` with every check that reads it, as the build plan's Stages were removed.
+
 ## State and effects
 
 The app never calls React's `useState`, `useEffect`, `useLayoutEffect` or `useInsertionEffect`, and lint fails on any use of them, inline disables included.
@@ -403,25 +455,11 @@ A component the compiler cannot prove follows the rules of React is left as writ
 ## Tabs
 
 A signed-in Athlete moves around the app with the tab bar from design direction A: Home, Plan, Coach and Analytics.
-A tab appears in the Stage of the build plan whose work fills it, so the bar never offers a tab that stays empty until a later Stage.
-`TAB_STAGES` in `src/tabs/tabs.ts` is the one list of which Stage turns on each tab, and `STAGE` says which Stage the app has reached:
-
-| Tab       | Turned on in |
-| --------- | ------------ |
-| Home      | Stage 1      |
-| Analytics | Stage 1      |
-| Plan      | Stage 2      |
-| Coach     | Stage 3      |
-
-The app is at Stage 4, so every tab shows, the Coach's included, which waited for its evaluation, #120, to pass.
-A Conversation's screen is closed by the same rule as its tab.
-
-Stage 4 also turned on Readiness, on Home and on its own screen, with the Check-ins it asks, for everyone.
-No other piece of a screen waits for a later Stage, so nothing but the tabs reads `STAGE`; a piece that does gets its Stage beside `TAB_STAGES` when it is built.
+Every tab shows for every Athlete.
+They once turned on one build-plan Stage at a time, and that switch is gone now that all of them are on; a feature that is not ready for everyone waits behind a feature flag instead.
 
 The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing the `TabBar` from `src/ui` in place of their own.
 Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.
-Each tab sits inside `Tabs.Protected`, so one its Stage has not turned on is closed to links as well as hidden.
 A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)` in `src/app/(app)`, where the signed-in stack shows it above the tab bar.
 
 ## Goal Events
@@ -490,7 +528,6 @@ The gallery shows the states that flow does not reach: Home's row, the Coach tab
 ## The Season Plan
 
 The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek on the design canvas, and is where they approve a Draft.
-It turns on in Stage 2, as [Tabs](#tabs) describes.
 
 An Update brings the current Season Plan and the newest Draft, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and the phone keeps both in `season_plan_versions`, with its confirmed copy, so the plan opens with no signal.
 A Version never changes, so each Update sends back the IDs of the confirmed copy, from `heldSeasonPlansOf`, and the API leaves the plans out while they match.

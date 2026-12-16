@@ -242,25 +242,22 @@ describe('telling the Athlete of an Insight', () => {
     ])
 
     for (const _ of [1, 2]) {
-      await tellOfProposals(db, notifier, NOW, true)
-      await tellOfInsights(db, notifier, NOW, true)
+      await tellOfProposals(db, notifier, NOW)
+      await tellOfInsights(db, notifier, NOW)
     }
 
     expect(urls(posted)).toEqual(['/threshold-proposal/t-1', '/insight/i-2'])
     expect(posted[0]?.body).toContain('Fatigue has risen 4 weeks in a row')
   })
 
-  it('never tells of one where the Coach does not show, nor once that Proposal is answered', async () => {
+  it('never tells of one once the Proposal it suggests is answered', async () => {
     const db = openDatabase()
     const { posted, notifier } = phone('background', 'granted')
-    const both = [
-      insight('i-1', { kind: 'threshold-proposal', id: 't-1' }),
-      insight('i-2'),
-    ]
-    await update(db, [], [threshold('t-1')], null, both)
-    await tellOfInsights(db, notifier, NOW, false)
-    await update(db, [], [], null, both)
-    await tellOfInsights(db, notifier, NOW, true)
+    const riding = [insight('i-1', { kind: 'threshold-proposal', id: 't-1' })]
+    await update(db, [], [threshold('t-1')], null, riding)
+    await tellOfInsights(db, notifier, NOW)
+    await update(db, [], [], null, riding)
+    await tellOfInsights(db, notifier, NOW)
 
     expect(posted).toEqual([])
   })

@@ -13,6 +13,8 @@ import { Uniwind } from 'uniwind'
 
 import { settleErasure } from '@/account/erasure'
 import { erasureMarker } from '@/account/erasure-marker'
+import { noteSignedIn } from '@/product-events/posthog'
+import { useScreenViews } from '@/product-events/use-screen-views'
 
 // No DSN in development, so nothing local reaches Sentry.
 Sentry.init({
@@ -29,10 +31,17 @@ const publishableKey: string = (() => {
   return key
 })()
 
+// Who was signed in when Clerk last said, or undefined before it has.
+let signedIn: string | null | undefined
+
 // The same options ClerkProvider passes, so this is its one instance; who is signed in settles an unfinished erasure, out of render.
 getClerkInstance({ publishableKey, tokenCache }).addListener(({ user }) => {
   // Undefined while Clerk loads; null once signed out.
-  if (user !== undefined) settleErasure(erasureMarker, user?.id ?? null)
+  if (user === undefined) return
+  settleErasure(erasureMarker, user?.id ?? null)
+  // Someone signed out a moment ago, so this is signing in, not opening the app signed in.
+  if (user !== null && signedIn === null) noteSignedIn(user.id)
+  signedIn = user?.id ?? null
 })
 
 /*
@@ -41,6 +50,7 @@ getClerkInstance({ publishableKey, tokenCache }).addListener(({ user }) => {
  */
 function Routes() {
   const { isLoaded, isSignedIn } = useAuth()
+  useScreenViews()
 
   // The native splash screen stays up until Clerk knows who is here.
   if (!isLoaded) return null

@@ -872,7 +872,8 @@ describe('staying within the rate limits', () => {
       }
     )
     expect((await fetch('http://gateway.test')).status).toBe(200)
-    expect((sent[1] ?? 0) - (sent[0] ?? 0)).toBeGreaterThanOrEqual(40)
+    // Node's timer can fire a millisecond before Date.now() says 40 ms have passed.
+    expect((sent[1] ?? 0) - (sent[0] ?? 0)).toBeGreaterThanOrEqual(39)
     expect((await fetch('http://gateway.test')).status).toBe(429)
     expect(sent).toHaveLength(6)
     expect(turnedAway).toBe(5)

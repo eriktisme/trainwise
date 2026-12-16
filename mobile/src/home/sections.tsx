@@ -279,7 +279,6 @@ export function GoalEvents({ today }: { readonly today: Date }) {
           ))}
         </View>
       )}
-      {/* Until the Plan tab turns on in Stage 2, Home is where Goal Events are reached. */}
       <Button
         testID="goal-events-link"
         variant="plain"

@@ -17,11 +17,37 @@ You need:
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
 - The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
 - Admin access to the GitHub repository, and the GitHub CLI signed in: `gh auth status`.
-- A password manager, for the one value nobody can recover: the state passphrase.
+- 1Password, with the [1Password CLI](https://developer.1password.com/docs/cli/get-started/) signed in: `op signin`, then `op vault list` to check.
+- `jq`, which macOS has.
 
-Keep a scratch note open while you work.
-Each step gives you a value, and step 9 puts them all into GitHub.
-Delete the note at the end.
+Each step gives you a value, which you keep in a vault named `TrainWise` in 1Password, one item per service, such as `Clerk` or `PostHog`.
+`backend/.envrc.example` and `mobile/.envrc.example` read them from there by those names, and step 9 puts them into GitHub from there, so no value waits in a note or lands in your shell's history.
+Make the vault once:
+
+```bash
+op vault create TrainWise
+```
+
+Then define `tw_keep`, in the terminal you work in, which keeps what you pipe into it as one field of an item, and makes the item the first time:
+
+```bash
+tw_keep() {
+  local value item
+  value="$(cat)"
+  item="$(op item get "$1" --vault TrainWise --format json 2>/dev/null)" ||
+    item="$(jq -n --arg title "$1" '{title: $title, category: "API_CREDENTIAL", fields: []}')"
+  item="$(printf '%s' "$item" | jq --arg label "$2" --rawfile value <(printf '%s' "$value") \
+    '.fields = [(.fields[] | select(.label != $label)), {id: ($label | gsub(" "; "_")), type: "CONCEALED", label: $label, value: $value}]')"
+  if op item get "$1" --vault TrainWise >/dev/null 2>&1; then
+    printf '%s' "$item" | op item edit "$1" --vault TrainWise >/dev/null
+  else
+    printf '%s' "$item" | op item create --vault TrainWise - >/dev/null
+  fi
+}
+```
+
+The value goes in through a pipe, usually from the clipboard with `pbpaste`, and reaches 1Password as JSON on standard input, never as a command-line argument, which [1Password warns](https://developer.1password.com/docs/cli/reference/management-commands/item/) is kept in your shell's history and visible to other processes.
+Copying a field again replaces it.
 
 ## 1. Cloudflare: the account ID
 
@@ -31,7 +57,11 @@ Delete the note at the end.
 
 [Cloudflare's guide](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/) shows both.
 
-Note it as `CLOUDFLARE_ACCOUNT_ID`.
+Keep it, with the ID on the clipboard:
+
+```bash
+pbpaste | tw_keep Cloudflare 'account id'
+```
 
 ## 2. Cloudflare: the deploy token
 
@@ -63,7 +93,11 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 8. Continue to summary, then Create Token, and copy the token.
    Cloudflare shows it only once.
 
-Note it as `CLOUDFLARE_API_TOKEN`.
+Keep it, with the token on the clipboard:
+
+```bash
+pbpaste | tw_keep Cloudflare 'deploy token'
+```
 
 Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
@@ -90,7 +124,12 @@ If both are empty, there is nothing to do.
 Use an organization key, not a personal one: with a personal key, [Neon's API](https://api-docs.neon.tech/reference/createproject) needs to be told which organization a new project belongs to, and `alchemy.run.ts` does not say.
 An organization key belongs to one organization, so the project lands there.
 
-Note it as `NEON_API_KEY`.
+Keep it, with the key on the clipboard:
+
+```bash
+pbpaste | tw_keep Neon 'api key'
+```
+
 You do not create a project: the deploy creates it, in the EU (Frankfurt), with Postgres 17.
 
 ## 5. Intervals.icu: the OAuth app
@@ -110,18 +149,28 @@ Athletes connect Intervals.icu through TrainWise's OAuth app, and the deploy wil
 
 The steps follow the Intervals.icu developer's [OAuth support post](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759).
 
-Note them as `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET`.
+Keep each, copying it on the Manage App page just before:
+
+```bash
+pbpaste | tw_keep Intervals.icu 'client id'
+pbpaste | tw_keep Intervals.icu 'client secret'
+```
 
 New Activities reach TrainWise through the app's webhooks, so set them up on the same Manage App page:
 
 1. Set the Webhook URL to `https://api.trainwise.dev/providers/intervals/webhook`.
-2. Set the webhook secret to a long random value, such as the output of `openssl rand -hex 32`.
+2. Set the webhook secret to a long random value, made and kept in 1Password first, then copied to paste on the page:
+
+   ```bash
+   openssl rand -hex 32 | tw_keep Intervals.icu 'webhook secret'
+   op read -n 'op://TrainWise/Intervals.icu/webhook secret' | pbcopy
+   ```
+
    Intervals.icu sends it as `secret` in the body of every webhook, and the API refuses any webhook without it.
+
 3. Tick these webhook types: `ACTIVITY_UPLOADED`, `ACTIVITY_UPDATED`, `ACTIVITY_DELETED`, `ACTIVITY_ANALYZED`, `APP_SCOPE_CHANGED`, `SPORT_SETTINGS_UPDATED` and the wellness one, described as "... HRV etc. updated".
    TrainWise takes it to be called `WELLNESS_UPDATED`, which no Intervals.icu document names yet; once one arrives, check the API's logs for its type, and if it is called something else, change `workOf` in `domain/contexts/providers/domain/webhook.ts` to match.
    Without it, a morning's wellness arrives when the phone asks for an Update, or with the next night's run.
-
-Note the secret as `INTERVALS_WEBHOOK_SECRET`.
 
 TrainWise sends each Athlete's planned Workouts to their Intervals.icu calendar, so it asks for `CALENDAR:WRITE` beside its read scopes when an Athlete connects.
 The scope is asked for on each connection, not set on the Manage App page, as the [OAuth support post](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) describes, so there is nothing to tick.
@@ -148,7 +197,12 @@ Making one needs Hevy Pro; the Athletes who connect need none.
 
 The steps follow Hevy's [authentication guide](https://developers.hevy.com/authentication).
 
-Note them as `HEVY_CLIENT_ID` and `HEVY_CLIENT_SECRET`.
+Keep each, copying it on the app's page just before:
+
+```bash
+pbpaste | tw_keep Hevy 'client id'
+pbpaste | tw_keep Hevy 'client secret'
+```
 
 ## 6. Clerk: the production instance
 
@@ -162,30 +216,48 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
 3. After step 10, press Verify in Clerk, and wait until it shows every record as verified.
    This can take from minutes to a few hours, and steps 4 to 8 need none of it.
 4. Open API keys.
-   Copy the Frontend API URL, which for production should be `https://clerk.trainwise.dev`, and note it as `CLERK_ISSUER`.
-5. On the same page, choose Show JWT public key, and copy the PEM Public Key into a file, `clerk-jwt.pem`, outside the repository, as [Clerk's manual JWT verification guide](https://clerk.com/docs/guides/sessions/manual-jwt-verification) shows.
-   It begins `-----BEGIN PUBLIC KEY-----`, and it becomes `CLERK_JWT_KEY`.
-6. On the same page, copy the Secret key, which begins `sk_live_`, and note it as `CLERK_SECRET_KEY`.
+   Check the Frontend API URL is `https://clerk.trainwise.dev`, which `CLERK_ISSUER` names in `.envrc.example` and step 9; if it is not, change both.
+5. On the same page, choose Show JWT public key, and copy the PEM Public Key, as [Clerk's manual JWT verification guide](https://clerk.com/docs/guides/sessions/manual-jwt-verification) shows.
+   It begins `-----BEGIN PUBLIC KEY-----`, and it becomes `CLERK_JWT_KEY`; `tw_keep` keeps its line breaks:
+
+   ```bash
+   pbpaste | tw_keep Clerk 'jwt public key'
+   ```
+
+6. On the same page, copy the Secret key, which begins `sk_live_`, and keep it.
    The API uses it for one call only, deleting an Athlete's User when they erase their account.
+
+   ```bash
+   pbpaste | tw_keep Clerk 'secret key'
+   ```
+
+   Keep the app's two publishable keys too, as `mobile/.envrc.example` reads them, copying each just before: this page's Publishable key, which a Release build uses, and the development instance's, from its own API keys page, which development builds use.
+
+   ```bash
+   pbpaste | tw_keep Clerk 'publishable key'               # production, pk_live_
+   pbpaste | tw_keep Clerk 'development publishable key'   # development, pk_test_
+   ```
+
 7. Open Webhooks, and choose Add Endpoint, as [Clerk's guide to syncing with webhooks](https://clerk.com/docs/guides/development/webhooks/syncing) describes.
    Set the Endpoint URL to `https://api.trainwise.dev/webhooks/clerk`, subscribe to `user.deleted` alone, and create it.
    A User deleted in the dashboard, or anywhere else outside the app, is then erased in TrainWise too, as [erasing an account](domain/erasure/README.md#a-user-deleted-at-clerk) describes.
-8. On the endpoint's page, copy the Signing Secret, which begins `whsec_`, and note it as `CLERK_WEBHOOK_SIGNING_SECRET`.
+8. On the endpoint's page, copy the Signing Secret, which begins `whsec_`, and keep it.
    The API refuses any webhook it did not sign.
+
+   ```bash
+   pbpaste | tw_keep Clerk 'webhook signing secret'
+   ```
 
 ## 7. The state passphrase
 
 Alchemy keeps a record of what it deployed, and encrypts the secrets in it, such as the database passwords, with a passphrase.
 
-1. Make one:
+Make one straight into 1Password, before you go on:
 
-   ```bash
-   openssl rand -base64 32
-   ```
+```bash
+openssl rand -base64 32 | tw_keep Alchemy 'state passphrase'
+```
 
-2. Save it in your password manager, as "TrainWise Alchemy state passphrase", before you go on.
-
-Note it as `ALCHEMY_STATE_PASSPHRASE`.
 If it is ever lost, nothing can read the secrets in the record again, and every deploy after that has to make them anew.
 
 ## 8. Sentry
@@ -195,8 +267,14 @@ It is the only alert for a message that failed every try and died, as a `Message
 It is also the only alert when Intervals.icu stops sending webhooks, as an `IntervalsWebhooksSilent` issue from the nightly catch-up, described in [Noticing silent webhooks](domain/contexts/providers/README.md#noticing-silent-webhooks).
 So a deploy fails without it.
 
-Open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes.
-Note it as `SENTRY_DSN`.
+Open the Sentry project, then Settings, SDK Setup, Client Keys (DSN), and copy the DSN, as [Sentry's DSN page](https://docs.sentry.io/concepts/key-terms/dsn-explainer/) describes, and keep it.
+Keep the app's DSN too, from the project its crashes go to, which may be the same, as `mobile/.envrc.example` reads it:
+
+```bash
+pbpaste | tw_keep Sentry 'api dsn'
+pbpaste | tw_keep Sentry 'app dsn'
+```
+
 Then make sure each new issue reaches you by email:
 
 1. In the project's Alerts, keep or create an issue alert that sends an email to you when a new issue is created and when a resolved issue comes back.
@@ -214,45 +292,72 @@ The API Worker proves itself to the gateway with a token of its own, and never h
 4. Under Account Resources, choose Include and the TrainWise account.
 5. Continue to summary, Create Token, and copy the token.
 
-Note it as `AI_GATEWAY_TOKEN`.
+Keep it, with the token on the clipboard:
+
+```bash
+pbpaste | tw_keep 'AI Gateway' token
+```
+
+## 8c. PostHog: the project and the person-delete key
+
+The app sends product events to PostHog EU Cloud, and erasing an account deletes the Athlete's PostHog person with their events, as [`backend/README.md`](README.md#posthog) describes.
+
+1. Sign up at `https://eu.posthog.com`, so the data stays in the EU, and create the TrainWise project.
+2. In the project's settings, copy the Project API key, which begins `phc_`, the app's `EXPO_PUBLIC_POSTHOG_KEY`, and keep it; then copy the project ID, a number, and keep it:
+
+   ```bash
+   pbpaste | tw_keep PostHog 'project key'
+   pbpaste | tw_keep PostHog 'project id'
+   ```
+
+3. Under your account's Personal API keys, create one named `trainwise-erasure`, scoped to that project alone, with only Person, Write.
+4. Copy it and keep it, as the jobs Worker's `POSTHOG_PERSONAL_API_KEY`:
+
+   ```bash
+   pbpaste | tw_keep PostHog 'personal api key'
+   ```
+
+5. Set the Project API key in EAS for the app's builds, as `EXPO_PUBLIC_POSTHOG_KEY`, as [`mobile/README.md`](../mobile/README.md#settings) lists it.
 
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
 Everything below goes into it, so only the Deploy workflow can read it.
 
-From the repository's folder, run each command and paste the value when it asks.
+From the repository's folder, run these, which read each value from 1Password and hand it to GitHub on standard input.
 A secret is never shown again once set; a variable stays readable in the settings.
 
 ```bash
-gh secret set CLOUDFLARE_API_TOKEN --env production
-gh secret set NEON_API_KEY --env production
-gh secret set ALCHEMY_STATE_PASSPHRASE --env production
-gh secret set INTERVALS_CLIENT_SECRET --env production
-gh secret set INTERVALS_WEBHOOK_SECRET --env production
-gh secret set HEVY_CLIENT_SECRET --env production
-gh secret set CLERK_SECRET_KEY --env production
-gh secret set CLERK_WEBHOOK_SIGNING_SECRET --env production
-gh secret set AI_GATEWAY_TOKEN --env production
+op read -n 'op://TrainWise/Cloudflare/deploy token' | gh secret set CLOUDFLARE_API_TOKEN --env production
+op read -n 'op://TrainWise/Neon/api key' | gh secret set NEON_API_KEY --env production
+op read -n 'op://TrainWise/Alchemy/state passphrase' | gh secret set ALCHEMY_STATE_PASSPHRASE --env production
+op read -n 'op://TrainWise/Intervals.icu/client secret' | gh secret set INTERVALS_CLIENT_SECRET --env production
+op read -n 'op://TrainWise/Intervals.icu/webhook secret' | gh secret set INTERVALS_WEBHOOK_SECRET --env production
+op read -n 'op://TrainWise/Hevy/client secret' | gh secret set HEVY_CLIENT_SECRET --env production
+op read -n 'op://TrainWise/Clerk/secret key' | gh secret set CLERK_SECRET_KEY --env production
+op read -n 'op://TrainWise/Clerk/webhook signing secret' | gh secret set CLERK_WEBHOOK_SIGNING_SECRET --env production
+op read -n 'op://TrainWise/AI Gateway/token' | gh secret set AI_GATEWAY_TOKEN --env production
+op read -n 'op://TrainWise/PostHog/personal api key' | gh secret set POSTHOG_PERSONAL_API_KEY --env production
 
-gh variable set CLOUDFLARE_ACCOUNT_ID --env production
+op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
-gh variable set CLERK_ISSUER --env production
-gh variable set INTERVALS_CLIENT_ID --env production
-gh variable set HEVY_CLIENT_ID --env production
-gh variable set CLERK_JWT_KEY --env production < /path/to/clerk-jwt.pem
-gh variable set SENTRY_DSN --env production
+gh variable set CLERK_ISSUER --env production --body https://clerk.trainwise.dev
+op read -n 'op://TrainWise/Intervals.icu/client id' | gh variable set INTERVALS_CLIENT_ID --env production
+op read -n 'op://TrainWise/Hevy/client id' | gh variable set HEVY_CLIENT_ID --env production
+op read -n 'op://TrainWise/Clerk/jwt public key' | gh variable set CLERK_JWT_KEY --env production
+op read -n 'op://TrainWise/Sentry/api dsn' | gh variable set SENTRY_DSN --env production
+op read -n 'op://TrainWise/PostHog/project id' | gh variable set POSTHOG_PROJECT_ID --env production
 ```
 
-With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from the prompt or from standard input, so the JWT key comes from its file and keeps its line breaks.
+With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 9 secrets
-gh variable list --env production   # 6 variables, or 7 after step 12
+gh secret list --env production     # 10 secrets
+gh variable list --env production   # 7 variables, or 8 after step 12
 ```
 
-Delete `clerk-jwt.pem` and your scratch note.
+Nothing is left to delete: every value stays only in 1Password and GitHub.
 
 ## 10. Deploy
 

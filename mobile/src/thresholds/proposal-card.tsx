@@ -12,6 +12,7 @@ import { NoticedBand, useRidingInsights } from '@/insights/insights'
 import type { InsightView } from '@/insights/view'
 import { useToday } from '@/format/today'
 import { saveChange } from '@/outbox/send'
+import { tell } from '@/product-events/posthog'
 import { useIntervals } from '@/providers/intervals'
 import { openIntervalsSettings } from '@/providers/intervals-settings'
 import { rememberedConnection } from '@/providers/remembered'
@@ -111,6 +112,7 @@ export const useThresholdAnswers = () => {
         payload: { id },
       })
       if (stepLeft) rememberApproval(db, id, commandId, new Date())
+      tell('proposal_accepted', { kind: 'threshold' })
       planApproved()
       AccessibilityInfo.announceForAccessibility(
         stepLeft ? 'Accepted. One step left.' : 'Accepted.'
@@ -120,6 +122,7 @@ export const useThresholdAnswers = () => {
     },
     decline: (id: string) => {
       saveChange(db, { name: 'declineThresholdProposal', payload: { id } })
+      tell('proposal_declined', { kind: 'threshold' })
       AccessibilityInfo.announceForAccessibility('Declined.')
       return updateNow(db)
     },

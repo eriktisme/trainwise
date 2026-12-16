@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { localIntervalsBindings } from './local'
+import { localIntervalsBindings, localPostHogBindings } from './local'
 
 const DEPLOY_CREDENTIALS = {
   INTERVALS_CLIENT_ID: 'real-client',
@@ -42,5 +42,29 @@ describe('a local API', () => {
 
     expect(bindings.INTERVALS_URL).toBe('http://127.0.0.1:20001')
     expect(bindings.INTERVALS_CLIENT_ID).not.toBe('real-client')
+  })
+})
+
+describe('erasing locally', () => {
+  const DEPLOY_POSTHOG = {
+    POSTHOG_PROJECT_ID: '12345',
+    POSTHOG_PERSONAL_API_KEY: 'phx_real',
+  }
+
+  it('reaches no PostHog unless the developer opts in, even with the deploy key in backend/.env', async () => {
+    const bindings = await localPostHogBindings({}, DEPLOY_POSTHOG, fakeUrl)
+
+    expect(bindings.POSTHOG_PERSONAL_API_KEY).toBe('')
+  })
+
+  it('reaches the fake PostHog in a test environment, even opted in', async () => {
+    const bindings = await localPostHogBindings(
+      { intervals: 'fake' },
+      { ...DEPLOY_POSTHOG, POSTHOG: 'real' },
+      fakeUrl
+    )
+
+    expect(bindings.POSTHOG_API_URL).toBe('http://127.0.0.1:20001')
+    expect(bindings.POSTHOG_PERSONAL_API_KEY).not.toBe('phx_real')
   })
 })

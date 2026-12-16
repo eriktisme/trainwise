@@ -3,7 +3,6 @@ import { Pressable, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
 import { useToday } from '@/format/today'
-import { isTabOn } from '@/tabs/tabs'
 import { Icon } from '@/ui/icon'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -11,14 +10,11 @@ import { Text } from '@/ui/text'
 import { INSIGHT_TABLES, readInsightInputs } from './rows'
 import { type InsightView, insightViews, ridingOn } from './view'
 
-/**
- * Every open Insight in words, oldest first. Insights show only where the
- * Coach does, since asking it is half of what one offers.
- */
+/** Every open Insight in words, oldest first. */
 export const useInsightViews = (): InsightView[] => {
   const inputs = useLiveQuery(readInsightInputs, INSIGHT_TABLES)
   const today = useToday()
-  return isTabOn('coach') ? insightViews(inputs, today) : []
+  return insightViews(inputs, today)
 }
 
 /** The Insights riding on a waiting Proposal of either kind, by that Proposal's ID. */

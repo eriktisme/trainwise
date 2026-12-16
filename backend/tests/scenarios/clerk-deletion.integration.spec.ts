@@ -65,7 +65,7 @@ const tokens = async () =>
   }
 
 describe('a User deleted at Clerk', () => {
-  it('is erased and remembered, is not deleted at Clerk again, and the same delivery again changes nothing', async () => {
+  it('is erased and remembered, with their PostHog person, is not deleted at Clerk again, and the same delivery again changes nothing', async () => {
     await connected('user_deleted_at_clerk')
     const signed = await userDeleted('user_deleted_at_clerk')
 
@@ -79,6 +79,13 @@ describe('a User deleted at Clerk', () => {
     expect(await athletes.fake('/_fake/clerk/deleted')).toEqual({
       deleted: [],
     })
+    expect(
+      (
+        (await athletes.fake('/_fake/posthog/deleted')) as {
+          deleted: { distinctId: string }[]
+        }
+      ).deleted.map(({ distinctId }) => distinctId)
+    ).toContain('user_deleted_at_clerk')
   })
 
   it('is erased once Intervals.icu answers again, with no second delivery', async () => {
