@@ -4,7 +4,9 @@ import { and, eq } from 'drizzle-orm'
 
 import { coachSettingsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
+  goalEventsOf,
   type GoalEventForecast,
+  racesOf,
   type ThresholdProposal,
   todayOf,
 } from '@/domain/contexts/planning'
@@ -16,7 +18,12 @@ import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import { judgementsBetween } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
-import { CONDITION_DAYS, MISSED_DAYS, READINESS_DAYS } from '@/domain/engine'
+import {
+  CONDITION_DAYS,
+  MISSED_DAYS,
+  RACES_DAYS,
+  READINESS_DAYS,
+} from '@/domain/engine'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { errorIdentity, log } from '@/domain/platform/log'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
@@ -210,7 +217,8 @@ export interface UpdateRead {
  */
 export const noticeInsights = async (
   athlete: AthleteScope,
-  read: UpdateRead
+  read: UpdateRead,
+  at?: Date
 ): Promise<readonly InsightChange[]> => {
   try {
     return await athlete.tx.transaction(async (tx) => {
@@ -218,7 +226,7 @@ export const noticeInsights = async (
       const zone = (await timeZoneOf(inner)) ?? 'UTC'
       const changes = await noticeInsightsToday({
         insights: postgresInsights(inner),
-        today: () => todayOf(inner),
+        today: () => todayOf(inner, at),
         inputFor: async (today) => {
           // A day either side, since the Athlete's days need not be UTC's.
           const loads = await trainingLoadsBetween(
@@ -246,6 +254,12 @@ export const noticeInsights = async (
               .map(({ date }) => date),
             forecasts: forecastsForInsights(read.forecasts),
             thresholds: read.thresholdProposals,
+            races: (
+              await racesOf(inner, addDays(today, -RACES_DAYS), today)
+            ).filter(({ priority }) => priority !== 'C'),
+            goalEventAhead: (await goalEventsOf(inner)).some(
+              ({ date }) => date >= today
+            ),
           }
         },
         waiting: async () => ({

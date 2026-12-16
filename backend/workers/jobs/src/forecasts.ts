@@ -5,6 +5,7 @@ import {
 import {
   athletesWithApprovedPlans,
   athletesWithGoalEventsFrom,
+  offerRaceRecovery,
   updateForecasts,
 } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
@@ -30,10 +31,12 @@ const noWork = async () => {}
 
 /*
  * Works out the Athlete's Forecasts again after something they rest on
- * changed. The Forecasts and the record that the message was handled commit
- * in one transaction, the Athlete's, so a message delivered twice works them
- * out once; working them out again would only replace today's anyway. It
- * acts for the Athlete only through asRealAthlete, never for a Synthetic one.
+ * changed, then offers recovery from a Goal Event just raced, since every
+ * matching asks for this. The Forecasts, the Proposal and the record that
+ * the message was handled commit in one transaction, the Athlete's, so a
+ * message delivered twice works them out once; working them out again would
+ * only replace today's anyway. It acts for the Athlete only through
+ * asRealAthlete, never for a Synthetic one.
  */
 export const deliverUpdateForecasts = async (
   connection: JobsConnection,
@@ -53,9 +56,14 @@ export const deliverUpdateForecasts = async (
     message.athleteId,
     async (athlete) => {
       const kept = await updateForecasts(athlete)
+      const recovering = (await offerRaceRecovery(athlete)).filter(
+        ({ proposal }) => proposal.status === 'drafted'
+      ).length
       if (!(await recordHandledIn(athlete, message.id)))
         throw new AlreadyHandled()
-      return `${kept} kept`
+      return recovering === 0
+        ? `${kept} kept`
+        : `${kept} kept, ${recovering} recovery offered`
     }
   ).catch((error: unknown) => {
     if (error instanceof AlreadyHandled) return 'already handled'
